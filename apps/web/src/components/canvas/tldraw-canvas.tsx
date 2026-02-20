@@ -22,7 +22,8 @@ import { ArrowLeft, Check, Loader2, Save } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { BottomPromptPanel } from "./bottom-prompt-panel";
+import { BottomFallbackBar } from "./bottom-fallback-bar";
+import { FloatingActionBar } from "./floating-action-bar";
 
 // Auto-save debounce delay in milliseconds
 const AUTO_SAVE_DELAY = 2000;
@@ -91,7 +92,8 @@ function InFrontOfTheCanvas() {
   return (
     <>
       <FloatingToolbar />
-      <BottomPromptPanel />
+      <FloatingActionBar />
+      <BottomFallbackBar />
       <GeneratingOverlay />
       <InpaintingOverlay />
       <UploadingOverlay />
