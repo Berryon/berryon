@@ -147,6 +147,8 @@ export const aiImages = pgTable("ai_images", {
     .references(() => user.id, { onDelete: "cascade" }),
   // Source: "ai" for AI-generated, "upload" for user-uploaded
   source: text("source").notNull().default("ai"),
+  // Media type: "image" or "video"
+  mediaType: text("media_type").notNull().default("image"),
   // Generation parameters (null for uploaded images)
   prompt: text("prompt"),
   negativePrompt: text("negative_prompt"),
@@ -163,6 +165,8 @@ export const aiImages = pgTable("ai_images", {
   height: integer("height").notNull(),
   fileSize: integer("file_size").notNull(),
   mimeType: text("mime_type").notNull().default("image/png"),
+  // Video duration in seconds (null for images)
+  duration: integer("duration"),
   // Cost tracking (0 for uploaded images)
   creditsUsed: integer("credits_used").notNull().default(0),
   inputTokens: integer("input_tokens"),

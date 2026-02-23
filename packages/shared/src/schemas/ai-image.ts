@@ -99,6 +99,37 @@ export const inpaintImageSchema = z.object({
 export type InpaintImage = z.infer<typeof inpaintImageSchema>;
 
 /**
+ * Supported video aspect ratios
+ */
+export const videoAspectRatioSchema = z.enum(["16:9", "9:16"]);
+
+export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
+
+/**
+ * Supported video models
+ * - veo-3.0-fast-generate-001: Fast video generation
+ * - veo-3.0-generate-001: High quality video generation
+ */
+export const videoModelSchema = z.enum(["veo-3.0-generate-001", "veo-3.0-fast-generate-001"]);
+
+export type VideoModel = z.infer<typeof videoModelSchema>;
+
+/**
+ * Schema for generating an AI video
+ */
+export const generateVideoSchema = z.object({
+  projectId: z.string().uuid(),
+  prompt: z.string().min(1, "Prompt is required").max(2000),
+  aspectRatio: videoAspectRatioSchema.default("16:9"),
+  model: videoModelSchema.default("veo-3.0-fast-generate-001"),
+  duration: z.coerce.number().int().min(5).max(8).default(5),
+  // Reference image for image-to-video generation (base64 string)
+  referenceImage: z.string().optional(),
+});
+
+export type GenerateVideo = z.infer<typeof generateVideoSchema>;
+
+/**
  * Schema for outpainting an image
  * Outpainting extends an image beyond its original boundaries
  */

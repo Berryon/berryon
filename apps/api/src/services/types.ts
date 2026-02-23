@@ -7,6 +7,8 @@ import type {
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
+  GenerateVideoParams,
+  GenerateVideoResult,
   InpaintImageParams,
 } from "../lib/gemini-ai";
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
@@ -20,6 +22,8 @@ export interface IGeminiAIService {
   inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult>;
   estimateCredits(params: GenerateImageParams): number;
   estimateInpaintCredits(): number;
+  generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
+  estimateVideoCredits(params: GenerateVideoParams): number;
   isConfigured(): boolean;
 }
 

@@ -7,6 +7,8 @@ import type {
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
+  GenerateVideoParams,
+  GenerateVideoResult,
   InpaintImageParams,
 } from "../lib/gemini-ai";
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
@@ -22,6 +24,7 @@ export class MockGeminiAIService implements IGeminiAIService {
   private _failMessage = "Mock AI generation failed";
   private _generateCalls: GenerateImageParams[] = [];
   private _inpaintCalls: InpaintImageParams[] = [];
+  private _videoCalls: GenerateVideoParams[] = [];
 
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
     const result = await this.generateImages(params);
@@ -85,6 +88,25 @@ export class MockGeminiAIService implements IGeminiAIService {
     return 120;
   }
 
+  async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
+    this._videoCalls.push(params);
+
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+
+    return {
+      videoData: Buffer.from("mock-video-data"),
+      mimeType: "video/mp4",
+      durationMs: 5000,
+    };
+  }
+
+  estimateVideoCredits(params: GenerateVideoParams): number {
+    const model = params.model || "veo-3.0-fast-generate-001";
+    return model === "veo-3.0-generate-001" ? 400 : 200;
+  }
+
   isConfigured(): boolean {
     return this._isConfigured;
   }
@@ -109,12 +131,17 @@ export class MockGeminiAIService implements IGeminiAIService {
     return this._inpaintCalls;
   }
 
+  getVideoCalls(): GenerateVideoParams[] {
+    return this._videoCalls;
+  }
+
   reset(): void {
     this._isConfigured = true;
     this._shouldFail = false;
     this._failMessage = "Mock AI generation failed";
     this._generateCalls = [];
     this._inpaintCalls = [];
+    this._videoCalls = [];
   }
 
   private getDimensions(aspectRatio: string): { width: number; height: number } {
