@@ -1,12 +1,12 @@
-import { z } from "zod";
+import { z } from 'zod'
 
 const envSchema = z.object({
   DATABASE_URL: z.string().url(),
-  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+  BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
   BETTER_AUTH_URL: z.string().url(),
-  FRONTEND_URL: z.string().url().default("http://localhost:5173"),
+  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
   PORT: z.coerce.number().default(3000),
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   // OAuth providers (optional in development, required in production)
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
@@ -18,35 +18,35 @@ const envSchema = z.object({
   // Development mock session (only works when NODE_ENV=development)
   DEV_MOCK_SESSION: z
     .string()
-    .transform((v) => v === "true" || v === "1")
-    .default("false"),
+    .transform((v) => v === 'true' || v === '1')
+    .default('false'),
   // Vertex AI configuration
   GOOGLE_VERTEX_PROJECT: z.string().optional(),
-  GOOGLE_VERTEX_LOCATION: z.string().default("us-central1"),
+  GOOGLE_VERTEX_LOCATION: z.string().default('global'),
   // Base64-encoded Google service account JSON (for production, alternative to ADC)
   GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
   // Cloudflare R2 configuration
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
-  R2_BUCKET: z.string().default("berryon-medias"),
-  R2_CDN_DOMAIN: z.string().default("img.berryon.art"),
-});
+  R2_BUCKET: z.string().default('berryon-medias'),
+  R2_CDN_DOMAIN: z.string().default('img.berryon.art'),
+})
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = z.infer<typeof envSchema>
 
 /**
  * Validates and returns environment variables
  * Throws an error if validation fails
  */
 export function validateEnv(): Env {
-  const result = envSchema.safeParse(process.env);
+  const result = envSchema.safeParse(process.env)
 
   if (!result.success) {
-    console.error("❌ Invalid environment variables:");
-    console.error(result.error.flatten().fieldErrors);
-    throw new Error("Invalid environment variables");
+    console.error('❌ Invalid environment variables:')
+    console.error(result.error.flatten().fieldErrors)
+    throw new Error('Invalid environment variables')
   }
 
-  return result.data;
+  return result.data
 }
