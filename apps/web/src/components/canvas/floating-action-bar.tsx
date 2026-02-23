@@ -72,11 +72,26 @@ export function FloatingActionBar() {
     return [];
   }, [selection]);
 
-  // Get selected image sources for reference
-  const getSelectedImageSrcs = useCallback((): string[] => {
-    if (selection.type === "single-image") return [selection.image.src];
-    if (selection.type === "multi-image") return selection.images.map((img) => img.src);
-    return [];
+  // Get selected image sources as base64 for reference (API expects base64, not URLs)
+  const getSelectedImageBase64s = useCallback(async (): Promise<string[]> => {
+    const urls: string[] = [];
+    if (selection.type === "single-image") urls.push(selection.image.src);
+    else if (selection.type === "multi-image") urls.push(...selection.images.map((img) => img.src));
+    if (urls.length === 0) return [];
+
+    const results = await Promise.all(
+      urls.map(async (url) => {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        return new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }),
+    );
+    return results;
   }, [selection]);
 
   const handleGenerate = async () => {
@@ -121,7 +136,7 @@ export function FloatingActionBar() {
 
     setPrompt("");
 
-    const referenceImages = getSelectedImageSrcs();
+    const referenceImages = await getSelectedImageBase64s();
 
     try {
       const result = await generateImages(

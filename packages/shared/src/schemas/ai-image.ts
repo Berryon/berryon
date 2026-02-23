@@ -63,7 +63,7 @@ export const generateImageSchema = z.object({
   model: aiModelSchema.default("gemini-2.5-flash-image"),
   // Number of images to generate (1-4, default 1)
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
-  // Reference images for image-to-image generation (base64 strings, max 3 for flash, 14 for pro)
+  // Reference images for image-to-image generation (base64 strings, max 14 for pro)
   referenceImages: z
     .array(z.string().min(1))
     .max(14, "Maximum 14 reference images allowed")
