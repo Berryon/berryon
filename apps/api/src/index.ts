@@ -20,8 +20,16 @@ const proxyUrl =
   process.env.all_proxy;
 
 if (proxyUrl) {
-  console.log(`[Proxy] HTTP proxy detected: ${proxyUrl}`);
-  console.log("[Proxy] AI SDK uses google-auth-library which respects HTTPS_PROXY natively");
+  // Set undici global dispatcher so all Node.js fetch() calls go through the proxy.
+  // Required for local development where direct access to Google APIs is blocked.
+  import("undici")
+    .then(({ ProxyAgent, setGlobalDispatcher }) => {
+      setGlobalDispatcher(new ProxyAgent(proxyUrl));
+      console.log(`[Proxy] HTTP proxy configured: ${proxyUrl}`);
+    })
+    .catch(() => {
+      console.warn("[Proxy] Failed to configure proxy: undici not available");
+    });
 }
 
 // Now import other modules
