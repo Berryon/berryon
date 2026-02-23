@@ -20,15 +20,8 @@ const proxyUrl =
   process.env.all_proxy;
 
 if (proxyUrl) {
-  // Dynamic import to avoid issues if undici is not available
-  import("undici")
-    .then(({ ProxyAgent, setGlobalDispatcher }) => {
-      setGlobalDispatcher(new ProxyAgent(proxyUrl));
-      console.log(`[Proxy] HTTP proxy configured: ${proxyUrl}`);
-    })
-    .catch(() => {
-      console.warn("[Proxy] Failed to configure proxy: undici not available");
-    });
+  console.log(`[Proxy] HTTP proxy detected: ${proxyUrl}`);
+  console.log("[Proxy] AI SDK uses google-auth-library which respects HTTPS_PROXY natively");
 }
 
 // Now import other modules
