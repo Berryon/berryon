@@ -84,7 +84,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
       key: imageKey,
       data: inpaintResult.imageData,
       contentType: inpaintResult.mimeType,
-      metadata: { userId: session.user.id, projectId, prompt, operation: "inpaint" },
+      metadata: { userId: session.user.id, projectId, operation: "inpaint" },
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Failed to upload image";

@@ -97,7 +97,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
       key: videoKey,
       data: videoResult.videoData,
       contentType: videoResult.mimeType,
-      metadata: { userId: session.user.id, projectId, prompt },
+      metadata: { userId: session.user.id, projectId },
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Failed to upload video";

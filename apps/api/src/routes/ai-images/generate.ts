@@ -112,7 +112,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
         key: imageKey,
         data: image.imageData,
         contentType: image.mimeType,
-        metadata: { userId: session.user.id, projectId, prompt },
+        metadata: { userId: session.user.id, projectId },
       });
       uploadResults.push({ image, upload: uploadResult, key: imageKey });
     } catch (error) {
