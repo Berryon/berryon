@@ -103,8 +103,8 @@ export class MockGeminiAIService implements IGeminiAIService {
   }
 
   estimateVideoCredits(params: GenerateVideoParams): number {
-    const model = params.model || "veo-3.0-fast-generate-001";
-    return model === "veo-3.0-generate-001" ? 400 : 200;
+    const model = params.model || "veo-3.1-fast-generate-preview";
+    return model === "veo-3.1-generate-preview" ? 400 : 200;
   }
 
   isConfigured(): boolean {

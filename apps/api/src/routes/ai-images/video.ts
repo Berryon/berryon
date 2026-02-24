@@ -43,7 +43,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
 
   const hasReferenceImage = !!referenceImage;
   const operation = hasReferenceImage ? "image-to-video" : "text-to-video";
-  const usedModel = model || "veo-3.0-fast-generate-001";
+  const usedModel = model || "veo-3.1-fast-generate-preview";
 
   // Rate limiting
   const rateLimitError = checkAIRateLimit(c, session.user.id);

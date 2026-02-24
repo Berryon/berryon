@@ -107,10 +107,13 @@ export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
 
 /**
  * Supported video models
- * - veo-3.0-fast-generate-001: Fast video generation
- * - veo-3.0-generate-001: High quality video generation
+ * - veo-3.1-fast-generate-preview: Fast video generation
+ * - veo-3.1-generate-preview: High quality video generation
  */
-export const videoModelSchema = z.enum(["veo-3.0-generate-001", "veo-3.0-fast-generate-001"]);
+export const videoModelSchema = z.enum([
+  "veo-3.1-generate-preview",
+  "veo-3.1-fast-generate-preview",
+]);
 
 export type VideoModel = z.infer<typeof videoModelSchema>;
 
@@ -121,7 +124,7 @@ export const generateVideoSchema = z.object({
   projectId: z.string().uuid(),
   prompt: z.string().min(1, "Prompt is required").max(2000),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
-  model: videoModelSchema.default("veo-3.0-fast-generate-001"),
+  model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
   duration: z.coerce
     .number()
     .int()

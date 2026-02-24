@@ -83,13 +83,13 @@ export interface VideoModelOption {
 
 export const VIDEO_MODELS: VideoModelOption[] = [
   {
-    id: "veo-3.0-fast-generate-001",
+    id: "veo-3.1-fast-generate-preview",
     name: "Veo Fast",
     description: "快速生成",
     credits: 200,
   },
   {
-    id: "veo-3.0-generate-001",
+    id: "veo-3.1-generate-preview",
     name: "Veo",
     description: "高质量视频生成",
     credits: 400,
