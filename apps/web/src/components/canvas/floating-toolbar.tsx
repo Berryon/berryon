@@ -2,7 +2,16 @@ import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { Copy, Download, Info, Paintbrush } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type TLImageShape, type TLShapeId, createShapeId, useEditor } from "tldraw";
+import {
+  type TLImageShape,
+  type TLShapeId,
+  type TLVideoShape,
+  createShapeId,
+  useEditor,
+} from "tldraw";
+
+// Shape types that show the floating toolbar
+type ToolbarShape = TLImageShape | TLVideoShape;
 
 // Format timestamp to relative time
 function formatRelativeTime(timestamp: number): string {
@@ -58,9 +67,9 @@ export function FloatingToolbar() {
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
 
-    // Check if exactly one image is selected
-    if (selectedShapes.length === 1 && selectedShapes[0].type === "image") {
-      const shape = selectedShapes[0] as TLImageShape;
+    // Check if exactly one image or video is selected
+    const shape = selectedShapes[0];
+    if (selectedShapes.length === 1 && (shape.type === "image" || shape.type === "video")) {
       setSelectedImageId(shape.id);
 
       // Get the screen bounds of the shape
@@ -91,89 +100,85 @@ export function FloatingToolbar() {
     };
   }, [editor, updateSelection]);
 
-  // Get the image data URL from selected image
-  const getSelectedImageDataUrl = (): string | null => {
+  // Get the selected shape (image or video)
+  const getSelectedShape = (): ToolbarShape | null => {
     if (!selectedImageId) return null;
+    const shape = editor.getShape(selectedImageId as TLShapeId);
+    if (!shape || (shape.type !== "image" && shape.type !== "video")) return null;
+    return shape as ToolbarShape;
+  };
 
-    const shape = editor.getShape(selectedImageId as TLShapeId) as TLImageShape;
-    if (!shape || shape.type !== "image") return null;
+  // Get the asset src URL from selected shape
+  const getSelectedAssetUrl = (): string | null => {
+    const shape = getSelectedShape();
+    if (!shape) return null;
 
     const assetId = shape.props.assetId;
     if (!assetId) return null;
 
     const asset = editor.getAsset(assetId);
-    if (!asset || asset.type !== "image") return null;
+    if (!asset) return null;
 
     return asset.props.src || null;
   };
 
-  // Get meta info from selected image
+  // Get meta info from selected shape (image or video)
   const getSelectedImageMeta = (): ImageMeta | null => {
-    if (!selectedImageId) return null;
-
-    const shape = editor.getShape(selectedImageId as TLShapeId) as TLImageShape;
-    if (!shape || shape.type !== "image") return null;
-
+    const shape = getSelectedShape();
+    if (!shape) return null;
     return (shape.meta as unknown as ImageMeta) || null;
   };
 
-  // Duplicate image and place it to the right of the original
+  // Duplicate shape and place it to the right of the original
   const handleCopy = () => {
-    if (!selectedImageId) return;
-
-    const shape = editor.getShape(selectedImageId as TLShapeId) as TLImageShape;
-    if (!shape || shape.type !== "image") return;
+    const shape = getSelectedShape();
+    if (!shape) return;
 
     const newShapeId = createShapeId();
     editor.createShape({
       id: newShapeId,
-      type: "image",
-      x: shape.x + shape.props.w! + 20, // Place to the right with 20px gap
+      type: shape.type,
+      x: shape.x + shape.props.w + 20, // Place to the right with 20px gap
       y: shape.y,
       props: {
         assetId: shape.props.assetId,
         w: shape.props.w,
         h: shape.props.h,
       },
-      meta: shape.meta, // Copy meta as well
+      meta: shape.meta,
     });
 
     editor.select(newShapeId);
   };
 
-  // Download image
+  // Download image or video
   const handleDownload = async () => {
+    const shape = getSelectedShape();
     const meta = getSelectedImageMeta();
+    const isVideo = shape?.type === "video";
 
     // For uploading images, use the local preview URL if available
     let downloadUrl: string | null = null;
     if (meta?.source === "uploading" && meta.localPreviewUrl) {
       downloadUrl = meta.localPreviewUrl;
+    } else if (isVideo && meta?.videoUrl) {
+      downloadUrl = meta.videoUrl;
     } else {
-      downloadUrl = getSelectedImageDataUrl();
+      downloadUrl = getSelectedAssetUrl();
     }
 
     if (!downloadUrl) return;
 
     try {
-      // Handle both data URLs and regular URLs
-      let blob: Blob;
+      const response = await fetch(downloadUrl);
+      const blob = await response.blob();
 
-      if (downloadUrl.startsWith("data:")) {
-        // Convert data URL to blob
-        const response = await fetch(downloadUrl);
-        blob = await response.blob();
-      } else {
-        // Fetch from URL
-        const response = await fetch(downloadUrl);
-        blob = await response.blob();
-      }
-
-      // Create download link with original filename if available
+      // Create download link with appropriate filename
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = meta?.originalFileName || `image-${Date.now()}.png`;
+      const defaultName = isVideo ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
+      link.download = meta?.originalFileName || defaultName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -185,7 +190,7 @@ export function FloatingToolbar() {
 
   // Handle inpaint button click
   const handleInpaint = () => {
-    const dataUrl = getSelectedImageDataUrl();
+    const dataUrl = getSelectedAssetUrl();
     if (!dataUrl || !selectedImageId) return;
 
     // Check if this is a generating placeholder or uploading
@@ -203,15 +208,17 @@ export function FloatingToolbar() {
     enterInpaintMode(selectedImageId, dataUrl);
   };
 
-  // Check if current image is uploading
-  const isUploading = getSelectedImageMeta()?.source === "uploading";
+  // Check shape state
+  const currentMeta = getSelectedImageMeta();
+  const isUploading = currentMeta?.source === "uploading";
+  const isVideo = getSelectedShape()?.type === "video";
 
-  // Hide toolbar when no image selected, no position, during drag, or in edit mode
+  // Hide toolbar when no shape selected, no position, during drag, or in edit mode
   if (!selectedImageId || !toolbarPosition || isDragging || editMode !== "normal") {
     return null;
   }
 
-  const meta = getSelectedImageMeta();
+  const meta = currentMeta;
 
   // Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none
   return (
@@ -246,21 +253,25 @@ export function FloatingToolbar() {
       {/* Divider */}
       <div className="mx-1 h-6 w-px bg-gray-200" />
 
-      {/* Inpaint */}
-      <button
-        onClick={handleInpaint}
-        disabled={isUploading}
-        className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-          isUploading ? "cursor-not-allowed text-gray-400" : "text-gray-700 hover:bg-gray-100"
-        }`}
-        title={isUploading ? "请等待图片上传完成" : "局部重绘"}
-      >
-        <Paintbrush className="h-4 w-4" />
-        <span>局部重绘</span>
-      </button>
+      {/* Inpaint - hidden for video shapes */}
+      {!isVideo && (
+        <>
+          <button
+            onClick={handleInpaint}
+            disabled={isUploading}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              isUploading ? "cursor-not-allowed text-gray-400" : "text-gray-700 hover:bg-gray-100"
+            }`}
+            title={isUploading ? "请等待图片上传完成" : "局部重绘"}
+          >
+            <Paintbrush className="h-4 w-4" />
+            <span>局部重绘</span>
+          </button>
 
-      {/* Divider */}
-      <div className="mx-1 h-6 w-px bg-gray-200" />
+          {/* Divider */}
+          <div className="mx-1 h-6 w-px bg-gray-200" />
+        </>
+      )}
 
       {/* Info */}
       <div className="relative" ref={infoRef}>
@@ -279,9 +290,19 @@ export function FloatingToolbar() {
         {showInfo && (
           <div className="absolute bottom-full left-1/2 mb-2 w-64 -translate-x-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
             <div className="border-b border-gray-100 px-4 py-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">图片信息</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                {isVideo ? "视频信息" : "图片信息"}
+              </p>
             </div>
             <div className="space-y-2.5 px-4 py-3">
+              {/* Media type */}
+              <div className="flex items-start justify-between">
+                <span className="text-xs text-gray-500">类型</span>
+                <span className="text-xs font-medium text-gray-900">
+                  {isVideo ? "视频" : "图片"}
+                </span>
+              </div>
+
               {/* Source */}
               <div className="flex items-start justify-between">
                 <span className="text-xs text-gray-500">来源</span>

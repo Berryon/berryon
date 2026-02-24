@@ -15,8 +15,10 @@ import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
   createImageAssetStoreWithUpload,
+  migrateVideoShapes,
 } from "@/lib/image-assets";
 import { ROUTES } from "@/lib/routes";
+import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { ArrowLeft, Check, Loader2, Save } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -81,26 +83,6 @@ function CanvasEventHandler() {
       unsubscribe();
     };
   }, [editor, cancelUpload]);
-
-  // Double-click on video shapes opens video in new tab
-  useEffect(() => {
-    const handleDoubleClick = (e: MouseEvent) => {
-      const selectedShapes = editor.getSelectedShapes();
-      if (selectedShapes.length !== 1) return;
-      const shape = selectedShapes[0];
-      if (shape.type !== "image") return;
-      const meta = shape.meta as ImageMeta | undefined;
-      if (meta?.mediaType === "video" && meta.videoUrl) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.open(meta.videoUrl, "_blank");
-      }
-    };
-
-    const container = document.querySelector(".tl-container") as HTMLElement | null;
-    container?.addEventListener("dblclick", handleDoubleClick);
-    return () => container?.removeEventListener("dblclick", handleDoubleClick);
-  }, [editor]);
 
   return null;
 }
@@ -176,7 +158,6 @@ const uiComponents: Partial<TLUiComponents> = {
   Toolbar: VerticalToolbar,
   // Hide panels we don't need
   StylePanel: null,
-  NavigationPanel: null,
   MainMenu: null,
   PageMenu: null,
   ActionsMenu: null,
@@ -188,9 +169,13 @@ const uiComponents: Partial<TLUiComponents> = {
   TopPanel: null,
   SharePanel: null,
   Minimap: null,
-  // Hide native image toolbar (we have custom FloatingToolbar)
+  // Hide native image/video toolbars (we have custom FloatingToolbar)
   ImageToolbar: null,
+  VideoToolbar: null,
 };
+
+// Custom shape utils (replaces default VideoShapeUtil with our own)
+const customShapeUtils = [BerryonVideoShapeUtil];
 
 // Check if canvasData has valid snapshot format
 function isValidSnapshot(data: unknown): data is { document: unknown } {
@@ -220,6 +205,9 @@ function CanvasInner({
       try {
         loadSnapshot(editor.store, canvasData as Parameters<typeof loadSnapshot>[1]);
         hasLoadedRef.current = true;
+
+        // Migrate legacy video shapes (image shapes with mediaType=video → video shapes)
+        migrateVideoShapes(editor);
       } catch (e) {
         console.error("Failed to load canvas data:", e);
       }
@@ -350,13 +338,13 @@ export function TldrawCanvas({
         { source: "user", scope: "document" },
       );
 
-      // Auto-resize large images dropped onto canvas
+      // Auto-resize large images/videos dropped onto canvas
       // This catches tldraw's native drag-and-drop which creates shapes at original size
       const unsubscribeResize = editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
-        if (shape.type !== "image") return;
+        if (shape.type !== "image" && shape.type !== "video") return;
 
-        const imageShape = shape as { props: { w: number; h: number } };
-        const { w, h } = imageShape.props;
+        const shapeWithSize = shape as { props: { w: number; h: number } };
+        const { w, h } = shapeWithSize.props;
         const maxEdge = Math.max(w, h);
 
         // Skip if already within size limit or is a placeholder (generating)
@@ -372,7 +360,7 @@ export function TldrawCanvas({
         // Update shape with scaled dimensions
         editor.updateShape({
           id: shape.id,
-          type: "image",
+          type: shape.type,
           props: {
             w: newWidth,
             h: newHeight,
@@ -439,6 +427,7 @@ export function TldrawCanvas({
   return (
     <div className="relative h-full w-full">
       <Tldraw
+        shapeUtils={customShapeUtils}
         assets={assetStore}
         components={{
           InFrontOfTheCanvas: InFrontOfTheCanvas,
