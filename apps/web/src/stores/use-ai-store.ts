@@ -1,5 +1,5 @@
 import { ApiError, api } from "@/lib/api";
-import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
+import type { AIModel, AspectRatio, ImageSize, VideoAspectRatio, VideoModel } from "@repo/shared";
 import { create } from "zustand";
 import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
 
@@ -70,6 +70,50 @@ export const DEFAULT_IMAGE_SIZE: ImageSize = "1K";
 export const NUMBER_OF_IMAGES_OPTIONS = [1, 2, 3, 4] as const;
 export const DEFAULT_NUMBER_OF_IMAGES = 1;
 
+// Media mode: image or video
+export type MediaMode = "image" | "video";
+
+// Video model options
+export interface VideoModelOption {
+  id: VideoModel;
+  name: string;
+  description: string;
+  credits: number;
+}
+
+export const VIDEO_MODELS: VideoModelOption[] = [
+  {
+    id: "veo-3.0-fast-generate-001",
+    name: "Veo Fast",
+    description: "快速生成",
+    credits: 200,
+  },
+  {
+    id: "veo-3.0-generate-001",
+    name: "Veo",
+    description: "高质量视频生成",
+    credits: 400,
+  },
+];
+
+export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
+
+// Video aspect ratio options
+export const VIDEO_ASPECT_RATIOS: readonly {
+  value: VideoAspectRatio;
+  label: string;
+  description: string;
+}[] = [
+  { value: "16:9", label: "16:9", description: "横屏" },
+  { value: "9:16", label: "9:16", description: "竖屏" },
+];
+
+export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "16:9";
+
+// Video duration options (seconds)
+export const VIDEO_DURATIONS = [5, 6, 7, 8] as const;
+export const DEFAULT_VIDEO_DURATION = 5;
+
 // Edit mode for inpainting/outpainting
 export type EditMode = "normal" | "inpaint" | "outpaint";
 
@@ -118,6 +162,12 @@ interface AIStoreCore {
   inpaintTarget: InpaintTarget | null;
   isInpainting: boolean;
 
+  // Video state
+  mediaMode: MediaMode;
+  currentVideoModel: VideoModelOption;
+  videoAspectRatio: VideoAspectRatio;
+  videoDuration: number;
+
   // Computed
   isGenerating: boolean;
   canStartNewTask: boolean;
@@ -130,6 +180,10 @@ interface AIStoreCore {
   setAspectRatio: (ratio: AspectRatio) => void;
   setImageSize: (size: ImageSize) => void;
   setNumberOfImages: (num: number) => void;
+  setMediaMode: (mode: MediaMode) => void;
+  setCurrentVideoModel: (model: VideoModelOption) => void;
+  setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
+  setVideoDuration: (duration: number) => void;
   startGenerating: (taskId: string, shapeId: string, prompt: string) => void;
   completeGenerating: (taskId: string, imageUrl: string, imageId: string) => void;
   failGenerating: (taskId: string, error: string) => void;
@@ -142,6 +196,10 @@ interface AIStoreCore {
     imageId: string;
   }>;
   generateImages: (prompt: string, referenceImages?: string[]) => Promise<GenerateResult>;
+  generateVideo: (
+    prompt: string,
+    referenceImage?: string,
+  ) => Promise<{ videoUrl: string; videoId: string }>;
   enterInpaintMode: (shapeId: string, imageData: string) => void;
   exitInpaintMode: () => void;
   inpaintImage: (
@@ -169,6 +227,12 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   inpaintTarget: null,
   isInpainting: false,
 
+  // Video state
+  mediaMode: "image",
+  currentVideoModel: DEFAULT_VIDEO_MODEL,
+  videoAspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
+  videoDuration: DEFAULT_VIDEO_DURATION,
+
   // Computed
   get isGenerating() {
     return get().generatingTasks.size > 0;
@@ -192,6 +256,14 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   setImageSize: (size: ImageSize) => set({ imageSize: size }),
 
   setNumberOfImages: (num: number) => set({ numberOfImages: num }),
+
+  setMediaMode: (mode: MediaMode) => set({ mediaMode: mode }),
+
+  setCurrentVideoModel: (model: VideoModelOption) => set({ currentVideoModel: model }),
+
+  setVideoAspectRatio: (ratio: VideoAspectRatio) => set({ videoAspectRatio: ratio }),
+
+  setVideoDuration: (duration: number) => set({ videoDuration: duration }),
 
   startGenerating: (taskId: string, shapeId: string, prompt: string) => {
     const { currentModel, aspectRatio, imageSize } = get();
@@ -323,6 +395,43 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
           : error instanceof Error
             ? error.message
             : "生成失败，请重试";
+      throw new Error(errorMessage);
+    }
+  },
+
+  generateVideo: async (prompt: string, referenceImage?: string) => {
+    const { currentVideoModel, videoAspectRatio, videoDuration, canStartNewTask, projectId } =
+      get();
+
+    if (!projectId) throw new Error("未设置项目 ID");
+    if (!canStartNewTask) throw new Error(`最多同时生成 ${MAX_CONCURRENT_TASKS} 个任务`);
+
+    try {
+      const response = await api.api["ai-images"].video.$post({
+        json: {
+          projectId,
+          prompt,
+          model: currentVideoModel.id,
+          aspectRatio: videoAspectRatio,
+          duration: videoDuration,
+          referenceImage,
+        },
+      });
+
+      const json = await response.json();
+      if (!json.success) throw new Error("Failed to generate video");
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = json.data as any;
+      const video = data.video as { r2Url: string; id: string };
+      return { videoUrl: video.r2Url, videoId: video.id };
+    } catch (error) {
+      const errorMessage =
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : "视频生成失败，请重试";
       throw new Error(errorMessage);
     }
   },
