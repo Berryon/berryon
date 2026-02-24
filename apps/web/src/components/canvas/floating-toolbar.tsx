@@ -189,9 +189,9 @@ export function FloatingToolbar() {
   };
 
   // Handle inpaint button click
-  const handleInpaint = () => {
-    const dataUrl = getSelectedAssetUrl();
-    if (!dataUrl || !selectedImageId) return;
+  const handleInpaint = async () => {
+    const assetUrl = getSelectedAssetUrl();
+    if (!assetUrl || !selectedImageId) return;
 
     // Check if this is a generating placeholder or uploading
     const meta = getSelectedImageMeta();
@@ -204,8 +204,25 @@ export function FloatingToolbar() {
       return;
     }
 
-    // Enter inpaint mode with the selected image
-    enterInpaintMode(selectedImageId, dataUrl);
+    // Inpaint API requires base64 data URL, convert if needed
+    let imageData = assetUrl;
+    if (!assetUrl.startsWith("data:")) {
+      try {
+        const response = await fetch(assetUrl);
+        const blob = await response.blob();
+        imageData = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => reject(new Error("Failed to read image"));
+          reader.readAsDataURL(blob);
+        });
+      } catch {
+        alert("图片加载失败，无法进行局部重绘");
+        return;
+      }
+    }
+
+    enterInpaintMode(selectedImageId, imageData);
   };
 
   // Check shape state
