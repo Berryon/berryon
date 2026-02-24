@@ -10,15 +10,13 @@ import {
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
-import { AlertCircle, ArrowRight, Loader2, Settings, X } from "lucide-react";
+import { AlertCircle, ArrowRight, ChevronUp, Loader2, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor } from "tldraw";
 import { ActionPill, MediaModeSelect } from "./media-mode-select";
 import { SettingsPanel } from "./settings-panel";
 
-// Minimum width for the floating action bar
 const MIN_BAR_WIDTH = 440;
-// Gap below the selection bounding box
 const POSITION_GAP = 16;
 
 export function FloatingActionBar() {
@@ -46,6 +44,7 @@ export function FloatingActionBar() {
     mediaMode,
     setMediaMode,
     videoDuration,
+    imageSize,
   } = useAIStore();
 
   const [prompt, setPrompt] = useState("");
@@ -53,14 +52,12 @@ export function FloatingActionBar() {
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
-  // Auto-dismiss error after 5 seconds
   useEffect(() => {
     if (!error) return;
     const timer = setTimeout(clearError, 5000);
     return () => clearTimeout(timer);
   }, [error, clearError]);
 
-  // Close settings when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
@@ -299,32 +296,11 @@ export function FloatingActionBar() {
     return null;
   };
 
-  const getSettingsSummary = () => {
-    if (isVideo) {
-      return (
-        <>
-          <span>{currentVideoModel.name}</span>
-          <span className="text-gray-400">·</span>
-          <span>{videoAspectRatio}</span>
-          <span className="text-gray-400">·</span>
-          <span>{videoDuration}s</span>
-        </>
-      );
-    }
-    return (
-      <>
-        <span>{currentModel.name}</span>
-        <span className="text-gray-400">·</span>
-        <span>{aspectRatio}</span>
-        {numberOfImages > 1 && (
-          <>
-            <span className="text-gray-400">·</span>
-            <span>x{numberOfImages}</span>
-          </>
-        )}
-      </>
-    );
-  };
+  const credits = isVideo ? currentVideoModel.credits : currentModel.credits * numberOfImages;
+
+  const settingsSummary = isVideo
+    ? `${videoAspectRatio} · ${videoDuration}s`
+    : `${imageSize} · ${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
 
   const actionButtons = getActionButtons();
 
@@ -379,7 +355,7 @@ export function FloatingActionBar() {
           </div>
         )}
 
-        <div className="px-4 py-3">
+        <div className="px-4 pt-3 pb-2">
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -396,7 +372,8 @@ export function FloatingActionBar() {
           />
         </div>
 
-        <div className="flex items-center justify-between border-t border-gray-100 px-4 py-2.5">
+        {/* Bottom toolbar */}
+        <div className="flex items-center justify-between border-t border-gray-100 px-3 py-2">
           <div className="flex items-center gap-2">
             {editMode !== "inpaint" && (
               <MediaModeSelect mediaMode={mediaMode} setMediaMode={setMediaMode} />
@@ -405,25 +382,24 @@ export function FloatingActionBar() {
               <button
                 type="button"
                 onClick={() => setShowSettings(!showSettings)}
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
+                className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition-colors ${
                   showSettings
                     ? "bg-gray-200 text-gray-800"
                     : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                 }`}
               >
-                <Settings className="h-3.5 w-3.5" />
-                {getSettingsSummary()}
+                <span className="font-medium">{settingsSummary}</span>
+                <ChevronUp className="h-3 w-3" />
               </button>
               {showSettings && <SettingsPanel />}
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            {isInpainting ? (
-              <p className="text-xs text-gray-500">正在重绘...</p>
-            ) : generatingCount > 0 ? (
+            {isInpainting && <p className="text-xs text-gray-500">正在重绘...</p>}
+            {!isInpainting && generatingCount > 0 && (
               <p className="text-xs text-gray-500">生成中 {generatingCount}</p>
-            ) : null}
+            )}
 
             {editMode === "inpaint" ? (
               <button
@@ -446,7 +422,7 @@ export function FloatingActionBar() {
                 type="button"
                 onClick={handleGenerate}
                 disabled={!prompt.trim() || !canStartNewTask}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg text-white transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 ${
+                className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-white transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 ${
                   isVideo ? "bg-blue-600 hover:bg-blue-700" : "bg-purple-600 hover:bg-purple-700"
                 }`}
                 title={
@@ -458,10 +434,14 @@ export function FloatingActionBar() {
                 }
               >
                 {generatingCount > 0 ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <ArrowRight className="h-4 w-4" />
+                  <>
+                    <Zap className="h-3.5 w-3.5" />
+                    <span className="text-xs font-medium">{credits}</span>
+                  </>
                 )}
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
