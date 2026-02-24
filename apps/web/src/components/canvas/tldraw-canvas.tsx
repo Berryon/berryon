@@ -82,6 +82,26 @@ function CanvasEventHandler() {
     };
   }, [editor, cancelUpload]);
 
+  // Double-click on video shapes opens video in new tab
+  useEffect(() => {
+    const handleDoubleClick = (e: MouseEvent) => {
+      const selectedShapes = editor.getSelectedShapes();
+      if (selectedShapes.length !== 1) return;
+      const shape = selectedShapes[0];
+      if (shape.type !== "image") return;
+      const meta = shape.meta as ImageMeta | undefined;
+      if (meta?.mediaType === "video" && meta.videoUrl) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.open(meta.videoUrl, "_blank");
+      }
+    };
+
+    const container = document.querySelector(".tl-container") as HTMLElement | null;
+    container?.addEventListener("dblclick", handleDoubleClick);
+    return () => container?.removeEventListener("dblclick", handleDoubleClick);
+  }, [editor]);
+
   return null;
 }
 
