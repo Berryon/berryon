@@ -208,7 +208,10 @@ interface AIStoreCore {
     maskData: string,
     prompt: string,
   ) => Promise<{ imageUrl: string; imageId: string }>;
-  upscaleImage: (imageData: string) => Promise<{ imageUrl: string; imageId: string }>;
+  upscaleImage: (
+    imageData: string,
+    upscaleFactor?: "x2" | "x4",
+  ) => Promise<{ imageUrl: string; imageId: string }>;
   clearError: () => void;
   clearHistory: () => void;
 }
@@ -259,7 +262,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   setCurrentVideoModel: (model: VideoModelOption) => set({ currentVideoModel: model }),
   setVideoAspectRatio: (ratio: VideoAspectRatio) => set({ videoAspectRatio: ratio }),
   setVideoDuration: (duration: number) => set({ videoDuration: duration }),
-
   startGenerating: (taskId: string, shapeId: string, prompt: string) => {
     const { currentModel, aspectRatio, imageSize } = get();
     const task: GeneratingTask = {
@@ -469,13 +471,13 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     }
   },
 
-  upscaleImage: async (imageData: string) => {
+  upscaleImage: async (imageData: string, upscaleFactor: "x2" | "x4" = "x2") => {
     const { projectId } = get();
     if (!projectId) throw new Error("未设置项目 ID");
     set({ isUpscaling: true });
     try {
       const response = await api.api["ai-images"].upscale.$post({
-        json: { projectId, imageData },
+        json: { projectId, imageData, upscaleFactor },
       });
       const json = await response.json();
       if (!json.success) throw new Error("Failed to upscale image");
@@ -491,9 +493,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   },
 
   clearError: () => set({ error: null }),
-
   clearHistory: () => set({ generatedImages: [] }),
-
   // Upload slice
   ...createUploadSlice(set, get, store),
 }));

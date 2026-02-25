@@ -11,6 +11,7 @@ import {
   createShapeId,
   useEditor,
 } from "tldraw";
+import { type DropdownOption, ToolbarDropdownButton } from "./toolbar-dropdown-button";
 
 // Shape types that show the floating toolbar
 type ToolbarShape = TLImageShape | TLVideoShape;
@@ -187,8 +188,47 @@ export function FloatingToolbar() {
     enterInpaintMode(selectedImageId, imageData);
   };
 
-  // Handle upscale button click
-  const handleUpscale = async () => {
+  // Build upscale dropdown options with estimated output resolution and 17MP validation
+  const getUpscaleOptions = (): DropdownOption<"x2" | "x4">[] => {
+    const MAX_OUTPUT_MEGAPIXELS = 17;
+    // Get real pixel dimensions: prefer meta, fallback to shape props
+    const sourceMeta = getSelectedImageMeta();
+    const sourceShape = getSelectedShape();
+    let dims: { width: number; height: number } | null = null;
+    if (sourceMeta?.originalWidth && sourceMeta?.originalHeight) {
+      dims = { width: sourceMeta.originalWidth, height: sourceMeta.originalHeight };
+    } else if (sourceShape && sourceShape.type === "image") {
+      dims = { width: sourceShape.props.w, height: sourceShape.props.h };
+    }
+    const factors: Array<{ value: "x2" | "x4"; multiplier: number; label: string }> = [
+      { value: "x2", multiplier: 2, label: "2x 放大" },
+      { value: "x4", multiplier: 4, label: "4x 放大" },
+    ];
+
+    return factors.map(({ value, multiplier, label }) => {
+      if (!dims) {
+        return { value, label };
+      }
+      const outW = dims.width * multiplier;
+      const outH = dims.height * multiplier;
+      const outMP = (outW * outH) / 1_000_000;
+      const exceedsLimit = outMP > MAX_OUTPUT_MEGAPIXELS;
+
+      return {
+        value,
+        label,
+        sublabel: "30 积分",
+        description: `${dims.width}×${dims.height} → ${outW}×${outH}`,
+        disabled: exceedsLimit,
+        disabledReason: exceedsLimit
+          ? `输出 ${outMP.toFixed(1)}MP，超过 ${MAX_OUTPUT_MEGAPIXELS}MP 限制`
+          : undefined,
+      };
+    });
+  };
+
+  // Handle upscale with factor
+  const handleUpscale = async (factor: "x2" | "x4") => {
     const imageData = getSelectedAssetUrl();
     if (!imageData || !selectedImageId) return;
 
@@ -203,7 +243,7 @@ export function FloatingToolbar() {
     }
 
     try {
-      const { imageUrl } = await upscaleImage(imageData);
+      const { imageUrl } = await upscaleImage(imageData, factor);
       const shape = getSelectedShape();
       if (!shape) return;
 
@@ -245,7 +285,7 @@ export function FloatingToolbar() {
         meta: {
           source: "ai-generated",
           modelId: "imagen-4.0-upscale-preview",
-          modelName: "Imagen Upscale",
+          modelName: `Imagen Upscale (${factor})`,
           generatedAt: Date.now(),
           originalWidth: dimensions.width,
           originalHeight: dimensions.height,
@@ -320,26 +360,19 @@ export function FloatingToolbar() {
           </button>
 
           {/* Upscale */}
-          <button
-            type="button"
-            onClick={handleUpscale}
-            disabled={isUploading || isUpscaling}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-              isUploading || isUpscaling
-                ? "cursor-not-allowed text-gray-400"
-                : "text-gray-700 hover:bg-gray-100"
-            }`}
+          <ToolbarDropdownButton
+            icon={<Maximize className="h-4 w-4" />}
+            label="放大"
+            options={getUpscaleOptions()}
+            onSelect={handleUpscale}
+            disabled={isUploading}
+            loading={isUpscaling}
+            loadingIcon={<Loader2 className="h-4 w-4 animate-spin" />}
+            loadingLabel="放大中..."
             title={
-              isUpscaling ? "正在放大..." : isUploading ? "请等待图片上传完成" : "放大 (x2)"
+              isUpscaling ? "正在放大..." : isUploading ? "请等待图片上传完成" : "选择放大倍数"
             }
-          >
-            {isUpscaling ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Maximize className="h-4 w-4" />
-            )}
-            <span>{isUpscaling ? "放大中..." : "放大"}</span>
-          </button>
+          />
 
           {/* Divider */}
           <div className="mx-1 h-6 w-px bg-gray-200" />
