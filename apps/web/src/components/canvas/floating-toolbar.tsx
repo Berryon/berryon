@@ -152,12 +152,11 @@ export function FloatingToolbar() {
   };
 
   // Download image or video
-  const handleDownload = async () => {
+  const handleDownload = () => {
     const shape = getSelectedShape();
     const meta = getSelectedImageMeta();
     const isVideo = shape?.type === "video";
 
-    // For uploading images, use the local preview URL if available
     let downloadUrl: string | null = null;
     if (meta?.source === "uploading" && meta.localPreviewUrl) {
       downloadUrl = meta.localPreviewUrl;
@@ -169,23 +168,20 @@ export function FloatingToolbar() {
 
     if (!downloadUrl) return;
 
-    try {
-      const response = await fetch(downloadUrl);
-      const blob = await response.blob();
-
-      // Create download link with appropriate filename
-      const url = URL.createObjectURL(blob);
+    // For local data URLs (uploading preview), use blob download
+    if (downloadUrl.startsWith("data:")) {
       const link = document.createElement("a");
-      link.href = url;
+      link.href = downloadUrl;
       const defaultName = isVideo ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
       link.download = meta?.originalFileName || defaultName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch {
-      alert("下载失败");
+      return;
     }
+
+    // For remote URLs, open in new tab (avoids CORS issues with R2 CDN)
+    window.open(downloadUrl, "_blank");
   };
 
   // Handle inpaint button click

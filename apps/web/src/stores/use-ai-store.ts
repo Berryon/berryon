@@ -203,6 +203,7 @@ interface AIStoreCore {
   enterInpaintMode: (shapeId: string, imageData: string) => void;
   exitInpaintMode: () => void;
   inpaintImage: (
+    imageData: string,
     maskData: string,
     prompt: string,
   ) => Promise<{ imageUrl: string; imageId: string }>;
@@ -444,17 +445,16 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     set({ editMode: "normal", inpaintTarget: null });
   },
 
-  inpaintImage: async (maskData: string, prompt: string) => {
-    const { projectId, inpaintTarget } = get();
+  inpaintImage: async (imageData: string, maskData: string, prompt: string) => {
+    const { projectId } = get();
 
     if (!projectId) throw new Error("未设置项目 ID");
-    if (!inpaintTarget) throw new Error("未选择要编辑的图片");
 
     set({ isInpainting: true });
 
     try {
       const response = await api.api["ai-images"].inpaint.$post({
-        json: { projectId, prompt, imageData: inpaintTarget.imageData, maskData },
+        json: { projectId, prompt, imageData, maskData },
       });
 
       const json = await response.json();

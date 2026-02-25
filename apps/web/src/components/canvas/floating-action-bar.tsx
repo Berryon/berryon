@@ -1,6 +1,8 @@
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
+  DEFAULT_MAX_IMAGE_SIZE,
+  createInpaintPlaceholder,
   createPlaceholderShape,
   findNonOverlappingPosition,
   getPlaceholderDimensions,
@@ -12,7 +14,7 @@ import {
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
 import { AlertCircle, ArrowRight, ChevronUp, Loader2, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useEditor } from "tldraw";
+import { type TLShapeId, useEditor } from "tldraw";
 import { ActionPill, MediaModeSelect } from "./media-mode-select";
 import { SettingsPanel } from "./settings-panel";
 
@@ -78,25 +80,10 @@ export function FloatingActionBar() {
     return [];
   }, [selection]);
 
-  const getSelectedImageBase64s = useCallback(async (): Promise<string[]> => {
-    const urls: string[] = [];
-    if (selection.type === "single-image") urls.push(selection.image.src);
-    else if (selection.type === "multi-image") urls.push(...selection.images.map((img) => img.src));
-    if (urls.length === 0) return [];
-
-    const results = await Promise.all(
-      urls.map(async (url) => {
-        const res = await fetch(url);
-        const blob = await res.blob();
-        return new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-      }),
-    );
-    return results;
+  const getSelectedImageUrls = useCallback((): string[] => {
+    if (selection.type === "single-image") return [selection.image.src];
+    if (selection.type === "multi-image") return selection.images.map((img) => img.src);
+    return [];
   }, [selection]);
 
   const handleGenerateImage = async () => {
@@ -105,6 +92,9 @@ export function FloatingActionBar() {
     const currentPrompt = prompt.trim();
     const currentAspectRatio = aspectRatio;
     const currentNumberOfImages = numberOfImages;
+
+    // Collect reference image URLs before creating placeholders (no fetch, just URLs)
+    const referenceImages = getSelectedImageUrls();
 
     const { width: placeholderWidth, height: placeholderHeight } =
       getPlaceholderDimensions(currentAspectRatio);
@@ -140,7 +130,6 @@ export function FloatingActionBar() {
     }
 
     setPrompt("");
-    const referenceImages = await getSelectedImageBase64s();
 
     try {
       const result = await generateImages(
@@ -199,8 +188,8 @@ export function FloatingActionBar() {
 
     let referenceImage: string | undefined;
     if (selection.type === "single-image") {
-      const base64s = await getSelectedImageBase64s();
-      referenceImage = base64s[0];
+      const urls = getSelectedImageUrls();
+      referenceImage = urls[0];
     }
 
     try {
@@ -234,16 +223,38 @@ export function FloatingActionBar() {
       return;
     }
 
+    // Capture inpaint target data before exiting inpaint mode (exitInpaintMode clears it)
+    const currentImageData = inpaintTarget.imageData;
+    const originalShapeId = inpaintTarget.shapeId;
+    const originalShape = editor.getShape(originalShapeId as TLShapeId);
+    const origProps = originalShape?.props as { w: number; h: number } | undefined;
+    const origW = origProps?.w || DEFAULT_MAX_IMAGE_SIZE;
+    const origH = origProps?.h || DEFAULT_MAX_IMAGE_SIZE;
+
+    // Create placeholder to the right of original, matching original dimensions
+    const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const shapeId = createInpaintPlaceholder(editor, {
+      taskId,
+      prompt: currentPrompt,
+      width: origW,
+      height: origH,
+      x: (originalShape?.x || 0) + origW + 20,
+      y: originalShape?.y || 0,
+    });
+
+    startGenerating(taskId, shapeId, currentPrompt);
     setPrompt("");
+    exitInpaintMode();
 
     try {
-      const { imageUrl, imageId } = await inpaintImage(maskData, currentPrompt);
-      await updatePlaceholderWithImage(editor, inpaintTarget.shapeId, imageUrl, imageId);
+      const { imageUrl, imageId } = await inpaintImage(currentImageData, maskData, currentPrompt);
+      await updatePlaceholderWithImage(editor, shapeId, imageUrl, imageId);
+      completeGenerating(taskId, imageUrl, imageId);
       requestCanvasSave();
-      exitInpaintMode();
     } catch (err) {
       console.error("Failed to inpaint image:", err);
-      failGenerating("inpaint", err instanceof Error ? err.message : "局部重绘失败");
+      removePlaceholderShape(editor, shapeId);
+      failGenerating(taskId, err instanceof Error ? err.message : "局部重绘失败");
     }
   };
 

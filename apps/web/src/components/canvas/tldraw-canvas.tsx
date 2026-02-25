@@ -11,11 +11,11 @@ import "tldraw/tldraw.css";
 import { Button } from "@/components/ui/button";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
+import { migrateVideoShapes } from "@/lib/canvas-migration";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
   createImageAssetStoreWithUpload,
-  migrateVideoShapes,
 } from "@/lib/image-assets";
 import { ROUTES } from "@/lib/routes";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
