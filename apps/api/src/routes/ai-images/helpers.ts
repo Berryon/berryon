@@ -66,7 +66,7 @@ export async function checkUserCredits(
   c: Context,
   userId: string,
   creditsRequired: number,
-  operationType: "generate" | "inpaint" = "generate",
+  operationType: "generate" | "inpaint" | "upscale" = "generate",
 ) {
   const userRecord = await db.query.user.findFirst({
     where: eq(user.id, userId),
@@ -74,10 +74,12 @@ export async function checkUserCredits(
   });
 
   if (!userRecord || userRecord.credits < creditsRequired) {
-    const message =
-      operationType === "inpaint"
-        ? "Insufficient credits to inpaint image"
-        : "Insufficient credits to generate image";
+    const messages: Record<string, string> = {
+      inpaint: "Insufficient credits to inpaint image",
+      upscale: "Insufficient credits to upscale image",
+      generate: "Insufficient credits to generate image",
+    };
+    const message = messages[operationType] || messages.generate;
     return { error: err(c, 402, message, "INSUFFICIENT_CREDITS"), userRecord: null };
   }
 

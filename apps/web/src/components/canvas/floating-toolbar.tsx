@@ -1,8 +1,10 @@
-import type { ImageMeta } from "@/lib/image-assets";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta, getImageDimensions } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
-import { Copy, Download, Info, Paintbrush } from "lucide-react";
+import { Copy, Download, Info, Loader2, Maximize, Paintbrush } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AssetRecordType,
   type TLImageShape,
   type TLShapeId,
   type TLVideoShape,
@@ -29,7 +31,7 @@ function formatRelativeTime(timestamp: number): string {
 
 export function FloatingToolbar() {
   const editor = useEditor();
-  const { editMode, enterInpaintMode } = useAIStore();
+  const { editMode, enterInpaintMode, upscaleImage, isUpscaling } = useAIStore();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -50,14 +52,10 @@ export function FloatingToolbar() {
   // Track dragging state using tldraw's pointer state
   useEffect(() => {
     const checkDragging = () => {
-      // Check if user is currently dragging (pointer is down and moving)
       const isDraggingNow = editor.inputs.isDragging;
       setIsDragging(isDraggingNow);
     };
-
-    // Listen to pointer move events to detect dragging
     const interval = setInterval(checkDragging, 50);
-
     return () => {
       clearInterval(interval);
     };
@@ -72,14 +70,12 @@ export function FloatingToolbar() {
     if (selectedShapes.length === 1 && (shape.type === "image" || shape.type === "video")) {
       setSelectedImageId(shape.id);
 
-      // Get the screen bounds of the shape
       const bounds = editor.getShapePageBounds(shape.id);
       if (bounds) {
-        // Convert page coordinates to screen coordinates
         const screenPoint = editor.pageToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y });
         setToolbarPosition({
           x: screenPoint.x,
-          y: screenPoint.y - 60, // Position above the shape
+          y: screenPoint.y - 60,
         });
       }
     } else {
@@ -92,9 +88,7 @@ export function FloatingToolbar() {
   // Listen for selection and camera changes
   useEffect(() => {
     updateSelection();
-
     const disposables = [editor.store.listen(() => updateSelection())];
-
     return () => {
       disposables.forEach((d) => d());
     };
@@ -112,13 +106,10 @@ export function FloatingToolbar() {
   const getSelectedAssetUrl = (): string | null => {
     const shape = getSelectedShape();
     if (!shape) return null;
-
     const assetId = shape.props.assetId;
     if (!assetId) return null;
-
     const asset = editor.getAsset(assetId);
     if (!asset) return null;
-
     return asset.props.src || null;
   };
 
@@ -138,7 +129,7 @@ export function FloatingToolbar() {
     editor.createShape({
       id: newShapeId,
       type: shape.type,
-      x: shape.x + shape.props.w + 20, // Place to the right with 20px gap
+      x: shape.x + shape.props.w + 20,
       y: shape.y,
       props: {
         assetId: shape.props.assetId,
@@ -147,7 +138,6 @@ export function FloatingToolbar() {
       },
       meta: shape.meta,
     });
-
     editor.select(newShapeId);
   };
 
@@ -155,32 +145,28 @@ export function FloatingToolbar() {
   const handleDownload = () => {
     const shape = getSelectedShape();
     const meta = getSelectedImageMeta();
-    const isVideo = shape?.type === "video";
+    const isVid = shape?.type === "video";
 
     let downloadUrl: string | null = null;
     if (meta?.source === "uploading" && meta.localPreviewUrl) {
       downloadUrl = meta.localPreviewUrl;
-    } else if (isVideo && meta?.videoUrl) {
+    } else if (isVid && meta?.videoUrl) {
       downloadUrl = meta.videoUrl;
     } else {
       downloadUrl = getSelectedAssetUrl();
     }
-
     if (!downloadUrl) return;
 
-    // For local data URLs (uploading preview), use blob download
     if (downloadUrl.startsWith("data:")) {
       const link = document.createElement("a");
       link.href = downloadUrl;
-      const defaultName = isVideo ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
+      const defaultName = isVid ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
       link.download = meta?.originalFileName || defaultName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       return;
     }
-
-    // For remote URLs, open in new tab (avoids CORS issues with R2 CDN)
     window.open(downloadUrl, "_blank");
   };
 
@@ -189,7 +175,23 @@ export function FloatingToolbar() {
     const imageData = getSelectedAssetUrl();
     if (!imageData || !selectedImageId) return;
 
-    // Check if this is a generating placeholder or uploading
+    const meta = getSelectedImageMeta();
+    if (meta?.source === "generating") {
+      alert("请等待图片生成完成");
+      return;
+    }
+    if (meta?.source === "uploading") {
+      alert("请等待图片上传完成");
+      return;
+    }
+    enterInpaintMode(selectedImageId, imageData);
+  };
+
+  // Handle upscale button click
+  const handleUpscale = async () => {
+    const imageData = getSelectedAssetUrl();
+    if (!imageData || !selectedImageId) return;
+
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating") {
       alert("请等待图片生成完成");
@@ -200,8 +202,61 @@ export function FloatingToolbar() {
       return;
     }
 
-    // Backend handles both base64 and URL formats
-    enterInpaintMode(selectedImageId, imageData);
+    try {
+      const { imageUrl } = await upscaleImage(imageData);
+      const shape = getSelectedShape();
+      if (!shape) return;
+
+      const dimensions = await getImageDimensions(imageUrl);
+      let displayW = dimensions.width;
+      let displayH = dimensions.height;
+      const maxEdge = Math.max(displayW, displayH);
+      if (maxEdge > DEFAULT_MAX_IMAGE_SIZE) {
+        const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
+        displayW = Math.round(displayW * scale);
+        displayH = Math.round(displayH * scale);
+      }
+
+      const newAssetId = AssetRecordType.createId();
+      editor.createAssets([
+        {
+          id: newAssetId,
+          type: "image",
+          typeName: "asset",
+          props: {
+            name: "upscaled-image.png",
+            src: imageUrl,
+            w: dimensions.width,
+            h: dimensions.height,
+            mimeType: "image/png",
+            isAnimated: false,
+          },
+          meta: {},
+        },
+      ]);
+
+      const newShapeId = createShapeId();
+      editor.createShape({
+        id: newShapeId,
+        type: "image",
+        x: shape.x + shape.props.w + 20,
+        y: shape.y,
+        props: { assetId: newAssetId, w: displayW, h: displayH },
+        meta: {
+          source: "ai-generated",
+          modelId: "imagen-4.0-upscale-preview",
+          modelName: "Imagen Upscale",
+          generatedAt: Date.now(),
+          originalWidth: dimensions.width,
+          originalHeight: dimensions.height,
+        } as ImageMeta,
+      });
+      editor.select(newShapeId);
+      requestCanvasSave();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "放大失败";
+      alert(message);
+    }
   };
 
   // Check shape state
@@ -249,7 +304,7 @@ export function FloatingToolbar() {
       {/* Divider */}
       <div className="mx-1 h-6 w-px bg-gray-200" />
 
-      {/* Inpaint - hidden for video shapes */}
+      {/* Inpaint + Upscale - hidden for video shapes */}
       {!isVideo && (
         <>
           <button
@@ -262,6 +317,28 @@ export function FloatingToolbar() {
           >
             <Paintbrush className="h-4 w-4" />
             <span>局部重绘</span>
+          </button>
+
+          {/* Upscale */}
+          <button
+            type="button"
+            onClick={handleUpscale}
+            disabled={isUploading || isUpscaling}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              isUploading || isUpscaling
+                ? "cursor-not-allowed text-gray-400"
+                : "text-gray-700 hover:bg-gray-100"
+            }`}
+            title={
+              isUpscaling ? "正在放大..." : isUploading ? "请等待图片上传完成" : "放大 (x2)"
+            }
+          >
+            {isUpscaling ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Maximize className="h-4 w-4" />
+            )}
+            <span>{isUpscaling ? "放大中..." : "放大"}</span>
           </button>
 
           {/* Divider */}

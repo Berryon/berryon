@@ -161,6 +161,7 @@ interface AIStoreCore {
   editMode: EditMode;
   inpaintTarget: InpaintTarget | null;
   isInpainting: boolean;
+  isUpscaling: boolean;
 
   // Video state
   mediaMode: MediaMode;
@@ -207,6 +208,7 @@ interface AIStoreCore {
     maskData: string,
     prompt: string,
   ) => Promise<{ imageUrl: string; imageId: string }>;
+  upscaleImage: (imageData: string) => Promise<{ imageUrl: string; imageId: string }>;
   clearError: () => void;
   clearHistory: () => void;
 }
@@ -227,6 +229,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   editMode: "normal",
   inpaintTarget: null,
   isInpainting: false,
+  isUpscaling: false,
 
   // Video state
   mediaMode: "image",
@@ -247,23 +250,14 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
 
   // Actions
   setProjectId: (projectId: string) => set({ projectId }),
-
   setCurrentPrompt: (prompt: string) => set({ currentPrompt: prompt }),
-
   setCurrentModel: (model: ImageModel) => set({ currentModel: model }),
-
   setAspectRatio: (ratio: AspectRatio) => set({ aspectRatio: ratio }),
-
   setImageSize: (size: ImageSize) => set({ imageSize: size }),
-
   setNumberOfImages: (num: number) => set({ numberOfImages: num }),
-
   setMediaMode: (mode: MediaMode) => set({ mediaMode: mode }),
-
   setCurrentVideoModel: (model: VideoModelOption) => set({ currentVideoModel: model }),
-
   setVideoAspectRatio: (ratio: VideoAspectRatio) => set({ videoAspectRatio: ratio }),
-
   setVideoDuration: (duration: number) => set({ videoDuration: duration }),
 
   startGenerating: (taskId: string, shapeId: string, prompt: string) => {
@@ -472,6 +466,27 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       throw new Error(errorMessage);
     } finally {
       set({ isInpainting: false });
+    }
+  },
+
+  upscaleImage: async (imageData: string) => {
+    const { projectId } = get();
+    if (!projectId) throw new Error("未设置项目 ID");
+    set({ isUpscaling: true });
+    try {
+      const response = await api.api["ai-images"].upscale.$post({
+        json: { projectId, imageData },
+      });
+      const json = await response.json();
+      if (!json.success) throw new Error("Failed to upscale image");
+      const { image } = json.data;
+      return { imageUrl: image.r2Url, imageId: image.id };
+    } catch (error) {
+      const msg =
+        error instanceof ApiError || error instanceof Error ? error.message : "放大失败，请重试";
+      throw new Error(msg);
+    } finally {
+      set({ isUpscaling: false });
     }
   },
 

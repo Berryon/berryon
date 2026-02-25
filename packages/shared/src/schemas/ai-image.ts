@@ -269,3 +269,26 @@ export interface ConfirmUploadResponse {
   mimeType: string;
   originalFileName: string;
 }
+
+/**
+ * Supported upscale factors
+ * - x2: Double the resolution (default)
+ * - x4: Quadruple the resolution
+ */
+export const upscaleFactorSchema = z.enum(["x2", "x4"]);
+
+export type UpscaleFactor = z.infer<typeof upscaleFactorSchema>;
+
+/**
+ * Schema for upscaling an image
+ * Uses Imagen 4.0 Upscale API to increase image resolution
+ */
+export const upscaleImageSchema = z.object({
+  projectId: z.string().uuid(),
+  // Original image data (base64 string)
+  imageData: z.string().min(1, "Image data is required"),
+  // Upscale factor (default x2)
+  upscaleFactor: upscaleFactorSchema.default("x2"),
+});
+
+export type UpscaleImage = z.infer<typeof upscaleImageSchema>;

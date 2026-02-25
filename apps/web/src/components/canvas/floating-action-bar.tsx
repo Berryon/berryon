@@ -283,26 +283,16 @@ export function FloatingActionBar() {
     if (isVideo) {
       return selection.type === "single-image" ? "基于图片生成视频..." : "描述你想要生成的视频...";
     }
-    if (selection.type === "single-image") return "描述你想要的变化...";
-    if (selection.type === "multi-image") {
-      return selection.count === 2 ? "描述过渡效果..." : "描述整体风格...";
-    }
     return "描述你想要的变化...";
   };
 
   const getActionButtons = () => {
     if (editMode === "inpaint") return null;
     if (isVideo && selection.type === "single-image") {
-      return <ActionPill label="图生视频" active color="blue" />;
+      return <ActionPill label="图生视频" active color="blue" tooltip="基于选中图片生成视频" />;
     }
-    if (selection.type === "single-image") return <ActionPill label="变体" active />;
-    if (selection.type === "multi-image") {
-      return (
-        <>
-          <ActionPill label="变体" active />
-          {selection.count === 2 && <ActionPill label="风格迁移" />}
-        </>
-      );
+    if (selection.type === "single-image" || selection.type === "multi-image") {
+      return <ActionPill label="变体" active tooltip="基于选中图片生成变体" />;
     }
     return null;
   };

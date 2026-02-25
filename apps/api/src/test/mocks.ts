@@ -11,6 +11,7 @@ import type {
   GenerateVideoResult,
   InpaintImageParams,
 } from "../lib/gemini-ai";
+import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
 import type { IGeminiAIService, IR2Service } from "../services/types";
 
@@ -24,6 +25,7 @@ export class MockGeminiAIService implements IGeminiAIService {
   private _failMessage = "Mock AI generation failed";
   private _generateCalls: GenerateImageParams[] = [];
   private _inpaintCalls: InpaintImageParams[] = [];
+  private _upscaleCalls: UpscaleImageParams[] = [];
   private _videoCalls: GenerateVideoParams[] = [];
 
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
@@ -84,8 +86,26 @@ export class MockGeminiAIService implements IGeminiAIService {
     return costPerImage * numberOfImages;
   }
 
+  async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+    this._upscaleCalls.push(params);
+
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+
+    return {
+      imageData: Buffer.from("mock-upscaled-image-data"),
+      mimeType: "image/png",
+      durationMs: 2000,
+    };
+  }
+
   estimateInpaintCredits(): number {
     return 120;
+  }
+
+  estimateUpscaleCredits(): number {
+    return 30;
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
@@ -131,6 +151,10 @@ export class MockGeminiAIService implements IGeminiAIService {
     return this._inpaintCalls;
   }
 
+  getUpscaleCalls(): UpscaleImageParams[] {
+    return this._upscaleCalls;
+  }
+
   getVideoCalls(): GenerateVideoParams[] {
     return this._videoCalls;
   }
@@ -141,6 +165,7 @@ export class MockGeminiAIService implements IGeminiAIService {
     this._failMessage = "Mock AI generation failed";
     this._generateCalls = [];
     this._inpaintCalls = [];
+    this._upscaleCalls = [];
     this._videoCalls = [];
   }
 
