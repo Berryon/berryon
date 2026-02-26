@@ -1,3 +1,4 @@
+import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { Logo } from "@/components/common/logo";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -80,6 +81,8 @@ export function AppHeader() {
             <span className="font-medium">{userData?.credits?.toLocaleString() ?? "..."}</span>
           </div>
 
+          <FeedbackDialog />
+          <FeedbackDialog />
           <ThemeToggle />
 
           {/* User Menu */}

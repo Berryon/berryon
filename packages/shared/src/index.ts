@@ -25,5 +25,5 @@ export * from "./config/models";
 // Credits config
 export * from "./config/credits";
 
-// Credits config
-export * from "./config/credits";
+// Feedback schemas
+export * from "./schemas/feedback";

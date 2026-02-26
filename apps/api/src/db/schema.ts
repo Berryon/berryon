@@ -225,6 +225,23 @@ export const creditRecords = pgTable("credit_records", {
 });
 
 /**
+ * Feedback table
+ * User-submitted bug reports and feature requests
+ */
+export const feedback = pgTable("feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  type: text("type").notNull(), // bug, feature, general
+  message: text("message").notNull(),
+  status: text("status").notNull().default("open"), // open, in_progress, resolved, closed
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Relations
  */
 export const userRelations = relations(user, ({ many }) => ({
@@ -236,6 +253,7 @@ export const userRelations = relations(user, ({ many }) => ({
   aiImages: many(aiImages),
   aiUsageHistory: many(aiUsageHistory),
   creditRecords: many(creditRecords),
+  feedback: many(feedback),
 }));
 
 export const postsRelations = relations(posts, ({ one }) => ({
@@ -288,6 +306,13 @@ export const aiImagesRelations = relations(aiImages, ({ one }) => ({
 export const creditRecordsRelations = relations(creditRecords, ({ one }) => ({
   user: one(user, {
     fields: [creditRecords.userId],
+    references: [user.id],
+  }),
+}));
+
+export const feedbackRelations = relations(feedback, ({ one }) => ({
+  user: one(user, {
+    fields: [feedback.userId],
     references: [user.id],
   }),
 }));
