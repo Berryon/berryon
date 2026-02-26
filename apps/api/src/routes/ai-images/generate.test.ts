@@ -31,16 +31,16 @@ vi.mock("../../lib/mock-session", () => ({
 import generateRoute from "./generate";
 
 function createTestApp(overrides?: {
-  geminiService?: MockGeminiAIService;
+  aiService?: MockGeminiAIService;
   r2Service?: MockR2Service;
 }) {
-  const { geminiService, r2Service } = createMockServices();
+  const { aiService, r2Service } = createMockServices();
   const app = new Hono();
 
   app.use(
     "*",
     servicesMiddleware({
-      geminiService: overrides?.geminiService ?? geminiService,
+      aiService: overrides?.aiService ?? aiService,
       r2Service: overrides?.r2Service ?? r2Service,
     }),
   );
@@ -48,7 +48,7 @@ function createTestApp(overrides?: {
 
   return {
     app,
-    geminiService: overrides?.geminiService ?? geminiService,
+    aiService: overrides?.aiService ?? aiService,
     r2Service: overrides?.r2Service ?? r2Service,
   };
 }
@@ -65,7 +65,7 @@ describe("AI Image Generation Route", () => {
 
   describe("POST /generate", () => {
     it("should generate a single image successfully", async () => {
-      const { app, geminiService } = createTestApp();
+      const { app, aiService } = createTestApp();
 
       const res = await app.request("/generate", {
         method: "POST",
@@ -88,8 +88,8 @@ describe("AI Image Generation Route", () => {
       expect(json.data.creditsUsed).toBe(50);
       expect(json.data.creditsRemaining).toBe(950);
 
-      // Verify gemini was called
-      expect(geminiService.getGenerateCalls()).toHaveLength(1);
+      // Verify AI service was called
+      expect(aiService.getGenerateCalls()).toHaveLength(1);
     });
 
     it("should reject numberOfImages exceeding model limit", async () => {
@@ -205,9 +205,9 @@ describe("AI Image Generation Route", () => {
     });
 
     it("should return 503 when AI service is not configured", async () => {
-      const geminiService = new MockGeminiAIService();
-      geminiService.setConfigured(false);
-      const { app } = createTestApp({ geminiService });
+      const aiService = new MockGeminiAIService();
+      aiService.setConfigured(false);
+      const { app } = createTestApp({ aiService });
 
       const res = await app.request("/generate", {
         method: "POST",
@@ -223,9 +223,9 @@ describe("AI Image Generation Route", () => {
     });
 
     it("should handle AI generation failure gracefully", async () => {
-      const { geminiService } = createMockServices();
-      geminiService.setFailure(true, "Model overloaded");
-      const { app } = createTestApp({ geminiService });
+      const { aiService } = createMockServices();
+      aiService.setFailure(true, "Model overloaded");
+      const { app } = createTestApp({ aiService });
 
       const res = await app.request("/generate", {
         method: "POST",
@@ -264,7 +264,7 @@ describe("AI Image Generation Route", () => {
     });
 
     it("should pass reference images to AI service for image-to-image", async () => {
-      const { app, geminiService } = createTestApp();
+      const { app, aiService } = createTestApp();
 
       const res = await app.request("/generate", {
         method: "POST",
@@ -279,7 +279,7 @@ describe("AI Image Generation Route", () => {
 
       expect(res.status).toBe(201);
 
-      const calls = geminiService.getGenerateCalls();
+      const calls = aiService.getGenerateCalls();
       expect(calls).toHaveLength(1);
       expect(calls[0].referenceImages).toHaveLength(1);
     });

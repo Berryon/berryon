@@ -47,7 +47,11 @@ export type ImageSize = z.infer<typeof imageSizeSchema>;
  * - gemini-2.5-flash-image: Fast image generation (nanobanana)
  * - gemini-3-pro-image-preview: High quality image generation (nanobanana pro)
  */
-export const aiModelSchema = z.enum(["gemini-2.5-flash-image", "gemini-3-pro-image-preview"]);
+export const aiModelSchema = z.enum([
+  "gemini-2.5-flash-image",
+  "gemini-3-pro-image-preview",
+  "seedream-4.5",
+]);
 
 export type AIModel = z.infer<typeof aiModelSchema>;
 

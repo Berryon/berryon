@@ -34,16 +34,16 @@ import upscaleRoute from "./upscale";
 type AnyJson = any;
 
 function createTestApp(overrides?: {
-  geminiService?: MockGeminiAIService;
+  aiService?: MockGeminiAIService;
   r2Service?: MockR2Service;
 }) {
-  const { geminiService, r2Service } = createMockServices();
+  const { aiService, r2Service } = createMockServices();
   const app = new Hono();
 
   app.use(
     "*",
     servicesMiddleware({
-      geminiService: overrides?.geminiService ?? geminiService,
+      aiService: overrides?.aiService ?? aiService,
       r2Service: overrides?.r2Service ?? r2Service,
     }),
   );
@@ -51,7 +51,7 @@ function createTestApp(overrides?: {
 
   return {
     app,
-    geminiService: overrides?.geminiService ?? geminiService,
+    aiService: overrides?.aiService ?? aiService,
     r2Service: overrides?.r2Service ?? r2Service,
   };
 }
@@ -68,7 +68,7 @@ describe("AI Image Upscale Route", () => {
 
   describe("POST /upscale", () => {
     it("should upscale an image successfully", async () => {
-      const { app, geminiService } = createTestApp();
+      const { app, aiService } = createTestApp();
 
       const res = await app.request("/upscale", {
         method: "POST",
@@ -87,8 +87,8 @@ describe("AI Image Upscale Route", () => {
       expect(json.data.creditsRemaining).toBe(970);
 
       // Verify upscale was called
-      expect(geminiService.getUpscaleCalls()).toHaveLength(1);
-      expect(geminiService.getUpscaleCalls()[0].upscaleFactor).toBe("x2");
+      expect(aiService.getUpscaleCalls()).toHaveLength(1);
+      expect(aiService.getUpscaleCalls()[0].upscaleFactor).toBe("x2");
     });
 
     it("should deduct credits from user", async () => {
@@ -165,9 +165,9 @@ describe("AI Image Upscale Route", () => {
     });
 
     it("should return 503 when AI service is not configured", async () => {
-      const geminiService = new MockGeminiAIService();
-      geminiService.setConfigured(false);
-      const { app } = createTestApp({ geminiService });
+      const aiService = new MockGeminiAIService();
+      aiService.setConfigured(false);
+      const { app } = createTestApp({ aiService });
 
       const res = await app.request("/upscale", {
         method: "POST",
@@ -182,9 +182,9 @@ describe("AI Image Upscale Route", () => {
     });
 
     it("should handle upscale failure gracefully", async () => {
-      const { geminiService } = createMockServices();
-      geminiService.setFailure(true, "Upscale model overloaded");
-      const { app } = createTestApp({ geminiService });
+      const { aiService } = createMockServices();
+      aiService.setFailure(true, "Upscale model overloaded");
+      const { app } = createTestApp({ aiService });
 
       const res = await app.request("/upscale", {
         method: "POST",

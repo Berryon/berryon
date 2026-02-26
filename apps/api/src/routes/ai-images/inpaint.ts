@@ -28,10 +28,10 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
     return errors.unauthorized(c);
   }
 
-  const geminiService = c.var.geminiService;
+  const aiService = c.var.aiService;
   const r2Service = c.var.r2Service;
 
-  if (!geminiService.isConfigured()) {
+  if (!aiService.isConfigured()) {
     return errors.serviceUnavailable(c, "AI image generation is not configured");
   }
 
@@ -47,7 +47,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   if (projectError) return projectError;
 
   // Check credits
-  const creditsRequired = geminiService.estimateInpaintCredits();
+  const creditsRequired = aiService.estimateInpaintCredits();
   const { error: creditsError, userRecord } = await checkUserCredits(
     c,
     session.user.id,
@@ -61,7 +61,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   let inpaintResult: GenerateImageResult;
 
   try {
-    inpaintResult = await geminiService.inpaintImage({ prompt, imageData, maskData });
+    inpaintResult = await aiService.inpaintImage({ prompt, imageData, maskData });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Unknown error during inpainting";
     await logUsageFailure({
@@ -131,7 +131,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
       imageId: imageRecord.id,
       operation: "inpaint",
       model: DEFAULT_MODEL,
-      provider: "gemini",
+      provider: "vertex",
       creditsCharged: creditsRequired,
       durationMs: inpaintResult.durationMs,
       success: true,

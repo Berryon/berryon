@@ -31,10 +31,10 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
     return errors.unauthorized(c);
   }
 
-  const geminiService = c.var.geminiService;
+  const aiService = c.var.aiService;
   const r2Service = c.var.r2Service;
 
-  if (!geminiService.isConfigured()) {
+  if (!aiService.isConfigured()) {
     return errors.serviceUnavailable(c, "AI video generation is not configured");
   }
 
@@ -54,7 +54,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
   if (projectError) return projectError;
 
   // Check credits
-  const creditsRequired = geminiService.estimateVideoCredits({ prompt, model });
+  const creditsRequired = aiService.estimateVideoCredits({ prompt, model });
   const { error: creditsError, userRecord } = await checkUserCredits(
     c,
     session.user.id,
@@ -64,10 +64,10 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
 
   // Generate video
   const startTime = Date.now();
-  let videoResult: Awaited<ReturnType<typeof geminiService.generateVideo>>;
+  let videoResult: Awaited<ReturnType<typeof aiService.generateVideo>>;
 
   try {
-    videoResult = await geminiService.generateVideo({
+    videoResult = await aiService.generateVideo({
       prompt,
       model,
       aspectRatio,
@@ -147,7 +147,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
       imageId: record.id,
       operation,
       model: usedModel,
-      provider: "gemini",
+      provider: "vertex",
       creditsCharged: creditsRequired,
       durationMs: videoResult.durationMs,
       success: true,

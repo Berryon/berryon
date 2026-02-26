@@ -13,13 +13,13 @@ import type {
 } from "../lib/gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
-import type { IGeminiAIService, IR2Service } from "../services/types";
+import type { IAIService, IR2Service } from "../services/types";
 
 /**
  * Mock Gemini AI Service
  * Simulates AI image generation without making actual API calls
  */
-export class MockGeminiAIService implements IGeminiAIService {
+export class MockGeminiAIService implements IAIService {
   private _isConfigured = true;
   private _shouldFail = false;
   private _failMessage = "Mock AI generation failed";
@@ -274,11 +274,11 @@ export class MockR2Service implements IR2Service {
  * Create fresh mock services for a test
  */
 export function createMockServices(): {
-  geminiService: MockGeminiAIService;
+  aiService: MockGeminiAIService;
   r2Service: MockR2Service;
 } {
   return {
-    geminiService: new MockGeminiAIService(),
+    aiService: new MockGeminiAIService(),
     r2Service: new MockR2Service(),
   };
 }

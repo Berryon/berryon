@@ -4,19 +4,23 @@
  */
 
 import type { MiddlewareHandler } from "hono";
+import { CompositeAIService } from "../services/composite-ai.service";
+import { createFalAIService } from "../services/fal-ai.service";
 import { createGeminiAIService } from "../services/gemini-ai.service";
 import { createR2Service } from "../services/r2.service";
-import type { IGeminiAIService, IR2Service } from "../services/types";
+import type { IAIService, IR2Service } from "../services/types";
 
 // Default service instances (created once, reused across requests)
-let defaultGeminiService: IGeminiAIService | null = null;
+let defaultAIService: IAIService | null = null;
 let defaultR2Service: IR2Service | null = null;
 
-function getDefaultGeminiService(): IGeminiAIService {
-  if (!defaultGeminiService) {
-    defaultGeminiService = createGeminiAIService();
+function getDefaultAIService(): IAIService {
+  if (!defaultAIService) {
+    const vertexService = createGeminiAIService();
+    const falService = createFalAIService();
+    defaultAIService = new CompositeAIService(vertexService, falService);
   }
-  return defaultGeminiService;
+  return defaultAIService;
 }
 
 function getDefaultR2Service(): IR2Service {
@@ -27,7 +31,7 @@ function getDefaultR2Service(): IR2Service {
 }
 
 export interface ServicesMiddlewareOptions {
-  geminiService?: IGeminiAIService;
+  aiService?: IAIService;
   r2Service?: IR2Service;
 }
 
@@ -38,7 +42,7 @@ export interface ServicesMiddlewareOptions {
  */
 export function servicesMiddleware(options?: ServicesMiddlewareOptions): MiddlewareHandler {
   return async (c, next) => {
-    c.set("geminiService", options?.geminiService ?? getDefaultGeminiService());
+    c.set("aiService", options?.aiService ?? getDefaultAIService());
     c.set("r2Service", options?.r2Service ?? getDefaultR2Service());
     await next();
   };
@@ -48,6 +52,6 @@ export function servicesMiddleware(options?: ServicesMiddlewareOptions): Middlew
  * Reset default services (useful for testing)
  */
 export function resetDefaultServices(): void {
-  defaultGeminiService = null;
+  defaultAIService = null;
   defaultR2Service = null;
 }

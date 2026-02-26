@@ -29,10 +29,10 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
     return errors.unauthorized(c);
   }
 
-  const geminiService = c.var.geminiService;
+  const aiService = c.var.aiService;
   const r2Service = c.var.r2Service;
 
-  if (!geminiService.isConfigured()) {
+  if (!aiService.isConfigured()) {
     return errors.serviceUnavailable(c, "AI image upscale is not configured");
   }
 
@@ -48,7 +48,7 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
   if (projectError) return projectError;
 
   // Check credits
-  const creditsRequired = geminiService.estimateUpscaleCredits();
+  const creditsRequired = aiService.estimateUpscaleCredits();
   const { error: creditsError, userRecord } = await checkUserCredits(
     c,
     session.user.id,
@@ -62,7 +62,7 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
   let upscaleResult: UpscaleImageResult;
 
   try {
-    upscaleResult = await geminiService.upscaleImage({ imageData, upscaleFactor });
+    upscaleResult = await aiService.upscaleImage({ imageData, upscaleFactor });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Unknown error during upscale";
     await logUsageFailure({
@@ -132,7 +132,7 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
       imageId: imageRecord.id,
       operation: "upscale",
       model: UPSCALE_MODEL,
-      provider: "gemini",
+      provider: "vertex",
       creditsCharged: creditsRequired,
       durationMs: upscaleResult.durationMs,
       success: true,

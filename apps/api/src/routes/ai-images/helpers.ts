@@ -102,7 +102,7 @@ export async function logUsageFailure(params: {
     projectId: params.projectId,
     operation: params.operation,
     model: params.model,
-    provider: "gemini",
+    provider: "vertex",
     creditsCharged: 0,
     durationMs: params.durationMs,
     success: false,

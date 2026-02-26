@@ -15,9 +15,9 @@ import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upsca
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
 
 /**
- * Gemini AI Service Interface
+ * AI Service Interface (provider-agnostic)
  */
-export interface IGeminiAIService {
+export interface IAIService {
   generateImage(params: GenerateImageParams): Promise<GenerateImageResult>;
   generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult>;
   inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult>;
@@ -29,6 +29,9 @@ export interface IGeminiAIService {
   estimateVideoCredits(params: GenerateVideoParams): number;
   isConfigured(): boolean;
 }
+
+/** @deprecated Use IAIService instead */
+export type IGeminiAIService = IAIService;
 
 /**
  * R2 Storage Service Interface
@@ -49,7 +52,7 @@ export interface IR2Service {
  * Service context type for Hono c.var
  */
 export interface ServiceContext {
-  geminiService: IGeminiAIService;
+  aiService: IAIService;
   r2Service: IR2Service;
 }
 

@@ -1,0 +1,73 @@
+/**
+ * Composite AI Service
+ * Routes requests to the correct provider (Vertex AI or fal.ai) based on model config.
+ */
+
+import { getProviderForModel } from "@repo/shared";
+import type {
+  GenerateImageParams,
+  GenerateImageResult,
+  GenerateMultipleImagesResult,
+  GenerateVideoParams,
+  GenerateVideoResult,
+  InpaintImageParams,
+} from "../lib/gemini-ai";
+import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
+import type { IAIService } from "./types";
+
+export class CompositeAIService implements IAIService {
+  constructor(
+    private vertex: IAIService,
+    private fal: IAIService | null,
+  ) {}
+
+  private getService(modelId?: string): IAIService {
+    if (modelId) {
+      const provider = getProviderForModel(modelId);
+      if (provider === "fal" && this.fal) return this.fal;
+    }
+    return this.vertex;
+  }
+
+  async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
+    return this.getService(params.model).generateImage(params);
+  }
+
+  async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
+    return this.getService(params.model).generateImages(params);
+  }
+
+  async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
+    // Inpaint always uses Vertex (Gemini) for now
+    return this.vertex.inpaintImage(params);
+  }
+
+  async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+    // Upscale always uses Vertex (Imagen) for now
+    return this.vertex.upscaleImage(params);
+  }
+
+  estimateCredits(params: GenerateImageParams): number {
+    return this.getService(params.model).estimateCredits(params);
+  }
+
+  estimateInpaintCredits(): number {
+    return this.vertex.estimateInpaintCredits();
+  }
+
+  estimateUpscaleCredits(): number {
+    return this.vertex.estimateUpscaleCredits();
+  }
+
+  async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
+    return this.getService(params.model).generateVideo(params);
+  }
+
+  estimateVideoCredits(params: GenerateVideoParams): number {
+    return this.getService(params.model).estimateVideoCredits(params);
+  }
+
+  isConfigured(): boolean {
+    return this.vertex.isConfigured() || (this.fal?.isConfigured() ?? false);
+  }
+}

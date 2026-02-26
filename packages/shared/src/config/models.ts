@@ -12,11 +12,16 @@ import type {
   VideoModel,
 } from "../schemas/ai-image";
 
+/** AI provider identifier */
+export type AIProvider = "vertex" | "fal";
+
 /** Image model configuration */
 export interface ImageModelConfig {
   id: AIModel;
   name: string;
   description: string;
+  /** AI provider that serves this model */
+  provider: AIProvider;
   /** Base credits per image (at 1K resolution) */
   credits: number;
   /** Credits multiplier by imageSize, default 1. e.g. { "4K": 1.8 } */
@@ -34,6 +39,8 @@ export interface VideoModelConfig {
   id: VideoModel;
   name: string;
   description: string;
+  /** AI provider that serves this model */
+  provider: AIProvider;
   credits: number;
   supportedDurations: number[];
   supportedAspectRatios: VideoAspectRatio[];
@@ -48,6 +55,7 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
     id: "gemini-2.5-flash-image",
     name: "Nanobanana",
     description: "快速生成，适合快速迭代",
+    provider: "vertex",
     credits: 50,
     maxImages: 1,
     supportsN: false,
@@ -69,6 +77,7 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
     id: "gemini-3-pro-image-preview",
     name: "Nanobanana Pro",
     description: "高质量图像生成",
+    provider: "vertex",
     credits: 100,
     creditMultipliers: { "4K": 1.8 },
     maxImages: 1,
@@ -87,6 +96,27 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
       "21:9",
     ],
   },
+  "seedream-4.5": {
+    id: "seedream-4.5",
+    name: "SeedDream",
+    description: "高质量图像生成",
+    provider: "fal",
+    credits: 80,
+    maxImages: 4,
+    supportsN: true,
+    supportedSizes: ["1K", "2K"],
+    supportedAspectRatios: [
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -98,6 +128,7 @@ export const VIDEO_MODELS: Record<VideoModel, VideoModelConfig> = {
     id: "veo-3.1-fast-generate-preview",
     name: "Veo Fast",
     description: "快速生成",
+    provider: "vertex",
     credits: 200,
     supportedDurations: [4, 6, 8],
     supportedAspectRatios: ["16:9", "9:16"],
@@ -106,6 +137,7 @@ export const VIDEO_MODELS: Record<VideoModel, VideoModelConfig> = {
     id: "veo-3.1-generate-preview",
     name: "Veo",
     description: "高质量视频生成",
+    provider: "vertex",
     credits: 400,
     supportedDurations: [4, 6, 8],
     supportedAspectRatios: ["16:9", "9:16"],
@@ -118,6 +150,15 @@ export const VIDEO_MODELS: Record<VideoModel, VideoModelConfig> = {
 
 export function getImageModelConfig(id: AIModel): ImageModelConfig {
   return IMAGE_MODELS[id];
+}
+
+/** Get provider for a model ID (image or video) */
+export function getProviderForModel(modelId: string): AIProvider {
+  const imageModel = IMAGE_MODELS[modelId as AIModel];
+  if (imageModel) return imageModel.provider;
+  const videoModel = VIDEO_MODELS[modelId as VideoModel];
+  if (videoModel) return videoModel.provider;
+  return "vertex"; // default fallback
 }
 
 export function getVideoModelConfig(id: VideoModel): VideoModelConfig {

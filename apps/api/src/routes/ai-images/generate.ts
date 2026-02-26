@@ -10,6 +10,7 @@ import {
   calculateImageCredits,
   generateImageSchema,
   getImageModelConfig,
+  getProviderForModel,
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -34,10 +35,10 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     return errors.unauthorized(c);
   }
 
-  const geminiService = c.var.geminiService;
+  const aiService = c.var.aiService;
   const r2Service = c.var.r2Service;
 
-  if (!geminiService.isConfigured()) {
+  if (!aiService.isConfigured()) {
     return errors.serviceUnavailable(c, "AI image generation is not configured");
   }
 
@@ -76,7 +77,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   if (projectError) return projectError;
 
   // Check credits
-  const creditsRequired = geminiService.estimateCredits({
+  const creditsRequired = aiService.estimateCredits({
     prompt,
     model,
     imageSize,
@@ -94,7 +95,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   let generateResult: GenerateMultipleImagesResult;
 
   try {
-    generateResult = await geminiService.generateImages({
+    generateResult = await aiService.generateImages({
       prompt,
       negativePrompt,
       model,
@@ -190,7 +191,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
       imageId: records[0].id,
       operation,
       model: usedModel,
-      provider: "gemini",
+      provider: getProviderForModel(usedModel),
       creditsCharged: actualCreditsUsed,
       durationMs: generateResult.totalDurationMs,
       success: true,

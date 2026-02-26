@@ -25,6 +25,8 @@ const envSchema = z.object({
   GOOGLE_VERTEX_LOCATION: z.string().default('global'),
   // Base64-encoded Google service account JSON (for production, alternative to ADC)
   GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
+  // fal.ai API key (for SeedDream, Flux, etc.)
+  FAL_KEY: z.string().optional(),
   // Cloudflare R2 configuration
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
