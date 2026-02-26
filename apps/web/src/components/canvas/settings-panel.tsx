@@ -1,9 +1,7 @@
 import {
   ASPECT_RATIOS,
-  IMAGE_MODELS,
   VIDEO_ASPECT_RATIOS,
   VIDEO_DURATIONS,
-  VIDEO_MODELS,
   useAIStore,
 } from "@/stores/use-ai-store";
 import type { ImageSize } from "@repo/shared";
@@ -48,7 +46,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 function ImageSettings() {
   const {
     currentModel,
-    setCurrentModel,
     aspectRatio,
     setAspectRatio,
     imageSize,
@@ -68,30 +65,9 @@ function ImageSettings() {
 
   return (
     <>
-      {/* Model */}
-      <div className="px-4 py-3">
-        <SectionLabel>模型</SectionLabel>
-        <div className="flex items-center rounded-lg bg-gray-100 p-0.5">
-          {IMAGE_MODELS.map((model) => (
-            <button
-              type="button"
-              key={model.id}
-              onClick={() => setCurrentModel(model)}
-              className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                currentModel.id === model.id
-                  ? "bg-white text-gray-800 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {model.name}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* Resolution (only for models with multiple sizes) */}
       {showResolution && (
-        <div className="border-t border-gray-100 px-4 py-3">
+        <div className="px-4 py-3">
           <SectionLabel>分辨率</SectionLabel>
           <PillGroup
             options={supportedSizes as readonly ImageSize[]}
@@ -102,7 +78,7 @@ function ImageSettings() {
       )}
 
       {/* Aspect Ratio Grid */}
-      <div className="border-t border-gray-100 px-4 py-3">
+      <div className={`${showResolution ? "border-t border-gray-100" : ""} px-4 py-3`}>
         <SectionLabel>比例</SectionLabel>
         <div className="grid grid-cols-5 gap-1.5">
           {ASPECT_RATIOS.map((opt) => {
@@ -142,40 +118,12 @@ function ImageSettings() {
 }
 
 function VideoSettings() {
-  const {
-    currentVideoModel,
-    setCurrentVideoModel,
-    videoAspectRatio,
-    setVideoAspectRatio,
-    videoDuration,
-    setVideoDuration,
-  } = useAIStore();
+  const { videoAspectRatio, setVideoAspectRatio, videoDuration, setVideoDuration } = useAIStore();
 
   return (
     <>
-      {/* Model */}
-      <div className="px-4 py-3">
-        <SectionLabel>模型</SectionLabel>
-        <div className="flex items-center rounded-lg bg-gray-100 p-0.5">
-          {VIDEO_MODELS.map((model) => (
-            <button
-              type="button"
-              key={model.id}
-              onClick={() => setCurrentVideoModel(model)}
-              className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                currentVideoModel.id === model.id
-                  ? "bg-white text-gray-800 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {model.name}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* Aspect Ratio */}
-      <div className="border-t border-gray-100 px-4 py-3">
+      <div className="px-4 py-3">
         <SectionLabel>比例</SectionLabel>
         <div className="grid grid-cols-3 gap-1.5">
           {VIDEO_ASPECT_RATIOS.map((opt) => {

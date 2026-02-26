@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
 import { MediaModeSelect } from "./media-mode-select";
+import { ModelSelect } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 
 const MIN_BAR_WIDTH = 440;
@@ -399,6 +400,7 @@ export function FloatingActionBar() {
             {!isInpainting && generatingCount > 0 && (
               <p className="text-xs text-gray-500">生成中 {generatingCount}</p>
             )}
+            {editMode !== "inpaint" && <ModelSelect />}
 
             {editMode === "inpaint" ? (
               <button
