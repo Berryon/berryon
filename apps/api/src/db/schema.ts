@@ -15,6 +15,17 @@ export const user = pgTable("user", {
   }),
   image: text("image"),
   credits: integer("credits").notNull().default(0),
+  // Subscription fields
+  subscriptionTier: text("subscription_tier").notNull().default("free"),
+  subscriptionExpiresAt: timestamp("subscription_expires_at", {
+    mode: "date",
+    withTimezone: true,
+  }),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  // Referral fields
+  referralCode: text("referral_code").unique(),
+  referredBy: text("referred_by"),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
@@ -242,6 +253,23 @@ export const feedback = pgTable("feedback", {
 });
 
 /**
+ * Referrals table
+ * Tracks referral events between users
+ */
+export const referrals = pgTable("referrals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  referrerId: text("referrer_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  referredId: text("referred_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  referrerCreditsAwarded: integer("referrer_credits_awarded").notNull(),
+  referredCreditsAwarded: integer("referred_credits_awarded").notNull(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Relations
  */
 export const userRelations = relations(user, ({ many }) => ({
@@ -313,6 +341,13 @@ export const creditRecordsRelations = relations(creditRecords, ({ one }) => ({
 export const feedbackRelations = relations(feedback, ({ one }) => ({
   user: one(user, {
     fields: [feedback.userId],
+    references: [user.id],
+  }),
+}));
+
+export const referralsRelations = relations(referrals, ({ one }) => ({
+  referrer: one(user, {
+    fields: [referrals.referrerId],
     references: [user.id],
   }),
 }));
