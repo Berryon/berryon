@@ -12,10 +12,11 @@ import {
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
-import { AlertCircle, ArrowRight, ChevronUp, Loader2, X, Zap } from "lucide-react";
+import { ArrowRight, ChevronUp, Loader2, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
-import { ActionPill, MediaModeSelect } from "./media-mode-select";
+import { MediaModeSelect } from "./media-mode-select";
 import { SettingsPanel } from "./settings-panel";
 
 const MIN_BAR_WIDTH = 440;
@@ -31,8 +32,6 @@ export function FloatingActionBar() {
     startGenerating,
     completeGenerating,
     failGenerating,
-    error,
-    clearError,
     currentModel,
     currentVideoModel,
     aspectRatio,
@@ -53,12 +52,6 @@ export function FloatingActionBar() {
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!error) return;
-    const timer = setTimeout(clearError, 5000);
-    return () => clearTimeout(timer);
-  }, [error, clearError]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -149,8 +142,12 @@ export function FloatingActionBar() {
       console.error("Failed to generate images:", err);
       for (const { taskId, shapeId } of placeholders) {
         removePlaceholderShape(editor, shapeId);
-        failGenerating(taskId, err instanceof Error ? err.message : "未知错误");
+        failGenerating(taskId);
       }
+      toast.dismiss();
+      toast.error(err instanceof Error ? err.message : "生成失败，请重试", {
+        duration: Number.POSITIVE_INFINITY,
+      });
     }
   };
 
@@ -200,7 +197,11 @@ export function FloatingActionBar() {
     } catch (err) {
       console.error("Failed to generate video:", err);
       removePlaceholderShape(editor, shapeId);
-      failGenerating(taskId, err instanceof Error ? err.message : "未知错误");
+      failGenerating(taskId);
+      toast.dismiss();
+      toast.error(err instanceof Error ? err.message : "视频生成失败，请重试", {
+        duration: Number.POSITIVE_INFINITY,
+      });
     }
   };
 
@@ -254,7 +255,11 @@ export function FloatingActionBar() {
     } catch (err) {
       console.error("Failed to inpaint image:", err);
       removePlaceholderShape(editor, shapeId);
-      failGenerating(taskId, err instanceof Error ? err.message : "局部重绘失败");
+      failGenerating(taskId);
+      toast.dismiss();
+      toast.error(err instanceof Error ? err.message : "局部重绘失败，请重试", {
+        duration: Number.POSITIVE_INFINITY,
+      });
     }
   };
 
@@ -286,24 +291,11 @@ export function FloatingActionBar() {
     return "描述你想要的变化...";
   };
 
-  const getActionButtons = () => {
-    if (editMode === "inpaint") return null;
-    if (isVideo && selection.type === "single-image") {
-      return <ActionPill label="图生视频" active color="blue" tooltip="基于选中图片生成视频" />;
-    }
-    if (selection.type === "single-image" || selection.type === "multi-image") {
-      return <ActionPill label="变体" active tooltip="基于选中图片生成变体" />;
-    }
-    return null;
-  };
-
   const credits = isVideo ? currentVideoModel.credits : currentModel.credits * numberOfImages;
 
   const settingsSummary = isVideo
     ? `${videoAspectRatio} · ${videoDuration}s`
     : `${imageSize} · ${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
-
-  const actionButtons = getActionButtons();
 
   return (
     <div
@@ -316,32 +308,7 @@ export function FloatingActionBar() {
         minWidth: MIN_BAR_WIDTH,
       }}
     >
-      {error && (
-        <div className="mb-3 w-full">
-          <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 shadow-lg">
-            <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-500" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-red-800">生成失败</p>
-              <p className="mt-0.5 break-words text-sm text-red-600">{error}</p>
-            </div>
-            <button
-              type="button"
-              onClick={clearError}
-              className="flex-shrink-0 text-red-400 transition-colors hover:text-red-600"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       <div className="rounded-2xl border border-gray-200 bg-white shadow-2xl">
-        {actionButtons && (
-          <div className="flex items-center gap-1.5 border-b border-gray-100 px-4 py-2.5">
-            {actionButtons}
-          </div>
-        )}
-
         {editMode === "inpaint" && (
           <div className="border-b border-purple-100 bg-purple-50 px-4 py-2">
             <p className="text-sm text-purple-700">
