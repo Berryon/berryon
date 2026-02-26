@@ -1,9 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
-import { updateUserSchema } from "@repo/shared";
-import { eq } from "drizzle-orm";
+import { paginationSchema, updateUserSchema } from "@repo/shared";
+import { count, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
-import { user } from "../db/schema";
+import { creditRecords, user } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
@@ -63,6 +63,42 @@ const userRoute = new Hono()
     }
 
     return ok(c, updatedUser);
+  })
+
+  /**
+   * GET /user/credits/history
+   * Get paginated credit change history for current user
+   */
+  .get("/credits/history", zValidator("query", paginationSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) {
+      return errors.unauthorized(c);
+    }
+
+    const { page, limit } = c.req.valid("query");
+    const offset = (page - 1) * limit;
+
+    const [records, countResult] = await Promise.all([
+      db.query.creditRecords.findMany({
+        where: eq(creditRecords.userId, session.user.id),
+        orderBy: [desc(creditRecords.createdAt)],
+        limit,
+        offset,
+      }),
+      db
+        .select({ total: count() })
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, session.user.id)),
+    ]);
+
+    return ok(c, {
+      records,
+      pagination: {
+        page,
+        limit,
+        total: countResult[0]?.total ?? 0,
+      },
+    });
   });
 
 export default userRoute;

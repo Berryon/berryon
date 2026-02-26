@@ -12,10 +12,10 @@ import {
   getImageModelConfig,
   getProviderForModel,
 } from "@repo/shared";
-import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
-import { aiImages, aiUsageHistory, user } from "../../db/schema";
+import { aiImages, aiUsageHistory } from "../../db/schema";
+import { deductCredits } from "../../lib/credits-service";
 import type { GenerateImageResult, GenerateMultipleImagesResult } from "../../lib/gemini-ai";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
@@ -154,11 +154,16 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   );
   const actualCreditsUsed = creditsPerImage * uploadResults.length;
 
+  let creditsRemaining = userRecord.credits - actualCreditsUsed;
   const imageRecords = await db.transaction(async (tx) => {
-    await tx
-      .update(user)
-      .set({ credits: userRecord.credits - actualCreditsUsed })
-      .where(eq(user.id, session.user.id));
+    const { balanceAfter } = await deductCredits(
+      session.user.id,
+      actualCreditsUsed,
+      "generation",
+      { projectId, model: usedModel, imageSize, operation },
+      tx,
+    );
+    creditsRemaining = balanceAfter;
 
     const records = [];
     for (const { image, upload, key } of uploadResults) {
@@ -207,7 +212,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
       {
         image: imageRecords[0],
         creditsUsed: actualCreditsUsed,
-        creditsRemaining: userRecord.credits - actualCreditsUsed,
+        creditsRemaining,
       },
       201,
     );
@@ -218,7 +223,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     {
       images: imageRecords,
       creditsUsed: actualCreditsUsed,
-      creditsRemaining: userRecord.credits - actualCreditsUsed,
+      creditsRemaining,
     },
     201,
   );

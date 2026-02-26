@@ -5,10 +5,10 @@
 
 import { zValidator } from "@hono/zod-validator";
 import { inpaintImageSchema } from "@repo/shared";
-import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
-import { aiImages, aiUsageHistory, user } from "../../db/schema";
+import { aiImages, aiUsageHistory } from "../../db/schema";
+import { deductCredits } from "../../lib/credits-service";
 import type { GenerateImageResult } from "../../lib/gemini-ai";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
@@ -100,11 +100,16 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   }
 
   // Save to database
+  let creditsRemaining = userRecord.credits - creditsRequired;
   const result = await db.transaction(async (tx) => {
-    await tx
-      .update(user)
-      .set({ credits: userRecord.credits - creditsRequired })
-      .where(eq(user.id, session.user.id));
+    const { balanceAfter } = await deductCredits(
+      session.user.id,
+      creditsRequired,
+      "inpaint",
+      { projectId },
+      tx,
+    );
+    creditsRemaining = balanceAfter;
 
     const [imageRecord] = await tx
       .insert(aiImages)
@@ -145,7 +150,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
     {
       image: result,
       creditsUsed: creditsRequired,
-      creditsRemaining: userRecord.credits - creditsRequired,
+      creditsRemaining,
     },
     201,
   );

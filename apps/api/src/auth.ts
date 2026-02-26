@@ -1,6 +1,8 @@
+import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
+import { addCredits } from "./lib/credits-service";
 
 /**
  * Build social providers config based on available environment variables
@@ -38,6 +40,20 @@ export const auth = betterAuth({
   socialProviders: buildSocialProviders(),
   secret: process.env.BETTER_AUTH_SECRET!,
   baseURL: process.env.BETTER_AUTH_URL!,
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          try {
+            await addCredits(user.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
+            console.log(`✅ Signup bonus: ${SIGNUP_BONUS_CREDITS} credits granted to ${user.id}`);
+          } catch (error) {
+            console.error(`Failed to grant signup bonus to ${user.id}:`, error);
+          }
+        },
+      },
+    },
+  },
 });
 
 /**

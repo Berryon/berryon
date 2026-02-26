@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { boolean, integer, json, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, json, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /**
  * Users table
@@ -205,6 +205,26 @@ export const aiUsageHistory = pgTable("ai_usage_history", {
 });
 
 /**
+ * Credit Records table
+ * Audit trail for every credit balance change
+ */
+export const creditRecords = pgTable("credit_records", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  // Record type: signup_bonus, purchase, generation, inpaint, upscale, video, admin_grant, referral
+  type: text("type").notNull(),
+  // Positive for additions, negative for deductions
+  amount: integer("amount").notNull(),
+  balanceBefore: integer("balance_before").notNull(),
+  balanceAfter: integer("balance_after").notNull(),
+  // Optional metadata (e.g. orderId, projectId, model, reason)
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Relations
  */
 export const userRelations = relations(user, ({ many }) => ({
@@ -215,6 +235,7 @@ export const userRelations = relations(user, ({ many }) => ({
   projects: many(projects),
   aiImages: many(aiImages),
   aiUsageHistory: many(aiUsageHistory),
+  creditRecords: many(creditRecords),
 }));
 
 export const postsRelations = relations(posts, ({ one }) => ({
@@ -260,6 +281,13 @@ export const aiImagesRelations = relations(aiImages, ({ one }) => ({
   }),
   user: one(user, {
     fields: [aiImages.userId],
+    references: [user.id],
+  }),
+}));
+
+export const creditRecordsRelations = relations(creditRecords, ({ one }) => ({
+  user: one(user, {
+    fields: [creditRecords.userId],
     references: [user.id],
   }),
 }));

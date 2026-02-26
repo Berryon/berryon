@@ -10,6 +10,7 @@ import { resetDefaultServices } from "../middleware/services";
 
 // Tables that need cleanup between tests (in order to respect foreign keys)
 const CLEANUP_TABLES = [
+  "credit_records",
   "ai_usage_history",
   "ai_images",
   "orders",

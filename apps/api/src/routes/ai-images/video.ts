@@ -5,10 +5,10 @@
 
 import { zValidator } from "@hono/zod-validator";
 import { generateVideoSchema } from "@repo/shared";
-import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
-import { aiImages, aiUsageHistory, user } from "../../db/schema";
+import { aiImages, aiUsageHistory } from "../../db/schema";
+import { deductCredits } from "../../lib/credits-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import "../../services/types";
@@ -114,11 +114,16 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
   }
 
   // Write to DB in a transaction
+  let creditsRemaining = userRecord.credits - creditsRequired;
   const videoRecord = await db.transaction(async (tx) => {
-    await tx
-      .update(user)
-      .set({ credits: userRecord.credits - creditsRequired })
-      .where(eq(user.id, session.user.id));
+    const { balanceAfter } = await deductCredits(
+      session.user.id,
+      creditsRequired,
+      "video",
+      { projectId, model: usedModel, operation },
+      tx,
+    );
+    creditsRemaining = balanceAfter;
 
     const [record] = await tx
       .insert(aiImages)
@@ -161,7 +166,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
     {
       video: videoRecord,
       creditsUsed: creditsRequired,
-      creditsRemaining: userRecord.credits - creditsRequired,
+      creditsRemaining,
     },
     201,
   );

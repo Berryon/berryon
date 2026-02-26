@@ -1,8 +1,9 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type Stripe from "stripe";
 import { db } from "../db";
-import { orders, user } from "../db/schema";
+import { orders } from "../db/schema";
+import { addCredits } from "../lib/credits-service";
 import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 
@@ -85,14 +86,19 @@ const webhooksRoute = new Hono()
             stripeSessionId: session.id,
           });
 
-          // Increment user credits
-          await tx
-            .update(user)
-            .set({
-              credits: sql`${user.credits} + ${credits}`,
-              updatedAt: new Date(),
-            })
-            .where(eq(user.id, userId));
+          // Add credits with audit trail
+          await addCredits(
+            userId,
+            credits,
+            "purchase",
+            {
+              packageId,
+              stripeSessionId: session.id,
+              amount: session.amount_total,
+              currency: session.currency,
+            },
+            tx,
+          );
 
           console.log(`✅ Order completed: ${credits} credits added to user ${userId}`);
         });
