@@ -18,3 +18,6 @@ export * from "./schemas/ai-image";
 
 // Pricing config
 export * from "./config/pricing";
+
+// Model config
+export * from "./config/models";

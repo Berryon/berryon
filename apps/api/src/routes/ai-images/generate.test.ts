@@ -103,15 +103,15 @@ describe("AI Image Generation Route", () => {
           prompt: "a beautiful sunset",
           model: "gemini-2.5-flash-image",
           aspectRatio: "16:9",
-          numberOfImages: 3,
+          numberOfImages: 2,
         }),
       });
 
       expect(res.status).toBe(201);
       const json = await res.json();
       expect(json.success).toBe(true);
-      expect(json.data.images).toHaveLength(3);
-      expect(json.data.creditsUsed).toBe(150); // 50 * 3
+      expect(json.data.images).toHaveLength(2);
+      expect(json.data.creditsUsed).toBe(100); // 50 * 2
     });
 
     it("should deduct credits from user", async () => {

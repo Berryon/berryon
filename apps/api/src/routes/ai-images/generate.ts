@@ -4,7 +4,13 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { generateImageSchema } from "@repo/shared";
+import {
+  type AIModel,
+  type ImageSize,
+  calculateImageCredits,
+  generateImageSchema,
+  getImageModelConfig,
+} from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
@@ -50,7 +56,16 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   const hasReferenceImages = referenceImages && referenceImages.length > 0;
   const operation = hasReferenceImages ? "image-to-image" : "text-to-image";
   const usedModel = model || DEFAULT_MODEL;
+  const modelConfig = getImageModelConfig(usedModel as AIModel);
   const imageCount = numberOfImages || 1;
+
+  // Validate numberOfImages against model limit
+  if (imageCount > modelConfig.maxImages) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} supports at most ${modelConfig.maxImages} images per request`,
+    );
+  }
 
   // Rate limiting
   const rateLimitError = checkAIRateLimit(c, session.user.id);
@@ -130,12 +145,12 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     }
   }
 
-  // Calculate credits per image (4K costs ~80% more, Pro model only)
-  const isProModel = usedModel.includes("pro");
-  let creditsPerImage = isProModel ? 100 : 50;
-  if (isProModel && imageSize === "4K") {
-    creditsPerImage = Math.round(creditsPerImage * 1.8);
-  }
+  // Calculate credits using shared model config
+  const creditsPerImage = calculateImageCredits(
+    usedModel as AIModel,
+    (imageSize || "1K") as ImageSize,
+    1,
+  );
   const actualCreditsUsed = creditsPerImage * uploadResults.length;
 
   const imageRecords = await db.transaction(async (tx) => {

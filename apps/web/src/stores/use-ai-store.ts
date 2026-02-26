@@ -1,5 +1,11 @@
 import { ApiError, api } from "@/lib/api";
-import type { AIModel, AspectRatio, ImageSize, VideoAspectRatio, VideoModel } from "@repo/shared";
+import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
+import {
+  IMAGE_MODEL_LIST,
+  type ImageModelConfig,
+  VIDEO_MODEL_LIST,
+  type VideoModelConfig,
+} from "@repo/shared";
 import { create } from "zustand";
 import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
 
@@ -15,30 +21,13 @@ export {
 // Maximum concurrent generation tasks
 export const MAX_CONCURRENT_TASKS = 5;
 
-// Image models supported by berryon
-export interface ImageModel {
-  id: AIModel;
-  name: string;
-  description: string;
-  credits: number;
-}
-
-export const IMAGE_MODELS: ImageModel[] = [
-  {
-    id: "gemini-2.5-flash-image",
-    name: "Nanobanana",
-    description: "快速生成，适合快速迭代",
-    credits: 50,
-  },
-  {
-    id: "gemini-3-pro-image-preview",
-    name: "Nanobanana Pro",
-    description: "高质量图像生成",
-    credits: 100,
-  },
-];
-
+// Re-export shared model types with local aliases for backwards compatibility
+export type ImageModel = ImageModelConfig;
+export type VideoModelOption = VideoModelConfig;
+export const IMAGE_MODELS = IMAGE_MODEL_LIST;
+export const VIDEO_MODELS = VIDEO_MODEL_LIST;
 export const DEFAULT_MODEL = IMAGE_MODELS[0];
+export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 
 // Aspect ratio options
 export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =
@@ -66,37 +55,11 @@ export const IMAGE_SIZES: readonly { value: ImageSize; label: string; descriptio
 
 export const DEFAULT_IMAGE_SIZE: ImageSize = "1K";
 
-// Number of images options
-export const NUMBER_OF_IMAGES_OPTIONS = [1, 2, 3, 4] as const;
+// Number of images: derive max from model config
 export const DEFAULT_NUMBER_OF_IMAGES = 1;
 
 // Media mode: image or video
 export type MediaMode = "image" | "video";
-
-// Video model options
-export interface VideoModelOption {
-  id: VideoModel;
-  name: string;
-  description: string;
-  credits: number;
-}
-
-export const VIDEO_MODELS: VideoModelOption[] = [
-  {
-    id: "veo-3.1-fast-generate-preview",
-    name: "Veo Fast",
-    description: "快速生成",
-    credits: 200,
-  },
-  {
-    id: "veo-3.1-generate-preview",
-    name: "Veo",
-    description: "高质量视频生成",
-    credits: 400,
-  },
-];
-
-export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 
 // Video aspect ratio options
 export const VIDEO_ASPECT_RATIOS: readonly {

@@ -1,13 +1,13 @@
 import {
   ASPECT_RATIOS,
   IMAGE_MODELS,
-  IMAGE_SIZES,
-  NUMBER_OF_IMAGES_OPTIONS,
   VIDEO_ASPECT_RATIOS,
   VIDEO_DURATIONS,
   VIDEO_MODELS,
   useAIStore,
 } from "@/stores/use-ai-store";
+import type { ImageSize } from "@repo/shared";
+import { useMemo } from "react";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 
 function PillGroup<T extends string | number>({
@@ -57,7 +57,13 @@ function ImageSettings() {
     setNumberOfImages,
   } = useAIStore();
 
-  const isPro = currentModel.id === "gemini-3-pro-image-preview";
+  const supportedSizes = currentModel.supportedSizes;
+  const showResolution = supportedSizes.length > 1;
+
+  const imageCountOptions = useMemo(
+    () => Array.from({ length: currentModel.maxImages }, (_, i) => i + 1),
+    [currentModel.maxImages],
+  );
 
   return (
     <>
@@ -82,12 +88,12 @@ function ImageSettings() {
         </div>
       </div>
 
-      {/* Resolution (Pro only) */}
-      {isPro && (
+      {/* Resolution (only for models with multiple sizes) */}
+      {showResolution && (
         <div className="border-t border-gray-100 px-4 py-3">
           <SectionLabel>分辨率</SectionLabel>
           <PillGroup
-            options={IMAGE_SIZES.map((s) => s.value)}
+            options={supportedSizes as readonly ImageSize[]}
             value={imageSize}
             onChange={setImageSize}
           />
@@ -123,7 +129,7 @@ function ImageSettings() {
       <div className="border-t border-gray-100 px-4 py-3">
         <SectionLabel>生成数量</SectionLabel>
         <PillGroup
-          options={NUMBER_OF_IMAGES_OPTIONS}
+          options={imageCountOptions}
           value={numberOfImages}
           onChange={setNumberOfImages}
         />
