@@ -108,11 +108,11 @@ export const VIDEO_ASPECT_RATIOS: readonly {
   { value: "9:16", label: "9:16", description: "竖屏" },
 ];
 
-export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "16:9";
+export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
 
 // Video duration options (seconds) - Veo 3 only supports 4, 6, 8
 export const VIDEO_DURATIONS = [4, 6, 8] as const;
-export const DEFAULT_VIDEO_DURATION = 8;
+export const DEFAULT_VIDEO_DURATION = 4;
 
 // Edit mode for inpainting/outpainting
 export type EditMode = "normal" | "inpaint" | "outpaint";
@@ -151,7 +151,6 @@ interface AIStoreCore {
   // State
   generatingTasks: Map<string, GeneratingTask>;
   generatedImages: GeneratedImage[];
-  error: string | null;
   currentPrompt: string;
   currentModel: ImageModel;
   aspectRatio: AspectRatio;
@@ -187,7 +186,7 @@ interface AIStoreCore {
   setVideoDuration: (duration: number) => void;
   startGenerating: (taskId: string, shapeId: string, prompt: string) => void;
   completeGenerating: (taskId: string, imageUrl: string, imageId: string) => void;
-  failGenerating: (taskId: string, error: string) => void;
+  failGenerating: (taskId: string) => void;
   generateImage: (
     prompt: string,
     referenceImages?: string[],
@@ -212,7 +211,6 @@ interface AIStoreCore {
     imageData: string,
     upscaleFactor?: "x2" | "x4",
   ) => Promise<{ imageUrl: string; imageId: string }>;
-  clearError: () => void;
   clearHistory: () => void;
 }
 
@@ -222,7 +220,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   // Core state
   generatingTasks: new Map(),
   generatedImages: [],
-  error: null,
   currentPrompt: "",
   currentModel: DEFAULT_MODEL,
   aspectRatio: DEFAULT_ASPECT_RATIO,
@@ -304,11 +301,11 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     });
   },
 
-  failGenerating: (taskId: string, error: string) => {
+  failGenerating: (taskId: string) => {
     set((state) => {
       const newTasks = new Map(state.generatingTasks);
       newTasks.delete(taskId);
-      return { generatingTasks: newTasks, error };
+      return { generatingTasks: newTasks };
     });
   },
 
@@ -492,7 +489,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     }
   },
 
-  clearError: () => set({ error: null }),
   clearHistory: () => set({ generatedImages: [] }),
   // Upload slice
   ...createUploadSlice(set, get, store),
