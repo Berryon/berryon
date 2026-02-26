@@ -12,6 +12,8 @@ import {
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
+import { getImageModelConfig } from "@repo/shared";
+import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
 import { ArrowRight, ChevronUp, Loader2, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -46,12 +48,38 @@ export function FloatingActionBar() {
     setMediaMode,
     videoDuration,
     imageSize,
+    setCurrentModel,
+    setAspectRatio,
+    setImageSize,
   } = useAIStore();
 
   const [prompt, setPrompt] = useState("");
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+
+  // Inherit generation params from selected image
+  useEffect(() => {
+    const image =
+      selection.type === "single-image"
+        ? selection.image
+        : selection.type === "multi-image"
+          ? selection.images[0]
+          : null;
+    const meta = image?.meta;
+    if (!meta || meta.source === "uploaded") return;
+
+    if (meta.modelId) {
+      try {
+        const config = getImageModelConfig(meta.modelId as AIModel);
+        if (config) setCurrentModel(config);
+      } catch {
+        // Unknown model, skip
+      }
+    }
+    if (meta.aspectRatio) setAspectRatio(meta.aspectRatio as AspectRatio);
+    if (meta.imageSize) setImageSize(meta.imageSize as ImageSize);
+  }, [selection, setCurrentModel, setAspectRatio, setImageSize]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -114,7 +142,7 @@ export function FloatingActionBar() {
         modelId: currentModel.id,
         modelName: currentModel.name,
         prompt: currentPrompt,
-        imageSize: currentAspectRatio,
+        imageSize,
         position,
       });
 
@@ -172,7 +200,7 @@ export function FloatingActionBar() {
       modelId: currentVideoModel.id,
       modelName: currentVideoModel.name,
       prompt: currentPrompt,
-      imageSize: videoAspectRatio,
+      imageSize: "1K",
       position: {
         x: lastPosition.x,
         y: lastPosition.y + placeholderHeight / 2,

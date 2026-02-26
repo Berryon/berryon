@@ -1,9 +1,11 @@
+import type { ImageMeta } from "@/lib/image-assets";
 import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, useEditor } from "tldraw";
 
 export interface SelectedImage {
   id: string;
   src: string;
+  meta?: ImageMeta;
 }
 
 export type SelectionState =
@@ -65,7 +67,8 @@ export function useSelectionState() {
       if (assetId) {
         const asset = editor.getAsset(assetId);
         if (asset && asset.type === "image" && asset.props.src) {
-          images.push({ id: shape.id, src: asset.props.src });
+          const meta = shape.meta as ImageMeta | undefined;
+          images.push({ id: shape.id, src: asset.props.src, meta });
         }
       }
     }
