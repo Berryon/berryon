@@ -49,7 +49,7 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
     name: "Nanobanana",
     description: "快速生成，适合快速迭代",
     credits: 50,
-    maxImages: 2,
+    maxImages: 1,
     supportsN: false,
     supportedSizes: ["1K"],
     supportedAspectRatios: [
@@ -71,7 +71,7 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
     description: "高质量图像生成",
     credits: 100,
     creditMultipliers: { "4K": 1.8 },
-    maxImages: 2,
+    maxImages: 1,
     supportsN: false,
     supportedSizes: ["1K", "2K", "4K"],
     supportedAspectRatios: [

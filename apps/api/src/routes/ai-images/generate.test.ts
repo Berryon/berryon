@@ -92,7 +92,7 @@ describe("AI Image Generation Route", () => {
       expect(geminiService.getGenerateCalls()).toHaveLength(1);
     });
 
-    it("should generate multiple images", async () => {
+    it("should reject numberOfImages exceeding model limit", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
@@ -107,11 +107,9 @@ describe("AI Image Generation Route", () => {
         }),
       });
 
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(400);
       const json = await res.json();
-      expect(json.success).toBe(true);
-      expect(json.data.images).toHaveLength(2);
-      expect(json.data.creditsUsed).toBe(100); // 50 * 2
+      expect(json.success).toBe(false);
     });
 
     it("should deduct credits from user", async () => {

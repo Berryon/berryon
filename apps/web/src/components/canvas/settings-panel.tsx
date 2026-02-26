@@ -59,6 +59,7 @@ function ImageSettings() {
 
   const supportedSizes = currentModel.supportedSizes;
   const showResolution = supportedSizes.length > 1;
+  const showImageCount = currentModel.maxImages > 1;
 
   const imageCountOptions = useMemo(
     () => Array.from({ length: currentModel.maxImages }, (_, i) => i + 1),
@@ -125,15 +126,17 @@ function ImageSettings() {
         </div>
       </div>
 
-      {/* Number of Images */}
-      <div className="border-t border-gray-100 px-4 py-3">
-        <SectionLabel>生成数量</SectionLabel>
-        <PillGroup
-          options={imageCountOptions}
-          value={numberOfImages}
-          onChange={setNumberOfImages}
-        />
-      </div>
+      {/* Number of Images (hidden when model only supports 1) */}
+      {showImageCount && (
+        <div className="border-t border-gray-100 px-4 py-3">
+          <SectionLabel>生成数量</SectionLabel>
+          <PillGroup
+            options={imageCountOptions}
+            value={numberOfImages}
+            onChange={setNumberOfImages}
+          />
+        </div>
+      )}
     </>
   );
 }
