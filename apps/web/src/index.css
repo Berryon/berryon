@@ -60,6 +60,11 @@
   }
 }
 
+/* tldraw context menu / popover - ensure they appear above our custom floating components */
+.tl-container {
+  --tl-layer-menus: 999;
+}
+
 /* tldraw vertical toolbar - position to left side, vertically centered */
 .tlui-main-toolbar--vertical {
   position: fixed !important;
