@@ -394,7 +394,7 @@ export function FloatingToolbar() {
 
         {/* Info Popover */}
         {showInfo && (
-          <div className="absolute bottom-full left-1/2 mb-2 w-64 -translate-x-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
+          <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
             <div className="border-b border-gray-100 px-4 py-3">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
                 {isVideo ? "视频信息" : "图片信息"}
