@@ -10,6 +10,7 @@ import { resetDefaultServices } from "../middleware/services";
 
 // Tables that need cleanup between tests (in order to respect foreign keys)
 const CLEANUP_TABLES = [
+  "feedback",
   "credit_records",
   "ai_usage_history",
   "ai_images",
@@ -96,7 +97,7 @@ export async function createTestSession(
   const db = getDb();
   const id = `test-session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const token = `test-token-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
   await db.execute(sql`
     INSERT INTO "session" (id, user_id, token, expires_at, created_at, updated_at)

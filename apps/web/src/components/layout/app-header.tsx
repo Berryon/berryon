@@ -13,9 +13,9 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, getSettingsRoute } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
-import { CreditCard, LogOut, Menu, Receipt, Settings, Zap } from "lucide-react";
+import { CreditCard, LogOut, Menu, Settings, Zap } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
@@ -118,15 +118,9 @@ export function AppHeader() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link to={ROUTES.ORDERS}>
-                  <Receipt className="mr-2 h-4 w-4" />
-                  Order History
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to={ROUTES.BILLING}>
+                <Link to={getSettingsRoute("billing")}>
                   <CreditCard className="mr-2 h-4 w-4" />
-                  Buy Credits
+                  Billing
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />

@@ -14,8 +14,6 @@ export const ROUTES = {
   PROJECTS: "/projects",
   CANVAS: "/canvas/:id",
   SETTINGS: "/settings",
-  BILLING: "/settings/billing",
-  ORDERS: "/orders",
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
@@ -25,4 +23,14 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
  */
 export function getCanvasRoute(projectId: string): string {
   return `/canvas/${projectId}`;
+}
+
+/**
+ * Helper to generate settings route with specific tab
+ */
+export function getSettingsRoute(tab?: "account" | "billing" | "usage"): string {
+  if (tab && tab !== "account") {
+    return `/settings?tab=${tab}`;
+  }
+  return "/settings";
 }

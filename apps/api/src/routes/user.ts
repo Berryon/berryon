@@ -7,6 +7,17 @@ import { creditRecords, user } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
+/**
+ * Delete a user and all associated data.
+ * Cascade rules in schema handle sessions, accounts, projects, orders, etc.
+ */
+export async function deleteUser(userId: string): Promise<void> {
+  const deleted = await db.delete(user).where(eq(user.id, userId)).returning({ id: user.id });
+  if (deleted.length === 0) {
+    throw new Error("User not found");
+  }
+}
+
 const userRoute = new Hono()
   /**
    * GET /user/me
@@ -99,6 +110,27 @@ const userRoute = new Hono()
         total: countResult[0]?.total ?? 0,
       },
     });
+  })
+
+  /**
+   * DELETE /user/me
+   * Delete current user's account and all associated data
+   */
+  .delete("/me", async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) {
+      return errors.unauthorized(c);
+    }
+
+    try {
+      await deleteUser(session.user.id);
+      return ok(c, { deleted: true });
+    } catch (error) {
+      if (error instanceof Error && error.message === "User not found") {
+        return errors.notFound(c, "User not found");
+      }
+      throw error;
+    }
   });
 
 export default userRoute;
