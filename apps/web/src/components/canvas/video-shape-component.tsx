@@ -189,23 +189,6 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
         />
       </div>
 
-      {/* VIDEO label */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 6,
-          left: "50%",
-          transform: "translateX(-50%)",
-          fontSize: Math.max(10, Math.min(shape.props.w, shape.props.h) * 0.05),
-          color: "rgba(255, 255, 255, 0.6)",
-          fontWeight: 600,
-          letterSpacing: "0.05em",
-          userSelect: "none",
-          pointerEvents: "none",
-        }}
-      >
-        VIDEO
-      </div>
     </div>
   );
 }

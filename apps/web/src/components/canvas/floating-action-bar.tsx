@@ -300,7 +300,10 @@ export function FloatingActionBar() {
   };
 
   const isVisible =
-    selection.type !== "none" && !isDragging && (editMode === "normal" || editMode === "inpaint");
+    selection.type !== "none" &&
+    selection.type !== "single-video" &&
+    !isDragging &&
+    (editMode === "normal" || editMode === "inpaint");
   if (!isVisible || !screenPosition) return null;
 
   const viewportHeight = window.innerHeight;

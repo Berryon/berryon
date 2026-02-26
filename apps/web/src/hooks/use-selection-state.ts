@@ -12,6 +12,7 @@ export type SelectionState =
   | { type: "none" }
   | { type: "single-image"; shapeId: string; image: SelectedImage }
   | { type: "multi-image"; count: number; images: SelectedImage[] }
+  | { type: "single-video"; shapeId: string }
   | { type: "mixed"; count: number };
 
 export interface SelectionBounds {
@@ -118,7 +119,12 @@ export function useSelectionState() {
     const hasNonImageShapes = selectedShapes.length > imageShapes.length;
 
     if (hasNonImageShapes) {
-      setSelection({ type: "mixed", count: selectedShapes.length });
+      // Check if only a single video shape is selected
+      if (selectedShapes.length === 1 && selectedShapes[0].type === "video") {
+        setSelection({ type: "single-video", shapeId: selectedShapes[0].id });
+      } else {
+        setSelection({ type: "mixed", count: selectedShapes.length });
+      }
     } else if (images.length === 1) {
       setSelection({ type: "single-image", shapeId: images[0].id, image: images[0] });
     } else if (images.length > 1) {
