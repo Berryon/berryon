@@ -73,7 +73,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "a cute cat",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
           aspectRatio: "1:1",
         }),
       });
@@ -83,7 +83,7 @@ describe("AI Image Generation Route", () => {
       expect(json.success).toBe(true);
       expect(json.data.image).toBeDefined();
       expect(json.data.image.prompt).toBe("a cute cat");
-      expect(json.data.image.model).toBe("gemini-2.5-flash-image");
+      expect(json.data.image.model).toBe("nano-banana-2");
       expect(json.data.image.status).toBe("completed");
       expect(json.data.creditsUsed).toBe(50);
       expect(json.data.creditsRemaining).toBe(950);
@@ -95,13 +95,14 @@ describe("AI Image Generation Route", () => {
     it("should reject numberOfImages exceeding model limit", async () => {
       const { app } = createTestApp();
 
+      // gemini-3-pro has maxImages: 1, so 2 should be rejected
       const res = await app.request("/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "a beautiful sunset",
-          model: "gemini-2.5-flash-image",
+          model: "gemini-3-pro-image-preview",
           aspectRatio: "16:9",
           numberOfImages: 2,
         }),
@@ -121,7 +122,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "a dog",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
         }),
       });
 
@@ -140,7 +141,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "a mountain landscape",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
           aspectRatio: "16:9",
         }),
       });
@@ -166,7 +167,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "test prompt",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
         }),
       });
 
@@ -195,7 +196,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: project.id,
           prompt: "expensive image",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
         }),
       });
 
@@ -215,7 +216,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "anything",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
         }),
       });
 
@@ -233,7 +234,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "failing prompt",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
         }),
       });
 
@@ -254,7 +255,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "upload will fail",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
         }),
       });
 
@@ -272,7 +273,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "make it more colorful",
-          model: "gemini-2.5-flash-image",
+          model: "nano-banana-2",
           referenceImages: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"],
         }),
       });

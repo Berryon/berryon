@@ -14,7 +14,7 @@ import {
 } from "../../lib/rate-limit";
 import { err, errors } from "../../lib/response";
 
-export const DEFAULT_MODEL = "gemini-2.5-flash-image";
+export const DEFAULT_MODEL = "nano-banana-2";
 
 export interface SessionUser {
   id: string;

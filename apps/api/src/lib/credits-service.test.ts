@@ -64,7 +64,7 @@ describe("credits-service", () => {
       const testUser = await createTestUser({ credits: 1000 });
 
       const result = await deductCredits(testUser.id, 50, "generation", {
-        model: "gemini-2.5-flash-image",
+        model: "nano-banana-2",
         projectId: "proj-1",
       });
 

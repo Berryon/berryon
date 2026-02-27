@@ -44,11 +44,11 @@ export type ImageSize = z.infer<typeof imageSizeSchema>;
 
 /**
  * Supported AI models for image generation
- * - gemini-2.5-flash-image: Fast image generation (nanobanana)
- * - gemini-3-pro-image-preview: High quality image generation (nanobanana pro)
+ * - nano-banana-2: Fast image generation via fal.ai (Nanobanana)
+ * - gemini-3-pro-image-preview: High quality image generation (Nanobanana Pro)
  */
 export const aiModelSchema = z.enum([
-  "gemini-2.5-flash-image",
+  "nano-banana-2",
   "gemini-3-pro-image-preview",
   "seedream-4.5",
 ]);
@@ -64,7 +64,7 @@ export const generateImageSchema = z.object({
   negativePrompt: z.string().max(2000).optional(),
   aspectRatio: aspectRatioSchema.default("1:1"),
   imageSize: imageSizeSchema.default("1K"),
-  model: aiModelSchema.default("gemini-2.5-flash-image"),
+  model: aiModelSchema.default("nano-banana-2"),
   // Number of images to generate (1-4, default 1). Per-model limit enforced in route.
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
   // Reference images for image-to-image generation (base64 strings, max 14 for pro)

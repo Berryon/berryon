@@ -51,15 +51,16 @@ export interface VideoModelConfig {
 // ---------------------------------------------------------------------------
 
 export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
-  "gemini-2.5-flash-image": {
-    id: "gemini-2.5-flash-image",
+  "nano-banana-2": {
+    id: "nano-banana-2",
     name: "Nanobanana",
     description: "快速生成，适合快速迭代",
-    provider: "vertex",
+    provider: "fal",
     credits: 50,
-    maxImages: 1,
-    supportsN: false,
-    supportedSizes: ["1K"],
+    creditMultipliers: { "2K": 1.5, "4K": 2 },
+    maxImages: 4,
+    supportsN: true,
+    supportedSizes: ["1K", "2K", "4K"],
     supportedAspectRatios: [
       "1:1",
       "3:2",
@@ -105,17 +106,7 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
     maxImages: 4,
     supportsN: true,
     supportedSizes: ["1K", "2K"],
-    supportedAspectRatios: [
-      "1:1",
-      "3:2",
-      "2:3",
-      "3:4",
-      "4:3",
-      "4:5",
-      "5:4",
-      "9:16",
-      "16:9",
-    ],
+    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
   },
 };
 

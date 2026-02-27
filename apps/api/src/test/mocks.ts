@@ -80,7 +80,7 @@ export class MockGeminiAIService implements IAIService {
   }
 
   estimateCredits(params: GenerateImageParams): number {
-    const model = params.model || "gemini-2.5-flash-image";
+    const model = params.model || "nano-banana-2";
     const numberOfImages = params.numberOfImages || 1;
     const costPerImage = model.includes("pro") ? 100 : 50;
     return costPerImage * numberOfImages;

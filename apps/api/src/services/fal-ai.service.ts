@@ -3,6 +3,9 @@
  * Wraps fal-ai.ts functions into an injectable service
  */
 
+import { calculateImageCredits } from "@repo/shared";
+import type { AIModel, ImageSize } from "@repo/shared";
+import { generateFalImages, isFalConfigured } from "../lib/fal-ai";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -11,9 +14,6 @@ import type {
   GenerateVideoResult,
   InpaintImageParams,
 } from "../lib/gemini-ai";
-import { generateFalImages, isFalConfigured } from "../lib/fal-ai";
-import { calculateImageCredits } from "@repo/shared";
-import type { AIModel, ImageSize } from "@repo/shared";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { IAIService } from "./types";
 
@@ -44,7 +44,7 @@ export class FalAIService implements IAIService {
 
   estimateCredits(params: GenerateImageParams): number {
     return calculateImageCredits(
-      (params.model || "seedream-4.5") as AIModel,
+      (params.model || "nano-banana-2") as AIModel,
       (params.imageSize || "1K") as ImageSize,
       params.numberOfImages || 1,
     );

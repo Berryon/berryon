@@ -5,10 +5,15 @@
 
 import { fal } from "@fal-ai/client";
 import { validateEnv } from "../env";
-import type { GenerateImageResult, GenerateMultipleImagesResult, GenerateImageParams } from "./gemini-ai";
+import type {
+  GenerateImageParams,
+  GenerateImageResult,
+  GenerateMultipleImagesResult,
+} from "./gemini-ai";
 
 // Map our model IDs to fal.ai endpoint IDs
 const FAL_MODEL_MAP: Record<string, string> = {
+  "nano-banana-2": "fal-ai/nano-banana-2",
   "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/text-to-image",
 };
 
@@ -94,6 +99,36 @@ export function isFalConfigured(): boolean {
   return !!env.FAL_KEY;
 }
 
+/**
+ * Build model-specific fal.ai input params.
+ * - nano-banana-2: uses `aspect_ratio` (e.g. "1:1") and `resolution` (e.g. "1K")
+ * - seedream-4.5: uses `image_size` presets (e.g. "square", "landscape_16_9")
+ */
+function buildFalInput(
+  modelId: string,
+  prompt: string,
+  aspectRatio: string,
+  imageSize: string,
+  numberOfImages: number,
+): Record<string, unknown> {
+  if (modelId === "nano-banana-2") {
+    return {
+      prompt,
+      aspect_ratio: aspectRatio,
+      resolution: imageSize,
+      num_images: numberOfImages,
+      output_format: "png",
+    };
+  }
+  // SeedDream and other models use image_size presets
+  const falImageSize = FAL_ASPECT_RATIO_MAP[aspectRatio] || "square";
+  return {
+    prompt,
+    image_size: falImageSize,
+    num_images: numberOfImages,
+  };
+}
+
 const GENERATE_TIMEOUT_MS = 120_000;
 
 export async function generateFalImages(
@@ -102,7 +137,7 @@ export async function generateFalImages(
   ensureFalInitialized();
 
   const startTime = Date.now();
-  const modelId = params.model || "seedream-4.5";
+  const modelId = params.model || "nano-banana-2";
   const falModelId = FAL_MODEL_MAP[modelId];
   if (!falModelId) {
     throw new Error(`Model ${modelId} is not supported by fal.ai provider`);
@@ -121,16 +156,13 @@ export async function generateFalImages(
     numberOfImages,
   });
 
-  const falImageSize = FAL_ASPECT_RATIO_MAP[aspectRatio] || "square";
+  // Build model-specific input params
+  const input = buildFalInput(modelId, params.prompt, aspectRatio, imageSize, numberOfImages);
 
   const result = await withRetry(
     () =>
       fal.subscribe(falModelId, {
-        input: {
-          prompt: params.prompt,
-          image_size: falImageSize,
-          num_images: numberOfImages,
-        },
+        input,
         timeout: GENERATE_TIMEOUT_MS,
       }),
     `generateImage(${modelId})`,
