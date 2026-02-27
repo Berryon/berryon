@@ -11,10 +11,16 @@ import type {
   GenerateMultipleImagesResult,
 } from "./gemini-ai";
 
-// Map our model IDs to fal.ai endpoint IDs
+// Map our model IDs to fal.ai text-to-image endpoint IDs
 const FAL_MODEL_MAP: Record<string, string> = {
   "nano-banana-2": "fal-ai/nano-banana-2",
   "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/text-to-image",
+};
+
+// Map our model IDs to fal.ai image-to-image (edit) endpoint IDs
+const FAL_EDIT_MODEL_MAP: Record<string, string> = {
+  "nano-banana-2": "fal-ai/nano-banana-2/edit",
+  "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/edit",
 };
 
 // Map our aspect ratios to fal.ai image_size presets
@@ -83,6 +89,35 @@ async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
   throw lastError;
 }
 
+/**
+ * Resolve an image string to a URL suitable for fal.ai image_urls.
+ * HTTP(S) URLs are passed through directly.
+ * Data URLs / raw base64 are uploaded to fal temporary storage.
+ */
+async function resolveToUrl(image: string): Promise<string> {
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  // data URL or raw base64 → upload to fal temporary storage
+  let buffer: Buffer;
+  let mimeType = "image/png";
+  if (image.startsWith("data:")) {
+    const commaIndex = image.indexOf(",");
+    const meta = image.slice(0, commaIndex);
+    const mimeMatch = meta.match(/data:([^;]+)/);
+    if (mimeMatch) mimeType = mimeMatch[1];
+    buffer = Buffer.from(image.slice(commaIndex + 1), "base64");
+  } else {
+    buffer = Buffer.from(image, "base64");
+  }
+
+  const ext = mimeType.split("/")[1] || "png";
+  const uint8 = new Uint8Array(buffer);
+  const file = new File([uint8], `image.${ext}`, { type: mimeType });
+  return await fal.storage.upload(file);
+}
+
 let falInitialized = false;
 function ensureFalInitialized(): void {
   if (falInitialized) return;
@@ -111,23 +146,33 @@ function buildFalInput(
   aspectRatio: string,
   imageSize: string,
   numberOfImages: number,
+  imageUrls?: string[],
 ): Record<string, unknown> {
+  const base: Record<string, unknown> = {};
+
   if (modelId === "nano-banana-2") {
-    return {
+    Object.assign(base, {
       prompt,
       aspect_ratio: aspectRatio,
       resolution: imageSize,
       num_images: numberOfImages,
       output_format: "png",
-    };
+    });
+  } else {
+    // SeedDream and other models use image_size presets
+    const falImageSize = FAL_ASPECT_RATIO_MAP[aspectRatio] || "square";
+    Object.assign(base, {
+      prompt,
+      image_size: falImageSize,
+      num_images: numberOfImages,
+    });
   }
-  // SeedDream and other models use image_size presets
-  const falImageSize = FAL_ASPECT_RATIO_MAP[aspectRatio] || "square";
-  return {
-    prompt,
-    image_size: falImageSize,
-    num_images: numberOfImages,
-  };
+
+  if (imageUrls && imageUrls.length > 0) {
+    base.image_urls = imageUrls;
+  }
+
+  return base;
 }
 
 const GENERATE_TIMEOUT_MS = 120_000;
@@ -148,21 +193,45 @@ export async function generateFalImages(
   const imageSize = params.imageSize || "1K";
   const numberOfImages = params.numberOfImages || 1;
   const dimensions = calculateDimensions(aspectRatio, imageSize);
+  const hasReferenceImages =
+    params.referenceImages && params.referenceImages.length > 0;
+
+  // Determine endpoint: edit (image-to-image) or text-to-image
+  let endpoint = falModelId;
+  let imageUrls: string[] | undefined;
+
+  if (hasReferenceImages) {
+    const editEndpoint = FAL_EDIT_MODEL_MAP[modelId];
+    if (!editEndpoint) {
+      throw new Error(`Model ${modelId} does not support image-to-image on fal.ai`);
+    }
+    endpoint = editEndpoint;
+    imageUrls = await Promise.all(params.referenceImages!.map(resolveToUrl));
+  }
 
   console.log("[fal.ai] Starting image generation", {
     model: modelId,
-    falModel: falModelId,
+    falModel: endpoint,
+    mode: hasReferenceImages ? "image-to-image" : "text-to-image",
     aspectRatio,
     imageSize,
     numberOfImages,
+    referenceImageCount: imageUrls?.length ?? 0,
   });
 
   // Build model-specific input params
-  const input = buildFalInput(modelId, params.prompt, aspectRatio, imageSize, numberOfImages);
+  const input = buildFalInput(
+    modelId,
+    params.prompt,
+    aspectRatio,
+    imageSize,
+    numberOfImages,
+    imageUrls,
+  );
 
   const result = await withRetry(
     () =>
-      fal.subscribe(falModelId, {
+      fal.subscribe(endpoint, {
         input,
         timeout: GENERATE_TIMEOUT_MS,
       }),
