@@ -12,6 +12,7 @@ import { CanvasLayout } from "./layouts/canvas-layout";
 import { PublicLayout } from "./layouts/public-layout";
 
 // App Pages (protected)
+import { AdminPage } from "./pages/admin";
 import { ProjectsPage } from "./pages/dashboard/projects";
 import { SettingsPage } from "./pages/dashboard/settings";
 import { HomePage } from "./pages/home/index";
@@ -44,6 +45,7 @@ function App() {
             <Route path={ROUTES.HOME} element={<HomePage />} />
             <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
             <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+            <Route path={ROUTES.ADMIN} element={<AdminPage />} />
           </Route>
 
           {/* Protected routes - Canvas (full screen) */}

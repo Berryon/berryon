@@ -16,7 +16,7 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES, getSettingsRoute } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
-import { CreditCard, LogOut, Menu, Settings, Zap } from "lucide-react";
+import { CreditCard, LogOut, Menu, Settings, ShieldCheck, Zap } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
@@ -34,6 +34,17 @@ export function AppHeader() {
       }
       return json.data;
     },
+  });
+
+  const { data: adminData } = useQuery({
+    queryKey: ["admin", "check"],
+    queryFn: async () => {
+      const res = await api.api.admin.check.$get();
+      const json = await res.json();
+      if (!json.success) return { isAdmin: false };
+      return json.data;
+    },
+    retry: false,
   });
 
   const handleSignOut = async () => {
@@ -82,7 +93,6 @@ export function AppHeader() {
           </div>
 
           <FeedbackDialog />
-          <FeedbackDialog />
           <ThemeToggle />
 
           {/* User Menu */}
@@ -126,6 +136,14 @@ export function AppHeader() {
                   Billing
                 </Link>
               </DropdownMenuItem>
+              {adminData?.isAdmin && (
+                <DropdownMenuItem asChild>
+                  <Link to={ROUTES.ADMIN}>
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    Admin
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut}>
                 <LogOut className="mr-2 h-4 w-4" />

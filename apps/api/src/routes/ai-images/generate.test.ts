@@ -79,7 +79,7 @@ describe("AI Image Generation Route", () => {
       });
 
       expect(res.status).toBe(201);
-      const json = await res.json();
+      const json: any = await res.json();
       expect(json.success).toBe(true);
       expect(json.data.image).toBeDefined();
       expect(json.data.image.prompt).toBe("a cute cat");
@@ -108,7 +108,7 @@ describe("AI Image Generation Route", () => {
       });
 
       expect(res.status).toBe(400);
-      const json = await res.json();
+      const json: any = await res.json();
       expect(json.success).toBe(false);
     });
 
@@ -146,7 +146,7 @@ describe("AI Image Generation Route", () => {
       });
 
       expect(res.status).toBe(201);
-      const json = await res.json();
+      const json: any = await res.json();
       const imageId = json.data.image.id;
 
       // Verify DB record
@@ -200,7 +200,7 @@ describe("AI Image Generation Route", () => {
       });
 
       expect(res.status).toBe(402);
-      const json = await res.json();
+      const json: any = await res.json();
       expect(json.success).toBe(false);
     });
 
@@ -238,7 +238,7 @@ describe("AI Image Generation Route", () => {
       });
 
       expect(res.status).toBe(500);
-      const json = await res.json();
+      const json: any = await res.json();
       expect(json.success).toBe(false);
       expect(json.error.message).toBe("Model overloaded");
     });
@@ -259,7 +259,7 @@ describe("AI Image Generation Route", () => {
       });
 
       expect(res.status).toBe(500);
-      const json = await res.json();
+      const json: any = await res.json();
       expect(json.success).toBe(false);
     });
 

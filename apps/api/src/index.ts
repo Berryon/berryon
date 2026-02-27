@@ -42,12 +42,14 @@ import { auth } from "./auth";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { validateEnv } from "./env";
 import { servicesMiddleware } from "./middleware/services";
+import adminRoute from "./routes/admin";
 import aiImagesRoute from "./routes/ai-images/index";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import projectsRoute from "./routes/projects";
+import referralRoute from "./routes/referral";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
 
@@ -145,7 +147,9 @@ const app = baseApp
   .route("/api/orders", ordersRoute)
   .route("/api/webhooks", webhooksRoute)
   .route("/api/user", userRoute)
-  .route("/api/feedback", feedbackRoute);
+  .route("/api/feedback", feedbackRoute)
+  .route("/api/referral", referralRoute)
+  .route("/api/admin", adminRoute);
 
 /**
  * Export the app type for frontend type inference

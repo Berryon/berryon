@@ -14,6 +14,7 @@ export const ROUTES = {
   PROJECTS: "/projects",
   CANVAS: "/canvas/:id",
   SETTINGS: "/settings",
+  ADMIN: "/admin",
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
