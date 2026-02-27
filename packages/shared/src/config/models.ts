@@ -53,7 +53,7 @@ export interface VideoModelConfig {
 export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
   "nano-banana-2": {
     id: "nano-banana-2",
-    name: "Nanobanana",
+    name: "Nano Banana 2",
     description: "快速生成，适合快速迭代",
     provider: "fal",
     credits: 50,
@@ -99,7 +99,7 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
   },
   "seedream-4.5": {
     id: "seedream-4.5",
-    name: "SeedDream",
+    name: "SeedDream 4.5",
     description: "高质量图像生成",
     provider: "fal",
     credits: 80,
