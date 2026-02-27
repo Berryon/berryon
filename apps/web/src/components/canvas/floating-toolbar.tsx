@@ -1,9 +1,8 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta, getImageDimensions } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Copy, Download, Info, Loader2, Maximize, Paintbrush } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AssetRecordType,
   type TLImageShape,
@@ -37,6 +36,8 @@ export function FloatingToolbar() {
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Track dragging state using tldraw's pointer state
   useEffect(() => {
@@ -70,6 +71,7 @@ export function FloatingToolbar() {
     } else {
       setSelectedImageId(null);
       setToolbarPosition(null);
+      setShowInfo(false);
     }
   }, [editor]);
 
@@ -366,91 +368,102 @@ export function FloatingToolbar() {
         </>
       )}
 
-      {/* Info */}
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 data-[state=open]:bg-gray-100 data-[state=open]:text-gray-900"
-            title="图片信息"
-          >
-            <Info className="h-4 w-4" />
-            <span>信息</span>
-          </button>
-        </PopoverTrigger>
-        <PopoverContent side="bottom" align="end" sideOffset={8} className="w-64 p-0">
-          <div className="border-b border-gray-100 px-4 py-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-              {isVideo ? "视频信息" : "图片信息"}
-            </p>
-          </div>
-          <div className="space-y-2.5 px-4 py-3">
-            {/* Media type */}
-            <div className="flex items-start justify-between">
-              <span className="text-xs text-gray-500">类型</span>
-              <span className="text-xs font-medium text-gray-900">
-                {isVideo ? "视频" : "图片"}
-              </span>
+      {/* Info - hover to show */}
+      <div
+        className="relative"
+        onMouseEnter={() => {
+          if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+          setShowInfo(true);
+        }}
+        onMouseLeave={() => {
+          hoverTimerRef.current = setTimeout(() => setShowInfo(false), 150);
+        }}
+      >
+        <button
+          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            showInfo ? "bg-gray-100 text-gray-900" : "text-gray-700 hover:bg-gray-100"
+          }`}
+        >
+          <Info className="h-4 w-4" />
+          <span>信息</span>
+        </button>
+
+        {showInfo && (
+          <div className="absolute bottom-full right-0 mb-2 w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl animate-in fade-in-0 zoom-in-95">
+            <div className="border-b border-gray-100 px-4 py-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                {isVideo ? "视频信息" : "图片信息"}
+              </p>
             </div>
-
-            {/* Source */}
-            <div className="flex items-start justify-between">
-              <span className="text-xs text-gray-500">来源</span>
-              <span className="text-xs font-medium text-gray-900">
-                {meta?.source === "ai-generated" ? "AI 生成" : "本地上传"}
-              </span>
-            </div>
-
-            {/* Model (AI only) */}
-            {meta?.source === "ai-generated" && meta.modelName && (
+            <div className="space-y-2.5 px-4 py-3">
+              {/* Media type */}
               <div className="flex items-start justify-between">
-                <span className="text-xs text-gray-500">模型</span>
-                <span className="text-xs font-medium text-gray-900">{meta.modelName}</span>
-              </div>
-            )}
-
-            {/* Resolution */}
-            {meta?.originalWidth && meta?.originalHeight && (
-              <div className="flex items-start justify-between">
-                <span className="text-xs text-gray-500">分辨率</span>
+                <span className="text-xs text-gray-500">类型</span>
                 <span className="text-xs font-medium text-gray-900">
-                  {meta.originalWidth} × {meta.originalHeight}
+                  {isVideo ? "视频" : "图片"}
                 </span>
               </div>
-            )}
 
-            {/* Aspect Ratio (AI only) */}
-            {meta?.source === "ai-generated" && meta.aspectRatio && (
+              {/* Source */}
               <div className="flex items-start justify-between">
-                <span className="text-xs text-gray-500">比例</span>
-                <span className="text-xs font-medium text-gray-900">{meta.aspectRatio}</span>
-              </div>
-            )}
-
-            {/* Generated At (AI only) */}
-            {meta?.source === "ai-generated" && meta.generatedAt && (
-              <div className="flex items-start justify-between">
-                <span className="text-xs text-gray-500">生成时间</span>
+                <span className="text-xs text-gray-500">来源</span>
                 <span className="text-xs font-medium text-gray-900">
-                  {formatRelativeTime(meta.generatedAt)}
+                  {meta?.source === "ai-generated" ? "AI 生成" : "本地上传"}
                 </span>
               </div>
-            )}
 
-            {/* Prompt (AI only) */}
-            {meta?.source === "ai-generated" && meta.prompt && (
-              <div className="border-t border-gray-100 pt-2">
-                <span className="mb-1 block text-xs text-gray-500">Prompt</span>
-                <p className="line-clamp-4 text-xs leading-relaxed text-gray-700">
-                  {meta.prompt}
-                </p>
-              </div>
-            )}
+              {/* Model (AI only) */}
+              {meta?.source === "ai-generated" && meta.modelName && (
+                <div className="flex items-start justify-between">
+                  <span className="text-xs text-gray-500">模型</span>
+                  <span className="text-xs font-medium text-gray-900">{meta.modelName}</span>
+                </div>
+              )}
 
-            {/* No meta available */}
-            {!meta && <p className="text-xs text-gray-500">暂无信息</p>}
+              {/* Resolution */}
+              {meta?.originalWidth && meta?.originalHeight && (
+                <div className="flex items-start justify-between">
+                  <span className="text-xs text-gray-500">分辨率</span>
+                  <span className="text-xs font-medium text-gray-900">
+                    {meta.originalWidth} × {meta.originalHeight}
+                  </span>
+                </div>
+              )}
+
+              {/* Aspect Ratio (AI only) */}
+              {meta?.source === "ai-generated" && meta.aspectRatio && (
+                <div className="flex items-start justify-between">
+                  <span className="text-xs text-gray-500">比例</span>
+                  <span className="text-xs font-medium text-gray-900">{meta.aspectRatio}</span>
+                </div>
+              )}
+
+              {/* Generated At (AI only) */}
+              {meta?.source === "ai-generated" && meta.generatedAt && (
+                <div className="flex items-start justify-between">
+                  <span className="text-xs text-gray-500">生成时间</span>
+                  <span className="text-xs font-medium text-gray-900">
+                    {formatRelativeTime(meta.generatedAt)}
+                  </span>
+                </div>
+              )}
+
+              {/* Prompt (AI only) */}
+              {meta?.source === "ai-generated" && meta.prompt && (
+                <div className="border-t border-gray-100 pt-2">
+                  <span className="mb-1 block text-xs text-gray-500">Prompt</span>
+                  <p className="line-clamp-4 text-xs leading-relaxed text-gray-700">
+                    {meta.prompt}
+                  </p>
+                </div>
+              )}
+
+              {/* No meta available */}
+              {!meta && <p className="text-xs text-gray-500">暂无信息</p>}
+            </div>
           </div>
-        </PopoverContent>
-      </Popover>
+        )}
+      </div>
     </div>
   );
 }
