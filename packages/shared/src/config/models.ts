@@ -62,6 +62,7 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
     supportsN: true,
     supportedSizes: ["0.5K", "1K", "2K", "4K"],
     supportedAspectRatios: [
+      "auto",
       "1:1",
       "3:2",
       "2:3",

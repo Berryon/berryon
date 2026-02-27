@@ -32,6 +32,7 @@ export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 // Aspect ratio options
 export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =
   [
+    { value: "auto", label: "Auto", description: "自动" },
     { value: "1:1", label: "1:1", description: "正方形" },
     { value: "3:2", label: "3:2", description: "横版照片" },
     { value: "2:3", label: "2:3", description: "竖版照片" },
@@ -48,6 +49,7 @@ export const DEFAULT_ASPECT_RATIO: AspectRatio = "1:1";
 
 // Image size (resolution) options
 export const IMAGE_SIZES: readonly { value: ImageSize; label: string; description: string }[] = [
+  { value: "0.5K", label: "0.5K", description: "512px 草稿" },
   { value: "1K", label: "1K", description: "1024px 标准" },
   { value: "2K", label: "2K", description: "2048px 高清" },
   { value: "4K", label: "4K", description: "4096px 超清" },
@@ -214,7 +216,19 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   // Actions
   setProjectId: (projectId: string) => set({ projectId }),
   setCurrentPrompt: (prompt: string) => set({ currentPrompt: prompt }),
-  setCurrentModel: (model: ImageModel) => set({ currentModel: model }),
+  setCurrentModel: (model: ImageModel) => {
+    const state = get();
+    const updates: Partial<typeof state> = { currentModel: model };
+    // Reset aspect ratio if current selection is not supported by the new model
+    if (!model.supportedAspectRatios.includes(state.aspectRatio)) {
+      updates.aspectRatio = "1:1";
+    }
+    // Reset image size if current selection is not supported by the new model
+    if (!model.supportedSizes.includes(state.imageSize)) {
+      updates.imageSize = "1K";
+    }
+    set(updates);
+  },
   setAspectRatio: (ratio: AspectRatio) => set({ aspectRatio: ratio }),
   setImageSize: (size: ImageSize) => set({ imageSize: size }),
   setNumberOfImages: (num: number) => set({ numberOfImages: num }),

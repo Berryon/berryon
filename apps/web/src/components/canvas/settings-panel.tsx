@@ -81,7 +81,9 @@ function ImageSettings() {
       <div className={`${showResolution ? "border-t border-gray-100" : ""} px-4 py-3`}>
         <SectionLabel>比例</SectionLabel>
         <div className="grid grid-cols-5 gap-1.5">
-          {ASPECT_RATIOS.map((opt) => {
+          {ASPECT_RATIOS.filter((opt) =>
+            currentModel.supportedAspectRatios.includes(opt.value),
+          ).map((opt) => {
             const isActive = aspectRatio === opt.value;
             return (
               <button

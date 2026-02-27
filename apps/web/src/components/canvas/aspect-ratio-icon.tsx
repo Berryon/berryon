@@ -22,6 +22,33 @@ export function AspectRatioIcon({
   active?: boolean;
   className?: string;
 }) {
+  if (ratio === "auto") {
+    // Dashed square to indicate automatic aspect ratio
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className={className}
+        aria-hidden="true"
+      >
+        <rect
+          x={size * 0.15}
+          y={size * 0.15}
+          width={size * 0.7}
+          height={size * 0.7}
+          rx={2}
+          ry={2}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeDasharray="3 2"
+          opacity={active ? 1 : 0.5}
+        />
+      </svg>
+    );
+  }
+
   const [w, h] = RATIO_MAP[ratio] ?? [1, 1];
   const maxDim = size * 0.7;
   const scale = maxDim / Math.max(w, h);
@@ -46,7 +73,7 @@ export function AspectRatioIcon({
         rx={2}
         ry={2}
         fill="none"
-        stroke={active ? "currentColor" : "currentColor"}
+        stroke="currentColor"
         strokeWidth={1.5}
         opacity={active ? 1 : 0.5}
       />
