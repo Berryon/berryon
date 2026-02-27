@@ -303,7 +303,7 @@ export function FloatingToolbar() {
   // Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-1.5 shadow-lg"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-gray-200 bg-white px-2 py-1.5 shadow-lg"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
