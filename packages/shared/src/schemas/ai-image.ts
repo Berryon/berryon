@@ -35,10 +35,11 @@ export type AspectRatio = z.infer<typeof aspectRatioSchema>;
 /**
  * Supported image sizes (resolutions)
  * - 1K: 1024px - Social media, web display
+ * - 0.5K: 512px - Quick drafts (lower cost)
  * - 2K: 2048px - High quality content
  * - 4K: 4096px - Professional design, printing (higher cost)
  */
-export const imageSizeSchema = z.enum(["1K", "2K", "4K"]);
+export const imageSizeSchema = z.enum(["0.5K", "1K", "2K", "4K"]);
 
 export type ImageSize = z.infer<typeof imageSizeSchema>;
 

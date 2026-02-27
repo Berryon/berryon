@@ -57,10 +57,10 @@ export const IMAGE_MODELS: Record<AIModel, ImageModelConfig> = {
     description: "快速生成，适合快速迭代",
     provider: "fal",
     credits: 50,
-    creditMultipliers: { "2K": 1.5, "4K": 2 },
+    creditMultipliers: { "0.5K": 0.75, "2K": 1.5, "4K": 2 },
     maxImages: 4,
     supportsN: true,
-    supportedSizes: ["1K", "2K", "4K"],
+    supportedSizes: ["0.5K", "1K", "2K", "4K"],
     supportedAspectRatios: [
       "1:1",
       "3:2",

@@ -31,6 +31,7 @@ const FAL_ASPECT_RATIO_MAP: Record<string, string> = {
 };
 
 const IMAGE_SIZE_PIXELS: Record<string, number> = {
+  "0.5K": 512,
   "1K": 1024,
   "2K": 2048,
 };
