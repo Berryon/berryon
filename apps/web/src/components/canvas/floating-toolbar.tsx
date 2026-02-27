@@ -389,7 +389,7 @@ export function FloatingToolbar() {
         </button>
 
         {showInfo && (
-          <div className="absolute bottom-full right-0 mb-2 w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl animate-in fade-in-0 zoom-in-95">
+          <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl animate-in fade-in-0 zoom-in-95">
             <div className="border-b border-gray-100 px-4 py-3">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
                 {isVideo ? "视频信息" : "图片信息"}
