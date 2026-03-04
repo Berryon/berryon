@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "./components/error-boundary";
@@ -56,7 +56,6 @@ function App() {
           {/* 404 */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-        <ReactQueryDevtools initialIsOpen={false} />
         <Toaster position="top-right" richColors closeButton />
       </QueryClientProvider>
     </ErrorBoundary>

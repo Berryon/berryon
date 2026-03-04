@@ -188,7 +188,6 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
           }}
         />
       </div>
-
     </div>
   );
 }

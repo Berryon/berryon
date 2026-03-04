@@ -1,0 +1,126 @@
+/**
+ * Agent Action Schema Tests
+ * Validates parsing for each action type and the combined response schema
+ */
+
+import { agentActionSchema, agentResponseSchema } from "@repo/shared";
+import { describe, expect, it } from "vitest";
+
+describe("agentActionSchema", () => {
+  it("should parse message action", () => {
+    const result = agentActionSchema.safeParse({ _type: "message", text: "Hello" });
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ _type: "message", text: "Hello" });
+  });
+
+  it("should parse create_character_card with all fields", () => {
+    const input = {
+      _type: "create_character_card",
+      name: "Alice",
+      description: "A young adventurer",
+      tags: ["female", "warrior"],
+      position: { x: 100, y: 200 },
+    };
+    const result = agentActionSchema.safeParse(input);
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual(input);
+  });
+
+  it("should parse create_character_card with only name", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "create_character_card",
+      name: "Bob",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("should parse update_character_card", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "update_character_card",
+      shapeId: "shape:abc",
+      name: "New Name",
+      description: "Updated desc",
+      tags: ["new-tag"],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("should parse update_character_card with partial fields", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "update_character_card",
+      shapeId: "shape:abc",
+      description: "Only description updated",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("should parse move_shape", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "move_shape",
+      shapeId: "shape:abc",
+      x: 500,
+      y: 300,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("should parse delete_shape", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "delete_shape",
+      shapeId: "shape:abc",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("should parse select_shape", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "select_shape",
+      shapeIds: ["shape:a", "shape:b"],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("should reject invalid _type", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "unknown_action",
+      foo: "bar",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("should reject message action without text", () => {
+    const result = agentActionSchema.safeParse({ _type: "message" });
+    expect(result.success).toBe(false);
+  });
+
+  it("should reject move_shape without coordinates", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "move_shape",
+      shapeId: "shape:abc",
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("agentResponseSchema", () => {
+  it("should parse response with multiple actions", () => {
+    const result = agentResponseSchema.safeParse({
+      actions: [
+        { _type: "message", text: "Creating a character card for you." },
+        { _type: "create_character_card", name: "Alice" },
+      ],
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.actions).toHaveLength(2);
+  });
+
+  it("should parse response with empty actions array", () => {
+    const result = agentResponseSchema.safeParse({ actions: [] });
+    expect(result.success).toBe(true);
+  });
+
+  it("should reject response without actions field", () => {
+    const result = agentResponseSchema.safeParse({});
+    expect(result.success).toBe(false);
+  });
+});

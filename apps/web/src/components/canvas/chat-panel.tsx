@@ -1,0 +1,225 @@
+/**
+ * ChatPanel
+ * AI agent chat panel displayed on the right side of the canvas.
+ * Collapsed: floating AI button in bottom-right.
+ * Expanded: 360px wide panel with message list + input.
+ */
+
+import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
+import { Bot, Loader2, Send, Square, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useEditor } from "tldraw";
+
+// Floating trigger button (shown when panel is closed)
+function ChatTriggerButton() {
+  const { openPanel } = useAgentStore();
+
+  return (
+    <button
+      type="button"
+      onClick={openPanel}
+      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-violet-600 text-white shadow-lg transition-all hover:bg-violet-700 hover:shadow-xl active:scale-95"
+      aria-label="Open AI Assistant"
+    >
+      <Bot className="h-6 w-6" />
+    </button>
+  );
+}
+
+// Message bubble component
+function MessageBubble({ message }: { message: ChatMessage }) {
+  const isUser = message.role === "user";
+
+  return (
+    <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+          isUser ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-900"
+        }`}
+      >
+        <p className="whitespace-pre-wrap break-words">{message.content}</p>
+      </div>
+    </div>
+  );
+}
+
+// Message list with auto-scroll
+function MessageList() {
+  const chatHistory = useAgentStore((s) => s.chatHistory);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom whenever chatHistory changes (new messages or streaming)
+  const scrollToBottom = useCallback(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, []);
+
+  // Subscribe to store changes for auto-scroll
+  useEffect(() => {
+    return useAgentStore.subscribe(scrollToBottom);
+  }, [scrollToBottom]);
+
+  if (chatHistory.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-gray-400">
+        <Bot className="h-10 w-10 text-gray-300" />
+        <div>
+          <p className="text-sm font-medium text-gray-500">AI 助手</p>
+          <p className="mt-1 text-xs">描述你想要的内容，我来帮你创作</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      {chatHistory.map((msg) => (
+        <MessageBubble key={msg.id} message={msg} />
+      ))}
+    </div>
+  );
+}
+
+// Input area at the bottom
+function ChatInput() {
+  const editor = useEditor();
+  const projectId = useAIStore((s) => s.projectId);
+  const { isWorking, chatHistory, interrupt } = useAgentStore();
+  const [input, setInput] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const handleSend = useCallback(async () => {
+    const trimmed = input.trim();
+    if (!trimmed || isWorking || !projectId) return;
+
+    setInput("");
+
+    // Reset textarea height
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
+
+    await sendAgentMessage({
+      editor,
+      projectId,
+      message: trimmed,
+      chatHistory,
+    });
+  }, [input, isWorking, projectId, editor, chatHistory]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    },
+    [handleSend],
+  );
+
+  // Auto-resize textarea
+  const handleInput = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInput(e.target.value);
+    const textarea = e.target;
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+  }, []);
+
+  return (
+    <div className="border-t border-gray-200 p-3">
+      <div className="flex items-end gap-2">
+        <textarea
+          ref={textareaRef}
+          value={input}
+          onChange={handleInput}
+          onKeyDown={handleKeyDown}
+          placeholder="描述你的需求..."
+          rows={1}
+          disabled={isWorking}
+          className="flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-violet-300 focus:ring-1 focus:ring-violet-200 disabled:opacity-50"
+        />
+        {isWorking ? (
+          <button
+            type="button"
+            onClick={interrupt}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-500 text-white transition-colors hover:bg-red-600"
+            aria-label="Stop generation"
+          >
+            <Square className="h-4 w-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleSend}
+            disabled={!input.trim() || !projectId}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white transition-colors hover:bg-violet-700 disabled:opacity-40"
+            aria-label="Send message"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Main panel (expanded state)
+function ChatPanelExpanded() {
+  const { closePanel, clearHistory, isWorking, chatHistory } = useAgentStore();
+
+  return (
+    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-2xl border border-gray-200 bg-white shadow-xl">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Bot className="h-5 w-5 text-violet-600" />
+          <span className="text-sm font-semibold text-gray-800">AI 助手</span>
+          {isWorking && <Loader2 className="h-4 w-4 animate-spin text-violet-500" />}
+        </div>
+        <div className="flex items-center gap-1">
+          {chatHistory.length > 0 && (
+            <button
+              type="button"
+              onClick={clearHistory}
+              className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Clear chat history"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={closePanel}
+            className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+            aria-label="Close panel"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <MessageList />
+
+      {/* Input */}
+      <ChatInput />
+    </div>
+  );
+}
+
+/**
+ * ChatPanel entry point
+ * Renders either the trigger button or expanded panel
+ */
+export function ChatPanel() {
+  const isOpen = useAgentStore((s) => s.isOpen);
+
+  if (isOpen) {
+    return <ChatPanelExpanded />;
+  }
+
+  return <ChatTriggerButton />;
+}

@@ -1,0 +1,210 @@
+/**
+ * Agent Client
+ * Handles SSE communication with the agent backend
+ * Collects canvas context, sends requests, parses streaming responses
+ * Supports message_delta (streaming text) and action (canvas operations) events
+ */
+
+import { env } from "@/env";
+import { useAgentStore } from "@/stores/use-agent-store";
+import type { AgentAction } from "@repo/shared";
+import type { Editor } from "tldraw";
+import type { ChatMessage } from "../../stores/use-agent-store";
+import { executeAction } from "./action-executor";
+import { buildCanvasContext } from "./serialize-shapes";
+
+interface SendMessageOptions {
+  editor: Editor;
+  projectId: string;
+  message: string;
+  chatHistory: ChatMessage[];
+}
+
+/**
+ * Send a message to the agent and handle SSE response
+ */
+export async function sendAgentMessage({
+  editor,
+  projectId,
+  message,
+  chatHistory,
+}: SendMessageOptions): Promise<void> {
+  const store = useAgentStore.getState();
+
+  // Build canvas context from current editor state
+  const canvasContext = buildCanvasContext(editor);
+
+  // Create abort controller for this request
+  const abortController = new AbortController();
+  store.setAbortController(abortController);
+  store.setWorking(true);
+  store.clearExecutedActions();
+
+  // Add user message
+  store.addMessage("user", message);
+
+  // Add empty assistant message that we'll stream into
+  store.addMessage("assistant", "");
+
+  try {
+    const response = await fetch(`${env.VITE_API_URL}/api/agent/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      signal: abortController.signal,
+      body: JSON.stringify({
+        projectId,
+        message,
+        canvasContext,
+        chatHistory: chatHistory.map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      let errorMessage = `HTTP ${response.status}`;
+      try {
+        const errorJson = JSON.parse(errorText);
+        errorMessage = errorJson.error?.message || errorMessage;
+      } catch {
+        // Use default error message
+      }
+      throw new Error(errorMessage);
+    }
+
+    if (!response.body) {
+      throw new Error("No response body");
+    }
+
+    // Parse SSE stream
+    await parseSSEStream(response.body, abortController.signal, editor);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      // Request was intentionally aborted, not an error
+      return;
+    }
+
+    const errorMessage = err instanceof Error ? err.message : "Unknown error";
+
+    // Update the last assistant message with error
+    const state = useAgentStore.getState();
+    const lastMsg = state.chatHistory[state.chatHistory.length - 1];
+    if (lastMsg?.role === "assistant" && lastMsg.content === "") {
+      // Replace empty assistant message with error
+      store.appendToLastAssistant(`Error: ${errorMessage}`);
+    }
+  } finally {
+    store.setWorking(false);
+    store.setAbortController(null);
+  }
+}
+
+/**
+ * Parse SSE stream from response body
+ */
+async function parseSSEStream(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+  editor: Editor,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      if (signal.aborted) break;
+
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      // Process complete SSE events (separated by double newline)
+      const events = buffer.split("\n\n");
+      // Keep the last incomplete chunk in buffer
+      buffer = events.pop() || "";
+
+      for (const event of events) {
+        if (!event.trim()) continue;
+        processSSEEvent(event, editor);
+      }
+    }
+
+    // Process any remaining buffer
+    if (buffer.trim()) {
+      processSSEEvent(buffer, editor);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+/**
+ * Process a single SSE event
+ */
+function processSSEEvent(raw: string, editor: Editor): void {
+  let eventType = "";
+  let data = "";
+
+  for (const line of raw.split("\n")) {
+    if (line.startsWith("event: ")) {
+      eventType = line.slice(7).trim();
+    } else if (line.startsWith("data: ")) {
+      data = line.slice(6);
+    }
+  }
+
+  if (!eventType || !data) return;
+
+  const store = useAgentStore.getState();
+
+  switch (eventType) {
+    case "message_delta": {
+      try {
+        const parsed = JSON.parse(data) as { text: string };
+        store.appendToLastAssistant(parsed.text);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "action": {
+      try {
+        const action = JSON.parse(data) as AgentAction;
+        if (action._type !== "message") {
+          executeAction(action, { editor });
+          store.addExecutedAction(action);
+        }
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    // Backward compatibility with Phase 1 text events
+    case "text": {
+      try {
+        const parsed = JSON.parse(data) as { content: string };
+        store.appendToLastAssistant(parsed.content);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "error": {
+      try {
+        const parsed = JSON.parse(data) as { message: string };
+        store.appendToLastAssistant(`\n\nError: ${parsed.message}`);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "done":
+      // Stream complete, nothing to do
+      break;
+  }
+}

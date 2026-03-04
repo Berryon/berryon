@@ -43,6 +43,7 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { validateEnv } from "./env";
 import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
+import agentRoute from "./routes/agent/index";
 import aiImagesRoute from "./routes/ai-images/index";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
@@ -149,7 +150,8 @@ const app = baseApp
   .route("/api/user", userRoute)
   .route("/api/feedback", feedbackRoute)
   .route("/api/referral", referralRoute)
-  .route("/api/admin", adminRoute);
+  .route("/api/admin", adminRoute)
+  .route("/api/agent", agentRoute);
 
 /**
  * Export the app type for frontend type inference

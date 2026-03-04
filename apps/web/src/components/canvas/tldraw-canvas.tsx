@@ -18,17 +18,21 @@ import {
   createImageAssetStoreWithUpload,
 } from "@/lib/image-assets";
 import { ROUTES } from "@/lib/routes";
+import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
+import { CharacterCardShapeUtil } from "@/lib/shapes/character-card/character-card-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
-import { ArrowLeft, Check, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Save, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { BottomFallbackBar } from "./bottom-fallback-bar";
+import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
 
 // Auto-save debounce delay in milliseconds
 const AUTO_SAVE_DELAY = 2000;
+import { CharacterCardToolbar } from "./character-card-toolbar";
 import { FloatingToolbar } from "./floating-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
@@ -90,15 +94,28 @@ function CanvasEventHandler() {
 // Component rendered in front of the canvas (highest z-index)
 function InFrontOfTheCanvas() {
   const props = canvasPropsStore;
+  const editor = useEditor();
+
+  const handleCreateCharacterCard = useCallback(() => {
+    const viewportCenter = editor.getViewportScreenCenter();
+    const pagePoint = editor.screenToPage(viewportCenter);
+    editor.createShape({
+      type: CHARACTER_CARD_TYPE,
+      x: pagePoint.x - 120,
+      y: pagePoint.y - 160,
+    });
+  }, [editor]);
 
   return (
     <>
       <FloatingToolbar />
+      <CharacterCardToolbar />
       <FloatingActionBar />
       <BottomFallbackBar />
       <GeneratingOverlay />
       <InpaintingOverlay />
       <UploadingOverlay />
+      <ChatPanel />
       {/* Top Bar - positioned at top left */}
       {/* Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none */}
       <div className="pointer-events-auto fixed left-4 top-4 z-[300] flex items-center gap-2">
@@ -140,6 +157,15 @@ function InFrontOfTheCanvas() {
             </>
           )}
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleCreateCharacterCard}
+          className="border-gray-200 bg-white shadow-sm hover:bg-gray-50"
+        >
+          <UserPlus className="mr-1.5 h-4 w-4" />
+          角色卡
+        </Button>
       </div>
     </>
   );
@@ -174,8 +200,8 @@ const uiComponents: Partial<TLUiComponents> = {
   VideoToolbar: null,
 };
 
-// Custom shape utils (replaces default VideoShapeUtil with our own)
-const customShapeUtils = [BerryonVideoShapeUtil];
+// Custom shape utils (replaces default VideoShapeUtil with our own + CharacterCard)
+const customShapeUtils = [BerryonVideoShapeUtil, CharacterCardShapeUtil];
 
 // Check if canvasData has valid snapshot format
 function isValidSnapshot(data: unknown): data is { document: unknown } {

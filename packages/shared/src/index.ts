@@ -33,3 +33,6 @@ export * from "./config/subscriptions";
 
 // Referral config
 export * from "./config/referrals";
+
+// Agent schemas
+export * from "./schemas/agent";

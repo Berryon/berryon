@@ -193,8 +193,7 @@ export async function generateFalImages(
   const imageSize = params.imageSize || "1K";
   const numberOfImages = params.numberOfImages || 1;
   const dimensions = calculateDimensions(aspectRatio, imageSize);
-  const hasReferenceImages =
-    params.referenceImages && params.referenceImages.length > 0;
+  const hasReferenceImages = params.referenceImages && params.referenceImages.length > 0;
 
   // Determine endpoint: edit (image-to-image) or text-to-image
   let endpoint = falModelId;

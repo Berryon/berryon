@@ -21,7 +21,8 @@ export default defineConfig({
     },
     env: {
       DATABASE_URL:
-        process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@localhost:5434/berryon_test",
+        process.env.TEST_DATABASE_URL ||
+        "postgresql://postgres:postgres@localhost:5434/berryon_test",
       BETTER_AUTH_SECRET: "test-secret-key-at-least-32-characters-long",
       BETTER_AUTH_URL: "http://localhost:3000",
       NODE_ENV: "test",

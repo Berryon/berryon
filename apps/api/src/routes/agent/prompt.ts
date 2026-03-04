@@ -1,0 +1,181 @@
+/**
+ * Agent Prompt Builder
+ * Constructs system prompt and messages for AI agent chat
+ */
+
+interface SimpleShape {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  props?: Record<string, unknown>;
+}
+
+interface CharacterCardData {
+  id: string;
+  name: string;
+  description: string;
+  tags: string[];
+  referenceImageUrls: string[];
+}
+
+interface CanvasContext {
+  shapes: SimpleShape[];
+  selectedShapeIds: string[];
+  viewportBounds: { x: number; y: number; w: number; h: number };
+  characterCards: CharacterCardData[];
+}
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/**
+ * Build system prompt with canvas context
+ */
+export function buildSystemPrompt(canvasContext: CanvasContext): string {
+  const parts: string[] = [];
+
+  // Role definition
+  parts.push(`You are Berryon AI Assistant, an AIGC creative assistant for an infinite canvas editor.
+You can see the user's canvas and understand the shapes/elements on it.
+Always respond in Chinese. Be concise and helpful.`);
+
+  // Canvas context rules
+  parts.push(`
+## Canvas Context
+The user's message includes canvas context. Use it to understand their intent.
+Coordinate system: origin at top-left, x increases rightward, y increases downward.`);
+
+  // Shape summary
+  if (canvasContext.shapes.length > 0) {
+    parts.push(formatShapesSummary(canvasContext.shapes));
+  } else {
+    parts.push("\n## Current Canvas\nThe canvas is empty.");
+  }
+
+  // Character cards detail
+  if (canvasContext.characterCards.length > 0) {
+    parts.push(formatCharacterCards(canvasContext.characterCards));
+  }
+
+  // Selected shapes
+  if (canvasContext.selectedShapeIds.length > 0) {
+    parts.push(
+      `\n## Selected Elements\nThe user has selected: ${canvasContext.selectedShapeIds.join(", ")}`,
+    );
+  }
+
+  // Available actions
+  parts.push(`
+## Available Actions
+You respond with a JSON object containing an "actions" array. Each action has a "_type" field.
+
+### message
+Send a text message to the user.
+Fields: _type="message", text (string)
+Use this for any conversational reply, explanation, or confirmation.
+
+### create_character_card
+Create a new character card on the canvas.
+Fields: _type="create_character_card", name (string, required), description (string, optional), tags (string[], optional), position ({x, y}, optional — defaults to viewport center)
+
+### update_character_card
+Update an existing character card's properties.
+Fields: _type="update_character_card", shapeId (string, required — the ID of the character card shape), name (string, optional), description (string, optional), tags (string[], optional)
+Only include fields you want to change.
+
+### move_shape
+Move any shape to a new position.
+Fields: _type="move_shape", shapeId (string, required), x (number, required), y (number, required)
+
+### delete_shape
+Delete a shape from the canvas.
+Fields: _type="delete_shape", shapeId (string, required)
+
+### select_shape
+Select one or more shapes on the canvas.
+Fields: _type="select_shape", shapeIds (string[], required)
+
+## Behavior Rules
+1. Always include a "message" action to explain what you're doing before performing canvas operations.
+2. Use shape IDs from the canvas context (e.g. "shape:abc123"). Never invent IDs.
+3. Always respond in Chinese.
+4. You may include multiple actions in a single response.
+5. If a user asks to operate on a shape that doesn't exist in the canvas context, explain this in a message action instead.
+6. When creating character cards without a specified position, omit the position field (it defaults to viewport center).`);
+
+  return parts.join("\n");
+}
+
+function formatShapesSummary(shapes: SimpleShape[]): string {
+  const typeCounts: Record<string, number> = {};
+  for (const shape of shapes) {
+    typeCounts[shape.type] = (typeCounts[shape.type] || 0) + 1;
+  }
+
+  const summary = Object.entries(typeCounts)
+    .map(([type, count]) => `${count} ${type}`)
+    .join(", ");
+
+  const shapeList = shapes
+    .map((s) => {
+      let info = `- [${s.id}] ${s.type} at (${s.x}, ${s.y}) size ${s.w}x${s.h}`;
+      if (s.props && Object.keys(s.props).length > 0) {
+        info += ` props: ${JSON.stringify(s.props)}`;
+      }
+      return info;
+    })
+    .join("\n");
+
+  return `\n## Current Canvas\nTotal: ${shapes.length} shapes (${summary})\n${shapeList}`;
+}
+
+function formatCharacterCards(cards: CharacterCardData[]): string {
+  const cardDetails = cards
+    .map((card) => {
+      const lines = [`- **${card.name}** [${card.id}]`];
+      if (card.description) lines.push(`  Description: ${card.description}`);
+      if (card.tags.length > 0) lines.push(`  Tags: ${card.tags.join(", ")}`);
+      if (card.referenceImageUrls.length > 0) {
+        lines.push(`  Reference images: ${card.referenceImageUrls.length}`);
+      }
+      return lines.join("\n");
+    })
+    .join("\n");
+
+  return `\n## Character Cards\n${cardDetails}`;
+}
+
+/**
+ * Build messages array from chat history and current message
+ */
+export function buildMessages(
+  chatHistory: ChatMessage[],
+  currentMessage: string,
+  canvasContext: CanvasContext,
+): Array<{ role: "user" | "assistant"; content: string }> {
+  const messages: Array<{ role: "user" | "assistant"; content: string }> = [];
+
+  // Add chat history (last 20 messages max to control token usage)
+  const recentHistory = chatHistory.slice(-20);
+  for (const msg of recentHistory) {
+    messages.push({ role: msg.role, content: msg.content });
+  }
+
+  // Add current message with canvas context summary
+  const contextNote =
+    canvasContext.shapes.length > 0
+      ? `\n\n[Canvas: ${canvasContext.shapes.length} shapes on canvas]`
+      : "\n\n[Canvas: empty]";
+
+  messages.push({
+    role: "user",
+    content: currentMessage + contextNote,
+  });
+
+  return messages;
+}
