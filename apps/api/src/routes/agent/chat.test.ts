@@ -3,8 +3,10 @@
  * Tests for POST /api/agent/chat SSE endpoint with structured output
  */
 
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../../db";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -115,7 +117,6 @@ const validRequestBody = {
       },
     ],
   },
-  chatHistory: [],
 };
 
 describe("Agent Chat Route", () => {
@@ -363,7 +364,16 @@ describe("Agent Chat Route", () => {
       expect(text).toContain("Connection lost");
     });
 
-    it("should include chat history in messages", async () => {
+    it("should load chat history from DB and include in messages", async () => {
+      // Insert prior messages into DB
+      const database = getDb();
+      await database.execute(sql`
+        INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
+        VALUES
+          (${testProject.id}, ${testUser.id}, 'user', 'Hi', NOW() - interval '2 minutes'),
+          (${testProject.id}, ${testUser.id}, 'assistant', 'Hello! How can I help?', NOW() - interval '1 minute')
+      `);
+
       const { streamText } = await import("ai");
       const mockStreamText = streamText as ReturnType<typeof vi.fn>;
       mockStreamText.mockClear();
@@ -372,13 +382,7 @@ describe("Agent Chat Route", () => {
       await app.request("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validRequestBody,
-          chatHistory: [
-            { role: "user", content: "Hi" },
-            { role: "assistant", content: "Hello! How can I help?" },
-          ],
-        }),
+        body: JSON.stringify(validRequestBody),
       });
 
       const call = mockStreamText.mock.calls[0][0];
@@ -386,6 +390,32 @@ describe("Agent Chat Route", () => {
       expect(call.messages).toHaveLength(3);
       expect(call.messages[0].content).toBe("Hi");
       expect(call.messages[1].content).toBe("Hello! How can I help?");
+    });
+
+    it("should persist user and assistant messages to DB", async () => {
+      const app = createTestApp();
+      const res = await app.request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validRequestBody),
+      });
+
+      // Wait for stream to complete
+      await res.text();
+
+      // Check DB for persisted messages
+      const database = getDb();
+      const rows = (await database.execute(sql`
+        SELECT role, content FROM "agent_messages"
+        WHERE project_id = ${testProject.id}
+        ORDER BY created_at ASC
+      `)) as unknown as Array<{ role: string; content: string }>;
+
+      expect(rows).toHaveLength(2);
+      expect(rows[0].role).toBe("user");
+      expect(rows[0].content).toBe("What do you see on my canvas?");
+      expect(rows[1].role).toBe("assistant");
+      expect(rows[1].content).toBe("I can see your canvas!");
     });
   });
 });

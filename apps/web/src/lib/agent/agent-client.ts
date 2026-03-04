@@ -9,7 +9,6 @@ import { env } from "@/env";
 import { useAgentStore } from "@/stores/use-agent-store";
 import type { AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
-import type { ChatMessage } from "../../stores/use-agent-store";
 import { executeAction } from "./action-executor";
 import { buildCanvasContext } from "./serialize-shapes";
 
@@ -17,7 +16,6 @@ interface SendMessageOptions {
   editor: Editor;
   projectId: string;
   message: string;
-  chatHistory: ChatMessage[];
 }
 
 /**
@@ -27,7 +25,6 @@ export async function sendAgentMessage({
   editor,
   projectId,
   message,
-  chatHistory,
 }: SendMessageOptions): Promise<void> {
   const store = useAgentStore.getState();
 
@@ -56,10 +53,6 @@ export async function sendAgentMessage({
         projectId,
         message,
         canvasContext,
-        chatHistory: chatHistory.map((m) => ({
-          role: m.role,
-          content: m.content,
-        })),
       }),
     });
 

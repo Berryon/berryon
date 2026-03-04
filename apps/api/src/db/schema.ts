@@ -270,6 +270,23 @@ export const referrals = pgTable("referrals", {
 });
 
 /**
+ * Agent Messages table
+ * Persists AI agent chat history per project
+ */
+export const agentMessages = pgTable("agent_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  role: text("role").notNull(), // "user" | "assistant"
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Relations
  */
 export const userRelations = relations(user, ({ many }) => ({
@@ -282,6 +299,7 @@ export const userRelations = relations(user, ({ many }) => ({
   aiUsageHistory: many(aiUsageHistory),
   creditRecords: many(creditRecords),
   feedback: many(feedback),
+  agentMessages: many(agentMessages),
 }));
 
 export const postsRelations = relations(posts, ({ one }) => ({
@@ -318,6 +336,7 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
     references: [user.id],
   }),
   images: many(aiImages),
+  agentMessages: many(agentMessages),
 }));
 
 export const aiImagesRelations = relations(aiImages, ({ one }) => ({
@@ -341,6 +360,17 @@ export const creditRecordsRelations = relations(creditRecords, ({ one }) => ({
 export const feedbackRelations = relations(feedback, ({ one }) => ({
   user: one(user, {
     fields: [feedback.userId],
+    references: [user.id],
+  }),
+}));
+
+export const agentMessagesRelations = relations(agentMessages, ({ one }) => ({
+  project: one(projects, {
+    fields: [agentMessages.projectId],
+    references: [projects.id],
+  }),
+  user: one(user, {
+    fields: [agentMessages.userId],
     references: [user.id],
   }),
 }));

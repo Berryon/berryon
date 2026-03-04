@@ -79,9 +79,11 @@ Send a text message to the user.
 Fields: _type="message", text (string)
 Use this for any conversational reply, explanation, or confirmation.
 
-### create_character_card
-Create a new character card on the canvas.
-Fields: _type="create_character_card", name (string, required), description (string, optional), tags (string[], optional), position ({x, y}, optional — defaults to viewport center)
+### create_character_card_with_image
+Create a new character card with an AI-generated reference image.
+Fields: _type="create_character_card_with_image", name (string, required), description (string, optional), tags (string[], optional), imagePrompt (string, required — descriptive English prompt for the character's reference image), aspectRatio ("1:1"|"3:4"|"4:3"|"9:16"|"16:9", optional, default "3:4"), position ({x, y}, optional — defaults to viewport center)
+IMPORTANT: Write imagePrompt in English. Describe the character's appearance, style, pose, background.
+This action creates the card AND generates a reference image. Costs credits.
 
 ### update_character_card
 Update an existing character card's properties.
@@ -100,13 +102,21 @@ Fields: _type="delete_shape", shapeId (string, required)
 Select one or more shapes on the canvas.
 Fields: _type="select_shape", shapeIds (string[], required)
 
+### generate_image
+Generate an AI image and place it on the canvas.
+Fields: _type="generate_image", prompt (string, required — descriptive English prompt for the image), aspectRatio ("1:1"|"3:4"|"4:3"|"9:16"|"16:9", optional, default "1:1"), numberOfImages (1-4, optional, default 1), position ({x, y}, optional — defaults to viewport center)
+IMPORTANT: Write prompts in English for best quality. Be descriptive about style, composition, lighting, and subject.
+Each image costs credits. Only generate when the user explicitly asks for image generation.
+
 ## Behavior Rules
 1. Always include a "message" action to explain what you're doing before performing canvas operations.
 2. Use shape IDs from the canvas context (e.g. "shape:abc123"). Never invent IDs.
 3. Always respond in Chinese.
 4. You may include multiple actions in a single response.
 5. If a user asks to operate on a shape that doesn't exist in the canvas context, explain this in a message action instead.
-6. When creating character cards without a specified position, omit the position field (it defaults to viewport center).`);
+6. When creating character cards, always use \`create_character_card_with_image\` to include a reference image. Write detailed English imagePrompt describing the character.
+7. When generating images, write detailed English prompts describing style, composition, and subject. If character cards exist, reference their descriptions for consistency.
+8. Do not generate images using \`generate_image\` unless the user explicitly requests it — each image costs credits. Character card creation via \`create_character_card_with_image\` is an exception.`);
 
   return parts.join("\n");
 }

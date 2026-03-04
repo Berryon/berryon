@@ -5,9 +5,11 @@
  * Expanded: 360px wide panel with message list + input.
  */
 
+import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Loader2, Send, Square, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor } from "tldraw";
@@ -87,7 +89,8 @@ function MessageList() {
 function ChatInput() {
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
-  const { isWorking, chatHistory, interrupt } = useAgentStore();
+  const { isWorking, interrupt } = useAgentStore();
+  const queryClient = useQueryClient();
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -106,9 +109,11 @@ function ChatInput() {
       editor,
       projectId,
       message: trimmed,
-      chatHistory,
     });
-  }, [input, isWorking, projectId, editor, chatHistory]);
+
+    // Refresh cached messages after SSE completes
+    queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+  }, [input, isWorking, projectId, editor, queryClient]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -168,7 +173,38 @@ function ChatInput() {
 
 // Main panel (expanded state)
 function ChatPanelExpanded() {
-  const { closePanel, clearHistory, isWorking, chatHistory } = useAgentStore();
+  const { closePanel, clearHistory, hydrateMessages, isWorking, chatHistory } = useAgentStore();
+  const projectId = useAIStore((s) => s.projectId);
+  const { data: dbMessages } = useAgentMessages(projectId ?? undefined);
+  const clearMutation = useClearAgentMessages(projectId ?? undefined);
+
+  // Track which projectId we last hydrated for
+  const hydratedProjectRef = useRef<string | null>(null);
+
+  // When projectId changes, clear store so new project's messages can hydrate
+  useEffect(() => {
+    if (projectId && projectId !== hydratedProjectRef.current) {
+      clearHistory();
+      hydratedProjectRef.current = null;
+    }
+  }, [projectId, clearHistory]);
+
+  // Hydrate store from DB when we have messages for current project
+  useEffect(() => {
+    if (!projectId || hydratedProjectRef.current === projectId) return;
+    if (dbMessages && dbMessages.length > 0) {
+      hydratedProjectRef.current = projectId;
+      hydrateMessages(dbMessages);
+    } else if (dbMessages && dbMessages.length === 0) {
+      // DB returned empty — mark as hydrated to avoid re-checking
+      hydratedProjectRef.current = projectId;
+    }
+  }, [projectId, dbMessages, hydrateMessages]);
+
+  const handleClear = useCallback(() => {
+    clearHistory();
+    clearMutation.mutate();
+  }, [clearHistory, clearMutation]);
 
   return (
     <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-2xl border border-gray-200 bg-white shadow-xl">
@@ -183,7 +219,7 @@ function ChatPanelExpanded() {
           {chatHistory.length > 0 && (
             <button
               type="button"
-              onClick={clearHistory}
+              onClick={handleClear}
               className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
               aria-label="Clear chat history"
             >

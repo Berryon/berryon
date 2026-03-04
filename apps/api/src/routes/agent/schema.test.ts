@@ -107,7 +107,11 @@ describe("agentResponseSchema", () => {
     const result = agentResponseSchema.safeParse({
       actions: [
         { _type: "message", text: "Creating a character card for you." },
-        { _type: "create_character_card", name: "Alice" },
+        {
+          _type: "create_character_card_with_image",
+          name: "Alice",
+          imagePrompt: "young adventurer girl",
+        },
       ],
     });
     expect(result.success).toBe(true);

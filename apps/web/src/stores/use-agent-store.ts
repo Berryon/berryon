@@ -37,6 +37,7 @@ interface AgentState {
   setWorking: (working: boolean) => void;
   setAbortController: (controller: AbortController | null) => void;
   clearHistory: () => void;
+  hydrateMessages: (messages: Array<{ role: string; content: string }>) => void;
   interrupt: () => void;
   addExecutedAction: (action: AgentAction) => void;
   clearExecutedActions: () => void;
@@ -84,6 +85,16 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   setAbortController: (controller) => set({ abortController: controller }),
 
   clearHistory: () => set({ chatHistory: [] }),
+
+  hydrateMessages: (messages) => {
+    const hydrated: ChatMessage[] = messages.map((m) => ({
+      id: generateId(),
+      role: m.role as "user" | "assistant",
+      content: m.content,
+      timestamp: Date.now(),
+    }));
+    set({ chatHistory: hydrated });
+  },
 
   interrupt: () => {
     const { abortController } = get();

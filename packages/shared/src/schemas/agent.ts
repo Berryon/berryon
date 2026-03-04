@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// --- Individual action schemas ---
+// --- Individual action schemas (LLM-outputtable) ---
 
 export const messageActionSchema = z.object({
   _type: z.literal("message"),
@@ -40,7 +40,65 @@ export const selectShapeActionSchema = z.object({
   shapeIds: z.array(z.string()),
 });
 
-// --- Discriminated union of all actions ---
+export const generateImageActionSchema = z.object({
+  _type: z.literal("generate_image"),
+  prompt: z.string(),
+  aspectRatio: z.enum(["1:1", "3:4", "4:3", "9:16", "16:9"]).optional(),
+  numberOfImages: z.number().int().min(1).max(4).optional(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+});
+
+export const createCharacterCardWithImageActionSchema = z.object({
+  _type: z.literal("create_character_card_with_image"),
+  name: z.string(),
+  description: z.string().optional(),
+  tags: z.array(z.string()).optional(),
+  imagePrompt: z.string(),
+  aspectRatio: z.enum(["1:1", "3:4", "4:3", "9:16", "16:9"]).optional(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+});
+
+// --- LLM action union (what the LLM can output, used by Output.object()) ---
+
+export const agentLLMActionSchema = z.discriminatedUnion("_type", [
+  messageActionSchema,
+  createCharacterCardWithImageActionSchema,
+  updateCharacterCardActionSchema,
+  moveShapeActionSchema,
+  deleteShapeActionSchema,
+  selectShapeActionSchema,
+  generateImageActionSchema,
+]);
+
+// --- Server-to-client SSE action schemas ---
+
+export const generateImageStartActionSchema = z.object({
+  _type: z.literal("generate_image_start"),
+  placeholderId: z.string(),
+  prompt: z.string(),
+  aspectRatio: z.string().optional(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+  characterCardName: z.string().optional(),
+});
+
+export const generateImageResultActionSchema = z.object({
+  _type: z.literal("generate_image_result"),
+  placeholderId: z.string(),
+  imageUrl: z.string(),
+  imageId: z.string().optional(),
+  width: z.number(),
+  height: z.number(),
+  characterCardName: z.string().optional(),
+});
+
+export const generateImageErrorActionSchema = z.object({
+  _type: z.literal("generate_image_error"),
+  placeholderId: z.string(),
+  error: z.string(),
+  characterCardName: z.string().optional(),
+});
+
+// --- Full action union (includes server-to-client events, for frontend types) ---
 
 export const agentActionSchema = z.discriminatedUnion("_type", [
   messageActionSchema,
@@ -49,12 +107,16 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   moveShapeActionSchema,
   deleteShapeActionSchema,
   selectShapeActionSchema,
+  generateImageActionSchema,
+  generateImageStartActionSchema,
+  generateImageResultActionSchema,
+  generateImageErrorActionSchema,
 ]);
 
-// --- Top-level response schema ---
+// --- Top-level response schema (LLM output) ---
 
 export const agentResponseSchema = z.object({
-  actions: z.array(agentActionSchema),
+  actions: z.array(agentLLMActionSchema),
 });
 
 // --- Derived types ---
@@ -65,5 +127,13 @@ export type UpdateCharacterCardAction = z.infer<typeof updateCharacterCardAction
 export type MoveShapeAction = z.infer<typeof moveShapeActionSchema>;
 export type DeleteShapeAction = z.infer<typeof deleteShapeActionSchema>;
 export type SelectShapeAction = z.infer<typeof selectShapeActionSchema>;
+export type GenerateImageAction = z.infer<typeof generateImageActionSchema>;
+export type CreateCharacterCardWithImageAction = z.infer<
+  typeof createCharacterCardWithImageActionSchema
+>;
+export type GenerateImageStartAction = z.infer<typeof generateImageStartActionSchema>;
+export type GenerateImageResultAction = z.infer<typeof generateImageResultActionSchema>;
+export type GenerateImageErrorAction = z.infer<typeof generateImageErrorActionSchema>;
+export type AgentLLMAction = z.infer<typeof agentLLMActionSchema>;
 export type AgentAction = z.infer<typeof agentActionSchema>;
 export type AgentResponse = z.infer<typeof agentResponseSchema>;

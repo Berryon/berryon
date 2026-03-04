@@ -1,0 +1,164 @@
+/**
+ * Agent Action Executor (Server-side)
+ * Executes generate_image actions: calls AI service, uploads to R2, deducts credits
+ */
+
+import type { AIModel, GenerateImageAction, ImageSize } from "@repo/shared";
+import { calculateImageCredits } from "@repo/shared";
+import { eq } from "drizzle-orm";
+import { db } from "../../db";
+import { aiImages, aiUsageHistory, user } from "../../db/schema";
+import { deductCredits } from "../../lib/credits-service";
+import type { IAIService, IR2Service } from "../../services/types";
+import { DEFAULT_MODEL, logUsageFailure } from "../ai-images/helpers";
+
+interface ExecuteContext {
+  aiService: IAIService;
+  r2Service: IR2Service;
+  userId: string;
+  projectId: string;
+}
+
+type GenerateImageSuccess = {
+  success: true;
+  imageUrl: string;
+  imageId: string;
+  width: number;
+  height: number;
+};
+
+type GenerateImageFailure = {
+  success: false;
+  error: string;
+};
+
+export async function executeGenerateImage(
+  action: GenerateImageAction,
+  ctx: ExecuteContext,
+): Promise<GenerateImageSuccess | GenerateImageFailure> {
+  const { aiService, r2Service, userId, projectId } = ctx;
+  const model = DEFAULT_MODEL;
+  const aspectRatio = action.aspectRatio || "1:1";
+
+  // Check AI service availability
+  if (!aiService.isConfigured()) {
+    return { success: false, error: "AI image generation is not configured" };
+  }
+
+  // Estimate credits
+  const creditsRequired = aiService.estimateCredits({
+    prompt: action.prompt,
+    model,
+    numberOfImages: 1,
+  });
+
+  // Check user credits
+  const userRecord = await db.query.user.findFirst({
+    where: eq(user.id, userId),
+    columns: { credits: true },
+  });
+
+  if (!userRecord || userRecord.credits < creditsRequired) {
+    return { success: false, error: "Insufficient credits to generate image" };
+  }
+
+  // Generate image
+  const startTime = Date.now();
+  let imageData: { imageData: Buffer; width: number; height: number; mimeType: string };
+
+  try {
+    const result = await aiService.generateImages({
+      prompt: action.prompt,
+      model,
+      aspectRatio,
+      numberOfImages: 1,
+    });
+    imageData = result.images[0];
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Image generation failed";
+    await logUsageFailure({
+      userId,
+      projectId,
+      operation: "text-to-image",
+      model,
+      durationMs: Date.now() - startTime,
+      errorMessage,
+    });
+    return { success: false, error: errorMessage };
+  }
+
+  // Upload to R2
+  const imageKey = r2Service.generateImageKey(userId, projectId);
+  let uploadUrl: string;
+
+  try {
+    const uploadResult = await r2Service.upload({
+      key: imageKey,
+      data: imageData.imageData,
+      contentType: imageData.mimeType,
+      metadata: { userId, projectId },
+    });
+    uploadUrl = uploadResult.url;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Failed to upload image";
+    await logUsageFailure({
+      userId,
+      projectId,
+      operation: "text-to-image",
+      model,
+      durationMs: Date.now() - startTime,
+      errorMessage,
+    });
+    return { success: false, error: "Failed to save generated image" };
+  }
+
+  // Deduct credits and save records
+  const creditsPerImage = calculateImageCredits(model as AIModel, "1K" as ImageSize, 1);
+  const durationMs = Date.now() - startTime;
+
+  const [imageRecord] = await db.transaction(async (tx) => {
+    await deductCredits(userId, creditsPerImage, "generation", { projectId, model }, tx);
+
+    const [record] = await tx
+      .insert(aiImages)
+      .values({
+        projectId,
+        userId,
+        prompt: action.prompt,
+        model,
+        aspectRatio,
+        imageSize: "1K",
+        r2Key: imageKey,
+        r2Url: uploadUrl,
+        width: imageData.width,
+        height: imageData.height,
+        fileSize: imageData.imageData.length,
+        mimeType: imageData.mimeType,
+        creditsUsed: creditsPerImage,
+        status: "completed",
+      })
+      .returning();
+
+    await tx.insert(aiUsageHistory).values({
+      userId,
+      projectId,
+      imageId: record.id,
+      operation: "text-to-image",
+      model,
+      provider: "vertex",
+      creditsCharged: creditsPerImage,
+      durationMs,
+      success: true,
+    });
+
+    return [record];
+  });
+
+  return {
+    success: true,
+    imageUrl: uploadUrl,
+    imageId: imageRecord.id,
+    width: imageData.width,
+    height: imageData.height,
+  };
+}
