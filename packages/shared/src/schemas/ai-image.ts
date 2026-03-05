@@ -62,8 +62,8 @@ export type AIModel = z.infer<typeof aiModelSchema>;
  */
 export const generateImageSchema = z.object({
   projectId: z.string().uuid(),
-  prompt: z.string().min(1, "Prompt is required").max(2000),
-  negativePrompt: z.string().max(2000).optional(),
+  prompt: z.string().min(1, "Prompt is required"),
+  negativePrompt: z.string().optional(),
   aspectRatio: aspectRatioSchema.default("1:1"),
   imageSize: imageSizeSchema.default("1K"),
   model: aiModelSchema.default("nano-banana-2"),
@@ -95,7 +95,7 @@ export type GenerationHistory = z.infer<typeof generationHistorySchema>;
  */
 export const inpaintImageSchema = z.object({
   projectId: z.string().uuid(),
-  prompt: z.string().min(1, "Prompt is required").max(2000),
+  prompt: z.string().min(1, "Prompt is required"),
   // Original image data (base64 string)
   imageData: z.string().min(1, "Image data is required"),
   // Mask data (base64 string) - white pixels indicate areas to regenerate
@@ -128,7 +128,7 @@ export type VideoModel = z.infer<typeof videoModelSchema>;
  */
 export const generateVideoSchema = z.object({
   projectId: z.string().uuid(),
-  prompt: z.string().min(1, "Prompt is required").max(2000),
+  prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
   duration: z.coerce
@@ -154,7 +154,7 @@ export type OutpaintDirection = z.infer<typeof outpaintDirectionSchema>;
 
 export const outpaintImageSchema = z.object({
   projectId: z.string().uuid(),
-  prompt: z.string().min(1, "Prompt is required").max(2000),
+  prompt: z.string().min(1, "Prompt is required"),
   // Original image data (base64 string)
   imageData: z.string().min(1, "Image data is required"),
   // Direction to extend the image
