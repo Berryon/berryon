@@ -3,7 +3,7 @@
  * Executes generate_image actions: calls AI service, uploads to R2, deducts credits
  */
 
-import type { AIModel, GenerateImageAction, ImageSize } from "@repo/shared";
+import type { AIModel, GenerateImageAction, GenerateVideoAction, ImageSize } from "@repo/shared";
 import { calculateImageCredits } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -160,5 +160,147 @@ export async function executeGenerateImage(
     imageId: imageRecord.id,
     width: imageData.width,
     height: imageData.height,
+  };
+}
+
+// --- Video Generation ---
+
+type GenerateVideoSuccess = {
+  success: true;
+  videoUrl: string;
+  videoId: string;
+  width: number;
+  height: number;
+};
+
+type GenerateVideoFailure = {
+  success: false;
+  error: string;
+};
+
+export async function executeGenerateVideo(
+  action: GenerateVideoAction,
+  ctx: ExecuteContext,
+): Promise<GenerateVideoSuccess | GenerateVideoFailure> {
+  const { aiService, r2Service, userId, projectId } = ctx;
+  const aspectRatio = action.aspectRatio || "16:9";
+  const duration = action.duration || 8;
+
+  if (!aiService.isConfigured()) {
+    return { success: false, error: "AI video generation is not configured" };
+  }
+
+  // Estimate credits
+  const creditsRequired = aiService.estimateVideoCredits({ prompt: action.prompt });
+
+  // Check user credits
+  const userRecord = await db.query.user.findFirst({
+    where: eq(user.id, userId),
+    columns: { credits: true },
+  });
+
+  if (!userRecord || userRecord.credits < creditsRequired) {
+    return { success: false, error: "Insufficient credits to generate video" };
+  }
+
+  // Generate video
+  const startTime = Date.now();
+  let videoResult: Awaited<ReturnType<typeof aiService.generateVideo>>;
+
+  try {
+    videoResult = await aiService.generateVideo({
+      prompt: action.prompt,
+      aspectRatio,
+      duration,
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Video generation failed";
+    await logUsageFailure({
+      userId,
+      projectId,
+      operation: "text-to-video",
+      model: "veo-3.1-fast-generate-preview",
+      durationMs: Date.now() - startTime,
+      errorMessage,
+    });
+    return { success: false, error: errorMessage };
+  }
+
+  // Upload to R2
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(2, 8);
+  const videoKey = `projects/${projectId}/videos/${timestamp}-${random}.mp4`;
+  let uploadUrl: string;
+
+  try {
+    const uploadResult = await r2Service.upload({
+      key: videoKey,
+      data: videoResult.videoData,
+      contentType: videoResult.mimeType,
+      metadata: { userId, projectId },
+    });
+    uploadUrl = uploadResult.url;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Failed to upload video";
+    await logUsageFailure({
+      userId,
+      projectId,
+      operation: "text-to-video",
+      model: "veo-3.1-fast-generate-preview",
+      durationMs: Date.now() - startTime,
+      errorMessage,
+    });
+    return { success: false, error: "Failed to save generated video" };
+  }
+
+  // Deduct credits and save records
+  const width = aspectRatio === "9:16" ? 720 : 1280;
+  const height = aspectRatio === "9:16" ? 1280 : 720;
+
+  const [videoRecord] = await db.transaction(async (tx) => {
+    await deductCredits(userId, creditsRequired, "video", { projectId }, tx);
+
+    const [record] = await tx
+      .insert(aiImages)
+      .values({
+        projectId,
+        userId,
+        mediaType: "video",
+        prompt: action.prompt,
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio,
+        r2Key: videoKey,
+        r2Url: uploadUrl,
+        width,
+        height,
+        fileSize: videoResult.videoData.length,
+        mimeType: videoResult.mimeType,
+        duration,
+        creditsUsed: creditsRequired,
+        status: "completed",
+      })
+      .returning();
+
+    await tx.insert(aiUsageHistory).values({
+      userId,
+      projectId,
+      imageId: record.id,
+      operation: "text-to-video",
+      model: "veo-3.1-fast-generate-preview",
+      provider: "vertex",
+      creditsCharged: creditsRequired,
+      durationMs: videoResult.durationMs,
+      success: true,
+    });
+
+    return [record];
+  });
+
+  return {
+    success: true,
+    videoUrl: uploadUrl,
+    videoId: videoRecord.id,
+    width,
+    height,
   };
 }

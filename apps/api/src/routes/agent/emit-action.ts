@@ -6,7 +6,7 @@
 
 import type { AgentLLMAction } from "@repo/shared";
 import type { IAIService, IR2Service } from "../../services/types";
-import { executeGenerateImage } from "./actions";
+import { executeGenerateImage, executeGenerateVideo } from "./actions";
 
 export interface EmitActionContext {
   aiService: IAIService;
@@ -158,6 +158,64 @@ export async function emitAction(
       });
       // Send error feedback as message_delta so it shows in chat
       const errorMsg = `\n\n⚠️ 图片生成失败: ${result.error}`;
+      await stream.writeSSE({
+        event: "message_delta",
+        data: JSON.stringify({ text: errorMsg }),
+      });
+      ctx.extraMessageTexts.push(errorMsg.trim());
+    }
+  } else if (action._type === "generate_video") {
+    const placeholderId = `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    // Notify frontend to create video placeholder
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generate_video_start",
+        placeholderId,
+        prompt: action.prompt,
+        aspectRatio: action.aspectRatio,
+        duration: action.duration,
+        position: action.position,
+      }),
+    });
+
+    // Execute video generation (may take several minutes)
+    const result = await executeGenerateVideo(action, {
+      aiService: ctx.aiService,
+      r2Service: ctx.r2Service,
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+    });
+
+    if (result.success) {
+      await stream.writeSSE({
+        event: "action",
+        data: JSON.stringify({
+          _type: "generate_video_result",
+          placeholderId,
+          videoUrl: result.videoUrl,
+          videoId: result.videoId,
+          width: result.width,
+          height: result.height,
+        }),
+      });
+      const successMsg = "\n\n✅ 视频已生成，已放置到画布上。";
+      await stream.writeSSE({
+        event: "message_delta",
+        data: JSON.stringify({ text: successMsg }),
+      });
+      ctx.extraMessageTexts.push(successMsg.trim());
+    } else {
+      await stream.writeSSE({
+        event: "action",
+        data: JSON.stringify({
+          _type: "generate_video_error",
+          placeholderId,
+          error: result.error,
+        }),
+      });
+      const errorMsg = `\n\n⚠️ 视频生成失败: ${result.error}`;
       await stream.writeSSE({
         event: "message_delta",
         data: JSON.stringify({ text: errorMsg }),

@@ -71,6 +71,14 @@ export const arrangeShapesActionSchema = z.object({
   gap: z.number().optional(),
 });
 
+export const generateVideoActionSchema = z.object({
+  _type: z.literal("generate_video"),
+  prompt: z.string(),
+  aspectRatio: z.enum(["16:9", "9:16"]).optional(),
+  duration: z.number().int().min(4).max(8).optional(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+});
+
 // --- LLM action union (what the LLM can output, used by Output.object()) ---
 
 export const agentLLMActionSchema = z.discriminatedUnion("_type", [
@@ -82,6 +90,7 @@ export const agentLLMActionSchema = z.discriminatedUnion("_type", [
   selectShapeActionSchema,
   generateImageActionSchema,
   arrangeShapesActionSchema,
+  generateVideoActionSchema,
 ]);
 
 // --- Server-to-client SSE action schemas ---
@@ -112,6 +121,30 @@ export const generateImageErrorActionSchema = z.object({
   characterCardName: z.string().optional(),
 });
 
+export const generateVideoStartActionSchema = z.object({
+  _type: z.literal("generate_video_start"),
+  placeholderId: z.string(),
+  prompt: z.string(),
+  aspectRatio: z.string().optional(),
+  duration: z.number().optional(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+});
+
+export const generateVideoResultActionSchema = z.object({
+  _type: z.literal("generate_video_result"),
+  placeholderId: z.string(),
+  videoUrl: z.string(),
+  videoId: z.string().optional(),
+  width: z.number(),
+  height: z.number(),
+});
+
+export const generateVideoErrorActionSchema = z.object({
+  _type: z.literal("generate_video_error"),
+  placeholderId: z.string(),
+  error: z.string(),
+});
+
 // --- Full action union (includes server-to-client events, for frontend types) ---
 
 export const agentActionSchema = z.discriminatedUnion("_type", [
@@ -123,9 +156,13 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   selectShapeActionSchema,
   generateImageActionSchema,
   arrangeShapesActionSchema,
+  generateVideoActionSchema,
   generateImageStartActionSchema,
   generateImageResultActionSchema,
   generateImageErrorActionSchema,
+  generateVideoStartActionSchema,
+  generateVideoResultActionSchema,
+  generateVideoErrorActionSchema,
 ]);
 
 // --- Top-level response schema (LLM output) ---
@@ -151,6 +188,10 @@ export type CreateCharacterCardWithImageAction = z.infer<
 export type GenerateImageStartAction = z.infer<typeof generateImageStartActionSchema>;
 export type GenerateImageResultAction = z.infer<typeof generateImageResultActionSchema>;
 export type GenerateImageErrorAction = z.infer<typeof generateImageErrorActionSchema>;
+export type GenerateVideoAction = z.infer<typeof generateVideoActionSchema>;
+export type GenerateVideoStartAction = z.infer<typeof generateVideoStartActionSchema>;
+export type GenerateVideoResultAction = z.infer<typeof generateVideoResultActionSchema>;
+export type GenerateVideoErrorAction = z.infer<typeof generateVideoErrorActionSchema>;
 export type AgentLLMAction = z.infer<typeof agentLLMActionSchema>;
 export type AgentAction = z.infer<typeof agentActionSchema>;
 export type AgentResponse = z.infer<typeof agentResponseSchema>;

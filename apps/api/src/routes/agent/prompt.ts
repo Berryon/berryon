@@ -108,6 +108,12 @@ Fields: _type="generate_image", prompt (string, required — descriptive English
 IMPORTANT: Write prompts in English for best quality. Be descriptive about style, composition, lighting, and subject.
 Each image costs credits. Only generate when the user explicitly asks for image generation.
 
+### generate_video
+Generate an AI video and place it on the canvas.
+Fields: _type="generate_video", prompt (string, required — descriptive English prompt for the video), aspectRatio ("16:9"|"9:16", optional, default "16:9"), duration (4|6|8, optional, default 8), position ({x, y}, optional — defaults to viewport center)
+IMPORTANT: Write prompts in English for best quality. Be descriptive about motion, scene, style, and subject.
+Each video costs credits (more than images). Only generate when the user explicitly asks for video generation.
+
 ### arrange_shapes
 Batch-move multiple shapes to new positions for layout/arrangement.
 Fields: _type="arrange_shapes", layout ("grid"|"row"|"column"|"free"), positions (array of {shapeId, x, y}), gap (number, optional spacing in px, default 30)
