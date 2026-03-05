@@ -154,9 +154,10 @@ async function streamAndEmitTurn(
   }
 
   // Parse the full response into structured actions
+  console.log("[Agent] LLM raw output:", fullText.slice(0, 1000));
   const final = parseResponse(fullText);
   if (!final) {
-    console.warn("[Agent] Parse failed. Raw text:", fullText.slice(0, 500));
+    console.warn("[Agent] Parse FAILED. Raw text:", fullText.slice(0, 500));
     // Send raw text as a message if parse fails
     if (fullText) {
       await stream.writeSSE({
@@ -185,6 +186,9 @@ async function streamAndEmitTurn(
       lastMessageText = "";
     }
   }
+
+  const actionTypes = final.actions.map((a) => a._type);
+  console.log("[Agent] Parse OK. actions:", actionTypes, "done:", final.done);
 
   const messageTexts = final.actions
     .filter((a): a is AgentLLMAction & { _type: "message" } => a._type === "message")
@@ -260,6 +264,7 @@ chatRoute.post("/", async (c) => {
       let currentMessages = messages;
 
       for (let turn = 0; turn < MAX_TURNS; turn++) {
+        console.log(`[Agent] === Turn ${turn + 1}/${MAX_TURNS} start ===`);
         const turnResult = await streamAndEmitTurn(
           client,
           modelName,
@@ -270,7 +275,16 @@ chatRoute.post("/", async (c) => {
         );
         allMessageTexts.push(...turnResult.messageTexts, ...turnResult.extraTexts);
 
-        if (!turnResult.finalOutput || turnResult.finalOutput.done !== false) break;
+        const shouldStop = !turnResult.finalOutput || turnResult.finalOutput.done !== false;
+        console.log(
+          `[Agent] === Turn ${turn + 1} end === hasFinalOutput:`,
+          !!turnResult.finalOutput,
+          "done:",
+          turnResult.finalOutput?.done,
+          "stopping:",
+          shouldStop,
+        );
+        if (shouldStop || !turnResult.finalOutput) break;
 
         const feedback = buildTurnFeedback(turnResult.finalOutput.actions, turnResult.extraTexts);
         currentMessages = [
