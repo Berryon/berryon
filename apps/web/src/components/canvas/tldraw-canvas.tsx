@@ -36,6 +36,7 @@ import { FloatingActionBar } from "./floating-action-bar";
 const AUTO_SAVE_DELAY = 2000;
 import { CharacterCardToolbar } from "./character-card-toolbar";
 import { FloatingToolbar } from "./floating-toolbar";
+import { ScriptToolbar } from "./script-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { UploadingOverlay } from "./uploading-overlay";
@@ -122,6 +123,7 @@ function InFrontOfTheCanvas() {
     <>
       <FloatingToolbar />
       <CharacterCardToolbar />
+      <ScriptToolbar />
       <FloatingActionBar />
       <BottomFallbackBar />
       <GeneratingOverlay />
