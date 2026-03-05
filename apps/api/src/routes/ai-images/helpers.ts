@@ -15,6 +15,7 @@ import {
 import { err, errors } from "../../lib/response";
 
 export const DEFAULT_MODEL = "nano-banana-2";
+export const DEFAULT_VIDEO_MODEL = "veo-3.1-fast-generate-preview";
 
 export interface SessionUser {
   id: string;
@@ -84,6 +85,15 @@ export async function checkUserCredits(
   }
 
   return { error: null, userRecord };
+}
+
+/**
+ * Generate a unique R2 key for a video file
+ */
+export function generateVideoKey(projectId: string): string {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(2, 8);
+  return `projects/${projectId}/videos/${timestamp}-${random}.mp4`;
 }
 
 /**

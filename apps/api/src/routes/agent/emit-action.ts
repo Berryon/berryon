@@ -20,6 +20,10 @@ type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
 };
 
+function generatePlaceholderId(): string {
+  return generatePlaceholderId();
+}
+
 /**
  * Emit a single completed action via SSE.
  * For generate_image: executes server-side and sends start/result/error events.
@@ -45,7 +49,7 @@ export async function emitAction(
     });
 
     // 2. Send generate_image_start SSE → frontend creates placeholder
-    const placeholderId = `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const placeholderId = generatePlaceholderId();
     await stream.writeSSE({
       event: "action",
       data: JSON.stringify({
@@ -106,7 +110,7 @@ export async function emitAction(
       ctx.extraMessageTexts.push(errorMsg.trim());
     }
   } else if (action._type === "generate_image") {
-    const placeholderId = `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const placeholderId = generatePlaceholderId();
 
     // Notify frontend to create placeholder
     await stream.writeSSE({
@@ -165,7 +169,7 @@ export async function emitAction(
       ctx.extraMessageTexts.push(errorMsg.trim());
     }
   } else if (action._type === "generate_video") {
-    const placeholderId = `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const placeholderId = generatePlaceholderId();
 
     // Notify frontend to create video placeholder
     await stream.writeSSE({

@@ -13,17 +13,13 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import "../../services/types";
 import {
+  DEFAULT_VIDEO_MODEL,
   checkAIRateLimit,
   checkUserCredits,
+  generateVideoKey,
   logUsageFailure,
   verifyProjectAccess,
 } from "./helpers";
-
-function generateVideoKey(projectId: string): string {
-  const timestamp = Date.now();
-  const random = Math.random().toString(36).substring(2, 8);
-  return `projects/${projectId}/videos/${timestamp}-${random}.mp4`;
-}
 
 const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema), async (c) => {
   const session = await getSessionOrMock(c);
@@ -43,7 +39,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
 
   const hasReferenceImage = !!referenceImage;
   const operation = hasReferenceImage ? "image-to-video" : "text-to-video";
-  const usedModel = model || "veo-3.1-fast-generate-preview";
+  const usedModel = model || DEFAULT_VIDEO_MODEL;
 
   // Rate limiting
   const rateLimitError = checkAIRateLimit(c, session.user.id);

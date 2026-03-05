@@ -10,7 +10,12 @@ import { db } from "../../db";
 import { aiImages, aiUsageHistory, user } from "../../db/schema";
 import { deductCredits } from "../../lib/credits-service";
 import type { IAIService, IR2Service } from "../../services/types";
-import { DEFAULT_MODEL, logUsageFailure } from "../ai-images/helpers";
+import {
+  DEFAULT_MODEL,
+  DEFAULT_VIDEO_MODEL,
+  generateVideoKey,
+  logUsageFailure,
+} from "../ai-images/helpers";
 
 interface ExecuteContext {
   aiService: IAIService;
@@ -219,7 +224,7 @@ export async function executeGenerateVideo(
       userId,
       projectId,
       operation: "text-to-video",
-      model: "veo-3.1-fast-generate-preview",
+      model: DEFAULT_VIDEO_MODEL,
       durationMs: Date.now() - startTime,
       errorMessage,
     });
@@ -227,9 +232,7 @@ export async function executeGenerateVideo(
   }
 
   // Upload to R2
-  const timestamp = Date.now();
-  const random = Math.random().toString(36).substring(2, 8);
-  const videoKey = `projects/${projectId}/videos/${timestamp}-${random}.mp4`;
+  const videoKey = generateVideoKey(projectId);
   let uploadUrl: string;
 
   try {
@@ -246,7 +249,7 @@ export async function executeGenerateVideo(
       userId,
       projectId,
       operation: "text-to-video",
-      model: "veo-3.1-fast-generate-preview",
+      model: DEFAULT_VIDEO_MODEL,
       durationMs: Date.now() - startTime,
       errorMessage,
     });
@@ -267,7 +270,7 @@ export async function executeGenerateVideo(
         userId,
         mediaType: "video",
         prompt: action.prompt,
-        model: "veo-3.1-fast-generate-preview",
+        model: DEFAULT_VIDEO_MODEL,
         aspectRatio,
         r2Key: videoKey,
         r2Url: uploadUrl,
@@ -286,7 +289,7 @@ export async function executeGenerateVideo(
       projectId,
       imageId: record.id,
       operation: "text-to-video",
-      model: "veo-3.1-fast-generate-preview",
+      model: DEFAULT_VIDEO_MODEL,
       provider: "vertex",
       creditsCharged: creditsRequired,
       durationMs: videoResult.durationMs,
