@@ -1,6 +1,6 @@
 /**
  * Agent Chat Route Tests
- * Tests for POST /api/agent/chat SSE endpoint with structured output
+ * Tests for POST /api/agent/chat SSE endpoint using @anthropic-ai/sdk
  */
 
 import { sql } from "drizzle-orm";
@@ -27,55 +27,34 @@ vi.mock("../../lib/mock-session", () => ({
 }));
 
 /**
- * Creates a mock partialOutputStream that yields incremental partial objects.
- * Simulates how the AI SDK streams structured output.
+ * Creates a mock Anthropic Vertex stream that yields content_block_delta events
+ * and produces a JSON response matching AgentResponse schema.
  */
-function createMockPartialOutputStream(actions: Array<Record<string, unknown>>) {
-  return (async function* () {
-    // Yield actions one by one, building up the array progressively
-    for (let i = 0; i < actions.length; i++) {
-      // For message actions, simulate character-by-character text streaming
-      const action = actions[i];
-      if (action._type === "message" && typeof action.text === "string") {
-        const text = action.text;
-        // Yield partial text in chunks
-        for (let j = 5; j <= text.length; j += 5) {
-          yield {
-            actions: [...actions.slice(0, i), { ...action, text: text.slice(0, j) }],
-          };
-        }
-        // Yield full text
-        if (text.length % 5 !== 0) {
-          yield {
-            actions: [...actions.slice(0, i), { ...action, text }],
-          };
-        }
+function createMockStream(response: { actions: Array<Record<string, unknown>>; done?: boolean }) {
+  const json = JSON.stringify(response);
+  return {
+    [Symbol.asyncIterator]: async function* () {
+      // Yield text in chunks
+      const chunkSize = 10;
+      for (let i = 0; i < json.length; i += chunkSize) {
+        yield {
+          type: "content_block_delta" as const,
+          index: 0,
+          delta: { type: "text_delta" as const, text: json.slice(i, i + chunkSize) },
+        };
       }
-      // Yield the complete action as part of the growing array
-      yield { actions: actions.slice(0, i + 1) };
-    }
-  })();
+    },
+  };
 }
 
-// Mock the AI SDK
-vi.mock("ai", () => ({
-  streamText: vi.fn().mockImplementation(() => {
-    const actions = [{ _type: "message", text: "I can see your canvas!" }];
-    return Promise.resolve({
-      partialOutputStream: createMockPartialOutputStream(actions),
-      output: Promise.resolve({ actions }),
-    });
-  }),
-  Output: {
-    object: vi.fn().mockReturnValue({ type: "object" }),
-  },
-}));
+// Track calls to messages.stream for assertions
+const mockMessagesStream = vi.fn();
 
-// Mock @ai-sdk/anthropic
-vi.mock("@ai-sdk/anthropic", () => ({
-  createAnthropic: vi
-    .fn()
-    .mockReturnValue(vi.fn().mockReturnValue({ modelId: "claude-sonnet-4-5-20250514" })),
+// Mock @anthropic-ai/sdk — default impl set in beforeEach
+vi.mock("@anthropic-ai/sdk", () => ({
+  default: vi.fn().mockImplementation(() => ({
+    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+  })),
 }));
 
 // Import after mocks
@@ -128,9 +107,14 @@ describe("Agent Chat Route", () => {
     testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
     testProject = await createTestProject(testUser.id);
     validRequestBody.projectId = testProject.id;
-
-    // Set API key for tests
     process.env.ANTHROPIC_API_KEY = "test-api-key";
+    mockMessagesStream.mockReset();
+    mockMessagesStream.mockImplementation(() =>
+      createMockStream({
+        actions: [{ _type: "message", text: "I can see your canvas!" }],
+        done: true,
+      }),
+    );
   });
 
   describe("POST /chat", () => {
@@ -199,7 +183,7 @@ describe("Agent Chat Route", () => {
     });
 
     it("should return 503 when ANTHROPIC_API_KEY is not set", async () => {
-      process.env.ANTHROPIC_API_KEY = "";
+      delete process.env.ANTHROPIC_API_KEY;
 
       const app = createTestApp();
       const res = await app.request("/chat", {
@@ -230,17 +214,13 @@ describe("Agent Chat Route", () => {
     });
 
     it("should stream action events for non-message actions", async () => {
-      const { streamText } = await import("ai");
-      const mockStreamText = streamText as ReturnType<typeof vi.fn>;
-
-      const actions = [
-        { _type: "message", text: "Creating card." },
-        { _type: "create_character_card", name: "Alice", description: "A hero" },
-      ];
-      mockStreamText.mockImplementationOnce(() =>
-        Promise.resolve({
-          partialOutputStream: createMockPartialOutputStream(actions),
-          output: Promise.resolve({ actions }),
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockStream({
+          actions: [
+            { _type: "message", text: "Creating card." },
+            { _type: "delete_shape", shapeId: "shape:1" },
+          ],
+          done: true,
         }),
       );
 
@@ -254,24 +234,19 @@ describe("Agent Chat Route", () => {
       const text = await res.text();
       expect(text).toContain("event: message_delta");
       expect(text).toContain("event: action");
-      expect(text).toContain("create_character_card");
-      expect(text).toContain("Alice");
+      expect(text).toContain("delete_shape");
       expect(text).toContain("event: done");
     });
 
     it("should handle multiple action sequence", async () => {
-      const { streamText } = await import("ai");
-      const mockStreamText = streamText as ReturnType<typeof vi.fn>;
-
-      const actions = [
-        { _type: "message", text: "OK" },
-        { _type: "delete_shape", shapeId: "shape:1" },
-        { _type: "select_shape", shapeIds: ["shape:2"] },
-      ];
-      mockStreamText.mockImplementationOnce(() =>
-        Promise.resolve({
-          partialOutputStream: createMockPartialOutputStream(actions),
-          output: Promise.resolve({ actions }),
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockStream({
+          actions: [
+            { _type: "message", text: "OK" },
+            { _type: "delete_shape", shapeId: "shape:1" },
+            { _type: "select_shape", shapeIds: ["shape:2"] },
+          ],
+          done: true,
         }),
       );
 
@@ -283,18 +258,13 @@ describe("Agent Chat Route", () => {
       });
 
       const text = await res.text();
-      // Should have message_delta for "OK" and action events for delete + select
       expect(text).toContain("event: message_delta");
       expect(text).toContain("delete_shape");
       expect(text).toContain("select_shape");
       expect(text).toContain("event: done");
     });
 
-    it("should pass canvas context and output to streamText", async () => {
-      const { streamText } = await import("ai");
-      const mockStreamText = streamText as ReturnType<typeof vi.fn>;
-      mockStreamText.mockClear();
-
+    it("should pass system prompt and messages to Anthropic SDK", async () => {
       const app = createTestApp();
       await app.request("/chat", {
         method: "POST",
@@ -302,14 +272,12 @@ describe("Agent Chat Route", () => {
         body: JSON.stringify(validRequestBody),
       });
 
-      expect(mockStreamText).toHaveBeenCalledTimes(1);
-      const call = mockStreamText.mock.calls[0][0];
+      expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+      const call = mockMessagesStream.mock.calls[0][0];
       // System prompt should contain canvas info
       expect(call.system).toContain("2 shapes");
       expect(call.system).toContain("image");
       expect(call.system).toContain("character-card");
-      // Should include output schema
-      expect(call.output).toBeDefined();
       // Messages should include user message
       const lastMessage = call.messages[call.messages.length - 1];
       expect(lastMessage.content).toContain("What do you see on my canvas?");
@@ -335,21 +303,16 @@ describe("Agent Chat Route", () => {
     });
 
     it("should handle stream errors gracefully", async () => {
-      const { streamText } = await import("ai");
-      const mockStreamText = streamText as ReturnType<typeof vi.fn>;
-      const outputPromise = Promise.reject(new Error("Connection lost"));
-      // Prevent unhandled rejection warning — error is handled by the route
-      outputPromise.catch(() => {});
-
-      mockStreamText.mockImplementationOnce(() =>
-        Promise.resolve({
-          partialOutputStream: (async function* () {
-            yield { actions: [{ _type: "message", text: "Start" }] };
-            throw new Error("Connection lost");
-          })(),
-          output: outputPromise,
-        }),
-      );
+      mockMessagesStream.mockImplementationOnce(() => ({
+        [Symbol.asyncIterator]: async function* () {
+          yield {
+            type: "content_block_delta" as const,
+            index: 0,
+            delta: { type: "text_delta" as const, text: "Start" },
+          };
+          throw new Error("Connection lost");
+        },
+      }));
 
       const app = createTestApp();
       const res = await app.request("/chat", {
@@ -365,7 +328,6 @@ describe("Agent Chat Route", () => {
     });
 
     it("should load chat history from DB and include in messages", async () => {
-      // Insert prior messages into DB
       const database = getDb();
       await database.execute(sql`
         INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
@@ -374,10 +336,6 @@ describe("Agent Chat Route", () => {
           (${testProject.id}, ${testUser.id}, 'assistant', 'Hello! How can I help?', NOW() - interval '1 minute')
       `);
 
-      const { streamText } = await import("ai");
-      const mockStreamText = streamText as ReturnType<typeof vi.fn>;
-      mockStreamText.mockClear();
-
       const app = createTestApp();
       await app.request("/chat", {
         method: "POST",
@@ -385,7 +343,7 @@ describe("Agent Chat Route", () => {
         body: JSON.stringify(validRequestBody),
       });
 
-      const call = mockStreamText.mock.calls[0][0];
+      const call = mockMessagesStream.mock.calls[0][0];
       // Should have 2 history + 1 current = 3 messages
       expect(call.messages).toHaveLength(3);
       expect(call.messages[0].content).toBe("Hi");
@@ -400,10 +358,8 @@ describe("Agent Chat Route", () => {
         body: JSON.stringify(validRequestBody),
       });
 
-      // Wait for stream to complete
       await res.text();
 
-      // Check DB for persisted messages
       const database = getDb();
       const rows = (await database.execute(sql`
         SELECT role, content FROM "agent_messages"

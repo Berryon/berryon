@@ -103,7 +103,7 @@ describe("agentActionSchema", () => {
 });
 
 describe("agentResponseSchema", () => {
-  it("should parse response with multiple actions", () => {
+  it("should parse response with multiple actions and done=true", () => {
     const result = agentResponseSchema.safeParse({
       actions: [
         { _type: "message", text: "Creating a character card for you." },
@@ -113,18 +113,37 @@ describe("agentResponseSchema", () => {
           imagePrompt: "young adventurer girl",
         },
       ],
+      done: true,
     });
     expect(result.success).toBe(true);
     expect(result.data?.actions).toHaveLength(2);
+    expect(result.data?.done).toBe(true);
+  });
+
+  it("should parse response with done=false", () => {
+    const result = agentResponseSchema.safeParse({
+      actions: [{ _type: "message", text: "Working on it..." }],
+      done: false,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.done).toBe(false);
   });
 
   it("should parse response with empty actions array", () => {
-    const result = agentResponseSchema.safeParse({ actions: [] });
+    const result = agentResponseSchema.safeParse({ actions: [], done: true });
     expect(result.success).toBe(true);
   });
 
   it("should reject response without actions field", () => {
-    const result = agentResponseSchema.safeParse({});
+    const result = agentResponseSchema.safeParse({ done: true });
     expect(result.success).toBe(false);
+  });
+
+  it("should accept response without done field (optional)", () => {
+    const result = agentResponseSchema.safeParse({
+      actions: [{ _type: "message", text: "Hello" }],
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.done).toBeUndefined();
   });
 });

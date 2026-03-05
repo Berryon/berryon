@@ -117,6 +117,7 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
 
 export const agentResponseSchema = z.object({
   actions: z.array(agentLLMActionSchema),
+  done: z.boolean().optional(),
 });
 
 // --- Derived types ---

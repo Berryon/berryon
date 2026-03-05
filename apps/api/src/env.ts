@@ -27,12 +27,12 @@ const envSchema = z.object({
   GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
   // fal.ai API key (for SeedDream, Flux, etc.)
   FAL_KEY: z.string().optional(),
-  // Anthropic API key (for AI Agent chat)
+  // Anthropic API key for AI Agent chat (direct API)
   ANTHROPIC_API_KEY: z.string().optional(),
-  // Anthropic base URL (for Poe or other OpenAI-compatible proxies)
+  // Anthropic API base URL (e.g. for proxies)
   ANTHROPIC_BASE_URL: z.string().url().optional(),
-  // Anthropic model name (default: claude-sonnet-4-5-20250514)
-  ANTHROPIC_MODEL: z.string().default("claude-sonnet-4-5-20250514"),
+  // Claude model name for AI Agent chat
+  ANTHROPIC_MODEL: z.string().default("claude-sonnet-4-6"),
   // Admin configuration (comma-separated email addresses)
   ADMIN_EMAILS: z.string().optional(),
   // Cloudflare R2 configuration
