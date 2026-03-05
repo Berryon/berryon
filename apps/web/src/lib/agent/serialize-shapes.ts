@@ -122,6 +122,27 @@ function extractRelevantProps(shape: { type: string; props: unknown }): Record<
       return props.url ? { assetUrl: props.url } : null;
     case "text":
       return props.text ? { text: props.text } : null;
+    case "script": {
+      const content = typeof props.content === "string" ? props.content : "";
+      return {
+        title: props.title || "",
+        // Truncate long scripts to avoid token bloat
+        content: content.length > 500 ? `${content.slice(0, 500)}…` : content,
+      };
+    }
+    case "storyboard": {
+      const frames = Array.isArray(props.frames) ? props.frames : [];
+      return {
+        title: props.title || "",
+        frameCount: frames.length,
+        frames: frames.map((f: Record<string, unknown>) => ({
+          order: f.order,
+          description: f.description,
+          shotType: f.shotType,
+          status: f.status,
+        })),
+      };
+    }
     default:
       return null;
   }
