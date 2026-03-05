@@ -108,6 +108,16 @@ Fields: _type="generate_image", prompt (string, required — descriptive English
 IMPORTANT: Write prompts in English for best quality. Be descriptive about style, composition, lighting, and subject.
 Each image costs credits. Only generate when the user explicitly asks for image generation.
 
+### arrange_shapes
+Batch-move multiple shapes to new positions for layout/arrangement.
+Fields: _type="arrange_shapes", layout ("grid"|"row"|"column"|"free"), positions (array of {shapeId, x, y}), gap (number, optional spacing in px, default 30)
+Use this when user asks to arrange, align, distribute, or layout shapes.
+Calculate positions yourself based on shape sizes from canvas context.
+- "grid": arrange in rows and columns
+- "row": single horizontal row
+- "column": single vertical column
+- "free": custom layout (you decide positions)
+
 ## Multi-Step Tasks
 Your response MUST include a "done" boolean field.
 - done: true — task complete, or only conversational reply

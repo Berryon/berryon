@@ -100,6 +100,51 @@ describe("agentActionSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it("should parse arrange_shapes with grid layout and positions", () => {
+    const input = {
+      _type: "arrange_shapes",
+      layout: "grid",
+      positions: [
+        { shapeId: "shape:a", x: 0, y: 0 },
+        { shapeId: "shape:b", x: 300, y: 0 },
+        { shapeId: "shape:c", x: 0, y: 300 },
+      ],
+    };
+    const result = agentActionSchema.safeParse(input);
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual(input);
+  });
+
+  it("should parse arrange_shapes with optional gap", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "arrange_shapes",
+      layout: "row",
+      positions: [{ shapeId: "shape:a", x: 0, y: 0 }],
+      gap: 50,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data._type).toBe("arrange_shapes");
+    }
+  });
+
+  it("should reject arrange_shapes without positions", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "arrange_shapes",
+      layout: "row",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("should reject arrange_shapes with invalid layout", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "arrange_shapes",
+      layout: "diagonal",
+      positions: [{ shapeId: "shape:a", x: 0, y: 0 }],
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("agentResponseSchema", () => {
@@ -137,6 +182,26 @@ describe("agentResponseSchema", () => {
   it("should reject response without actions field", () => {
     const result = agentResponseSchema.safeParse({ done: true });
     expect(result.success).toBe(false);
+  });
+
+  it("should parse response with arrange_shapes action", () => {
+    const result = agentResponseSchema.safeParse({
+      actions: [
+        { _type: "message", text: "好的，帮你排成一行。" },
+        {
+          _type: "arrange_shapes",
+          layout: "row",
+          positions: [
+            { shapeId: "shape:a", x: 0, y: 0 },
+            { shapeId: "shape:b", x: 300, y: 0 },
+          ],
+          gap: 30,
+        },
+      ],
+      done: true,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.actions).toHaveLength(2);
   });
 
   it("should accept response without done field (optional)", () => {

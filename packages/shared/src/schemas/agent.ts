@@ -58,6 +58,19 @@ export const createCharacterCardWithImageActionSchema = z.object({
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });
 
+export const arrangeShapesActionSchema = z.object({
+  _type: z.literal("arrange_shapes"),
+  layout: z.enum(["grid", "row", "column", "free"]),
+  positions: z.array(
+    z.object({
+      shapeId: z.string(),
+      x: z.number(),
+      y: z.number(),
+    }),
+  ),
+  gap: z.number().optional(),
+});
+
 // --- LLM action union (what the LLM can output, used by Output.object()) ---
 
 export const agentLLMActionSchema = z.discriminatedUnion("_type", [
@@ -68,6 +81,7 @@ export const agentLLMActionSchema = z.discriminatedUnion("_type", [
   deleteShapeActionSchema,
   selectShapeActionSchema,
   generateImageActionSchema,
+  arrangeShapesActionSchema,
 ]);
 
 // --- Server-to-client SSE action schemas ---
@@ -108,6 +122,7 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   deleteShapeActionSchema,
   selectShapeActionSchema,
   generateImageActionSchema,
+  arrangeShapesActionSchema,
   generateImageStartActionSchema,
   generateImageResultActionSchema,
   generateImageErrorActionSchema,
@@ -129,6 +144,7 @@ export type MoveShapeAction = z.infer<typeof moveShapeActionSchema>;
 export type DeleteShapeAction = z.infer<typeof deleteShapeActionSchema>;
 export type SelectShapeAction = z.infer<typeof selectShapeActionSchema>;
 export type GenerateImageAction = z.infer<typeof generateImageActionSchema>;
+export type ArrangeShapesAction = z.infer<typeof arrangeShapesActionSchema>;
 export type CreateCharacterCardWithImageAction = z.infer<
   typeof createCharacterCardWithImageActionSchema
 >;
