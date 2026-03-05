@@ -274,10 +274,16 @@ describe("Agent Chat Route", () => {
 
       expect(mockMessagesStream).toHaveBeenCalledTimes(1);
       const call = mockMessagesStream.mock.calls[0][0];
-      // System prompt should contain canvas info
-      expect(call.system).toContain("2 shapes");
-      expect(call.system).toContain("image");
-      expect(call.system).toContain("character-card");
+      // System should be an array of TextBlockParam with static + dynamic blocks
+      expect(Array.isArray(call.system)).toBe(true);
+      expect(call.system).toHaveLength(2);
+      // Static block has cache_control
+      expect(call.system[0].cache_control).toEqual({ type: "ephemeral" });
+      expect(call.system[0].text).toContain("Available Actions");
+      // Dynamic block contains canvas info
+      expect(call.system[1].text).toContain("2 shapes");
+      expect(call.system[1].text).toContain("image");
+      expect(call.system[1].text).toContain("character-card");
       // Messages should include user message
       const lastMessage = call.messages[call.messages.length - 1];
       expect(lastMessage.content).toContain("What do you see on my canvas?");

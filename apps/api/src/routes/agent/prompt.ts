@@ -3,6 +3,8 @@
  * Constructs system prompt and messages for AI agent chat
  */
 
+import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
+
 interface SimpleShape {
   id: string;
   type: string;
@@ -33,44 +35,15 @@ interface ChatMessage {
   content: string;
 }
 
-/**
- * Build system prompt with canvas context
- */
-export function buildSystemPrompt(canvasContext: CanvasContext): string {
-  const parts: string[] = [];
-
-  // Role definition
-  parts.push(`You are Berryon AI Assistant, an AIGC creative assistant for an infinite canvas editor.
+// Static text: role definition, canvas context rules, action docs, multi-step, behavior rules
+const STATIC_SYSTEM_TEXT = `You are Berryon AI Assistant, an AIGC creative assistant for an infinite canvas editor.
 You can see the user's canvas and understand the shapes/elements on it.
-Always respond in Chinese. Be concise and helpful.`);
+Always respond in Chinese. Be concise and helpful.
 
-  // Canvas context rules
-  parts.push(`
 ## Canvas Context
 The user's message includes canvas context. Use it to understand their intent.
-Coordinate system: origin at top-left, x increases rightward, y increases downward.`);
+Coordinate system: origin at top-left, x increases rightward, y increases downward.
 
-  // Shape summary
-  if (canvasContext.shapes.length > 0) {
-    parts.push(formatShapesSummary(canvasContext.shapes));
-  } else {
-    parts.push("\n## Current Canvas\nThe canvas is empty.");
-  }
-
-  // Character cards detail
-  if (canvasContext.characterCards.length > 0) {
-    parts.push(formatCharacterCards(canvasContext.characterCards));
-  }
-
-  // Selected shapes
-  if (canvasContext.selectedShapeIds.length > 0) {
-    parts.push(
-      `\n## Selected Elements\nThe user has selected: ${canvasContext.selectedShapeIds.join(", ")}`,
-    );
-  }
-
-  // Available actions
-  parts.push(`
 ## Available Actions
 You respond with a JSON object containing an "actions" array. Each action has a "_type" field.
 
@@ -144,9 +117,52 @@ Maximum 5 turns per user message. Plan accordingly.
 5. If a user asks to operate on a shape that doesn't exist in the canvas context, explain this in a message action instead.
 6. When creating character cards, always use \`create_character_card_with_image\` to include a reference image. Write detailed English imagePrompt describing the character.
 7. When generating images, write detailed English prompts describing style, composition, and subject. If character cards exist, reference their descriptions for consistency.
-8. Do not generate images using \`generate_image\` unless the user explicitly requests it — each image costs credits. Character card creation via \`create_character_card_with_image\` is an exception.`);
+8. Do not generate images using \`generate_image\` unless the user explicitly requests it — each image costs credits. Character card creation via \`create_character_card_with_image\` is an exception.`;
 
-  return parts.join("\n");
+/**
+ * Static system block: role, actions, rules — cacheable across requests
+ */
+export function buildStaticSystemBlock(): TextBlockParam {
+  return {
+    type: "text",
+    text: STATIC_SYSTEM_TEXT,
+    cache_control: { type: "ephemeral" },
+  };
+}
+
+/**
+ * Dynamic system block: canvas shapes, character cards, selected elements
+ */
+export function buildDynamicSystemBlock(canvasContext: CanvasContext): TextBlockParam {
+  const parts: string[] = [];
+
+  if (canvasContext.shapes.length > 0) {
+    parts.push(formatShapesSummary(canvasContext.shapes));
+  } else {
+    parts.push("\n## Current Canvas\nThe canvas is empty.");
+  }
+
+  if (canvasContext.characterCards.length > 0) {
+    parts.push(formatCharacterCards(canvasContext.characterCards));
+  }
+
+  if (canvasContext.selectedShapeIds.length > 0) {
+    parts.push(
+      `\n## Selected Elements\nThe user has selected: ${canvasContext.selectedShapeIds.join(", ")}`,
+    );
+  }
+
+  return {
+    type: "text",
+    text: parts.join("\n"),
+  };
+}
+
+/**
+ * Build system prompt as plain string (for tests and backward compat)
+ */
+export function buildSystemPrompt(canvasContext: CanvasContext): string {
+  return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext).text}`;
 }
 
 function formatShapesSummary(shapes: SimpleShape[]): string {
