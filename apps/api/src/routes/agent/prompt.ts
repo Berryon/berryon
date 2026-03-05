@@ -204,10 +204,53 @@ export function buildMessages(
       ? `\n\n[Canvas: ${canvasContext.shapes.length} shapes on canvas]`
       : "\n\n[Canvas: empty]";
 
+  // Enrich with selected shape details
+  const selectionNote = formatSelectedShapes(canvasContext);
+
   messages.push({
     role: "user",
-    content: currentMessage + contextNote,
+    content: currentMessage + contextNote + selectionNote,
   });
 
   return messages;
+}
+
+/**
+ * Format detailed info for selected shapes, injected into user message
+ */
+function formatSelectedShapes(canvasContext: CanvasContext): string {
+  if (canvasContext.selectedShapeIds.length === 0) return "";
+
+  const selectedSet = new Set(canvasContext.selectedShapeIds);
+  const cardMap = new Map(canvasContext.characterCards.map((c) => [c.id, c]));
+  const details: string[] = [];
+
+  for (const shape of canvasContext.shapes) {
+    if (!selectedSet.has(shape.id)) continue;
+
+    // Check if it's a character card
+    const card = cardMap.get(shape.id);
+    if (card) {
+      let desc = `${shape.id} (character-card, name: "${card.name}"`;
+      if (card.description) desc += `, desc: "${card.description}"`;
+      if (card.tags.length > 0) desc += `, tags: [${card.tags.join(", ")}]`;
+      desc += `, ${shape.w}x${shape.h})`;
+      details.push(desc);
+      continue;
+    }
+
+    // Other shape types
+    let desc = `${shape.id} (${shape.type}, ${shape.w}x${shape.h}`;
+    if (shape.props) {
+      const propsStr = Object.entries(shape.props)
+        .map(([k, v]) => `${k}: ${typeof v === "string" ? `"${v}"` : v}`)
+        .join(", ");
+      if (propsStr) desc += `, ${propsStr}`;
+    }
+    desc += ")";
+    details.push(desc);
+  }
+
+  if (details.length === 0) return "";
+  return `\n[Selected: ${details.join(", ")}]`;
 }

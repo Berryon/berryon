@@ -7,12 +7,13 @@
 
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bot, Loader2, Send, Square, Trash2, X } from "lucide-react";
+import { Bot, Loader2, MousePointer, Send, Square, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useEditor } from "tldraw";
+import { useEditor, useValue } from "tldraw";
 
 // Floating trigger button (shown when panel is closed)
 function ChatTriggerButton() {
@@ -85,6 +86,49 @@ function MessageList() {
   );
 }
 
+// Selection indicator above the input
+function SelectionIndicator() {
+  const editor = useEditor();
+
+  const selectedInfo = useValue(
+    "selectedInfo",
+    () => {
+      const ids = editor.getSelectedShapeIds();
+      if (ids.length === 0) return null;
+
+      const labels: string[] = [];
+      for (const id of ids) {
+        const shape = editor.getShape(id);
+        if (!shape) continue;
+        if (shape.type === CHARACTER_CARD_TYPE) {
+          const name = (shape.props as { name?: string }).name || "未命名";
+          labels.push(name);
+        } else {
+          labels.push(shape.type);
+        }
+      }
+      return { count: ids.length, labels };
+    },
+    [editor],
+  );
+
+  if (!selectedInfo) return null;
+
+  const display =
+    selectedInfo.labels.length <= 3
+      ? selectedInfo.labels.join("、")
+      : `${selectedInfo.labels.slice(0, 3).join("、")} 等 ${selectedInfo.count} 个`;
+
+  return (
+    <div className="flex items-center gap-1.5 border-b border-gray-100 px-4 py-2 text-xs text-violet-600">
+      <MousePointer className="h-3.5 w-3.5 shrink-0" />
+      <span className="truncate">
+        已选中: <span className="font-medium">{display}</span>
+      </span>
+    </div>
+  );
+}
+
 // Input area at the bottom
 function ChatInput() {
   const editor = useEditor();
@@ -93,6 +137,9 @@ function ChatInput() {
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const hasSelection = useValue("hasSelection", () => editor.getSelectedShapeIds().length > 0, [
+    editor,
+  ]);
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
@@ -141,7 +188,7 @@ function ChatInput() {
           value={input}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
-          placeholder="描述你的需求..."
+          placeholder={hasSelection ? "对选中的元素说..." : "描述你的需求..."}
           rows={1}
           disabled={isWorking}
           className="flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-violet-300 focus:ring-1 focus:ring-violet-200 disabled:opacity-50"
@@ -240,7 +287,8 @@ function ChatPanelExpanded() {
       {/* Messages */}
       <MessageList />
 
-      {/* Input */}
+      {/* Selection indicator + Input */}
+      <SelectionIndicator />
       <ChatInput />
     </div>
   );

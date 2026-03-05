@@ -162,6 +162,56 @@ describe("buildMessages", () => {
     expect(messages[2].content).toContain("What do you see?");
   });
 
+  it("should include selected shape details in user message", () => {
+    const ctx = {
+      ...emptyCanvasContext,
+      shapes: [
+        {
+          id: "shape:img1",
+          type: "image",
+          x: 0,
+          y: 0,
+          w: 300,
+          h: 400,
+          props: { assetUrl: "https://example.com/img.png" },
+        },
+      ],
+      selectedShapeIds: ["shape:img1"],
+    };
+    const messages = buildMessages([], "移动这个", ctx);
+    expect(messages[0].content).toContain("[Selected:");
+    expect(messages[0].content).toContain("shape:img1");
+    expect(messages[0].content).toContain("image");
+    expect(messages[0].content).toContain("300x400");
+  });
+
+  it("should include character card details in selected shapes", () => {
+    const ctx = {
+      ...emptyCanvasContext,
+      shapes: [{ id: "shape:cc1", type: "character-card", x: 0, y: 0, w: 240, h: 320 }],
+      selectedShapeIds: ["shape:cc1"],
+      characterCards: [
+        {
+          id: "shape:cc1",
+          name: "Alice",
+          description: "A young adventurer",
+          tags: ["female", "warrior"],
+          referenceImageUrls: [],
+        },
+      ],
+    };
+    const messages = buildMessages([], "修改她的描述", ctx);
+    expect(messages[0].content).toContain("[Selected:");
+    expect(messages[0].content).toContain('name: "Alice"');
+    expect(messages[0].content).toContain("young adventurer");
+    expect(messages[0].content).toContain("female");
+  });
+
+  it("should not include selection note when nothing is selected", () => {
+    const messages = buildMessages([], "Hello", emptyCanvasContext);
+    expect(messages[0].content).not.toContain("[Selected:");
+  });
+
   it("should limit chat history to last 20 messages", () => {
     const history = Array.from({ length: 30 }, (_, i) => ({
       role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
