@@ -81,10 +81,24 @@ export const generateVideoActionSchema = z.object({
 
 export const parseScriptActionSchema = z.object({
   _type: z.literal("parse_script"),
-  scriptShapeId: z.string(),
+  scriptShapeId: z.string().optional(),
   scriptContent: z.string(),
   scriptTitle: z.string().optional(),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
+});
+
+export const createScriptActionSchema = z.object({
+  _type: z.literal("create_script"),
+  title: z.string().optional(),
+  content: z.string(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+});
+
+export const updateScriptActionSchema = z.object({
+  _type: z.literal("update_script"),
+  shapeId: z.string(),
+  title: z.string().optional(),
+  content: z.string().optional(),
 });
 
 // --- LLM action union (what the LLM can output, used by Output.object()) ---
@@ -100,6 +114,8 @@ export const agentLLMActionSchema = z.discriminatedUnion("_type", [
   arrangeShapesActionSchema,
   generateVideoActionSchema,
   parseScriptActionSchema,
+  createScriptActionSchema,
+  updateScriptActionSchema,
 ]);
 
 // --- Server-to-client SSE action schemas ---
@@ -156,12 +172,13 @@ export const generateVideoErrorActionSchema = z.object({
 
 export const parseScriptStartActionSchema = z.object({
   _type: z.literal("parse_script_start"),
-  scriptShapeId: z.string(),
+  scriptShapeId: z.string().optional(),
 });
 
 export const parseScriptResultActionSchema = z.object({
   _type: z.literal("parse_script_result"),
-  scriptShapeId: z.string(),
+  scriptShapeId: z.string().optional(),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
   frames: z.array(
     z.object({
       order: z.number(),
@@ -174,7 +191,7 @@ export const parseScriptResultActionSchema = z.object({
 
 export const parseScriptErrorActionSchema = z.object({
   _type: z.literal("parse_script_error"),
-  scriptShapeId: z.string(),
+  scriptShapeId: z.string().optional(),
   error: z.string(),
 });
 
@@ -197,6 +214,8 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   generateVideoResultActionSchema,
   generateVideoErrorActionSchema,
   parseScriptActionSchema,
+  createScriptActionSchema,
+  updateScriptActionSchema,
   parseScriptStartActionSchema,
   parseScriptResultActionSchema,
   parseScriptErrorActionSchema,
@@ -233,6 +252,8 @@ export type ParseScriptAction = z.infer<typeof parseScriptActionSchema>;
 export type ParseScriptStartAction = z.infer<typeof parseScriptStartActionSchema>;
 export type ParseScriptResultAction = z.infer<typeof parseScriptResultActionSchema>;
 export type ParseScriptErrorAction = z.infer<typeof parseScriptErrorActionSchema>;
+export type CreateScriptAction = z.infer<typeof createScriptActionSchema>;
+export type UpdateScriptAction = z.infer<typeof updateScriptActionSchema>;
 export type AgentLLMAction = z.infer<typeof agentLLMActionSchema>;
 export type AgentAction = z.infer<typeof agentActionSchema>;
 export type AgentResponse = z.infer<typeof agentResponseSchema>;
