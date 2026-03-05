@@ -295,15 +295,47 @@ function ChatPanelExpanded() {
 }
 
 /**
+ * Listens for script:generateStoryboard events and forwards them to the agent chat.
+ * Must be rendered inside tldraw context to access useEditor().
+ */
+function StoryboardEventHandler() {
+  const editor = useEditor();
+  const projectId = useAIStore((s) => s.projectId);
+  const { openPanel } = useAgentStore();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const handler = async (e: Event) => {
+      const { shapeId, content, title } = (e as CustomEvent<{ shapeId: string; content: string; title: string }>).detail;
+      if (!projectId) return;
+
+      // Open panel so user can see the agent working
+      openPanel();
+
+      const message = `请将以下脚本解析为分镜序列。\n\nscriptShapeId: ${shapeId}\n\n标题：${title}\n\n${content}`;
+
+      await sendAgentMessage({ editor, projectId, message });
+      queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+    };
+
+    window.addEventListener("script:generateStoryboard", handler);
+    return () => window.removeEventListener("script:generateStoryboard", handler);
+  }, [editor, projectId, openPanel, queryClient]);
+
+  return null;
+}
+
+/**
  * ChatPanel entry point
  * Renders either the trigger button or expanded panel
  */
 export function ChatPanel() {
   const isOpen = useAgentStore((s) => s.isOpen);
 
-  if (isOpen) {
-    return <ChatPanelExpanded />;
-  }
-
-  return <ChatTriggerButton />;
+  return (
+    <>
+      <StoryboardEventHandler />
+      {isOpen ? <ChatPanelExpanded /> : <ChatTriggerButton />}
+    </>
+  );
 }
