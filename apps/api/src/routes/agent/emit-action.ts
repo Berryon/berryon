@@ -4,7 +4,10 @@
  * image generation for generate_image and create_character_card_with_image actions.
  */
 
+import Anthropic from "@anthropic-ai/sdk";
 import type { AgentLLMAction } from "@repo/shared";
+import { jsonrepair } from "jsonrepair";
+import { validateEnv } from "../../env";
 import type { IAIService, IR2Service } from "../../services/types";
 import { executeGenerateImage, executeGenerateVideo } from "./actions";
 
@@ -220,6 +223,94 @@ export async function emitAction(
         }),
       });
       const errorMsg = `\n\n⚠️ 视频生成失败: ${result.error}`;
+      await stream.writeSSE({
+        event: "message_delta",
+        data: JSON.stringify({ text: errorMsg }),
+      });
+      ctx.extraMessageTexts.push(errorMsg.trim());
+    }
+  } else if (action._type === "parse_script") {
+    // 1. Send parse_script_start SSE
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "parse_script_start",
+        scriptShapeId: action.scriptShapeId,
+      }),
+    });
+
+    try {
+      const env = validateEnv();
+      const client = new Anthropic({
+        apiKey: env.ANTHROPIC_API_KEY,
+        baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
+      });
+
+      const prompt = `将以下脚本解析为分镜帧序列。对每个场景提取：
+- description：用于 AI 图片生成的视觉描述（英文效果更好）
+- dialogue：台词或旁白
+- shotType：镜头类型，从以下选择：close-up / medium / wide / aerial / pov / over-shoulder
+
+返回 JSON 格式：{"frames":[{"order":0,"description":"...","dialogue":"...","shotType":"medium"},...]}
+
+脚本标题：${action.scriptTitle || "未命名"}
+脚本内容：
+${action.scriptContent}`;
+
+      const message = await client.messages.create({
+        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6",
+        max_tokens: 4096,
+        messages: [{ role: "user", content: prompt }],
+      });
+
+      const rawText = message.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("");
+
+      // Extract JSON from markdown code blocks if present
+      const codeBlockMatch = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
+      const textToParse = codeBlockMatch ? codeBlockMatch[1] : rawText;
+
+      const repaired = jsonrepair(textToParse);
+      const parsed = JSON.parse(repaired);
+      const frames: Array<{
+        order: number;
+        description: string;
+        dialogue: string;
+        shotType: string;
+      }> = Array.isArray(parsed.frames) ? parsed.frames : parsed;
+
+      // 2. Send parse_script_result SSE
+      await stream.writeSSE({
+        event: "action",
+        data: JSON.stringify({
+          _type: "parse_script_result",
+          scriptShapeId: action.scriptShapeId,
+          frames,
+        }),
+      });
+
+      const successMsg = `\n\n✅ 脚本已解析为 ${frames.length} 个分镜帧。`;
+      await stream.writeSSE({
+        event: "message_delta",
+        data: JSON.stringify({ text: successMsg }),
+      });
+      ctx.extraMessageTexts.push(successMsg.trim());
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Script parsing failed";
+
+      // 3. Send parse_script_error SSE
+      await stream.writeSSE({
+        event: "action",
+        data: JSON.stringify({
+          _type: "parse_script_error",
+          scriptShapeId: action.scriptShapeId,
+          error: errorMessage,
+        }),
+      });
+
+      const errorMsg = `\n\n⚠️ 脚本解析失败: ${errorMessage}`;
       await stream.writeSSE({
         event: "message_delta",
         data: JSON.stringify({ text: errorMsg }),

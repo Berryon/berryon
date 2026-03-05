@@ -97,6 +97,13 @@ Calculate positions yourself based on shape sizes from canvas context.
 - "column": single vertical column
 - "free": custom layout (you decide positions)
 
+### parse_script
+Parse a script on the canvas into a sequence of storyboard frames.
+Fields: _type="parse_script", scriptShapeId (string, required — the ID of the script shape on the canvas), scriptContent (string, required — the full text of the script), scriptTitle (string, optional — the title of the script)
+Use this when the user asks to parse a script, create storyboard frames from a script, or convert a script into shots/scenes.
+The server will call an AI model to analyze the script and extract frames with description, dialogue, and shot type.
+Each frame will have: order, description (visual description for image generation), dialogue (lines/narration), shotType (close-up/medium/wide/aerial/pov/over-shoulder).
+
 ## Multi-Step Tasks
 Your response MUST include a "done" boolean field.
 - done: true — task complete, or only conversational reply
