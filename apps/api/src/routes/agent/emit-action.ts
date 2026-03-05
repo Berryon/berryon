@@ -229,13 +229,29 @@ export async function emitAction(
       });
       ctx.extraMessageTexts.push(errorMsg.trim());
     }
+  } else if (action._type === "create_script") {
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify(action),
+    });
+    const msg = `\n\n✅ 脚本已创建到画布上。`;
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: msg }) });
+    ctx.extraMessageTexts.push(msg.trim());
+  } else if (action._type === "update_script") {
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify(action),
+    });
+    const msg = "\n\n✅ 脚本已更新。";
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: msg }) });
+    ctx.extraMessageTexts.push(msg.trim());
   } else if (action._type === "parse_script") {
     // 1. Send parse_script_start SSE
     await stream.writeSSE({
       event: "action",
       data: JSON.stringify({
         _type: "parse_script_start",
-        scriptShapeId: action.scriptShapeId,
+        scriptShapeId: action.scriptShapeId, // may be undefined
       }),
     });
 
@@ -286,8 +302,9 @@ ${action.scriptContent}`;
         event: "action",
         data: JSON.stringify({
           _type: "parse_script_result",
-          scriptShapeId: action.scriptShapeId,
+          scriptShapeId: action.scriptShapeId, // may be undefined
           frames,
+          position: action.position,
         }),
       });
 
@@ -305,7 +322,7 @@ ${action.scriptContent}`;
         event: "action",
         data: JSON.stringify({
           _type: "parse_script_error",
-          scriptShapeId: action.scriptShapeId,
+          scriptShapeId: action.scriptShapeId, // may be undefined
           error: errorMessage,
         }),
       });
