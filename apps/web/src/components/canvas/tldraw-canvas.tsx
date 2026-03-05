@@ -194,7 +194,6 @@ const uiComponents: Partial<TLUiComponents> = {
   MenuPanel: null,
   TopPanel: null,
   SharePanel: null,
-  Minimap: null,
   // Hide native image/video toolbars (we have custom FloatingToolbar)
   ImageToolbar: null,
   VideoToolbar: null,
@@ -262,6 +261,11 @@ function CanvasInner({
   }, [editor, onSave]);
 
   return <CanvasEventHandler />;
+}
+
+// Default minimap to expanded (tldraw defaults to collapsed)
+if (typeof window !== "undefined" && localStorage.getItem("minimap") === null) {
+  localStorage.setItem("minimap", JSON.stringify(false));
 }
 
 export function TldrawCanvas({
