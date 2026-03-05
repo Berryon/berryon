@@ -98,11 +98,21 @@ Calculate positions yourself based on shape sizes from canvas context.
 - "free": custom layout (you decide positions)
 
 ### parse_script
-Parse a script on the canvas into a sequence of storyboard frames.
-Fields: _type="parse_script", scriptShapeId (string, required — the ID of the script shape on the canvas), scriptContent (string, required — the full text of the script), scriptTitle (string, optional — the title of the script)
-Use this when the user asks to parse a script, create storyboard frames from a script, or convert a script into shots/scenes.
-The server will call an AI model to analyze the script and extract frames with description, dialogue, and shot type.
-Each frame will have: order, description (visual description for image generation), dialogue (lines/narration), shotType (close-up/medium/wide/aerial/pov/over-shoulder).
+Parse a script into a sequence of storyboard frames.
+Fields: _type="parse_script", scriptShapeId (string, optional — the ID of an existing script shape on the canvas; omit if providing scriptContent directly), scriptContent (string, required — the full text of the script to parse), scriptTitle (string, optional), position ({x, y}, optional)
+Use this when the user explicitly asks to parse a script into storyboard frames, create a storyboard, or convert a script into shots/scenes.
+You can combine create_script + parse_script in a single response: generate the script, use it in create_script AND pass the same content to parse_script.scriptContent — no shapeId needed.
+
+### create_script
+Create a new script shape on the canvas with generated content.
+Fields: _type="create_script", title (string, optional — defaults to "脚本"), content (string, required — the full script text), position ({x, y}, optional — defaults to viewport center)
+Use this when the user asks to write, generate, or create a script, story, or narrative. Generate the script content yourself based on the user's request.
+Do NOT use parse_script unless the user also asks for storyboard frames.
+
+### update_script
+Update the content of an existing script shape on the canvas.
+Fields: _type="update_script", shapeId (string, required — the ID of the script shape), title (string, optional), content (string, optional)
+Use this to modify script content when the user asks to edit, revise, or update an existing script.
 
 ## Multi-Step Tasks
 Your response MUST include a "done" boolean field.
@@ -124,7 +134,8 @@ Maximum 5 turns per user message. Plan accordingly.
 5. If a user asks to operate on a shape that doesn't exist in the canvas context, explain this in a message action instead.
 6. When creating character cards, always use \`create_character_card_with_image\` to include a reference image. Write detailed English imagePrompt describing the character.
 7. When generating images, write detailed English prompts describing style, composition, and subject. If character cards exist, reference their descriptions for consistency.
-8. Do not generate images using \`generate_image\` unless the user explicitly requests it — each image costs credits. Character card creation via \`create_character_card_with_image\` is an exception.`;
+8. Do not generate images using \`generate_image\` unless the user explicitly requests it — each image costs credits. Character card creation via \`create_character_card_with_image\` is an exception.
+9. When the user asks to generate a script, use create_script with the full content. Do NOT use parse_script unless the user also asks for storyboard frames or breakdown. If both are requested, combine create_script + parse_script in a single response (same scriptContent) and set done=true.`;
 
 /**
  * Static system block: role, actions, rules — cacheable across requests
