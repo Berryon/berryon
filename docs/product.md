@@ -1,0 +1,194 @@
+# Berryon Product Overview
+
+Berryon is an AI-powered infinite canvas editor for creative image and video generation. Users work on a spatial canvas where they can generate, arrange, and refine AI content — images, videos, and character cards — through both direct controls and an AI agent chat.
+
+## Core Concepts
+
+- **Canvas** — an infinite tldraw-based workspace per project, where all content lives as draggable, resizable shapes
+- **Character Card** — a custom shape type that bundles a character's name, description, tags, and reference images for consistent AI generation
+- **Credits** — the internal currency consumed by AI operations (generation, inpainting, upscaling, video)
+- **Agent** — an AI chat assistant (Claude) that can see the canvas and execute actions on it
+
+## Pages & Navigation
+
+| Page | Path | Purpose |
+|------|------|---------|
+| Landing | `/welcome` | Marketing homepage |
+| Pricing | `/pricing` | Plan & package comparison |
+| Login / Register | `/login`, `/register` | Authentication |
+| Home | `/` | Dashboard: quick-create via prompt, recent projects grid |
+| Projects | `/projects` | Full project list |
+| Settings | `/settings` | Account, billing, usage history, referral (tabs) |
+| Admin | `/admin` | User management, credit grants, feedback review (email-gated) |
+| Canvas | `/canvas/:id` | Full-screen canvas editor |
+
+Three layouts: `PublicLayout` (marketing), `AppLayout` (sidebar nav), `CanvasLayout` (full-screen, no chrome).
+
+## Feature Inventory
+
+### Dashboard (Home)
+
+- **Prompt quick-create** — type a description, press Enter → new project opens with AI generation queued
+- **Blank project** — dialog with name + optional description
+- **Recent projects** — grid of last 6 projects with thumbnail from first image
+
+### Canvas Editor
+
+The canvas is the core workspace. It extends tldraw with custom shapes, overlays, and AI integrations.
+
+#### Toolbar & Controls
+
+- **Vertical toolbar** — standard tldraw tools (select, hand, draw, eraser, text, shapes)
+- **Top bar** — back button, project name, save button, create character card button
+- **Floating Action Bar** — appears when an image/shape is selected; primary AI trigger
+  - Text prompt textarea
+  - Mode toggle: image / video
+  - Settings popover (resolution, aspect ratio, count for images; aspect ratio, duration for video)
+  - Model selector
+  - Generate button with credit cost display
+- **Floating Toolbar** — appears above selected image/video; offers copy, download, inpaint, upscale, info
+
+#### AI Image Generation
+
+Three models:
+
+| Model | Provider | Base Credits | Max Images |
+|-------|----------|-------------|------------|
+| Nano Banana 2 | fal.ai | 50 | 4 |
+| Nanobanana Pro | Google Vertex AI | 100 | 1 |
+| SeedDream 4.5 | fal.ai | 80 | 4 |
+
+- Text-to-image and image-to-image (up to 14 reference images)
+- Aspect ratios: auto, 1:1, 3:2, 2:3, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
+- Resolution tiers: 0.5K, 1K, 2K, 4K (credit multiplier scales with resolution)
+- 1–4 images per request (model-dependent)
+- Max 5 concurrent generation tasks
+
+#### AI Inpainting
+
+- Select an image → click Inpaint in floating toolbar
+- Full-screen overlay with freehand brush (adjustable size, `[`/`]` shortcuts)
+- Paint mask over region to regenerate → submit prompt → new image appears beside original
+- 60 credits per inpaint
+
+#### AI Image Upscaling
+
+- Model: Imagen 4.0 (Google Vertex AI)
+- 2x or 4x factor, max 17MP output
+- 30 credits per upscale
+
+#### AI Video Generation
+
+Two models:
+
+| Model | Provider | Credits |
+|-------|----------|---------|
+| Veo Fast | Google Vertex AI | 200 |
+| Veo | Google Vertex AI | 400 |
+
+- Text-to-video and image-to-video (one reference image)
+- Duration: 4s, 6s, 8s
+- Aspect ratios: 16:9, 9:16
+- Inline playback: single-click to select, double-click to play
+
+#### Character Cards
+
+Custom shape type for managing AI characters:
+- Display mode: name, description, tags, up to 4 reference images
+- Edit mode: inline form to edit name/description/tags, upload reference images
+- Can be created via top bar button or through agent chat
+
+#### Upload
+
+- Drag-and-drop or paste images onto canvas
+- Max 3 concurrent uploads
+- 3-step presigned URL flow (request → PUT to R2 → confirm)
+- Progress shown via placeholder shapes; cancel by deleting placeholder
+
+#### Canvas Persistence
+
+- Auto-save with 2-second debounce on user edits
+- Immediate save after AI generation / upload completes
+- Manual save: Cmd/Ctrl+S or Save button
+
+### AI Agent Chat
+
+A collapsible chat panel (bottom-right corner) powered by Claude:
+- Canvas-aware: receives all shape data, character cards, and current selection
+- Multi-turn: agent can chain up to 20 turns per user message
+- Streaming SSE responses with real-time action execution
+- Persisted conversation history per project
+
+Agent capabilities:
+- Send text messages (always responds in Chinese)
+- Create/update character cards (with AI-generated reference images)
+- Move, delete, select shapes
+- Generate images and videos (server-side execution)
+- Arrange/layout shapes in grid, row, column, or free patterns
+
+### Settings
+
+Four tabs:
+- **Account** — display name edit, account deletion
+- **Billing** — credit balance, purchase packages via Stripe, subscription management, order history
+- **Usage** — paginated credit transaction history with type labels
+- **Referral** — unique referral code, friend count, credits earned, apply-a-code input
+
+### Admin
+
+Email-gated admin panel:
+- Search and list users with credit balances
+- Grant credits to any user (with reason)
+- Review feedback submissions, update status, add notes
+
+## Auth & Payments
+
+### Authentication
+
+- Session-based cookies via Better Auth
+- OAuth: Google, GitHub (dynamically enabled based on configured credentials)
+- Dev mode: `DEV_MOCK_SESSION=true` bypasses auth with a fixed test user
+- Signup bonus: 100 credits on registration
+
+### Credit System
+
+Credits are consumed by AI operations:
+
+| Operation | Credits |
+|-----------|---------|
+| Image generation | 50–200 (varies by model + resolution) |
+| Inpainting | 60 |
+| Upscaling | 30 |
+| Video generation | 200–400 (varies by model) |
+| Agent image/video | same as direct generation |
+
+Transaction types: `signup_bonus`, `purchase`, `generation`, `inpaint`, `upscale`, `video`, `admin_grant`, `referral`
+
+### Credit Packages (One-Time)
+
+| Package | Credits | Price |
+|---------|---------|-------|
+| Starter | 100 | $9.99 |
+| Professional | 500 | $39.99 |
+| Enterprise | 1500 | $99.99 |
+
+### Subscription Tiers
+
+| Tier | Price/mo | Monthly Credits | Max Projects | Max Resolution | Video | Concurrent Tasks |
+|------|----------|----------------|-------------|---------------|-------|-----------------|
+| Free | $0 | 0 | 5 | 1K | No | 1 |
+| Pro | $19.99 | 500 | 50 | 2K | Yes | 3 |
+| Max | $49.99 | 2000 | Unlimited | 4K | Yes | 5 |
+
+Annual pricing available with savings.
+
+### Referral System
+
+- Each user gets an auto-generated 8-character referral code
+- Referrer: +50 credits per successful signup
+- Referred: +50 credits on signup
+- Cap: 500 credits earned per month via referrals
+
+### Paywall Behavior
+
+Error codes `INSUFFICIENT_CREDITS`, `PAYMENT_REQUIRED`, `SUBSCRIPTION_REQUIRED`, `LIMIT_REACHED` trigger a paywall modal (not a toast) in the frontend.
