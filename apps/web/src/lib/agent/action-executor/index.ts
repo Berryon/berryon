@@ -11,7 +11,12 @@ import {
   executeGenerateImageResult,
   executeGenerateImageStart,
 } from "./image-actions";
-import { executeParseScriptError, executeParseScriptResult } from "./script-actions";
+import {
+  executeCreateScript,
+  executeUpdateScript,
+  executeParseScriptError,
+  executeParseScriptResult,
+} from "./script-actions";
 import {
   executeArrangeShapes,
   executeCreateCharacterCard,
@@ -85,19 +90,27 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
     case "generate_video_error":
       return executeGenerateVideoError(action, editor);
 
+    case "create_script":
+      return executeCreateScript(action, editor);
+
+    case "update_script":
+      return executeUpdateScript(action, editor);
+
     case "parse_script":
       // LLM-only action, should not reach frontend directly
       return true;
 
     case "parse_script_start": {
       const scriptAction = action as ParseScriptStartAction;
-      const scriptShape = editor.getShape(scriptAction.scriptShapeId as TLShapeId);
-      if (scriptShape && scriptShape.type === SCRIPT_SHAPE_TYPE) {
-        editor.updateShape({
-          id: scriptShape.id,
-          type: SCRIPT_SHAPE_TYPE,
-          props: { isGenerating: true },
-        });
+      if (scriptAction.scriptShapeId) {
+        const scriptShape = editor.getShape(scriptAction.scriptShapeId as TLShapeId);
+        if (scriptShape && scriptShape.type === SCRIPT_SHAPE_TYPE) {
+          editor.updateShape({
+            id: scriptShape.id,
+            type: SCRIPT_SHAPE_TYPE,
+            props: { isGenerating: true },
+          });
+        }
       }
       return true;
     }
