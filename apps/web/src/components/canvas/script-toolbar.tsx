@@ -1,3 +1,4 @@
+import { useParseScript } from "@/lib/agent/use-parse-script";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import { Loader2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -5,6 +6,7 @@ import { type TLShapeId, useEditor } from "tldraw";
 
 export function ScriptToolbar() {
   const editor = useEditor();
+  const { parseScript, isParsing } = useParseScript();
   const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -40,30 +42,25 @@ export function ScriptToolbar() {
     return () => dispose();
   }, [editor, updateSelection]);
 
-  const handleGenerateStoryboard = useCallback(() => {
+  const handleGenerateStoryboard = useCallback(async () => {
     if (!selectedScriptId) return;
     const shape = editor.getShape<TLScriptShape>(selectedScriptId);
     if (!shape) return;
 
-    // Set isGenerating = true
-    editor.updateShape<TLScriptShape>({
-      id: shape.id,
-      type: shape.type,
-      props: { isGenerating: true },
+    await parseScript({
+      scriptShapeId: selectedScriptId,
+      scriptContent: shape.props.content,
+      scriptTitle: shape.props.title,
     });
+  }, [editor, selectedScriptId, parseScript]);
 
-    // Dispatch custom event — chat panel listens for this
-    const event = new CustomEvent("script:generateStoryboard", {
-      detail: { shapeId: selectedScriptId, content: shape.props.content, title: shape.props.title },
-    });
-    window.dispatchEvent(event);
-  }, [editor, selectedScriptId]);
-
-  const isGenerating = (() => {
-    if (!selectedScriptId) return false;
-    const shape = editor.getShape<TLScriptShape>(selectedScriptId);
-    return shape?.props.isGenerating ?? false;
-  })();
+  const isGenerating =
+    isParsing ||
+    (() => {
+      if (!selectedScriptId) return false;
+      const shape = editor.getShape<TLScriptShape>(selectedScriptId);
+      return shape?.props.isGenerating ?? false;
+    })();
 
   if (!selectedScriptId || !toolbarPosition || isDragging) return null;
 
