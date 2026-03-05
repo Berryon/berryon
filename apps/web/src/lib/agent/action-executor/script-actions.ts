@@ -75,7 +75,7 @@ export function executeParseScriptError(
         props: { isGenerating: false },
       });
     }
-    toast.error("分镜生成失败，请重试");
+    toast.error(`分镜生成失败：${action.error || "请重试"}`);
     return true;
   } catch (err) {
     console.warn("[Agent] Failed to handle parse script error:", err);
