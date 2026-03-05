@@ -1,11 +1,11 @@
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import { Loader2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useEditor } from "tldraw";
+import { type TLShapeId, useEditor } from "tldraw";
 
 export function ScriptToolbar() {
   const editor = useEditor();
-  const [selectedScriptId, setSelectedScriptId] = useState<string | null>(null);
+  const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -42,7 +42,7 @@ export function ScriptToolbar() {
 
   const handleGenerateStoryboard = useCallback(() => {
     if (!selectedScriptId) return;
-    const shape = editor.getShape<TLScriptShape>(selectedScriptId as any);
+    const shape = editor.getShape<TLScriptShape>(selectedScriptId);
     if (!shape) return;
 
     // Set isGenerating = true
@@ -61,7 +61,7 @@ export function ScriptToolbar() {
 
   const isGenerating = (() => {
     if (!selectedScriptId) return false;
-    const shape = editor.getShape<TLScriptShape>(selectedScriptId as any);
+    const shape = editor.getShape<TLScriptShape>(selectedScriptId);
     return shape?.props.isGenerating ?? false;
   })();
 

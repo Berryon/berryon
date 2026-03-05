@@ -3,8 +3,9 @@
  * Maps each agent action type to tldraw editor operations
  */
 
-import type { AgentAction } from "@repo/shared";
-import { type Editor } from "tldraw";
+import type { AgentAction, ParseScriptStartAction } from "@repo/shared";
+import { type Editor, type TLShapeId } from "tldraw";
+import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import {
   executeGenerateImageError,
   executeGenerateImageResult,
@@ -88,9 +89,18 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
       // LLM-only action, should not reach frontend directly
       return true;
 
-    case "parse_script_start":
-      // No-op: script shape isGenerating is set by the toolbar trigger
+    case "parse_script_start": {
+      const scriptAction = action as ParseScriptStartAction;
+      const scriptShape = editor.getShape(scriptAction.scriptShapeId as TLShapeId);
+      if (scriptShape && scriptShape.type === SCRIPT_SHAPE_TYPE) {
+        editor.updateShape({
+          id: scriptShape.id,
+          type: SCRIPT_SHAPE_TYPE,
+          props: { isGenerating: true },
+        });
+      }
       return true;
+    }
 
     case "parse_script_result":
       return executeParseScriptResult(action, editor);
