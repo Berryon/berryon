@@ -76,6 +76,19 @@ export function executeParseScriptResult(
     const scriptProps = scriptShape?.props as { w: number; title?: string } | undefined;
     const storyboardId = createShapeId();
 
+    // Calculate a sensible initial size based on frame count
+    const frameCount = action.frames.length;
+    const cols = frameCount <= 4 ? frameCount : frameCount <= 9 ? 3 : 4;
+    const rows = Math.ceil(frameCount / cols);
+    // Each frame card: ~160px wide, ~180px tall (aspect-video + info area), 8px gap, 48px topbar, 12px padding
+    const FRAME_W = 160;
+    const FRAME_H = 180;
+    const GAP = 8;
+    const PADDING = 12;
+    const TOPBAR_H = 48;
+    const storyW = Math.max(600, cols * FRAME_W + (cols - 1) * GAP + PADDING * 2);
+    const storyH = TOPBAR_H + rows * FRAME_H + (rows - 1) * GAP + PADDING * 2;
+
     let storyX: number;
     let storyY: number;
     if (scriptShape) {
@@ -87,8 +100,8 @@ export function executeParseScriptResult(
         x: viewport.x + viewport.w / 2,
         y: viewport.y + viewport.h / 2,
       };
-      storyX = center.x - 400;
-      storyY = center.y - 240;
+      storyX = center.x - storyW / 2;
+      storyY = center.y - storyH / 2;
     }
 
     editor.createShape({
@@ -98,6 +111,8 @@ export function executeParseScriptResult(
       y: storyY,
       props: {
         title: `分镜 — ${scriptProps?.title || "未命名"}`,
+        w: storyW,
+        h: storyH,
         columnCount: "auto",
         frames: action.frames.map((f) => ({
           id: crypto.randomUUID(),
