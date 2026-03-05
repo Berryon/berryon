@@ -20,9 +20,11 @@ import {
 import { ROUTES } from "@/lib/routes";
 import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import { CharacterCardShapeUtil } from "@/lib/shapes/character-card/character-card-util";
+import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
+import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
-import { ArrowLeft, Check, Loader2, Save, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Save, ScrollText, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -106,6 +108,16 @@ function InFrontOfTheCanvas() {
     });
   }, [editor]);
 
+  const handleCreateScript = useCallback(() => {
+    const viewportCenter = editor.getViewportScreenCenter();
+    const pagePoint = editor.screenToPage(viewportCenter);
+    editor.createShape({
+      type: SCRIPT_SHAPE_TYPE,
+      x: pagePoint.x - 200,
+      y: pagePoint.y - 160,
+    });
+  }, [editor]);
+
   return (
     <>
       <FloatingToolbar />
@@ -166,6 +178,15 @@ function InFrontOfTheCanvas() {
           <UserPlus className="mr-1.5 h-4 w-4" />
           角色卡
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleCreateScript}
+          className="border-gray-200 bg-white shadow-sm hover:bg-gray-50"
+        >
+          <ScrollText className="mr-1.5 h-4 w-4" />
+          脚本
+        </Button>
       </div>
     </>
   );
@@ -200,7 +221,7 @@ const uiComponents: Partial<TLUiComponents> = {
 };
 
 // Custom shape utils (replaces default VideoShapeUtil with our own + CharacterCard)
-const customShapeUtils = [BerryonVideoShapeUtil, CharacterCardShapeUtil];
+const customShapeUtils = [BerryonVideoShapeUtil, CharacterCardShapeUtil, ScriptShapeUtil];
 
 // Check if canvasData has valid snapshot format
 function isValidSnapshot(data: unknown): data is { document: unknown } {
