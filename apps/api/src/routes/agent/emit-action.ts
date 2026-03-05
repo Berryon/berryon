@@ -24,7 +24,7 @@ type SSEStream = {
 };
 
 function generatePlaceholderId(): string {
-  return generatePlaceholderId();
+  return `placeholder-${crypto.randomUUID()}`;
 }
 
 /**
