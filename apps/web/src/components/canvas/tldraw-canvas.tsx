@@ -22,9 +22,11 @@ import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-
 import { CharacterCardShapeUtil } from "@/lib/shapes/character-card/character-card-util";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
+import { STORYBOARD_SHAPE_TYPE } from "@/lib/shapes/storyboard/storyboard-types";
+import { StoryboardShapeUtil } from "@/lib/shapes/storyboard/storyboard-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
-import { ArrowLeft, Check, Loader2, Save, ScrollText, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, Film, Loader2, Save, ScrollText, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -94,30 +96,17 @@ function CanvasEventHandler() {
   return null;
 }
 
+// Helper to create a shape centered in the current viewport
+function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string, dx = 0, dy = 0) {
+  const center = editor.screenToPage(editor.getViewportScreenCenter());
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  editor.createShape({ type: type as any, x: center.x + dx, y: center.y + dy });
+}
+
 // Component rendered in front of the canvas (highest z-index)
 function InFrontOfTheCanvas() {
   const props = canvasPropsStore;
   const editor = useEditor();
-
-  const handleCreateCharacterCard = useCallback(() => {
-    const viewportCenter = editor.getViewportScreenCenter();
-    const pagePoint = editor.screenToPage(viewportCenter);
-    editor.createShape({
-      type: CHARACTER_CARD_TYPE,
-      x: pagePoint.x - 120,
-      y: pagePoint.y - 160,
-    });
-  }, [editor]);
-
-  const handleCreateScript = useCallback(() => {
-    const viewportCenter = editor.getViewportScreenCenter();
-    const pagePoint = editor.screenToPage(viewportCenter);
-    editor.createShape({
-      type: SCRIPT_SHAPE_TYPE,
-      x: pagePoint.x - 200,
-      y: pagePoint.y - 160,
-    });
-  }, [editor]);
 
   return (
     <>
@@ -174,7 +163,7 @@ function InFrontOfTheCanvas() {
         <Button
           variant="outline"
           size="sm"
-          onClick={handleCreateCharacterCard}
+          onClick={() => createShapeAtCenter(editor, CHARACTER_CARD_TYPE, -120, -160)}
           className="border-gray-200 bg-white shadow-sm hover:bg-gray-50"
         >
           <UserPlus className="mr-1.5 h-4 w-4" />
@@ -183,11 +172,20 @@ function InFrontOfTheCanvas() {
         <Button
           variant="outline"
           size="sm"
-          onClick={handleCreateScript}
+          onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
           className="border-gray-200 bg-white shadow-sm hover:bg-gray-50"
         >
           <ScrollText className="mr-1.5 h-4 w-4" />
           脚本
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => createShapeAtCenter(editor, STORYBOARD_SHAPE_TYPE, -400, -240)}
+          className="border-gray-200 bg-white shadow-sm hover:bg-gray-50"
+        >
+          <Film className="mr-1.5 h-4 w-4" />
+          故事板
         </Button>
       </div>
     </>
@@ -223,7 +221,7 @@ const uiComponents: Partial<TLUiComponents> = {
 };
 
 // Custom shape utils (replaces default VideoShapeUtil with our own + CharacterCard)
-const customShapeUtils = [BerryonVideoShapeUtil, CharacterCardShapeUtil, ScriptShapeUtil];
+const customShapeUtils = [BerryonVideoShapeUtil, CharacterCardShapeUtil, ScriptShapeUtil, StoryboardShapeUtil];
 
 // Check if canvasData has valid snapshot format
 function isValidSnapshot(data: unknown): data is { document: unknown } {
