@@ -331,12 +331,14 @@ async function handleParseScript(
       baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
     });
 
-    const prompt = `将以下脚本解析为分镜帧序列。对每个场景提取：
+    const prompt = `将以下脚本解析为分镜卡片序列。对每个场景或段落提取：
+- order：序号（从 0 开始）
+- title：简短的场景名称（中文）
 - description：用于 AI 图片生成的视觉描述（英文效果更好）
 - dialogue：台词或旁白
 - shotType：镜头类型，从以下选择：close-up / medium / wide / aerial / pov / over-shoulder
 
-返回 JSON 格式：{"frames":[{"order":0,"description":"...","dialogue":"...","shotType":"medium"},...]}
+返回 JSON 格式：{"cards":[{"order":0,"title":"场景名","description":"...","dialogue":"...","shotType":"medium"},...]}
 
 脚本标题：${scriptTitle}
 脚本内容：
@@ -358,24 +360,26 @@ ${scriptContent}`;
 
     const repaired = jsonrepair(textToParse);
     const parsed = JSON.parse(repaired);
-    const frames: Array<{
+    const cards: Array<{
       order: number;
+      title?: string;
       description: string;
       dialogue: string;
       shotType: string;
-    }> = Array.isArray(parsed.frames) ? parsed.frames : parsed;
+    }> = Array.isArray(parsed.cards) ? parsed.cards : Array.isArray(parsed.frames) ? parsed.frames : parsed;
 
     await stream.writeSSE({
       event: "action",
       data: JSON.stringify({
         _type: "parse_script_result",
         scriptShapeId,
-        frames,
+        scriptTitle,
+        cards,
         position,
       }),
     });
 
-    const successMsg = `\n\n✅ 脚本已解析为 ${frames.length} 个分镜帧。`;
+    const successMsg = `\n\n✅ 脚本已解析为 ${cards.length} 个分镜卡片。`;
     await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: successMsg }) });
     ctx.extraMessageTexts.push(successMsg.trim());
   } catch (error) {
