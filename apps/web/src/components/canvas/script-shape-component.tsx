@@ -1,63 +1,95 @@
-import { stopEventPropagation, useEditor, useIsEditing } from "tldraw";
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
+import { EditorContent } from "@tiptap/react";
 import { ScrollText } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
+import { stopEventPropagation, useEditor, useValue } from "tldraw";
+import { scriptEditorMap } from "./script-editor/script-editor-store";
+import "./script-editor/script-editor.css";
+import { useScriptEditor } from "./script-editor/use-script-editor";
+import { ShapeContainer } from "./shape-container";
 
 interface ScriptShapeComponentProps {
   shape: TLScriptShape;
 }
 
 export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
-  const editor = useEditor();
-  const isEditing = useIsEditing(shape.id);
+  const tldrawEditor = useEditor();
   const { w, h, title, content } = shape.props;
 
-  const updateProps = (partial: Partial<TLScriptShape["props"]>) => {
-    editor.updateShape<TLScriptShape>({
-      id: shape.id,
-      type: shape.type,
-      props: partial,
-    });
-  };
+  const isSelected = useValue(
+    "isSelected",
+    () => tldrawEditor.getSelectedShapeIds().includes(shape.id),
+    [tldrawEditor, shape.id],
+  );
+
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // Intercept wheel events: prevent browser pinch-to-zoom and stop
+  // tldraw from zooming/panning when scrolling inside the script.
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+      e.stopPropagation();
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  const handleContentUpdate = useCallback(
+    (markdown: string) => {
+      tldrawEditor.updateShape<TLScriptShape>({
+        id: shape.id,
+        type: shape.type,
+        props: { content: markdown },
+      });
+    },
+    [tldrawEditor, shape.id, shape.type],
+  );
+
+  const tiptapEditor = useScriptEditor({
+    content,
+    editable: isSelected,
+    onUpdate: handleContentUpdate,
+  });
+
+  // Register/unregister tiptap editor in global map for toolbar access
+  useEffect(() => {
+    if (tiptapEditor) {
+      scriptEditorMap.set(shape.id, tiptapEditor);
+    }
+    return () => {
+      scriptEditorMap.delete(shape.id);
+    };
+  }, [tiptapEditor, shape.id]);
+
+  // Blur tiptap when deselected
+  useEffect(() => {
+    if (!isSelected && tiptapEditor?.isFocused) {
+      tiptapEditor.commands.blur();
+    }
+  }, [isSelected, tiptapEditor]);
 
   return (
-    <div
-      style={{ width: w, height: h, pointerEvents: "all" }}
-      className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
-      onPointerDown={isEditing ? stopEventPropagation : undefined}
+    <ShapeContainer
+      shapeId={shape.id}
+      shapeType={shape.type}
+      icon={<ScrollText className="h-3.5 w-3.5 text-blue-500" />}
+      title={title}
+      titlePlaceholder="未命名脚本"
+      width={w}
+      height={h}
+      className="bg-white"
     >
-      {/* Header */}
-      <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
-        <ScrollText className="h-3.5 w-3.5 shrink-0 text-blue-500" />
-        {isEditing ? (
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => updateProps({ title: e.target.value })}
-            placeholder="脚本标题"
-            className="flex-1 text-xs font-semibold text-gray-900 outline-none placeholder:text-gray-400"
-          />
-        ) : (
-          <span className="truncate text-xs font-semibold text-gray-900">
-            {title || "未命名脚本"}
-          </span>
-        )}
+      <div
+        ref={contentRef}
+        className="script-editor flex-1 overflow-y-auto px-3 py-2"
+        onPointerDown={isSelected ? stopEventPropagation : undefined}
+        onKeyDown={isSelected ? (e) => e.stopPropagation() : undefined}
+      >
+        <EditorContent editor={tiptapEditor} />
       </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-hidden px-3 py-2">
-        {isEditing ? (
-          <textarea
-            value={content}
-            onChange={(e) => updateProps({ content: e.target.value })}
-            placeholder="在这里输入脚本内容..."
-            className="h-full w-full resize-none text-xs leading-relaxed text-gray-700 outline-none placeholder:text-gray-400"
-          />
-        ) : (
-          <p className="whitespace-pre-wrap text-xs leading-relaxed text-gray-600">
-            {content || <span className="text-gray-400">双击编辑脚本...</span>}
-          </p>
-        )}
-      </div>
-    </div>
+    </ShapeContainer>
   );
 }

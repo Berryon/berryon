@@ -1,8 +1,131 @@
 import { useParseScript } from "@/lib/agent/use-parse-script";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
-import { Loader2, Sparkles } from "lucide-react";
+import type { Editor } from "@tiptap/react";
+import {
+  Bold,
+  Heading1,
+  Heading2,
+  Heading3,
+  Italic,
+  List,
+  ListOrdered,
+  Loader2,
+  Minus,
+  Pilcrow,
+  Sparkles,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
+import { scriptEditorMap } from "./script-editor/script-editor-store";
+
+function ToolbarButton({
+  onClick,
+  active,
+  children,
+  title,
+}: {
+  onClick: () => void;
+  active?: boolean;
+  children: React.ReactNode;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => {
+        e.preventDefault(); // Prevent tiptap from losing focus
+        onClick();
+      }}
+      title={title}
+      className={`rounded p-1 transition-colors ${
+        active ? "bg-gray-200 text-gray-900" : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Separator() {
+  return <div className="mx-0.5 h-4 w-px bg-gray-200" />;
+}
+
+function FormatButtons({ tiptap }: { tiptap: Editor }) {
+  const iconSize = "h-3.5 w-3.5";
+
+  return (
+    <>
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().toggleHeading({ level: 1 }).run()}
+        active={tiptap.isActive("heading", { level: 1 })}
+        title="标题 1"
+      >
+        <Heading1 className={iconSize} />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().toggleHeading({ level: 2 }).run()}
+        active={tiptap.isActive("heading", { level: 2 })}
+        title="标题 2"
+      >
+        <Heading2 className={iconSize} />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().toggleHeading({ level: 3 }).run()}
+        active={tiptap.isActive("heading", { level: 3 })}
+        title="标题 3"
+      >
+        <Heading3 className={iconSize} />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().setParagraph().run()}
+        active={tiptap.isActive("paragraph") && !tiptap.isActive("heading")}
+        title="正文"
+      >
+        <Pilcrow className={iconSize} />
+      </ToolbarButton>
+
+      <Separator />
+
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().toggleBold().run()}
+        active={tiptap.isActive("bold")}
+        title="加粗"
+      >
+        <Bold className={iconSize} />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().toggleItalic().run()}
+        active={tiptap.isActive("italic")}
+        title="斜体"
+      >
+        <Italic className={iconSize} />
+      </ToolbarButton>
+
+      <Separator />
+
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().toggleBulletList().run()}
+        active={tiptap.isActive("bulletList")}
+        title="无序列表"
+      >
+        <List className={iconSize} />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().toggleOrderedList().run()}
+        active={tiptap.isActive("orderedList")}
+        title="有序列表"
+      >
+        <ListOrdered className={iconSize} />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => tiptap.chain().focus().setHorizontalRule().run()}
+        title="分隔线"
+      >
+        <Minus className={iconSize} />
+      </ToolbarButton>
+    </>
+  );
+}
 
 export function ScriptToolbar() {
   const editor = useEditor();
@@ -10,6 +133,7 @@ export function ScriptToolbar() {
   const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [, forceUpdate] = useState(0);
 
   // Track dragging
   useEffect(() => {
@@ -42,6 +166,21 @@ export function ScriptToolbar() {
     return () => dispose();
   }, [editor, updateSelection]);
 
+  // Get the tiptap editor for the selected script shape
+  const tiptapEditor = selectedScriptId ? (scriptEditorMap.get(selectedScriptId) ?? null) : null;
+
+  // Listen to tiptap editor state changes to re-render active states
+  useEffect(() => {
+    if (!tiptapEditor) return;
+    const handler = () => forceUpdate((n) => n + 1);
+    tiptapEditor.on("selectionUpdate", handler);
+    tiptapEditor.on("transaction", handler);
+    return () => {
+      tiptapEditor.off("selectionUpdate", handler);
+      tiptapEditor.off("transaction", handler);
+    };
+  }, [tiptapEditor]);
+
   const handleGenerateStoryboard = useCallback(async () => {
     if (!selectedScriptId) return;
     const shape = editor.getShape<TLScriptShape>(selectedScriptId);
@@ -66,22 +205,25 @@ export function ScriptToolbar() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-gray-200 bg-white px-2 py-1.5 shadow-lg"
+      className="pointer-events-auto fixed z-50 flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-1.5 py-1 shadow-lg"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
         transform: "translateX(-50%)",
       }}
     >
+      {tiptapEditor && <FormatButtons tiptap={tiptapEditor} />}
+      {tiptapEditor && <Separator />}
       <button
+        type="button"
         onClick={handleGenerateStoryboard}
         disabled={isGenerating}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGenerating ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <Sparkles className="h-4 w-4" />
+          <Sparkles className="h-3.5 w-3.5" />
         )}
         <span>{isGenerating ? "生成中..." : "生成分镜"}</span>
       </button>

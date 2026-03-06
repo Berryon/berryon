@@ -41,7 +41,7 @@ export class ScriptShapeUtil extends ShapeUtil<TLScriptShape> {
   }
 
   override canEdit() {
-    return true;
+    return false;
   }
 
   override canResize() {
