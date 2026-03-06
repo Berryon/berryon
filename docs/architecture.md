@@ -215,6 +215,21 @@ Frontend: createPlaceholderShape → updatePlaceholderWithImage → requestCanva
 **Backend:** `apps/api/src/routes/agent/`
 **Frontend:** `apps/web/src/lib/agent/`
 
+### XML + Tool Use Hybrid Response Format
+
+LLM responses use two complementary mechanisms:
+
+**XML tags (text output)** for lightweight, frontend-executed actions:
+- `<message>`, `<create_script>`, `<update_script>`, `<move_shape>`, `<delete_shape>`, `<select_shape>`, `<arrange_shapes>`, `<create_character_card>`, `<update_character_card>`, `<done>`
+- Parsed by regex-based `parseXMLActions()` in `xml-parser.ts`
+- Truncation-resilient: completed tags remain valid even if later content is cut off
+
+**Anthropic tool_use** (`strict: true`) for server-executed, credit-consuming actions:
+- `generate_image`, `generate_video`, `create_character_card_with_image`, `parse_script`
+- Defined in `tools.ts`, schema-validated by the API
+
+Both can coexist in a single response (`tool_choice: "auto"`).
+
 ### Multi-Turn SSE Loop
 
 1. Frontend POSTs `{ projectId, message, canvasContext }` to `/api/agent/chat`
@@ -222,12 +237,13 @@ Frontend: createPlaceholderShape → updatePlaceholderWithImage → requestCanva
 3. Builds system prompt as `TextBlockParam[]`:
    - **Static block** (role, actions, rules) — marked `cache_control: { type: "ephemeral" }` for Anthropic prompt caching
    - **Dynamic block** (canvas shapes, character cards, selections) — per-request
-4. Calls Anthropic Claude via `@anthropic-ai/sdk` (default: `claude-sonnet-4-6`)
+4. Calls Anthropic Claude via `@anthropic-ai/sdk` with `tools` + `tool_choice: "auto"`
 5. Loop up to 20 turns:
-   - Collect full LLM text, parse JSON (with `jsonrepair` fallbacks)
+   - Stream response: collect text blocks (XML) + tool_use blocks
+   - Parse XML with `parseXMLActions()`, convert tool_use to action objects
    - Emit SSE events: `message_delta`, `action`, `generate_image_start/result/error`
-   - Server-side execution for `generate_image` / `generate_video` actions
-   - If `done: false`, build feedback and continue next turn
+   - Server-side execution for tool_use actions (generate_image, etc.)
+   - If `<done value="false" />` or `stop_reason: "tool_use"`, continue next turn
 6. Persist combined assistant text, send `done` event
 
 ### SSE Event Types
