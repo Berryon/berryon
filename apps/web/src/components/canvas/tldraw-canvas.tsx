@@ -23,8 +23,8 @@ import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-
 import { CharacterCardShapeUtil } from "@/lib/shapes/character-card/character-card-util";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
-import { STORYBOARD_SHAPE_TYPE } from "@/lib/shapes/storyboard/storyboard-types";
-import { StoryboardShapeUtil } from "@/lib/shapes/storyboard/storyboard-util";
+import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
+import { StoryboardCardShapeUtil } from "@/lib/shapes/storyboard-card/storyboard-card-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
@@ -200,7 +200,7 @@ function InFrontOfTheCanvas() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => createShapeAtCenter(editor, STORYBOARD_SHAPE_TYPE, -400, -240)}
+          onClick={() => createShapeAtCenter(editor, STORYBOARD_CARD_TYPE, -400, -240)}
           className="border-gray-200 bg-white shadow-sm hover:bg-gray-50"
         >
           <Film className="mr-1.5 h-4 w-4" />
@@ -239,7 +239,7 @@ const customShapeUtils = [
   BerryonVideoShapeUtil,
   CharacterCardShapeUtil,
   ScriptShapeUtil,
-  StoryboardShapeUtil,
+  StoryboardCardShapeUtil,
 ];
 
 // Check if canvasData has valid snapshot format
