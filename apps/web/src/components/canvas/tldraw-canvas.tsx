@@ -137,7 +137,6 @@ function InFrontOfTheCanvas() {
       <GeneratingOverlay />
       <InpaintingOverlay />
       <UploadingOverlay />
-      <ChatPanel />
       {/* Top Bar - positioned at top left */}
       {/* Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none */}
       <div className="pointer-events-auto fixed left-4 top-4 z-[300] flex items-center gap-2">
@@ -488,6 +487,7 @@ export function TldrawCanvas({
       >
         <CanvasInner canvasData={canvasData} onSave={onSave} />
       </Tldraw>
+      <ChatPanel />
     </div>
   );
 }
