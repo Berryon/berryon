@@ -26,6 +26,7 @@ import { STORYBOARD_SHAPE_TYPE } from "@/lib/shapes/storyboard/storyboard-types"
 import { StoryboardShapeUtil } from "@/lib/shapes/storyboard/storyboard-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { ArrowLeft, Check, Film, Loader2, Save, ScrollText, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -62,23 +63,19 @@ let canvasPropsStore: {
   saveStatus: SaveStatus;
 } | null = null;
 
-// Component to handle keyboard shortcuts and upload cleanup
+// Component to handle keyboard shortcuts, upload cleanup, and selection sync
 function CanvasEventHandler() {
   const editor = useEditor();
   const { cancelUpload } = useAIStore();
-
-  // Add keyboard shortcuts
   useKeyboardShortcuts(editor);
 
   // Listen for shape deletions to cancel upload tasks
   useEffect(() => {
     const unsubscribe = editor.store.listen(
       (entry) => {
-        // Check for deleted shapes
         for (const record of Object.values(entry.changes.removed)) {
           if (record.typeName === "shape" && "meta" in record) {
             const meta = record.meta as unknown as ImageMeta;
-            // If it was an uploading shape, cancel the upload task
             if (meta?.source === "uploading" && meta.uploadTaskId) {
               cancelUpload(meta.uploadTaskId);
             }
@@ -87,11 +84,33 @@ function CanvasEventHandler() {
       },
       { source: "user", scope: "document" },
     );
-
-    return () => {
-      unsubscribe();
-    };
+    return unsubscribe;
   }, [editor, cancelUpload]);
+
+  // Sync selection state to agent store for ChatPanel
+  useEffect(() => {
+    function syncSelection() {
+      const ids = editor.getSelectedShapeIds();
+      if (ids.length === 0) {
+        useAgentStore.getState().setSelectedShapeInfo(null);
+        return;
+      }
+      const labels: string[] = [];
+      for (const id of ids) {
+        const shape = editor.getShape(id);
+        if (!shape) continue;
+        if (shape.type === CHARACTER_CARD_TYPE) {
+          labels.push((shape.props as { name?: string }).name || "未命名");
+        } else {
+          labels.push(shape.type);
+        }
+      }
+      useAgentStore.getState().setSelectedShapeInfo({ count: ids.length, labels });
+    }
+    syncSelection();
+    const unsub = editor.store.listen(syncSelection, { source: "user", scope: "session" });
+    return unsub;
+  }, [editor]);
 
   return null;
 }
@@ -363,27 +382,18 @@ export function TldrawCanvas({
     performSave(true);
   }, [performSave]);
 
-  // Auto-save function (debounced, silent)
   const scheduleAutoSave = useCallback(() => {
-    // Clear existing timer
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-    }
-
-    // Schedule new auto-save
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
-      if (hasUnsavedChangesRef.current) {
-        performSave(false);
-      }
+      if (hasUnsavedChangesRef.current) performSave(false);
     }, AUTO_SAVE_DELAY);
   }, [performSave]);
 
-  // Track unsaved changes and trigger auto-save
   const handleMount = useCallback(
     (editor: Editor) => {
       editorRef.current = editor;
+      useAgentStore.getState().setEditor(editor);
 
-      // Track changes and schedule auto-save
       const unsubscribeChanges = editor.store.listen(
         () => {
           hasUnsavedChangesRef.current = true;
@@ -393,38 +403,24 @@ export function TldrawCanvas({
       );
 
       // Auto-resize large images/videos dropped onto canvas
-      // This catches tldraw's native drag-and-drop which creates shapes at original size
       const unsubscribeResize = editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
         if (shape.type !== "image" && shape.type !== "video") return;
-
-        const shapeWithSize = shape as { props: { w: number; h: number } };
-        const { w, h } = shapeWithSize.props;
+        const { w, h } = (shape as { props: { w: number; h: number } }).props;
         const maxEdge = Math.max(w, h);
-
-        // Skip if already within size limit or is a placeholder (generating)
         if (maxEdge <= DEFAULT_MAX_IMAGE_SIZE) return;
-        const meta = shape.meta as ImageMeta | undefined;
-        if (meta?.source === "generating") return;
-
-        // Calculate scale to fit within max size
+        if ((shape.meta as ImageMeta | undefined)?.source === "generating") return;
         const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
-        const newWidth = Math.round(w * scale);
-        const newHeight = Math.round(h * scale);
-
-        // Update shape with scaled dimensions
         editor.updateShape({
           id: shape.id,
           type: shape.type,
-          props: {
-            w: newWidth,
-            h: newHeight,
-          },
+          props: { w: Math.round(w * scale), h: Math.round(h * scale) },
         });
       });
 
       return () => {
         unsubscribeChanges();
         unsubscribeResize();
+        useAgentStore.getState().setEditor(null);
       };
     },
     [scheduleAutoSave],
@@ -433,6 +429,7 @@ export function TldrawCanvas({
   // Cleanup timers on unmount
   useEffect(() => {
     return () => {
+      useAgentStore.getState().setEditor(null);
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
       }

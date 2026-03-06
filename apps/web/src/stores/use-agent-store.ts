@@ -5,6 +5,7 @@
  */
 
 import type { AgentAction } from "@repo/shared";
+import type { Editor } from "tldraw";
 import { create } from "zustand";
 
 export interface ChatMessage {
@@ -28,7 +29,13 @@ interface AgentState {
   // Abort controller for current request
   abortController: AbortController | null;
 
+  // Editor ref (set from tldraw onMount)
+  editorRef: Editor | null;
+  selectedShapeInfo: { count: number; labels: string[] } | null;
+
   // Actions
+  setEditor: (editor: Editor | null) => void;
+  setSelectedShapeInfo: (info: { count: number; labels: string[] } | null) => void;
   togglePanel: () => void;
   openPanel: () => void;
   closePanel: () => void;
@@ -53,6 +60,11 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   chatHistory: [],
   lastExecutedActions: [],
   abortController: null,
+  editorRef: null,
+  selectedShapeInfo: null,
+
+  setEditor: (editor) => set({ editorRef: editor }),
+  setSelectedShapeInfo: (info) => set({ selectedShapeInfo: info }),
 
   togglePanel: () => set((s) => ({ isOpen: !s.isOpen })),
   openPanel: () => set({ isOpen: true }),
