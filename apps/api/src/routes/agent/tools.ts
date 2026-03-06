@@ -53,7 +53,7 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
         prompt: {
           type: "string",
           description:
-            "Detailed video generation prompt in English. Describe the motion, scene, and visual content.",
+            "Detailed video prompt in English. Structure: scene environment → character state → action → camera movement → mood. Beat density: max 1 action per 2.5s (5s clip = max 2 beats). Leave first/last 0.5s as safety zones with no key actions.",
         },
         aspectRatio: {
           type: "string",
@@ -102,12 +102,12 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
         imagePrompt: {
           type: "string",
           description:
-            "Detailed prompt for generating the character reference image, in English.",
+            "Character reference sheet prompt in English. Format: left half shows 3/4 face close-up with clear features, right half shows full-body turnaround (front/side/back views) on white background. Include clothing material, color, pattern, and accessory details.",
         },
         aspectRatio: {
           type: "string",
           enum: ["1:1", "4:3", "3:4"],
-          description: "Aspect ratio for the reference image.",
+          description: "Aspect ratio for the reference image. Use 3:4 for character sheets.",
         },
         position: {
           type: "object",
