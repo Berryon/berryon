@@ -1,15 +1,15 @@
 /**
  * Emit Action via SSE
- * Handles sending completed actions to the client, including server-side
- * image generation for generate_image and create_character_card_with_image actions.
+ * Handles emitting XML-parsed actions and tool_use actions to the client.
+ * Server-side execution for tool_use actions (generate_image, generate_video, etc.)
  */
 
 import Anthropic from "@anthropic-ai/sdk";
-import type { AgentLLMAction } from "@repo/shared";
 import { jsonrepair } from "jsonrepair";
 import { validateEnv } from "../../env";
 import type { IAIService, IR2Service } from "../../services/types";
 import { executeGenerateImage, executeGenerateVideo } from "./actions";
+import type { ParsedXMLAction } from "./xml-parser";
 
 export interface EmitActionContext {
   aiService: IAIService;
@@ -23,330 +23,375 @@ type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
 };
 
+interface ToolUseAction {
+  toolUseId: string;
+  name: string;
+  input: Record<string, unknown>;
+}
+
 function generatePlaceholderId(): string {
   return `placeholder-${crypto.randomUUID()}`;
 }
 
 /**
- * Emit a single completed action via SSE.
- * For generate_image: executes server-side and sends start/result/error events.
- * For message: sends final delta. For others: sends action event.
+ * Emit an XML-parsed action via SSE.
+ * These are lightweight frontend-executed actions.
  */
-export async function emitAction(
-  action: AgentLLMAction,
+export async function emitXMLAction(
+  action: ParsedXMLAction,
   stream: SSEStream,
-  lastMessageText: string,
   ctx: EmitActionContext,
 ): Promise<void> {
-  if (action._type === "create_character_card_with_image") {
-    // 1. Send create_character_card SSE → frontend creates character card
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "create_character_card",
-        name: action.name,
-        description: action.description,
-        tags: action.tags,
-        position: action.position,
-      }),
-    });
-
-    // 2. Send generate_image_start SSE → frontend creates placeholder
-    const placeholderId = generatePlaceholderId();
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "generate_image_start",
-        placeholderId,
-        prompt: action.imagePrompt,
-        aspectRatio: action.aspectRatio,
-        characterCardName: action.name,
-      }),
-    });
-
-    // 3. Execute image generation (reuse executeGenerateImage)
-    const result = await executeGenerateImage(
-      { _type: "generate_image", prompt: action.imagePrompt, aspectRatio: action.aspectRatio },
-      {
-        aiService: ctx.aiService,
-        r2Service: ctx.r2Service,
-        userId: ctx.userId,
-        projectId: ctx.projectId,
-      },
-    );
-
-    // 4. Send result SSE
-    if (result.success) {
+  switch (action._type) {
+    case "create_script": {
       await stream.writeSSE({
         event: "action",
-        data: JSON.stringify({
-          _type: "generate_image_result",
-          placeholderId,
-          imageUrl: result.imageUrl,
-          imageId: result.imageId,
-          width: result.width,
-          height: result.height,
-          characterCardName: action.name,
-        }),
+        data: JSON.stringify(action),
       });
-      const successMsg = "\n\n✅ 角色卡已创建，参考图片已生成。";
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: successMsg }),
-      });
-      ctx.extraMessageTexts.push(successMsg.trim());
-    } else {
-      await stream.writeSSE({
-        event: "action",
-        data: JSON.stringify({
-          _type: "generate_image_error",
-          placeholderId,
-          error: result.error,
-          characterCardName: action.name,
-        }),
-      });
-      const errorMsg = `\n\n⚠️ 角色卡已创建，但参考图片生成失败: ${result.error}`;
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: errorMsg }),
-      });
-      ctx.extraMessageTexts.push(errorMsg.trim());
+      const msg = "\n\n✅ 脚本已创建到画布上。";
+      await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: msg }) });
+      ctx.extraMessageTexts.push(msg.trim());
+      break;
     }
-  } else if (action._type === "generate_image") {
-    const placeholderId = generatePlaceholderId();
+    case "update_script": {
+      await stream.writeSSE({
+        event: "action",
+        data: JSON.stringify(action),
+      });
+      const msg = "\n\n✅ 脚本已更新。";
+      await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: msg }) });
+      ctx.extraMessageTexts.push(msg.trim());
+      break;
+    }
+    case "create_character_card":
+    case "update_character_card":
+    case "move_shape":
+    case "delete_shape":
+    case "select_shape":
+    case "arrange_shapes": {
+      await stream.writeSSE({
+        event: "action",
+        data: JSON.stringify(action),
+      });
+      break;
+    }
+    // message and done are handled in chat.ts, not here
+  }
+}
 
-    // Notify frontend to create placeholder
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "generate_image_start",
-        placeholderId,
-        prompt: action.prompt,
-        aspectRatio: action.aspectRatio,
-        position: action.position,
-      }),
-    });
+/**
+ * Emit a tool_use action via SSE.
+ * These are server-executed heavy actions (image/video gen, script parsing).
+ */
+export async function emitToolAction(
+  tool: ToolUseAction,
+  stream: SSEStream,
+  ctx: EmitActionContext,
+): Promise<void> {
+  switch (tool.name) {
+    case "generate_image":
+      await handleGenerateImage(tool.input, stream, ctx);
+      break;
+    case "generate_video":
+      await handleGenerateVideo(tool.input, stream, ctx);
+      break;
+    case "create_character_card_with_image":
+      await handleCreateCharacterCardWithImage(tool.input, stream, ctx);
+      break;
+    case "parse_script":
+      await handleParseScript(tool.input, stream, ctx);
+      break;
+    default:
+      console.warn("[Agent] Unknown tool:", tool.name);
+  }
+}
 
-    // Execute image generation
-    const result = await executeGenerateImage(action, {
+async function handleGenerateImage(
+  input: Record<string, unknown>,
+  stream: SSEStream,
+  ctx: EmitActionContext,
+): Promise<void> {
+  const placeholderId = generatePlaceholderId();
+  const prompt = String(input.prompt || "");
+  const aspectRatio = String(input.aspectRatio || "1:1");
+  const position = input.position as { x: number; y: number } | undefined;
+
+  await stream.writeSSE({
+    event: "action",
+    data: JSON.stringify({
+      _type: "generate_image_start",
+      placeholderId,
+      prompt,
+      aspectRatio,
+      position,
+    }),
+  });
+
+  const result = await executeGenerateImage(
+    { _type: "generate_image", prompt, aspectRatio: aspectRatio as "1:1" },
+    {
       aiService: ctx.aiService,
       r2Service: ctx.r2Service,
       userId: ctx.userId,
       projectId: ctx.projectId,
-    });
+    },
+  );
 
-    if (result.success) {
-      await stream.writeSSE({
-        event: "action",
-        data: JSON.stringify({
-          _type: "generate_image_result",
-          placeholderId,
-          imageUrl: result.imageUrl,
-          imageId: result.imageId,
-          width: result.width,
-          height: result.height,
-        }),
-      });
-      // Send completion feedback as message_delta so it shows in chat
-      const successMsg = "\n\n✅ 图片已生成，已放置到画布上。";
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: successMsg }),
-      });
-      ctx.extraMessageTexts.push(successMsg.trim());
-    } else {
-      await stream.writeSSE({
-        event: "action",
-        data: JSON.stringify({
-          _type: "generate_image_error",
-          placeholderId,
-          error: result.error,
-        }),
-      });
-      // Send error feedback as message_delta so it shows in chat
-      const errorMsg = `\n\n⚠️ 图片生成失败: ${result.error}`;
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: errorMsg }),
-      });
-      ctx.extraMessageTexts.push(errorMsg.trim());
-    }
-  } else if (action._type === "generate_video") {
-    const placeholderId = generatePlaceholderId();
-
-    // Notify frontend to create video placeholder
+  if (result.success) {
     await stream.writeSSE({
       event: "action",
       data: JSON.stringify({
-        _type: "generate_video_start",
+        _type: "generate_image_result",
         placeholderId,
-        prompt: action.prompt,
-        aspectRatio: action.aspectRatio,
-        duration: action.duration,
-        position: action.position,
+        imageUrl: result.imageUrl,
+        imageId: result.imageId,
+        width: result.width,
+        height: result.height,
       }),
     });
+    const successMsg = "\n\n✅ 图片已生成，已放置到画布上。";
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: successMsg }) });
+    ctx.extraMessageTexts.push(successMsg.trim());
+  } else {
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generate_image_error",
+        placeholderId,
+        error: result.error,
+      }),
+    });
+    const errorMsg = `\n\n⚠️ 图片生成失败: ${result.error}`;
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: errorMsg }) });
+    ctx.extraMessageTexts.push(errorMsg.trim());
+  }
+}
 
-    // Execute video generation (may take several minutes)
-    const result = await executeGenerateVideo(action, {
+async function handleGenerateVideo(
+  input: Record<string, unknown>,
+  stream: SSEStream,
+  ctx: EmitActionContext,
+): Promise<void> {
+  const placeholderId = generatePlaceholderId();
+  const prompt = String(input.prompt || "");
+  const aspectRatio = String(input.aspectRatio || "16:9");
+  const duration = Number(input.duration || 8);
+  const position = input.position as { x: number; y: number } | undefined;
+
+  await stream.writeSSE({
+    event: "action",
+    data: JSON.stringify({
+      _type: "generate_video_start",
+      placeholderId,
+      prompt,
+      aspectRatio,
+      duration,
+      position,
+    }),
+  });
+
+  const result = await executeGenerateVideo(
+    { _type: "generate_video", prompt, aspectRatio: aspectRatio as "16:9", duration },
+    {
       aiService: ctx.aiService,
       r2Service: ctx.r2Service,
       userId: ctx.userId,
       projectId: ctx.projectId,
-    });
+    },
+  );
 
-    if (result.success) {
-      await stream.writeSSE({
-        event: "action",
-        data: JSON.stringify({
-          _type: "generate_video_result",
-          placeholderId,
-          videoUrl: result.videoUrl,
-          videoId: result.videoId,
-          width: result.width,
-          height: result.height,
-        }),
-      });
-      const successMsg = "\n\n✅ 视频已生成，已放置到画布上。";
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: successMsg }),
-      });
-      ctx.extraMessageTexts.push(successMsg.trim());
-    } else {
-      await stream.writeSSE({
-        event: "action",
-        data: JSON.stringify({
-          _type: "generate_video_error",
-          placeholderId,
-          error: result.error,
-        }),
-      });
-      const errorMsg = `\n\n⚠️ 视频生成失败: ${result.error}`;
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: errorMsg }),
-      });
-      ctx.extraMessageTexts.push(errorMsg.trim());
-    }
-  } else if (action._type === "create_script") {
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify(action),
-    });
-    const msg = `\n\n✅ 脚本已创建到画布上。`;
-    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: msg }) });
-    ctx.extraMessageTexts.push(msg.trim());
-  } else if (action._type === "update_script") {
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify(action),
-    });
-    const msg = "\n\n✅ 脚本已更新。";
-    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: msg }) });
-    ctx.extraMessageTexts.push(msg.trim());
-  } else if (action._type === "parse_script") {
-    // 1. Send parse_script_start SSE
+  if (result.success) {
     await stream.writeSSE({
       event: "action",
       data: JSON.stringify({
-        _type: "parse_script_start",
-        scriptShapeId: action.scriptShapeId, // may be undefined
+        _type: "generate_video_result",
+        placeholderId,
+        videoUrl: result.videoUrl,
+        videoId: result.videoId,
+        width: result.width,
+        height: result.height,
       }),
     });
+    const successMsg = "\n\n✅ 视频已生成，已放置到画布上。";
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: successMsg }) });
+    ctx.extraMessageTexts.push(successMsg.trim());
+  } else {
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generate_video_error",
+        placeholderId,
+        error: result.error,
+      }),
+    });
+    const errorMsg = `\n\n⚠️ 视频生成失败: ${result.error}`;
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: errorMsg }) });
+    ctx.extraMessageTexts.push(errorMsg.trim());
+  }
+}
 
-    try {
-      const env = validateEnv();
-      const client = new Anthropic({
-        apiKey: env.ANTHROPIC_API_KEY,
-        baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
-      });
+async function handleCreateCharacterCardWithImage(
+  input: Record<string, unknown>,
+  stream: SSEStream,
+  ctx: EmitActionContext,
+): Promise<void> {
+  const name = String(input.name || "");
+  const description = String(input.description || "");
+  const tags = (input.tags as string[]) || [];
+  const imagePrompt = String(input.imagePrompt || "");
+  const aspectRatio = String(input.aspectRatio || "3:4");
+  const position = input.position as { x: number; y: number } | undefined;
 
-      const prompt = `将以下脚本解析为分镜帧序列。对每个场景提取：
+  // 1. Create character card on frontend
+  await stream.writeSSE({
+    event: "action",
+    data: JSON.stringify({
+      _type: "create_character_card",
+      name,
+      description,
+      tags,
+      position,
+    }),
+  });
+
+  // 2. Generate reference image
+  const placeholderId = generatePlaceholderId();
+  await stream.writeSSE({
+    event: "action",
+    data: JSON.stringify({
+      _type: "generate_image_start",
+      placeholderId,
+      prompt: imagePrompt,
+      aspectRatio,
+      characterCardName: name,
+    }),
+  });
+
+  const result = await executeGenerateImage(
+    { _type: "generate_image", prompt: imagePrompt, aspectRatio: aspectRatio as "1:1" },
+    {
+      aiService: ctx.aiService,
+      r2Service: ctx.r2Service,
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+    },
+  );
+
+  if (result.success) {
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generate_image_result",
+        placeholderId,
+        imageUrl: result.imageUrl,
+        imageId: result.imageId,
+        width: result.width,
+        height: result.height,
+        characterCardName: name,
+      }),
+    });
+    const successMsg = "\n\n✅ 角色卡已创建，参考图片已生成。";
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: successMsg }) });
+    ctx.extraMessageTexts.push(successMsg.trim());
+  } else {
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generate_image_error",
+        placeholderId,
+        error: result.error,
+        characterCardName: name,
+      }),
+    });
+    const errorMsg = `\n\n⚠️ 角色卡已创建，但参考图片生成失败: ${result.error}`;
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: errorMsg }) });
+    ctx.extraMessageTexts.push(errorMsg.trim());
+  }
+}
+
+async function handleParseScript(
+  input: Record<string, unknown>,
+  stream: SSEStream,
+  ctx: EmitActionContext,
+): Promise<void> {
+  const scriptShapeId = input.scriptShapeId ? String(input.scriptShapeId) : undefined;
+  const scriptContent = String(input.scriptContent || "");
+  const scriptTitle = String(input.scriptTitle || "未命名");
+  const position = input.position as { x: number; y: number } | undefined;
+
+  await stream.writeSSE({
+    event: "action",
+    data: JSON.stringify({ _type: "parse_script_start", scriptShapeId }),
+  });
+
+  try {
+    const env = validateEnv();
+    const client = new Anthropic({
+      apiKey: env.ANTHROPIC_API_KEY,
+      baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
+    });
+
+    const prompt = `将以下脚本解析为分镜帧序列。对每个场景提取：
 - description：用于 AI 图片生成的视觉描述（英文效果更好）
 - dialogue：台词或旁白
 - shotType：镜头类型，从以下选择：close-up / medium / wide / aerial / pov / over-shoulder
 
 返回 JSON 格式：{"frames":[{"order":0,"description":"...","dialogue":"...","shotType":"medium"},...]}
 
-脚本标题：${action.scriptTitle || "未命名"}
+脚本标题：${scriptTitle}
 脚本内容：
-${action.scriptContent}`;
+${scriptContent}`;
 
-      const message = await client.messages.create({
-        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6",
-        max_tokens: 4096,
-        messages: [{ role: "user", content: prompt }],
-      });
+    const message = await client.messages.create({
+      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6",
+      max_tokens: 4096,
+      messages: [{ role: "user", content: prompt }],
+    });
 
-      const rawText = message.content
-        .filter((b): b is Anthropic.TextBlock => b.type === "text")
-        .map((b) => b.text)
-        .join("");
+    const rawText = message.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("");
 
-      // Extract JSON from markdown code blocks if present
-      const codeBlockMatch = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
-      const textToParse = codeBlockMatch ? codeBlockMatch[1] : rawText;
+    const codeBlockMatch = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const textToParse = codeBlockMatch ? codeBlockMatch[1] : rawText;
 
-      const repaired = jsonrepair(textToParse);
-      const parsed = JSON.parse(repaired);
-      const frames: Array<{
-        order: number;
-        description: string;
-        dialogue: string;
-        shotType: string;
-      }> = Array.isArray(parsed.frames) ? parsed.frames : parsed;
+    const repaired = jsonrepair(textToParse);
+    const parsed = JSON.parse(repaired);
+    const frames: Array<{
+      order: number;
+      description: string;
+      dialogue: string;
+      shotType: string;
+    }> = Array.isArray(parsed.frames) ? parsed.frames : parsed;
 
-      // 2. Send parse_script_result SSE
-      await stream.writeSSE({
-        event: "action",
-        data: JSON.stringify({
-          _type: "parse_script_result",
-          scriptShapeId: action.scriptShapeId, // may be undefined
-          frames,
-          position: action.position,
-        }),
-      });
-
-      const successMsg = `\n\n✅ 脚本已解析为 ${frames.length} 个分镜帧。`;
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: successMsg }),
-      });
-      ctx.extraMessageTexts.push(successMsg.trim());
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Script parsing failed";
-
-      // 3. Send parse_script_error SSE
-      await stream.writeSSE({
-        event: "action",
-        data: JSON.stringify({
-          _type: "parse_script_error",
-          scriptShapeId: action.scriptShapeId, // may be undefined
-          error: errorMessage,
-        }),
-      });
-
-      const errorMsg = `\n\n⚠️ 脚本解析失败: ${errorMessage}`;
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: errorMsg }),
-      });
-      ctx.extraMessageTexts.push(errorMsg.trim());
-    }
-  } else if (action._type === "message") {
-    // Send final delta for this message action
-    const text = action.text || "";
-    if (text.length > lastMessageText.length) {
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: text.slice(lastMessageText.length) }),
-      });
-    }
-  } else {
     await stream.writeSSE({
       event: "action",
-      data: JSON.stringify(action),
+      data: JSON.stringify({
+        _type: "parse_script_result",
+        scriptShapeId,
+        frames,
+        position,
+      }),
     });
+
+    const successMsg = `\n\n✅ 脚本已解析为 ${frames.length} 个分镜帧。`;
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: successMsg }) });
+    ctx.extraMessageTexts.push(successMsg.trim());
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Script parsing failed";
+
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "parse_script_error",
+        scriptShapeId,
+        error: errorMessage,
+      }),
+    });
+
+    const errorMsg = `\n\n⚠️ 脚本解析失败: ${errorMessage}`;
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: errorMsg }) });
+    ctx.extraMessageTexts.push(errorMsg.trim());
   }
 }

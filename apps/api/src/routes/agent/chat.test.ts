@@ -1,6 +1,6 @@
 /**
  * Agent Chat Route Tests
- * Tests for POST /api/agent/chat SSE endpoint using @anthropic-ai/sdk
+ * Tests for POST /api/agent/chat SSE endpoint using XML + tool_use format
  */
 
 import { sql } from "drizzle-orm";
@@ -11,7 +11,6 @@ import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
-// Mock the mock-session module
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
     user: {
@@ -27,37 +26,37 @@ vi.mock("../../lib/mock-session", () => ({
 }));
 
 /**
- * Creates a mock Anthropic Vertex stream that yields content_block_delta events
- * and produces a JSON response matching AgentResponse schema.
+ * Creates a mock Anthropic stream that yields XML text in chunks.
+ * Simulates the new XML + tool_use response format.
  */
-function createMockStream(response: { actions: Array<Record<string, unknown>>; done?: boolean }) {
-  const json = JSON.stringify(response);
+function createMockXMLStream(xmlText: string) {
   return {
     [Symbol.asyncIterator]: async function* () {
-      // Yield text in chunks
       const chunkSize = 10;
-      for (let i = 0; i < json.length; i += chunkSize) {
+      for (let i = 0; i < xmlText.length; i += chunkSize) {
         yield {
           type: "content_block_delta" as const,
           index: 0,
-          delta: { type: "text_delta" as const, text: json.slice(i, i + chunkSize) },
+          delta: { type: "text_delta" as const, text: xmlText.slice(i, i + chunkSize) },
         };
       }
+      // Emit message_delta with stop_reason
+      yield {
+        type: "message_delta" as const,
+        delta: { stop_reason: "end_turn" },
+      };
     },
   };
 }
 
-// Track calls to messages.stream for assertions
 const mockMessagesStream = vi.fn();
 
-// Mock @anthropic-ai/sdk — default impl set in beforeEach
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
     messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
-// Import after mocks
 import chatRoute from "./chat";
 
 function createTestApp() {
@@ -69,7 +68,7 @@ function createTestApp() {
 }
 
 const validRequestBody = {
-  projectId: "", // Will be set in beforeEach
+  projectId: "",
   message: "What do you see on my canvas?",
   canvasContext: {
     shapes: [
@@ -110,10 +109,9 @@ describe("Agent Chat Route", () => {
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementation(() =>
-      createMockStream({
-        actions: [{ _type: "message", text: "I can see your canvas!" }],
-        done: true,
-      }),
+      createMockXMLStream(
+        '<message>I can see your canvas!</message>\n<done value="true" />',
+      ),
     );
   });
 
@@ -213,15 +211,11 @@ describe("Agent Chat Route", () => {
       expect(text).toContain("event: done");
     });
 
-    it("should stream action events for non-message actions", async () => {
+    it("should stream action events for non-message XML actions", async () => {
       mockMessagesStream.mockImplementationOnce(() =>
-        createMockStream({
-          actions: [
-            { _type: "message", text: "Creating card." },
-            { _type: "delete_shape", shapeId: "shape:1" },
-          ],
-          done: true,
-        }),
+        createMockXMLStream(
+          '<message>Deleting shape.</message>\n<delete_shape shapeId="shape:1" />\n<done value="true" />',
+        ),
       );
 
       const app = createTestApp();
@@ -238,16 +232,11 @@ describe("Agent Chat Route", () => {
       expect(text).toContain("event: done");
     });
 
-    it("should handle multiple action sequence", async () => {
+    it("should handle multiple XML actions", async () => {
       mockMessagesStream.mockImplementationOnce(() =>
-        createMockStream({
-          actions: [
-            { _type: "message", text: "OK" },
-            { _type: "delete_shape", shapeId: "shape:1" },
-            { _type: "select_shape", shapeIds: ["shape:2"] },
-          ],
-          done: true,
-        }),
+        createMockXMLStream(
+          '<message>OK</message>\n<delete_shape shapeId="shape:1" />\n<select_shape shapeIds="shape:2" />\n<done value="true" />',
+        ),
       );
 
       const app = createTestApp();
@@ -264,7 +253,7 @@ describe("Agent Chat Route", () => {
       expect(text).toContain("event: done");
     });
 
-    it("should pass system prompt and messages to Anthropic SDK", async () => {
+    it("should pass system prompt with XML format docs and tools to Anthropic SDK", async () => {
       const app = createTestApp();
       await app.request("/chat", {
         method: "POST",
@@ -277,13 +266,18 @@ describe("Agent Chat Route", () => {
       // System should be an array of TextBlockParam with static + dynamic blocks
       expect(Array.isArray(call.system)).toBe(true);
       expect(call.system).toHaveLength(2);
-      // Static block has cache_control
       expect(call.system[0].cache_control).toEqual({ type: "ephemeral" });
-      expect(call.system[0].text).toContain("Available Actions");
+      // Static block now documents XML format
+      expect(call.system[0].text).toContain("Response Format");
+      expect(call.system[0].text).toContain("<message>");
       // Dynamic block contains canvas info
       expect(call.system[1].text).toContain("2 shapes");
-      expect(call.system[1].text).toContain("image");
-      expect(call.system[1].text).toContain("character-card");
+      // Should include tools
+      expect(call.tools).toBeDefined();
+      expect(call.tools.length).toBeGreaterThan(0);
+      expect(call.tools.some((t: { name: string }) => t.name === "generate_image")).toBe(true);
+      // Should use tool_choice auto
+      expect(call.tool_choice).toEqual({ type: "auto" });
       // Messages should include user message
       const lastMessage = call.messages[call.messages.length - 1];
       expect(lastMessage.content).toContain("What do you see on my canvas?");
@@ -350,7 +344,6 @@ describe("Agent Chat Route", () => {
       });
 
       const call = mockMessagesStream.mock.calls[0][0];
-      // Should have 2 history + 1 current = 3 messages
       expect(call.messages).toHaveLength(3);
       expect(call.messages[0].content).toBe("Hi");
       expect(call.messages[1].content).toBe("Hello! How can I help?");
