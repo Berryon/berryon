@@ -5,8 +5,8 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
-import { type Editor, type TLShapeId, createShapeId } from "tldraw";
 import { toast } from "sonner";
+import { type Editor, type TLShapeId, createShapeId } from "tldraw";
 
 export function executeCreateScript(
   action: { title?: string; content: string; position?: { x: number; y: number } },

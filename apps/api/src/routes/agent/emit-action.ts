@@ -366,7 +366,11 @@ ${scriptContent}`;
       description: string;
       dialogue: string;
       shotType: string;
-    }> = Array.isArray(parsed.cards) ? parsed.cards : Array.isArray(parsed.frames) ? parsed.frames : parsed;
+    }> = Array.isArray(parsed.cards)
+      ? parsed.cards
+      : Array.isArray(parsed.frames)
+        ? parsed.frames
+        : parsed;
 
     await stream.writeSSE({
       event: "action",
