@@ -1,0 +1,269 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { Copy, Ellipsis, Pen, Trash2 } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { type TLShape, type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
+
+interface ShapeContainerProps {
+  shapeId: TLShapeId;
+  shapeType: string;
+  icon: ReactNode;
+  title: string;
+  titlePlaceholder?: string;
+  /** The shape prop key that stores the title (e.g. "title" or "name") */
+  titlePropKey?: string;
+  width: number;
+  height: number;
+  className?: string;
+  children: ReactNode;
+}
+
+export function ShapeContainer({
+  shapeId,
+  shapeType,
+  icon,
+  title,
+  titlePlaceholder = "未命名",
+  titlePropKey = "title",
+  width,
+  height,
+  className,
+  children,
+}: ShapeContainerProps) {
+  const editor = useEditor();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const handleDuplicate = useCallback(() => {
+    editor.duplicateShapes([shapeId]);
+  }, [editor, shapeId]);
+
+  const handleDelete = useCallback(() => {
+    editor.deleteShapes([shapeId]);
+  }, [editor, shapeId]);
+
+  const handleRename = useCallback(
+    (newTitle: string) => {
+      editor.updateShape({
+        id: shapeId,
+        type: shapeType as TLShape["type"],
+        props: { [titlePropKey]: newTitle },
+      });
+    },
+    [editor, shapeId, shapeType, titlePropKey],
+  );
+
+  return (
+    <div
+      style={{ width, height, pointerEvents: "all" }}
+      className={cn(
+        "flex flex-col overflow-hidden rounded-xl border border-gray-200 shadow-sm",
+        className,
+      )}
+    >
+      {/* Header */}
+      <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
+        <div className="shrink-0">{icon}</div>
+        <span className="flex-1 truncate text-xs font-semibold text-gray-900">
+          {title || titlePlaceholder}
+        </span>
+        <div onPointerDown={stopEventPropagation}>
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          >
+            <Ellipsis className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Body */}
+      {children}
+
+      {/* Portal dropdown and dialog to document.body to escape tldraw transform */}
+      {createPortal(
+        <>
+          <ShapeDropdownMenu
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            triggerRef={triggerRef}
+            onRename={() => setRenameOpen(true)}
+            onDuplicate={handleDuplicate}
+            onDelete={handleDelete}
+          />
+          <RenameDialog
+            open={renameOpen}
+            onOpenChange={setRenameOpen}
+            currentName={title}
+            onConfirm={handleRename}
+          />
+        </>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+// --- Dropdown Menu (rendered outside tldraw) ---
+
+function ShapeDropdownMenu({
+  open,
+  onOpenChange,
+  triggerRef,
+  onRename,
+  onDuplicate,
+  onDelete,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  onRename: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}) {
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+
+  useEffect(() => {
+    if (open && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      setPos({ top: rect.bottom + 4, left: rect.right });
+    }
+  }, [open, triggerRef]);
+
+  if (!open) return null;
+
+  return (
+    <>
+      {/* Backdrop to close menu */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss only needs click */}
+      <div className="fixed inset-0 z-50" onClick={() => onOpenChange(false)} />
+      <div
+        className="fixed z-50 min-w-[140px] rounded-md border bg-popover p-1 shadow-md"
+        style={{ top: pos.top, left: pos.left, transform: "translateX(-100%)" }}
+        onPointerDown={stopEventPropagation}
+      >
+        <button
+          type="button"
+          className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+          onClick={() => {
+            onOpenChange(false);
+            onRename();
+          }}
+        >
+          <Pen className="h-4 w-4" />
+          重命名
+        </button>
+        <button
+          type="button"
+          className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+          onClick={() => {
+            onOpenChange(false);
+            onDuplicate();
+          }}
+        >
+          <Copy className="h-4 w-4" />
+          复制
+        </button>
+        <div className="-mx-1 my-1 h-px bg-muted" />
+        <button
+          type="button"
+          className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-red-600 hover:bg-accent"
+          onClick={() => {
+            onOpenChange(false);
+            onDelete();
+          }}
+        >
+          <Trash2 className="h-4 w-4" />
+          删除
+        </button>
+      </div>
+    </>
+  );
+}
+
+// --- Rename Dialog ---
+
+function RenameDialog({
+  open,
+  onOpenChange,
+  currentName,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  currentName: string;
+  onConfirm: (name: string) => void;
+}) {
+  const [value, setValue] = useState(currentName);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setValue(currentName);
+      requestAnimationFrame(() => inputRef.current?.select());
+    }
+  }, [open, currentName]);
+
+  const handleSubmit = () => {
+    const trimmed = value.trim();
+    if (trimmed) {
+      onConfirm(trimmed);
+    }
+    onOpenChange(false);
+  };
+
+  if (!open) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="max-w-xs"
+        onPointerDown={stopEventPropagation}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-base">重命名</DialogTitle>
+        </DialogHeader>
+        <input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              handleSubmit();
+            }
+          }}
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+        />
+        <DialogFooter>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="rounded-md px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+          >
+            确认
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
