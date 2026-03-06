@@ -7,13 +7,11 @@
 
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
-import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Loader2, MousePointer, Send, Square, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useEditor, useValue } from "tldraw";
 
 // Floating trigger button (shown when panel is closed)
 function ChatTriggerButton() {
@@ -88,30 +86,7 @@ function MessageList() {
 
 // Selection indicator above the input
 function SelectionIndicator() {
-  const editor = useEditor();
-
-  const selectedInfo = useValue(
-    "selectedInfo",
-    () => {
-      const ids = editor.getSelectedShapeIds();
-      if (ids.length === 0) return null;
-
-      const labels: string[] = [];
-      for (const id of ids) {
-        const shape = editor.getShape(id);
-        if (!shape) continue;
-        if (shape.type === CHARACTER_CARD_TYPE) {
-          const name = (shape.props as { name?: string }).name || "未命名";
-          labels.push(name);
-        } else {
-          labels.push(shape.type);
-        }
-      }
-      return { count: ids.length, labels };
-    },
-    [editor],
-  );
-
+  const selectedInfo = useAgentStore((s) => s.selectedShapeInfo);
   if (!selectedInfo) return null;
 
   const display =
@@ -131,19 +106,17 @@ function SelectionIndicator() {
 
 // Input area at the bottom
 function ChatInput() {
-  const editor = useEditor();
+  const editorRef = useAgentStore((s) => s.editorRef);
   const projectId = useAIStore((s) => s.projectId);
-  const { isWorking, interrupt } = useAgentStore();
+  const { isWorking, interrupt, selectedShapeInfo } = useAgentStore();
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const hasSelection = useValue("hasSelection", () => editor.getSelectedShapeIds().length > 0, [
-    editor,
-  ]);
+  const hasSelection = !!selectedShapeInfo;
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
-    if (!trimmed || isWorking || !projectId) return;
+    if (!trimmed || isWorking || !projectId || !editorRef) return;
 
     setInput("");
 
@@ -153,14 +126,14 @@ function ChatInput() {
     }
 
     await sendAgentMessage({
-      editor,
+      editor: editorRef,
       projectId,
       message: trimmed,
     });
 
     // Refresh cached messages after SSE completes
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-  }, [input, isWorking, projectId, editor, queryClient]);
+  }, [input, isWorking, projectId, editorRef, queryClient]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -190,7 +163,7 @@ function ChatInput() {
           onKeyDown={handleKeyDown}
           placeholder={hasSelection ? "对选中的元素说..." : "描述你的需求..."}
           rows={1}
-          disabled={isWorking}
+          disabled={isWorking || !editorRef}
           className="flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-violet-300 focus:ring-1 focus:ring-violet-200 disabled:opacity-50"
         />
         {isWorking ? (
@@ -206,7 +179,7 @@ function ChatInput() {
           <button
             type="button"
             onClick={handleSend}
-            disabled={!input.trim() || !projectId}
+            disabled={!input.trim() || !projectId || !editorRef}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white transition-colors hover:bg-violet-700 disabled:opacity-40"
             aria-label="Send message"
           >
