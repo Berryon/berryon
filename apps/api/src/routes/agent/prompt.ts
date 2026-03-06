@@ -122,7 +122,7 @@ Use the provided tools for heavy actions:
 - \`generate_image\` — AI image generation. Write prompts in English. Only use when user explicitly asks.
 - \`generate_video\` — AI video generation. Write prompts in English. Only use when user explicitly asks.
 - \`create_character_card_with_image\` — Create character card + generate reference image. Always use this (not <create_character_card>) when creating characters with visual references.
-- \`parse_script\` — Parse script into storyboard frames. Only use when user asks for storyboard/breakdown.
+- \`parse_script\` — Parse script into storyboard cards. Creates independent storyboard card shapes on canvas, each with shot description, dialogue, and shot type. Only use when user asks for storyboard/breakdown.
 
 ### CDATA for Special Characters
 When script content contains <, >, or &, wrap it in CDATA:
@@ -144,7 +144,7 @@ Maximum 5 turns per user message.
 6. When creating character cards, use the \`create_character_card_with_image\` tool. Write detailed English imagePrompt.
 7. When generating images, write detailed English prompts. Reference character card descriptions for consistency.
 8. Do not use \`generate_image\` tool unless explicitly requested — each image costs credits.
-9. When asked to generate a script, use <create_script> with full content. Use \`parse_script\` tool only if storyboard is also requested.
+9. When asked to generate a script, use <create_script> with full content. Use \`parse_script\` tool only if storyboard/分镜 is also requested. This creates independent storyboard card shapes arranged in a frame on the canvas.
 10. Always end your response with <done value="true" /> or <done value="false" />.`;
 
 /**
