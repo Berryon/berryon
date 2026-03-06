@@ -50,6 +50,18 @@ describe("parseXMLActions", () => {
     });
   });
 
+  it("should strip CDATA with surrounding whitespace/newlines", () => {
+    const script = "# Title\n\nSome content";
+    const input = `<create_script title="Story">\n<![CDATA[${script}]]>\n</create_script>`;
+    const result = parseXMLActions(input);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toEqual({
+      _type: "create_script",
+      title: "Story",
+      content: script,
+    });
+  });
+
   it("should handle plain text content in create_script", () => {
     const input = '<create_script title="My Story">Once upon a time...</create_script>';
     const result = parseXMLActions(input);

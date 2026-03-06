@@ -93,9 +93,11 @@ function parseAttributes(attrString: string): Record<string, string> {
 
 /**
  * Extract CDATA content or return raw text content.
+ * Strips CDATA wrapper even if surrounded by whitespace/newlines.
  */
 function extractContent(raw: string): string {
-  const cdataMatch = raw.match(/^<!\[CDATA\[([\s\S]*)\]\]>$/);
+  const trimmed = raw.trim();
+  const cdataMatch = trimmed.match(/^<!\[CDATA\[([\s\S]*)\]\]>$/);
   if (cdataMatch) {
     return cdataMatch[1];
   }
