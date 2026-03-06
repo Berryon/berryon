@@ -301,8 +301,9 @@ export function FloatingActionBar() {
   };
 
   const isVisible =
-    selection.type !== "none" &&
-    selection.type !== "single-video" &&
+    (selection.type === "single-image" ||
+      selection.type === "multi-image" ||
+      selection.type === "single-character-card") &&
     !isDragging &&
     (editMode === "normal" || editMode === "inpaint");
   if (!isVisible || !screenPosition) return null;

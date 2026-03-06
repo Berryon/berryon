@@ -12,6 +12,7 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Loader2, MousePointer, Send, Square, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Markdown from "react-markdown";
 
 // Floating trigger button (shown when panel is closed)
 function ChatTriggerButton() {
@@ -40,7 +41,31 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           isUser ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-900"
         }`}
       >
-        <p className="whitespace-pre-wrap break-words">{message.content}</p>
+        {isUser ? (
+          <p className="whitespace-pre-wrap break-words">{message.content}</p>
+        ) : (
+          <Markdown
+            components={{
+              p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
+              strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+              ul: ({ children }) => <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>,
+              ol: ({ children }) => (
+                <ol className="mb-2 list-decimal pl-4 last:mb-0">{children}</ol>
+              ),
+              li: ({ children }) => <li className="mb-0.5">{children}</li>,
+              code: ({ children }) => (
+                <code className="rounded bg-black/10 px-1 py-0.5 text-xs">{children}</code>
+              ),
+              pre: ({ children }) => (
+                <pre className="my-2 overflow-x-auto rounded-lg bg-black/10 p-2 text-xs">
+                  {children}
+                </pre>
+              ),
+            }}
+          >
+            {message.content}
+          </Markdown>
+        )}
       </div>
     </div>
   );
