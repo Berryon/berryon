@@ -1,10 +1,10 @@
 /**
- * Script parsing agent actions — creates storyboard shapes from parsed script frames
+ * Script parsing agent actions — creates storyboard card shapes from parsed script
  */
 
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
-import { STORYBOARD_SHAPE_TYPE } from "@/lib/shapes/storyboard/storyboard-types";
+import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
 import { type Editor, type TLShapeId, createShapeId } from "tldraw";
 import { toast } from "sonner";
 
@@ -63,7 +63,17 @@ export function executeUpdateScript(
 export function executeParseScriptResult(
   action: {
     scriptShapeId?: string;
-    frames: { order: number; description: string; dialogue: string; shotType: string }[];
+    scriptTitle?: string;
+    cards: {
+      order: number;
+      title?: string;
+      description: string;
+      dialogue: string;
+      shotType: string;
+      gridCols?: number;
+      gridRows?: number;
+      gridLabels?: { row: number; col: number; text: string }[];
+    }[];
     position?: { x: number; y: number };
   },
   editor: Editor,
@@ -74,60 +84,78 @@ export function executeParseScriptResult(
       : undefined;
 
     const scriptProps = scriptShape?.props as { w: number; title?: string } | undefined;
-    const storyboardId = createShapeId();
 
-    // Calculate a sensible initial size based on frame count
-    const frameCount = action.frames.length;
-    const cols = frameCount <= 4 ? frameCount : frameCount <= 9 ? 3 : 4;
-    const rows = Math.ceil(frameCount / cols);
-    // Each frame card: ~160px wide, ~180px tall (aspect-video + info area), 8px gap, 48px topbar, 12px padding
-    const FRAME_W = 160;
-    const FRAME_H = 180;
-    const GAP = 8;
-    const PADDING = 12;
-    const TOPBAR_H = 48;
-    const storyW = Math.max(600, cols * FRAME_W + (cols - 1) * GAP + PADDING * 2);
-    const storyH = TOPBAR_H + rows * FRAME_H + (rows - 1) * GAP + PADDING * 2;
+    const CARD_W = 320;
+    const CARD_H = 280;
+    const GAP = 16;
+    const PADDING = 20;
+    const FRAME_HEADER = 32;
 
-    let storyX: number;
-    let storyY: number;
+    const cardCount = action.cards.length;
+    const cols = cardCount <= 3 ? cardCount : cardCount <= 8 ? Math.min(cardCount, 4) : 4;
+    const rows = Math.ceil(cardCount / cols);
+
+    const frameW = cols * CARD_W + (cols - 1) * GAP + PADDING * 2;
+    const frameH = FRAME_HEADER + rows * CARD_H + (rows - 1) * GAP + PADDING * 2;
+
+    let frameX: number;
+    let frameY: number;
     if (scriptShape) {
-      storyX = scriptShape.x + (scriptProps?.w ?? 400) + 40;
-      storyY = scriptShape.y;
+      frameX = scriptShape.x + (scriptProps?.w ?? 400) + 40;
+      frameY = scriptShape.y;
     } else {
       const viewport = editor.getViewportPageBounds();
       const center = action.position ?? {
         x: viewport.x + viewport.w / 2,
         y: viewport.y + viewport.h / 2,
       };
-      storyX = center.x - storyW / 2;
-      storyY = center.y - storyH / 2;
+      frameX = center.x - frameW / 2;
+      frameY = center.y - frameH / 2;
     }
 
+    const frameTitle = action.scriptTitle
+      ? `分镜 — ${action.scriptTitle}`
+      : `分镜 — ${scriptProps?.title || "未命名"}`;
+
+    const frameId = createShapeId();
     editor.createShape({
-      id: storyboardId,
-      type: STORYBOARD_SHAPE_TYPE,
-      x: storyX,
-      y: storyY,
-      props: {
-        title: `分镜 — ${scriptProps?.title || "未命名"}`,
-        w: storyW,
-        h: storyH,
-        columnCount: "auto",
-        frames: action.frames.map((f) => ({
-          id: crypto.randomUUID(),
-          order: f.order,
-          description: f.description,
-          dialogue: f.dialogue,
-          shotType: f.shotType,
+      id: frameId,
+      type: "frame",
+      x: frameX,
+      y: frameY,
+      props: { w: frameW, h: frameH, name: frameTitle },
+    });
+
+    for (const card of action.cards) {
+      const col = card.order % cols;
+      const row = Math.floor(card.order / cols);
+      const cardX = frameX + PADDING + col * (CARD_W + GAP);
+      const cardY = frameY + FRAME_HEADER + PADDING + row * (CARD_H + GAP);
+
+      editor.createShape({
+        type: STORYBOARD_CARD_TYPE,
+        parentId: frameId,
+        x: cardX,
+        y: cardY,
+        props: {
+          w: CARD_W,
+          h: CARD_H,
+          title: card.title || "",
+          description: card.description,
+          dialogue: card.dialogue,
+          shotType: card.shotType,
+          gridCols: card.gridCols ?? 1,
+          gridRows: card.gridRows ?? 1,
+          gridLabels: card.gridLabels ?? [],
           characters: [],
           imageUrl: null,
           videoUrl: null,
           status: "idle",
           stale: false,
-        })),
-      },
-    });
+          order: card.order,
+        },
+      });
+    }
 
     if (scriptShape && action.scriptShapeId) {
       editor.updateShape({
@@ -140,7 +168,7 @@ export function executeParseScriptResult(
     requestCanvasSave();
     return true;
   } catch (err) {
-    console.warn("[Agent] Failed to create storyboard from script:", err);
+    console.warn("[Agent] Failed to create storyboard cards:", err);
     return false;
   }
 }
