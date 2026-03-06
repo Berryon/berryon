@@ -254,6 +254,9 @@ function CanvasInner({
 
         // Migrate legacy video shapes (image shapes with mediaType=video → video shapes)
         migrateVideoShapes(editor);
+
+        // Clear undo history so Cmd+Z doesn't undo the entire snapshot load
+        editor.history.clear();
       } catch (e) {
         console.error("Failed to load canvas data:", e);
       }
