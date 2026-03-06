@@ -10,6 +10,7 @@ import {
 import "tldraw/tldraw.css";
 import { Button } from "@/components/ui/button";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
 import {
@@ -25,8 +26,8 @@ import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { STORYBOARD_SHAPE_TYPE } from "@/lib/shapes/storyboard/storyboard-types";
 import { StoryboardShapeUtil } from "@/lib/shapes/storyboard/storyboard-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
-import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { ArrowLeft, Check, Film, Loader2, Save, ScrollText, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -39,9 +40,9 @@ import { FloatingActionBar } from "./floating-action-bar";
 const AUTO_SAVE_DELAY = 2000;
 import { CharacterCardToolbar } from "./character-card-toolbar";
 import { FloatingToolbar } from "./floating-toolbar";
-import { ScriptToolbar } from "./script-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
+import { ScriptToolbar } from "./script-toolbar";
 import { UploadingOverlay } from "./uploading-overlay";
 
 interface TldrawCanvasProps {
@@ -215,13 +216,8 @@ function VerticalToolbar() {
   return <DefaultToolbar orientation="vertical" />;
 }
 
-// UI components configuration - hide unnecessary tldraw UI elements
-// Keep: Toolbar (vertical), ContextMenu (right-click), Dialogs, Toasts
-// Hide: StylePanel, NavigationPanel, MainMenu, PageMenu, ActionsMenu, HelpMenu, etc.
 const uiComponents: Partial<TLUiComponents> = {
-  // Override toolbar to be vertical
   Toolbar: VerticalToolbar,
-  // Hide panels we don't need
   StylePanel: null,
   MainMenu: null,
   PageMenu: null,
@@ -239,7 +235,12 @@ const uiComponents: Partial<TLUiComponents> = {
 };
 
 // Custom shape utils (replaces default VideoShapeUtil with our own + CharacterCard)
-const customShapeUtils = [BerryonVideoShapeUtil, CharacterCardShapeUtil, ScriptShapeUtil, StoryboardShapeUtil];
+const customShapeUtils = [
+  BerryonVideoShapeUtil,
+  CharacterCardShapeUtil,
+  ScriptShapeUtil,
+  StoryboardShapeUtil,
+];
 
 // Check if canvasData has valid snapshot format
 function isValidSnapshot(data: unknown): data is { document: unknown } {
@@ -474,8 +475,11 @@ export function TldrawCanvas({
     saveStatus,
   };
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  usePreventBrowserZoom(containerRef);
+
   return (
-    <div className="relative h-full w-full">
+    <div ref={containerRef} className="relative h-full w-full">
       <Tldraw
         shapeUtils={customShapeUtils}
         assets={assetStore}
