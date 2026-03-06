@@ -178,13 +178,20 @@ export const parseScriptStartActionSchema = z.object({
 export const parseScriptResultActionSchema = z.object({
   _type: z.literal("parse_script_result"),
   scriptShapeId: z.string().optional(),
+  scriptTitle: z.string().optional(),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
-  frames: z.array(
+  cards: z.array(
     z.object({
       order: z.number(),
+      title: z.string().optional(),
       description: z.string(),
       dialogue: z.string(),
       shotType: z.string(),
+      gridCols: z.number().optional(),
+      gridRows: z.number().optional(),
+      gridLabels: z
+        .array(z.object({ row: z.number(), col: z.number(), text: z.string() }))
+        .optional(),
     }),
   ),
 });
