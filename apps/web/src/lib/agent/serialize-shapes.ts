@@ -4,6 +4,7 @@
  */
 
 import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
+import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
 import type { Editor } from "tldraw";
 
 export interface SimpleShape {
@@ -130,19 +131,18 @@ function extractRelevantProps(shape: { type: string; props: unknown }): Record<
         content: content.length > 500 ? `${content.slice(0, 500)}…` : content,
       };
     }
-    case "storyboard": {
-      const frames = Array.isArray(props.frames) ? props.frames : [];
+    case STORYBOARD_CARD_TYPE:
       return {
         title: props.title || "",
-        frameCount: frames.length,
-        frames: frames.map((f: Record<string, unknown>) => ({
-          order: f.order,
-          description: f.description,
-          shotType: f.shotType,
-          status: f.status,
-        })),
+        description: props.description || "",
+        dialogue: props.dialogue || "",
+        shotType: props.shotType || "",
+        status: props.status || "idle",
+        order: props.order ?? 0,
+        hasImage: !!props.imageUrl,
+        hasVideo: !!props.videoUrl,
+        stale: !!props.stale,
       };
-    }
     default:
       return null;
   }

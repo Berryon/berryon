@@ -275,6 +275,7 @@ function CanvasInner({
         migrateVideoShapes(editor);
 
         // Clear undo history so Cmd+Z doesn't undo the entire snapshot load
+        // @ts-expect-error -- history.clear() is protected in tldraw types but needed here
         editor.history.clear();
       } catch (e) {
         console.error("Failed to load canvas data:", e);
