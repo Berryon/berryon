@@ -204,7 +204,7 @@ function InFrontOfTheCanvas() {
           className="border-gray-200 bg-white shadow-sm hover:bg-gray-50"
         >
           <Film className="mr-1.5 h-4 w-4" />
-          故事板
+          分镜
         </Button>
       </div>
     </>
