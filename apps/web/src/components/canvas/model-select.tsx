@@ -29,7 +29,9 @@ export function ModelSelect() {
         type="button"
         onClick={() => setOpen(!open)}
         className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition-colors ${
-          open ? "bg-gray-200 text-gray-800" : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+          open
+            ? "bg-accent text-foreground"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
         <span className="font-medium">{activeName}</span>
@@ -37,7 +39,7 @@ export function ModelSelect() {
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-2 min-w-[160px] overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-xl">
+        <div className="absolute bottom-full right-0 z-50 mb-2 min-w-[160px] overflow-hidden rounded-xl border border-border bg-card py-1 shadow-xl">
           {models.map((model) => {
             const isActive = model.id === activeId;
             return (
@@ -54,15 +56,17 @@ export function ModelSelect() {
                 }}
                 className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs transition-colors ${
                   isActive
-                    ? "bg-gray-100 font-medium text-gray-800"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-muted font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-muted"
                 }`}
               >
                 <div>
                   <div className="font-medium">{model.name}</div>
-                  <div className="text-[10px] text-gray-400">{model.description}</div>
+                  <div className="text-[10px] text-muted-foreground">{model.description}</div>
                 </div>
-                <span className="ml-3 text-[10px] text-gray-400">{model.credits}credits</span>
+                <span className="ml-3 text-[10px] text-muted-foreground">
+                  {model.credits}credits
+                </span>
               </button>
             );
           })}

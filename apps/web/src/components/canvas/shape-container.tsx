@@ -65,14 +65,14 @@ export function ShapeContainer({
     <div
       style={{ width, height, pointerEvents: "all" }}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border border-gray-200 shadow-sm",
+        "flex flex-col overflow-hidden rounded-xl border border-border shadow-sm",
         className,
       )}
     >
       {/* Header */}
-      <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <div className="shrink-0">{icon}</div>
-        <span className="flex-1 truncate text-xs font-semibold text-gray-900">
+        <span className="flex-1 truncate text-xs font-semibold text-foreground">
           {title || titlePlaceholder}
         </span>
         <div onPointerDown={stopEventPropagation}>
@@ -80,7 +80,7 @@ export function ShapeContainer({
             ref={triggerRef}
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
           >
             <Ellipsis className="h-3.5 w-3.5" />
           </button>
@@ -245,20 +245,20 @@ function RenameDialog({
               handleSubmit();
             }
           }}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+          className="w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring"
         />
         <DialogFooter>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-md px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
           >
             取消
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+            className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90"
           >
             确认
           </button>
