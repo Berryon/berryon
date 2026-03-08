@@ -38,7 +38,9 @@ function ToolbarButton({
       }}
       title={title}
       className={`rounded p-1 transition-colors ${
-        active ? "bg-gray-200 text-gray-900" : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+        active
+          ? "bg-accent text-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
       }`}
     >
       {children}
@@ -47,7 +49,7 @@ function ToolbarButton({
 }
 
 function Separator() {
-  return <div className="mx-0.5 h-4 w-px bg-gray-200" />;
+  return <div className="mx-0.5 h-4 w-px bg-accent" />;
 }
 
 function FormatButtons({ tiptap }: { tiptap: Editor }) {
@@ -205,7 +207,7 @@ export function ScriptToolbar() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-1.5 py-1 shadow-lg"
+      className="pointer-events-auto fixed z-50 flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-border bg-card px-1.5 py-1 shadow-lg"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -218,7 +220,7 @@ export function ScriptToolbar() {
         type="button"
         onClick={handleGenerateStoryboard}
         disabled={isGenerating}
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGenerating ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />

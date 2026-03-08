@@ -303,7 +303,7 @@ export function FloatingToolbar() {
   // Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-gray-200 bg-white px-2 py-1.5 shadow-lg"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-card px-2 py-1.5 shadow-lg"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -313,7 +313,7 @@ export function FloatingToolbar() {
       {/* Copy */}
       <button
         onClick={handleCopy}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         title="复制图片"
       >
         <Copy className="h-4 w-4" />
@@ -323,7 +323,7 @@ export function FloatingToolbar() {
       {/* Download */}
       <button
         onClick={handleDownload}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         title="下载图片"
       >
         <Download className="h-4 w-4" />
@@ -331,7 +331,7 @@ export function FloatingToolbar() {
       </button>
 
       {/* Divider */}
-      <div className="mx-1 h-6 w-px bg-gray-200" />
+      <div className="mx-1 h-6 w-px bg-accent" />
 
       {/* Inpaint + Upscale - hidden for video shapes */}
       {!isVideo && (
@@ -340,7 +340,9 @@ export function FloatingToolbar() {
             onClick={handleInpaint}
             disabled={isUploading}
             className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-              isUploading ? "cursor-not-allowed text-gray-400" : "text-gray-700 hover:bg-gray-100"
+              isUploading
+                ? "cursor-not-allowed text-muted-foreground"
+                : "text-foreground hover:bg-muted"
             }`}
             title={isUploading ? "请等待图片上传完成" : "局部重绘"}
           >
@@ -364,7 +366,7 @@ export function FloatingToolbar() {
           />
 
           {/* Divider */}
-          <div className="mx-1 h-6 w-px bg-gray-200" />
+          <div className="mx-1 h-6 w-px bg-accent" />
         </>
       )}
 
@@ -381,7 +383,7 @@ export function FloatingToolbar() {
       >
         <button
           className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-            showInfo ? "bg-gray-100 text-gray-900" : "text-gray-700 hover:bg-gray-100"
+            showInfo ? "bg-muted text-foreground" : "text-foreground hover:bg-muted"
           }`}
         >
           <Info className="h-4 w-4" />
@@ -389,25 +391,25 @@ export function FloatingToolbar() {
         </button>
 
         {showInfo && (
-          <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl animate-in fade-in-0 zoom-in-95">
-            <div className="border-b border-gray-100 px-4 py-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+          <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-border bg-card shadow-xl animate-in fade-in-0 zoom-in-95">
+            <div className="border-b border-border px-4 py-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {isVideo ? "视频信息" : "图片信息"}
               </p>
             </div>
             <div className="space-y-2.5 px-4 py-3">
               {/* Media type */}
               <div className="flex items-start justify-between">
-                <span className="text-xs text-gray-500">类型</span>
-                <span className="text-xs font-medium text-gray-900">
+                <span className="text-xs text-muted-foreground">类型</span>
+                <span className="text-xs font-medium text-foreground">
                   {isVideo ? "视频" : "图片"}
                 </span>
               </div>
 
               {/* Source */}
               <div className="flex items-start justify-between">
-                <span className="text-xs text-gray-500">来源</span>
-                <span className="text-xs font-medium text-gray-900">
+                <span className="text-xs text-muted-foreground">来源</span>
+                <span className="text-xs font-medium text-foreground">
                   {meta?.source === "ai-generated" ? "AI 生成" : "本地上传"}
                 </span>
               </div>
@@ -415,16 +417,16 @@ export function FloatingToolbar() {
               {/* Model (AI only) */}
               {meta?.source === "ai-generated" && meta.modelName && (
                 <div className="flex items-start justify-between">
-                  <span className="text-xs text-gray-500">模型</span>
-                  <span className="text-xs font-medium text-gray-900">{meta.modelName}</span>
+                  <span className="text-xs text-muted-foreground">模型</span>
+                  <span className="text-xs font-medium text-foreground">{meta.modelName}</span>
                 </div>
               )}
 
               {/* Resolution */}
               {meta?.originalWidth && meta?.originalHeight && (
                 <div className="flex items-start justify-between">
-                  <span className="text-xs text-gray-500">分辨率</span>
-                  <span className="text-xs font-medium text-gray-900">
+                  <span className="text-xs text-muted-foreground">分辨率</span>
+                  <span className="text-xs font-medium text-foreground">
                     {meta.originalWidth} × {meta.originalHeight}
                   </span>
                 </div>
@@ -433,16 +435,16 @@ export function FloatingToolbar() {
               {/* Aspect Ratio (AI only) */}
               {meta?.source === "ai-generated" && meta.aspectRatio && (
                 <div className="flex items-start justify-between">
-                  <span className="text-xs text-gray-500">比例</span>
-                  <span className="text-xs font-medium text-gray-900">{meta.aspectRatio}</span>
+                  <span className="text-xs text-muted-foreground">比例</span>
+                  <span className="text-xs font-medium text-foreground">{meta.aspectRatio}</span>
                 </div>
               )}
 
               {/* Generated At (AI only) */}
               {meta?.source === "ai-generated" && meta.generatedAt && (
                 <div className="flex items-start justify-between">
-                  <span className="text-xs text-gray-500">生成时间</span>
-                  <span className="text-xs font-medium text-gray-900">
+                  <span className="text-xs text-muted-foreground">生成时间</span>
+                  <span className="text-xs font-medium text-foreground">
                     {formatRelativeTime(meta.generatedAt)}
                   </span>
                 </div>
@@ -450,16 +452,16 @@ export function FloatingToolbar() {
 
               {/* Prompt (AI only) */}
               {meta?.source === "ai-generated" && meta.prompt && (
-                <div className="border-t border-gray-100 pt-2">
-                  <span className="mb-1 block text-xs text-gray-500">Prompt</span>
-                  <p className="line-clamp-4 text-xs leading-relaxed text-gray-700">
+                <div className="border-t border-border pt-2">
+                  <span className="mb-1 block text-xs text-muted-foreground">Prompt</span>
+                  <p className="line-clamp-4 text-xs leading-relaxed text-foreground">
                     {meta.prompt}
                   </p>
                 </div>
               )}
 
               {/* No meta available */}
-              {!meta && <p className="text-xs text-gray-500">暂无信息</p>}
+              {!meta && <p className="text-xs text-muted-foreground">暂无信息</p>}
             </div>
           </div>
         )}
