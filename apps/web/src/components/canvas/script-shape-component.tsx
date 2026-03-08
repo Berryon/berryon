@@ -24,13 +24,15 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
 
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // Intercept wheel events: prevent browser pinch-to-zoom and stop
-  // tldraw from zooming/panning when scrolling inside the script.
+  // Intercept wheel events: prevent browser pinch-to-zoom, swipe-back
+  // navigation, and stop tldraw from zooming/panning when scrolling
+  // inside the script.
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) e.preventDefault();
+      // Prevent browser zoom (pinch) and swipe-back navigation (horizontal scroll)
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > 0) e.preventDefault();
       e.stopPropagation();
     };
     el.addEventListener("wheel", handleWheel, { passive: false });
@@ -85,6 +87,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
       <div
         ref={contentRef}
         className="script-editor flex-1 overflow-y-auto px-3 py-2"
+        style={{ overscrollBehavior: "contain" }}
         onPointerDown={isSelected ? stopEventPropagation : undefined}
         onKeyDown={isSelected ? (e) => e.stopPropagation() : undefined}
       >
