@@ -11,8 +11,23 @@ import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Loader2, MousePointer, Send, Square, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
+
+/**
+ * Prevent trackpad horizontal swipe from triggering browser back/forward navigation.
+ */
+function usePreventSwipeNavigation(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > 0) e.preventDefault();
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [ref]);
+}
 
 // Floating trigger button (shown when panel is closed)
 function ChatTriggerButton() {
@@ -222,6 +237,8 @@ function ChatPanelExpanded() {
   const projectId = useAIStore((s) => s.projectId);
   const { data: dbMessages } = useAgentMessages(projectId ?? undefined);
   const clearMutation = useClearAgentMessages(projectId ?? undefined);
+  const panelRef = useRef<HTMLDivElement>(null);
+  usePreventSwipeNavigation(panelRef);
 
   // Track which projectId we last hydrated for
   const hydratedProjectRef = useRef<string | null>(null);
@@ -252,7 +269,7 @@ function ChatPanelExpanded() {
   }, [clearHistory, clearMutation]);
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-2xl border border-gray-200 bg-white shadow-xl">
+    <div ref={panelRef} className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-2xl border border-gray-200 bg-white shadow-xl" style={{ overscrollBehavior: "contain" }}>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
         <div className="flex items-center gap-2">
