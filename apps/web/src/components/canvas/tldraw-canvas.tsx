@@ -40,6 +40,7 @@ import { FloatingActionBar } from "./floating-action-bar";
 const AUTO_SAVE_DELAY = 2000;
 import { CharacterCardToolbar } from "./character-card-toolbar";
 import { FloatingToolbar } from "./floating-toolbar";
+import { FrameToolbar } from "./frame-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { ScriptToolbar } from "./script-toolbar";
@@ -58,6 +59,7 @@ type SaveStatus = "idle" | "saving" | "saved";
 
 // Store for passing props to InFrontOfTheCanvas
 let canvasPropsStore: {
+  projectId: string;
   projectName: string;
   onSave: () => void;
   isSaving: boolean;
@@ -133,6 +135,7 @@ function InFrontOfTheCanvas() {
       <FloatingToolbar />
       <CharacterCardToolbar />
       <ScriptToolbar />
+      {props?.projectId && <FrameToolbar projectId={props.projectId} />}
       <FloatingActionBar />
       <BottomFallbackBar />
       <GeneratingOverlay />
@@ -211,13 +214,8 @@ function InFrontOfTheCanvas() {
   );
 }
 
-// Vertical toolbar component
-function VerticalToolbar() {
-  return <DefaultToolbar orientation="vertical" />;
-}
-
 const uiComponents: Partial<TLUiComponents> = {
-  Toolbar: VerticalToolbar,
+  Toolbar: () => <DefaultToolbar orientation="vertical" />,
   StylePanel: null,
   MainMenu: null,
   PageMenu: null,
@@ -470,6 +468,7 @@ export function TldrawCanvas({
 
   // Update props store for InFrontOfTheCanvas
   canvasPropsStore = {
+    projectId,
     projectName,
     onSave: handleSave,
     isSaving,
