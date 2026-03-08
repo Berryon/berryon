@@ -341,7 +341,7 @@ export function FloatingActionBar() {
         minWidth: MIN_BAR_WIDTH,
       }}
     >
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-2xl">
+      <div className="rounded-2xl border border-border bg-card shadow-2xl">
         {editMode === "inpaint" && (
           <div className="border-b border-purple-100 bg-purple-50 px-4 py-2">
             <p className="text-sm text-purple-700">
@@ -351,8 +351,8 @@ export function FloatingActionBar() {
         )}
 
         {selection.type === "multi-image" && (
-          <div className="border-b border-gray-100 px-4 py-2.5">
-            <p className="text-xs text-gray-500">已选择 {selection.count} 张参考图</p>
+          <div className="border-b border-border px-4 py-2.5">
+            <p className="text-xs text-muted-foreground">已选择 {selection.count} 张参考图</p>
           </div>
         )}
 
@@ -362,7 +362,7 @@ export function FloatingActionBar() {
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={handleKeyPress}
             placeholder={getPlaceholder()}
-            className="w-full resize-none border-none bg-transparent text-sm leading-relaxed placeholder-gray-400 outline-none"
+            className="w-full resize-none border-none bg-transparent text-sm leading-relaxed placeholder-muted-foreground outline-none"
             rows={2}
             style={{ minHeight: "48px", maxHeight: "120px" }}
             onInput={(e) => {
@@ -374,7 +374,7 @@ export function FloatingActionBar() {
         </div>
 
         {/* Bottom toolbar */}
-        <div className="flex items-center justify-between whitespace-nowrap border-t border-gray-100 px-3 py-2">
+        <div className="flex items-center justify-between whitespace-nowrap border-t border-border px-3 py-2">
           <div className="flex items-center gap-2">
             {editMode !== "inpaint" && (
               <MediaModeSelect mediaMode={mediaMode} setMediaMode={setMediaMode} />
@@ -385,8 +385,8 @@ export function FloatingActionBar() {
                 onClick={() => setShowSettings(!showSettings)}
                 className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition-colors ${
                   showSettings
-                    ? "bg-gray-200 text-gray-800"
-                    : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 <span className="font-medium">{settingsSummary}</span>
@@ -397,9 +397,9 @@ export function FloatingActionBar() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {isInpainting && <p className="text-xs text-gray-500">正在重绘...</p>}
+            {isInpainting && <p className="text-xs text-muted-foreground">正在重绘...</p>}
             {!isInpainting && generatingCount > 0 && (
-              <p className="text-xs text-gray-500">生成中 {generatingCount}</p>
+              <p className="text-xs text-muted-foreground">生成中 {generatingCount}</p>
             )}
             {editMode !== "inpaint" && <ModelSelect />}
 
@@ -408,7 +408,7 @@ export function FloatingActionBar() {
                 type="button"
                 onClick={handleInpaint}
                 disabled={!prompt.trim() || isInpainting}
-                className="flex h-8 items-center gap-1.5 rounded-lg bg-purple-600 px-3 text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+                className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted"
               >
                 {isInpainting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -424,8 +424,8 @@ export function FloatingActionBar() {
                 type="button"
                 onClick={handleGenerate}
                 disabled={!prompt.trim() || !canStartNewTask}
-                className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-white transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 ${
-                  isVideo ? "bg-blue-600 hover:bg-blue-700" : "bg-purple-600 hover:bg-purple-700"
+                className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-primary-foreground transition-colors disabled:cursor-not-allowed disabled:bg-muted ${
+                  isVideo ? "bg-primary hover:bg-primary/90" : "bg-primary hover:bg-primary/90"
                 }`}
                 title={
                   !canStartNewTask
