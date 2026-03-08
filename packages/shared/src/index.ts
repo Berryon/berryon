@@ -36,3 +36,6 @@ export * from "./config/referrals";
 
 // Agent schemas
 export * from "./schemas/agent";
+
+// Generation task schemas
+export * from "./schemas/generation-task";
