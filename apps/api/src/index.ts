@@ -41,6 +41,7 @@ import { logger } from "hono/logger";
 import { auth } from "./auth";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { validateEnv } from "./env";
+import { recoverPendingTasks } from "./lib/recover-tasks";
 import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import agentRoute from "./routes/agent/index";
@@ -169,6 +170,11 @@ if (process.env.NODE_ENV !== "test") {
   server = serve({
     fetch: app.fetch,
     port: env.PORT,
+  });
+
+  // Recover pending generation tasks after startup
+  recoverPendingTasks().catch((err) => {
+    console.error("[Startup] Failed to recover pending tasks:", err);
   });
 }
 

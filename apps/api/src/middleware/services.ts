@@ -14,7 +14,7 @@ import type { IAIService, IR2Service } from "../services/types";
 let defaultAIService: IAIService | null = null;
 let defaultR2Service: IR2Service | null = null;
 
-function getDefaultAIService(): IAIService {
+export function getDefaultAIService(): IAIService {
   if (!defaultAIService) {
     const vertexService = createGeminiAIService();
     const falService = createFalAIService();
@@ -23,7 +23,7 @@ function getDefaultAIService(): IAIService {
   return defaultAIService;
 }
 
-function getDefaultR2Service(): IR2Service {
+export function getDefaultR2Service(): IR2Service {
   if (!defaultR2Service) {
     defaultR2Service = createR2Service();
   }
