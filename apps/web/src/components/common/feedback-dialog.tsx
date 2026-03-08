@@ -69,7 +69,7 @@ export function FeedbackDialog() {
         <AlertDialogContent>
           {submitted ? (
             <div className="flex flex-col items-center gap-3 py-8">
-              <CheckCircle2 className="h-12 w-12 text-green-500" />
+              <CheckCircle2 className="h-12 w-12 text-[#22C55E]" />
               <p className="text-lg font-medium">Thank you for your feedback!</p>
               <p className="text-sm text-muted-foreground">We appreciate your input.</p>
             </div>

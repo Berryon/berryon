@@ -96,7 +96,7 @@ export function PricingPage() {
                 onClick={() => setBillingInterval("year")}
               >
                 Yearly
-                <span className="ml-1.5 text-xs text-green-600">Save 17%</span>
+                <span className="ml-1.5 text-xs text-[#22C55E]">Save 17%</span>
               </button>
             </div>
           </div>
