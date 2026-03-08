@@ -77,7 +77,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     <ShapeContainer
       shapeId={shape.id}
       shapeType={shape.type}
-      icon={<ScrollText className="h-3.5 w-3.5 text-blue-500" />}
+      icon={<ScrollText className="h-3.5 w-3.5 text-foreground" />}
       title={title}
       titlePlaceholder="未命名脚本"
       width={w}
