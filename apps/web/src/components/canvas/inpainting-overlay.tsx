@@ -271,10 +271,10 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-lg">
         <button
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}
-          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-100"
+          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted"
           title="增大画笔 (])"
         >
           <Plus className="h-4 w-4" />
@@ -290,11 +290,11 @@ export function InpaintingOverlay() {
           />
         </div>
 
-        <span className="text-xs text-gray-500">{brushSize}px</span>
+        <span className="text-xs text-muted-foreground">{brushSize}px</span>
 
         <button
           onClick={() => setBrushSize((s) => Math.max(MIN_BRUSH_SIZE, s - 5))}
-          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-100"
+          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted"
           title="减小画笔 ([)"
         >
           <Minus className="h-4 w-4" />
@@ -302,11 +302,11 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Instructions and cancel button */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-xl border border-gray-200 bg-white px-4 py-2 shadow-lg">
-        <span className="text-sm text-gray-600">在图片上绘制需要重绘的区域</span>
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-xl border border-border bg-card px-4 py-2 shadow-lg">
+        <span className="text-sm text-muted-foreground">在图片上绘制需要重绘的区域</span>
         <button
           onClick={exitInpaintMode}
-          className="flex items-center gap-1 rounded-lg bg-gray-100 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-200"
+          className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent"
         >
           <X className="h-4 w-4" />
           取消 (Esc)

@@ -75,7 +75,7 @@ export function GeneratingOverlay() {
           }}
         >
           {/* Gray background */}
-          <div className="absolute inset-0 bg-gray-400" />
+          <div className="absolute inset-0 bg-muted-foreground" />
 
           {/* Animated particles */}
           <div className="absolute inset-0 overflow-hidden">
@@ -95,7 +95,7 @@ export function GeneratingOverlay() {
 
           {/* Generating label */}
           <div className="absolute inset-0 flex items-end justify-center pb-6">
-            <div className="rounded-lg bg-gray-800/80 px-4 py-2 backdrop-blur-sm">
+            <div className="rounded-lg bg-background/80 px-4 py-2 backdrop-blur-sm">
               <span className="text-sm font-medium text-white">生成中...</span>
             </div>
           </div>

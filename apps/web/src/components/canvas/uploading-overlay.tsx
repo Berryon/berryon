@@ -133,7 +133,7 @@ export function UploadingOverlay() {
                   <div className="pointer-events-auto flex gap-2">
                     <button
                       onClick={() => handleRetry(task.id)}
-                      className="rounded bg-white/90 px-2 py-1 text-xs font-medium text-gray-800 hover:bg-white"
+                      className="rounded bg-card/90 px-2 py-1 text-xs font-medium text-foreground hover:bg-card"
                     >
                       重试
                     </button>
