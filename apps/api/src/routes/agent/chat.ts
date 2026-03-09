@@ -14,6 +14,7 @@ import { z } from "zod";
 import { db } from "../../db";
 import { agentMessages } from "../../db/schema";
 import { validateEnv } from "../../env";
+import { createLLMProvider } from "../../lib/llm-provider";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -116,6 +117,9 @@ async function streamAndEmitTurn(
   let insideMessage = false;
   let tagBuffer = "";
 
+  const llmStart = performance.now();
+  let llmFirstChunk: number | null = null;
+
   const messageStream = client.messages.stream({
     model: modelName,
     max_tokens: MAX_TOKENS,
@@ -126,6 +130,10 @@ async function streamAndEmitTurn(
   });
 
   for await (const event of messageStream) {
+    if (!llmFirstChunk) {
+      llmFirstChunk = performance.now();
+      console.log(`[Agent] LLM first chunk: ${(llmFirstChunk - llmStart).toFixed(0)}ms`);
+    }
     if (event.type === "content_block_start") {
       if (event.content_block.type === "tool_use") {
         currentToolName = event.content_block.name;
@@ -196,6 +204,10 @@ async function streamAndEmitTurn(
     }
   }
 
+  const llmEnd = performance.now();
+  console.log(
+    `[Agent] LLM timing: total=${(llmEnd - llmStart).toFixed(0)}ms, TTFC=${llmFirstChunk ? (llmFirstChunk - llmStart).toFixed(0) : "N/A"}ms`,
+  );
   console.log("[Agent] Raw text:", fullText.slice(0, 500));
   console.log(
     "[Agent] Tool use blocks:",
@@ -277,8 +289,8 @@ chatRoute.post("/", async (c) => {
   if (error) return error;
 
   const env = validateEnv();
-  if (!env.ANTHROPIC_API_KEY) {
-    return errors.serviceUnavailable(c, "AI agent is not configured (Anthropic API key)");
+  if (!env.ANTHROPIC_API_KEY && !env.OPENROUTER_API_KEY) {
+    return errors.serviceUnavailable(c, "AI agent is not configured (no LLM API key)");
   }
 
   const dbMessages = await db
@@ -301,21 +313,9 @@ chatRoute.post("/", async (c) => {
 
   const systemBlocks = [buildStaticSystemBlock(), buildDynamicSystemBlock(body.canvasContext)];
   const messages = buildMessages(chatHistory, body.message, body.canvasContext);
-  const modelName = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6";
 
-  const baseURL = env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1";
-  console.log("[Agent] Config:", {
-    model: modelName,
-    baseURL,
-    apiKeyPrefix: env.ANTHROPIC_API_KEY?.slice(0, 8) + "...",
-    toolCount: AGENT_TOOLS.length,
-  });
-
-  const client = new Anthropic({
-    apiKey: env.ANTHROPIC_API_KEY,
-    baseURL,
-    timeout: 180_000,
-  });
+  const llm = createLLMProvider(env);
+  const { client, model: modelName } = llm;
 
   return streamSSE(c, async (stream) => {
     try {

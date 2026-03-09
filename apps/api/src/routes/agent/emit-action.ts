@@ -114,8 +114,12 @@ async function handleGenerateImage(
   const placeholderId = generatePlaceholderId();
   const prompt = String(input.prompt || "");
   const aspectRatio = String(input.aspectRatio || "1:1");
-  const position = input.position as { x: number; y: number } | undefined;
 
+  // Emit immediate feedback so the user doesn't stare at an empty bubble
+  const pendingMsg = "\n\n⏳ 正在生成图片，请稍候...";
+  await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: pendingMsg }) });
+
+  // Don't pass LLM's position — let frontend place it at viewport center
   await stream.writeSSE({
     event: "action",
     data: JSON.stringify({
@@ -123,7 +127,6 @@ async function handleGenerateImage(
       placeholderId,
       prompt,
       aspectRatio,
-      position,
     }),
   });
 
@@ -176,8 +179,12 @@ async function handleGenerateVideo(
   const prompt = String(input.prompt || "");
   const aspectRatio = String(input.aspectRatio || "16:9");
   const duration = Number(input.duration || 8);
-  const position = input.position as { x: number; y: number } | undefined;
 
+  // Emit immediate feedback
+  const pendingMsg = "\n\n⏳ 正在生成视频，请稍候...";
+  await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: pendingMsg }) });
+
+  // Don't pass LLM's position — let frontend place it at viewport center
   await stream.writeSSE({
     event: "action",
     data: JSON.stringify({
@@ -186,7 +193,6 @@ async function handleGenerateVideo(
       prompt,
       aspectRatio,
       duration,
-      position,
     }),
   });
 
