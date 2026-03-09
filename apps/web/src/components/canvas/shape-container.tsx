@@ -144,9 +144,9 @@ function ShapeDropdownMenu({
 
   return (
     <>
-      {/* Backdrop to close menu */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss only needs click */}
-      <div className="fixed inset-0 z-50" onClick={() => onOpenChange(false)} />
+      {/* Backdrop to close menu — uses onPointerDown because tldraw swallows click events */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss only needs pointer */}
+      <div className="fixed inset-0 z-50" onPointerDown={() => onOpenChange(false)} />
       <div
         className="fixed z-50 min-w-[140px] rounded-md border bg-popover p-1 shadow-md"
         style={{ top: pos.top, left: pos.left, transform: "translateX(-100%)" }}
