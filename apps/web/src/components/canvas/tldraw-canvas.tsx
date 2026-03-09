@@ -33,18 +33,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { BottomFallbackBar } from "./bottom-fallback-bar";
+import { CharacterCardToolbar } from "./character-card-toolbar";
 import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
-
-// Auto-save debounce delay in milliseconds
-const AUTO_SAVE_DELAY = 2000;
-import { CharacterCardToolbar } from "./character-card-toolbar";
 import { FloatingToolbar } from "./floating-toolbar";
 import { FrameToolbar } from "./frame-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { ScriptToolbar } from "./script-toolbar";
 import { UploadingOverlay } from "./uploading-overlay";
+
+const AUTO_SAVE_DELAY = 2000;
 
 interface TldrawCanvasProps {
   projectId: string;
@@ -214,8 +213,12 @@ function InFrontOfTheCanvas() {
   );
 }
 
+function VerticalToolbar() {
+  return <DefaultToolbar orientation="vertical" />;
+}
+
 const uiComponents: Partial<TLUiComponents> = {
-  Toolbar: () => <DefaultToolbar orientation="vertical" />,
+  Toolbar: VerticalToolbar,
   StylePanel: null,
   MainMenu: null,
   PageMenu: null,
@@ -305,7 +308,6 @@ function CanvasInner({
   return <CanvasEventHandler />;
 }
 
-// Default minimap to expanded (tldraw defaults to collapsed)
 if (typeof window !== "undefined" && localStorage.getItem("minimap") === null) {
   localStorage.setItem("minimap", JSON.stringify(false));
 }
