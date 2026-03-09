@@ -98,9 +98,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
           '<message>Creating first card...</message>\n<done value="false" />',
         );
       }
-      return createMockXMLStream(
-        '<message>All done!</message>\n<done value="true" />',
-      );
+      return createMockXMLStream('<message>All done!</message>\n<done value="true" />');
     });
 
     const app = createTestApp();
@@ -117,9 +115,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
 
   it("should stop after MAX_TURNS even if done=false", async () => {
     mockMessagesStream.mockImplementation(() =>
-      createMockXMLStream(
-        '<message>Still working...</message>\n<done value="false" />',
-      ),
+      createMockXMLStream('<message>Still working...</message>\n<done value="false" />'),
     );
 
     const app = createTestApp();
@@ -140,13 +136,9 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     mockMessagesStream.mockImplementation(() => {
       callCount++;
       if (callCount === 1) {
-        return createMockXMLStream(
-          '<message>Turn 1</message>\n<done value="false" />',
-        );
+        return createMockXMLStream('<message>Turn 1</message>\n<done value="false" />');
       }
-      return createMockXMLStream(
-        '<message>Turn 2</message>\n<done value="true" />',
-      );
+      return createMockXMLStream('<message>Turn 2</message>\n<done value="true" />');
     });
 
     const app = createTestApp();
@@ -188,9 +180,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
       expect(String(lastMsg.content)).toContain("[System: Turn completed");
       expect(String(lastMsg.content)).toContain("Moved shape shape:1");
 
-      return createMockXMLStream(
-        '<message>Done!</message>\n<done value="true" />',
-      );
+      return createMockXMLStream('<message>Done!</message>\n<done value="true" />');
     });
 
     const app = createTestApp();

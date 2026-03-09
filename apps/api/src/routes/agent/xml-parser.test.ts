@@ -8,7 +8,7 @@ import { type ParsedXMLAction, parseXMLActions } from "./xml-parser";
 
 describe("parseXMLActions", () => {
   it("should parse a simple message tag", () => {
-    const input = '<message>Hello, how can I help you?</message>';
+    const input = "<message>Hello, how can I help you?</message>";
     const result = parseXMLActions(input);
     expect(result).toHaveLength(1);
     expect(result[0]).toEqual({
@@ -39,7 +39,7 @@ describe("parseXMLActions", () => {
   });
 
   it("should handle CDATA content in create_script", () => {
-    const script = 'if (x < 10) { return x > 5 && y < 3; }';
+    const script = "if (x < 10) { return x > 5 && y < 3; }";
     const input = `<create_script title="Test Script"><![CDATA[${script}]]></create_script>`;
     const result = parseXMLActions(input);
     expect(result).toHaveLength(1);
@@ -177,7 +177,8 @@ describe("parseXMLActions", () => {
   });
 
   it("should parse update_script with all fields", () => {
-    const input = '<update_script shapeId="shape:s1" title="New Title">Updated content here.</update_script>';
+    const input =
+      '<update_script shapeId="shape:s1" title="New Title">Updated content here.</update_script>';
     const result = parseXMLActions(input);
     expect(result).toHaveLength(1);
     expect(result[0]).toEqual({
@@ -209,7 +210,8 @@ describe("parseXMLActions", () => {
   });
 
   it("should parse create_character_card with all attributes", () => {
-    const input = '<create_character_card name="Alice" description="A brave warrior" tags="female,warrior,hero" />';
+    const input =
+      '<create_character_card name="Alice" description="A brave warrior" tags="female,warrior,hero" />';
     const result = parseXMLActions(input);
     expect(result).toHaveLength(1);
     expect(result[0]).toEqual({
@@ -242,7 +244,8 @@ describe("parseXMLActions", () => {
   });
 
   it("should parse update_character_card with tags", () => {
-    const input = '<update_character_card shapeId="shape:cc1" name="New Name" tags="updated,tags" />';
+    const input =
+      '<update_character_card shapeId="shape:cc1" name="New Name" tags="updated,tags" />';
     const result = parseXMLActions(input);
     expect(result).toHaveLength(1);
     expect(result[0]).toEqual({

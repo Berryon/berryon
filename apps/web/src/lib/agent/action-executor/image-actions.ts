@@ -9,7 +9,7 @@ import {
   updatePlaceholderWithImage,
 } from "@/lib/image-assets";
 import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
-import { type Editor } from "tldraw";
+import type { Editor } from "tldraw";
 import { setCharacterCardGenerating } from "./shape-actions";
 
 // Maps placeholderId (from SSE) → tldraw shapeId

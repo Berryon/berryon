@@ -5,28 +5,28 @@
  * Multi-turn loop: continues when <done value="false" /> or stop_reason="tool_use"
  */
 
-import Anthropic from '@anthropic-ai/sdk'
-import type { TextBlockParam } from '@anthropic-ai/sdk/resources/messages/messages'
-import { asc, eq } from 'drizzle-orm'
-import { Hono } from 'hono'
-import { streamSSE } from 'hono/streaming'
-import { z } from 'zod'
-import { db } from '../../db'
-import { agentMessages } from '../../db/schema'
-import { validateEnv } from '../../env'
-import { getSessionOrMock } from '../../lib/mock-session'
-import { errors } from '../../lib/response'
-import { verifyProjectAccess } from '../ai-images/helpers'
-import type { EmitActionContext } from './emit-action'
-import { emitToolAction, emitXMLAction } from './emit-action'
-import { buildTurnFeedback } from './feedback'
-import { buildDynamicSystemBlock, buildMessages, buildStaticSystemBlock } from './prompt'
-import { AGENT_TOOLS } from './tools'
-import type { ParsedXMLAction } from './xml-parser'
-import { parseXMLActions } from './xml-parser'
+import Anthropic from "@anthropic-ai/sdk";
+import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
+import { asc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
+import { z } from "zod";
+import { db } from "../../db";
+import { agentMessages } from "../../db/schema";
+import { validateEnv } from "../../env";
+import { getSessionOrMock } from "../../lib/mock-session";
+import { errors } from "../../lib/response";
+import { verifyProjectAccess } from "../ai-images/helpers";
+import type { EmitActionContext } from "./emit-action";
+import { emitToolAction, emitXMLAction } from "./emit-action";
+import { buildTurnFeedback } from "./feedback";
+import { buildDynamicSystemBlock, buildMessages, buildStaticSystemBlock } from "./prompt";
+import { AGENT_TOOLS } from "./tools";
+import type { ParsedXMLAction } from "./xml-parser";
+import { parseXMLActions } from "./xml-parser";
 
-const MAX_TURNS = 20
-const MAX_TOKENS = 8192
+const MAX_TURNS = 20;
+const MAX_TOKENS = 8192;
 
 const chatRequestSchema = z.object({
   projectId: z.string().min(1),
@@ -60,30 +60,30 @@ const chatRequestSchema = z.object({
       }),
     ),
   }),
-})
+});
 
-export type ChatRequest = z.infer<typeof chatRequestSchema>
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 type SSEStream = {
-  writeSSE: (event: { event: string; data: string }) => Promise<void>
-}
+  writeSSE: (event: { event: string; data: string }) => Promise<void>;
+};
 
 interface ToolUseAction {
-  toolUseId: string
-  name: string
-  input: Record<string, unknown>
+  toolUseId: string;
+  name: string;
+  input: Record<string, unknown>;
 }
 
 interface TurnResult {
-  shouldContinue: boolean
-  messageTexts: string[]
-  extraTexts: string[]
+  shouldContinue: boolean;
+  messageTexts: string[];
+  extraTexts: string[];
   /** Collected text from text blocks (contains XML) */
-  rawText: string
+  rawText: string;
   /** Tool use blocks that need tool_result in next turn */
-  toolUseBlocks: ToolUseAction[]
+  toolUseBlocks: ToolUseAction[];
   /** All parsed actions (XML + tool_use) for feedback */
-  allActions: ParsedXMLAction[]
+  allActions: ParsedXMLAction[];
 }
 
 /**
@@ -94,12 +94,15 @@ async function streamAndEmitTurn(
   client: Anthropic,
   modelName: string,
   systemBlocks: TextBlockParam[],
-  turnMessages: Array<{ role: 'user' | 'assistant'; content: string | Anthropic.ContentBlockParam[] }>,
+  turnMessages: Array<{
+    role: "user" | "assistant";
+    content: string | Anthropic.ContentBlockParam[];
+  }>,
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<TurnResult> {
-  const extraMessageTexts: string[] = []
-  const turnCtx: EmitActionContext = { ...ctx, extraMessageTexts }
+  const extraMessageTexts: string[] = [];
+  const turnCtx: EmitActionContext = { ...ctx, extraMessageTexts };
 
   // Collect text and tool_use blocks from the stream
   let fullText = "";
@@ -193,52 +196,54 @@ async function streamAndEmitTurn(
     }
   }
 
-  console.log('[Agent] Raw text:', fullText.slice(0, 500))
+  console.log("[Agent] Raw text:", fullText.slice(0, 500));
   console.log(
-    '[Agent] Tool use blocks:',
+    "[Agent] Tool use blocks:",
     toolUseBlocks.map((t) => t.name),
-  )
-  console.log('[Agent] Stop reason:', stopReason)
+  );
+  console.log("[Agent] Stop reason:", stopReason);
 
   // Parse XML actions from text
-  const xmlActions = parseXMLActions(fullText)
+  const xmlActions = parseXMLActions(fullText);
 
   // Extract done value from XML
-  const doneAction = xmlActions.find((a): a is ParsedXMLAction & { _type: 'done' } => a._type === 'done')
-  const doneValue = doneAction?.value
+  const doneAction = xmlActions.find(
+    (a): a is ParsedXMLAction & { _type: "done" } => a._type === "done",
+  );
+  const doneValue = doneAction?.value;
 
   // Emit XML actions (except message and done — message was already streamed)
-  const messageTexts: string[] = []
+  const messageTexts: string[] = [];
   for (const action of xmlActions) {
-    if (action._type === 'message') {
-      messageTexts.push(action.text)
-    } else if (action._type === 'done') {
+    if (action._type === "message") {
+      messageTexts.push(action.text);
+    } else if (action._type === "done") {
       // Skip — handled above
     } else {
-      await emitXMLAction(action, stream, turnCtx)
+      await emitXMLAction(action, stream, turnCtx);
     }
   }
 
   // Execute tool_use actions server-side
   for (const tool of toolUseBlocks) {
-    await emitToolAction(tool, stream, turnCtx)
+    await emitToolAction(tool, stream, turnCtx);
   }
 
   // Non-message, non-done XML actions for feedback
-  const feedbackActions = xmlActions.filter((a) => a._type !== 'message' && a._type !== 'done')
+  const feedbackActions = xmlActions.filter((a) => a._type !== "message" && a._type !== "done");
 
   // Determine if we should continue
   // Continue if: done=false OR stop_reason=tool_use (tool needs result)
-  const shouldContinue = doneValue === false || (stopReason === 'tool_use' && doneValue !== true)
+  const shouldContinue = doneValue === false || (stopReason === "tool_use" && doneValue !== true);
 
   console.log(
-    '[Agent] Actions:',
+    "[Agent] Actions:",
     xmlActions.map((a) => a._type),
-    'done:',
+    "done:",
     doneValue,
-    'shouldContinue:',
+    "shouldContinue:",
     shouldContinue,
-  )
+  );
 
   return {
     shouldContinue,
@@ -247,56 +252,56 @@ async function streamAndEmitTurn(
     rawText: fullText,
     toolUseBlocks,
     allActions: feedbackActions,
-  }
+  };
 }
 
-const chatRoute = new Hono()
+const chatRoute = new Hono();
 
-chatRoute.post('/', async (c) => {
-  const session = await getSessionOrMock(c)
-  if (!session) return errors.unauthorized(c)
+chatRoute.post("/", async (c) => {
+  const session = await getSessionOrMock(c);
+  if (!session) return errors.unauthorized(c);
 
-  let body: ChatRequest
+  let body: ChatRequest;
   try {
-    const raw = await c.req.json()
-    const result = chatRequestSchema.safeParse(raw)
+    const raw = await c.req.json();
+    const result = chatRequestSchema.safeParse(raw);
     if (!result.success) {
-      return errors.badRequest(c, 'Invalid request body', result.error.issues)
+      return errors.badRequest(c, "Invalid request body", result.error.issues);
     }
-    body = result.data
+    body = result.data;
   } catch {
-    return errors.badRequest(c, 'Invalid JSON body')
+    return errors.badRequest(c, "Invalid JSON body");
   }
 
-  const { error } = await verifyProjectAccess(c, body.projectId, session.user.id)
-  if (error) return error
+  const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
+  if (error) return error;
 
-  const env = validateEnv()
+  const env = validateEnv();
   if (!env.ANTHROPIC_API_KEY) {
-    return errors.serviceUnavailable(c, 'AI agent is not configured (Anthropic API key)')
+    return errors.serviceUnavailable(c, "AI agent is not configured (Anthropic API key)");
   }
 
   const dbMessages = await db
     .select({ role: agentMessages.role, content: agentMessages.content })
     .from(agentMessages)
     .where(eq(agentMessages.projectId, body.projectId))
-    .orderBy(asc(agentMessages.createdAt))
+    .orderBy(asc(agentMessages.createdAt));
 
   const chatHistory = dbMessages.map((m) => ({
-    role: m.role as 'user' | 'assistant',
+    role: m.role as "user" | "assistant",
     content: m.content,
-  }))
+  }));
 
   await db.insert(agentMessages).values({
     projectId: body.projectId,
     userId: session.user.id,
-    role: 'user',
+    role: "user",
     content: body.message,
-  })
+  });
 
-  const systemBlocks = [buildStaticSystemBlock(), buildDynamicSystemBlock(body.canvasContext)]
-  const messages = buildMessages(chatHistory, body.message, body.canvasContext)
-  const modelName = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6'
+  const systemBlocks = [buildStaticSystemBlock(), buildDynamicSystemBlock(body.canvasContext)];
+  const messages = buildMessages(chatHistory, body.message, body.canvasContext);
+  const modelName = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6";
 
   const baseURL = env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1";
   console.log("[Agent] Config:", {
@@ -320,73 +325,91 @@ chatRoute.post('/', async (c) => {
         userId: session.user.id,
         projectId: body.projectId,
         extraMessageTexts: [],
-      }
+      };
 
-      const allMessageTexts: string[] = []
-      let currentMessages: Array<{ role: 'user' | 'assistant'; content: string | Anthropic.ContentBlockParam[] }> = messages.map((m) => ({ ...m }))
+      const allMessageTexts: string[] = [];
+      let currentMessages: Array<{
+        role: "user" | "assistant";
+        content: string | Anthropic.ContentBlockParam[];
+      }> = messages.map((m) => ({ ...m }));
 
       for (let turn = 0; turn < MAX_TURNS; turn++) {
-        console.log(`[Agent] === Turn ${turn + 1}/${MAX_TURNS} start ===`)
-        const turnResult = await streamAndEmitTurn(client, modelName, systemBlocks, currentMessages, stream, emitCtx)
-        allMessageTexts.push(...turnResult.messageTexts, ...turnResult.extraTexts)
+        console.log(`[Agent] === Turn ${turn + 1}/${MAX_TURNS} start ===`);
+        const turnResult = await streamAndEmitTurn(
+          client,
+          modelName,
+          systemBlocks,
+          currentMessages,
+          stream,
+          emitCtx,
+        );
+        allMessageTexts.push(...turnResult.messageTexts, ...turnResult.extraTexts);
 
-        console.log(`[Agent] === Turn ${turn + 1} end === shouldContinue:`, turnResult.shouldContinue)
+        console.log(
+          `[Agent] === Turn ${turn + 1} end === shouldContinue:`,
+          turnResult.shouldContinue,
+        );
 
-        if (!turnResult.shouldContinue) break
+        if (!turnResult.shouldContinue) break;
 
         // Build next turn messages
         // Add assistant message (the raw XML text + tool_use blocks)
-        const assistantContent: Anthropic.ContentBlockParam[] = []
+        const assistantContent: Anthropic.ContentBlockParam[] = [];
         if (turnResult.rawText) {
-          assistantContent.push({ type: 'text', text: turnResult.rawText })
+          assistantContent.push({ type: "text", text: turnResult.rawText });
         }
         for (const tool of turnResult.toolUseBlocks) {
           assistantContent.push({
-            type: 'tool_use',
+            type: "tool_use",
             id: tool.toolUseId,
             name: tool.name,
             input: tool.input,
-          })
+          });
         }
 
-        currentMessages = [...currentMessages, { role: 'assistant' as const, content: assistantContent }]
+        currentMessages = [
+          ...currentMessages,
+          { role: "assistant" as const, content: assistantContent },
+        ];
 
         // Add tool results if there were tool_use blocks
         if (turnResult.toolUseBlocks.length > 0) {
-          const toolResults: Anthropic.ToolResultBlockParam[] = turnResult.toolUseBlocks.map((tool) => ({
-            type: 'tool_result' as const,
-            tool_use_id: tool.toolUseId,
-            content: buildToolResult(tool, turnResult.extraTexts),
-          }))
+          const toolResults: Anthropic.ToolResultBlockParam[] = turnResult.toolUseBlocks.map(
+            (tool) => ({
+              type: "tool_result" as const,
+              tool_use_id: tool.toolUseId,
+              content: buildToolResult(tool, turnResult.extraTexts),
+            }),
+          );
           currentMessages.push({
-            role: 'user' as const,
+            role: "user" as const,
             content: toolResults as unknown as Anthropic.ContentBlockParam[],
-          })
+          });
         } else {
           // No tools, just feedback from XML actions
-          const feedback = buildTurnFeedback(turnResult.allActions, turnResult.extraTexts)
-          currentMessages.push({ role: 'user' as const, content: feedback })
+          const feedback = buildTurnFeedback(turnResult.allActions, turnResult.extraTexts);
+          currentMessages.push({ role: "user" as const, content: feedback });
         }
       }
 
-      const assistantText = allMessageTexts.join('\n')
+      const assistantText = allMessageTexts.join("\n");
       if (assistantText) {
         await db.insert(agentMessages).values({
           projectId: body.projectId,
           userId: session.user.id,
-          role: 'assistant',
+          role: "assistant",
           content: assistantText,
-        })
+        });
       }
 
-      await stream.writeSSE({ event: 'done', data: JSON.stringify({}) })
+      await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error'
-      console.error('[Agent] Stream error:', message)
-      await stream.writeSSE({ event: 'error', data: JSON.stringify({ message }) })
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error("[Agent] Stream error:", message);
+      await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
     }
-  })
-})
+  });
+});
 
 /**
  * Build a tool_result content string for the next turn.
@@ -394,17 +417,17 @@ chatRoute.post('/', async (c) => {
 function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
   // Find matching extra text for this tool's result
   const relevantTexts = extraTexts.filter((t) => {
-    if (tool.name === 'generate_image') return t.includes('图片')
-    if (tool.name === 'generate_video') return t.includes('视频')
-    if (tool.name === 'parse_script') return t.includes('脚本')
-    if (tool.name === 'create_character_card_with_image') return t.includes('角色卡')
-    return false
-  })
+    if (tool.name === "generate_image") return t.includes("图片");
+    if (tool.name === "generate_video") return t.includes("视频");
+    if (tool.name === "parse_script") return t.includes("脚本");
+    if (tool.name === "create_character_card_with_image") return t.includes("角色卡");
+    return false;
+  });
 
   if (relevantTexts.length > 0) {
-    return relevantTexts.join('\n')
+    return relevantTexts.join("\n");
   }
-  return `Tool ${tool.name} executed successfully.`
+  return `Tool ${tool.name} executed successfully.`;
 }
 
-export default chatRoute
+export default chatRoute;

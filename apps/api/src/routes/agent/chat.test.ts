@@ -109,9 +109,7 @@ describe("Agent Chat Route", () => {
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementation(() =>
-      createMockXMLStream(
-        '<message>I can see your canvas!</message>\n<done value="true" />',
-      ),
+      createMockXMLStream('<message>I can see your canvas!</message>\n<done value="true" />'),
     );
   });
 

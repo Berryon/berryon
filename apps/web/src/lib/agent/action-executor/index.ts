@@ -3,9 +3,9 @@
  * Maps each agent action type to tldraw editor operations
  */
 
-import type { AgentAction, ParseScriptStartAction } from "@repo/shared";
-import { type Editor, type TLShapeId } from "tldraw";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
+import type { AgentAction, ParseScriptStartAction } from "@repo/shared";
+import type { Editor, TLShapeId } from "tldraw";
 import {
   executeGenerateImageError,
   executeGenerateImageResult,
@@ -13,9 +13,9 @@ import {
 } from "./image-actions";
 import {
   executeCreateScript,
-  executeUpdateScript,
   executeParseScriptError,
   executeParseScriptResult,
+  executeUpdateScript,
 } from "./script-actions";
 import {
   executeArrangeShapes,
