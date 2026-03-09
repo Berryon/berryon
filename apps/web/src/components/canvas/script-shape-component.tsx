@@ -87,7 +87,6 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
       <div
         ref={contentRef}
         className="script-editor flex-1 overflow-y-auto px-3 py-2"
-        style={{ overscrollBehavior: "contain" }}
         onPointerDown={isSelected ? stopEventPropagation : undefined}
         onKeyDown={isSelected ? (e) => e.stopPropagation() : undefined}
       >
