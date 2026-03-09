@@ -9,7 +9,6 @@ declare module "tldraw" {
       h: number;
       title: string;
       content: string;
-      isGenerating: boolean;
     };
   }
 }

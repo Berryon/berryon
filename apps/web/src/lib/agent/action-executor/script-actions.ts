@@ -3,6 +3,7 @@
  */
 
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-store";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
 import { toast } from "sonner";
@@ -27,7 +28,6 @@ export function executeCreateScript(
       props: {
         title: action.title || "脚本",
         content: action.content,
-        isGenerating: false,
       },
     });
     requestCanvasSave();
@@ -157,12 +157,8 @@ export function executeParseScriptResult(
       });
     }
 
-    if (scriptShape && action.scriptShapeId) {
-      editor.updateShape({
-        id: action.scriptShapeId as TLShapeId,
-        type: SCRIPT_SHAPE_TYPE,
-        props: { isGenerating: false },
-      });
+    if (action.scriptShapeId) {
+      scriptGeneratingStore.stop(action.scriptShapeId as TLShapeId);
     }
 
     requestCanvasSave();
@@ -175,18 +171,11 @@ export function executeParseScriptResult(
 
 export function executeParseScriptError(
   action: { scriptShapeId?: string; error: string },
-  editor: Editor,
+  _editor: Editor,
 ): boolean {
   try {
     if (action.scriptShapeId) {
-      const scriptShape = editor.getShape(action.scriptShapeId as TLShapeId);
-      if (scriptShape) {
-        editor.updateShape({
-          id: action.scriptShapeId as TLShapeId,
-          type: SCRIPT_SHAPE_TYPE,
-          props: { isGenerating: false },
-        });
-      }
+      scriptGeneratingStore.stop(action.scriptShapeId as TLShapeId);
     }
     toast.error(`分镜生成失败：${action.error || "请重试"}`);
     return true;

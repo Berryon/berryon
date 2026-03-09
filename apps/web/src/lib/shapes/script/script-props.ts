@@ -6,5 +6,4 @@ export const scriptProps: RecordProps<TLScriptShape> = {
   h: T.number,
   title: T.string,
   content: T.string,
-  isGenerating: T.boolean,
 };

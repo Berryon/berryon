@@ -1,4 +1,5 @@
 import { useParseScript } from "@/lib/agent/use-parse-script";
+import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-store";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import type { Editor } from "@tiptap/react";
 import {
@@ -14,7 +15,7 @@ import {
   Pilcrow,
   Sparkles,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 
@@ -195,13 +196,10 @@ export function ScriptToolbar() {
     });
   }, [editor, selectedScriptId, parseScript]);
 
+  // Subscribe to in-memory generating store (not persisted in tldraw snapshot)
+  useSyncExternalStore(scriptGeneratingStore.subscribe, scriptGeneratingStore.getSnapshot);
   const isGenerating =
-    isParsing ||
-    (() => {
-      if (!selectedScriptId) return false;
-      const shape = editor.getShape<TLScriptShape>(selectedScriptId);
-      return shape?.props.isGenerating ?? false;
-    })();
+    isParsing || (selectedScriptId ? scriptGeneratingStore.has(selectedScriptId) : false);
 
   if (!selectedScriptId || !toolbarPosition || isDragging) return null;
 

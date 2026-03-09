@@ -3,7 +3,7 @@
  * Maps each agent action type to tldraw editor operations
  */
 
-import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
+import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-store";
 import type { AgentAction, ParseScriptStartAction } from "@repo/shared";
 import type { Editor, TLShapeId } from "tldraw";
 import {
@@ -103,14 +103,7 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
     case "parse_script_start": {
       const scriptAction = action as ParseScriptStartAction;
       if (scriptAction.scriptShapeId) {
-        const scriptShape = editor.getShape(scriptAction.scriptShapeId as TLShapeId);
-        if (scriptShape && scriptShape.type === SCRIPT_SHAPE_TYPE) {
-          editor.updateShape({
-            id: scriptShape.id,
-            type: SCRIPT_SHAPE_TYPE,
-            props: { isGenerating: true },
-          });
-        }
+        scriptGeneratingStore.start(scriptAction.scriptShapeId as TLShapeId);
       }
       return true;
     }

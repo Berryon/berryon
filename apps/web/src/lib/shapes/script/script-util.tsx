@@ -16,7 +16,6 @@ export class ScriptShapeUtil extends ShapeUtil<TLScriptShape> {
       h: DEFAULT_HEIGHT,
       title: "",
       content: "",
-      isGenerating: false,
     };
   }
 
