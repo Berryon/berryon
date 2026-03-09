@@ -22,7 +22,7 @@ function ChatTriggerButton() {
     <button
       type="button"
       onClick={openPanel}
-      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-all hover:bg-primary/90 hover:shadow-xl active:scale-95"
+      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/90 hover:shadow-xl active:scale-95"
       aria-label="Open AI Assistant"
     >
       <Bot className="h-6 w-6" />
@@ -38,7 +38,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-          isUser ? "bg-primary text-white" : "bg-muted text-foreground"
+          isUser ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
         }`}
       >
         {isUser ? (
@@ -54,10 +54,10 @@ function MessageBubble({ message }: { message: ChatMessage }) {
               ),
               li: ({ children }) => <li className="mb-0.5">{children}</li>,
               code: ({ children }) => (
-                <code className="rounded bg-black/10 px-1 py-0.5 text-xs">{children}</code>
+                <code className="rounded bg-muted px-1 py-0.5 text-xs">{children}</code>
               ),
               pre: ({ children }) => (
-                <pre className="my-2 overflow-x-auto rounded-lg bg-black/10 p-2 text-xs">
+                <pre className="my-2 overflow-x-auto rounded-lg bg-muted p-2 text-xs">
                   {children}
                 </pre>
               ),
@@ -205,7 +205,7 @@ function ChatInput() {
             type="button"
             onClick={handleSend}
             disabled={!input.trim() || !projectId || !editorRef}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-white transition-colors hover:bg-primary/90 disabled:opacity-40"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
             aria-label="Send message"
           >
             <Send className="h-4 w-4" />

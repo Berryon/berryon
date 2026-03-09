@@ -28,6 +28,7 @@ import { StoryboardCardShapeUtil } from "@/lib/shapes/storyboard-card/storyboard
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
+import { useTheme } from "@/providers/theme-provider";
 import { ArrowLeft, Check, Film, Loader2, Save, ScrollText, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -53,10 +54,8 @@ interface TldrawCanvasProps {
   isSaving: boolean;
 }
 
-// Save status for UI feedback
 type SaveStatus = "idle" | "saving" | "saved";
 
-// Store for passing props to InFrontOfTheCanvas
 let canvasPropsStore: {
   projectId: string;
   projectName: string;
@@ -65,13 +64,11 @@ let canvasPropsStore: {
   saveStatus: SaveStatus;
 } | null = null;
 
-// Component to handle keyboard shortcuts, upload cleanup, and selection sync
 function CanvasEventHandler() {
   const editor = useEditor();
   const { cancelUpload } = useAIStore();
   useKeyboardShortcuts(editor);
 
-  // Listen for shape deletions to cancel upload tasks
   useEffect(() => {
     const unsubscribe = editor.store.listen(
       (entry) => {
@@ -89,7 +86,6 @@ function CanvasEventHandler() {
     return unsubscribe;
   }, [editor, cancelUpload]);
 
-  // Sync selection state to agent store for ChatPanel
   useEffect(() => {
     function syncSelection() {
       const ids = editor.getSelectedShapeIds();
@@ -117,14 +113,11 @@ function CanvasEventHandler() {
   return null;
 }
 
-// Helper to create a shape centered in the current viewport
 function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string, dx = 0, dy = 0) {
   const center = editor.screenToPage(editor.getViewportScreenCenter());
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   editor.createShape({ type: type as any, x: center.x + dx, y: center.y + dy });
 }
 
-// Component rendered in front of the canvas (highest z-index)
 function InFrontOfTheCanvas() {
   const props = canvasPropsStore;
   const editor = useEditor();
@@ -140,8 +133,6 @@ function InFrontOfTheCanvas() {
       <GeneratingOverlay />
       <InpaintingOverlay />
       <UploadingOverlay />
-      {/* Top Bar - positioned at top left */}
-      {/* Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none */}
       <div className="pointer-events-auto fixed left-4 top-4 z-[300] flex items-center gap-2">
         <Button
           asChild
@@ -230,7 +221,6 @@ const uiComponents: Partial<TLUiComponents> = {
   MenuPanel: null,
   TopPanel: null,
   SharePanel: null,
-  // Hide native image/video toolbars (we have custom FloatingToolbar)
   ImageToolbar: null,
   VideoToolbar: null,
 };
@@ -320,6 +310,7 @@ export function TldrawCanvas({
   isSaving,
 }: TldrawCanvasProps) {
   const { setProjectId, uploadImage } = useAIStore();
+  const { resolvedTheme } = useTheme();
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
   // Create asset store with R2 upload support
@@ -395,6 +386,9 @@ export function TldrawCanvas({
       editorRef.current = editor;
       useAgentStore.getState().setEditor(editor);
 
+      // Sync dark mode with app theme
+      editor.user.updateUserPreferences({ colorScheme: resolvedTheme });
+
       const unsubscribeChanges = editor.store.listen(
         () => {
           hasUnsavedChangesRef.current = true;
@@ -424,8 +418,13 @@ export function TldrawCanvas({
         useAgentStore.getState().setEditor(null);
       };
     },
-    [scheduleAutoSave],
+    [scheduleAutoSave, resolvedTheme],
   );
+
+  // Sync tldraw dark mode when theme changes
+  useEffect(() => {
+    editorRef.current?.user.updateUserPreferences({ colorScheme: resolvedTheme });
+  }, [resolvedTheme]);
 
   // Cleanup timers on unmount
   useEffect(() => {

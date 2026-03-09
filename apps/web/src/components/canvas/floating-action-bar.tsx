@@ -301,9 +301,7 @@ export function FloatingActionBar() {
   };
 
   const isVisible =
-    (selection.type === "single-image" ||
-      selection.type === "multi-image" ||
-      selection.type === "single-character-card") &&
+    (selection.type === "single-image" || selection.type === "multi-image") &&
     !isDragging &&
     (editMode === "normal" || editMode === "inpaint");
   if (!isVisible || !screenPosition) return null;
@@ -343,8 +341,8 @@ export function FloatingActionBar() {
     >
       <div className="rounded-2xl border border-border bg-card shadow-2xl">
         {editMode === "inpaint" && (
-          <div className="border-b border-purple-100 bg-purple-50 px-4 py-2">
-            <p className="text-sm text-purple-700">
+          <div className="border-b border-border bg-muted px-4 py-2">
+            <p className="text-sm text-muted-foreground">
               局部重绘模式 - 在图片上绘制需要重绘的区域，然后输入描述
             </p>
           </div>
