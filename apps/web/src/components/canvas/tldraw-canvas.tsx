@@ -37,10 +37,10 @@ import { CharacterCardToolbar } from "./character-card-toolbar";
 import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
 import { FloatingToolbar } from "./floating-toolbar";
-import { StoryboardSelectionToolbar } from "./storyboard-selection-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { ScriptToolbar } from "./script-toolbar";
+import { StoryboardSelectionToolbar } from "./storyboard-selection-toolbar";
 import { UploadingOverlay } from "./uploading-overlay";
 
 const AUTO_SAVE_DELAY = 2000;
