@@ -82,59 +82,45 @@ export function executeParseScriptResult(
     const scriptShape = action.scriptShapeId
       ? editor.getShape(action.scriptShapeId as TLShapeId)
       : undefined;
-
     const scriptProps = scriptShape?.props as { w: number; title?: string } | undefined;
 
     const CARD_W = 320;
     const CARD_H = 280;
     const GAP = 16;
-    const PADDING = 20;
-    const FRAME_HEADER = 32;
 
     const cardCount = action.cards.length;
     const cols = cardCount <= 3 ? cardCount : cardCount <= 8 ? Math.min(cardCount, 4) : 4;
-    const rows = Math.ceil(cardCount / cols);
 
-    const frameW = cols * CARD_W + (cols - 1) * GAP + PADDING * 2;
-    const frameH = FRAME_HEADER + rows * CARD_H + (rows - 1) * GAP + PADDING * 2;
-
-    let frameX: number;
-    let frameY: number;
+    // Grid origin: to the right of script shape, or viewport center
+    let originX: number;
+    let originY: number;
     if (scriptShape) {
-      frameX = scriptShape.x + (scriptProps?.w ?? 400) + 40;
-      frameY = scriptShape.y;
+      originX = scriptShape.x + (scriptProps?.w ?? 400) + 40;
+      originY = scriptShape.y;
     } else {
       const viewport = editor.getViewportPageBounds();
       const center = action.position ?? {
         x: viewport.x + viewport.w / 2,
         y: viewport.y + viewport.h / 2,
       };
-      frameX = center.x - frameW / 2;
-      frameY = center.y - frameH / 2;
+      const rows = Math.ceil(cardCount / cols);
+      const totalW = cols * CARD_W + (cols - 1) * GAP;
+      const totalH = rows * CARD_H + (rows - 1) * GAP;
+      originX = center.x - totalW / 2;
+      originY = center.y - totalH / 2;
     }
 
-    const frameTitle = action.scriptTitle
-      ? `分镜 — ${action.scriptTitle}`
-      : `分镜 — ${scriptProps?.title || "未命名"}`;
-
-    const frameId = createShapeId();
-    editor.createShape({
-      id: frameId,
-      type: "frame",
-      x: frameX,
-      y: frameY,
-      props: { w: frameW, h: frameH, name: frameTitle },
-    });
-
+    const createdIds: TLShapeId[] = [];
     for (const card of action.cards) {
       const col = card.order % cols;
       const row = Math.floor(card.order / cols);
-      const cardX = frameX + PADDING + col * (CARD_W + GAP);
-      const cardY = frameY + FRAME_HEADER + PADDING + row * (CARD_H + GAP);
+      const cardX = originX + col * (CARD_W + GAP);
+      const cardY = originY + row * (CARD_H + GAP);
+      const id = createShapeId();
 
       editor.createShape({
+        id,
         type: STORYBOARD_CARD_TYPE,
-        parentId: frameId,
         x: cardX,
         y: cardY,
         props: {
@@ -154,13 +140,17 @@ export function executeParseScriptResult(
           stale: false,
           order: card.order,
         },
+        meta: { scriptShapeId: action.scriptShapeId ?? null },
       });
+      createdIds.push(id);
     }
 
     if (action.scriptShapeId) {
       scriptGeneratingStore.stop(action.scriptShapeId as TLShapeId);
     }
 
+    // Select all created cards so user sees them immediately
+    editor.select(...createdIds);
     requestCanvasSave();
     return true;
   } catch (err) {
