@@ -37,7 +37,7 @@ import { CharacterCardToolbar } from "./character-card-toolbar";
 import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
 import { FloatingToolbar } from "./floating-toolbar";
-import { FrameToolbar } from "./frame-toolbar";
+import { StoryboardSelectionToolbar } from "./storyboard-selection-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { ScriptToolbar } from "./script-toolbar";
@@ -134,7 +134,7 @@ function InFrontOfTheCanvas() {
       <FloatingToolbar />
       <CharacterCardToolbar />
       <ScriptToolbar />
-      {props?.projectId && <FrameToolbar projectId={props.projectId} />}
+      <StoryboardSelectionToolbar />
       <FloatingActionBar />
       <BottomFallbackBar />
       <GeneratingOverlay />
