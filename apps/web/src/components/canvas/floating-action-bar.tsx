@@ -339,7 +339,7 @@ export function FloatingActionBar() {
         minWidth: MIN_BAR_WIDTH,
       }}
     >
-      <div className="rounded-2xl border border-border bg-card shadow-2xl">
+      <div className="rounded-2xl border border-white/10 bg-surface shadow-2xl">
         {editMode === "inpaint" && (
           <div className="border-b border-border bg-muted px-4 py-2">
             <p className="text-sm text-muted-foreground">
@@ -422,9 +422,7 @@ export function FloatingActionBar() {
                 type="button"
                 onClick={handleGenerate}
                 disabled={!prompt.trim() || !canStartNewTask}
-                className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-primary-foreground transition-colors disabled:cursor-not-allowed disabled:bg-muted ${
-                  isVideo ? "bg-primary hover:bg-primary/90" : "bg-primary hover:bg-primary/90"
-                }`}
+                className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                 title={
                   !canStartNewTask
                     ? `最多同时生成 ${MAX_CONCURRENT_TASKS} 个任务`

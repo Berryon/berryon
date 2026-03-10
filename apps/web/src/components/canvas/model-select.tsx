@@ -39,7 +39,7 @@ export function ModelSelect() {
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-2 min-w-[160px] overflow-hidden rounded-xl border border-border bg-card py-1 shadow-xl">
+        <div className="absolute bottom-full right-0 z-50 mb-2 min-w-[160px] overflow-hidden rounded-xl border border-white/10 bg-surface py-1 shadow-xl">
           {models.map((model) => {
             const isActive = model.id === activeId;
             return (

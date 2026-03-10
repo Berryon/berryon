@@ -73,7 +73,7 @@ export function ToolbarDropdownButton<T extends string>({
       </button>
 
       {open && (
-        <div className="absolute bottom-full left-1/2 mb-2 w-56 -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-card py-1 shadow-xl">
+        <div className="absolute bottom-full left-1/2 mb-2 w-56 -translate-x-1/2 overflow-hidden rounded-xl border border-white/10 bg-surface py-1 shadow-xl">
           {options.map((opt) => (
             <button
               key={opt.value}

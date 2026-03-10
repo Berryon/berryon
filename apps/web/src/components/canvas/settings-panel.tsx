@@ -171,7 +171,7 @@ export function SettingsPanel() {
   const { mediaMode } = useAIStore();
 
   return (
-    <div className="absolute bottom-full left-0 z-50 mb-2 w-72 overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+    <div className="absolute bottom-full left-0 z-50 mb-2 w-72 overflow-hidden rounded-xl border border-white/10 bg-surface shadow-xl">
       {mediaMode === "video" ? <VideoSettings /> : <ImageSettings />}
     </div>
   );

@@ -303,7 +303,7 @@ export function FloatingToolbar() {
   // Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-card px-2 py-1.5 shadow-lg"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-surface px-2 py-1.5 shadow-lg"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -391,7 +391,7 @@ export function FloatingToolbar() {
         </button>
 
         {showInfo && (
-          <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-border bg-card shadow-xl animate-in fade-in-0 zoom-in-95">
+          <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-white/10 bg-surface shadow-xl animate-in fade-in-0 zoom-in-95">
             <div className="border-b border-border px-4 py-3">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {isVideo ? "视频信息" : "图片信息"}

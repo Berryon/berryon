@@ -138,14 +138,14 @@ function InFrontOfTheCanvas() {
           asChild
           variant="outline"
           size="sm"
-          className="border-border bg-card shadow-sm hover:bg-muted"
+          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
         >
           <Link to={ROUTES.PROJECTS}>
             <ArrowLeft className="mr-1.5 h-4 w-4" />
             返回
           </Link>
         </Button>
-        <div className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium shadow-sm">
+        <div className="rounded-lg border border-white/10 bg-surface px-3 py-1.5 text-sm font-medium shadow-sm">
           {props?.projectName}
         </div>
         <Button
@@ -153,7 +153,7 @@ function InFrontOfTheCanvas() {
           size="sm"
           onClick={props?.onSave}
           disabled={props?.isSaving || props?.saveStatus === "saving"}
-          className="border-border bg-card shadow-sm hover:bg-muted"
+          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
         >
           {props?.saveStatus === "saving" ? (
             <>
@@ -176,7 +176,7 @@ function InFrontOfTheCanvas() {
           variant="outline"
           size="sm"
           onClick={() => createShapeAtCenter(editor, CHARACTER_CARD_TYPE, -120, -160)}
-          className="border-border bg-card shadow-sm hover:bg-muted"
+          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
         >
           <UserPlus className="mr-1.5 h-4 w-4" />
           角色卡
@@ -185,7 +185,7 @@ function InFrontOfTheCanvas() {
           variant="outline"
           size="sm"
           onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
-          className="border-border bg-card shadow-sm hover:bg-muted"
+          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
         >
           <ScrollText className="mr-1.5 h-4 w-4" />
           脚本
@@ -194,7 +194,7 @@ function InFrontOfTheCanvas() {
           variant="outline"
           size="sm"
           onClick={() => createShapeAtCenter(editor, STORYBOARD_CARD_TYPE, -400, -240)}
-          className="border-border bg-card shadow-sm hover:bg-muted"
+          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
         >
           <Film className="mr-1.5 h-4 w-4" />
           分镜

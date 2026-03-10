@@ -271,7 +271,7 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-lg">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-xl border border-white/10 bg-surface p-2 shadow-lg">
         <button
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}
           className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted"
@@ -302,7 +302,7 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Instructions and cancel button */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-xl border border-border bg-card px-4 py-2 shadow-lg">
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-xl border border-white/10 bg-surface px-4 py-2 shadow-lg">
         <span className="text-sm text-muted-foreground">在图片上绘制需要重绘的区域</span>
         <button
           onClick={exitInpaintMode}
