@@ -1,3 +1,4 @@
+import { getModelIcon } from "@/lib/model-icons";
 import { IMAGE_MODELS, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -20,28 +21,32 @@ export function ModelSelect() {
 
   const isVideo = mediaMode === "video";
   const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
-  const activeId = isVideo ? currentVideoModel.id : currentModel.id;
-  const activeName = isVideo ? currentVideoModel.name : currentModel.name;
+  const activeModel = isVideo ? currentVideoModel : currentModel;
+  const activeIcon = getModelIcon(activeModel.id, activeModel.provider);
+  const ActiveIcon = activeIcon.Color;
 
   return (
     <div className="relative" ref={ref}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs transition-colors ${
+        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition-colors ${
           open
             ? "bg-accent text-foreground"
             : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
-        <span className="font-medium">{activeName}</span>
+        <ActiveIcon size={14} />
+        <span className="font-medium">{activeModel.name}</span>
         <ChevronDown className="h-3 w-3" />
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-2 min-w-[160px] overflow-hidden rounded-xl border border-white/10 bg-surface py-1 shadow-xl">
+        <div className="absolute bottom-full right-0 z-50 mb-2 min-w-[180px] overflow-hidden rounded-xl border border-white/10 bg-surface py-1 shadow-xl">
           {models.map((model) => {
-            const isActive = model.id === activeId;
+            const isActive = model.id === activeModel.id;
+            const icon = getModelIcon(model.id, model.provider);
+            const Icon = icon.Color;
             return (
               <button
                 type="button"
@@ -54,17 +59,18 @@ export function ModelSelect() {
                   }
                   setOpen(false);
                 }}
-                className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs transition-colors ${
+                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs transition-colors ${
                   isActive
                     ? "bg-muted font-medium text-foreground"
                     : "text-muted-foreground hover:bg-muted"
                 }`}
               >
-                <div>
+                <Icon size={16} className="shrink-0" />
+                <div className="flex-1">
                   <div className="font-medium">{model.name}</div>
                   <div className="text-[10px] text-muted-foreground">{model.description}</div>
                 </div>
-                <span className="ml-3 text-[10px] text-muted-foreground">
+                <span className="ml-2 text-[10px] text-muted-foreground">
                   {model.credits}credits
                 </span>
               </button>

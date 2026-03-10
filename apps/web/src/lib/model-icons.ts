@@ -1,0 +1,37 @@
+/**
+ * Model icon configuration
+ * Maps AI provider IDs to @lobehub/icons components.
+ * To add a new provider icon: import it and add a mapping entry.
+ */
+
+import type { ComponentType } from "react";
+
+import Gemini from "@lobehub/icons/es/Gemini";
+import Google from "@lobehub/icons/es/Google";
+import NanoBanana from "@lobehub/icons/es/NanoBanana";
+import Volcengine from "@lobehub/icons/es/Volcengine";
+
+interface IconSet {
+  Mono: ComponentType<{ size?: number | string; className?: string }>;
+  Color: ComponentType<{ size?: number | string; className?: string }>;
+}
+
+// Provider → icon mapping (add new providers here)
+const PROVIDER_ICONS: Record<string, IconSet> = {
+  vertex: { Mono: Google, Color: Google.Color },
+};
+
+// Model-specific overrides (when a model's icon differs from its provider)
+const MODEL_ICONS: Record<string, IconSet> = {
+  "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },
+  "gemini-3-pro-image-preview": { Mono: Gemini, Color: Gemini.Color },
+  "seedream-4.5": { Mono: Volcengine, Color: Volcengine.Color },
+};
+
+/**
+ * Get the icon component for a model.
+ * Checks model-specific overrides first, then falls back to provider icon.
+ */
+export function getModelIcon(modelId: string, provider: string): IconSet {
+  return MODEL_ICONS[modelId] ?? PROVIDER_ICONS[provider] ?? PROVIDER_ICONS.vertex;
+}
