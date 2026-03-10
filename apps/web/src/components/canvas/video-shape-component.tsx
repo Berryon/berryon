@@ -90,6 +90,7 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
           alignItems: "center",
           justifyContent: "center",
           pointerEvents: "all",
+          borderRadius: "0.75rem",
         }}
       />
     );
@@ -104,6 +105,8 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
           height: shape.props.h,
           pointerEvents: "all",
           position: "relative",
+          borderRadius: "0.75rem",
+          overflow: "hidden",
         }}
       >
         {/* biome-ignore lint/a11y/useMediaCaption: AI-generated videos have no captions */}
@@ -135,6 +138,7 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
         pointerEvents: "all",
         background: "#000",
         overflow: "hidden",
+        borderRadius: "0.75rem",
       }}
     >
       {/* Poster image or fallback gradient */}

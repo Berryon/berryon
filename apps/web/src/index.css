@@ -63,6 +63,13 @@
   }
 }
 
+/* Consistent rounded corners on all tldraw image/video shapes (matches ShapeContainer rounded-xl) */
+.tl-image-container,
+.tl-video-container {
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
 /* tldraw context menu / popover - ensure they appear above our custom floating components */
 .tl-container {
   --tl-layer-menus: 999;

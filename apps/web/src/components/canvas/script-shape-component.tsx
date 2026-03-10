@@ -82,7 +82,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
       titlePlaceholder="未命名脚本"
       width={w}
       height={h}
-      className="bg-white"
+      className="bg-surface"
     >
       <div
         ref={contentRef}
