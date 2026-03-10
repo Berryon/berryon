@@ -6,7 +6,6 @@
 
 import type { ComponentType } from "react";
 
-import Gemini from "@lobehub/icons/es/Gemini";
 import Google from "@lobehub/icons/es/Google";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import Volcengine from "@lobehub/icons/es/Volcengine";
@@ -24,7 +23,7 @@ const PROVIDER_ICONS: Record<string, IconSet> = {
 // Model-specific overrides (when a model's icon differs from its provider)
 const MODEL_ICONS: Record<string, IconSet> = {
   "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },
-  "gemini-3-pro-image-preview": { Mono: Gemini, Color: Gemini.Color },
+  "gemini-3-pro-image-preview": { Mono: NanoBanana, Color: NanoBanana.Color },
   "seedream-4.5": { Mono: Volcengine, Color: Volcengine.Color },
 };
 
