@@ -4,6 +4,7 @@
  * into a full screenplay, then updates the script shape content.
  */
 
+import { scriptEditorMap } from "@/components/canvas/script-editor/script-editor-store";
 import { env } from "@/env";
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -45,10 +46,19 @@ export function useExpandScript() {
 
         const json = await response.json();
         if (json.success && json.data?.expandedScript) {
+          const expandedScript = json.data.expandedScript as string;
+
+          // Update tiptap editor directly (if available) so content renders immediately
+          const tiptap = scriptEditorMap.get(shapeId);
+          if (tiptap) {
+            tiptap.commands.setContent(expandedScript);
+          }
+
+          // Also update shape props for persistence
           editor.updateShape<TLScriptShape>({
             id: shapeId,
             type: "script",
-            props: { content: json.data.expandedScript },
+            props: { content: expandedScript },
           });
         }
       } catch (err) {
