@@ -11,10 +11,11 @@ import {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
+import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
+import { ArrowRight, CaretUp, Lightning, SpinnerGap } from "@phosphor-icons/react";
 import { getImageModelConfig } from "@repo/shared";
 import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
-import { ArrowRight, CaretUp, Lightning, SpinnerGap } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
@@ -155,7 +156,7 @@ export function FloatingActionBar() {
 
     try {
       const result = await generateImages(
-        currentPrompt,
+        enhancePrompt(currentPrompt),
         referenceImages.length > 0 ? referenceImages : undefined,
       );
 
@@ -219,7 +220,10 @@ export function FloatingActionBar() {
     }
 
     try {
-      const { videoUrl, videoId } = await generateVideo(currentPrompt, referenceImage);
+      const { videoUrl, videoId } = await generateVideo(
+        enhancePrompt(currentPrompt),
+        referenceImage,
+      );
       updatePlaceholderWithVideo(editor, shapeId, videoUrl, videoId);
       completeGenerating(taskId, videoUrl, videoId);
       requestCanvasSave();
@@ -277,7 +281,11 @@ export function FloatingActionBar() {
     exitInpaintMode();
 
     try {
-      const { imageUrl, imageId } = await inpaintImage(currentImageData, maskData, currentPrompt);
+      const { imageUrl, imageId } = await inpaintImage(
+        currentImageData,
+        maskData,
+        enhanceInpaintPrompt(currentPrompt),
+      );
       await updatePlaceholderWithImage(editor, shapeId, imageUrl, imageId);
       completeGenerating(taskId, imageUrl, imageId);
       requestCanvasSave();
