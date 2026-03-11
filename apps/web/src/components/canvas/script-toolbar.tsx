@@ -1,20 +1,22 @@
+import { useExpandScript } from "@/lib/agent/use-expand-script";
 import { useParseScript } from "@/lib/agent/use-parse-script";
 import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-store";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
-import type { Editor } from "@tiptap/react";
 import {
-  TextB,
-  TextHOne,
-  TextHTwo,
-  TextHThree,
-  TextItalic,
   ListBullets,
   ListNumbers,
-  SpinnerGap,
   Minus,
   Paragraph,
+  PenNib,
   Sparkle,
+  SpinnerGap,
+  TextB,
+  TextHOne,
+  TextHThree,
+  TextHTwo,
+  TextItalic,
 } from "@phosphor-icons/react";
+import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
@@ -133,6 +135,7 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
 export function ScriptToolbar() {
   const editor = useEditor();
   const { parseScript, isParsing } = useParseScript();
+  const { expandScript, isExpanding } = useExpandScript();
   const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -214,6 +217,23 @@ export function ScriptToolbar() {
     >
       {tiptapEditor && <FormatButtons tiptap={tiptapEditor} />}
       {tiptapEditor && <Separator />}
+      <button
+        type="button"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          if (selectedScriptId && !isExpanding) expandScript(selectedScriptId);
+        }}
+        disabled={isExpanding}
+        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isExpanding ? (
+          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <PenNib className="h-3.5 w-3.5" />
+        )}
+        <span>{isExpanding ? "润色中..." : "润色扩写"}</span>
+      </button>
+      <Separator />
       <button
         type="button"
         onClick={handleGenerateStoryboard}

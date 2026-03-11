@@ -3,6 +3,7 @@
   font-size: 0.75rem;
   line-height: 1.625;
   color: hsl(var(--foreground));
+  min-height: 100%;
 }
 
 .script-editor .tiptap h1 {
