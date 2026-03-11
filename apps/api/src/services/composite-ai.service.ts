@@ -38,7 +38,10 @@ export class CompositeAIService implements IAIService {
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
-    // Inpaint always uses Vertex (Gemini) for now
+    // Prefer fal.ai (FLUX Pro Fill) for inpainting — faster and more reliable
+    if (this.fal?.isConfigured()) {
+      return this.fal.inpaintImage(params);
+    }
     return this.vertex.inpaintImage(params);
   }
 
@@ -52,6 +55,9 @@ export class CompositeAIService implements IAIService {
   }
 
   estimateInpaintCredits(): number {
+    if (this.fal?.isConfigured()) {
+      return this.fal.estimateInpaintCredits();
+    }
     return this.vertex.estimateInpaintCredits();
   }
 

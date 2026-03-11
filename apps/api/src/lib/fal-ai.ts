@@ -9,6 +9,7 @@ import type {
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
+  InpaintImageParams,
 } from "./gemini-ai";
 
 // Map our model IDs to fal.ai text-to-image endpoint IDs
@@ -267,4 +268,60 @@ export async function generateFalImages(
   });
 
   return { images, totalDurationMs };
+}
+
+const FAL_INPAINT_MODEL = "fal-ai/flux-pro/v1/fill";
+const INPAINT_TIMEOUT_MS = 120_000;
+
+export async function inpaintFalImage(params: InpaintImageParams): Promise<GenerateImageResult> {
+  ensureFalInitialized();
+
+  const startTime = Date.now();
+
+  // Upload image and mask to fal temporary storage if they are base64/data URLs
+  const [imageUrl, maskUrl] = await Promise.all([
+    resolveToUrl(params.imageData),
+    resolveToUrl(params.maskData),
+  ]);
+
+  console.log("[fal.ai] Starting inpainting", { model: FAL_INPAINT_MODEL });
+
+  const result = await withRetry(
+    () =>
+      fal.subscribe(FAL_INPAINT_MODEL, {
+        input: {
+          image_url: imageUrl,
+          mask_url: maskUrl,
+          prompt: params.prompt,
+        },
+        timeout: INPAINT_TIMEOUT_MS,
+      }),
+    "inpaint",
+  );
+
+  const data = result.data as {
+    images: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
+  };
+
+  if (!data.images || data.images.length === 0) {
+    throw new Error("No inpainted image returned from fal.ai");
+  }
+
+  const img = data.images[0];
+  const response = await fetch(img.url);
+  if (!response.ok) {
+    throw new Error(`Failed to download fal.ai inpainted image: ${response.status}`);
+  }
+  const buffer = Buffer.from(await response.arrayBuffer());
+
+  const durationMs = Date.now() - startTime;
+  console.log("[fal.ai] Inpainting complete", { durationMs, imageSizeBytes: buffer.length });
+
+  return {
+    imageData: buffer,
+    width: img.width || 1024,
+    height: img.height || 1024,
+    mimeType: img.content_type || "image/png",
+    durationMs,
+  };
 }

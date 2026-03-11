@@ -5,7 +5,7 @@
 
 import { calculateImageCredits } from "@repo/shared";
 import type { AIModel, ImageSize } from "@repo/shared";
-import { generateFalImages, isFalConfigured } from "../lib/fal-ai";
+import { generateFalImages, inpaintFalImage, isFalConfigured } from "../lib/fal-ai";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -18,8 +18,8 @@ import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upsca
 import type { IAIService } from "./types";
 
 /**
- * fal.ai service — currently supports image generation only.
- * Inpaint, upscale, and video throw errors (handled by CompositeAIService routing).
+ * fal.ai service — supports image generation and inpainting.
+ * Upscale and video throw errors (handled by CompositeAIService routing).
  */
 export class FalAIService implements IAIService {
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
@@ -34,8 +34,8 @@ export class FalAIService implements IAIService {
     return generateFalImages(params);
   }
 
-  async inpaintImage(_params: InpaintImageParams): Promise<GenerateImageResult> {
-    throw new Error("Inpainting is not supported by fal.ai provider");
+  async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
+    return inpaintFalImage(params);
   }
 
   async upscaleImage(_params: UpscaleImageParams): Promise<UpscaleImageResult> {
@@ -51,7 +51,7 @@ export class FalAIService implements IAIService {
   }
 
   estimateInpaintCredits(): number {
-    throw new Error("Inpainting is not supported by fal.ai provider");
+    return 60;
   }
 
   estimateUpscaleCredits(): number {
