@@ -302,6 +302,7 @@ export const generationTasks = pgTable("generation_tasks", {
   prompt: text("prompt").notNull(),
   aspectRatio: text("aspect_ratio").notNull().default("16:9"),
   model: text("model"),
+  referenceImages: text("reference_images"),
   status: text("status").notNull().default("pending"),
   imageUrl: text("image_url"),
   error: text("error"),

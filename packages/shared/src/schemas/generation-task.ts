@@ -11,6 +11,7 @@ export const createBatchTasksSchema = z.object({
         shapeId: z.string().min(1),
         prompt: z.string().min(1),
         aspectRatio: z.string().default("16:9"),
+        referenceImages: z.array(z.string().min(1)).max(14).optional(),
       }),
     )
     .min(1)
