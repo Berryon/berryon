@@ -84,8 +84,20 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
       height={h}
       className="bg-surface"
     >
-      <InteractiveZone enabled={isSelected} className="script-editor flex-1 overflow-hidden">
-        <div ref={contentRef} className="h-full overflow-y-auto px-3 py-2">
+      <InteractiveZone
+        enabled={isSelected}
+        className="script-editor min-h-0 flex-1 overflow-hidden"
+      >
+        <div
+          ref={contentRef}
+          className="h-full overflow-y-auto px-3 py-2"
+          onClick={(e) => {
+            // Click on empty area (not on tiptap content) → focus editor at end
+            if (isSelected && tiptapEditor && e.target === e.currentTarget) {
+              tiptapEditor.commands.focus("end");
+            }
+          }}
+        >
           <EditorContent editor={tiptapEditor} />
         </div>
       </InteractiveZone>
