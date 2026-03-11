@@ -12,6 +12,31 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { type TLShape, type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
 
+/**
+ * Wraps interactive areas inside custom shapes (buttons, inputs, selectors).
+ * Stops pointer events from reaching tldraw so clicks/drags inside this zone
+ * don't trigger canvas selection or panning. Also blocks keyboard propagation
+ * to prevent tldraw shortcuts while typing.
+ *
+ * Everything NOT wrapped in InteractiveZone will let events bubble to tldraw
+ * normally, so selection and drag work as expected.
+ */
+export function InteractiveZone({
+  children,
+  className,
+  enabled = true,
+}: { children: ReactNode; className?: string; enabled?: boolean }) {
+  return (
+    <div
+      className={className}
+      onPointerDown={enabled ? stopEventPropagation : undefined}
+      onKeyDown={enabled ? (e) => e.stopPropagation() : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 export interface DownloadableMedia {
   url: string;
   label: string;
@@ -101,7 +126,7 @@ export function ShapeContainer({
         <span className="flex-1 truncate text-xs font-semibold text-foreground">
           {title || titlePlaceholder}
         </span>
-        <div onPointerDown={stopEventPropagation}>
+        <InteractiveZone>
           <button
             ref={triggerRef}
             type="button"
@@ -110,7 +135,7 @@ export function ShapeContainer({
           >
             <DotsThree className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </InteractiveZone>
       </div>
 
       {/* Body */}
@@ -176,13 +201,11 @@ function ShapeDropdownMenu({
 
   return (
     <>
-      {/* Backdrop to close menu — uses onPointerDown because tldraw swallows click events */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss only needs pointer */}
+      {/* Backdrop to close menu */}
       <div className="fixed inset-0 z-50" onPointerDown={() => onOpenChange(false)} />
       <div
         className="fixed z-50 min-w-[140px] rounded-md border bg-popover p-1 shadow-md"
         style={{ top: pos.top, left: pos.left, transform: "translateX(-100%)" }}
-        onPointerDown={stopEventPropagation}
       >
         <button
           type="button"
@@ -275,11 +298,7 @@ function RenameDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="max-w-xs"
-        onPointerDown={stopEventPropagation}
-        onKeyDown={(e) => e.stopPropagation()}
-      >
+      <DialogContent className="max-w-xs">
         <DialogHeader>
           <DialogTitle className="text-base">重命名</DialogTitle>
         </DialogHeader>

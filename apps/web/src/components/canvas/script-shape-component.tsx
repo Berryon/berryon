@@ -1,12 +1,12 @@
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
-import { EditorContent } from "@tiptap/react";
 import { Scroll } from "@phosphor-icons/react";
+import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef } from "react";
-import { stopEventPropagation, useEditor, useValue } from "tldraw";
+import { useEditor, useValue } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 import "./script-editor/script-editor.css";
 import { useScriptEditor } from "./script-editor/use-script-editor";
-import { ShapeContainer } from "./shape-container";
+import { InteractiveZone, ShapeContainer } from "./shape-container";
 
 interface ScriptShapeComponentProps {
   shape: TLScriptShape;
@@ -84,14 +84,11 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
       height={h}
       className="bg-surface"
     >
-      <div
-        ref={contentRef}
-        className="script-editor flex-1 overflow-y-auto px-3 py-2"
-        onPointerDown={isSelected ? stopEventPropagation : undefined}
-        onKeyDown={isSelected ? (e) => e.stopPropagation() : undefined}
-      >
-        <EditorContent editor={tiptapEditor} />
-      </div>
+      <InteractiveZone enabled={isSelected} className="script-editor flex-1 overflow-hidden">
+        <div ref={contentRef} className="h-full overflow-y-auto px-3 py-2">
+          <EditorContent editor={tiptapEditor} />
+        </div>
+      </InteractiveZone>
     </ShapeContainer>
   );
 }
