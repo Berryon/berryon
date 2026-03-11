@@ -270,7 +270,7 @@ export async function generateFalImages(
   return { images, totalDurationMs };
 }
 
-const FAL_INPAINT_MODEL = "fal-ai/flux-pro/v1/fill";
+const FAL_INPAINT_MODEL = "fal-ai/nano-banana-2/edit";
 const INPAINT_TIMEOUT_MS = 120_000;
 
 export async function inpaintFalImage(params: InpaintImageParams): Promise<GenerateImageResult> {
@@ -284,6 +284,13 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
     resolveToUrl(params.maskData),
   ]);
 
+  // Nano Banana 2 Edit has no mask parameter, but it's multimodal (Gemini).
+  // Pass both images and instruct it that the second image is a mask.
+  const inpaintPrompt =
+    `The first image is the original. The second image is a mask where white areas indicate the region to edit. ` +
+    `Edit ONLY the masked (white) region in the original image: ${params.prompt}. ` +
+    `Keep everything outside the masked region exactly the same.`;
+
   console.log("[fal.ai] Starting inpainting", {
     model: FAL_INPAINT_MODEL,
     imageUrl: imageUrl.slice(0, 80),
@@ -294,9 +301,10 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
     () =>
       fal.subscribe(FAL_INPAINT_MODEL, {
         input: {
-          image_url: imageUrl,
-          mask_url: maskUrl,
-          prompt: params.prompt,
+          prompt: inpaintPrompt,
+          image_urls: [imageUrl, maskUrl],
+          aspect_ratio: "auto",
+          output_format: "png",
         },
         timeout: INPAINT_TIMEOUT_MS,
       }),
