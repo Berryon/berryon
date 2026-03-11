@@ -6,10 +6,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Copy, Ellipsis, Pen, Trash2 } from "lucide-react";
+import { Copy, Download, Ellipsis, Pen, Trash2 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { type TLShape, type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
+
+export interface DownloadableMedia {
+  url: string;
+  label: string;
+  filename: string;
+}
 
 interface ShapeContainerProps {
   shapeId: TLShapeId;
@@ -23,6 +30,8 @@ interface ShapeContainerProps {
   height: number;
   className?: string;
   children: ReactNode;
+  /** Downloadable media items shown in the dropdown menu */
+  downloads?: DownloadableMedia[];
 }
 
 export function ShapeContainer({
@@ -36,6 +45,7 @@ export function ShapeContainer({
   height,
   className,
   children,
+  downloads,
 }: ShapeContainerProps) {
   const editor = useEditor();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -60,6 +70,22 @@ export function ShapeContainer({
     },
     [editor, shapeId, shapeType, titlePropKey],
   );
+
+  const handleDownload = useCallback(async (media: DownloadableMedia) => {
+    try {
+      const res = await fetch(media.url);
+      const blob = await res.blob();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = media.filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    } catch {
+      toast.error("下载失败");
+    }
+  }, []);
 
   return (
     <div
@@ -100,6 +126,8 @@ export function ShapeContainer({
             onRename={() => setRenameOpen(true)}
             onDuplicate={handleDuplicate}
             onDelete={handleDelete}
+            downloads={downloads}
+            onDownload={handleDownload}
           />
           <RenameDialog
             open={renameOpen}
@@ -123,6 +151,8 @@ function ShapeDropdownMenu({
   onRename,
   onDuplicate,
   onDelete,
+  downloads,
+  onDownload,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -130,6 +160,8 @@ function ShapeDropdownMenu({
   onRename: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  downloads?: DownloadableMedia[];
+  onDownload?: (media: DownloadableMedia) => void;
 }) {
   const [pos, setPos] = useState({ top: 0, left: 0 });
 
@@ -174,6 +206,23 @@ function ShapeDropdownMenu({
           <Copy className="h-4 w-4" />
           复制
         </button>
+        {downloads &&
+          downloads.length > 0 &&
+          onDownload &&
+          downloads.map((media) => (
+            <button
+              key={media.url}
+              type="button"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+              onClick={() => {
+                onOpenChange(false);
+                onDownload(media);
+              }}
+            >
+              <Download className="h-4 w-4" />
+              {media.label}
+            </button>
+          ))}
         <div className="-mx-1 my-1 h-px bg-muted" />
         <button
           type="button"
