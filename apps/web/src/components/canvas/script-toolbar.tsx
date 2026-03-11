@@ -1,6 +1,5 @@
 import { useExpandScript } from "@/lib/agent/use-expand-script";
-import { useParseScript } from "@/lib/agent/use-parse-script";
-import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-store";
+import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-table";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import {
   ListBullets,
@@ -8,8 +7,8 @@ import {
   Minus,
   Paragraph,
   PenNib,
-  Sparkle,
   SpinnerGap,
+  Table,
   TextB,
   TextHOne,
   TextHThree,
@@ -17,7 +16,7 @@ import {
   TextItalic,
 } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 
@@ -134,8 +133,8 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
 
 export function ScriptToolbar() {
   const editor = useEditor();
-  const { parseScript, isParsing } = useParseScript();
   const { expandScript, isExpanding } = useExpandScript();
+  const { generate: generateTable, isGenerating } = useGenerateStoryboardTable();
   const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -187,22 +186,17 @@ export function ScriptToolbar() {
     };
   }, [tiptapEditor]);
 
-  const handleGenerateStoryboard = useCallback(async () => {
+  const handleGenerateTable = useCallback(async () => {
     if (!selectedScriptId) return;
     const shape = editor.getShape<TLScriptShape>(selectedScriptId);
     if (!shape) return;
 
-    await parseScript({
+    await generateTable({
       scriptShapeId: selectedScriptId,
       scriptContent: shape.props.content,
       scriptTitle: shape.props.title,
     });
-  }, [editor, selectedScriptId, parseScript]);
-
-  // Subscribe to in-memory generating store (not persisted in tldraw snapshot)
-  useSyncExternalStore(scriptGeneratingStore.subscribe, scriptGeneratingStore.getSnapshot);
-  const isGenerating =
-    isParsing || (selectedScriptId ? scriptGeneratingStore.has(selectedScriptId) : false);
+  }, [editor, selectedScriptId, generateTable]);
 
   if (!selectedScriptId || !toolbarPosition || isDragging) return null;
 
@@ -236,16 +230,16 @@ export function ScriptToolbar() {
       <Separator />
       <button
         type="button"
-        onClick={handleGenerateStoryboard}
+        onClick={handleGenerateTable}
         disabled={isGenerating}
         className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGenerating ? (
           <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <Sparkle className="h-3.5 w-3.5" />
+          <Table className="h-3.5 w-3.5" />
         )}
-        <span>{isGenerating ? "生成中..." : "生成分镜"}</span>
+        <span>{isGenerating ? "生成中..." : "生成分镜表"}</span>
       </button>
     </div>
   );
