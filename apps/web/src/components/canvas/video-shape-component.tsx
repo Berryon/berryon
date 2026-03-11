@@ -1,5 +1,5 @@
 import type { ImageMeta } from "@/lib/image-assets";
-import { Play } from "lucide-react";
+import { Play } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { type TLVideoShape, useImageOrVideoAsset, useIsEditing } from "tldraw";
 

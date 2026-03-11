@@ -2,7 +2,7 @@ import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { Button } from "@/components/ui/button";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { ROUTES } from "@/lib/routes";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router-dom";
 

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { FolderKanban, Home, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Kanban, House, SidebarSimple, Sidebar } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -11,12 +11,12 @@ const navItems = [
   {
     title: "Home",
     href: ROUTES.HOME,
-    icon: Home,
+    icon: House,
   },
   {
     title: "Projects",
     href: ROUTES.PROJECTS,
-    icon: FolderKanban,
+    icon: Kanban,
   },
 ];
 
@@ -104,11 +104,11 @@ export function AppSidebar() {
               >
                 {isExpanded ? (
                   <>
-                    <PanelLeftClose className="h-4 w-4 flex-shrink-0" />
+                    <SidebarSimple className="h-4 w-4 flex-shrink-0" />
                     <span className="text-sm">Collapse</span>
                   </>
                 ) : (
-                  <PanelLeftOpen className="h-4 w-4" />
+                  <Sidebar className="h-4 w-4" />
                 )}
               </Button>
             </TooltipTrigger>

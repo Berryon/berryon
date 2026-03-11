@@ -17,7 +17,7 @@ import {
   formatPrice,
 } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 

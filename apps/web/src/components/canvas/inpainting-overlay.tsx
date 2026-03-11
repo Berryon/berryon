@@ -1,5 +1,5 @@
 import { useAIStore } from "@/stores/use-ai-store";
-import { Minus, Plus, X } from "lucide-react";
+import { Minus, Plus, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 

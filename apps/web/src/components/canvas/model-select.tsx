@@ -1,6 +1,6 @@
 import { getModelIcon } from "@/lib/model-icons";
 import { IMAGE_MODELS, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
-import { ChevronDown } from "lucide-react";
+import { CaretDown } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
 export function ModelSelect() {
@@ -38,7 +38,7 @@ export function ModelSelect() {
       >
         <ActiveIcon size={14} />
         <span className="font-medium">{activeModel.name}</span>
-        <ChevronDown className="h-3 w-3" />
+        <CaretDown className="h-3 w-3" />
       </button>
 
       {open && (

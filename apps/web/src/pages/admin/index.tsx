@@ -7,15 +7,15 @@ import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BadgeCheck,
-  ChevronLeft,
-  ChevronRight,
+  SealCheck,
+  CaretLeft,
+  CaretRight,
   Gift,
-  MessageSquare,
-  Search,
+  Chat,
+  MagnifyingGlass,
   ShieldCheck,
   Users,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -89,7 +89,7 @@ function UsersPanel() {
       {/* Search */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <MagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search by name or email..."
             value={search}
@@ -165,7 +165,7 @@ function UsersPanel() {
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <CaretLeft className="h-4 w-4" />
             </Button>
             <span className="text-sm">
               {page} / {totalPages}
@@ -176,7 +176,7 @@ function UsersPanel() {
               disabled={page >= totalPages}
               onClick={() => setPage(page + 1)}
             >
-              <ChevronRight className="h-4 w-4" />
+              <CaretRight className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -350,7 +350,7 @@ function FeedbackPanel() {
                       onClick={() => updateMutation.mutate({ id: fb.id, status: s })}
                       disabled={updateMutation.isPending}
                     >
-                      {s === "resolved" ? <BadgeCheck className="mr-1 h-3 w-3" /> : null}
+                      {s === "resolved" ? <SealCheck className="mr-1 h-3 w-3" /> : null}
                       {s.replace("_", " ")}
                     </Button>
                   ))}
@@ -372,7 +372,7 @@ function FeedbackPanel() {
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <CaretLeft className="h-4 w-4" />
             </Button>
             <span className="text-sm">
               {page} / {totalPages}
@@ -383,7 +383,7 @@ function FeedbackPanel() {
               disabled={page >= totalPages}
               onClick={() => setPage(page + 1)}
             >
-              <ChevronRight className="h-4 w-4" />
+              <CaretRight className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -426,7 +426,7 @@ export function AdminPage() {
             Users
           </TabsTrigger>
           <TabsTrigger value="feedback" className="gap-2">
-            <MessageSquare className="h-4 w-4" />
+            <Chat className="h-4 w-4" />
             Feedback
           </TabsTrigger>
         </TabsList>

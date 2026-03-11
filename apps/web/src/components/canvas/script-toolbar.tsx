@@ -3,18 +3,18 @@ import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-sto
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import type { Editor } from "@tiptap/react";
 import {
-  Bold,
-  Heading1,
-  Heading2,
-  Heading3,
-  Italic,
-  List,
-  ListOrdered,
-  Loader2,
+  TextB,
+  TextHOne,
+  TextHTwo,
+  TextHThree,
+  TextItalic,
+  ListBullets,
+  ListNumbers,
+  SpinnerGap,
   Minus,
-  Pilcrow,
-  Sparkles,
-} from "lucide-react";
+  Paragraph,
+  Sparkle,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
@@ -63,28 +63,28 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
         active={tiptap.isActive("heading", { level: 1 })}
         title="标题 1"
       >
-        <Heading1 className={iconSize} />
+        <TextHOne className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleHeading({ level: 2 }).run()}
         active={tiptap.isActive("heading", { level: 2 })}
         title="标题 2"
       >
-        <Heading2 className={iconSize} />
+        <TextHTwo className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleHeading({ level: 3 }).run()}
         active={tiptap.isActive("heading", { level: 3 })}
         title="标题 3"
       >
-        <Heading3 className={iconSize} />
+        <TextHThree className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().setParagraph().run()}
         active={tiptap.isActive("paragraph") && !tiptap.isActive("heading")}
         title="正文"
       >
-        <Pilcrow className={iconSize} />
+        <Paragraph className={iconSize} />
       </ToolbarButton>
 
       <Separator />
@@ -94,14 +94,14 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
         active={tiptap.isActive("bold")}
         title="加粗"
       >
-        <Bold className={iconSize} />
+        <TextB className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleItalic().run()}
         active={tiptap.isActive("italic")}
         title="斜体"
       >
-        <Italic className={iconSize} />
+        <TextItalic className={iconSize} />
       </ToolbarButton>
 
       <Separator />
@@ -111,14 +111,14 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
         active={tiptap.isActive("bulletList")}
         title="无序列表"
       >
-        <List className={iconSize} />
+        <ListBullets className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleOrderedList().run()}
         active={tiptap.isActive("orderedList")}
         title="有序列表"
       >
-        <ListOrdered className={iconSize} />
+        <ListNumbers className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().setHorizontalRule().run()}
@@ -221,9 +221,9 @@ export function ScriptToolbar() {
         className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGenerating ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <Sparkles className="h-3.5 w-3.5" />
+          <Sparkle className="h-3.5 w-3.5" />
         )}
         <span>{isGenerating ? "生成中..." : "生成分镜"}</span>
       </button>

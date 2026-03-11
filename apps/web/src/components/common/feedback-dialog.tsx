@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { FEEDBACK_TYPES, type FeedbackType } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2, MessageSquarePlus } from "lucide-react";
+import { CheckCircle, ChatDots } from "@phosphor-icons/react";
 import { useState } from "react";
 
 const TYPE_LABELS: Record<FeedbackType, string> = {
@@ -62,14 +62,14 @@ export function FeedbackDialog() {
         className="h-9 w-9"
         title="Send Feedback"
       >
-        <MessageSquarePlus className="h-4 w-4" />
+        <ChatDots className="h-4 w-4" />
       </Button>
 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           {submitted ? (
             <div className="flex flex-col items-center gap-3 py-8">
-              <CheckCircle2 className="h-12 w-12 text-[#22C55E]" />
+              <CheckCircle className="h-12 w-12 text-[#22C55E]" />
               <p className="text-lg font-medium">Thank you for your feedback!</p>
               <p className="text-sm text-muted-foreground">We appreciate your input.</p>
             </div>

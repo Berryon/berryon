@@ -1,6 +1,6 @@
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { EditorContent } from "@tiptap/react";
-import { ScrollText } from "lucide-react";
+import { Scroll } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef } from "react";
 import { stopEventPropagation, useEditor, useValue } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
@@ -77,7 +77,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     <ShapeContainer
       shapeId={shape.id}
       shapeType={shape.type}
-      icon={<ScrollText className="h-3.5 w-3.5 text-foreground" />}
+      icon={<Scroll className="h-3.5 w-3.5 text-foreground" />}
       title={title}
       titlePlaceholder="未命名脚本"
       width={w}

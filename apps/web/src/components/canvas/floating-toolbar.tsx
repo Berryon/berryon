@@ -1,7 +1,7 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta, getImageDimensions } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
-import { Copy, Download, Info, Loader2, Maximize, Paintbrush } from "lucide-react";
+import { Copy, CornersOut, Download, Info, PaintBrush, SpinnerGap } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AssetRecordType,
@@ -346,19 +346,19 @@ export function FloatingToolbar() {
             }`}
             title={isUploading ? "请等待图片上传完成" : "局部重绘"}
           >
-            <Paintbrush className="h-4 w-4" />
+            <PaintBrush className="h-4 w-4" />
             <span>局部重绘</span>
           </button>
 
           {/* Upscale */}
           <ToolbarDropdownButton
-            icon={<Maximize className="h-4 w-4" />}
+            icon={<CornersOut className="h-4 w-4" />}
             label="放大"
             options={getUpscaleOptions()}
             onSelect={handleUpscale}
             disabled={isUploading}
             loading={isUpscaling}
-            loadingIcon={<Loader2 className="h-4 w-4 animate-spin" />}
+            loadingIcon={<SpinnerGap className="h-4 w-4 animate-spin" />}
             loadingLabel="放大中..."
             title={
               isUpscaling ? "正在放大..." : isUploading ? "请等待图片上传完成" : "选择放大倍数"

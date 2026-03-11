@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
-import { Home } from "lucide-react";
+import { House } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
 export function NotFoundPage() {
@@ -20,7 +20,7 @@ export function NotFoundPage() {
         <p className="mt-2 text-sm text-muted-foreground">It might have been moved or deleted.</p>
         <Button asChild className="mt-8">
           <Link to={ROUTES.HOME}>
-            <Home className="mr-2 h-4 w-4" />
+            <House className="mr-2 h-4 w-4" />
             Back to Home
           </Link>
         </Button>

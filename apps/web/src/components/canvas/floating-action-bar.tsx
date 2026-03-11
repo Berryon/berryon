@@ -14,7 +14,7 @@ import {
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
 import { getImageModelConfig } from "@repo/shared";
 import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
-import { ArrowRight, ChevronUp, Loader2, Zap } from "lucide-react";
+import { ArrowRight, CaretUp, Lightning, SpinnerGap } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
@@ -388,7 +388,7 @@ export function FloatingActionBar() {
                 }`}
               >
                 <span className="font-medium">{settingsSummary}</span>
-                <ChevronUp className="h-3 w-3" />
+                <CaretUp className="h-3 w-3" />
               </button>
               {showSettings && <SettingsPanel />}
             </div>
@@ -409,7 +409,7 @@ export function FloatingActionBar() {
                 className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted"
               >
                 {isInpainting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <SpinnerGap className="h-4 w-4 animate-spin" />
                 ) : (
                   <>
                     <ArrowRight className="h-4 w-4" />
@@ -432,10 +432,10 @@ export function FloatingActionBar() {
                 }
               >
                 {generatingCount > 0 ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <>
-                    <Zap className="h-3.5 w-3.5" />
+                    <Lightning className="h-3.5 w-3.5" />
                     <span className="text-xs font-medium">{credits}</span>
                   </>
                 )}

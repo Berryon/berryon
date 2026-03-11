@@ -16,7 +16,7 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES, getSettingsRoute } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
-import { CreditCard, LogOut, Menu, Settings, ShieldCheck, Zap } from "lucide-react";
+import { CreditCard, SignOut, List, GearSix, ShieldCheck, Lightning } from "@phosphor-icons/react";
 import { Link, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
@@ -67,7 +67,7 @@ export function AppHeader() {
         <Sheet>
           <SheetTrigger asChild className="lg:hidden">
             <Button variant="ghost" size="icon" className="h-9 w-9">
-              <Menu className="h-5 w-5" />
+              <List className="h-5 w-5" />
               <span className="sr-only">Open menu</span>
             </Button>
           </SheetTrigger>
@@ -88,7 +88,7 @@ export function AppHeader() {
         <div className="flex items-center gap-2">
           {/* Credits Display */}
           <div className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm sm:flex">
-            <Zap className="h-3.5 w-3.5 text-yellow-500" />
+            <Lightning className="h-3.5 w-3.5 text-yellow-500" />
             <span className="font-medium">{userData?.credits?.toLocaleString() ?? "..."}</span>
           </div>
 
@@ -117,7 +117,7 @@ export function AppHeader() {
 
               {/* Credits - Mobile */}
               <div className="flex items-center gap-2 px-2 py-1.5 sm:hidden">
-                <Zap className="h-4 w-4 text-yellow-500" />
+                <Lightning className="h-4 w-4 text-yellow-500" />
                 <span className="text-sm font-medium">
                   {userData?.credits?.toLocaleString() ?? "..."} credits
                 </span>
@@ -126,7 +126,7 @@ export function AppHeader() {
 
               <DropdownMenuItem asChild>
                 <Link to={ROUTES.SETTINGS}>
-                  <Settings className="mr-2 h-4 w-4" />
+                  <GearSix className="mr-2 h-4 w-4" />
                   Settings
                 </Link>
               </DropdownMenuItem>
@@ -146,7 +146,7 @@ export function AppHeader() {
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut}>
-                <LogOut className="mr-2 h-4 w-4" />
+                <SignOut className="mr-2 h-4 w-4" />
                 Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>

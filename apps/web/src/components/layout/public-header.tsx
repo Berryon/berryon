@@ -6,7 +6,7 @@ import { useScroll } from "@/hooks/use-scroll";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { Menu } from "lucide-react";
+import { List } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
 interface PublicHeaderProps {
@@ -65,7 +65,7 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
           <Sheet>
             <SheetTrigger asChild className="md:hidden">
               <Button variant="ghost" size="sm" className="h-9 w-9 px-0">
-                <Menu className="h-5 w-5" />
+                <List className="h-5 w-5" />
                 <span className="sr-only">Open menu</span>
               </Button>
             </SheetTrigger>

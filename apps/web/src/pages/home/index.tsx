@@ -15,7 +15,7 @@ import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
-import { ArrowRight, Image, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, Image, Plus, Sparkle } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -100,7 +100,7 @@ export function HomePage() {
           className="mx-auto mt-10 max-w-2xl"
         >
           <div className="relative">
-            <Sparkles className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <Sparkle className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={quickPrompt}
               onChange={(e) => setQuickPrompt(e.target.value)}
@@ -211,7 +211,7 @@ export function HomePage() {
           </div>
           <Card className="mt-4 flex items-center justify-center p-12 text-center">
             <div>
-              <Sparkles className="mx-auto h-10 w-10 text-muted-foreground" />
+              <Sparkle className="mx-auto h-10 w-10 text-muted-foreground" />
               <CardDescription className="mt-4">
                 Discover amazing creations from the community
               </CardDescription>

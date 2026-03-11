@@ -22,7 +22,7 @@ import { getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
-import { FolderPlus, Image, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { FolderPlus, Image, DotsThreeVertical, Plus, Trash } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -188,7 +188,7 @@ export function ProjectsPage() {
                             className="h-8 w-8"
                             onClick={(e) => e.preventDefault()}
                           >
-                            <MoreVertical className="h-4 w-4" />
+                            <DotsThreeVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -199,7 +199,7 @@ export function ProjectsPage() {
                               handleDelete(project.id);
                             }}
                           >
-                            <Trash2 className="mr-2 h-4 w-4" />
+                            <Trash className="mr-2 h-4 w-4" />
                             Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>

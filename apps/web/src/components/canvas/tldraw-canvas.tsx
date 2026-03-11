@@ -29,7 +29,7 @@ import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useTheme } from "@/providers/theme-provider";
-import { ArrowLeft, Check, Film, Loader2, Save, ScrollText, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, FilmStrip, FloppyDisk, Scroll, SpinnerGap, UserPlus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -157,7 +157,7 @@ function InFrontOfTheCanvas() {
         >
           {props?.saveStatus === "saving" ? (
             <>
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <SpinnerGap className="mr-1.5 h-4 w-4 animate-spin" />
               保存中
             </>
           ) : props?.saveStatus === "saved" ? (
@@ -167,7 +167,7 @@ function InFrontOfTheCanvas() {
             </>
           ) : (
             <>
-              <Save className="mr-1.5 h-4 w-4" />
+              <FloppyDisk className="mr-1.5 h-4 w-4" />
               保存
             </>
           )}
@@ -187,7 +187,7 @@ function InFrontOfTheCanvas() {
           onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
           className="border-white/10 bg-surface shadow-sm hover:bg-muted"
         >
-          <ScrollText className="mr-1.5 h-4 w-4" />
+          <Scroll className="mr-1.5 h-4 w-4" />
           脚本
         </Button>
         <Button
@@ -196,7 +196,7 @@ function InFrontOfTheCanvas() {
           onClick={() => createShapeAtCenter(editor, STORYBOARD_CARD_TYPE, -400, -240)}
           className="border-white/10 bg-surface shadow-sm hover:bg-muted"
         >
-          <Film className="mr-1.5 h-4 w-4" />
+          <FilmStrip className="mr-1.5 h-4 w-4" />
           分镜
         </Button>
       </div>

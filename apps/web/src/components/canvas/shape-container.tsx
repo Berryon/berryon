@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Copy, Download, Ellipsis, Pen, Trash2 } from "lucide-react";
+import { Copy, DotsThree, Download, Pen, Trash } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -108,7 +108,7 @@ export function ShapeContainer({
             onClick={() => setMenuOpen((v) => !v)}
             className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
           >
-            <Ellipsis className="h-3.5 w-3.5" />
+            <DotsThree className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
@@ -232,7 +232,7 @@ function ShapeDropdownMenu({
             onDelete();
           }}
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash className="h-4 w-4" />
           删除
         </button>
       </div>

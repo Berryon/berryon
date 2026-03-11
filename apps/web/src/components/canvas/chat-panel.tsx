@@ -10,7 +10,7 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bot, Loader2, MousePointer, Send, Square, Trash2, X } from "lucide-react";
+import { Cursor, PaperPlaneTilt, Robot, SpinnerGap, Square, Trash, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 
@@ -25,7 +25,7 @@ function ChatTriggerButton() {
       className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/90 hover:shadow-xl active:scale-95"
       aria-label="Open AI Assistant"
     >
-      <Bot className="h-6 w-6" />
+      <Robot className="h-6 w-6" />
     </button>
   );
 }
@@ -91,7 +91,7 @@ function MessageList() {
   if (chatHistory.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
-        <Bot className="h-10 w-10 text-muted-foreground" />
+        <Robot className="h-10 w-10 text-muted-foreground" />
         <div>
           <p className="text-sm font-medium text-muted-foreground">AI 助手</p>
           <p className="mt-1 text-xs">描述你想要的内容，我来帮你创作</p>
@@ -121,7 +121,7 @@ function SelectionIndicator() {
 
   return (
     <div className="flex items-center gap-1.5 border-b border-border px-4 py-2 text-xs text-primary">
-      <MousePointer className="h-3.5 w-3.5 shrink-0" />
+      <Cursor className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">
         已选中: <span className="font-medium">{display}</span>
       </span>
@@ -208,7 +208,7 @@ function ChatInput() {
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
             aria-label="Send message"
           >
-            <Send className="h-4 w-4" />
+            <PaperPlaneTilt className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -255,9 +255,9 @@ function ChatPanelExpanded() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <Bot className="h-5 w-5 text-primary" />
+          <Robot className="h-5 w-5 text-primary" />
           <span className="text-sm font-semibold text-foreground">AI 助手</span>
-          {isWorking && <Loader2 className="h-4 w-4 animate-spin text-violet-500" />}
+          {isWorking && <SpinnerGap className="h-4 w-4 animate-spin text-violet-500" />}
         </div>
         <div className="flex items-center gap-1">
           {chatHistory.length > 0 && (
@@ -267,7 +267,7 @@ function ChatPanelExpanded() {
               className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label="Clear chat history"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash className="h-4 w-4" />
             </button>
           )}
           <button
