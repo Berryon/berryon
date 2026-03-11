@@ -24,11 +24,18 @@ import { type TLShape, type TLShapeId, stopEventPropagation, useEditor } from "t
 export function InteractiveZone({
   children,
   className,
+  style,
   enabled = true,
-}: { children: ReactNode; className?: string; enabled?: boolean }) {
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  enabled?: boolean;
+}) {
   return (
     <div
       className={className}
+      style={style}
       onPointerDown={enabled ? stopEventPropagation : undefined}
       onKeyDown={enabled ? (e) => e.stopPropagation() : undefined}
     >
@@ -203,7 +210,7 @@ function ShapeDropdownMenu({
     <>
       {/* Backdrop to close menu */}
       <div className="fixed inset-0 z-50" onPointerDown={() => onOpenChange(false)} />
-      <div
+      <InteractiveZone
         className="fixed z-50 min-w-[140px] rounded-md border bg-popover p-1 shadow-md"
         style={{ top: pos.top, left: pos.left, transform: "translateX(-100%)" }}
       >
@@ -258,7 +265,7 @@ function ShapeDropdownMenu({
           <Trash className="h-4 w-4" />
           删除
         </button>
-      </div>
+      </InteractiveZone>
     </>
   );
 }
@@ -298,7 +305,11 @@ function RenameDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xs">
+      <DialogContent
+        className="max-w-xs"
+        onPointerDown={stopEventPropagation}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
         <DialogHeader>
           <DialogTitle className="text-base">重命名</DialogTitle>
         </DialogHeader>
