@@ -8,7 +8,6 @@ import {
   useEditor,
 } from "tldraw";
 import "tldraw/tldraw.css";
-import { Button } from "@/components/ui/button";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
@@ -18,30 +17,19 @@ import {
   type ImageMeta,
   createImageAssetStoreWithUpload,
 } from "@/lib/image-assets";
-import { ROUTES } from "@/lib/routes";
 import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import { CharacterCardShapeUtil } from "@/lib/shapes/character-card/character-card-util";
-import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
-import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
 import { StoryboardCardShapeUtil } from "@/lib/shapes/storyboard-card/storyboard-card-util";
+import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
-import {
-  ArrowLeft,
-  Check,
-  FilmStrip,
-  FloppyDisk,
-  Scroll,
-  SpinnerGap,
-  UserPlus,
-} from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { BottomFallbackBar } from "./bottom-fallback-bar";
+import { CanvasTopBar } from "./canvas-top-bar";
 import { CharacterCardToolbar } from "./character-card-toolbar";
 import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
@@ -51,6 +39,7 @@ import { InpaintingOverlay } from "./inpainting-overlay";
 import { ScriptToolbar } from "./script-toolbar";
 import { StoryboardCardFloatingBar } from "./storyboard-card-floating-bar";
 import { StoryboardSelectionToolbar } from "./storyboard-selection-toolbar";
+import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
 import { UploadingOverlay } from "./uploading-overlay";
 
 const AUTO_SAVE_DELAY = 2000;
@@ -122,14 +111,8 @@ function CanvasEventHandler() {
   return null;
 }
 
-function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string, dx = 0, dy = 0) {
-  const center = editor.screenToPage(editor.getViewportScreenCenter());
-  editor.createShape({ type: type as any, x: center.x + dx, y: center.y + dy });
-}
-
 function InFrontOfTheCanvas() {
   const props = canvasPropsStore;
-  const editor = useEditor();
 
   return (
     <>
@@ -138,78 +121,18 @@ function InFrontOfTheCanvas() {
       <ScriptToolbar />
       <StoryboardSelectionToolbar />
       <StoryboardCardFloatingBar />
+      <StoryboardTableFloatingBar />
       <FloatingActionBar />
       <BottomFallbackBar />
       <GeneratingOverlay />
       <InpaintingOverlay />
       <UploadingOverlay />
-      <div className="pointer-events-auto fixed left-4 top-4 z-[300] flex items-center gap-2">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-        >
-          <Link to={ROUTES.PROJECTS}>
-            <ArrowLeft className="mr-1.5 h-4 w-4" />
-            返回
-          </Link>
-        </Button>
-        <div className="rounded-lg border border-white/10 bg-surface px-3 py-1.5 text-sm font-medium shadow-sm">
-          {props?.projectName}
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={props?.onSave}
-          disabled={props?.isSaving || props?.saveStatus === "saving"}
-          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-        >
-          {props?.saveStatus === "saving" ? (
-            <>
-              <SpinnerGap className="mr-1.5 h-4 w-4 animate-spin" />
-              保存中
-            </>
-          ) : props?.saveStatus === "saved" ? (
-            <>
-              <Check className="mr-1.5 h-4 w-4 text-[#22C55E]" />
-              已保存
-            </>
-          ) : (
-            <>
-              <FloppyDisk className="mr-1.5 h-4 w-4" />
-              保存
-            </>
-          )}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => createShapeAtCenter(editor, CHARACTER_CARD_TYPE, -120, -160)}
-          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-        >
-          <UserPlus className="mr-1.5 h-4 w-4" />
-          角色卡
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
-          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-        >
-          <Scroll className="mr-1.5 h-4 w-4" />
-          脚本
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => createShapeAtCenter(editor, STORYBOARD_CARD_TYPE, -400, -240)}
-          className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-        >
-          <FilmStrip className="mr-1.5 h-4 w-4" />
-          分镜
-        </Button>
-      </div>
+      <CanvasTopBar
+        projectName={props?.projectName ?? ""}
+        onSave={props?.onSave}
+        isSaving={props?.isSaving ?? false}
+        saveStatus={props?.saveStatus ?? "idle"}
+      />
     </>
   );
 }
@@ -222,15 +145,15 @@ function VerticalToolbar() {
 const hiddenPanels = { StylePanel: null, MainMenu: null, PageMenu: null, ActionsMenu: null, HelpMenu: null, QuickActions: null, DebugMenu: null, DebugPanel: null, MenuPanel: null, TopPanel: null, SharePanel: null, ImageToolbar: null, VideoToolbar: null } satisfies Partial<TLUiComponents>;
 const uiComponents: Partial<TLUiComponents> = { Toolbar: VerticalToolbar, ...hiddenPanels };
 
-// Custom shape utils (replaces default VideoShapeUtil with our own + CharacterCard)
+// Custom shape utils
 const customShapeUtils = [
   BerryonVideoShapeUtil,
   CharacterCardShapeUtil,
   ScriptShapeUtil,
   StoryboardCardShapeUtil,
+  StoryboardTableShapeUtil,
 ];
 
-// Check if canvasData has valid snapshot format
 function isValidSnapshot(data: unknown): data is { document: unknown } {
   return (
     data !== null &&
@@ -241,7 +164,6 @@ function isValidSnapshot(data: unknown): data is { document: unknown } {
   );
 }
 
-// Inner component that has access to the editor
 function CanvasInner({
   canvasData,
   onSave,
@@ -252,17 +174,12 @@ function CanvasInner({
   const editor = useEditor();
   const hasLoadedRef = useRef(false);
 
-  // Load canvas data on mount
   useEffect(() => {
     if (!hasLoadedRef.current && isValidSnapshot(canvasData)) {
       try {
         loadSnapshot(editor.store, canvasData as Parameters<typeof loadSnapshot>[1]);
         hasLoadedRef.current = true;
-
-        // Migrate legacy video shapes (image shapes with mediaType=video → video shapes)
         migrateVideoShapes(editor);
-
-        // Clear undo history so Cmd+Z doesn't undo the entire snapshot load
         // @ts-expect-error -- history.clear() is protected in tldraw types but needed here
         editor.history.clear();
       } catch (e) {
@@ -271,14 +188,11 @@ function CanvasInner({
     }
   }, [editor, canvasData]);
 
-  // Expose save function
   useEffect(() => {
     const handleSave = async () => {
       const { document, session } = getSnapshot(editor.store);
       await onSave({ document, session });
     };
-
-    // Listen for Cmd/Ctrl + S
     const handleKeyDown = (e: KeyboardEvent) => {
       const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
       const modifier = isMac ? e.metaKey : e.ctrlKey;
@@ -287,7 +201,6 @@ function CanvasInner({
         handleSave();
       }
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [editor, onSave]);
@@ -310,13 +223,10 @@ export function TldrawCanvas({
   const { resolvedTheme } = useTheme();
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
-  // Create asset store with R2 upload support
-  // This integrates with tldraw's native drag-and-drop
   const assetStore = useMemo(
     () =>
       createImageAssetStoreWithUpload(async (file) => {
         const result = await uploadImage(file, "");
-        // Trigger save after upload completes
         requestCanvasSave();
         return { r2Url: result.r2Url, id: result.id };
       }),
@@ -327,43 +237,29 @@ export function TldrawCanvas({
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Set project ID for AI store
   useEffect(() => {
     setProjectId(projectId);
   }, [projectId, setProjectId]);
 
-  // Internal save function (silent, for auto-save)
   const performSave = useCallback(
     async (showToast: boolean) => {
       if (!editorRef.current) return;
-
       setSaveStatus("saving");
       try {
         const { document, session } = getSnapshot(editorRef.current.store);
         await onSave({ document, session });
         hasUnsavedChangesRef.current = false;
         setSaveStatus("saved");
-
-        // Show toast only for manual save
-        if (showToast) {
-          toast.success("保存成功");
-        }
-
-        // Reset status after 2 seconds
-        savedStatusTimerRef.current = setTimeout(() => {
-          setSaveStatus("idle");
-        }, 2000);
+        if (showToast) toast.success("保存成功");
+        savedStatusTimerRef.current = setTimeout(() => setSaveStatus("idle"), 2000);
       } catch {
         setSaveStatus("idle");
-        // Error toast is handled by the mutation for manual save
       }
     },
     [onSave],
   );
 
-  // Manual save handler (with toast)
   const handleSave = useCallback(() => {
-    // Clear any pending auto-save
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
       autoSaveTimerRef.current = null;
@@ -382,8 +278,6 @@ export function TldrawCanvas({
     (editor: Editor) => {
       editorRef.current = editor;
       useAgentStore.getState().setEditor(editor);
-
-      // Sync dark mode with app theme
       editor.user.updateUserPreferences({ colorScheme: resolvedTheme });
 
       const unsubscribeChanges = editor.store.listen(
@@ -394,7 +288,6 @@ export function TldrawCanvas({
         { source: "user", scope: "document" },
       );
 
-      // Auto-resize large images/videos dropped onto canvas
       const unsubscribeResize = editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
         if (shape.type !== "image" && shape.type !== "video") return;
         const { w, h } = (shape as { props: { w: number; h: number } }).props;
@@ -418,28 +311,20 @@ export function TldrawCanvas({
     [scheduleAutoSave, resolvedTheme],
   );
 
-  // Sync tldraw dark mode when theme changes
   useEffect(() => {
     editorRef.current?.user.updateUserPreferences({ colorScheme: resolvedTheme });
   }, [resolvedTheme]);
 
-  // Cleanup timers on unmount
   useEffect(() => {
     return () => {
       useAgentStore.getState().setEditor(null);
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-      }
-      if (savedStatusTimerRef.current) {
-        clearTimeout(savedStatusTimerRef.current);
-      }
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+      if (savedStatusTimerRef.current) clearTimeout(savedStatusTimerRef.current);
     };
   }, []);
 
-  // Subscribe to external save requests (from upload complete, AI generation, etc.)
   useEffect(() => {
     return onCanvasSaveRequest(() => {
-      // Clear any pending auto-save to avoid duplicate saves
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
@@ -448,30 +333,19 @@ export function TldrawCanvas({
     });
   }, [performSave]);
 
-  // Warn if uploads in progress before unload
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      // Check for uploads in progress - warn user
       const uploadingCount = selectUploadingCount(useAIStore.getState());
       if (uploadingCount > 0) {
         e.preventDefault();
         e.returnValue = "";
       }
-      // Note: auto-save handles saving changes, no need for sendBeacon
     };
-
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, []);
 
-  // Update props store for InFrontOfTheCanvas
-  canvasPropsStore = {
-    projectId,
-    projectName,
-    onSave: handleSave,
-    isSaving,
-    saveStatus,
-  };
+  canvasPropsStore = { projectId, projectName, onSave: handleSave, isSaving, saveStatus };
 
   const containerRef = useRef<HTMLDivElement>(null);
   usePreventBrowserZoom(containerRef);
@@ -481,10 +355,7 @@ export function TldrawCanvas({
       <Tldraw
         shapeUtils={customShapeUtils}
         assets={assetStore}
-        components={{
-          InFrontOfTheCanvas: InFrontOfTheCanvas,
-          ...uiComponents,
-        }}
+        components={{ InFrontOfTheCanvas, ...uiComponents }}
         onMount={handleMount}
       >
         <CanvasInner canvasData={canvasData} onSave={onSave} />

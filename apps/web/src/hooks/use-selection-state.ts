@@ -1,5 +1,6 @@
 import type { ImageMeta } from "@/lib/image-assets";
 import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
+import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, useEditor } from "tldraw";
 
@@ -26,6 +27,7 @@ export type SelectionState =
   | { type: "single-character-card"; shapeId: string }
   | { type: "single-storyboard-card"; shapeId: string }
   | { type: "multi-storyboard-card"; shapeIds: string[]; stats: StoryboardSelectionStats }
+  | { type: "single-storyboard-table"; shapeId: string }
   | { type: "mixed"; count: number };
 
 export interface SelectionBounds {
@@ -127,6 +129,12 @@ export function useSelectionState() {
       bottomY: screenBottom.y,
       topY: screenTop.y,
     });
+
+    // Check for storyboard table selection
+    if (selectedShapes.length === 1 && selectedShapes[0].type === STORYBOARD_TABLE_TYPE) {
+      setSelection({ type: "single-storyboard-table", shapeId: selectedShapes[0].id });
+      return;
+    }
 
     // Check for storyboard card selection (before other type checks)
     const storyboardCards = selectedShapes.filter((s) => s.type === STORYBOARD_CARD_TYPE);
