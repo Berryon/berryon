@@ -350,11 +350,35 @@ export function FloatingActionBar() {
           </div>
         )}
 
-        {selection.type === "multi-image" && (
-          <div className="border-b border-border px-4 py-2.5">
-            <p className="text-xs text-muted-foreground">已选择 {selection.count} 张参考图</p>
-          </div>
-        )}
+        {(selection.type === "single-image" || selection.type === "multi-image") &&
+          editMode !== "inpaint" && (
+            <div className="flex items-center gap-2 border-b border-border px-4 py-2">
+              {(selection.type === "single-image"
+                ? [selection.image]
+                : selection.images.slice(0, 5)
+              ).map((img) => (
+                <div
+                  key={img.id}
+                  className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted"
+                >
+                  <img
+                    src={img.src}
+                    alt=""
+                    draggable={false}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
+              {selection.type === "multi-image" && selection.images.length > 5 && (
+                <span className="text-xs text-muted-foreground">
+                  +{selection.images.length - 5}
+                </span>
+              )}
+              <span className="text-xs text-muted-foreground">
+                {selection.type === "single-image" ? "1" : selection.count} 张参考图
+              </span>
+            </div>
+          )}
 
         <div className="px-4 pt-3 pb-2">
           <textarea
