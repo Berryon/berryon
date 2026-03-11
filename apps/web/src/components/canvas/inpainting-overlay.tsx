@@ -168,47 +168,65 @@ export function InpaintingOverlay() {
     setLastPoint(null);
   }, []);
 
-  // Export mask as base64 (white on black)
+  // Export mask as base64 (white on black), scaled to original image dimensions
   const exportMask = useCallback((): string => {
     const canvas = canvasRef.current;
-    if (!canvas || !imageBounds) return "";
+    if (!canvas || !imageBounds || !inpaintTarget) return "";
 
-    // Create a new canvas for the mask
+    // Get original image pixel dimensions from the asset (not shape — shape w/h changes on resize)
+    const shape = editor.getShape(inpaintTarget.shapeId as TLShapeId);
+    if (!shape) return "";
+    const shapeProps = shape.props as { assetId?: string; w?: number; h?: number };
+    let origW = canvas.width;
+    let origH = canvas.height;
+    if (shapeProps.assetId) {
+      const asset = editor.getAsset(shapeProps.assetId as any);
+      if (asset && asset.props.w && asset.props.h) {
+        origW = asset.props.w;
+        origH = asset.props.h;
+      }
+    }
+
+    // Create mask canvas at original image dimensions
     const maskCanvas = document.createElement("canvas");
-    maskCanvas.width = canvas.width;
-    maskCanvas.height = canvas.height;
+    maskCanvas.width = origW;
+    maskCanvas.height = origH;
 
     const ctx = maskCanvas.getContext("2d");
     if (!ctx) return "";
 
     // Fill with black (areas to keep)
     ctx.fillStyle = "black";
-    ctx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+    ctx.fillRect(0, 0, origW, origH);
 
-    // Draw original canvas content as white (areas to regenerate)
-    ctx.globalCompositeOperation = "source-over";
+    // Scale and draw the painted mask as white
+    // First, create a temp canvas with white-on-transparent from the drawing
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = canvas.width;
+    tempCanvas.height = canvas.height;
+    const tempCtx = tempCanvas.getContext("2d");
+    if (!tempCtx) return "";
 
-    // Get the original canvas image data
     const originalCtx = canvas.getContext("2d");
     if (!originalCtx) return "";
 
     const imageData = originalCtx.getImageData(0, 0, canvas.width, canvas.height);
-    const data = imageData.data;
-
-    // Convert to white mask where there was any drawing
-    for (let i = 0; i < data.length; i += 4) {
-      const alpha = data[i + 3];
-      if (alpha > 0) {
-        // If there's any color, make it white
-        ctx.fillStyle = "white";
-        const x = (i / 4) % canvas.width;
-        const y = Math.floor(i / 4 / canvas.width);
-        ctx.fillRect(x, y, 1, 1);
+    const maskData = tempCtx.createImageData(canvas.width, canvas.height);
+    for (let i = 0; i < imageData.data.length; i += 4) {
+      if (imageData.data[i + 3] > 0) {
+        maskData.data[i] = 255;     // R
+        maskData.data[i + 1] = 255; // G
+        maskData.data[i + 2] = 255; // B
+        maskData.data[i + 3] = 255; // A
       }
     }
+    tempCtx.putImageData(maskData, 0, 0);
+
+    // Draw scaled to original dimensions
+    ctx.drawImage(tempCanvas, 0, 0, origW, origH);
 
     return maskCanvas.toDataURL("image/png");
-  }, [imageBounds]);
+  }, [editor, imageBounds, inpaintTarget]);
 
   // Handle keyboard shortcuts
   useEffect(() => {

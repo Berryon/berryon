@@ -284,7 +284,11 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
     resolveToUrl(params.maskData),
   ]);
 
-  console.log("[fal.ai] Starting inpainting", { model: FAL_INPAINT_MODEL });
+  console.log("[fal.ai] Starting inpainting", {
+    model: FAL_INPAINT_MODEL,
+    imageUrl: imageUrl.slice(0, 80),
+    maskUrl: maskUrl.slice(0, 80),
+  });
 
   const result = await withRetry(
     () =>

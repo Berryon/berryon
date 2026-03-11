@@ -63,6 +63,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   try {
     inpaintResult = await aiService.inpaintImage({ prompt, imageData, maskData });
   } catch (error) {
+    console.error("[Inpaint] Failed:", error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error during inpainting";
     await logUsageFailure({
       userId: session.user.id,
