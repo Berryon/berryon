@@ -306,13 +306,7 @@ export function FloatingActionBar() {
     (editMode === "normal" || editMode === "inpaint");
   if (!isVisible || !screenPosition) return null;
 
-  const viewportHeight = window.innerHeight;
-  const barHeight = 160;
-  const spaceBelow = viewportHeight - screenPosition.bottomY - POSITION_GAP;
-  const flipAbove = spaceBelow < barHeight + 40;
-  const top = flipAbove
-    ? screenPosition.topY - POSITION_GAP - barHeight
-    : screenPosition.bottomY + POSITION_GAP;
+  const top = screenPosition.bottomY + POSITION_GAP;
 
   const getPlaceholder = () => {
     if (editMode === "inpaint") return "描述你想要在选定区域生成的内容...";
