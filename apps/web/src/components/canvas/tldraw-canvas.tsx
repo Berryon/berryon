@@ -26,10 +26,18 @@ import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
 import { StoryboardCardShapeUtil } from "@/lib/shapes/storyboard-card/storyboard-card-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
+import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
-import { useTheme } from "@/providers/theme-provider";
-import { ArrowLeft, Check, FilmStrip, FloppyDisk, Scroll, SpinnerGap, UserPlus } from "@phosphor-icons/react";
+import {
+  ArrowLeft,
+  Check,
+  FilmStrip,
+  FloppyDisk,
+  Scroll,
+  SpinnerGap,
+  UserPlus,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -41,6 +49,7 @@ import { FloatingToolbar } from "./floating-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { ScriptToolbar } from "./script-toolbar";
+import { StoryboardCardFloatingBar } from "./storyboard-card-floating-bar";
 import { StoryboardSelectionToolbar } from "./storyboard-selection-toolbar";
 import { UploadingOverlay } from "./uploading-overlay";
 
@@ -128,6 +137,7 @@ function InFrontOfTheCanvas() {
       <CharacterCardToolbar />
       <ScriptToolbar />
       <StoryboardSelectionToolbar />
+      <StoryboardCardFloatingBar />
       <FloatingActionBar />
       <BottomFallbackBar />
       <GeneratingOverlay />
@@ -208,22 +218,9 @@ function VerticalToolbar() {
   return <DefaultToolbar orientation="vertical" />;
 }
 
-const uiComponents: Partial<TLUiComponents> = {
-  Toolbar: VerticalToolbar,
-  StylePanel: null,
-  MainMenu: null,
-  PageMenu: null,
-  ActionsMenu: null,
-  HelpMenu: null,
-  QuickActions: null,
-  DebugMenu: null,
-  DebugPanel: null,
-  MenuPanel: null,
-  TopPanel: null,
-  SharePanel: null,
-  ImageToolbar: null,
-  VideoToolbar: null,
-};
+// biome-ignore format: compact null panel config
+const hiddenPanels = { StylePanel: null, MainMenu: null, PageMenu: null, ActionsMenu: null, HelpMenu: null, QuickActions: null, DebugMenu: null, DebugPanel: null, MenuPanel: null, TopPanel: null, SharePanel: null, ImageToolbar: null, VideoToolbar: null } satisfies Partial<TLUiComponents>;
+const uiComponents: Partial<TLUiComponents> = { Toolbar: VerticalToolbar, ...hiddenPanels };
 
 // Custom shape utils (replaces default VideoShapeUtil with our own + CharacterCard)
 const customShapeUtils = [
