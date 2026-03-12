@@ -1,7 +1,9 @@
 import { useExpandScript } from "@/lib/agent/use-expand-script";
+import { useGenerateAssets } from "@/lib/agent/use-generate-assets";
 import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-table";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import {
+  Images,
   ListBullets,
   ListNumbers,
   Minus,
@@ -134,7 +136,8 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
 export function ScriptToolbar() {
   const editor = useEditor();
   const { expandScript, isExpanding } = useExpandScript();
-  const { generate: generateTable, isGenerating } = useGenerateStoryboardTable();
+  const { generate: generateTable, isGenerating: isGeneratingTable } = useGenerateStoryboardTable();
+  const { generate: generateAssets, isGenerating: isGeneratingAssets } = useGenerateAssets();
   const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -186,17 +189,26 @@ export function ScriptToolbar() {
     };
   }, [tiptapEditor]);
 
-  const handleGenerateTable = useCallback(async () => {
-    if (!selectedScriptId) return;
+  const getScriptParams = useCallback(() => {
+    if (!selectedScriptId) return null;
     const shape = editor.getShape<TLScriptShape>(selectedScriptId);
-    if (!shape) return;
-
-    await generateTable({
+    if (!shape) return null;
+    return {
       scriptShapeId: selectedScriptId,
       scriptContent: shape.props.content,
       scriptTitle: shape.props.title,
-    });
-  }, [editor, selectedScriptId, generateTable]);
+    };
+  }, [editor, selectedScriptId]);
+
+  const handleGenerateTable = useCallback(async () => {
+    const params = getScriptParams();
+    if (params) await generateTable(params);
+  }, [getScriptParams, generateTable]);
+
+  const handleGenerateAssets = useCallback(async () => {
+    const params = getScriptParams();
+    if (params) await generateAssets(params);
+  }, [getScriptParams, generateAssets]);
 
   if (!selectedScriptId || !toolbarPosition || isDragging) return null;
 
@@ -230,16 +242,30 @@ export function ScriptToolbar() {
       <Separator />
       <button
         type="button"
+        onClick={handleGenerateAssets}
+        disabled={isGeneratingAssets}
+        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isGeneratingAssets ? (
+          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Images className="h-3.5 w-3.5" />
+        )}
+        <span>{isGeneratingAssets ? "生成中..." : "生成素材"}</span>
+      </button>
+      <Separator />
+      <button
+        type="button"
         onClick={handleGenerateTable}
-        disabled={isGenerating}
+        disabled={isGeneratingTable}
         className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isGenerating ? (
+        {isGeneratingTable ? (
           <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <Table className="h-3.5 w-3.5" />
         )}
-        <span>{isGenerating ? "生成中..." : "生成分镜表"}</span>
+        <span>{isGeneratingTable ? "生成中..." : "生成分镜表"}</span>
       </button>
     </div>
   );
