@@ -104,6 +104,7 @@ export async function logUsageFailure(params: {
   projectId: string;
   operation: string;
   model: string;
+  provider?: string;
   durationMs: number;
   errorMessage: string;
 }) {
@@ -112,7 +113,7 @@ export async function logUsageFailure(params: {
     projectId: params.projectId,
     operation: params.operation,
     model: params.model,
-    provider: "vertex",
+    provider: params.provider || "vertex",
     creditsCharged: 0,
     durationMs: params.durationMs,
     success: false,

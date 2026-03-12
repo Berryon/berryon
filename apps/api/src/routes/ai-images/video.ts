@@ -4,7 +4,7 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { generateVideoSchema } from "@repo/shared";
+import { generateVideoSchema, getProviderForModel } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
@@ -78,6 +78,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
       projectId,
       operation,
       model: usedModel,
+      provider: getProviderForModel(usedModel),
       durationMs: Date.now() - startTime,
       errorMessage,
     });
@@ -103,6 +104,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
       projectId,
       operation,
       model: usedModel,
+      provider: getProviderForModel(usedModel),
       durationMs: Date.now() - startTime,
       errorMessage,
     });
@@ -132,8 +134,8 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
         aspectRatio: aspectRatio || "16:9",
         r2Key: videoKey,
         r2Url: uploadResult.url,
-        width: aspectRatio === "9:16" ? 720 : 1280,
-        height: aspectRatio === "9:16" ? 1280 : 720,
+        width: aspectRatio === "9:16" ? 720 : aspectRatio === "1:1" ? 1080 : 1280,
+        height: aspectRatio === "9:16" ? 1280 : aspectRatio === "1:1" ? 1080 : 720,
         fileSize: uploadResult.size,
         mimeType: videoResult.mimeType,
         duration,
@@ -148,7 +150,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
       imageId: record.id,
       operation,
       model: usedModel,
-      provider: "vertex",
+      provider: getProviderForModel(usedModel),
       creditsCharged: creditsRequired,
       durationMs: videoResult.durationMs,
       success: true,
