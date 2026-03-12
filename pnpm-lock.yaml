@@ -65,9 +65,6 @@ importers:
       hono:
         specifier: ^4.6.14
         version: 4.10.7
-      jsonrepair:
-        specifier: ^3.13.2
-        version: 3.13.2
       postgres:
         specifier: ^3.4.5
         version: 3.4.7
@@ -4651,10 +4648,6 @@ packages:
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
-    hasBin: true
-
-  jsonrepair@3.13.2:
-    resolution: {integrity: sha512-Leuly0nbM4R+S5SVJk3VHfw1oxnlEK9KygdZvfUtEtTawNDyzB4qa1xWTmFt1aeoA7sXZkVTRuIixJ8bAvqVUg==}
     hasBin: true
 
   jwa@2.0.1:
@@ -11301,8 +11294,6 @@ snapshots:
       string-convert: 0.2.1
 
   json5@2.2.3: {}
-
-  jsonrepair@3.13.2: {}
 
   jwa@2.0.1:
     dependencies:

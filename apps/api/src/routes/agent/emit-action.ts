@@ -5,11 +5,11 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
-import { jsonrepair } from "jsonrepair";
 import { validateEnv } from "../../env";
 import type { IAIService, IR2Service } from "../../services/types";
 import { executeGenerateImage, executeGenerateVideo } from "./actions";
 import type { ParsedXMLAction } from "./xml-parser";
+import { extractAllTags, getChildText, stripCodeBlock } from "./xml-response-parser";
 
 export interface EmitActionContext {
   aiService: IAIService;
@@ -337,14 +337,22 @@ async function handleParseScript(
       baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
     });
 
-    const prompt = `将以下脚本解析为分镜卡片序列。对每个场景或段落提取：
-- order：序号（从 0 开始）
-- title：简短的场景名称（中文）
-- description：用于 AI 图片生成的视觉描述（英文效果更好）
-- dialogue：台词或旁白
-- shotType：镜头类型，从以下选择：close-up / medium / wide / aerial / pov / over-shoulder
+    const prompt = `将以下脚本解析为分镜卡片序列。对每个场景或段落提取分镜信息。
 
-返回 JSON 格式：{"cards":[{"order":0,"title":"场景名","description":"...","dialogue":"...","shotType":"medium"},...]}
+## 返回 XML 格式
+<cards>
+  <card order="0" title="场景名" shotType="medium">
+    <description>Visual description in English for AI image generation</description>
+    <dialogue>台词或旁白（中文原文）</dialogue>
+  </card>
+</cards>
+
+## 字段说明
+- order（属性）：序号，从 0 开始
+- title（属性）：简短的场景名称（中文）
+- shotType（属性）：镜头类型 close-up / medium / wide / aerial / pov / over-shoulder
+- description：用于 AI 图片生成的视觉描述（英文效果更好）
+- dialogue：台词或旁白（中文原文，无则留空）
 
 脚本标题：${scriptTitle}
 脚本内容：
@@ -361,22 +369,15 @@ ${scriptContent}`;
       .map((b) => b.text)
       .join("");
 
-    const codeBlockMatch = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
-    const textToParse = codeBlockMatch ? codeBlockMatch[1] : rawText;
-
-    const repaired = jsonrepair(textToParse);
-    const parsed = JSON.parse(repaired);
-    const cards: Array<{
-      order: number;
-      title?: string;
-      description: string;
-      dialogue: string;
-      shotType: string;
-    }> = Array.isArray(parsed.cards)
-      ? parsed.cards
-      : Array.isArray(parsed.frames)
-        ? parsed.frames
-        : parsed;
+    const xml = stripCodeBlock(rawText);
+    const cardTags = extractAllTags(xml, "card");
+    const cards = cardTags.map((tag) => ({
+      order: Number(tag.attrs.order ?? 0),
+      title: tag.attrs.title || "",
+      description: getChildText(tag.content, "description"),
+      dialogue: getChildText(tag.content, "dialogue"),
+      shotType: tag.attrs.shotType || "medium",
+    }));
 
     await stream.writeSSE({
       event: "action",

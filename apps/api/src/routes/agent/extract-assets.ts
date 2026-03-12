@@ -3,16 +3,17 @@
  * POST / — Uses Claude to analyze a script and extract key visual assets
  * (characters, scenes, props) with generation prompts.
  * Returns plain JSON — image generation happens on the frontend.
+ * LLM outputs XML, parsed on server into JSON.
  */
 
 import Anthropic from "@anthropic-ai/sdk";
 import { Hono } from "hono";
-import { jsonrepair } from "jsonrepair";
 import { z } from "zod";
 import { validateEnv } from "../../env";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
+import { extractAllTags, getChildText, stripCodeBlock } from "./xml-response-parser";
 
 const requestSchema = z.object({
   projectId: z.string().min(1),
@@ -60,16 +61,23 @@ extractAssetsRoute.post("/", async (c) => {
 4. 场景：提取环境、光影、氛围
 5. 道具/物品：提取外观、材质、用途
 
-## 每个素材的字段
-- name：素材名称（中文，2-8 字）
-- category：类型，从以下选择：character / scene / prop
-- prompt：用于 AI 图片生成的英文描述（详细、具体、画面感强，50-100 词）
-  · 人物：描述外貌、表情、服装、姿态、背景，风格化
-  · 场景：描述环境细节、光影、色调、氛围
-  · 道具：描述外观、材质、特写镜头角度
+## 返回 XML 格式
+<assets>
+  <asset name="素材名称" category="character">
+    <prompt>English description for AI image generation, detailed, specific, visual, 50-100 words</prompt>
+  </asset>
+  <asset name="场景名" category="scene">
+    <prompt>...</prompt>
+  </asset>
+</assets>
 
-## 返回格式
-{"assets":[{"name":"...","category":"character","prompt":"..."},...]}}
+## category 取值：character / scene / prop
+
+## prompt 要求
+- 用英文描述，详细、具体、画面感强，50-100 词
+- 人物：描述外貌、表情、服装、姿态、背景，风格化
+- 场景：描述环境细节、光影、色调、氛围
+- 道具：描述外观、材质、特写镜头角度
 
 脚本标题：${body.scriptTitle || "未命名"}
 脚本内容：
@@ -86,18 +94,15 @@ ${body.scriptContent}`;
       .map((b) => b.text)
       .join("");
 
-    const codeBlockMatch = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
-    const textToParse = codeBlockMatch ? codeBlockMatch[1] : rawText;
-
-    const repaired = jsonrepair(textToParse);
-    const parsed = JSON.parse(repaired);
+    const xml = stripCodeBlock(rawText);
 
     type Asset = { name: string; category: string; prompt: string };
-    const assets: Asset[] = Array.isArray(parsed.assets)
-      ? parsed.assets
-      : Array.isArray(parsed)
-        ? parsed
-        : [];
+    const assetTags = extractAllTags(xml, "asset");
+    const assets: Asset[] = assetTags.map((tag) => ({
+      name: tag.attrs.name || "",
+      category: tag.attrs.category || "prop",
+      prompt: getChildText(tag.content, "prompt"),
+    }));
 
     return ok(c, {
       scriptShapeId: body.scriptShapeId,
