@@ -5,7 +5,12 @@
 
 import { calculateImageCredits, getVideoModelConfig } from "@repo/shared";
 import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
-import { generateFalImages, generateFalVideo, inpaintFalImage, isFalConfigured } from "../lib/fal-ai";
+import {
+  generateFalImages,
+  generateFalVideo,
+  inpaintFalImage,
+  isFalConfigured,
+} from "../lib/fal-ai";
 import type {
   GenerateImageParams,
   GenerateImageResult,

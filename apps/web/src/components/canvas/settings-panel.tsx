@@ -119,8 +119,13 @@ function ImageSettings() {
 }
 
 function VideoSettings() {
-  const { currentVideoModel, videoAspectRatio, setVideoAspectRatio, videoDuration, setVideoDuration } =
-    useAIStore();
+  const {
+    currentVideoModel,
+    videoAspectRatio,
+    setVideoAspectRatio,
+    videoDuration,
+    setVideoDuration,
+  } = useAIStore();
 
   // Filter options based on current model's supported values
   const availableAspectRatios = VIDEO_ASPECT_RATIOS.filter((opt) =>

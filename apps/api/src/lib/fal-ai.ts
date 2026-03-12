@@ -355,9 +355,7 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
 
 const VIDEO_GENERATE_TIMEOUT_MS = 600_000; // 10 minutes
 
-export async function generateFalVideo(
-  params: GenerateVideoParams,
-): Promise<GenerateVideoResult> {
+export async function generateFalVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
   ensureFalInitialized();
 
   const startTime = Date.now();
