@@ -1,5 +1,10 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta, getImageDimensions } from "@/lib/image-assets";
+import {
+  DEFAULT_MAX_IMAGE_SIZE,
+  type ImageMeta,
+  getImageDimensions,
+  removePlaceholderShape,
+} from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { Copy, CornersOut, Download, Info, PaintBrush, SpinnerGap } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,20 +20,6 @@ import { type DropdownOption, ToolbarDropdownButton } from "./toolbar-dropdown-b
 
 // Shape types that show the floating toolbar
 type ToolbarShape = TLImageShape | TLVideoShape;
-
-// Format timestamp to relative time
-function formatRelativeTime(timestamp: number): string {
-  const now = Date.now();
-  const diff = now - timestamp;
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
-  if (hours < 24) return `${hours} 小时前`;
-  return `${days} 天前`;
-}
 
 export function FloatingToolbar() {
   const editor = useEditor();
@@ -231,10 +222,40 @@ export function FloatingToolbar() {
       return;
     }
 
+    const shape = getSelectedShape();
+    if (!shape) return;
+
+    // Create placeholder immediately to the right of the original shape
+    const placeholderAssetId = AssetRecordType.createId();
+    editor.createAssets([
+      {
+        id: placeholderAssetId,
+        type: "image",
+        typeName: "asset",
+        props: {
+          name: "placeholder",
+          src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          w: 1,
+          h: 1,
+          mimeType: "image/png",
+          isAnimated: false,
+        },
+        meta: {},
+      },
+    ]);
+    const placeholderId = createShapeId();
+    editor.createShape({
+      id: placeholderId,
+      type: "image",
+      x: shape.x + shape.props.w + 20,
+      y: shape.y,
+      props: { assetId: placeholderAssetId, w: shape.props.w, h: shape.props.h },
+      meta: { source: "generating", modelName: `Imagen Upscale (${factor})` } as ImageMeta,
+    });
+    editor.select(placeholderId);
+
     try {
       const { imageUrl } = await upscaleImage(imageData, factor);
-      const shape = getSelectedShape();
-      if (!shape) return;
 
       const dimensions = await getImageDimensions(imageUrl);
       let displayW = dimensions.width;
@@ -246,6 +267,7 @@ export function FloatingToolbar() {
         displayH = Math.round(displayH * scale);
       }
 
+      // Replace placeholder with real upscaled image
       const newAssetId = AssetRecordType.createId();
       editor.createAssets([
         {
@@ -264,12 +286,9 @@ export function FloatingToolbar() {
         },
       ]);
 
-      const newShapeId = createShapeId();
-      editor.createShape({
-        id: newShapeId,
+      editor.updateShape({
+        id: placeholderId,
         type: "image",
-        x: shape.x + shape.props.w + 20,
-        y: shape.y,
         props: { assetId: newAssetId, w: displayW, h: displayH },
         meta: {
           source: "ai-generated",
@@ -280,9 +299,10 @@ export function FloatingToolbar() {
           originalHeight: dimensions.height,
         } as ImageMeta,
       });
-      editor.select(newShapeId);
+      editor.select(placeholderId);
       requestCanvasSave();
     } catch (error) {
+      removePlaceholderShape(editor, placeholderId);
       const message = error instanceof Error ? error.message : "放大失败";
       alert(message);
     }
@@ -371,101 +391,109 @@ export function FloatingToolbar() {
       )}
 
       {/* Info - hover to show */}
-      <div
-        className="relative"
-        onMouseEnter={() => {
-          if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-          setShowInfo(true);
-        }}
-        onMouseLeave={() => {
-          hoverTimerRef.current = setTimeout(() => setShowInfo(false), 150);
-        }}
+      <InfoPopover
+        meta={meta}
+        isVideo={isVideo}
+        showInfo={showInfo}
+        hoverTimerRef={hoverTimerRef}
+        onShow={() => setShowInfo(true)}
+        onHide={() => setShowInfo(false)}
+      />
+    </div>
+  );
+}
+
+// --- Info Popover ---
+function formatRelativeTime(ts: number): string {
+  const d = Date.now() - ts;
+  const m = Math.floor(d / 60000);
+  if (m < 1) return "刚刚";
+  if (m < 60) return `${m} 分钟前`;
+  const h = Math.floor(d / 3600000);
+  if (h < 24) return `${h} 小时前`;
+  return `${Math.floor(d / 86400000)} 天前`;
+}
+
+const InfoRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="flex items-start justify-between">
+    <span className="text-xs text-muted-foreground">{label}</span>
+    <span className="text-xs font-medium text-foreground">{children}</span>
+  </div>);
+
+function InfoPopover({
+  meta,
+  isVideo,
+  showInfo,
+  hoverTimerRef,
+  onShow,
+  onHide,
+}: {
+  meta: ImageMeta | null | undefined;
+  isVideo: boolean;
+  showInfo: boolean;
+  hoverTimerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  onShow: () => void;
+  onHide: () => void;
+}) {
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => {
+        if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+        onShow();
+      }}
+      onMouseLeave={() => {
+        hoverTimerRef.current = setTimeout(onHide, 150);
+      }}
+    >
+      <button
+        type="button"
+        className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+          showInfo ? "bg-muted text-foreground" : "text-foreground hover:bg-muted"
+        }`}
       >
-        <button
-          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-            showInfo ? "bg-muted text-foreground" : "text-foreground hover:bg-muted"
-          }`}
-        >
-          <Info className="h-4 w-4" />
-          <span>信息</span>
-        </button>
+        <Info className="h-4 w-4" />
+        <span>信息</span>
+      </button>
 
-        {showInfo && (
-          <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-white/10 bg-surface shadow-xl animate-in fade-in-0 zoom-in-95">
-            <div className="border-b border-border px-4 py-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {isVideo ? "视频信息" : "图片信息"}
-              </p>
-            </div>
-            <div className="space-y-2.5 px-4 py-3">
-              {/* Media type */}
-              <div className="flex items-start justify-between">
-                <span className="text-xs text-muted-foreground">类型</span>
-                <span className="text-xs font-medium text-foreground">
-                  {isVideo ? "视频" : "图片"}
-                </span>
-              </div>
-
-              {/* Source */}
-              <div className="flex items-start justify-between">
-                <span className="text-xs text-muted-foreground">来源</span>
-                <span className="text-xs font-medium text-foreground">
-                  {meta?.source === "ai-generated" ? "AI 生成" : "本地上传"}
-                </span>
-              </div>
-
-              {/* Model (AI only) */}
-              {meta?.source === "ai-generated" && meta.modelName && (
-                <div className="flex items-start justify-between">
-                  <span className="text-xs text-muted-foreground">模型</span>
-                  <span className="text-xs font-medium text-foreground">{meta.modelName}</span>
-                </div>
-              )}
-
-              {/* Resolution */}
-              {meta?.originalWidth && meta?.originalHeight && (
-                <div className="flex items-start justify-between">
-                  <span className="text-xs text-muted-foreground">分辨率</span>
-                  <span className="text-xs font-medium text-foreground">
-                    {meta.originalWidth} × {meta.originalHeight}
-                  </span>
-                </div>
-              )}
-
-              {/* Aspect Ratio (AI only) */}
-              {meta?.source === "ai-generated" && meta.aspectRatio && (
-                <div className="flex items-start justify-between">
-                  <span className="text-xs text-muted-foreground">比例</span>
-                  <span className="text-xs font-medium text-foreground">{meta.aspectRatio}</span>
-                </div>
-              )}
-
-              {/* Generated At (AI only) */}
-              {meta?.source === "ai-generated" && meta.generatedAt && (
-                <div className="flex items-start justify-between">
-                  <span className="text-xs text-muted-foreground">生成时间</span>
-                  <span className="text-xs font-medium text-foreground">
-                    {formatRelativeTime(meta.generatedAt)}
-                  </span>
-                </div>
-              )}
-
-              {/* Prompt (AI only) */}
-              {meta?.source === "ai-generated" && meta.prompt && (
-                <div className="border-t border-border pt-2">
-                  <span className="mb-1 block text-xs text-muted-foreground">Prompt</span>
-                  <p className="line-clamp-4 text-xs leading-relaxed text-foreground">
-                    {meta.prompt}
-                  </p>
-                </div>
-              )}
-
-              {/* No meta available */}
-              {!meta && <p className="text-xs text-muted-foreground">暂无信息</p>}
-            </div>
+      {showInfo && (
+        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-xl border border-white/10 bg-surface shadow-xl animate-in fade-in-0 zoom-in-95">
+          <div className="border-b border-border px-4 py-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {isVideo ? "视频信息" : "图片信息"}
+            </p>
           </div>
-        )}
-      </div>
+          <div className="space-y-2.5 px-4 py-3">
+            <InfoRow label="类型">{isVideo ? "视频" : "图片"}</InfoRow>
+            <InfoRow label="来源">
+              {meta?.source === "ai-generated" ? "AI 生成" : "本地上传"}
+            </InfoRow>
+            {meta?.source === "ai-generated" && meta.modelName && (
+              <InfoRow label="模型">{meta.modelName}</InfoRow>
+            )}
+            {meta?.originalWidth && meta?.originalHeight && (
+              <InfoRow label="分辨率">
+                {meta.originalWidth} × {meta.originalHeight}
+              </InfoRow>
+            )}
+            {meta?.source === "ai-generated" && meta.aspectRatio && (
+              <InfoRow label="比例">{meta.aspectRatio}</InfoRow>
+            )}
+            {meta?.source === "ai-generated" && meta.generatedAt && (
+              <InfoRow label="生成时间">{formatRelativeTime(meta.generatedAt)}</InfoRow>
+            )}
+            {meta?.source === "ai-generated" && meta.prompt && (
+              <div className="border-t border-border pt-2">
+                <span className="mb-1 block text-xs text-muted-foreground">Prompt</span>
+                <p className="line-clamp-4 text-xs leading-relaxed text-foreground">
+                  {meta.prompt}
+                </p>
+              </div>
+            )}
+            {!meta && <p className="text-xs text-muted-foreground">暂无信息</p>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
