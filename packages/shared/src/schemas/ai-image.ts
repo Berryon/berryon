@@ -107,7 +107,7 @@ export type InpaintImage = z.infer<typeof inpaintImageSchema>;
 /**
  * Supported video aspect ratios
  */
-export const videoAspectRatioSchema = z.enum(["16:9", "9:16"]);
+export const videoAspectRatioSchema = z.enum(["16:9", "9:16", "1:1"]);
 
 export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
 
@@ -115,10 +115,12 @@ export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
  * Supported video models
  * - veo-3.1-fast-generate-preview: Fast video generation
  * - veo-3.1-generate-preview: High quality video generation
+ * - kling-v3-pro: Kling 3.0 Pro via fal.ai with native audio
  */
 export const videoModelSchema = z.enum([
   "veo-3.1-generate-preview",
   "veo-3.1-fast-generate-preview",
+  "kling-v3-pro",
 ]);
 
 export type VideoModel = z.infer<typeof videoModelSchema>;
@@ -134,10 +136,10 @@ export const generateVideoSchema = z.object({
   duration: z.coerce
     .number()
     .int()
-    .refine((v) => [4, 6, 8].includes(v), {
-      message: "Duration must be 4, 6, or 8 seconds",
+    .refine((v) => [4, 5, 6, 8, 10].includes(v), {
+      message: "Duration must be 4, 5, 6, 8, or 10 seconds",
     })
-    .default(8),
+    .default(5),
   // Reference image for image-to-video generation (base64 string)
   referenceImage: z.string().optional(),
 });

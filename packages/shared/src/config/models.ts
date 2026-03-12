@@ -134,6 +134,15 @@ export const VIDEO_MODELS: Record<VideoModel, VideoModelConfig> = {
     supportedDurations: [4, 6, 8],
     supportedAspectRatios: ["16:9", "9:16"],
   },
+  "kling-v3-pro": {
+    id: "kling-v3-pro",
+    name: "Kling 3.0 Pro",
+    description: "高质量视频生成，支持原生音频",
+    provider: "fal",
+    credits: 300,
+    supportedDurations: [5, 10],
+    supportedAspectRatios: ["16:9", "9:16", "1:1"],
+  },
 };
 
 // ---------------------------------------------------------------------------
