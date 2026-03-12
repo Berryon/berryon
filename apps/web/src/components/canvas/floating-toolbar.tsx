@@ -37,9 +37,7 @@ export function FloatingToolbar() {
       setIsDragging(isDraggingNow);
     };
     const interval = setInterval(checkDragging, 50);
-    return () => {
-      clearInterval(interval);
-    };
+    return () => clearInterval(interval);
   }, [editor]);
 
   // Update selection and position
@@ -69,10 +67,8 @@ export function FloatingToolbar() {
   // Listen for selection and camera changes
   useEffect(() => {
     updateSelection();
-    const disposables = [editor.store.listen(() => updateSelection())];
-    return () => {
-      disposables.forEach((d) => d());
-    };
+    const dispose = editor.store.listen(() => updateSelection());
+    return () => dispose();
   }, [editor, updateSelection]);
 
   // Get the selected shape (image or video)
@@ -319,8 +315,7 @@ export function FloatingToolbar() {
   }
 
   const meta = currentMeta;
-
-  // Note: pointer-events-auto is needed because tldraw's InFrontOfTheCanvas has pointer-events: none
+  // pointer-events-auto needed because tldraw's InFrontOfTheCanvas has pointer-events: none
   return (
     <div
       className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-surface px-2 py-1.5 shadow-lg"
@@ -332,6 +327,7 @@ export function FloatingToolbar() {
     >
       {/* Copy */}
       <button
+        type="button"
         onClick={handleCopy}
         className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         title="复制图片"
@@ -342,6 +338,7 @@ export function FloatingToolbar() {
 
       {/* Download */}
       <button
+        type="button"
         onClick={handleDownload}
         className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         title="下载图片"
@@ -357,6 +354,7 @@ export function FloatingToolbar() {
       {!isVideo && (
         <>
           <button
+            type="button"
             onClick={handleInpaint}
             disabled={isUploading}
             className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
@@ -418,7 +416,8 @@ const InfoRow = ({ label, children }: { label: string; children: React.ReactNode
   <div className="flex items-start justify-between">
     <span className="text-xs text-muted-foreground">{label}</span>
     <span className="text-xs font-medium text-foreground">{children}</span>
-  </div>);
+  </div>
+);
 
 function InfoPopover({
   meta,
