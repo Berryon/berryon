@@ -7,6 +7,7 @@
 import type { ComponentType } from "react";
 
 import Google from "@lobehub/icons/es/Google";
+import Kling from "@lobehub/icons/es/Kling";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import Volcengine from "@lobehub/icons/es/Volcengine";
 
@@ -25,6 +26,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },
   "gemini-3-pro-image-preview": { Mono: NanoBanana, Color: NanoBanana.Color },
   "seedream-4.5": { Mono: Volcengine, Color: Volcengine.Color },
+  "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
 };
 
 /**
