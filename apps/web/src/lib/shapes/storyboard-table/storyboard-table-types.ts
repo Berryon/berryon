@@ -5,7 +5,7 @@ export const STORYBOARD_TABLE_TYPE = "storyboard-table" as const;
 export interface StoryboardRow {
   id: string;
   name: string;
-  duration: string;
+  timeRange: string;
   shotType: string;
   cameraWork: string;
   soundEffect: string;

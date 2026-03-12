@@ -62,7 +62,7 @@ generateStoryboardTableRoute.post("/", async (c) => {
 
 ## 每个分镜的字段
 - name：简短的分镜名称（中文，2-6 字）
-- duration：该分镜时长（如 "8s"、"12s"），不超过 15s
+- timeRange：该分镜预估时长范围（如 "2-4s"、"6-10s"），不超过 15s
 - shotType：景别，从以下选择：close-up / medium / wide / aerial / pov / over-shoulder
 - cameraWork：运镜描述（中文，如"推进"、"横移跟拍"、"固定"）
 - soundEffect：音效描述（中文，如"环境白噪音"、"脚步声渐近"，无则留空）
@@ -70,7 +70,7 @@ generateStoryboardTableRoute.post("/", async (c) => {
 - scene：导演讲戏式的画面描述（中文，具体物理动作 + 光影 + 氛围，2-3 句）
 
 ## 返回格式
-{"scenes":[{"name":"场景名","rows":[{"name":"...","duration":"...","shotType":"...","cameraWork":"...","soundEffect":"...","dialogue":"...","scene":"..."},...]},...]}}
+{"scenes":[{"name":"场景名","rows":[{"name":"...","timeRange":"2-4s","shotType":"...","cameraWork":"...","soundEffect":"...","dialogue":"...","scene":"..."},...]},...]}}
 
 脚本标题：${body.scriptTitle || "未命名"}
 脚本内容：
@@ -96,7 +96,7 @@ ${body.scriptContent}`;
 
     type Row = {
       name: string;
-      duration: string;
+      timeRange: string;
       shotType: string;
       cameraWork: string;
       soundEffect: string;
