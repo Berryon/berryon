@@ -76,9 +76,7 @@ export const VIDEO_ASPECT_RATIOS: readonly {
 
 export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
 
-// Video duration options (seconds) - Veo 3 only supports 4, 6, 8
-export const VIDEO_DURATIONS = [4, 6, 8] as const;
-export const DEFAULT_VIDEO_DURATION = 4;
+export const DEFAULT_VIDEO_DURATION = DEFAULT_VIDEO_MODEL.supportedDurations[0];
 
 // Edit mode for inpainting/outpainting
 export type EditMode = "normal" | "inpaint" | "outpaint";

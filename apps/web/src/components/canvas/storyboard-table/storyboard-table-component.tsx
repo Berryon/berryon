@@ -34,7 +34,7 @@ interface Column {
 
 const COLUMNS: Column[] = [
   { key: "name", label: "分镜名称", width: "80px", editable: true, type: "text" },
-  { key: "timeRange", label: "时长", width: "52px", editable: true, type: "text" },
+  { key: "timeRange", label: "时点", width: "72px", editable: true, type: "text" },
   { key: "shotType", label: "景别", width: "60px", editable: true, type: "select" },
   { key: "cameraWork", label: "运镜", width: "1fr", editable: true, type: "textarea" },
   { key: "soundEffect", label: "音效", width: "1fr", editable: true, type: "textarea" },
@@ -69,9 +69,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
 
   const updateRow = useCallback(
     (rowIndex: number, key: keyof StoryboardRow, value: string) => {
-      const updated = rows.map((row, i) =>
-        i === rowIndex ? { ...row, [key]: value } : row,
-      );
+      const updated = rows.map((row, i) => (i === rowIndex ? { ...row, [key]: value } : row));
       editor.updateShape<TLStoryboardTableShape>({
         id: shape.id,
         type: shape.type,
@@ -139,8 +137,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
                       value={row[col.key]}
                       column={col}
                       isEditing={
-                        editingCell?.rowIndex === rowIndex &&
-                        editingCell?.column === col.key
+                        editingCell?.rowIndex === rowIndex && editingCell?.column === col.key
                       }
                       onStartEdit={() =>
                         col.editable && setEditingCell({ rowIndex, column: col.key })
@@ -210,8 +207,7 @@ function TableCell({
     }
   };
 
-  const displayValue =
-    column.key === "shotType" ? (SHOT_TYPE_LABELS[value] ?? value) : value;
+  const displayValue = column.key === "shotType" ? (SHOT_TYPE_LABELS[value] ?? value) : value;
 
   if (isEditing) {
     if (column.type === "select") {

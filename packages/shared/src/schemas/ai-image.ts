@@ -133,13 +133,7 @@ export const generateVideoSchema = z.object({
   prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
-  duration: z.coerce
-    .number()
-    .int()
-    .refine((v) => [4, 5, 6, 8, 10].includes(v), {
-      message: "Duration must be 4, 5, 6, 8, or 10 seconds",
-    })
-    .default(5),
+  duration: z.coerce.number().int().min(3).max(15).default(5),
   // Reference image for image-to-video generation (base64 string)
   referenceImage: z.string().optional(),
 });

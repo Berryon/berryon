@@ -140,7 +140,7 @@ export const VIDEO_MODELS: Record<VideoModel, VideoModelConfig> = {
     description: "高质量视频生成，支持原生音频",
     provider: "fal",
     credits: 300,
-    supportedDurations: [5, 10],
+    supportedDurations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     supportedAspectRatios: ["16:9", "9:16", "1:1"],
   },
 };
