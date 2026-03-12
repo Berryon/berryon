@@ -34,7 +34,7 @@ interface Column {
 
 const COLUMNS: Column[] = [
   { key: "name", label: "分镜名称", width: "80px", editable: true, type: "text" },
-  { key: "timeRange", label: "时间区间", width: "64px", editable: true, type: "text" },
+  { key: "duration", label: "时长", width: "52px", editable: true, type: "text" },
   { key: "shotType", label: "景别", width: "60px", editable: true, type: "select" },
   { key: "cameraWork", label: "运镜", width: "1fr", editable: true, type: "textarea" },
   { key: "soundEffect", label: "音效", width: "1fr", editable: true, type: "textarea" },
