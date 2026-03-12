@@ -21,6 +21,7 @@ interface GenerateParams {
 const TABLE_W = 900;
 const TABLE_H = 400;
 const GAP = 40;
+const TABLE_GAP = 24;
 
 export function useGenerateStoryboardTable() {
   const editor = useEditor();
@@ -45,54 +46,66 @@ export function useGenerateStoryboardTable() {
         }
 
         const json = await response.json();
-        if (!json.success || !json.data?.rows) {
+        if (!json.success || !json.data?.scenes) {
           throw new Error(json.error?.message || "Failed to generate storyboard table");
         }
 
-        const rows: StoryboardRow[] = json.data.rows.map(
-          (row: Omit<StoryboardRow, "id">, i: number) => ({
-            ...row,
-            id: `row-${i}-${Date.now()}`,
-          }),
-        );
+        type SceneData = {
+          name: string;
+          rows: Omit<StoryboardRow, "id">[];
+        };
+        const scenes: SceneData[] = json.data.scenes;
 
-        // Position table to the right of script shape, or at viewport center
-        let tableX: number;
-        let tableY: number;
+        // Calculate origin position: right of script shape, or viewport center
+        let originX: number;
+        let originY: number;
 
         if (params.scriptShapeId) {
           const scriptShape = editor.getShape(params.scriptShapeId as TLShapeId);
           if (scriptShape) {
             const props = scriptShape.props as { w?: number };
-            tableX = scriptShape.x + (props.w ?? 400) + GAP;
-            tableY = scriptShape.y;
+            originX = scriptShape.x + (props.w ?? 400) + GAP;
+            originY = scriptShape.y;
           } else {
             const viewport = editor.getViewportPageBounds();
-            tableX = viewport.x + viewport.w / 2 - TABLE_W / 2;
-            tableY = viewport.y + viewport.h / 2 - TABLE_H / 2;
+            originX = viewport.x + viewport.w / 2 - TABLE_W / 2;
+            originY = viewport.y + viewport.h / 2 - TABLE_H / 2;
           }
         } else {
           const viewport = editor.getViewportPageBounds();
-          tableX = viewport.x + viewport.w / 2 - TABLE_W / 2;
-          tableY = viewport.y + viewport.h / 2 - TABLE_H / 2;
+          originX = viewport.x + viewport.w / 2 - TABLE_W / 2;
+          originY = viewport.y + viewport.h / 2 - TABLE_H / 2;
         }
 
-        const tableId = createShapeId();
-        editor.createShape({
-          id: tableId,
-          type: STORYBOARD_TABLE_TYPE,
-          x: tableX,
-          y: tableY,
-          props: {
-            w: TABLE_W,
-            h: TABLE_H,
-            title: params.scriptTitle || "分镜表",
-            rows,
-            characters: [],
-          },
-        });
+        // Create one table shape per scene, stacked vertically
+        const tableIds: TLShapeId[] = [];
+        const ts = Date.now();
 
-        editor.select(tableId);
+        for (let si = 0; si < scenes.length; si++) {
+          const scene = scenes[si];
+          const rows: StoryboardRow[] = scene.rows.map((row, ri) => ({
+            ...row,
+            id: `s${si}-r${ri}-${ts}`,
+          }));
+
+          const tableId = createShapeId();
+          editor.createShape({
+            id: tableId,
+            type: STORYBOARD_TABLE_TYPE,
+            x: originX,
+            y: originY + si * (TABLE_H + TABLE_GAP),
+            props: {
+              w: TABLE_W,
+              h: TABLE_H,
+              title: scene.name,
+              rows,
+              characters: [],
+            },
+          });
+          tableIds.push(tableId);
+        }
+
+        editor.select(...tableIds);
         requestCanvasSave();
       } catch (err) {
         console.error("[useGenerateStoryboardTable] failed:", err);

@@ -50,18 +50,27 @@ generateStoryboardTableRoute.post("/", async (c) => {
       baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
     });
 
-    const prompt = `你是一位专业的影视导演。将以下脚本解析为分镜表格数据。
+    const prompt = `你是一位专业的影视导演。将以下脚本按场景拆分，每个场景生成一张分镜表。
 
-对每个场景或段落，提取以下字段：
+## 分场规则
+1. 按剧本的自然场景/段落/情节单元切分，每个场给一个简短的场景名
+2. 每个场景内再拆分镜，每个分镜代表一个独立镜头
+
+## 分镜时长硬性限制
+- 每个分镜时长 **不超过 15 秒**
+- 如果某段内容超过 15 秒，必须拆成多个分镜
+
+## 每个分镜的字段
 - name：简短的分镜名称（中文，2-6 字）
-- timeRange：预估时间区间（如 "00:00-00:05"）
+- timeRange：预估时间区间（如 "00:00-00:05"），每个场景内从 00:00 开始
 - shotType：景别，从以下选择：close-up / medium / wide / aerial / pov / over-shoulder
 - cameraWork：运镜描述（中文，如"推进"、"横移跟拍"、"固定"）
 - soundEffect：音效描述（中文，如"环境白噪音"、"脚步声渐近"，无则留空）
 - dialogue：台词或旁白（中文原文，无则留空）
 - scene：导演讲戏式的画面描述（中文，具体物理动作 + 光影 + 氛围，2-3 句）
 
-返回 JSON 格式：{"rows":[{"name":"...","timeRange":"...","shotType":"...","cameraWork":"...","soundEffect":"...","dialogue":"...","scene":"..."},...]}}
+## 返回格式
+{"scenes":[{"name":"场景名","rows":[{"name":"...","timeRange":"...","shotType":"...","cameraWork":"...","soundEffect":"...","dialogue":"...","scene":"..."},...]},...]}}
 
 脚本标题：${body.scriptTitle || "未命名"}
 脚本内容：
@@ -84,7 +93,8 @@ ${body.scriptContent}`;
 
     const repaired = jsonrepair(textToParse);
     const parsed = JSON.parse(repaired);
-    const rows: Array<{
+
+    type Row = {
       name: string;
       timeRange: string;
       shotType: string;
@@ -92,12 +102,20 @@ ${body.scriptContent}`;
       soundEffect: string;
       dialogue: string;
       scene: string;
-    }> = Array.isArray(parsed.rows) ? parsed.rows : Array.isArray(parsed) ? parsed : [];
+    };
+    type Scene = { name: string; rows: Row[] };
+
+    const scenes: Scene[] = Array.isArray(parsed.scenes)
+      ? parsed.scenes
+      : // Fallback: if Claude returns flat rows, wrap in a single scene
+        Array.isArray(parsed.rows)
+        ? [{ name: body.scriptTitle || "场景一", rows: parsed.rows }]
+        : [];
 
     return ok(c, {
       scriptShapeId: body.scriptShapeId,
       scriptTitle: body.scriptTitle,
-      rows,
+      scenes,
     });
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : "Storyboard table generation failed";
