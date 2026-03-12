@@ -127,6 +127,8 @@ interface AIStoreCore {
   inpaintTarget: InpaintTarget | null;
   isInpainting: boolean;
   isUpscaling: boolean;
+  pickRefImageMode: boolean;
+  pickTargetTableId: string | null;
 
   // Video state
   mediaMode: MediaMode;
@@ -166,6 +168,8 @@ interface AIStoreCore {
     prompt: string,
     referenceImage?: string,
   ) => Promise<{ videoUrl: string; videoId: string }>;
+  enterPickRefImageMode: (tableId: string) => void;
+  exitPickRefImageMode: () => void;
   enterInpaintMode: (shapeId: string, imageData: string) => void;
   exitInpaintMode: () => void;
   inpaintImage: (
@@ -196,6 +200,8 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   inpaintTarget: null,
   isInpainting: false,
   isUpscaling: false,
+  pickRefImageMode: false,
+  pickTargetTableId: null,
 
   // Video state
   mediaMode: "image",
@@ -418,6 +424,13 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
             : "视频生成失败，请重试";
       throw new Error(errorMessage);
     }
+  },
+
+  enterPickRefImageMode: (tableId: string) => {
+    set({ pickRefImageMode: true, pickTargetTableId: tableId });
+  },
+  exitPickRefImageMode: () => {
+    set({ pickRefImageMode: false, pickTargetTableId: null });
   },
 
   enterInpaintMode: (shapeId: string, imageData: string) => {

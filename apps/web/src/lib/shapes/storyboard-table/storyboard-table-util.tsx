@@ -17,6 +17,7 @@ export class StoryboardTableShapeUtil extends ShapeUtil<TLStoryboardTableShape> 
       title: "",
       rows: [],
       characters: [],
+      refImageIds: [],
     };
   }
 
@@ -48,10 +49,7 @@ export class StoryboardTableShapeUtil extends ShapeUtil<TLStoryboardTableShape> 
     return true;
   }
 
-  override onResize(
-    shape: TLStoryboardTableShape,
-    info: TLResizeInfo<TLStoryboardTableShape>,
-  ) {
+  override onResize(shape: TLStoryboardTableShape, info: TLResizeInfo<TLStoryboardTableShape>) {
     return resizeBox(shape, info);
   }
 }

@@ -28,6 +28,7 @@ declare module "tldraw" {
       title: string;
       rows: StoryboardRow[];
       characters: TableCharacter[];
+      refImageIds: string[];
     };
   }
 }

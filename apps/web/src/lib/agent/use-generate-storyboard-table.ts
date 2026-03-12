@@ -67,6 +67,7 @@ export function useGenerateStoryboardTable() {
           title: `${params.scriptTitle || "分镜表"} — 生成中...`,
           rows: [],
           characters: [],
+          refImageIds: [],
         },
       });
       editor.select(placeholderId);
@@ -121,6 +122,7 @@ export function useGenerateStoryboardTable() {
               title: scene.name,
               rows,
               characters: [],
+              refImageIds: [],
             },
           });
           tableIds.push(tableId);

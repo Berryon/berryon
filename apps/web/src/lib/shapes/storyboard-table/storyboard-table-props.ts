@@ -7,4 +7,5 @@ export const storyboardTableProps: RecordProps<TLStoryboardTableShape> = {
   title: T.string,
   rows: T.arrayOf(T.any),
   characters: T.arrayOf(T.any),
+  refImageIds: T.arrayOf(T.string),
 };

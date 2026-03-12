@@ -36,6 +36,7 @@ import { FloatingActionBar } from "./floating-action-bar";
 import { FloatingToolbar } from "./floating-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
+import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
 import { StoryboardCardFloatingBar } from "./storyboard-card-floating-bar";
 import { StoryboardSelectionToolbar } from "./storyboard-selection-toolbar";
@@ -126,6 +127,7 @@ function InFrontOfTheCanvas() {
       <BottomFallbackBar />
       <GeneratingOverlay />
       <InpaintingOverlay />
+      <PickRefImageOverlay />
       <UploadingOverlay />
       <CanvasTopBar
         projectName={props?.projectName ?? ""}
