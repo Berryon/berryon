@@ -71,6 +71,7 @@ export const VIDEO_ASPECT_RATIOS: readonly {
 }[] = [
   { value: "16:9", label: "16:9", description: "横屏" },
   { value: "9:16", label: "9:16", description: "竖屏" },
+  { value: "1:1", label: "1:1", description: "方形" },
 ];
 
 export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
@@ -233,7 +234,19 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   setImageSize: (size: ImageSize) => set({ imageSize: size }),
   setNumberOfImages: (num: number) => set({ numberOfImages: num }),
   setMediaMode: (mode: MediaMode) => set({ mediaMode: mode }),
-  setCurrentVideoModel: (model: VideoModelOption) => set({ currentVideoModel: model }),
+  setCurrentVideoModel: (model: VideoModelOption) => {
+    const state = get();
+    const updates: Partial<typeof state> = { currentVideoModel: model };
+    // Reset aspect ratio if not supported by new model
+    if (!model.supportedAspectRatios.includes(state.videoAspectRatio)) {
+      updates.videoAspectRatio = model.supportedAspectRatios[0] as VideoAspectRatio;
+    }
+    // Reset duration if not supported by new model
+    if (!model.supportedDurations.includes(state.videoDuration)) {
+      updates.videoDuration = model.supportedDurations[0];
+    }
+    set(updates);
+  },
   setVideoAspectRatio: (ratio: VideoAspectRatio) => set({ videoAspectRatio: ratio }),
   setVideoDuration: (duration: number) => set({ videoDuration: duration }),
   startGenerating: (taskId: string, shapeId: string, prompt: string) => {
