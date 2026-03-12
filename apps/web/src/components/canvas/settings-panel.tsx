@@ -1,9 +1,4 @@
-import {
-  ASPECT_RATIOS,
-  VIDEO_ASPECT_RATIOS,
-  VIDEO_DURATIONS,
-  useAIStore,
-} from "@/stores/use-ai-store";
+import { ASPECT_RATIOS, VIDEO_ASPECT_RATIOS, useAIStore } from "@/stores/use-ai-store";
 import type { ImageSize } from "@repo/shared";
 import { useMemo } from "react";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
@@ -124,7 +119,14 @@ function ImageSettings() {
 }
 
 function VideoSettings() {
-  const { videoAspectRatio, setVideoAspectRatio, videoDuration, setVideoDuration } = useAIStore();
+  const { currentVideoModel, videoAspectRatio, setVideoAspectRatio, videoDuration, setVideoDuration } =
+    useAIStore();
+
+  // Filter options based on current model's supported values
+  const availableAspectRatios = VIDEO_ASPECT_RATIOS.filter((opt) =>
+    currentVideoModel.supportedAspectRatios.includes(opt.value),
+  );
+  const availableDurations = currentVideoModel.supportedDurations;
 
   return (
     <>
@@ -132,7 +134,7 @@ function VideoSettings() {
       <div className="px-4 py-3">
         <SectionLabel>比例</SectionLabel>
         <div className="grid grid-cols-3 gap-1.5">
-          {VIDEO_ASPECT_RATIOS.map((opt) => {
+          {availableAspectRatios.map((opt) => {
             const isActive = videoAspectRatio === opt.value;
             return (
               <button
@@ -157,7 +159,7 @@ function VideoSettings() {
       <div className="border-t border-border px-4 py-3">
         <SectionLabel>时长</SectionLabel>
         <PillGroup
-          options={VIDEO_DURATIONS}
+          options={availableDurations}
           value={videoDuration}
           onChange={setVideoDuration}
           renderLabel={(d) => `${d}s`}
