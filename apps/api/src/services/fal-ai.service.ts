@@ -3,9 +3,9 @@
  * Wraps fal-ai.ts functions into an injectable service
  */
 
-import { calculateImageCredits } from "@repo/shared";
-import type { AIModel, ImageSize } from "@repo/shared";
-import { generateFalImages, inpaintFalImage, isFalConfigured } from "../lib/fal-ai";
+import { calculateImageCredits, getVideoModelConfig } from "@repo/shared";
+import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
+import { generateFalImages, generateFalVideo, inpaintFalImage, isFalConfigured } from "../lib/fal-ai";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -58,12 +58,14 @@ export class FalAIService implements IAIService {
     throw new Error("Upscaling is not supported by fal.ai provider");
   }
 
-  async generateVideo(_params: GenerateVideoParams): Promise<GenerateVideoResult> {
-    throw new Error("Video generation is not yet supported by fal.ai provider");
+  async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
+    return generateFalVideo(params);
   }
 
-  estimateVideoCredits(_params: GenerateVideoParams): number {
-    throw new Error("Video generation is not yet supported by fal.ai provider");
+  estimateVideoCredits(params: GenerateVideoParams): number {
+    const model = (params.model || "kling-v3-pro") as VideoModel;
+    const config = getVideoModelConfig(model);
+    return config?.credits ?? 300;
   }
 
   isConfigured(): boolean {
