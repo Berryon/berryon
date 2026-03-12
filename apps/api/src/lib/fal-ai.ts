@@ -15,15 +15,23 @@ import type {
 } from "./gemini-ai";
 
 // Map our video model IDs to fal.ai video endpoint IDs
+// Kling v3 Pro: https://fal.ai/models/fal-ai/kling-video/v3/pro/text-to-video/llms.txt
+// SeedDance v1.5 Pro: https://fal.ai/models/fal-ai/bytedance/seedance/v1.5/pro/text-to-video/llms.txt
 const FAL_VIDEO_T2V_MAP: Record<string, string> = {
   "kling-v3-pro": "fal-ai/kling-video/v3/pro/text-to-video",
+  "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/text-to-video",
 };
 
+// Kling v3 Pro: https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt
+// SeedDance v1.5 Pro: https://fal.ai/models/fal-ai/bytedance/seedance/v1.5/pro/image-to-video/llms.txt
 const FAL_VIDEO_I2V_MAP: Record<string, string> = {
   "kling-v3-pro": "fal-ai/kling-video/v3/pro/image-to-video",
+  "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
 };
 
 // Map our model IDs to fal.ai text-to-image endpoint IDs
+// Nano Banana 2: https://fal.ai/models/fal-ai/nano-banana-2/llms.txt
+// SeedDream 4.5: https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/text-to-image/llms.txt
 const FAL_MODEL_MAP: Record<string, string> = {
   "nano-banana-2": "fal-ai/nano-banana-2",
   "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/text-to-image",
@@ -376,9 +384,14 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     aspect_ratio: params.aspectRatio || "16:9",
   };
 
-  // Add reference image for image-to-video
+  // Add reference image for image-to-video (param name varies by model)
   if (hasReferenceImage) {
-    input.start_image_url = await resolveToUrl(params.referenceImage!);
+    const imageUrl = await resolveToUrl(params.referenceImage!);
+    if (modelId === "seedance-v1.5-pro") {
+      input.image_url = imageUrl;
+    } else {
+      input.start_image_url = imageUrl;
+    }
   }
 
   console.log("[fal.ai] Starting video generation", {

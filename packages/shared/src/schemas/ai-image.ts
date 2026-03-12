@@ -121,6 +121,7 @@ export const videoModelSchema = z.enum([
   "veo-3.1-generate-preview",
   "veo-3.1-fast-generate-preview",
   "kling-v3-pro",
+  "seedance-v1.5-pro",
 ]);
 
 export type VideoModel = z.infer<typeof videoModelSchema>;
