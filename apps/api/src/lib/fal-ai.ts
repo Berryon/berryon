@@ -9,8 +9,19 @@ import type {
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
+  GenerateVideoParams,
+  GenerateVideoResult,
   InpaintImageParams,
 } from "./gemini-ai";
+
+// Map our video model IDs to fal.ai video endpoint IDs
+const FAL_VIDEO_T2V_MAP: Record<string, string> = {
+  "kling-v3-pro": "fal-ai/kling-video/v3/pro/text-to-video",
+};
+
+const FAL_VIDEO_I2V_MAP: Record<string, string> = {
+  "kling-v3-pro": "fal-ai/kling-video/v3/pro/image-to-video",
+};
 
 // Map our model IDs to fal.ai text-to-image endpoint IDs
 const FAL_MODEL_MAP: Record<string, string> = {
@@ -334,6 +345,94 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
     width: img.width || 1024,
     height: img.height || 1024,
     mimeType: img.content_type || "image/png",
+    durationMs,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Video Generation
+// ---------------------------------------------------------------------------
+
+const VIDEO_GENERATE_TIMEOUT_MS = 600_000; // 10 minutes
+
+export async function generateFalVideo(
+  params: GenerateVideoParams,
+): Promise<GenerateVideoResult> {
+  ensureFalInitialized();
+
+  const startTime = Date.now();
+  const modelId = params.model || "kling-v3-pro";
+  const hasReferenceImage = !!params.referenceImage;
+
+  // Pick the right endpoint (text-to-video vs image-to-video)
+  const endpointMap = hasReferenceImage ? FAL_VIDEO_I2V_MAP : FAL_VIDEO_T2V_MAP;
+  const falEndpoint = endpointMap[modelId];
+  if (!falEndpoint) {
+    throw new Error(`Video model ${modelId} is not supported by fal.ai provider`);
+  }
+
+  // Build fal.ai input — duration is a string enum on fal.ai
+  const input: Record<string, unknown> = {
+    prompt: params.prompt,
+    duration: String(params.duration || 5),
+    aspect_ratio: params.aspectRatio || "16:9",
+  };
+
+  // Add reference image for image-to-video
+  if (hasReferenceImage) {
+    input.start_image_url = await resolveToUrl(params.referenceImage!);
+  }
+
+  console.log("[fal.ai] Starting video generation", {
+    model: modelId,
+    falEndpoint,
+    mode: hasReferenceImage ? "image-to-video" : "text-to-video",
+    duration: input.duration,
+    aspectRatio: input.aspect_ratio,
+  });
+
+  const result = await withRetry(
+    () =>
+      fal.subscribe(falEndpoint, {
+        input,
+        timeout: VIDEO_GENERATE_TIMEOUT_MS,
+        logs: true,
+        onQueueUpdate: (update) => {
+          if (update.status === "IN_PROGRESS") {
+            for (const log of update.logs || []) {
+              console.log(`[fal.ai] ${modelId}:`, log.message);
+            }
+          }
+        },
+      }),
+    `generateVideo(${modelId})`,
+  );
+
+  const data = result.data as {
+    video: { url: string; content_type?: string; file_size?: number };
+  };
+
+  if (!data.video?.url) {
+    throw new Error("No video returned from fal.ai");
+  }
+
+  // Download video as Buffer (same pattern as image generation)
+  const response = await fetch(data.video.url);
+  if (!response.ok) {
+    throw new Error(`Failed to download fal.ai video: ${response.status}`);
+  }
+  const videoData = Buffer.from(await response.arrayBuffer());
+
+  const durationMs = Date.now() - startTime;
+  console.log("[fal.ai] Video generation complete", {
+    model: modelId,
+    durationMs,
+    videoSizeBytes: videoData.length,
+  });
+
+  return {
+    videoData,
+    mimeType: data.video.content_type || "video/mp4",
     durationMs,
   };
 }
