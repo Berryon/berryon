@@ -22,6 +22,9 @@ export * from "./config/pricing";
 // Model config
 export * from "./config/models";
 
+// Style config
+export * from "./config/styles";
+
 // Credits config
 export * from "./config/credits";
 

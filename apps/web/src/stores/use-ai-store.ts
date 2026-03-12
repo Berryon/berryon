@@ -127,7 +127,7 @@ interface AIStoreCore {
   isUpscaling: boolean;
   pickRefImageMode: boolean;
   pickTargetTableId: string | null;
-
+  assetStyleId: string;
   // Video state
   mediaMode: MediaMode;
   currentVideoModel: VideoModelOption;
@@ -150,6 +150,7 @@ interface AIStoreCore {
   setCurrentVideoModel: (model: VideoModelOption) => void;
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
   setVideoDuration: (duration: number) => void;
+  setAssetStyleId: (id: string) => void;
   startGenerating: (taskId: string, shapeId: string, prompt: string) => void;
   completeGenerating: (taskId: string, imageUrl: string, imageId: string) => void;
   failGenerating: (taskId: string) => void;
@@ -200,7 +201,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   isUpscaling: false,
   pickRefImageMode: false,
   pickTargetTableId: null,
-
+  assetStyleId: "cinematic",
   // Video state
   mediaMode: "image",
   currentVideoModel: DEFAULT_VIDEO_MODEL,
@@ -253,6 +254,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   },
   setVideoAspectRatio: (ratio: VideoAspectRatio) => set({ videoAspectRatio: ratio }),
   setVideoDuration: (duration: number) => set({ videoDuration: duration }),
+  setAssetStyleId: (id: string) => set({ assetStyleId: id }),
   startGenerating: (taskId: string, shapeId: string, prompt: string) => {
     const { currentModel, aspectRatio, imageSize } = get();
     const task: GeneratingTask = {

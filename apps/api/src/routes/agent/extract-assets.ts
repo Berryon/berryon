@@ -12,6 +12,7 @@ import { z } from "zod";
 import { validateEnv } from "../../env";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
+import { getAssetStyle } from "@repo/shared";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { extractAllTags, getChildText, stripCodeBlock } from "./xml-response-parser";
 
@@ -20,6 +21,7 @@ const requestSchema = z.object({
   scriptShapeId: z.string().optional(),
   scriptContent: z.string().min(1),
   scriptTitle: z.string().optional(),
+  styleId: z.string().optional(),
 });
 
 const extractAssetsRoute = new Hono();
@@ -52,6 +54,11 @@ extractAssetsRoute.post("/", async (c) => {
       baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
     });
 
+    const style = body.styleId ? getAssetStyle(body.styleId) : undefined;
+    const styleInstruction = style
+      ? `\n\n## 风格要求\n所有 prompt 必须融入以下风格：\n${style.promptSuffix}`
+      : "";
+
     const prompt = `你是一位专业的影视美术指导。分析以下脚本，提取需要生成的关键视觉素材。
 
 ## 提取规则
@@ -77,7 +84,7 @@ extractAssetsRoute.post("/", async (c) => {
 - 用英文描述，详细、具体、画面感强，50-100 词
 - 人物：描述外貌、表情、服装、姿态、背景，风格化
 - 场景：描述环境细节、光影、色调、氛围
-- 道具：描述外观、材质、特写镜头角度
+- 道具：描述外观、材质、特写镜头角度${styleInstruction}
 
 脚本标题：${body.scriptTitle || "未命名"}
 脚本内容：

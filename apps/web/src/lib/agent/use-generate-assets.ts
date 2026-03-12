@@ -16,6 +16,7 @@ import {
   updatePlaceholderWithImage,
 } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
+import { getAssetStyle } from "@repo/shared";
 import { useCallback, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 
@@ -35,6 +36,7 @@ const GRID_COLS = 4;
 export function useGenerateAssets() {
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
+  const assetStyleId = useAIStore((s) => s.assetStyleId);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generate = useCallback(
@@ -71,7 +73,7 @@ export function useGenerateAssets() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ projectId, ...params }),
+          body: JSON.stringify({ projectId, styleId: assetStyleId, ...params }),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const json = await response.json();
@@ -113,13 +115,15 @@ export function useGenerateAssets() {
       requestCanvasSave();
 
       // Step 3: Generate images for each asset concurrently
+      const styleConfig = getAssetStyle(assetStyleId);
+      const imageModel = styleConfig?.defaultModel ?? "nano-banana-2";
       const generateOne = async (ph: { shapeId: string; asset: AssetItem }) => {
         try {
           const response = await api.api["ai-images"].generate.$post({
             json: {
               projectId: projectId!,
               prompt: ph.asset.prompt,
-              model: "nano-banana-2",
+              model: imageModel,
               aspectRatio: ASPECT_RATIO,
               imageSize: IMAGE_SIZE,
               numberOfImages: 1,
@@ -146,7 +150,7 @@ export function useGenerateAssets() {
         setIsGenerating(false);
       }
     },
-    [editor, projectId, isGenerating],
+    [editor, projectId, isGenerating, assetStyleId],
   );
 
   return { generate, isGenerating };

@@ -2,7 +2,10 @@ import { useExpandScript } from "@/lib/agent/use-expand-script";
 import { useGenerateAssets } from "@/lib/agent/use-generate-assets";
 import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-table";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
+import { useAIStore } from "@/stores/use-ai-store";
 import {
+  CaretDown,
+  Check,
   Images,
   ListBullets,
   ListNumbers,
@@ -17,8 +20,9 @@ import {
   TextHTwo,
   TextItalic,
 } from "@phosphor-icons/react";
+import { ASSET_STYLES } from "@repo/shared";
 import type { Editor } from "@tiptap/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 
@@ -133,6 +137,59 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
   );
 }
 
+function StyleSelect() {
+  const assetStyleId = useAIStore((s) => s.assetStyleId);
+  const setAssetStyleId = useAIStore((s) => s.setAssetStyleId);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const activeStyle = ASSET_STYLES.find((s) => s.id === assetStyleId) ?? ASSET_STYLES[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", handleClick);
+    return () => document.removeEventListener("pointerdown", handleClick);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <span>{activeStyle.name}</span>
+        <CaretDown className="h-3 w-3" />
+      </button>
+      {open && (
+        <div className="absolute bottom-full left-0 z-50 mb-1 min-w-[120px] rounded-lg border border-border bg-surface p-1 shadow-lg">
+          {ASSET_STYLES.map((style) => (
+            <button
+              key={style.id}
+              type="button"
+              onClick={() => {
+                setAssetStyleId(style.id);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors ${
+                style.id === assetStyleId
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <span className="flex-1 text-left">{style.name}</span>
+              {style.id === assetStyleId && <Check className="h-3 w-3" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ScriptToolbar() {
   const editor = useEditor();
   const { expandScript, isExpanding } = useExpandScript();
@@ -240,6 +297,7 @@ export function ScriptToolbar() {
         <span>{isExpanding ? "润色中..." : "润色扩写"}</span>
       </button>
       <Separator />
+      <StyleSelect />
       <button
         type="button"
         onClick={handleGenerateAssets}
