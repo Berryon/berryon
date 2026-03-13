@@ -289,8 +289,8 @@ chatRoute.post("/", async (c) => {
   if (error) return error;
 
   const env = validateEnv();
-  if (!env.ANTHROPIC_API_KEY && !env.OPENROUTER_API_KEY) {
-    return errors.serviceUnavailable(c, "AI agent is not configured (no LLM API key)");
+  if (!env.ANTHROPIC_API_KEY) {
+    return errors.serviceUnavailable(c, "AI agent is not configured (no ANTHROPIC_API_KEY)");
   }
 
   const dbMessages = await db
