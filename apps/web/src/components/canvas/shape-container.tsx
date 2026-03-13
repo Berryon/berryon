@@ -36,6 +36,7 @@ export function InteractiveZone({
     <div
       className={className}
       style={style}
+      data-interactive-zone=""
       onPointerDown={enabled ? stopEventPropagation : undefined}
       onKeyDown={enabled ? (e) => e.stopPropagation() : undefined}
     >
@@ -123,7 +124,7 @@ export function ShapeContainer({
     <div
       style={{ width, height, pointerEvents: "all" }}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border border-border shadow-sm",
+        "tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border shadow-sm",
         className,
       )}
     >

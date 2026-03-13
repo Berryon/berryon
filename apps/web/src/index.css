@@ -70,6 +70,23 @@
   overflow: hidden;
 }
 
+/* Grab cursor on all shapes: hover = grab, mousedown = grabbing */
+.tl-image-container,
+.tl-video-container,
+.tl-shape-content {
+  cursor: grab;
+}
+.tl-image-container:active,
+.tl-video-container:active,
+.tl-shape-content:active {
+  cursor: grabbing;
+}
+/* Interactive zones inside custom shapes (inputs, buttons) keep default cursor */
+[data-interactive-zone],
+[data-interactive-zone] * {
+  cursor: auto !important;
+}
+
 /* tldraw context menu / popover - ensure they appear above our custom floating components */
 .tl-container {
   --tl-layer-menus: 999;
