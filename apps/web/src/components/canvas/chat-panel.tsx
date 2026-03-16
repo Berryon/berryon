@@ -10,7 +10,19 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useQueryClient } from "@tanstack/react-query";
-import { Cursor, PaperPlaneTilt, Robot, SpinnerGap, Square, Trash, X } from "@phosphor-icons/react";
+import {
+  CheckCircle,
+  CircleNotch,
+  Cursor,
+  PaperPlaneTilt,
+  Robot,
+  SpinnerGap,
+  Square,
+  Trash,
+  Warning,
+  X,
+} from "@phosphor-icons/react";
+import type { ActionStatus } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 
@@ -30,12 +42,42 @@ function ChatTriggerButton() {
   );
 }
 
+// Action status cards below assistant messages
+function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
+  if (actions.length === 0) return null;
+
+  return (
+    <div className="mt-1 flex flex-col gap-1">
+      {actions.map((action, i) => (
+        <div
+          key={`${action.type}-${i}`}
+          className="flex items-center gap-1.5 rounded-lg bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
+        >
+          {action.status === "pending" && (
+            <CircleNotch className="h-3.5 w-3.5 shrink-0 animate-spin" />
+          )}
+          {action.status === "success" && (
+            <CheckCircle className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+          )}
+          {action.status === "error" && (
+            <Warning className="h-3.5 w-3.5 shrink-0 text-destructive" />
+          )}
+          <span className="truncate">{action.label}</span>
+          {action.error && (
+            <span className="ml-auto truncate text-destructive">{action.error}</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Message bubble component
 function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
 
   return (
-    <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
+    <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
       <div
         className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
           isUser ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
@@ -67,6 +109,9 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           </Markdown>
         )}
       </div>
+      {!isUser && message.actions && message.actions.length > 0 && (
+        <ActionStatusList actions={message.actions} />
+      )}
     </div>
   );
 }
