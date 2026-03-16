@@ -46,42 +46,6 @@ export function executeCreateCharacterCard(
   }
 }
 
-export function executeUpdateCharacterCard(
-  action: {
-    shapeId: string;
-    name?: string;
-    description?: string;
-    tags?: string[];
-  },
-  editor: Editor,
-): boolean {
-  try {
-    const shape = editor.getShape(action.shapeId as ReturnType<typeof createShapeId>);
-    if (!shape) {
-      console.warn("[Agent] Shape not found for update:", action.shapeId);
-      return false;
-    }
-
-    const updates: Record<string, unknown> = {};
-    if (action.name !== undefined) updates.name = action.name;
-    if (action.description !== undefined) updates.description = action.description;
-    if (action.tags !== undefined) updates.tags = action.tags;
-
-    if (Object.keys(updates).length > 0) {
-      editor.updateShape({
-        id: shape.id,
-        type: shape.type,
-        props: updates,
-      });
-      requestCanvasSave();
-    }
-    return true;
-  } catch (err) {
-    console.warn("[Agent] Failed to update character card:", err);
-    return false;
-  }
-}
-
 export function executeMoveShape(
   action: { shapeId: string; x: number; y: number },
   editor: Editor,

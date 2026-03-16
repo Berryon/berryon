@@ -23,7 +23,6 @@ import {
   executeDeleteShape,
   executeMoveShape,
   executeSelectShape,
-  executeUpdateCharacterCard,
 } from "./shape-actions";
 import {
   executeGenerateVideoError,
@@ -47,9 +46,6 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
 
     case "create_character_card":
       return executeCreateCharacterCard(action, editor);
-
-    case "update_character_card":
-      return executeUpdateCharacterCard(action, editor);
 
     case "move_shape":
       return executeMoveShape(action, editor);
