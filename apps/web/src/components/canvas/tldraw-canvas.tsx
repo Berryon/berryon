@@ -20,7 +20,6 @@ import {
 import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import { CharacterCardShapeUtil } from "@/lib/shapes/character-card/character-card-util";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
-import { StoryboardCardShapeUtil } from "@/lib/shapes/storyboard-card/storyboard-card-util";
 import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useTheme } from "@/providers/theme-provider";
@@ -38,8 +37,6 @@ import { GeneratingOverlay } from "./generating-overlay";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
-import { StoryboardCardFloatingBar } from "./storyboard-card-floating-bar";
-import { StoryboardSelectionToolbar } from "./storyboard-selection-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
 import { UploadingOverlay } from "./uploading-overlay";
 
@@ -120,8 +117,6 @@ function InFrontOfTheCanvas() {
       <FloatingToolbar />
       <CharacterCardToolbar />
       <ScriptToolbar />
-      <StoryboardSelectionToolbar />
-      <StoryboardCardFloatingBar />
       <StoryboardTableFloatingBar />
       <FloatingActionBar />
       <BottomFallbackBar />
@@ -152,7 +147,6 @@ const customShapeUtils = [
   BerryonVideoShapeUtil,
   CharacterCardShapeUtil,
   ScriptShapeUtil,
-  StoryboardCardShapeUtil,
   StoryboardTableShapeUtil,
 ];
 

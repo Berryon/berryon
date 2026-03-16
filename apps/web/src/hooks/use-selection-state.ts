@@ -1,5 +1,4 @@
 import type { ImageMeta } from "@/lib/image-assets";
-import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, useEditor } from "tldraw";
@@ -10,23 +9,12 @@ export interface SelectedImage {
   meta?: ImageMeta;
 }
 
-export interface StoryboardSelectionStats {
-  total: number;
-  idle: number;
-  queued: number;
-  generating: number;
-  done: number;
-  error: number;
-}
-
 export type SelectionState =
   | { type: "none" }
   | { type: "single-image"; shapeId: string; image: SelectedImage }
   | { type: "multi-image"; count: number; images: SelectedImage[] }
   | { type: "single-video"; shapeId: string }
   | { type: "single-character-card"; shapeId: string }
-  | { type: "single-storyboard-card"; shapeId: string }
-  | { type: "multi-storyboard-card"; shapeIds: string[]; stats: StoryboardSelectionStats }
   | { type: "single-storyboard-table"; shapeId: string }
   | { type: "mixed"; count: number };
 
@@ -133,43 +121,6 @@ export function useSelectionState() {
     // Check for storyboard table selection
     if (selectedShapes.length === 1 && selectedShapes[0].type === STORYBOARD_TABLE_TYPE) {
       setSelection({ type: "single-storyboard-table", shapeId: selectedShapes[0].id });
-      return;
-    }
-
-    // Check for storyboard card selection (before other type checks)
-    const storyboardCards = selectedShapes.filter((s) => s.type === STORYBOARD_CARD_TYPE);
-
-    if (storyboardCards.length === selectedShapes.length && storyboardCards.length > 0) {
-      if (storyboardCards.length === 1) {
-        setSelection({ type: "single-storyboard-card", shapeId: storyboardCards[0].id });
-      } else {
-        const stats: StoryboardSelectionStats = {
-          total: 0,
-          idle: 0,
-          queued: 0,
-          generating: 0,
-          done: 0,
-          error: 0,
-        };
-        const validStatuses = new Set<keyof Omit<StoryboardSelectionStats, "total">>([
-          "idle",
-          "queued",
-          "generating",
-          "done",
-          "error",
-        ]);
-        for (const card of storyboardCards) {
-          stats.total++;
-          const status = (card.props as { status?: string }).status ?? "idle";
-          if (validStatuses.has(status as keyof Omit<StoryboardSelectionStats, "total">))
-            stats[status as keyof Omit<StoryboardSelectionStats, "total">]++;
-        }
-        setSelection({
-          type: "multi-storyboard-card",
-          shapeIds: storyboardCards.map((s) => s.id),
-          stats,
-        });
-      }
       return;
     }
 

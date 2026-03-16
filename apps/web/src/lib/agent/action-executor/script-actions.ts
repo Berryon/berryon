@@ -5,7 +5,8 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-store";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
-import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
+// TODO: executeParseScriptResult will be removed in Task 3 (delete parse_script agent pipeline)
+const STORYBOARD_CARD_TYPE = "storyboard-card" as const;
 import { toast } from "sonner";
 import { type Editor, type TLShapeId, createShapeId } from "tldraw";
 
@@ -120,7 +121,7 @@ export function executeParseScriptResult(
 
       editor.createShape({
         id,
-        type: STORYBOARD_CARD_TYPE,
+        type: STORYBOARD_CARD_TYPE as any,
         x: cardX,
         y: cardY,
         props: {

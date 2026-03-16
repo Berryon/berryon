@@ -2,12 +2,10 @@ import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
 import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
-import { STORYBOARD_CARD_TYPE } from "@/lib/shapes/storyboard-card/storyboard-card-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import {
   ArrowLeft,
   Check,
-  FilmStrip,
   FloppyDisk,
   ListNumbers,
   Scroll,
@@ -91,15 +89,6 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
       >
         <Scroll className="mr-1.5 h-4 w-4" />
         脚本
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => createShapeAtCenter(editor, STORYBOARD_CARD_TYPE, -400, -240)}
-        className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-      >
-        <FilmStrip className="mr-1.5 h-4 w-4" />
-        分镜
       </Button>
       <Button
         variant="outline"
