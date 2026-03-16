@@ -157,4 +157,186 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "create_script",
+    description:
+      "Create a new script shape on the canvas. Use when the user asks to write or create a script/screenplay.",
+    strict: true,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        title: {
+          type: "string",
+          description: "Title of the script.",
+        },
+        content: {
+          type: "string",
+          description: "Full text content of the script.",
+        },
+        position: {
+          type: "object",
+          properties: {
+            x: { type: "number", description: "X coordinate on canvas" },
+            y: { type: "number", description: "Y coordinate on canvas" },
+          },
+          required: ["x", "y"],
+          additionalProperties: false,
+        },
+      },
+      required: ["title", "content", "position"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "update_script",
+    description: "Update an existing script shape on the canvas. Can update title, content, or both.",
+    strict: true,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        shapeId: {
+          type: "string",
+          description: "The shape ID of the script to update (e.g. 'shape:abc123').",
+        },
+        title: {
+          type: "string",
+          description: "New title for the script. Omit to keep unchanged.",
+        },
+        content: {
+          type: "string",
+          description: "New content for the script. Omit to keep unchanged.",
+        },
+      },
+      required: ["shapeId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "move_shape",
+    description: "Move a shape to a new position on the canvas.",
+    strict: true,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        shapeId: {
+          type: "string",
+          description: "The shape ID to move (e.g. 'shape:abc123').",
+        },
+        x: {
+          type: "number",
+          description: "New X coordinate on canvas.",
+        },
+        y: {
+          type: "number",
+          description: "New Y coordinate on canvas.",
+        },
+      },
+      required: ["shapeId", "x", "y"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "delete_shape",
+    description: "Delete a shape from the canvas.",
+    strict: true,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        shapeId: {
+          type: "string",
+          description: "The shape ID to delete (e.g. 'shape:abc123').",
+        },
+      },
+      required: ["shapeId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "select_shape",
+    description: "Select one or more shapes on the canvas to highlight them for the user.",
+    strict: true,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        shapeIds: {
+          type: "array",
+          items: { type: "string" },
+          description: "Array of shape IDs to select (e.g. ['shape:a', 'shape:b']).",
+        },
+      },
+      required: ["shapeIds"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "arrange_shapes",
+    description:
+      "Batch-move shapes to arrange them in a layout (grid, row, column, or free positioning). Calculate positions from shape sizes in canvas context.",
+    strict: true,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        layout: {
+          type: "string",
+          enum: ["grid", "row", "column", "free"],
+          description: "Layout type for arranging shapes.",
+        },
+        gap: {
+          type: "number",
+          description: "Gap in pixels between shapes. Optional.",
+        },
+        positions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              shapeId: { type: "string", description: "Shape ID to position" },
+              x: { type: "number", description: "Target X coordinate" },
+              y: { type: "number", description: "Target Y coordinate" },
+            },
+            required: ["shapeId", "x", "y"],
+            additionalProperties: false,
+          },
+          description: "Array of shape positions.",
+        },
+      },
+      required: ["layout", "positions"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "create_character_card",
+    description:
+      "Create a character card with metadata only (no image generation). Use for quick character creation without a reference image.",
+    strict: true,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        name: {
+          type: "string",
+          description: "Character name.",
+        },
+        description: {
+          type: "string",
+          description: "Brief character description.",
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "Character tags (e.g. ['female', 'warrior', 'protagonist']).",
+        },
+        position: {
+          type: "object",
+          properties: {
+            x: { type: "number", description: "X coordinate on canvas" },
+            y: { type: "number", description: "Y coordinate on canvas" },
+          },
+          required: ["x", "y"],
+          additionalProperties: false,
+        },
+      },
+      required: ["name", "description", "tags", "position"],
+      additionalProperties: false,
+    },
+  },
 ];
