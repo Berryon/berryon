@@ -101,23 +101,6 @@ export const updateScriptActionSchema = z.object({
   content: z.string().optional(),
 });
 
-// --- LLM action union (what the LLM can output, used by Output.object()) ---
-
-export const agentLLMActionSchema = z.discriminatedUnion("_type", [
-  messageActionSchema,
-  createCharacterCardWithImageActionSchema,
-  updateCharacterCardActionSchema,
-  moveShapeActionSchema,
-  deleteShapeActionSchema,
-  selectShapeActionSchema,
-  generateImageActionSchema,
-  arrangeShapesActionSchema,
-  generateVideoActionSchema,
-  parseScriptActionSchema,
-  createScriptActionSchema,
-  updateScriptActionSchema,
-]);
-
 // --- Server-to-client SSE action schemas ---
 
 export const generateImageStartActionSchema = z.object({
@@ -228,11 +211,13 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   parseScriptErrorActionSchema,
 ]);
 
-// --- Top-level response schema (LLM output) ---
+// --- Action status schema (SSE action_status events) ---
 
-export const agentResponseSchema = z.object({
-  actions: z.array(agentLLMActionSchema),
-  done: z.boolean().optional(),
+export const actionStatusSchema = z.object({
+  type: z.string(),
+  label: z.string(),
+  status: z.enum(["pending", "success", "error"]),
+  error: z.string().optional(),
 });
 
 // --- Derived types ---
@@ -261,6 +246,5 @@ export type ParseScriptResultAction = z.infer<typeof parseScriptResultActionSche
 export type ParseScriptErrorAction = z.infer<typeof parseScriptErrorActionSchema>;
 export type CreateScriptAction = z.infer<typeof createScriptActionSchema>;
 export type UpdateScriptAction = z.infer<typeof updateScriptActionSchema>;
-export type AgentLLMAction = z.infer<typeof agentLLMActionSchema>;
 export type AgentAction = z.infer<typeof agentActionSchema>;
-export type AgentResponse = z.infer<typeof agentResponseSchema>;
+export type ActionStatus = z.infer<typeof actionStatusSchema>;

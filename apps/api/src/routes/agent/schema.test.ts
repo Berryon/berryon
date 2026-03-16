@@ -3,7 +3,7 @@
  * Validates parsing for each action type and the combined response schema
  */
 
-import { agentActionSchema, agentResponseSchema } from "@repo/shared";
+import { agentActionSchema } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 
 describe("agentActionSchema", () => {
@@ -186,80 +186,3 @@ describe("agentActionSchema", () => {
   });
 });
 
-describe("agentResponseSchema", () => {
-  it("should parse response with multiple actions and done=true", () => {
-    const result = agentResponseSchema.safeParse({
-      actions: [
-        { _type: "message", text: "Creating a character card for you." },
-        {
-          _type: "create_character_card_with_image",
-          name: "Alice",
-          imagePrompt: "young adventurer girl",
-        },
-      ],
-      done: true,
-    });
-    expect(result.success).toBe(true);
-    expect(result.data?.actions).toHaveLength(2);
-    expect(result.data?.done).toBe(true);
-  });
-
-  it("should parse response with done=false", () => {
-    const result = agentResponseSchema.safeParse({
-      actions: [{ _type: "message", text: "Working on it..." }],
-      done: false,
-    });
-    expect(result.success).toBe(true);
-    expect(result.data?.done).toBe(false);
-  });
-
-  it("should parse response with empty actions array", () => {
-    const result = agentResponseSchema.safeParse({ actions: [], done: true });
-    expect(result.success).toBe(true);
-  });
-
-  it("should reject response without actions field", () => {
-    const result = agentResponseSchema.safeParse({ done: true });
-    expect(result.success).toBe(false);
-  });
-
-  it("should parse response with arrange_shapes action", () => {
-    const result = agentResponseSchema.safeParse({
-      actions: [
-        { _type: "message", text: "好的，帮你排成一行。" },
-        {
-          _type: "arrange_shapes",
-          layout: "row",
-          positions: [
-            { shapeId: "shape:a", x: 0, y: 0 },
-            { shapeId: "shape:b", x: 300, y: 0 },
-          ],
-          gap: 30,
-        },
-      ],
-      done: true,
-    });
-    expect(result.success).toBe(true);
-    expect(result.data?.actions).toHaveLength(2);
-  });
-
-  it("should parse response with generate_video action", () => {
-    const result = agentResponseSchema.safeParse({
-      actions: [
-        { _type: "message", text: "好的，正在生成视频。" },
-        { _type: "generate_video", prompt: "A sunset over the ocean", duration: 8 },
-      ],
-      done: true,
-    });
-    expect(result.success).toBe(true);
-    expect(result.data?.actions).toHaveLength(2);
-  });
-
-  it("should accept response without done field (optional)", () => {
-    const result = agentResponseSchema.safeParse({
-      actions: [{ _type: "message", text: "Hello" }],
-    });
-    expect(result.success).toBe(true);
-    expect(result.data?.done).toBeUndefined();
-  });
-});
