@@ -1,0 +1,289 @@
+import { api } from "@/lib/api";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import {
+  createPlaceholderShape,
+  getVideoPlaceholderDimensions,
+  removePlaceholderShape,
+  updatePlaceholderWithVideo,
+} from "@/lib/image-assets";
+import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import { useAIStore } from "@/stores/use-ai-store";
+import { CaretDown, SpinnerGap, VideoCamera } from "@phosphor-icons/react";
+import type { VideoAspectRatio, VideoModel } from "@repo/shared";
+import { VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useEditor } from "tldraw";
+import { toast } from "sonner";
+import { AspectRatioIcon } from "../aspect-ratio-icon";
+
+// Only fal.ai video models for storyboard generation
+const STORYBOARD_VIDEO_MODELS: VideoModelConfig[] = [
+  VIDEO_MODELS["kling-v3-pro"],
+  VIDEO_MODELS["seedance-v1.5-pro"],
+];
+
+const ASPECT_RATIO_OPTIONS: { value: VideoAspectRatio; label: string }[] = [
+  { value: "16:9", label: "16:9" },
+  { value: "9:16", label: "9:16" },
+  { value: "1:1", label: "1:1" },
+];
+
+/** Parse "M:SS" to total seconds, returns 0 on failure */
+function parseTimepoint(tp: string): number {
+  const match = tp.match(/^(\d+):(\d{2})$/);
+  if (!match) return 0;
+  return Number.parseInt(match[1], 10) * 60 + Number.parseInt(match[2], 10);
+}
+
+/** Extract total duration from the last row's timeRange end point */
+function computeDuration(rows: StoryboardRow[]): number {
+  if (rows.length === 0) return 5;
+  const lastRow = rows[rows.length - 1];
+  const parts = lastRow.timeRange.split("-");
+  if (parts.length !== 2) return 5;
+  const endSec = parseTimepoint(parts[1].trim());
+  return Math.max(3, Math.min(15, endSec || 5));
+}
+
+/** Snap a computed duration to the nearest value in the list */
+function snapDuration(seconds: number, options: number[]): number {
+  let best = options[0];
+  let bestDiff = Math.abs(seconds - best);
+  for (const d of options) {
+    const diff = Math.abs(seconds - d);
+    if (diff < bestDiff) {
+      best = d;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}
+
+/** Build a video prompt from storyboard rows */
+function buildVideoPrompt(title: string, rows: StoryboardRow[]): string {
+  if (rows.length === 0) return title || "A cinematic video scene";
+  const parts: string[] = [];
+  parts.push(`Cinematic video: "${title || "Untitled scene"}".`);
+  for (const row of rows) {
+    const segments: string[] = [];
+    if (row.scene) segments.push(row.scene);
+    if (row.cameraWork) segments.push(`Camera: ${row.cameraWork}`);
+    if (row.dialogue) segments.push(`Dialogue: "${row.dialogue}"`);
+    if (row.soundEffect) segments.push(`Sound: ${row.soundEffect}`);
+    if (segments.length > 0) {
+      parts.push(`[${row.timeRange}] ${segments.join(". ")}`);
+    }
+  }
+  return parts.join("\n");
+}
+
+interface VideoModeProps {
+  shape: TLStoryboardTableShape;
+  refImages: { id: string; src: string }[];
+}
+
+export function VideoMode({ shape, refImages }: VideoModeProps) {
+  const editor = useEditor();
+  const projectId = useAIStore((s) => s.projectId);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Video params -- local state
+  const [model, setModel] = useState<VideoModelConfig>(STORYBOARD_VIDEO_MODELS[0]);
+  const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>("16:9");
+  const autoDur = snapDuration(computeDuration(shape.props.rows), model.supportedDurations);
+  const [duration, setDuration] = useState<number>(autoDur);
+  const [showSettings, setShowSettings] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  // When model changes, validate aspect ratio and duration
+  const handleModelChange = (m: VideoModelConfig) => {
+    setModel(m);
+    if (!m.supportedAspectRatios.includes(aspectRatio)) {
+      setAspectRatio(m.supportedAspectRatios[0] as VideoAspectRatio);
+    }
+    if (!m.supportedDurations.includes(duration)) {
+      setDuration(snapDuration(duration, m.supportedDurations));
+    }
+  };
+
+  useEffect(() => {
+    if (!showSettings) return;
+    const handleClick = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setShowSettings(false);
+      }
+    };
+    document.addEventListener("pointerdown", handleClick);
+    return () => document.removeEventListener("pointerdown", handleClick);
+  }, [showSettings]);
+
+  const handleGenerateVideo = useCallback(async () => {
+    if (!projectId || isGenerating) return;
+    setIsGenerating(true);
+    const { rows, title } = shape.props;
+    const prompt = buildVideoPrompt(title, rows);
+    const tableProps = shape.props as { w?: number };
+    const { height: ph } = getVideoPlaceholderDimensions(aspectRatio);
+    const taskId = `storyboard-video-${Date.now()}`;
+    const shapeIdStr = createPlaceholderShape(editor, {
+      taskId,
+      aspectRatio,
+      modelId: model.id,
+      modelName: model.name,
+      prompt,
+      imageSize: "1K",
+      position: {
+        x: shape.x + (tableProps.w ?? 600) + 40,
+        y: shape.y + ph / 2,
+        anchorLeft: true,
+      },
+    });
+    let referenceImage: string | undefined;
+    if (refImages.length > 0) referenceImage = refImages[0].src;
+    try {
+      const response = await api.api["ai-images"].video.$post({
+        json: {
+          projectId,
+          prompt,
+          model: model.id as VideoModel,
+          aspectRatio,
+          duration,
+          referenceImage,
+        },
+      });
+      const json = await response.json();
+      if (!json.success) throw new Error("Video generation failed");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = json.data as any;
+      const video = data.video as { r2Url: string; id: string };
+      updatePlaceholderWithVideo(editor, shapeIdStr, video.r2Url, video.id);
+      requestCanvasSave();
+    } catch (err) {
+      console.error("[StoryboardVideo] generation failed:", err);
+      removePlaceholderShape(editor, shapeIdStr);
+      toast.error(err instanceof Error ? err.message : "视频生成失败，请重试");
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [editor, projectId, isGenerating, shape, refImages, model, aspectRatio, duration]);
+
+  // Filter durations to show a reasonable subset (max 5 pills)
+  const durationOptions = model.supportedDurations;
+  const displayDurations =
+    durationOptions.length > 6
+      ? durationOptions.filter((d) => [3, 5, 8, 10, 15].includes(d))
+      : durationOptions;
+
+  return (
+    <>
+      {/* Settings toggle */}
+      <div ref={settingsRef} className="relative">
+        <button
+          type="button"
+          onClick={() => setShowSettings(!showSettings)}
+          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <span>{model.name}</span>
+          <span className="text-border">·</span>
+          <span>{aspectRatio}</span>
+          <span className="text-border">·</span>
+          <span>{duration}s</span>
+          <CaretDown className="h-3 w-3" />
+        </button>
+
+        {showSettings && (
+          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-xl border border-white/10 bg-surface p-3 shadow-xl">
+            {/* Model selector */}
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              模型
+            </p>
+            <div className="mb-3 flex flex-col gap-1">
+              {STORYBOARD_VIDEO_MODELS.map((m) => (
+                <button
+                  type="button"
+                  key={m.id}
+                  onClick={() => handleModelChange(m)}
+                  className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
+                    model.id === m.id
+                      ? "border-ring bg-accent text-foreground"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted"
+                  }`}
+                >
+                  <div>
+                    <div className="text-xs font-medium">{m.name}</div>
+                    <div className="text-[10px] text-muted-foreground">{m.description}</div>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">{m.credits}c</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Aspect Ratio */}
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              比例
+            </p>
+            <div className="mb-3 grid grid-cols-3 gap-1.5">
+              {ASPECT_RATIO_OPTIONS.filter((o) =>
+                model.supportedAspectRatios.includes(o.value),
+              ).map((opt) => {
+                const isActive = aspectRatio === opt.value;
+                return (
+                  <button
+                    type="button"
+                    key={opt.value}
+                    onClick={() => setAspectRatio(opt.value)}
+                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-colors ${
+                      isActive
+                        ? "border-ring bg-accent text-foreground"
+                        : "border-border bg-card text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />
+                    <span className="text-[10px] font-medium leading-none">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Duration */}
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              时长
+            </p>
+            <div className="flex items-center rounded-lg bg-muted p-0.5">
+              {displayDurations.map((d) => (
+                <button
+                  type="button"
+                  key={d}
+                  onClick={() => setDuration(d)}
+                  className={`flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                    duration === d
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {d}s
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Generate video button */}
+      <button
+        type="button"
+        onClick={handleGenerateVideo}
+        disabled={isGenerating || shape.props.rows.length === 0}
+        className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-opacity disabled:opacity-50"
+      >
+        {isGenerating ? (
+          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <VideoCamera className="h-3.5 w-3.5" />
+        )}
+        <span className="text-xs font-medium">{isGenerating ? "生成中..." : "生成视频"}</span>
+      </button>
+    </>
+  );
+}
