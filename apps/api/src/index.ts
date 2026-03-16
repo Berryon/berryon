@@ -41,14 +41,12 @@ import { logger } from "hono/logger";
 import { auth } from "./auth";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { validateEnv } from "./env";
-import { recoverPendingTasks } from "./lib/recover-tasks";
 import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import agentRoute from "./routes/agent/index";
 import aiImagesRoute from "./routes/ai-images/index";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
-import generationTasksRoute from "./routes/generation-tasks/index";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import projectsRoute from "./routes/projects";
@@ -153,8 +151,7 @@ const app = baseApp
   .route("/api/feedback", feedbackRoute)
   .route("/api/referral", referralRoute)
   .route("/api/admin", adminRoute)
-  .route("/api/agent", agentRoute)
-  .route("/api/generation-tasks", generationTasksRoute);
+  .route("/api/agent", agentRoute);
 
 /**
  * Export the app type for frontend type inference
@@ -172,10 +169,6 @@ if (process.env.NODE_ENV !== "test") {
     port: env.PORT,
   });
 
-  // Recover pending generation tasks after startup
-  recoverPendingTasks().catch((err) => {
-    console.error("[Startup] Failed to recover pending tasks:", err);
-  });
 }
 
 /**

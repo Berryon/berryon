@@ -287,31 +287,6 @@ export const agentMessages = pgTable("agent_messages", {
 });
 
 /**
- * Generation Tasks table
- * Tracks batch image generation tasks for storyboard cards
- */
-export const generationTasks = pgTable("generation_tasks", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  projectId: uuid("project_id")
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade" }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  shapeId: text("shape_id").notNull(),
-  prompt: text("prompt").notNull(),
-  aspectRatio: text("aspect_ratio").notNull().default("16:9"),
-  model: text("model"),
-  referenceImages: text("reference_images"),
-  status: text("status").notNull().default("pending"),
-  imageUrl: text("image_url"),
-  error: text("error"),
-  creditsUsed: integer("credits_used").notNull().default(0),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  completedAt: timestamp("completed_at", { mode: "date", withTimezone: true }),
-});
-
-/**
  * Relations
  */
 export const userRelations = relations(user, ({ many }) => ({
@@ -325,7 +300,6 @@ export const userRelations = relations(user, ({ many }) => ({
   creditRecords: many(creditRecords),
   feedback: many(feedback),
   agentMessages: many(agentMessages),
-  generationTasks: many(generationTasks),
 }));
 
 export const postsRelations = relations(posts, ({ one }) => ({
@@ -363,7 +337,6 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   }),
   images: many(aiImages),
   agentMessages: many(agentMessages),
-  generationTasks: many(generationTasks),
 }));
 
 export const aiImagesRelations = relations(aiImages, ({ one }) => ({
@@ -424,13 +397,3 @@ export const aiUsageHistoryRelations = relations(aiUsageHistory, ({ one }) => ({
   }),
 }));
 
-export const generationTasksRelations = relations(generationTasks, ({ one }) => ({
-  project: one(projects, {
-    fields: [generationTasks.projectId],
-    references: [projects.id],
-  }),
-  user: one(user, {
-    fields: [generationTasks.userId],
-    references: [user.id],
-  }),
-}));
