@@ -7,7 +7,7 @@
 
 import { env } from "@/env";
 import { useAgentStore } from "@/stores/use-agent-store";
-import type { AgentAction } from "@repo/shared";
+import type { ActionStatus, AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
 import { buildCanvasContext } from "./serialize-shapes";
@@ -171,6 +171,23 @@ function processSSEEvent(raw: string, editor: Editor): void {
         if (action._type !== "message") {
           executeAction(action, { editor });
           store.addExecutedAction(action);
+        }
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "action_status": {
+      try {
+        const status = JSON.parse(data) as ActionStatus;
+        if (status.status === "pending") {
+          store.addActionToLastAssistant(status);
+        } else {
+          store.updateLastAssistantAction(status.type, {
+            label: status.label,
+            status: status.status,
+            error: status.error,
+          });
         }
       } catch {
         // Skip malformed data
