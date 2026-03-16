@@ -10,8 +10,8 @@ import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/story
 import { useAIStore } from "@/stores/use-ai-store";
 import { GridFour, SpinnerGap } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
-import { stopEventPropagation, useEditor } from "tldraw";
 import { toast } from "sonner";
+import { stopEventPropagation, useEditor } from "tldraw";
 
 const PANEL_COUNT_OPTIONS = [6, 9, 12, 15] as const;
 
@@ -31,7 +31,7 @@ function buildGridPrompt(
   parts.push(
     `Professional cinematic storyboard contact sheet with ${panelCount} panels.`,
     `Each panel is in ${shotRatio} aspect ratio.`,
-    `Clean grid layout, professional, muted cinematic color palette, no text overlays, no panel numbers.`,
+    "Clean grid layout, professional, muted cinematic color palette, no text overlays, no panel numbers.",
     "",
   );
   const usableRows = rows.slice(0, panelCount);
@@ -173,9 +173,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
           ) : (
             <GridFour className="h-3.5 w-3.5" />
           )}
-          <span className="text-xs font-medium">
-            {isGenerating ? "生成中..." : "生成宫格图"}
-          </span>
+          <span className="text-xs font-medium">{isGenerating ? "生成中..." : "生成宫格图"}</span>
         </button>
       </div>
 
