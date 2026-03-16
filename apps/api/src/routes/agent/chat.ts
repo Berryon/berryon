@@ -1,11 +1,11 @@
 /**
  * Agent Chat Route
  * POST / — SSE streaming endpoint for AI agent conversation
- * Uses XML tags for lightweight actions + Anthropic tool_use for heavy actions
- * Multi-turn loop: continues when <done value="false" /> or stop_reason="tool_use"
+ * Uses <message> XML for chat text + Anthropic tool_use for all actions
+ * Multi-turn loop: continues when stop_reason="tool_use" and tools are present
  */
 
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -18,13 +18,13 @@ import { createLLMProvider } from "../../lib/llm-provider";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
+import { type SessionLog, type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
 import type { EmitActionContext } from "./emit-action";
-import { emitToolAction, emitXMLAction } from "./emit-action";
+import { emitToolAction } from "./emit-action";
 import { buildTurnFeedback } from "./feedback";
 import { buildDynamicSystemBlock, buildMessages, buildStaticSystemBlock } from "./prompt";
 import { AGENT_TOOLS } from "./tools";
-import type { ParsedXMLAction } from "./xml-parser";
-import { parseXMLActions } from "./xml-parser";
+import { parseMessages } from "./xml-parser";
 
 const MAX_TURNS = 20;
 const MAX_TOKENS = 8192;
@@ -83,12 +83,12 @@ interface TurnResult {
   rawText: string;
   /** Tool use blocks that need tool_result in next turn */
   toolUseBlocks: ToolUseAction[];
-  /** All parsed actions (XML + tool_use) for feedback */
-  allActions: ParsedXMLAction[];
+  /** Logging data for this turn */
+  turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
 }
 
 /**
- * Execute a single LLM turn: stream response, parse XML + tool_use,
+ * Execute a single LLM turn: stream response, parse messages + tool_use,
  * emit SSE events, execute server-side tool actions.
  */
 async function streamAndEmitTurn(
@@ -115,6 +115,7 @@ async function streamAndEmitTurn(
 
   // Streaming XML filter: only emit text inside <message> tags
   let insideMessage = false;
+  let everEnteredMessage = false;
   let tagBuffer = "";
 
   const llmStart = performance.now();
@@ -164,6 +165,7 @@ async function streamAndEmitTurn(
             if (ch === ">") {
               if (tagBuffer === "<message>") {
                 insideMessage = true;
+                everEnteredMessage = true;
               } else if (tagBuffer === "</message>") {
                 insideMessage = false;
               }
@@ -205,6 +207,32 @@ async function streamAndEmitTurn(
   }
 
   const llmEnd = performance.now();
+
+  // Parse messages from text (only <message> tags)
+  const messages = parseMessages(fullText);
+  const messageTexts = messages.map((m) => m.text);
+
+  // Fallback: if LLM didn't use <message> tags, emit raw text as message
+  // Strip any residual XML-like tags to avoid leaking markup
+  if (!everEnteredMessage && fullText.trim()) {
+    const cleanText = fullText.replace(/<\/?[a-z_]+[^>]*>/gi, "").trim();
+    if (cleanText) {
+      await stream.writeSSE({
+        event: "message_delta",
+        data: JSON.stringify({ text: cleanText }),
+      });
+      messageTexts.push(cleanText);
+    }
+  }
+
+  // All tool_use blocks are real actions — emit each one
+  for (const tool of toolUseBlocks) {
+    await emitToolAction(tool, stream, turnCtx);
+  }
+
+  // Flow control: continue only if LLM requested tool_use and there are tools to process
+  const shouldContinue = stopReason === "tool_use" && toolUseBlocks.length > 0;
+
   console.log(
     `[Agent] LLM timing: total=${(llmEnd - llmStart).toFixed(0)}ms, TTFC=${llmFirstChunk ? (llmFirstChunk - llmStart).toFixed(0) : "N/A"}ms`,
   );
@@ -213,49 +241,21 @@ async function streamAndEmitTurn(
     "[Agent] Tool use blocks:",
     toolUseBlocks.map((t) => t.name),
   );
-  console.log("[Agent] Stop reason:", stopReason);
+  console.log("[Agent] Stop reason:", stopReason, "shouldContinue:", shouldContinue);
 
-  // Parse XML actions from text
-  const xmlActions = parseXMLActions(fullText);
-
-  // Extract done value from XML
-  const doneAction = xmlActions.find(
-    (a): a is ParsedXMLAction & { _type: "done" } => a._type === "done",
-  );
-  const doneValue = doneAction?.value;
-
-  // Emit XML actions (except message and done — message was already streamed)
-  const messageTexts: string[] = [];
-  for (const action of xmlActions) {
-    if (action._type === "message") {
-      messageTexts.push(action.text);
-    } else if (action._type === "done") {
-      // Skip — handled above
-    } else {
-      await emitXMLAction(action, stream, turnCtx);
-    }
-  }
-
-  // Execute tool_use actions server-side
-  for (const tool of toolUseBlocks) {
-    await emitToolAction(tool, stream, turnCtx);
-  }
-
-  // Non-message, non-done XML actions for feedback
-  const feedbackActions = xmlActions.filter((a) => a._type !== "message" && a._type !== "done");
-
-  // Determine if we should continue
-  // Continue if: done=false OR stop_reason=tool_use (tool needs result)
-  const shouldContinue = doneValue === false || (stopReason === "tool_use" && doneValue !== true);
-
-  console.log(
-    "[Agent] Actions:",
-    xmlActions.map((a) => a._type),
-    "done:",
-    doneValue,
-    "shouldContinue:",
+  const turnLogData: TurnResult["turnLogData"] = {
+    model: modelName,
+    systemPromptChars: systemBlocks.reduce((n, b) => n + b.text.length, 0),
+    messageCount: turnMessages.length,
+    toolCount: AGENT_TOOLS.length,
+    rawText: fullText,
+    stopReason,
+    ttfcMs: llmFirstChunk ? llmFirstChunk - llmStart : null,
+    totalMs: llmEnd - llmStart,
+    hasMessageTag: everEnteredMessage,
+    toolUseBlocks: toolUseBlocks.map((t) => ({ name: t.name, inputKeys: Object.keys(t.input) })),
     shouldContinue,
-  );
+  };
 
   return {
     shouldContinue,
@@ -263,7 +263,7 @@ async function streamAndEmitTurn(
     extraTexts: extraMessageTexts,
     rawText: fullText,
     toolUseBlocks,
-    allActions: feedbackActions,
+    turnLogData,
   };
 }
 
@@ -317,7 +317,13 @@ chatRoute.post("/", async (c) => {
   const llm = createLLMProvider(env);
   const { client, model: modelName } = llm;
 
+  const sessionId = crypto.randomUUID();
+  const sessionStart = performance.now();
+
   return streamSSE(c, async (stream) => {
+    const turnLogs: TurnLog[] = [];
+    let sessionError: string | undefined;
+
     try {
       const emitCtx: EmitActionContext = {
         aiService: c.var.aiService,
@@ -344,6 +350,7 @@ chatRoute.post("/", async (c) => {
           emitCtx,
         );
         allMessageTexts.push(...turnResult.messageTexts, ...turnResult.extraTexts);
+        turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
 
         console.log(
           `[Agent] === Turn ${turn + 1} end === shouldContinue:`,
@@ -386,9 +393,10 @@ chatRoute.post("/", async (c) => {
             content: toolResults as unknown as Anthropic.ContentBlockParam[],
           });
         } else {
-          // No tools, just feedback from XML actions
-          const feedback = buildTurnFeedback(turnResult.allActions, turnResult.extraTexts);
-          currentMessages.push({ role: "user" as const, content: feedback });
+          currentMessages.push({
+            role: "user" as const,
+            content: "[System: Actions executed successfully.]",
+          });
         }
       }
 
@@ -405,8 +413,28 @@ chatRoute.post("/", async (c) => {
       await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error";
+      sessionError = message;
       console.error("[Agent] Stream error:", message);
       await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
+    } finally {
+      // Write JSONL log (fire-and-forget, never block the response)
+      try {
+        writeSessionLog({
+          sessionId,
+          timestamp: new Date().toISOString(),
+          userMessage: body.message,
+          model: modelName,
+          totalTurns: turnLogs.length,
+          totalDurationMs: performance.now() - sessionStart,
+          finalMessageTexts: turnLogs.flatMap((t) =>
+            t.hasMessageTag ? [] : [t.rawText.slice(0, 200)],
+          ),
+          turns: turnLogs,
+          error: sessionError,
+        });
+      } catch {
+        // Logging must never crash the request
+      }
     }
   });
 });
@@ -419,7 +447,7 @@ function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
   const relevantTexts = extraTexts.filter((t) => {
     if (tool.name === "generate_image") return t.includes("图片");
     if (tool.name === "generate_video") return t.includes("视频");
-    if (tool.name === "parse_script") return t.includes("脚本");
+    if (tool.name === "parse_script") return t.includes("脚本") || t.includes("分镜");
     if (tool.name === "create_character_card_with_image") return t.includes("角色卡");
     return false;
   });
@@ -429,5 +457,4 @@ function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
   }
   return `Tool ${tool.name} executed successfully.`;
 }
-
 export default chatRoute;
