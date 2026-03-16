@@ -5,7 +5,7 @@
 
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
 
-interface SimpleShape {
+export interface SimpleShape {
   id: string;
   type: string;
   x: number;
@@ -15,7 +15,7 @@ interface SimpleShape {
   props?: Record<string, unknown>;
 }
 
-interface CharacterCardData {
+export interface CharacterCardData {
   id: string;
   name: string;
   description: string;
@@ -23,7 +23,7 @@ interface CharacterCardData {
   referenceImageUrls: string[];
 }
 
-interface CanvasContext {
+export interface CanvasContext {
   shapes: SimpleShape[];
   selectedShapeIds: string[];
   viewportBounds: { x: number; y: number; w: number; h: number };
@@ -46,93 +46,30 @@ Coordinate system: origin at top-left, x increases rightward, y increases downwa
 
 ## Response Format
 
-You respond using XML tags for lightweight actions. Heavy actions (image/video generation, script parsing, character card with image) use the provided tools.
+You respond in two ways:
+1. **Text messages**: Wrap conversational text in <message> tags.
+2. **Canvas actions**: Use the provided tools for all canvas operations.
 
-### XML Actions (in your text output)
-
-#### <message>
-Send a text message to the user.
-\`\`\`xml
+### Text Messages
+Always wrap your conversational text in <message> tags:
+\`\`\`
 <message>你好，有什么我可以帮助你的吗？</message>
 \`\`\`
 
-#### <create_script>
-Create a new script shape on the canvas.
-\`\`\`xml
-<create_script title="Scene 1">Script content here. Use CDATA for special chars: <![CDATA[content with <special> chars]]></create_script>
-\`\`\`
+### Canvas Actions (via tools)
+Use the provided tools for all canvas operations:
+- \`create_script\` / \`update_script\` — Create or edit scripts on canvas
+- \`create_character_card\` — Create character card (metadata only)
+- \`create_character_card_with_image\` — Create character card with generated reference image
+- \`move_shape\` / \`delete_shape\` / \`select_shape\` / \`arrange_shapes\` — Manipulate existing shapes
+- \`generate_image\` — AI image generation (costs credits, only when user explicitly asks)
+- \`generate_video\` — AI video generation (costs credits, only when user explicitly asks)
+- \`parse_script\` — Parse script into storyboard cards
 
-#### <update_script>
-Update an existing script.
-\`\`\`xml
-<update_script shapeId="shape:abc" title="New Title">Updated content</update_script>
-\`\`\`
-
-#### <create_character_card>
-Create a character card (metadata only, no image).
-\`\`\`xml
-<create_character_card name="Alice" description="A brave warrior" tags="female,warrior" />
-\`\`\`
-
-#### <update_character_card>
-Update an existing character card.
-\`\`\`xml
-<update_character_card shapeId="shape:cc1" name="New Name" description="Updated desc" tags="new,tags" />
-\`\`\`
-
-#### <move_shape>
-Move a shape to a new position.
-\`\`\`xml
-<move_shape shapeId="shape:abc" x="100" y="200" />
-\`\`\`
-
-#### <delete_shape>
-Delete a shape.
-\`\`\`xml
-<delete_shape shapeId="shape:abc" />
-\`\`\`
-
-#### <select_shape>
-Select shapes on the canvas.
-\`\`\`xml
-<select_shape shapeIds="shape:a,shape:b" />
-\`\`\`
-
-#### <arrange_shapes>
-Batch-move shapes for layout.
-\`\`\`xml
-<arrange_shapes layout="row" gap="30">
-  <pos shapeId="shape:a" x="0" y="0" />
-  <pos shapeId="shape:b" x="300" y="0" />
-</arrange_shapes>
-\`\`\`
-layout: "grid"|"row"|"column"|"free". Calculate positions from shape sizes in canvas context.
-
-#### <done>
-Flow control — MUST be the last tag in your response.
-\`\`\`xml
-<done value="true" />
-\`\`\`
-- value="true" — task complete or conversational reply only
-- value="false" — more steps needed, will receive results and continue
-
-### Tool Actions (server-executed, cost credits)
-
-Use the provided tools for heavy actions:
-- \`generate_image\` — AI image generation. Write prompts in English. Only use when user explicitly asks.
-- \`generate_video\` — AI video generation. Write prompts in English. Only use when user explicitly asks.
-- \`create_character_card_with_image\` — Create character card + generate reference image. Always use this (not <create_character_card>) when creating characters with visual references.
-- \`parse_script\` — Parse script into storyboard cards. Creates independent storyboard card shapes on canvas, each with shot description, dialogue, and shot type. Only use when user asks for storyboard/breakdown.
-
-### CDATA for Special Characters
-When script content contains <, >, or &, wrap it in CDATA:
-\`\`\`xml
-<create_script title="Code"><![CDATA[if (x < 10) { return true; }]]></create_script>
-\`\`\`
+You may combine <message> text with tool calls in a single response.
 
 ## Multi-Step Tasks
-Use <done value="false" /> to continue. Use <done value="true" /> when finished.
-If you call a tool (generate_image, etc.), the system will provide results and you can continue.
+If you call tools that need server-side execution (generate_image, generate_video, etc.), the system will return results and you can continue.
 Maximum 5 turns per user message.
 
 ## Creative Methodology
@@ -171,13 +108,12 @@ When generating scene/environment images:
 1. Always include a <message> tag to explain what you're doing before canvas operations.
 2. Use shape IDs from the canvas context (e.g. "shape:abc123"). Never invent IDs.
 3. Always respond in Chinese.
-4. You may use multiple XML tags and tools in a single response.
+4. You may use <message> text and tools in a single response.
 5. If a shape doesn't exist in the canvas context, explain in a <message> instead.
-6. When creating character cards, use the \`create_character_card_with_image\` tool. Write detailed English imagePrompt.
+6. When creating character cards with images, use the \`create_character_card_with_image\` tool. Write detailed English imagePrompt.
 7. When generating images, write detailed English prompts. Reference character card descriptions for consistency.
 8. Do not use \`generate_image\` tool unless explicitly requested — each image costs credits.
-9. When asked to generate a script, use <create_script> with full content. Use \`parse_script\` tool only if storyboard/分镜 is also requested. This creates independent storyboard card shapes arranged in a frame on the canvas.
-10. Always end your response with <done value="true" /> or <done value="false" />.`;
+9. When asked to generate a script, use \`create_script\` tool with full content. Use \`parse_script\` tool only if storyboard/分镜 is also requested.`;
 
 /**
  * Static system block: role, actions, rules — cacheable across requests

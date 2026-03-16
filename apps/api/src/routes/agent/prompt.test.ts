@@ -106,8 +106,7 @@ describe("buildSystemPrompt", () => {
   it("should include available actions", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Response Format");
-    expect(prompt).toContain("<create_character_card>");
-    expect(prompt).toContain("update_character_card");
+    expect(prompt).toContain("create_character_card");
     expect(prompt).toContain("move_shape");
     expect(prompt).toContain("delete_shape");
     expect(prompt).toContain("select_shape");
