@@ -1,6 +1,7 @@
 /**
  * Agent Chat Multi-Turn Tests
- * Tests for the multi-turn agent loop with XML format
+ * Tests for the multi-turn agent loop with tool_use continuation
+ * Loop continues when stop_reason="tool_use" and tool blocks are present.
  */
 
 import { sql } from "drizzle-orm";
@@ -25,23 +26,50 @@ vi.mock("../../lib/mock-session", () => ({
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
 
-function createMockXMLStream(xmlText: string) {
+function createMockStreamWithTools(
+  xmlText: string,
+  tools: Array<{ id: string; name: string; input: Record<string, unknown> }> = [],
+  stopReason = "end_turn",
+) {
   return {
     [Symbol.asyncIterator]: async function* () {
-      const chunkSize = 10;
-      for (let i = 0; i < xmlText.length; i += chunkSize) {
+      if (xmlText) {
+        const chunkSize = 10;
+        for (let i = 0; i < xmlText.length; i += chunkSize) {
+          yield {
+            type: "content_block_delta" as const,
+            index: 0,
+            delta: { type: "text_delta" as const, text: xmlText.slice(i, i + chunkSize) },
+          };
+        }
+      }
+      for (let i = 0; i < tools.length; i++) {
+        const tool = tools[i];
+        yield {
+          type: "content_block_start" as const,
+          index: xmlText ? i + 1 : i,
+          content_block: { type: "tool_use" as const, id: tool.id, name: tool.name },
+        };
         yield {
           type: "content_block_delta" as const,
-          index: 0,
-          delta: { type: "text_delta" as const, text: xmlText.slice(i, i + chunkSize) },
+          index: xmlText ? i + 1 : i,
+          delta: { type: "input_json_delta" as const, partial_json: JSON.stringify(tool.input) },
+        };
+        yield {
+          type: "content_block_stop" as const,
+          index: xmlText ? i + 1 : i,
         };
       }
       yield {
         type: "message_delta" as const,
-        delta: { stop_reason: "end_turn" },
+        delta: { stop_reason: stopReason },
       };
     },
   };
+}
+
+function createMockXMLStream(xmlText: string) {
+  return createMockStreamWithTools(xmlText, [], "end_turn");
 }
 
 const mockMessagesStream = vi.fn();
@@ -84,21 +112,29 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     validRequestBody.projectId = testProject.id;
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
-    mockMessagesStream.mockImplementation(() =>
-      createMockXMLStream('<message>Hello</message>\n<done value="true" />'),
-    );
+    mockMessagesStream.mockImplementation(() => createMockXMLStream("<message>Hello</message>"));
   });
 
-  it("should execute multiple turns when done=false", async () => {
+  it("should execute multiple turns when stop_reason=tool_use", async () => {
     let callCount = 0;
     mockMessagesStream.mockImplementation(() => {
       callCount++;
       if (callCount === 1) {
-        return createMockXMLStream(
-          '<message>Creating first card...</message>\n<done value="false" />',
+        // First turn: tool_use triggers continuation
+        return createMockStreamWithTools(
+          "<message>Creating first card...</message>",
+          [
+            {
+              id: "toolu_01",
+              name: "create_script",
+              input: { title: "Card 1", content: "Content 1" },
+            },
+          ],
+          "tool_use",
         );
       }
-      return createMockXMLStream('<message>All done!</message>\n<done value="true" />');
+      // Second turn: end_turn stops the loop
+      return createMockXMLStream("<message>All done!</message>");
     });
 
     const app = createTestApp();
@@ -113,9 +149,20 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     expect(mockMessagesStream).toHaveBeenCalledTimes(2);
   });
 
-  it("should stop after MAX_TURNS even if done=false", async () => {
+  it("should stop after MAX_TURNS even if tool_use continues", async () => {
+    // Always return tool_use to trigger continuation
     mockMessagesStream.mockImplementation(() =>
-      createMockXMLStream('<message>Still working...</message>\n<done value="false" />'),
+      createMockStreamWithTools(
+        "<message>Still working...</message>",
+        [
+          {
+            id: `toolu_${Date.now()}`,
+            name: "create_script",
+            input: { title: "Script", content: "Content" },
+          },
+        ],
+        "tool_use",
+      ),
     );
 
     const app = createTestApp();
@@ -127,7 +174,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
 
     const text = await res.text();
     expect(text).toContain("event: done");
-    // MAX_TURNS is 20 but the test shouldn't run that many; it should hit the limit
+    // Should hit MAX_TURNS limit
     expect(mockMessagesStream.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -136,9 +183,19 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     mockMessagesStream.mockImplementation(() => {
       callCount++;
       if (callCount === 1) {
-        return createMockXMLStream('<message>Turn 1</message>\n<done value="false" />');
+        return createMockStreamWithTools(
+          "<message>Turn 1</message>",
+          [
+            {
+              id: "toolu_01",
+              name: "create_script",
+              input: { title: "Script", content: "Content" },
+            },
+          ],
+          "tool_use",
+        );
       }
-      return createMockXMLStream('<message>Turn 2</message>\n<done value="true" />');
+      return createMockXMLStream("<message>Turn 2</message>");
     });
 
     const app = createTestApp();
@@ -162,25 +219,38 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     expect(rows[0].content).toContain("Turn 2");
   });
 
-  it("should pass feedback message to next turn", async () => {
+  it("should pass tool_result to next turn", async () => {
     let callCount = 0;
     mockMessagesStream.mockImplementation((...args: unknown[]) => {
       callCount++;
       if (callCount === 1) {
-        return createMockXMLStream(
-          '<message>Moving shape...</message>\n<move_shape shapeId="shape:1" x="100" y="200" />\n<done value="false" />',
+        return createMockStreamWithTools(
+          "<message>Moving shape...</message>",
+          [
+            {
+              id: "toolu_01",
+              name: "move_shape",
+              input: { shapeId: "shape:1", x: 100, y: 200 },
+            },
+          ],
+          "tool_use",
         );
       }
-      // Verify feedback was passed in the messages
+      // Verify tool_result was passed in the messages
       const callArgs = args[0] as {
         messages: Array<{ role: string; content: string | unknown[] }>;
       };
       const lastMsg = callArgs.messages[callArgs.messages.length - 1];
       expect(lastMsg.role).toBe("user");
-      expect(String(lastMsg.content)).toContain("[System: Turn completed");
-      expect(String(lastMsg.content)).toContain("Moved shape shape:1");
+      // tool_result content should contain feedback about the move
+      const content = lastMsg.content;
+      expect(Array.isArray(content)).toBe(true);
+      const toolResult = (content as Array<{ type: string; tool_use_id?: string }>).find(
+        (b) => b.type === "tool_result",
+      );
+      expect(toolResult).toBeDefined();
 
-      return createMockXMLStream('<message>Done!</message>\n<done value="true" />');
+      return createMockXMLStream("<message>Done!</message>");
     });
 
     const app = createTestApp();

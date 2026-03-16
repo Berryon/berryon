@@ -12,6 +12,9 @@ build
 .next
 .turbo
 
+# Logs
+logs
+
 # Environment
 .env
 .env.local

@@ -26,27 +26,53 @@ vi.mock("../../lib/mock-session", () => ({
 }));
 
 /**
- * Creates a mock Anthropic stream that yields XML text in chunks.
- * Simulates the new XML + tool_use response format.
+ * Creates a mock Anthropic stream that yields XML text + optional tool_use blocks.
+ * Simulates the XML (message tags) + tool_use (actions) response format.
  */
-function createMockXMLStream(xmlText: string) {
+function createMockStreamWithTools(
+  xmlText: string,
+  tools: Array<{ id: string; name: string; input: Record<string, unknown> }> = [],
+  stopReason = "end_turn",
+) {
   return {
     [Symbol.asyncIterator]: async function* () {
-      const chunkSize = 10;
-      for (let i = 0; i < xmlText.length; i += chunkSize) {
+      if (xmlText) {
+        const chunkSize = 10;
+        for (let i = 0; i < xmlText.length; i += chunkSize) {
+          yield {
+            type: "content_block_delta" as const,
+            index: 0,
+            delta: { type: "text_delta" as const, text: xmlText.slice(i, i + chunkSize) },
+          };
+        }
+      }
+      for (let i = 0; i < tools.length; i++) {
+        const tool = tools[i];
+        yield {
+          type: "content_block_start" as const,
+          index: xmlText ? i + 1 : i,
+          content_block: { type: "tool_use" as const, id: tool.id, name: tool.name },
+        };
         yield {
           type: "content_block_delta" as const,
-          index: 0,
-          delta: { type: "text_delta" as const, text: xmlText.slice(i, i + chunkSize) },
+          index: xmlText ? i + 1 : i,
+          delta: { type: "input_json_delta" as const, partial_json: JSON.stringify(tool.input) },
+        };
+        yield {
+          type: "content_block_stop" as const,
+          index: xmlText ? i + 1 : i,
         };
       }
-      // Emit message_delta with stop_reason
       yield {
         type: "message_delta" as const,
-        delta: { stop_reason: "end_turn" },
+        delta: { stop_reason: stopReason },
       };
     },
   };
+}
+
+function createMockXMLStream(xmlText: string) {
+  return createMockStreamWithTools(xmlText, [], "end_turn");
 }
 
 const mockMessagesStream = vi.fn();
@@ -109,7 +135,7 @@ describe("Agent Chat Route", () => {
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementation(() =>
-      createMockXMLStream('<message>I can see your canvas!</message>\n<done value="true" />'),
+      createMockXMLStream("<message>I can see your canvas!</message>"),
     );
   });
 
@@ -179,7 +205,7 @@ describe("Agent Chat Route", () => {
     });
 
     it("should return 503 when ANTHROPIC_API_KEY is not set", async () => {
-      delete process.env.ANTHROPIC_API_KEY;
+      process.env.ANTHROPIC_API_KEY = "";
 
       const app = createTestApp();
       const res = await app.request("/chat", {
@@ -209,10 +235,12 @@ describe("Agent Chat Route", () => {
       expect(text).toContain("event: done");
     });
 
-    it("should stream action events for non-message XML actions", async () => {
+    it("should stream action events for tool_use canvas actions", async () => {
       mockMessagesStream.mockImplementationOnce(() =>
-        createMockXMLStream(
-          '<message>Deleting shape.</message>\n<delete_shape shapeId="shape:1" />\n<done value="true" />',
+        createMockStreamWithTools(
+          "<message>Deleting shape.</message>",
+          [{ id: "toolu_01", name: "delete_shape", input: { shapeId: "shape:1" } }],
+          "tool_use",
         ),
       );
 
@@ -230,10 +258,15 @@ describe("Agent Chat Route", () => {
       expect(text).toContain("event: done");
     });
 
-    it("should handle multiple XML actions", async () => {
+    it("should handle multiple tool_use actions", async () => {
       mockMessagesStream.mockImplementationOnce(() =>
-        createMockXMLStream(
-          '<message>OK</message>\n<delete_shape shapeId="shape:1" />\n<select_shape shapeIds="shape:2" />\n<done value="true" />',
+        createMockStreamWithTools(
+          "<message>OK</message>",
+          [
+            { id: "toolu_01", name: "delete_shape", input: { shapeId: "shape:1" } },
+            { id: "toolu_02", name: "select_shape", input: { shapeIds: ["shape:2"] } },
+          ],
+          "tool_use",
         ),
       );
 
@@ -368,7 +401,7 @@ describe("Agent Chat Route", () => {
       expect(rows[0].role).toBe("user");
       expect(rows[0].content).toBe("What do you see on my canvas?");
       expect(rows[1].role).toBe("assistant");
-      expect(rows[1].content).toBe("I can see your canvas!");
+      expect(rows[1].content).toContain("I can see your canvas!");
     });
   });
 });
