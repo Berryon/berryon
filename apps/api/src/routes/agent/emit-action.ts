@@ -4,11 +4,8 @@
  * Server-side execution for heavy actions (generate_image, generate_video, etc.)
  */
 
-import Anthropic from "@anthropic-ai/sdk";
-import { validateEnv } from "../../env";
 import type { IAIService, IR2Service } from "../../services/types";
 import { executeGenerateImage, executeGenerateVideo } from "./actions";
-import { extractAllTags, getChildText, stripCodeBlock } from "./xml-response-parser";
 
 export interface EmitActionContext {
   aiService: IAIService;
@@ -74,10 +71,6 @@ export async function emitToolAction(
     case "create_character_card_with_image":
       await handleCreateCharacterCardWithImage(tool.input, stream, ctx);
       break;
-    case "parse_script":
-      await handleParseScript(tool.input, stream, ctx);
-      break;
-
     // --- Canvas actions (frontend-executed) ---
     case "create_script":
       await emitCanvasAction(stream, {
@@ -383,101 +376,5 @@ async function handleCreateCharacterCardWithImage(
       result.error,
     );
     ctx.extraMessageTexts.push(`角色卡已创建，但参考图片生成失败: ${result.error}`);
-  }
-}
-
-async function handleParseScript(
-  input: Record<string, unknown>,
-  stream: SSEStream,
-  ctx: EmitActionContext,
-): Promise<void> {
-  const scriptShapeId = input.scriptShapeId ? String(input.scriptShapeId) : undefined;
-  const scriptContent = String(input.scriptContent || "");
-  const scriptTitle = String(input.scriptTitle || "未命名");
-  const position = input.position as { x: number; y: number } | undefined;
-
-  await emitActionStatus(stream, "parse_script", "解析分镜", "pending");
-
-  await stream.writeSSE({
-    event: "action",
-    data: JSON.stringify({ _type: "parse_script_start", scriptShapeId }),
-  });
-
-  try {
-    const env = validateEnv();
-    const client = new Anthropic({
-      apiKey: env.ANTHROPIC_API_KEY,
-      baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
-    });
-
-    const prompt = `将以下脚本解析为分镜卡片序列。对每个场景或段落提取分镜信息。
-
-## 返回 XML 格式
-<cards>
-  <card order="0" title="场景名" shotType="medium">
-    <description>Visual description in English for AI image generation</description>
-    <dialogue>台词或旁白（中文原文）</dialogue>
-  </card>
-</cards>
-
-## 字段说明
-- order（属性）：序号，从 0 开始
-- title（属性）：简短的场景名称（中文）
-- shotType（属性）：镜头类型 close-up / medium / wide / aerial / pov / over-shoulder
-- description：用于 AI 图片生成的视觉描述（英文效果更好）
-- dialogue：台词或旁白（中文原文，无则留空）
-
-脚本标题：${scriptTitle}
-脚本内容：
-${scriptContent}`;
-
-    const message = await client.messages.create({
-      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6",
-      max_tokens: 4096,
-      messages: [{ role: "user", content: prompt }],
-    });
-
-    const rawText = message.content
-      .filter((b): b is Anthropic.TextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("");
-
-    const xml = stripCodeBlock(rawText);
-    const cardTags = extractAllTags(xml, "card");
-    const cards = cardTags.map((tag) => ({
-      order: Number(tag.attrs.order ?? 0),
-      title: tag.attrs.title || "",
-      description: getChildText(tag.content, "description"),
-      dialogue: getChildText(tag.content, "dialogue"),
-      shotType: tag.attrs.shotType || "medium",
-    }));
-
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "parse_script_result",
-        scriptShapeId,
-        scriptTitle,
-        cards,
-        position,
-      }),
-    });
-
-    await emitActionStatus(stream, "parse_script", "分镜已解析", "success");
-    ctx.extraMessageTexts.push(`脚本已解析为 ${cards.length} 个分镜卡片。`);
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Script parsing failed";
-
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "parse_script_error",
-        scriptShapeId,
-        error: errorMessage,
-      }),
-    });
-
-    await emitActionStatus(stream, "parse_script", "分镜解析失败", "error", errorMessage);
-    ctx.extraMessageTexts.push(`脚本解析失败: ${errorMessage}`);
   }
 }

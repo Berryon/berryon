@@ -446,7 +446,6 @@ function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
   const relevantTexts = extraTexts.filter((t) => {
     if (tool.name === "generate_image") return t.includes("图片");
     if (tool.name === "generate_video") return t.includes("视频");
-    if (tool.name === "parse_script") return t.includes("脚本") || t.includes("分镜");
     if (tool.name === "create_character_card_with_image") return t.includes("角色卡");
     return false;
   });

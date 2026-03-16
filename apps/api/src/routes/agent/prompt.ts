@@ -64,7 +64,6 @@ Use the provided tools for all canvas operations:
 - \`move_shape\` / \`delete_shape\` / \`select_shape\` / \`arrange_shapes\` — Manipulate existing shapes
 - \`generate_image\` — AI image generation (costs credits, only when user explicitly asks)
 - \`generate_video\` — AI video generation (costs credits, only when user explicitly asks)
-- \`parse_script\` — Parse script into storyboard cards
 
 You may combine <message> text with tool calls in a single response.
 
@@ -113,7 +112,7 @@ When generating scene/environment images:
 6. When creating character cards with images, use the \`create_character_card_with_image\` tool. Write detailed English imagePrompt.
 7. When generating images, write detailed English prompts. Reference character card descriptions for consistency.
 8. Do not use \`generate_image\` tool unless explicitly requested — each image costs credits.
-9. When asked to generate a script, use \`create_script\` tool with full content. Use \`parse_script\` tool only if storyboard/分镜 is also requested.`;
+9. When asked to generate a script, use \`create_script\` tool with full content.`;
 
 /**
  * Static system block: role, actions, rules — cacheable across requests

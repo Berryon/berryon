@@ -124,40 +124,6 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
     },
   },
   {
-    name: "parse_script",
-    description:
-      "Parse a script into storyboard frames. Calls a second LLM to break the script content into ordered frames with descriptions, dialogue, and shot types.",
-    strict: true,
-    input_schema: {
-      type: "object" as const,
-      properties: {
-        scriptShapeId: {
-          type: "string",
-          description: "The shape ID of the script on canvas (if it exists).",
-        },
-        scriptContent: {
-          type: "string",
-          description: "The full text content of the script to parse.",
-        },
-        scriptTitle: {
-          type: "string",
-          description: "Title of the script.",
-        },
-        position: {
-          type: "object",
-          properties: {
-            x: { type: "number", description: "X coordinate for storyboard placement" },
-            y: { type: "number", description: "Y coordinate for storyboard placement" },
-          },
-          required: ["x", "y"],
-          additionalProperties: false,
-        },
-      },
-      required: ["scriptShapeId", "scriptContent", "scriptTitle", "position"],
-      additionalProperties: false,
-    },
-  },
-  {
     name: "create_script",
     description:
       "Create a new script shape on the canvas. Use when the user asks to write or create a script/screenplay.",
@@ -189,7 +155,8 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "update_script",
-    description: "Update an existing script shape on the canvas. Can update title, content, or both.",
+    description:
+      "Update an existing script shape on the canvas. Can update title, content, or both.",
     strict: true,
     input_schema: {
       type: "object" as const,

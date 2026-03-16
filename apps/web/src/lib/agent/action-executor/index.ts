@@ -3,20 +3,14 @@
  * Maps each agent action type to tldraw editor operations
  */
 
-import { scriptGeneratingStore } from "@/lib/shapes/script/script-generating-store";
-import type { AgentAction, ParseScriptStartAction } from "@repo/shared";
-import type { Editor, TLShapeId } from "tldraw";
+import type { AgentAction } from "@repo/shared";
+import type { Editor } from "tldraw";
 import {
   executeGenerateImageError,
   executeGenerateImageResult,
   executeGenerateImageStart,
 } from "./image-actions";
-import {
-  executeCreateScript,
-  executeParseScriptError,
-  executeParseScriptResult,
-  executeUpdateScript,
-} from "./script-actions";
+import { executeCreateScript, executeUpdateScript } from "./script-actions";
 import {
   executeArrangeShapes,
   executeCreateCharacterCard,
@@ -91,24 +85,6 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
 
     case "update_script":
       return executeUpdateScript(action, editor);
-
-    case "parse_script":
-      // LLM-only action, should not reach frontend directly
-      return true;
-
-    case "parse_script_start": {
-      const scriptAction = action as ParseScriptStartAction;
-      if (scriptAction.scriptShapeId) {
-        scriptGeneratingStore.start(scriptAction.scriptShapeId as TLShapeId);
-      }
-      return true;
-    }
-
-    case "parse_script_result":
-      return executeParseScriptResult(action, editor);
-
-    case "parse_script_error":
-      return executeParseScriptError(action, editor);
 
     default:
       console.warn("[Agent] Unknown action type:", (action as { _type: string })._type);

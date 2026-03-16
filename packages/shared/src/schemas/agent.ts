@@ -79,14 +79,6 @@ export const generateVideoActionSchema = z.object({
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });
 
-export const parseScriptActionSchema = z.object({
-  _type: z.literal("parse_script"),
-  scriptShapeId: z.string().optional(),
-  scriptContent: z.string(),
-  scriptTitle: z.string().optional(),
-  position: z.object({ x: z.number(), y: z.number() }).optional(),
-});
-
 export const createScriptActionSchema = z.object({
   _type: z.literal("create_script"),
   title: z.string().optional(),
@@ -153,38 +145,6 @@ export const generateVideoErrorActionSchema = z.object({
   error: z.string(),
 });
 
-export const parseScriptStartActionSchema = z.object({
-  _type: z.literal("parse_script_start"),
-  scriptShapeId: z.string().optional(),
-});
-
-export const parseScriptResultActionSchema = z.object({
-  _type: z.literal("parse_script_result"),
-  scriptShapeId: z.string().optional(),
-  scriptTitle: z.string().optional(),
-  position: z.object({ x: z.number(), y: z.number() }).optional(),
-  cards: z.array(
-    z.object({
-      order: z.number(),
-      title: z.string().optional(),
-      description: z.string(),
-      dialogue: z.string(),
-      shotType: z.string(),
-      gridCols: z.number().optional(),
-      gridRows: z.number().optional(),
-      gridLabels: z
-        .array(z.object({ row: z.number(), col: z.number(), text: z.string() }))
-        .optional(),
-    }),
-  ),
-});
-
-export const parseScriptErrorActionSchema = z.object({
-  _type: z.literal("parse_script_error"),
-  scriptShapeId: z.string().optional(),
-  error: z.string(),
-});
-
 // --- Full action union (includes server-to-client events, for frontend types) ---
 
 export const agentActionSchema = z.discriminatedUnion("_type", [
@@ -203,12 +163,8 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   generateVideoStartActionSchema,
   generateVideoResultActionSchema,
   generateVideoErrorActionSchema,
-  parseScriptActionSchema,
   createScriptActionSchema,
   updateScriptActionSchema,
-  parseScriptStartActionSchema,
-  parseScriptResultActionSchema,
-  parseScriptErrorActionSchema,
 ]);
 
 // --- Action status schema (SSE action_status events) ---
@@ -240,10 +196,6 @@ export type GenerateVideoAction = z.infer<typeof generateVideoActionSchema>;
 export type GenerateVideoStartAction = z.infer<typeof generateVideoStartActionSchema>;
 export type GenerateVideoResultAction = z.infer<typeof generateVideoResultActionSchema>;
 export type GenerateVideoErrorAction = z.infer<typeof generateVideoErrorActionSchema>;
-export type ParseScriptAction = z.infer<typeof parseScriptActionSchema>;
-export type ParseScriptStartAction = z.infer<typeof parseScriptStartActionSchema>;
-export type ParseScriptResultAction = z.infer<typeof parseScriptResultActionSchema>;
-export type ParseScriptErrorAction = z.infer<typeof parseScriptErrorActionSchema>;
 export type CreateScriptAction = z.infer<typeof createScriptActionSchema>;
 export type UpdateScriptAction = z.infer<typeof updateScriptActionSchema>;
 export type AgentAction = z.infer<typeof agentActionSchema>;
