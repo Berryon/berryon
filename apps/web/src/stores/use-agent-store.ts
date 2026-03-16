@@ -4,7 +4,7 @@
  * Independent from useAIStore (different responsibilities)
  */
 
-import type { AgentAction } from "@repo/shared";
+import type { ActionStatus, AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { create } from "zustand";
 
@@ -13,6 +13,7 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   timestamp: number;
+  actions?: ActionStatus[];
 }
 
 interface AgentState {
@@ -48,6 +49,8 @@ interface AgentState {
   interrupt: () => void;
   addExecutedAction: (action: AgentAction) => void;
   clearExecutedActions: () => void;
+  addActionToLastAssistant: (action: ActionStatus) => void;
+  updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => void;
 }
 
 function generateId(): string {
@@ -121,4 +124,34 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   },
 
   clearExecutedActions: () => set({ lastExecutedActions: [] }),
+
+  addActionToLastAssistant: (action) => {
+    set((s) => {
+      const history = [...s.chatHistory];
+      const last = history[history.length - 1];
+      if (last?.role === "assistant") {
+        const actions = [...(last.actions || []), action];
+        history[history.length - 1] = { ...last, actions };
+      }
+      return { chatHistory: history };
+    });
+  },
+
+  updateLastAssistantAction: (type, updates) => {
+    set((s) => {
+      const history = [...s.chatHistory];
+      const last = history[history.length - 1];
+      if (last?.role === "assistant" && last.actions) {
+        const actions = [...last.actions];
+        for (let i = actions.length - 1; i >= 0; i--) {
+          if (actions[i].type === type) {
+            actions[i] = { ...actions[i], ...updates };
+            break;
+          }
+        }
+        history[history.length - 1] = { ...last, actions };
+      }
+      return { chatHistory: history };
+    });
+  },
 }));
