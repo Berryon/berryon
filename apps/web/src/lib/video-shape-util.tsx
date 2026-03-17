@@ -23,8 +23,12 @@ export class BerryonVideoShapeUtil extends VideoShapeUtil {
 
     return (
       <HTMLContainer id={shape.id}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          {name && <MediaLabel name={name} type="video" />}
+        <div style={{ position: "relative", width: "100%", height: "100%" }}>
+          {name && (
+            <div style={{ position: "absolute", bottom: "100%", left: 0, width: "100%" }}>
+              <MediaLabel name={name} type="video" />
+            </div>
+          )}
           <BerryonVideoComponent shape={shape} />
         </div>
       </HTMLContainer>
