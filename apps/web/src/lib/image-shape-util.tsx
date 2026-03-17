@@ -31,10 +31,14 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
 
 function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: string }) {
   const editor = useEditor();
+  const meta = shape.meta as ImageMeta;
+  const isGenerating = meta?.source === "generating";
 
   // Resolve asset URL
   const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null;
   const src = asset?.props.src || "";
+  // Placeholder is a 1x1 transparent PNG — don't render it as an image
+  const hasRealImage = src && !isGenerating;
 
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
@@ -48,7 +52,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
           background: "#1a1a1a",
         }}
       >
-        {src ? (
+        {hasRealImage ? (
           <img
             src={src}
             alt=""
@@ -56,7 +60,6 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
             draggable={false}
           />
         ) : (
-          // Generating placeholder - show gradient
           <div
             style={{
               width: "100%",
