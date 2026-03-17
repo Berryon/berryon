@@ -250,22 +250,17 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
             <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               时长
             </p>
-            <div className="flex items-center rounded-lg bg-muted p-0.5">
+            <select
+              value={duration}
+              onChange={(e) => setDuration(Number(e.target.value))}
+              className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground outline-none focus:border-ring"
+            >
               {displayDurations.map((d) => (
-                <button
-                  type="button"
-                  key={d}
-                  onClick={() => setDuration(d)}
-                  className={`flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                    duration === d
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
+                <option key={d} value={d}>
                   {d}s
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           </div>
         )}
       </div>

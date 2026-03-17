@@ -163,12 +163,17 @@ function VideoSettings() {
       {/* Duration */}
       <div className="border-t border-border px-4 py-3">
         <SectionLabel>时长</SectionLabel>
-        <PillGroup
-          options={availableDurations}
+        <select
           value={videoDuration}
-          onChange={setVideoDuration}
-          renderLabel={(d) => `${d}s`}
-        />
+          onChange={(e) => setVideoDuration(Number(e.target.value))}
+          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground outline-none focus:border-ring"
+        >
+          {availableDurations.map((d) => (
+            <option key={d} value={d}>
+              {d}s
+            </option>
+          ))}
+        </select>
       </div>
     </>
   );
