@@ -1,13 +1,14 @@
 /**
  * Agent JSONL Logger
  * Writes structured logs for each agent conversation turn to a JSONL file.
- * One file per day, stored in apps/api/logs/agent/
+ * Organized by projectId: logs/agent/{projectId}/{date}.jsonl
+ * Test script logs go to: logs/agent/test/{date}.jsonl
  */
 
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-const LOG_DIR = join(process.cwd(), "logs", "agent");
+const LOG_ROOT = join(process.cwd(), "logs", "agent");
 
 interface TurnLog {
   // Session identity
@@ -42,6 +43,8 @@ interface TurnLog {
 
 interface SessionLog {
   sessionId: string;
+  projectId: string;
+  userId?: string;
   timestamp: string;
   userMessage: string;
   model: string;
@@ -52,28 +55,32 @@ interface SessionLog {
   error?: string;
 }
 
-let ensuredDir = false;
+const ensuredDirs = new Set<string>();
 
-function ensureLogDir() {
-  if (ensuredDir) return;
+function ensureDir(dir: string) {
+  if (ensuredDirs.has(dir)) return;
   try {
-    mkdirSync(LOG_DIR, { recursive: true });
-    ensuredDir = true;
+    mkdirSync(dir, { recursive: true });
+    ensuredDirs.add(dir);
   } catch {
     // ignore
   }
 }
 
-function getLogFilePath(): string {
-  const date = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-  return join(LOG_DIR, `agent-${date}.jsonl`);
+function getLogFilePath(projectId: string): string {
+  const dir = join(LOG_ROOT, projectId);
+  ensureDir(dir);
+  const date = new Date().toISOString().slice(0, 10);
+  return join(dir, `${date}.jsonl`);
 }
 
 export function writeSessionLog(log: SessionLog): void {
-  ensureLogDir();
+  // Skip file I/O during unit tests — test runner uses its own logger
+  if (process.env.NODE_ENV === "test") return;
+
   const line = `${JSON.stringify(log)}\n`;
   try {
-    appendFileSync(getLogFilePath(), line, "utf-8");
+    appendFileSync(getLogFilePath(log.projectId), line, "utf-8");
   } catch (err) {
     console.error("[AgentLogger] Failed to write log:", err);
   }

@@ -420,6 +420,8 @@ chatRoute.post("/", async (c) => {
       try {
         writeSessionLog({
           sessionId,
+          projectId: body.projectId,
+          userId: session.user.id,
           timestamp: new Date().toISOString(),
           userMessage: body.message,
           model: modelName,
