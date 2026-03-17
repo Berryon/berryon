@@ -43,14 +43,22 @@ function ChatTriggerButton() {
 }
 
 // Action status cards below assistant messages
+// Shows only the latest status per action type (retries replace previous errors)
 function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
   if (actions.length === 0) return null;
 
+  // Keep only the latest entry per action type
+  const latestByType = new Map<string, ActionStatus>();
+  for (const action of actions) {
+    latestByType.set(action.type, action);
+  }
+  const visible = [...latestByType.values()];
+
   return (
     <div className="mt-1 flex flex-col gap-1">
-      {actions.map((action, i) => (
+      {visible.map((action) => (
         <div
-          key={`${action.type}-${i}`}
+          key={action.type}
           className="flex items-center gap-1.5 rounded-lg bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
         >
           {action.status === "pending" && (
@@ -62,8 +70,13 @@ function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
           {action.status === "error" && (
             <Warning className="h-3.5 w-3.5 shrink-0 text-destructive" />
           )}
-          <span className="truncate">{action.label}</span>
-          {action.error && (
+          <span className="truncate">
+            {action.label}
+            {action.attempt && action.attempt > 1 && (
+              <span className="ml-1 opacity-60">（第 {action.attempt} 次尝试）</span>
+            )}
+          </span>
+          {action.status === "error" && action.error && (
             <span className="ml-auto truncate text-destructive">{action.error}</span>
           )}
         </div>
@@ -75,43 +88,52 @@ function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
 // Message bubble component
 function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
+  const hasContent = message.content.trim().length > 0;
+  const hasActions = !isUser && message.actions && message.actions.length > 0;
+
+  // Hide empty assistant messages with no actions (e.g. LLM went straight to tool_use)
+  if (!isUser && !hasContent && !hasActions) return null;
 
   return (
     <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
-      <div
-        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-          isUser ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
-        }`}
-      >
-        {isUser ? (
-          <p className="whitespace-pre-wrap break-words">{message.content}</p>
-        ) : (
-          <Markdown
-            components={{
-              p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
-              strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-              ul: ({ children }) => <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>,
-              ol: ({ children }) => (
-                <ol className="mb-2 list-decimal pl-4 last:mb-0">{children}</ol>
-              ),
-              li: ({ children }) => <li className="mb-0.5">{children}</li>,
-              code: ({ children }) => (
-                <code className="rounded bg-muted px-1 py-0.5 text-xs">{children}</code>
-              ),
-              pre: ({ children }) => (
-                <pre className="my-2 overflow-x-auto rounded-lg bg-muted p-2 text-xs">
-                  {children}
-                </pre>
-              ),
-            }}
-          >
-            {message.content}
-          </Markdown>
-        )}
-      </div>
-      {!isUser && message.actions && message.actions.length > 0 && (
-        <ActionStatusList actions={message.actions} />
+      {hasContent && (
+        <div
+          className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+            isUser ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+          }`}
+        >
+          {isUser ? (
+            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          ) : (
+            <Markdown
+              components={{
+                p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
+                strong: ({ children }) => (
+                  <strong className="font-semibold">{children}</strong>
+                ),
+                ul: ({ children }) => (
+                  <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="mb-2 list-decimal pl-4 last:mb-0">{children}</ol>
+                ),
+                li: ({ children }) => <li className="mb-0.5">{children}</li>,
+                code: ({ children }) => (
+                  <code className="rounded bg-muted px-1 py-0.5 text-xs">{children}</code>
+                ),
+                pre: ({ children }) => (
+                  <pre className="my-2 overflow-x-auto rounded-lg bg-muted p-2 text-xs">
+                    {children}
+                  </pre>
+                ),
+              }}
+            >
+              {message.content}
+            </Markdown>
+          )}
+        </div>
       )}
+      {hasActions && <ActionStatusList actions={message.actions!} />}
     </div>
   );
 }

@@ -130,7 +130,11 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       const history = [...s.chatHistory];
       const last = history[history.length - 1];
       if (last?.role === "assistant") {
-        const actions = [...(last.actions || []), action];
+        const existing = (last.actions || []).filter((a) => a.type === action.type);
+        const prevFailed = existing.filter((a) => a.status === "error").length;
+        // If retrying after failures, set attempt count
+        const enriched = prevFailed > 0 ? { ...action, attempt: prevFailed + 1 } : action;
+        const actions = [...(last.actions || []), enriched];
         history[history.length - 1] = { ...last, actions };
       }
       return { chatHistory: history };

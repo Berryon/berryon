@@ -174,6 +174,7 @@ export const actionStatusSchema = z.object({
   label: z.string(),
   status: z.enum(["pending", "success", "error"]),
   error: z.string().optional(),
+  attempt: z.number().optional(),
 });
 
 // --- Derived types ---
