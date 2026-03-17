@@ -111,15 +111,6 @@ const validRequestBody = {
     ],
     selectedShapeIds: ["shape:1"],
     viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
-    characterCards: [
-      {
-        id: "shape:2",
-        name: "Alice",
-        description: "A young adventurer",
-        tags: ["female"],
-        referenceImageUrls: [],
-      },
-    ],
   },
 };
 
@@ -325,7 +316,6 @@ describe("Agent Chat Route", () => {
             shapes: [],
             selectedShapeIds: [],
             viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
-            characterCards: [],
           },
         }),
       });

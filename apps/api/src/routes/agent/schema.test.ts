@@ -13,45 +13,15 @@ describe("agentActionSchema", () => {
     expect(result.data).toEqual({ _type: "message", text: "Hello" });
   });
 
-  it("should parse create_character_card with all fields", () => {
-    const input = {
-      _type: "create_character_card",
+  it("should parse create_character action", () => {
+    const result = agentActionSchema.parse({
+      _type: "create_character",
       name: "Alice",
-      description: "A young adventurer",
-      tags: ["female", "warrior"],
-      position: { x: 100, y: 200 },
-    };
-    const result = agentActionSchema.safeParse(input);
-    expect(result.success).toBe(true);
-    expect(result.data).toEqual(input);
-  });
-
-  it("should parse create_character_card with only name", () => {
-    const result = agentActionSchema.safeParse({
-      _type: "create_character_card",
-      name: "Bob",
+      description: "A brave warrior",
+      imagePrompt: "A female warrior with armor",
+      aspectRatio: "3:4",
     });
-    expect(result.success).toBe(true);
-  });
-
-  it("should parse update_character_card", () => {
-    const result = agentActionSchema.safeParse({
-      _type: "update_character_card",
-      shapeId: "shape:abc",
-      name: "New Name",
-      description: "Updated desc",
-      tags: ["new-tag"],
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("should parse update_character_card with partial fields", () => {
-    const result = agentActionSchema.safeParse({
-      _type: "update_character_card",
-      shapeId: "shape:abc",
-      description: "Only description updated",
-    });
-    expect(result.success).toBe(true);
+    expect(result._type).toBe("create_character");
   });
 
   it("should parse move_shape", () => {
@@ -185,4 +155,3 @@ describe("agentActionSchema", () => {
     expect(result.success).toBe(false);
   });
 });
-

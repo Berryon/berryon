@@ -9,7 +9,6 @@ const emptyCanvasContext = {
   shapes: [],
   selectedShapeIds: [],
   viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
-  characterCards: [],
 };
 
 describe("buildSystemPrompt", () => {
@@ -69,29 +68,6 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("assetUrl");
   });
 
-  it("should include character card details", () => {
-    const ctx = {
-      ...emptyCanvasContext,
-      shapes: [],
-      characterCards: [
-        {
-          id: "cc1",
-          name: "Alice",
-          description: "A young adventurer",
-          tags: ["female", "warrior"],
-          referenceImageUrls: ["https://example.com/ref1.png"],
-        },
-      ],
-    };
-    const prompt = buildSystemPrompt(ctx);
-    expect(prompt).toContain("Character Cards");
-    expect(prompt).toContain("Alice");
-    expect(prompt).toContain("young adventurer");
-    expect(prompt).toContain("female");
-    expect(prompt).toContain("warrior");
-    expect(prompt).toContain("Reference images: 1");
-  });
-
   it("should include selected shape IDs", () => {
     const ctx = {
       ...emptyCanvasContext,
@@ -106,7 +82,7 @@ describe("buildSystemPrompt", () => {
   it("should include available actions", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Response Format");
-    expect(prompt).toContain("create_character_card");
+    expect(prompt).toContain("create_character");
     expect(prompt).toContain("move_shape");
     expect(prompt).toContain("delete_shape");
     expect(prompt).toContain("select_shape");
@@ -182,28 +158,6 @@ describe("buildMessages", () => {
     expect(messages[0].content).toContain("shape:img1");
     expect(messages[0].content).toContain("image");
     expect(messages[0].content).toContain("300x400");
-  });
-
-  it("should include character card details in selected shapes", () => {
-    const ctx = {
-      ...emptyCanvasContext,
-      shapes: [{ id: "shape:cc1", type: "character-card", x: 0, y: 0, w: 240, h: 320 }],
-      selectedShapeIds: ["shape:cc1"],
-      characterCards: [
-        {
-          id: "shape:cc1",
-          name: "Alice",
-          description: "A young adventurer",
-          tags: ["female", "warrior"],
-          referenceImageUrls: [],
-        },
-      ],
-    };
-    const messages = buildMessages([], "修改她的描述", ctx);
-    expect(messages[0].content).toContain("[Selected:");
-    expect(messages[0].content).toContain('name: "Alice"');
-    expect(messages[0].content).toContain("young adventurer");
-    expect(messages[0].content).toContain("female");
   });
 
   it("should not include selection note when nothing is selected", () => {
