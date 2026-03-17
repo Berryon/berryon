@@ -14,7 +14,6 @@ export type SelectionState =
   | { type: "single-image"; shapeId: string; image: SelectedImage }
   | { type: "multi-image"; count: number; images: SelectedImage[] }
   | { type: "single-video"; shapeId: string }
-  | { type: "single-character-card"; shapeId: string }
   | { type: "single-storyboard-table"; shapeId: string }
   | { type: "mixed"; count: number };
 
@@ -128,11 +127,9 @@ export function useSelectionState() {
     const hasNonImageShapes = selectedShapes.length > imageShapes.length;
 
     if (hasNonImageShapes) {
-      // Check if only a single video or character-card shape is selected
+      // Check if only a single video shape is selected
       if (selectedShapes.length === 1 && selectedShapes[0].type === "video") {
         setSelection({ type: "single-video", shapeId: selectedShapes[0].id });
-      } else if (selectedShapes.length === 1 && selectedShapes[0].type === "character-card") {
-        setSelection({ type: "single-character-card", shapeId: selectedShapes[0].id });
       } else {
         setSelection({ type: "mixed", count: selectedShapes.length });
       }

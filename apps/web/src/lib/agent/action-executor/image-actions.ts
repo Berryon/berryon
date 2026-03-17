@@ -8,9 +8,7 @@ import {
   removePlaceholderShape,
   updatePlaceholderWithImage,
 } from "@/lib/image-assets";
-import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import type { Editor } from "tldraw";
-import { setCharacterCardGenerating } from "./shape-actions";
 
 // Maps placeholderId (from SSE) → tldraw shapeId
 export const placeholderMap = new Map<string, string>();
@@ -21,17 +19,10 @@ export function executeGenerateImageStart(
     prompt: string;
     aspectRatio?: string;
     position?: { x: number; y: number };
-    characterCardName?: string;
   },
   editor: Editor,
 ): boolean {
   try {
-    // For character card images, skip placeholder — image goes into the card
-    if (action.characterCardName) {
-      setCharacterCardGenerating(editor, action.characterCardName, true);
-      return true;
-    }
-
     const shapeId = createPlaceholderShape(editor, {
       taskId: action.placeholderId,
       aspectRatio: action.aspectRatio || "1:1",
@@ -57,35 +48,10 @@ export function executeGenerateImageResult(
     imageId?: string;
     width: number;
     height: number;
-    characterCardName?: string;
   },
   editor: Editor,
 ): void {
-  // For character card images, no placeholder was created — only update the card
-  if (action.characterCardName) {
-    const allShapes = editor.getCurrentPageShapes();
-    const cardShape = allShapes.find(
-      (s) =>
-        s.type === CHARACTER_CARD_TYPE &&
-        (s.props as { name?: string }).name === action.characterCardName,
-    );
-    if (cardShape) {
-      const currentUrls =
-        (cardShape.props as { referenceImageUrls?: string[] }).referenceImageUrls || [];
-      editor.updateShape({
-        id: cardShape.id,
-        type: CHARACTER_CARD_TYPE,
-        props: {
-          referenceImageUrls: [...currentUrls, action.imageUrl],
-          isGeneratingImage: false,
-        },
-      });
-      requestCanvasSave();
-    }
-    return;
-  }
-
-  // Standard image generation: replace placeholder shape with real image
+  // Replace placeholder shape with real image
   const shapeId = placeholderMap.get(action.placeholderId);
   if (!shapeId) {
     console.warn("[Agent] No placeholder found for:", action.placeholderId);
@@ -118,14 +84,8 @@ export function removePlaceholderById(
 }
 
 export function executeGenerateImageError(
-  action: { placeholderId: string; error: string; characterCardName?: string },
+  action: { placeholderId: string; error: string },
   editor: Editor,
 ): boolean {
-  // For character card images, no placeholder was created — only clear loading state
-  if (action.characterCardName) {
-    setCharacterCardGenerating(editor, action.characterCardName, false);
-    return true;
-  }
-
   return removePlaceholderById(action.placeholderId, editor, "error");
 }

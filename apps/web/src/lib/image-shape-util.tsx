@@ -1,0 +1,71 @@
+/**
+ * Custom ImageShapeUtil that extends tldraw's default ImageShapeUtil.
+ * Adds a name label above images when meta.name is set.
+ * Images without a name render with the default tldraw behavior.
+ */
+
+import { MediaLabel } from "@/components/canvas/media-label";
+import type { ImageMeta } from "./image-assets";
+import type { TLImageShape } from "tldraw";
+import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
+
+export class BerryonImageShapeUtil extends ImageShapeUtil {
+  static override type = "image" as const;
+
+  override component(shape: TLImageShape) {
+    const meta = shape.meta as ImageMeta;
+    const name = meta?.name || "";
+
+    // No label -> use default tldraw rendering (preserves all native behavior)
+    if (!name) {
+      return super.component(shape);
+    }
+
+    return (
+      <HTMLContainer id={shape.id}>
+        <BerryonImageComponent shape={shape} name={name} />
+      </HTMLContainer>
+    );
+  }
+}
+
+function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: string }) {
+  const editor = useEditor();
+
+  // Resolve asset URL
+  const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null;
+  const src = asset?.props.src || "";
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <MediaLabel name={name} type="image" />
+      <div
+        style={{
+          width: shape.props.w,
+          height: shape.props.h,
+          borderRadius: "0.75rem",
+          overflow: "hidden",
+          background: "#1a1a1a",
+        }}
+      >
+        {src ? (
+          <img
+            src={src}
+            alt=""
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            draggable={false}
+          />
+        ) : (
+          // Generating placeholder - show gradient
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

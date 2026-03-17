@@ -3,48 +3,7 @@
  */
 
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
-import { type Editor, createShapeId } from "tldraw";
-
-export function executeCreateCharacterCard(
-  action: {
-    name: string;
-    description?: string;
-    tags?: string[];
-    position?: { x: number; y: number };
-  },
-  editor: Editor,
-): boolean {
-  try {
-    // Default position: viewport center
-    const viewportCenter = editor.getViewportScreenCenter();
-    const pagePoint = editor.screenToPage(viewportCenter);
-    const x = action.position?.x ?? pagePoint.x;
-    const y = action.position?.y ?? pagePoint.y;
-
-    const id = createShapeId();
-    editor.createShape({
-      id,
-      type: CHARACTER_CARD_TYPE,
-      x,
-      y,
-      props: {
-        name: action.name,
-        description: action.description ?? "",
-        tags: action.tags ?? [],
-        referenceImageUrls: [],
-        w: 240,
-        h: 320,
-      },
-    });
-
-    requestCanvasSave();
-    return true;
-  } catch (err) {
-    console.warn("[Agent] Failed to create character card:", err);
-    return false;
-  }
-}
+import type { Editor, createShapeId } from "tldraw";
 
 export function executeMoveShape(
   action: { shapeId: string; x: number; y: number },
@@ -126,24 +85,5 @@ export function executeArrangeShapes(
   } catch (err) {
     console.warn("[Agent] Failed to arrange shapes:", err);
     return false;
-  }
-}
-
-/** Find a character card by name and set its isGeneratingImage state */
-export function setCharacterCardGenerating(
-  editor: Editor,
-  name: string,
-  generating: boolean,
-): void {
-  const allShapes = editor.getCurrentPageShapes();
-  const cardShape = allShapes.find(
-    (s) => s.type === CHARACTER_CARD_TYPE && (s.props as { name?: string }).name === name,
-  );
-  if (cardShape) {
-    editor.updateShape({
-      id: cardShape.id,
-      type: CHARACTER_CARD_TYPE,
-      props: { isGeneratingImage: generating },
-    });
   }
 }

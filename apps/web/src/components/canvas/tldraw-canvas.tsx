@@ -17,8 +17,7 @@ import {
   type ImageMeta,
   createImageAssetStoreWithUpload,
 } from "@/lib/image-assets";
-import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
-import { CharacterCardShapeUtil } from "@/lib/shapes/character-card/character-card-util";
+import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
@@ -29,7 +28,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BottomFallbackBar } from "./bottom-fallback-bar";
 import { CanvasTopBar } from "./canvas-top-bar";
-import { CharacterCardToolbar } from "./character-card-toolbar";
 import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
 import { FloatingToolbar } from "./floating-toolbar";
@@ -93,11 +91,7 @@ function CanvasEventHandler() {
       for (const id of ids) {
         const shape = editor.getShape(id);
         if (!shape) continue;
-        if (shape.type === CHARACTER_CARD_TYPE) {
-          labels.push((shape.props as { name?: string }).name || "未命名");
-        } else {
-          labels.push(shape.type);
-        }
+        labels.push(shape.type);
       }
       useAgentStore.getState().setSelectedShapeInfo({ count: ids.length, labels });
     }
@@ -115,7 +109,6 @@ function InFrontOfTheCanvas() {
   return (
     <>
       <FloatingToolbar />
-      <CharacterCardToolbar />
       <ScriptToolbar />
       <StoryboardTableFloatingBar />
       <FloatingActionBar />
@@ -144,8 +137,8 @@ const uiComponents: Partial<TLUiComponents> = { Toolbar: VerticalToolbar, ...hid
 
 // Custom shape utils
 const customShapeUtils = [
+  BerryonImageShapeUtil,
   BerryonVideoShapeUtil,
-  CharacterCardShapeUtil,
   ScriptShapeUtil,
   StoryboardTableShapeUtil,
 ];

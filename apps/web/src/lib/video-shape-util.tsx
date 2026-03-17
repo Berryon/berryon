@@ -1,6 +1,8 @@
+import { MediaLabel } from "@/components/canvas/media-label";
 import { BerryonVideoComponent } from "@/components/canvas/video-shape-component";
 import type { TLVideoShape } from "tldraw";
 import { HTMLContainer, VideoShapeUtil } from "tldraw";
+import type { ImageMeta } from "./image-assets";
 
 /**
  * Custom VideoShapeUtil that replaces tldraw's default VideoShapeUtil.
@@ -16,9 +18,15 @@ export class BerryonVideoShapeUtil extends VideoShapeUtil {
   static override type = "video" as const;
 
   override component(shape: TLVideoShape) {
+    const meta = shape.meta as ImageMeta;
+    const name = meta?.name || "";
+
     return (
       <HTMLContainer id={shape.id}>
-        <BerryonVideoComponent shape={shape} />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          {name && <MediaLabel name={name} type="video" />}
+          <BerryonVideoComponent shape={shape} />
+        </div>
       </HTMLContainer>
     );
   }

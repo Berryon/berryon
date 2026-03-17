@@ -3,7 +3,6 @@
  * Converts tldraw shapes to a simplified format for LLM consumption
  */
 
-import { CHARACTER_CARD_TYPE } from "@/lib/shapes/character-card/character-card-types";
 import type { Editor } from "tldraw";
 
 export interface SimpleShape {
@@ -16,19 +15,10 @@ export interface SimpleShape {
   props?: Record<string, unknown>;
 }
 
-export interface CharacterCardData {
-  id: string;
-  name: string;
-  description: string;
-  tags: string[];
-  referenceImageUrls: string[];
-}
-
 export interface CanvasContext {
   shapes: SimpleShape[];
   selectedShapeIds: string[];
   viewportBounds: { x: number; y: number; w: number; h: number };
-  characterCards: CharacterCardData[];
 }
 
 /**
@@ -59,34 +49,6 @@ export function serializeShapesForAgent(editor: Editor): SimpleShape[] {
 }
 
 /**
- * Extract character cards from canvas shapes
- */
-export function extractCharacterCards(editor: Editor): CharacterCardData[] {
-  const shapes = editor.getCurrentPageShapes();
-  const cards: CharacterCardData[] = [];
-
-  for (const shape of shapes) {
-    if (shape.type === CHARACTER_CARD_TYPE) {
-      const props = shape.props as {
-        name?: string;
-        description?: string;
-        tags?: string[];
-        referenceImageUrls?: string[];
-      };
-      cards.push({
-        id: shape.id,
-        name: props.name || "",
-        description: props.description || "",
-        tags: props.tags || [],
-        referenceImageUrls: props.referenceImageUrls || [],
-      });
-    }
-  }
-
-  return cards;
-}
-
-/**
  * Build complete canvas context for agent
  */
 export function buildCanvasContext(editor: Editor): CanvasContext {
@@ -100,7 +62,6 @@ export function buildCanvasContext(editor: Editor): CanvasContext {
       w: Math.round(viewportBounds.w),
       h: Math.round(viewportBounds.h),
     },
-    characterCards: extractCharacterCards(editor),
   };
 }
 
@@ -110,12 +71,6 @@ function extractRelevantProps(shape: { type: string; props: unknown }): Record<
 > | null {
   const props = shape.props as Record<string, unknown>;
   switch (shape.type) {
-    case CHARACTER_CARD_TYPE:
-      return {
-        name: props.name,
-        description: props.description,
-        tags: props.tags,
-      };
     case "image":
       return props.url ? { assetUrl: props.url } : null;
     case "video":

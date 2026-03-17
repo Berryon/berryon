@@ -13,7 +13,6 @@ import {
 import { executeCreateScript, executeUpdateScript } from "./script-actions";
 import {
   executeArrangeShapes,
-  executeCreateCharacterCard,
   executeDeleteShape,
   executeMoveShape,
   executeSelectShape,
@@ -39,7 +38,9 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
       return true;
 
     case "create_character_card":
-      return executeCreateCharacterCard(action, editor);
+      // Character card shape has been removed; log and skip
+      console.warn("[Agent] create_character_card is no longer supported");
+      return false;
 
     case "move_shape":
       return executeMoveShape(action, editor);
