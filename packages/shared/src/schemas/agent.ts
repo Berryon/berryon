@@ -7,22 +7,6 @@ export const messageActionSchema = z.object({
   text: z.string(),
 });
 
-export const createCharacterCardActionSchema = z.object({
-  _type: z.literal("create_character_card"),
-  name: z.string(),
-  description: z.string().optional(),
-  tags: z.array(z.string()).optional(),
-  position: z.object({ x: z.number(), y: z.number() }).optional(),
-});
-
-export const updateCharacterCardActionSchema = z.object({
-  _type: z.literal("update_character_card"),
-  shapeId: z.string(),
-  name: z.string().optional(),
-  description: z.string().optional(),
-  tags: z.array(z.string()).optional(),
-});
-
 export const moveShapeActionSchema = z.object({
   _type: z.literal("move_shape"),
   shapeId: z.string(),
@@ -48,8 +32,8 @@ export const generateImageActionSchema = z.object({
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });
 
-export const createCharacterCardWithImageActionSchema = z.object({
-  _type: z.literal("create_character_card_with_image"),
+export const createCharacterActionSchema = z.object({
+  _type: z.literal("create_character"),
   name: z.string(),
   description: z.string().optional(),
   tags: z.array(z.string()).optional(),
@@ -101,7 +85,7 @@ export const generateImageStartActionSchema = z.object({
   prompt: z.string(),
   aspectRatio: z.string().optional(),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
-  characterCardName: z.string().optional(),
+  name: z.string().optional(),
 });
 
 export const generateImageResultActionSchema = z.object({
@@ -111,14 +95,14 @@ export const generateImageResultActionSchema = z.object({
   imageId: z.string().optional(),
   width: z.number(),
   height: z.number(),
-  characterCardName: z.string().optional(),
+  name: z.string().optional(),
 });
 
 export const generateImageErrorActionSchema = z.object({
   _type: z.literal("generate_image_error"),
   placeholderId: z.string(),
   error: z.string(),
-  characterCardName: z.string().optional(),
+  name: z.string().optional(),
 });
 
 export const generateVideoStartActionSchema = z.object({
@@ -149,8 +133,7 @@ export const generateVideoErrorActionSchema = z.object({
 
 export const agentActionSchema = z.discriminatedUnion("_type", [
   messageActionSchema,
-  createCharacterCardActionSchema,
-  updateCharacterCardActionSchema,
+  createCharacterActionSchema,
   moveShapeActionSchema,
   deleteShapeActionSchema,
   selectShapeActionSchema,
@@ -180,16 +163,12 @@ export const actionStatusSchema = z.object({
 // --- Derived types ---
 
 export type MessageAction = z.infer<typeof messageActionSchema>;
-export type CreateCharacterCardAction = z.infer<typeof createCharacterCardActionSchema>;
-export type UpdateCharacterCardAction = z.infer<typeof updateCharacterCardActionSchema>;
+export type CreateCharacterAction = z.infer<typeof createCharacterActionSchema>;
 export type MoveShapeAction = z.infer<typeof moveShapeActionSchema>;
 export type DeleteShapeAction = z.infer<typeof deleteShapeActionSchema>;
 export type SelectShapeAction = z.infer<typeof selectShapeActionSchema>;
 export type GenerateImageAction = z.infer<typeof generateImageActionSchema>;
 export type ArrangeShapesAction = z.infer<typeof arrangeShapesActionSchema>;
-export type CreateCharacterCardWithImageAction = z.infer<
-  typeof createCharacterCardWithImageActionSchema
->;
 export type GenerateImageStartAction = z.infer<typeof generateImageStartActionSchema>;
 export type GenerateImageResultAction = z.infer<typeof generateImageResultActionSchema>;
 export type GenerateImageErrorAction = z.infer<typeof generateImageErrorActionSchema>;

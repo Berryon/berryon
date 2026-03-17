@@ -37,11 +37,6 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
       // Message actions are handled by the SSE client, not the executor
       return true;
 
-    case "create_character_card":
-      // Character card shape has been removed; log and skip
-      console.warn("[Agent] create_character_card is no longer supported");
-      return false;
-
     case "move_shape":
       return executeMoveShape(action, editor);
 

@@ -68,8 +68,8 @@ export async function emitToolAction(
     case "generate_video":
       await handleGenerateVideo(tool.input, stream, ctx);
       break;
-    case "create_character_card_with_image":
-      await handleCreateCharacterCardWithImage(tool.input, stream, ctx);
+    case "create_character":
+      await handleCreateCharacter(tool.input, stream, ctx);
       break;
     // --- Canvas actions (frontend-executed) ---
     case "create_script":
@@ -148,23 +148,6 @@ export async function emitToolAction(
       ctx.extraMessageTexts.push(
         `Arranged ${((tool.input.positions as unknown[]) || []).length} shapes in ${tool.input.layout} layout`,
       );
-      break;
-
-    case "create_character_card":
-      await emitCanvasAction(stream, {
-        _type: "create_character_card",
-        name: String(tool.input.name || ""),
-        description: String(tool.input.description || ""),
-        tags: (tool.input.tags as string[]) || [],
-        position: tool.input.position as { x: number; y: number } | undefined,
-      });
-      await emitActionStatus(
-        stream,
-        "create_character_card",
-        `创建角色卡「${tool.input.name || "未命名"}」`,
-        "success",
-      );
-      ctx.extraMessageTexts.push(`Created character card "${tool.input.name || "untitled"}"`);
       break;
 
     default:
@@ -294,33 +277,18 @@ async function handleGenerateVideo(
   }
 }
 
-async function handleCreateCharacterCardWithImage(
+async function handleCreateCharacter(
   input: Record<string, unknown>,
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<void> {
   const name = String(input.name || "");
-  const description = String(input.description || "");
-  const tags = (input.tags as string[]) || [];
   const imagePrompt = String(input.imagePrompt || "");
   const aspectRatio = String(input.aspectRatio || "3:4");
-  const position = input.position as { x: number; y: number } | undefined;
 
-  await emitActionStatus(stream, "create_character_card_with_image", "创建角色卡", "pending");
+  await emitActionStatus(stream, "create_character", "创建角色", "pending");
 
-  // 1. Create character card on frontend
-  await stream.writeSSE({
-    event: "action",
-    data: JSON.stringify({
-      _type: "create_character_card",
-      name,
-      description,
-      tags,
-      position,
-    }),
-  });
-
-  // 2. Generate reference image
+  // Generate reference image with character name
   const placeholderId = generatePlaceholderId();
   await stream.writeSSE({
     event: "action",
@@ -329,7 +297,7 @@ async function handleCreateCharacterCardWithImage(
       placeholderId,
       prompt: imagePrompt,
       aspectRatio,
-      characterCardName: name,
+      name,
     }),
   });
 
@@ -353,11 +321,11 @@ async function handleCreateCharacterCardWithImage(
         imageId: result.imageId,
         width: result.width,
         height: result.height,
-        characterCardName: name,
+        name,
       }),
     });
-    await emitActionStatus(stream, "create_character_card_with_image", "角色卡已创建", "success");
-    ctx.extraMessageTexts.push("角色卡已创建，参考图片已生成。");
+    await emitActionStatus(stream, "create_character", "角色已创建", "success");
+    ctx.extraMessageTexts.push(`角色「${name}」已创建，参考图片已生成。`);
   } else {
     await stream.writeSSE({
       event: "action",
@@ -365,16 +333,10 @@ async function handleCreateCharacterCardWithImage(
         _type: "generate_image_error",
         placeholderId,
         error: result.error,
-        characterCardName: name,
+        name,
       }),
     });
-    await emitActionStatus(
-      stream,
-      "create_character_card_with_image",
-      "角色卡创建失败",
-      "error",
-      result.error,
-    );
-    ctx.extraMessageTexts.push(`角色卡已创建，但参考图片生成失败: ${result.error}`);
+    await emitActionStatus(stream, "create_character", "角色创建失败", "error", result.error);
+    ctx.extraMessageTexts.push(`角色创建失败: ${result.error}`);
   }
 }

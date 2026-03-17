@@ -15,19 +15,10 @@ export interface SimpleShape {
   props?: Record<string, unknown>;
 }
 
-export interface CharacterCardData {
-  id: string;
-  name: string;
-  description: string;
-  tags: string[];
-  referenceImageUrls: string[];
-}
-
 export interface CanvasContext {
   shapes: SimpleShape[];
   selectedShapeIds: string[];
   viewportBounds: { x: number; y: number; w: number; h: number };
-  characterCards: CharacterCardData[];
 }
 
 interface ChatMessage {
@@ -59,8 +50,7 @@ Always wrap your conversational text in <message> tags:
 ### Canvas Actions (via tools)
 Use the provided tools for all canvas operations:
 - \`create_script\` / \`update_script\` — Create or edit scripts on canvas
-- \`create_character_card\` — Create character card (metadata only)
-- \`create_character_card_with_image\` — Create character card with generated reference image
+- \`create_character\` — Create a character with name, description, and AI-generated reference image
 - \`move_shape\` / \`delete_shape\` / \`select_shape\` / \`arrange_shapes\` — Manipulate existing shapes
 - \`generate_image\` — AI image generation (costs credits, only when user explicitly asks)
 - \`generate_video\` — AI video generation (costs credits, only when user explicitly asks)
@@ -91,7 +81,7 @@ When generating video prompts:
 - For multi-shot montages, each sub-shot follows its own beat density limit independently
 
 ### Character Reference Image Standards
-When generating character reference images (via create_character_card_with_image):
+When generating character reference images (via create_character):
 - Format: left half = 3/4 angle face close-up with clear facial features; right half = full-body turnaround (front / side / back views) on white background
 - Specify clothing material, color, pattern, and accessory details
 - Maintain consistent art style within a single image
@@ -109,8 +99,8 @@ When generating scene/environment images:
 3. Always respond in Chinese.
 4. You may use <message> text and tools in a single response.
 5. If a shape doesn't exist in the canvas context, explain in a <message> instead.
-6. When creating character cards with images, use the \`create_character_card_with_image\` tool. Write detailed English imagePrompt.
-7. When generating images, write detailed English prompts. Reference character card descriptions for consistency.
+6. When creating characters, use the \`create_character\` tool. Write detailed English imagePrompt.
+7. When generating images, write detailed English prompts. Reference character descriptions for consistency.
 8. Do not use \`generate_image\` tool unless explicitly requested — each image costs credits.
 9. When asked to generate a script, use \`create_script\` tool with full content.`;
 
@@ -126,7 +116,7 @@ export function buildStaticSystemBlock(): TextBlockParam {
 }
 
 /**
- * Dynamic system block: canvas shapes, character cards, selected elements
+ * Dynamic system block: canvas shapes, selected elements
  */
 export function buildDynamicSystemBlock(canvasContext: CanvasContext): TextBlockParam {
   const parts: string[] = [];
@@ -135,10 +125,6 @@ export function buildDynamicSystemBlock(canvasContext: CanvasContext): TextBlock
     parts.push(formatShapesSummary(canvasContext.shapes));
   } else {
     parts.push("\n## Current Canvas\nThe canvas is empty.");
-  }
-
-  if (canvasContext.characterCards.length > 0) {
-    parts.push(formatCharacterCards(canvasContext.characterCards));
   }
 
   if (canvasContext.selectedShapeIds.length > 0) {
@@ -183,22 +169,6 @@ function formatShapesSummary(shapes: SimpleShape[]): string {
   return `\n## Current Canvas\nTotal: ${shapes.length} shapes (${summary})\n${shapeList}`;
 }
 
-function formatCharacterCards(cards: CharacterCardData[]): string {
-  const cardDetails = cards
-    .map((card) => {
-      const lines = [`- **${card.name}** [${card.id}]`];
-      if (card.description) lines.push(`  Description: ${card.description}`);
-      if (card.tags.length > 0) lines.push(`  Tags: ${card.tags.join(", ")}`);
-      if (card.referenceImageUrls.length > 0) {
-        lines.push(`  Reference images: ${card.referenceImageUrls.length}`);
-      }
-      return lines.join("\n");
-    })
-    .join("\n");
-
-  return `\n## Character Cards\n${cardDetails}`;
-}
-
 /**
  * Build messages array from chat history and current message
  */
@@ -239,24 +209,11 @@ function formatSelectedShapes(canvasContext: CanvasContext): string {
   if (canvasContext.selectedShapeIds.length === 0) return "";
 
   const selectedSet = new Set(canvasContext.selectedShapeIds);
-  const cardMap = new Map(canvasContext.characterCards.map((c) => [c.id, c]));
   const details: string[] = [];
 
   for (const shape of canvasContext.shapes) {
     if (!selectedSet.has(shape.id)) continue;
 
-    // Check if it's a character card
-    const card = cardMap.get(shape.id);
-    if (card) {
-      let desc = `${shape.id} (character-card, name: "${card.name}"`;
-      if (card.description) desc += `, desc: "${card.description}"`;
-      if (card.tags.length > 0) desc += `, tags: [${card.tags.join(", ")}]`;
-      desc += `, ${shape.w}x${shape.h})`;
-      details.push(desc);
-      continue;
-    }
-
-    // Other shape types
     let desc = `${shape.id} (${shape.type}, ${shape.w}x${shape.h}`;
     if (shape.props) {
       const propsStr = Object.entries(shape.props)

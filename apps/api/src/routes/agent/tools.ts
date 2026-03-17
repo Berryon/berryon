@@ -79,9 +79,9 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
     },
   },
   {
-    name: "create_character_card_with_image",
+    name: "create_character",
     description:
-      "Create a character card with metadata AND generate a reference image for it. Use when the user asks to create a character with a visual reference.",
+      "Create a character with a name, description, and AI-generated reference image placed on the canvas.",
     strict: true,
     input_schema: {
       type: "object" as const,
@@ -119,7 +119,7 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
           additionalProperties: false,
         },
       },
-      required: ["name", "description", "tags", "imagePrompt", "aspectRatio", "position"],
+      required: ["name", "description", "imagePrompt", "aspectRatio", "position"],
       additionalProperties: false,
     },
   },
@@ -268,41 +268,6 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
         },
       },
       required: ["layout", "positions"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "create_character_card",
-    description:
-      "Create a character card with metadata only (no image generation). Use for quick character creation without a reference image.",
-    strict: true,
-    input_schema: {
-      type: "object" as const,
-      properties: {
-        name: {
-          type: "string",
-          description: "Character name.",
-        },
-        description: {
-          type: "string",
-          description: "Brief character description.",
-        },
-        tags: {
-          type: "array",
-          items: { type: "string" },
-          description: "Character tags (e.g. ['female', 'warrior', 'protagonist']).",
-        },
-        position: {
-          type: "object",
-          properties: {
-            x: { type: "number", description: "X coordinate on canvas" },
-            y: { type: "number", description: "Y coordinate on canvas" },
-          },
-          required: ["x", "y"],
-          additionalProperties: false,
-        },
-      },
-      required: ["name", "description", "tags", "position"],
       additionalProperties: false,
     },
   },

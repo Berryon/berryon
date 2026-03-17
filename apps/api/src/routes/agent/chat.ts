@@ -50,15 +50,6 @@ const chatRequestSchema = z.object({
       w: z.number(),
       h: z.number(),
     }),
-    characterCards: z.array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        description: z.string(),
-        tags: z.array(z.string()),
-        referenceImageUrls: z.array(z.string()),
-      }),
-    ),
   }),
 });
 
@@ -448,7 +439,7 @@ function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
   const relevantTexts = extraTexts.filter((t) => {
     if (tool.name === "generate_image") return t.includes("图片");
     if (tool.name === "generate_video") return t.includes("视频");
-    if (tool.name === "create_character_card_with_image") return t.includes("角色卡");
+    if (tool.name === "create_character") return t.includes("角色");
     return false;
   });
 
