@@ -61,7 +61,7 @@ export function MediaLabel({ name, type, onRename }: MediaLabelProps) {
     return (
       <div
         className="flex items-center gap-1 px-0.5 pb-1 pt-0.5"
-        // Block all pointer events from reaching tldraw while editing
+        style={{ pointerEvents: "all" }}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -72,7 +72,7 @@ export function MediaLabel({ name, type, onRename }: MediaLabelProps) {
           onChange={(e) => setValue(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
-            e.stopPropagation(); // prevent tldraw shortcuts
+            e.stopPropagation();
             if (e.key === "Enter") commit();
             if (e.key === "Escape") {
               setValue(name);
@@ -88,6 +88,7 @@ export function MediaLabel({ name, type, onRename }: MediaLabelProps) {
   return (
     <div
       className="flex items-center gap-1 px-0.5 pb-1 pt-0.5"
+      style={{ pointerEvents: "all" }}
       onDoubleClick={handleDoubleClick}
     >
       <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />
