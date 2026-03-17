@@ -70,6 +70,12 @@
   overflow: hidden;
 }
 
+/* Match selection outline to shape border-radius (0.75rem = 12px) */
+.tl-selection__fg__outline {
+  rx: 12px;
+  ry: 12px;
+}
+
 /* Grab cursor on all shapes: hover = grab, mousedown = grabbing */
 .tl-image-container,
 .tl-video-container,
