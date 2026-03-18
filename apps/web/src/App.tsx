@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "./components/error-boundary";
+import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
 
@@ -28,6 +29,8 @@ import { PricingPage } from "./pages/pricing";
 import { RegisterPage } from "./pages/register";
 
 function App() {
+  useCanvasGestureGuard();
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>

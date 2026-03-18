@@ -336,11 +336,11 @@ export function TldrawCanvas({
 
   canvasPropsStore = { projectId, projectName, onSave: handleSave, isSaving, saveStatus };
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  usePreventBrowserZoom(containerRef);
+  const [containerElement, setContainerElement] = useState<HTMLDivElement | null>(null);
+  usePreventBrowserZoom(containerElement);
 
   return (
-    <div ref={containerRef} className="relative h-full w-full">
+    <div ref={setContainerElement} className="relative h-full w-full">
       <Tldraw
         shapeUtils={customShapeUtils}
         assets={assetStore}
