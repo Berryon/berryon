@@ -3,22 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/apps/api/src/index.js",
+  "types": "./dist/apps/api/src/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/apps/api/src/index.d.ts",
+      "default": "./dist/apps/api/src/index.js"
     },
     "./client": {
-      "types": "./dist/client.d.ts",
-      "default": "./dist/client.js"
+      "types": "./dist/apps/api/src/client.d.ts",
+      "default": "./dist/apps/api/src/client.js"
     }
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "tsx src/index.ts",
     "lint": "biome check .",
     "test": "vitest",
     "test:run": "vitest run",
@@ -44,6 +44,7 @@
     "hono": "^4.6.14",
     "postgres": "^3.4.5",
     "stripe": "^17.5.0",
+    "tsx": "^4.19.2",
     "undici": "^7.0.0",
     "zod": "^3.23.8"
   },
@@ -51,7 +52,6 @@
     "@biomejs/biome": "^1.9.4",
     "@types/node": "^22.10.2",
     "drizzle-kit": "^0.30.1",
-    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^3.0.0"
   }
