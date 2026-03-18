@@ -46,6 +46,10 @@ export function MediaLabel({ name, type, onRename }: MediaLabelProps) {
     }
   }, [value, name, onRename]);
 
+  const stopPointerToCanvas = useCallback((e: React.PointerEvent) => {
+    e.stopPropagation();
+  }, []);
+
   const handleDoubleClick = useCallback(
     (e: React.MouseEvent) => {
       if (!onRename) return;
@@ -62,7 +66,9 @@ export function MediaLabel({ name, type, onRename }: MediaLabelProps) {
       <div
         className="flex items-center gap-1 px-0.5 pb-1 pt-0.5"
         style={{ pointerEvents: "all" }}
-        onPointerDown={(e) => e.stopPropagation()}
+        data-media-label=""
+        onPointerDownCapture={stopPointerToCanvas}
+        onPointerDown={stopPointerToCanvas}
       >
         <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />
         <input
@@ -89,6 +95,9 @@ export function MediaLabel({ name, type, onRename }: MediaLabelProps) {
     <div
       className="flex items-center gap-1 px-0.5 pb-1 pt-0.5"
       style={{ pointerEvents: "all" }}
+      data-media-label=""
+      onPointerDownCapture={stopPointerToCanvas}
+      onPointerDown={stopPointerToCanvas}
       onDoubleClick={handleDoubleClick}
     >
       <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />

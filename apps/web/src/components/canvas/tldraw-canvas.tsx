@@ -344,6 +344,7 @@ export function TldrawCanvas({
       <Tldraw
         shapeUtils={customShapeUtils}
         assets={assetStore}
+        options={{ createTextOnCanvasDoubleClick: false }}
         components={{ InFrontOfTheCanvas, ...uiComponents }}
         onMount={handleMount}
       >
