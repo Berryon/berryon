@@ -128,7 +128,7 @@ function InFrontOfTheCanvas() {
 }
 
 function VerticalToolbar() {
-  return <DefaultToolbar orientation="vertical" />;
+  return <DefaultToolbar />;
 }
 
 // biome-ignore format: compact null panel config
