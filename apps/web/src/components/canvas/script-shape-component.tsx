@@ -1,12 +1,12 @@
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { Scroll } from "@phosphor-icons/react";
 import { EditorContent } from "@tiptap/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor, useValue } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 import "./script-editor/script-editor.css";
 import { useScriptEditor } from "./script-editor/use-script-editor";
-import { InteractiveZone, ShapeContainer } from "./shape-container";
+import { InteractiveZone } from "./shape-container";
 
 interface ScriptShapeComponentProps {
   shape: TLScriptShape;
@@ -15,6 +15,9 @@ interface ScriptShapeComponentProps {
 export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   const tldrawEditor = useEditor();
   const { w, h, title, content } = shape.props;
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleValue, setTitleValue] = useState(title);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   const isSelected = useValue(
     "isSelected",
@@ -23,6 +26,21 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   );
 
   const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!editingTitle) {
+      setTitleValue(title);
+    }
+  }, [title, editingTitle]);
+
+  useEffect(() => {
+    if (editingTitle) {
+      requestAnimationFrame(() => {
+        titleInputRef.current?.focus();
+        titleInputRef.current?.select();
+      });
+    }
+  }, [editingTitle]);
 
   // Intercept wheel events: prevent browser pinch-to-zoom, swipe-back
   // navigation, and stop tldraw from zooming/panning when scrolling
@@ -50,6 +68,18 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     [tldrawEditor, shape.id, shape.type],
   );
 
+  const commitTitle = useCallback(() => {
+    setEditingTitle(false);
+    const trimmed = titleValue.trim();
+    if (trimmed !== title) {
+      tldrawEditor.updateShape<TLScriptShape>({
+        id: shape.id,
+        type: shape.type,
+        props: { title: trimmed },
+      });
+    }
+  }, [shape.id, shape.type, title, titleValue, tldrawEditor]);
+
   const tiptapEditor = useScriptEditor({
     content,
     editable: isSelected,
@@ -74,33 +104,68 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   }, [isSelected, tiptapEditor]);
 
   return (
-    <ShapeContainer
-      shapeId={shape.id}
-      shapeType={shape.type}
-      icon={<Scroll className="h-3.5 w-3.5 text-foreground" />}
-      title={title}
-      titlePlaceholder="未命名脚本"
-      width={w}
-      height={h}
-      className="bg-surface"
-    >
-      <InteractiveZone
-        enabled={isSelected}
-        className="script-editor min-h-0 flex-1 overflow-hidden"
+    <div style={{ position: "relative", width: w, height: h }}>
+      <div
+        className="absolute left-0 bottom-full w-full pb-1"
+        style={{ pointerEvents: "all" }}
+        onPointerDown={(e) => e.stopPropagation()}
       >
-        <div
-          ref={contentRef}
-          className="h-full overflow-y-auto px-3 py-2"
-          onClick={(e) => {
-            // Click on empty area (not on tiptap content) → focus editor at end
-            if (isSelected && tiptapEditor && e.target === e.currentTarget) {
-              tiptapEditor.commands.focus("end");
-            }
-          }}
+        {editingTitle ? (
+          <div className="flex items-center gap-1 px-0.5 py-0.5">
+            <Scroll className="h-3 w-3 shrink-0 text-muted-foreground" />
+            <input
+              ref={titleInputRef}
+              type="text"
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === "Enter") commitTitle();
+                if (e.key === "Escape") {
+                  setTitleValue(title);
+                  setEditingTitle(false);
+                }
+              }}
+              className="min-w-0 flex-1 border-none bg-transparent p-0 text-[11px] leading-tight text-muted-foreground outline-none"
+            />
+          </div>
+        ) : (
+          <div
+            className="flex items-center gap-1 px-0.5 py-0.5"
+            onDoubleClick={() => setEditingTitle(true)}
+          >
+            <Scroll className="h-3 w-3 shrink-0 text-muted-foreground" />
+            <span className="truncate text-[11px] leading-tight text-muted-foreground">
+              {title || "未命名脚本"}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div
+        style={{ width: w, height: h, pointerEvents: "all" }}
+        className="tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+      >
+        <InteractiveZone
+          enabled={isSelected}
+          className="script-editor min-h-0 flex-1 overflow-hidden"
         >
-          <EditorContent editor={tiptapEditor} />
-        </div>
-      </InteractiveZone>
-    </ShapeContainer>
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: content area only focuses the editor when clicking empty space */}
+          <div
+            ref={contentRef}
+            className="h-full overflow-y-auto px-3 py-2"
+            onClick={(e) => {
+              // Click on empty area (not on tiptap content) → focus editor at end
+              if (isSelected && tiptapEditor && e.target === e.currentTarget) {
+                tiptapEditor.commands.focus("end");
+              }
+            }}
+          >
+            <EditorContent editor={tiptapEditor} />
+          </div>
+        </InteractiveZone>
+      </div>
+    </div>
   );
 }

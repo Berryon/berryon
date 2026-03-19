@@ -70,7 +70,6 @@
   overflow: hidden;
 }
 
-
 /* Grab cursor on all shapes: hover = grab, mousedown = grabbing */
 .tl-image-container,
 .tl-video-container,
@@ -91,15 +90,4 @@
 /* tldraw context menu / popover - ensure they appear above our custom floating components */
 .tl-container {
   --tl-layer-menus: 999;
-}
-
-/* tldraw vertical toolbar - position to left side, vertically centered */
-.tlui-main-toolbar--vertical {
-  position: fixed !important;
-  left: 16px !important;
-  top: 50% !important;
-  bottom: auto !important;
-  transform: translateY(-50%) !important;
-  z-index: 100 !important;
-  padding-left: 0 !important;
 }
