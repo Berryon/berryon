@@ -4,6 +4,7 @@
  */
 
 import { fal } from "@fal-ai/client";
+import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 import { validateEnv } from "../env";
 import type {
   GenerateImageParams,
@@ -62,6 +63,17 @@ const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "2K": 2048,
 };
 
+const hasProxyEnv = Boolean(
+  process.env.HTTPS_PROXY ||
+    process.env.https_proxy ||
+    process.env.HTTP_PROXY ||
+    process.env.http_proxy ||
+    process.env.ALL_PROXY ||
+    process.env.all_proxy,
+);
+
+const proxyDispatcher = hasProxyEnv ? new EnvHttpProxyAgent() : undefined;
+
 function calculateDimensions(
   aspectRatio: string,
   imageSize: string,
@@ -107,6 +119,22 @@ async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
     }
   }
   throw lastError;
+}
+
+async function downloadFalFile(url: string, label: string): Promise<Response> {
+  console.log("[fal.ai] Download request", {
+    label,
+    url,
+    viaProxy: hasProxyEnv,
+  });
+
+  return await undiciFetch(url, {
+    dispatcher: proxyDispatcher,
+    headers: {
+      "User-Agent": "Berryon/1.0 (+fal-download)",
+      Accept: "*/*",
+    },
+  });
 }
 
 /**
@@ -263,11 +291,45 @@ export async function generateFalImages(
 
   // Download images as Buffers to match GenerateImageResult format
   const images: GenerateImageResult[] = [];
-  for (const img of data.images) {
-    const response = await fetch(img.url);
+  for (const [index, img] of data.images.entries()) {
+    console.log("[fal.ai] Downloading generated image", {
+      model: modelId,
+      index,
+      url: img.url,
+      width: img.width,
+      height: img.height,
+      contentType: img.content_type,
+    });
+
+    const response = await downloadFalFile(img.url, `image:${modelId}:${index}`);
     if (!response.ok) {
+      let responseSnippet = "";
+      try {
+        responseSnippet = (await response.text()).slice(0, 500);
+      } catch {
+        responseSnippet = "(failed to read response body)";
+      }
+
+      console.error("[fal.ai] Generated image download failed", {
+        model: modelId,
+        index,
+        url: img.url,
+        status: response.status,
+        statusText: response.statusText,
+        responseSnippet,
+      });
       throw new Error(`Failed to download fal.ai image: ${response.status}`);
     }
+
+    console.log("[fal.ai] Generated image download succeeded", {
+      model: modelId,
+      index,
+      url: img.url,
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+      contentLength: response.headers.get("content-length"),
+    });
+
     const buffer = Buffer.from(await response.arrayBuffer());
 
     images.push({
@@ -339,7 +401,7 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
   }
 
   const img = data.images[0];
-  const response = await fetch(img.url);
+  const response = await downloadFalFile(img.url, "inpaint");
   if (!response.ok) {
     throw new Error(`Failed to download fal.ai inpainted image: ${response.status}`);
   }
@@ -428,7 +490,7 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
   }
 
   // Download video as Buffer (same pattern as image generation)
-  const response = await fetch(data.video.url);
+  const response = await downloadFalFile(data.video.url, `video:${modelId}`);
   if (!response.ok) {
     throw new Error(`Failed to download fal.ai video: ${response.status}`);
   }

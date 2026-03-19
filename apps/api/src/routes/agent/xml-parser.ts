@@ -9,6 +9,11 @@ export interface ParsedMessage {
   text: string;
 }
 
+export interface ExtractedMessagePayload {
+  messages: ParsedMessage[];
+  outsideText: string;
+}
+
 /**
  * Parse <message> tags from LLM text output.
  * Only returns fully-closed tags (truncation safe).
@@ -25,6 +30,24 @@ export function parseMessages(text: string): ParsedMessage[] {
   }
 
   return results;
+}
+
+/**
+ * Extract both closed <message> tags and any remaining human-readable text outside them.
+ * This is intentionally forgiving because some providers only partially follow the XML contract.
+ */
+export function extractMessagePayload(text: string): ExtractedMessagePayload {
+  const messages = parseMessages(text);
+  if (!text) {
+    return { messages, outsideText: "" };
+  }
+
+  const outsideText = text
+    .replace(/<message>[\s\S]*?<\/message>/g, "")
+    .replace(/<\/?[a-z_]+[^>]*>/gi, "")
+    .trim();
+
+  return { messages, outsideText };
 }
 
 // Backward compat aliases

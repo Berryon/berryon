@@ -23,7 +23,7 @@ import type { EmitActionContext } from "./emit-action";
 import { emitToolAction } from "./emit-action";
 import { buildDynamicSystemBlock, buildMessages, buildStaticSystemBlock } from "./prompt";
 import { AGENT_TOOLS } from "./tools";
-import { parseMessages } from "./xml-parser";
+import { extractMessagePayload, parseMessages } from "./xml-parser";
 
 const MAX_TURNS = 20;
 const MAX_TOKENS = 8192;
@@ -201,6 +201,7 @@ async function streamAndEmitTurn(
   // Parse messages from text (only <message> tags)
   const messages = parseMessages(fullText);
   const messageTexts = messages.map((m) => m.text);
+  const outsideMessageText = extractMessagePayload(fullText).outsideText;
 
   // Fallback: if LLM didn't use <message> tags, emit raw text as message
   // Strip any residual XML-like tags to avoid leaking markup
@@ -213,6 +214,16 @@ async function streamAndEmitTurn(
       });
       messageTexts.push(cleanText);
     }
+  }
+
+  // Provider responses are not always well-formed: some models put only the first sentence
+  // inside <message> and continue the actual answer outside the tag. Do not silently drop it.
+  if (everEnteredMessage && outsideMessageText) {
+    await stream.writeSSE({
+      event: "message_delta",
+      data: JSON.stringify({ text: outsideMessageText }),
+    });
+    messageTexts.push(outsideMessageText);
   }
 
   // All tool_use blocks are real actions — emit each one
@@ -418,9 +429,7 @@ chatRoute.post("/", async (c) => {
           model: modelName,
           totalTurns: turnLogs.length,
           totalDurationMs: performance.now() - sessionStart,
-          finalMessageTexts: turnLogs.flatMap((t) =>
-            t.hasMessageTag ? [] : [t.rawText.slice(0, 200)],
-          ),
+          finalMessageTexts: allMessageTexts,
           turns: turnLogs,
           error: sessionError,
         });

@@ -226,6 +226,35 @@ describe("Agent Chat Route", () => {
       expect(text).toContain("event: done");
     });
 
+    it("should not drop text outside message tags", async () => {
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockXMLStream("<message>第一句。</message>\n\n后面还有完整正文。"),
+      );
+
+      const app = createTestApp();
+      const res = await app.request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validRequestBody),
+      });
+
+      const text = await res.text();
+      expect(text).toContain('event: message_delta\ndata: {"text":"第"}');
+      expect(text).toContain('event: message_delta\ndata: {"text":"一句。"}');
+      expect(text).toContain('event: message_delta\ndata: {"text":"后面还有完整正文。"}');
+
+      const database = getDb();
+      const rows = (await database.execute(sql`
+        SELECT role, content FROM "agent_messages"
+        WHERE project_id = ${testProject.id} AND role = 'assistant'
+        ORDER BY created_at ASC
+      `)) as unknown as Array<{ role: string; content: string }>;
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0].content).toContain("第一句。");
+      expect(rows[0].content).toContain("后面还有完整正文。");
+    });
+
     it("should stream action events for tool_use canvas actions", async () => {
       mockMessagesStream.mockImplementationOnce(() =>
         createMockStreamWithTools(
