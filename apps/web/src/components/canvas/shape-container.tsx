@@ -5,14 +5,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
 import { cn } from "@/lib/utils";
-import {
-  CopyIcon,
-  DotsThreeIcon,
-  DownloadIcon,
-  PenIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { CopyIcon, DotsThreeIcon, DownloadIcon, PenIcon, TrashIcon } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -92,7 +87,7 @@ export function ShapeContainer({
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const handleDuplicate = useCallback(() => {
-    editor.duplicateShapes([shapeId]);
+    duplicateShapesWithOffset(editor, [shapeId]);
   }, [editor, shapeId]);
 
   const handleDelete = useCallback(() => {

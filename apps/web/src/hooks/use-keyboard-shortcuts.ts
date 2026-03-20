@@ -1,3 +1,4 @@
+import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
 import { useEffect } from "react";
 import type { Editor } from "tldraw";
 
@@ -63,9 +64,9 @@ export const useKeyboardShortcuts = (editor: Editor | null) => {
       // Duplicate: Cmd/Ctrl + D
       if (modifier && e.key === "d") {
         e.preventDefault();
-        const selectedShapes = editor.getSelectedShapes();
-        if (selectedShapes.length > 0) {
-          editor.duplicateShapes(selectedShapes);
+        const selectedShapeIds = editor.getSelectedShapeIds();
+        if (selectedShapeIds.length > 0) {
+          duplicateShapesWithOffset(editor, selectedShapeIds);
         }
       }
     };

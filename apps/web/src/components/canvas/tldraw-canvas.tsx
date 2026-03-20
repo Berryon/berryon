@@ -264,7 +264,10 @@ export function TldrawCanvas({
     (editor: Editor) => {
       editorRef.current = editor;
       useAgentStore.getState().setEditor(editor);
-      editor.user.updateUserPreferences({ colorScheme: resolvedTheme });
+      editor.user.updateUserPreferences({
+        colorScheme: resolvedTheme,
+        isPasteAtCursorMode: true,
+      });
 
       const unsubscribeChanges = editor.store.listen(
         () => {
@@ -298,7 +301,10 @@ export function TldrawCanvas({
   );
 
   useEffect(() => {
-    editorRef.current?.user.updateUserPreferences({ colorScheme: resolvedTheme });
+    editorRef.current?.user.updateUserPreferences({
+      colorScheme: resolvedTheme,
+      isPasteAtCursorMode: true,
+    });
   }, [resolvedTheme]);
 
   useEffect(() => {
