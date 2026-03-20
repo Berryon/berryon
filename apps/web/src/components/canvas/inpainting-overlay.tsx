@@ -289,11 +289,11 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[22px] border border-white/10 bg-[#1c1c1e] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[14px] bg-[rgba(28,28,30,0.94)] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
         <button
           type="button"
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}
-          className="flex h-8 w-8 items-center justify-center rounded-xl text-foreground/80 transition-colors hover:bg-[#27272a] hover:text-foreground"
+          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-foreground/80 transition-colors hover:bg-[rgba(45,45,49,0.88)] hover:text-foreground"
           title="增大画笔 (])"
         >
           <PlusIcon className="h-4 w-4" />
@@ -314,7 +314,7 @@ export function InpaintingOverlay() {
         <button
           type="button"
           onClick={() => setBrushSize((s) => Math.max(MIN_BRUSH_SIZE, s - 5))}
-          className="flex h-8 w-8 items-center justify-center rounded-xl text-foreground/80 transition-colors hover:bg-[#27272a] hover:text-foreground"
+          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-foreground/80 transition-colors hover:bg-[rgba(45,45,49,0.88)] hover:text-foreground"
           title="减小画笔 ([)"
         >
           <MinusIcon className="h-4 w-4" />
@@ -322,12 +322,12 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Instructions and cancel button */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/10 bg-[#1c1c1e] px-4 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full bg-[rgba(28,28,30,0.94)] px-4 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
         <span className="text-sm text-muted-foreground">在图片上绘制需要重绘的区域</span>
         <button
           type="button"
           onClick={exitInpaintMode}
-          className="flex items-center gap-1.5 rounded-full bg-[#27272a] px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-[#3f3f46]"
+          className="flex items-center gap-1.5 rounded-full bg-[rgba(45,45,49,0.88)] px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-[#3f3f46]"
         >
           <XIcon className="h-4 w-4" />
           取消 (Esc)

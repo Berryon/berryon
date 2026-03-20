@@ -55,7 +55,7 @@ function RailButton({
       title={label}
       onClick={onClick}
       className={[
-        "flex h-9 w-9 items-center justify-center rounded-full transition-all",
+        "flex h-9 w-9 items-center justify-center rounded-[10px] transition-all",
         active
           ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
           : "text-white/68 hover:bg-white/8 hover:text-white",
@@ -81,7 +81,7 @@ function PanelItem({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-left transition-colors hover:bg-white/[0.04]"
+      className="flex w-full items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left transition-colors hover:bg-white/[0.04]"
     >
       <div className="flex h-8 w-8 shrink-0 items-center justify-center text-white/72">
         <Icon className="h-5 w-5" />
@@ -98,7 +98,7 @@ function PanelItem({
 
 function PanelPlaceholder({ title, description }: { title: string; description: string }) {
   return (
-    <div className="rounded-[18px] border border-white/6 bg-white/[0.03] px-3 py-3.5">
+    <div className="rounded-[12px] bg-white/[0.03] px-3 py-3.5">
       <div className="text-[14px] font-semibold text-white">{title}</div>
       <div className="mt-1 text-[11px] leading-4 text-white/42">{description}</div>
     </div>
@@ -192,7 +192,7 @@ export function CanvasRailToolbar() {
           className="pointer-events-auto flex items-center gap-4"
           onMouseLeave={() => setHoveredPanel(null)}
         >
-          <div className="flex w-[56px] flex-col items-center rounded-[28px] border border-white/10 bg-[#1c1c1e] px-2 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+          <div className="flex w-[56px] flex-col items-center rounded-[18px] bg-[rgba(28,28,30,0.94)] px-2 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
             <div className="flex flex-col items-center gap-2">
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
@@ -215,7 +215,7 @@ export function CanvasRailToolbar() {
           </div>
 
           {hoveredPanel ? (
-            <div className="w-[292px] rounded-[24px] border border-white/10 bg-[#1c1c1e] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+            <div className="w-[292px] rounded-[16px] bg-[rgba(28,28,30,0.96)] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">

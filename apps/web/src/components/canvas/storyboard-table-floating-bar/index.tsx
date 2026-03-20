@@ -76,7 +76,7 @@ function FloatingBarContent({
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex flex-col gap-2 rounded-[24px] border border-white/10 bg-[#1c1c1e] px-4 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)]"
+      className="pointer-events-auto fixed z-50 flex flex-col gap-2 rounded-[18px] bg-[rgba(28,28,30,0.94)] px-4 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl"
       style={{
         left: screenPosition.centerX,
         top: screenPosition.bottomY + 12,
@@ -97,7 +97,7 @@ function FloatingBarContent({
               type="button"
               onClick={() => handleRemoveRefImage(img.id)}
               title="点击移除参考图"
-              className="group relative h-7 w-7 overflow-hidden rounded-lg border border-white/8"
+              className="group relative h-7 w-7 overflow-hidden rounded-[8px] bg-[#27272a]"
             >
               <img src={img.src} alt="" className="h-full w-full object-cover" draggable={false} />
               <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
@@ -109,20 +109,20 @@ function FloatingBarContent({
             type="button"
             onClick={() => enterPickRefImageMode(shape.id)}
             title="添加参考图"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-dashed border-white/10 hover:bg-white/5"
+            className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[rgba(45,45,49,0.88)] hover:bg-white/5"
           >
             <PlusIcon className="h-3 w-3 text-muted-foreground" />
           </button>
         </div>
 
-        <div className="h-5 w-px bg-white/8" />
+        <div className="h-5 w-px bg-white/6" />
 
         {/* Mode toggle */}
-        <div className="flex items-center rounded-[16px] border border-white/8 bg-[#27272a] p-1">
+        <div className="flex items-center rounded-[14px] bg-[rgba(45,45,49,0.88)] p-1">
           <button
             type="button"
             onClick={() => setMode("video")}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors ${
               mode === "video"
                 ? "bg-[#3f3f46] text-foreground"
                 : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
@@ -134,7 +134,7 @@ function FloatingBarContent({
           <button
             type="button"
             onClick={() => setMode("grid")}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors ${
               mode === "grid"
                 ? "bg-[#3f3f46] text-foreground"
                 : "text-muted-foreground hover:bg-white/5 hover:text-foreground"

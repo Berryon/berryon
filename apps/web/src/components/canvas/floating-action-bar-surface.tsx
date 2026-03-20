@@ -50,11 +50,21 @@ export function FloatingActionBarSurface({
   handleGenerate,
   handleInpaint,
 }: FloatingActionBarSurfaceProps) {
+  const isInpaintMode = editMode === "inpaint";
+
   return (
-    <div className="relative overflow-visible rounded-[16px] bg-[rgba(28,28,30,0.84)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
-      {editMode === "inpaint" && (
-        <div className="relative bg-[rgba(39,39,42,0.56)] px-3.5 py-2">
+    <div
+      className={`relative overflow-visible rounded-[16px] bg-[rgba(28,28,30,0.84)] ${
+        isInpaintMode
+          ? "shadow-[0_10px_24px_rgba(0,0,0,0.32)] backdrop-blur-md"
+          : "shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+      }`}
+    >
+      {!isInpaintMode && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
+      )}
+      {isInpaintMode && (
+        <div className="relative px-3.5 py-2">
           <p className="text-sm text-muted-foreground">
             局部重绘模式 - 在图片上绘制需要重绘的区域，然后输入描述
           </p>
@@ -131,7 +141,7 @@ export function FloatingActionBarSurface({
             <button
               type="button"
               onClick={() => setShowSettings(!showSettings)}
-              className={`flex h-9 items-center gap-1.5 rounded-[10px] bg-[rgba(45,45,49,0.88)] px-3 text-xs transition-colors ${
+              className={`flex h-8 items-center gap-1.5 rounded-[9px] bg-[rgba(45,45,49,0.88)] px-2.5 text-xs transition-colors ${
                 showSettings
                   ? "bg-[#3a3a41] text-foreground"
                   : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
@@ -158,7 +168,7 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleInpaint}
               disabled={!prompt.trim() || isInpainting}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-[rgba(45,45,49,0.88)] px-3.5 text-foreground transition-colors hover:bg-[#3f3f46] disabled:cursor-not-allowed disabled:bg-[#222225]"
+              className="flex h-8 items-center gap-1.5 rounded-full bg-[rgba(45,45,49,0.88)] px-3 text-foreground transition-colors hover:bg-[#3f3f46] disabled:cursor-not-allowed disabled:bg-[#222225]"
             >
               {isInpainting ? (
                 <SpinnerGapIcon className="h-4 w-4 animate-spin" />
@@ -174,7 +184,7 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleGenerate}
               disabled={!prompt.trim() || !canStartNewTask}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-[#4ade80] px-3.5 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-[#222225] disabled:text-muted-foreground"
+              className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-[#222225] disabled:text-muted-foreground"
               title={
                 !canStartNewTask
                   ? `最多同时生成 ${MAX_CONCURRENT_TASKS} 个任务`

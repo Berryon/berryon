@@ -126,16 +126,16 @@ export function GridMode({ shape, refImages }: GridModeProps) {
       {/* Settings row */}
       <div className="flex items-center gap-2">
         {/* Shot ratio pills */}
-        <div className="flex items-center rounded-lg bg-muted p-0.5">
+        <div className="flex items-center rounded-[12px] bg-[rgba(45,45,49,0.88)] p-0.5">
           {SHOT_RATIO_OPTIONS.map((opt) => (
             <button
               type="button"
               key={opt.value}
               onClick={() => setShotRatio(opt.value)}
-              className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-[8px] px-2 py-1 text-xs font-medium transition-colors ${
                 shotRatio === opt.value
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-[#3a3a41] text-foreground"
+                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
               }`}
             >
               {opt.label}
@@ -144,16 +144,16 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         </div>
 
         {/* Panel count pills */}
-        <div className="flex items-center rounded-lg bg-muted p-0.5">
+        <div className="flex items-center rounded-[12px] bg-[rgba(45,45,49,0.88)] p-0.5">
           {PANEL_COUNT_OPTIONS.map((n) => (
             <button
               type="button"
               key={n}
               onClick={() => setPanelCount(n)}
-              className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-[8px] px-2 py-1 text-xs font-medium transition-colors ${
                 panelCount === n
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-[#3a3a41] text-foreground"
+                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
               }`}
             >
               {n}
@@ -166,7 +166,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
           type="button"
           onClick={handleGenerate}
           disabled={isGenerating || shape.props.rows.length === 0}
-          className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-opacity disabled:opacity-50"
+          className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-opacity disabled:opacity-50"
         >
           {isGenerating ? (
             <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
@@ -184,7 +184,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         onPointerDown={stopEventPropagation}
         placeholder="描述整体风格、色调、氛围..."
         rows={1}
-        className="w-full resize-none rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+        className="w-full resize-none rounded-[10px] bg-[rgba(45,45,49,0.88)] px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:bg-[#323238]"
         onFocus={(e) => {
           e.currentTarget.rows = 3;
         }}

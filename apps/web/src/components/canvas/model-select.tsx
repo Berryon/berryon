@@ -32,7 +32,7 @@ export function ModelSelect({ className }: { className?: string }) {
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          `flex h-10 items-center gap-2 rounded-[16px] border border-white/8 bg-[#27272a] px-3 text-xs transition-colors ${
+          `flex h-9 items-center gap-2 rounded-[12px] bg-[rgba(45,45,49,0.88)] px-3 text-xs transition-colors ${
             open
               ? "bg-[#3f3f46] text-foreground"
               : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
