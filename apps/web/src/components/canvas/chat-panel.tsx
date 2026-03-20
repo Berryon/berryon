@@ -11,16 +11,16 @@ import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  CheckCircle,
-  CircleNotch,
-  Cursor,
-  PaperPlaneTilt,
-  Robot,
-  SpinnerGap,
-  Square,
-  Trash,
-  Warning,
-  X,
+  CheckCircleIcon,
+  CircleNotchIcon,
+  CursorIcon,
+  PaperPlaneTiltIcon,
+  RobotIcon,
+  SpinnerGapIcon,
+  SquareIcon,
+  TrashIcon,
+  WarningIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import type { ActionStatus } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -37,7 +37,7 @@ function ChatTriggerButton() {
       className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/90 hover:shadow-xl active:scale-95"
       aria-label="Open AI Assistant"
     >
-      <Robot className="h-6 w-6" />
+      <RobotIcon className="h-6 w-6" />
     </button>
   );
 }
@@ -62,13 +62,13 @@ function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
           className="flex items-center gap-1.5 rounded-lg bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
         >
           {action.status === "pending" && (
-            <CircleNotch className="h-3.5 w-3.5 shrink-0 animate-spin" />
+            <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
           )}
           {action.status === "success" && (
-            <CheckCircle className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+            <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
           )}
           {action.status === "error" && (
-            <Warning className="h-3.5 w-3.5 shrink-0 text-destructive" />
+            <WarningIcon className="h-3.5 w-3.5 shrink-0 text-destructive" />
           )}
           <span className="truncate">
             {action.label}
@@ -158,7 +158,7 @@ function MessageList() {
   if (chatHistory.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
-        <Robot className="h-10 w-10 text-muted-foreground" />
+        <RobotIcon className="h-10 w-10 text-muted-foreground" />
         <div>
           <p className="text-sm font-medium text-muted-foreground">AI 助手</p>
           <p className="mt-1 text-xs">描述你想要的内容，我来帮你创作</p>
@@ -188,7 +188,7 @@ function SelectionIndicator() {
 
   return (
     <div className="flex items-center gap-1.5 border-b border-border px-4 py-2 text-xs text-primary">
-      <Cursor className="h-3.5 w-3.5 shrink-0" />
+      <CursorIcon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">
         已选中: <span className="font-medium">{display}</span>
       </span>
@@ -265,7 +265,7 @@ function ChatInput() {
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-500 text-white transition-colors hover:bg-red-600"
             aria-label="Stop generation"
           >
-            <Square className="h-4 w-4" />
+            <SquareIcon className="h-4 w-4" />
           </button>
         ) : (
           <button
@@ -275,7 +275,7 @@ function ChatInput() {
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
             aria-label="Send message"
           >
-            <PaperPlaneTilt className="h-4 w-4" />
+            <PaperPlaneTiltIcon className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -322,9 +322,9 @@ function ChatPanelExpanded() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <Robot className="h-5 w-5 text-primary" />
+          <RobotIcon className="h-5 w-5 text-primary" />
           <span className="text-sm font-semibold text-foreground">AI 助手</span>
-          {isWorking && <SpinnerGap className="h-4 w-4 animate-spin text-violet-500" />}
+          {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-violet-500" />}
         </div>
         <div className="flex items-center gap-1">
           {chatHistory.length > 0 && (
@@ -334,7 +334,7 @@ function ChatPanelExpanded() {
               className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label="Clear chat history"
             >
-              <Trash className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </button>
           )}
           <button
@@ -343,7 +343,7 @@ function ChatPanelExpanded() {
             className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close panel"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </div>
       </div>

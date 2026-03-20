@@ -4,21 +4,21 @@ import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
-  CaretDown,
-  Check,
-  Images,
-  ListBullets,
-  ListNumbers,
-  Minus,
-  Paragraph,
-  PenNib,
-  SpinnerGap,
-  Table,
-  TextB,
-  TextHOne,
-  TextHThree,
-  TextHTwo,
-  TextItalic,
+  CaretDownIcon,
+  CheckIcon,
+  ImagesIcon,
+  ListBulletsIcon,
+  ListNumbersIcon,
+  MinusIcon,
+  ParagraphIcon,
+  PenNibIcon,
+  SpinnerGapIcon,
+  TableIcon,
+  TextBIcon,
+  TextHOneIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
+  TextItalicIcon,
 } from "@phosphor-icons/react";
 import { ASSET_STYLES } from "@repo/shared";
 import type { Editor } from "@tiptap/react";
@@ -70,28 +70,28 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
         active={tiptap.isActive("heading", { level: 1 })}
         title="标题 1"
       >
-        <TextHOne className={iconSize} />
+        <TextHOneIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleHeading({ level: 2 }).run()}
         active={tiptap.isActive("heading", { level: 2 })}
         title="标题 2"
       >
-        <TextHTwo className={iconSize} />
+        <TextHTwoIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleHeading({ level: 3 }).run()}
         active={tiptap.isActive("heading", { level: 3 })}
         title="标题 3"
       >
-        <TextHThree className={iconSize} />
+        <TextHThreeIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().setParagraph().run()}
         active={tiptap.isActive("paragraph") && !tiptap.isActive("heading")}
         title="正文"
       >
-        <Paragraph className={iconSize} />
+        <ParagraphIcon className={iconSize} />
       </ToolbarButton>
 
       <Separator />
@@ -101,14 +101,14 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
         active={tiptap.isActive("bold")}
         title="加粗"
       >
-        <TextB className={iconSize} />
+        <TextBIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleItalic().run()}
         active={tiptap.isActive("italic")}
         title="斜体"
       >
-        <TextItalic className={iconSize} />
+        <TextItalicIcon className={iconSize} />
       </ToolbarButton>
 
       <Separator />
@@ -118,20 +118,20 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
         active={tiptap.isActive("bulletList")}
         title="无序列表"
       >
-        <ListBullets className={iconSize} />
+        <ListBulletsIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleOrderedList().run()}
         active={tiptap.isActive("orderedList")}
         title="有序列表"
       >
-        <ListNumbers className={iconSize} />
+        <ListNumbersIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().setHorizontalRule().run()}
         title="分隔线"
       >
-        <Minus className={iconSize} />
+        <MinusIcon className={iconSize} />
       </ToolbarButton>
     </>
   );
@@ -162,7 +162,7 @@ function StyleSelect() {
         className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <span>{activeStyle.name}</span>
-        <CaretDown className="h-3 w-3" />
+        <CaretDownIcon className="h-3 w-3" />
       </button>
       {open && (
         <div className="absolute bottom-full left-0 z-50 mb-1 min-w-[120px] rounded-lg border border-border bg-surface p-1 shadow-lg">
@@ -181,7 +181,7 @@ function StyleSelect() {
               }`}
             >
               <span className="flex-1 text-left">{style.name}</span>
-              {style.id === assetStyleId && <Check className="h-3 w-3" />}
+              {style.id === assetStyleId && <CheckIcon className="h-3 w-3" />}
             </button>
           ))}
         </div>
@@ -290,9 +290,9 @@ export function ScriptToolbar() {
         className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isExpanding ? (
-          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <PenNib className="h-3.5 w-3.5" />
+          <PenNibIcon className="h-3.5 w-3.5" />
         )}
         <span>{isExpanding ? "润色中..." : "润色扩写"}</span>
       </button>
@@ -305,9 +305,9 @@ export function ScriptToolbar() {
         className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGeneratingAssets ? (
-          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <Images className="h-3.5 w-3.5" />
+          <ImagesIcon className="h-3.5 w-3.5" />
         )}
         <span>{isGeneratingAssets ? "生成中..." : "生成素材"}</span>
       </button>
@@ -319,9 +319,9 @@ export function ScriptToolbar() {
         className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGeneratingTable ? (
-          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <Table className="h-3.5 w-3.5" />
+          <TableIcon className="h-3.5 w-3.5" />
         )}
         <span>{isGeneratingTable ? "生成中..." : "生成分镜表"}</span>
       </button>

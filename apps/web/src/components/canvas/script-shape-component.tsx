@@ -1,5 +1,5 @@
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
-import { Scroll } from "@phosphor-icons/react";
+import { ScrollIcon } from "@phosphor-icons/react";
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor, useValue } from "tldraw";
@@ -112,7 +112,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
       >
         {editingTitle ? (
           <div className="flex items-center gap-1 px-0.5 py-0.5">
-            <Scroll className="h-3 w-3 shrink-0 text-muted-foreground" />
+            <ScrollIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
             <input
               ref={titleInputRef}
               type="text"
@@ -135,7 +135,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
             className="flex items-center gap-1 px-0.5 py-0.5"
             onDoubleClick={() => setEditingTitle(true)}
           >
-            <Scroll className="h-3 w-3 shrink-0 text-muted-foreground" />
+            <ScrollIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
             <span className="truncate text-[11px] leading-tight text-muted-foreground">
               {title || "未命名脚本"}
             </span>

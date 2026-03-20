@@ -1,16 +1,16 @@
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
-  ArrowsClockwise,
-  Eraser,
-  Image,
-  ImagesSquare,
-  PencilSimple,
-  Plus,
-  TextAlignLeft,
-  UploadSimple,
-  VectorThree,
-  Video,
+  ArrowsClockwiseIcon,
+  EraserIcon,
+  FolderSimpleIcon,
+  ImageIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TextAlignLeftIcon,
+  UploadSimpleIcon,
+  VectorThreeIcon,
+  VideoIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
@@ -101,10 +101,10 @@ export function CanvasRailToolbar() {
   const navItems = useMemo(
     () =>
       [
-        { key: "add", label: "添加节点", icon: Plus },
-        { key: "assets", label: "资产", icon: ImagesSquare },
-        { key: "tasks", label: "任务", icon: ArrowsClockwise },
-        { key: "shapes", label: "图形", icon: PencilSimple },
+        { key: "add", label: "添加节点", icon: PlusIcon },
+        { key: "assets", label: "资产", icon: FolderSimpleIcon },
+        { key: "tasks", label: "任务", icon: ArrowsClockwiseIcon },
+        { key: "shapes", label: "图形", icon: PencilSimpleIcon },
       ] satisfies Array<{
         key: Exclude<PanelKey, null>;
         label: string;
@@ -179,25 +179,25 @@ export function CanvasRailToolbar() {
                   </div>
                   <div className="space-y-0.5">
                     <PanelItem
-                      icon={TextAlignLeft}
+                      icon={TextAlignLeftIcon}
                       title="文本"
                       description="脚本、广告词、品牌文案"
                       onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -220, -160)}
                     />
                     <PanelItem
-                      icon={Image}
+                      icon={ImageIcon}
                       title="图片"
                       onClick={() => openPromptForMode("image")}
                     />
                     <PanelItem
-                      icon={Video}
+                      icon={VideoIcon}
                       title="视频"
                       onClick={() => openPromptForMode("video")}
                     />
                     <div className="px-1 pt-2 text-[11px] font-semibold text-white/36">
                       添加资源
                     </div>
-                    <PanelItem icon={UploadSimple} title="上传" onClick={handleUploadClick} />
+                    <PanelItem icon={UploadSimpleIcon} title="上传" onClick={handleUploadClick} />
                   </div>
                 </>
               ) : null}
@@ -227,17 +227,17 @@ export function CanvasRailToolbar() {
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">图形</div>
                   <div className="space-y-0.5">
                     <PanelItem
-                      icon={PencilSimple}
+                      icon={PencilSimpleIcon}
                       title="画笔"
                       onClick={() => editor.setCurrentTool("draw")}
                     />
                     <PanelItem
-                      icon={VectorThree}
+                      icon={VectorThreeIcon}
                       title="箭头"
                       onClick={() => editor.setCurrentTool("arrow")}
                     />
                     <PanelItem
-                      icon={Eraser}
+                      icon={EraserIcon}
                       title="橡皮"
                       onClick={() => editor.setCurrentTool("eraser")}
                     />

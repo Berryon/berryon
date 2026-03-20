@@ -5,7 +5,12 @@ import {
   type TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { GridFour, Plus, VideoCamera, X } from "@phosphor-icons/react";
+import {
+  GridFourIcon,
+  PlusIcon,
+  VideoCameraIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
 import { GridMode } from "./grid-mode";
@@ -106,7 +111,7 @@ function FloatingBarContent({
                 draggable={false}
               />
               <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-                <X className="h-3 w-3 text-white" />
+                <XIcon className="h-3 w-3 text-white" />
               </div>
             </button>
           ))}
@@ -116,7 +121,7 @@ function FloatingBarContent({
             title="添加参考图"
             className="flex h-7 w-7 items-center justify-center rounded-md border border-dashed border-border hover:border-ring hover:bg-muted"
           >
-            <Plus className="h-3 w-3 text-muted-foreground" />
+            <PlusIcon className="h-3 w-3 text-muted-foreground" />
           </button>
         </div>
 
@@ -133,7 +138,7 @@ function FloatingBarContent({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <VideoCamera className="h-3 w-3" />
+            <VideoCameraIcon className="h-3 w-3" />
             <span>视频</span>
           </button>
           <button
@@ -145,7 +150,7 @@ function FloatingBarContent({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <GridFour className="h-3 w-3" />
+            <GridFourIcon className="h-3 w-3" />
             <span>宫格</span>
           </button>
         </div>

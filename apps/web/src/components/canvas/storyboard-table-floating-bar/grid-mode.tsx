@@ -8,7 +8,7 @@ import {
 import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { GridFour, SpinnerGap } from "@phosphor-icons/react";
+import { GridFourIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { stopEventPropagation, useEditor } from "tldraw";
@@ -169,9 +169,9 @@ export function GridMode({ shape, refImages }: GridModeProps) {
           className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-opacity disabled:opacity-50"
         >
           {isGenerating ? (
-            <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+            <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <GridFour className="h-3.5 w-3.5" />
+            <GridFourIcon className="h-3.5 w-3.5" />
           )}
           <span className="text-xs font-medium">{isGenerating ? "生成中..." : "生成宫格图"}</span>
         </button>

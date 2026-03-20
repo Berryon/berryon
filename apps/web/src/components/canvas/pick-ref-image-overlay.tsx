@@ -4,7 +4,7 @@ import {
   type TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { X } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 
@@ -88,7 +88,7 @@ export function PickRefImageOverlay() {
           onClick={exitPickRefImageMode}
           className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent"
         >
-          <X className="h-4 w-4" />
+          <XIcon className="h-4 w-4" />
           取消 (Esc)
         </button>
       </div>

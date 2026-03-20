@@ -3,12 +3,12 @@ import { ROUTES } from "@/lib/routes";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import {
-  ArrowLeft,
-  Check,
-  FloppyDisk,
-  ListNumbers,
-  Scroll,
-  SpinnerGap,
+  ArrowLeftIcon,
+  CheckIcon,
+  FloppyDiskIcon,
+  ListNumbersIcon,
+  ScrollIcon,
+  SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 import { useEditor } from "tldraw";
@@ -39,7 +39,7 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
         className="border-white/10 bg-surface shadow-sm hover:bg-muted"
       >
         <Link to={ROUTES.PROJECTS}>
-          <ArrowLeft className="mr-1.5 h-4 w-4" />
+          <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
           返回
         </Link>
       </Button>
@@ -55,17 +55,17 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
       >
         {saveStatus === "saving" ? (
           <>
-            <SpinnerGap className="mr-1.5 h-4 w-4 animate-spin" />
+            <SpinnerGapIcon className="mr-1.5 h-4 w-4 animate-spin" />
             保存中
           </>
         ) : saveStatus === "saved" ? (
           <>
-            <Check className="mr-1.5 h-4 w-4 text-[#22C55E]" />
+            <CheckIcon className="mr-1.5 h-4 w-4 text-[#22C55E]" />
             已保存
           </>
         ) : (
           <>
-            <FloppyDisk className="mr-1.5 h-4 w-4" />
+            <FloppyDiskIcon className="mr-1.5 h-4 w-4" />
             保存
           </>
         )}
@@ -76,7 +76,7 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
         onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
         className="border-white/10 bg-surface shadow-sm hover:bg-muted"
       >
-        <Scroll className="mr-1.5 h-4 w-4" />
+        <ScrollIcon className="mr-1.5 h-4 w-4" />
         脚本
       </Button>
       <Button
@@ -85,7 +85,7 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
         onClick={() => createShapeAtCenter(editor, STORYBOARD_TABLE_TYPE, -450, -200)}
         className="border-white/10 bg-surface shadow-sm hover:bg-muted"
       >
-        <ListNumbers className="mr-1.5 h-4 w-4" />
+        <ListNumbersIcon className="mr-1.5 h-4 w-4" />
         分镜表
       </Button>
     </div>

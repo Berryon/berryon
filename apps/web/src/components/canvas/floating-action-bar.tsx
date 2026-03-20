@@ -13,7 +13,12 @@ import {
 } from "@/lib/image-assets";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
-import { ArrowRight, CaretUp, Lightning, SpinnerGap } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  CaretUpIcon,
+  LightningIcon,
+  SpinnerGapIcon,
+} from "@phosphor-icons/react";
 import { getImageModelConfig } from "@repo/shared";
 import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -414,7 +419,7 @@ export function FloatingActionBar() {
                 }`}
               >
                 <span className="font-medium">{settingsSummary}</span>
-                <CaretUp className="h-3 w-3" />
+                <CaretUpIcon className="h-3 w-3" />
               </button>
               {showSettings && <SettingsPanel />}
             </div>
@@ -435,10 +440,10 @@ export function FloatingActionBar() {
                 className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted"
               >
                 {isInpainting ? (
-                  <SpinnerGap className="h-4 w-4 animate-spin" />
+                  <SpinnerGapIcon className="h-4 w-4 animate-spin" />
                 ) : (
                   <>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRightIcon className="h-4 w-4" />
                     <span className="text-sm font-medium">重绘</span>
                   </>
                 )}
@@ -458,14 +463,14 @@ export function FloatingActionBar() {
                 }
               >
                 {generatingCount > 0 ? (
-                  <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <>
-                    <Lightning className="h-3.5 w-3.5" />
+                    <LightningIcon className="h-3.5 w-3.5" />
                     <span className="text-xs font-medium">{credits}</span>
                   </>
                 )}
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRightIcon className="h-3.5 w-3.5" />
               </button>
             )}
           </div>

@@ -1,4 +1,4 @@
-import { CaretDown } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export interface DropdownOption<T extends string> {
@@ -69,7 +69,7 @@ export function ToolbarDropdownButton<T extends string>({
       >
         {displayIcon}
         <span>{displayLabel}</span>
-        {!loading && <CaretDown className="h-3 w-3" />}
+        {!loading && <CaretDownIcon className="h-3 w-3" />}
       </button>
 
       {open && (

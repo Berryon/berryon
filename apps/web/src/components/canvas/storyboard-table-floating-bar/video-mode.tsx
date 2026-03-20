@@ -9,7 +9,11 @@ import {
 import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { CaretDown, SpinnerGap, VideoCamera } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  SpinnerGapIcon,
+  VideoCameraIcon,
+} from "@phosphor-icons/react";
 import type { VideoAspectRatio, VideoModel } from "@repo/shared";
 import { VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -88,7 +92,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
   const projectId = useAIStore((s) => s.projectId);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // Video params -- local state
+  // VideoIcon params -- local state
   const [model, setModel] = useState<VideoModelConfig>(STORYBOARD_VIDEO_MODELS[0]);
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>("16:9");
   const autoDur = snapDuration(computeDuration(shape.props.rows), model.supportedDurations);
@@ -153,7 +157,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         },
       });
       const json = await response.json();
-      if (!json.success) throw new Error("Video generation failed");
+      if (!json.success) throw new Error("VideoIcon generation failed");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = json.data as any;
       const video = data.video as { r2Url: string; id: string };
@@ -189,7 +193,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
           <span>{aspectRatio}</span>
           <span className="text-border">·</span>
           <span>{duration}s</span>
-          <CaretDown className="h-3 w-3" />
+          <CaretDownIcon className="h-3 w-3" />
         </button>
 
         {showSettings && (
@@ -273,9 +277,9 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground transition-opacity disabled:opacity-50"
       >
         {isGenerating ? (
-          <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
+          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
         ) : (
-          <VideoCamera className="h-3.5 w-3.5" />
+          <VideoCameraIcon className="h-3.5 w-3.5" />
         )}
         <span className="text-xs font-medium">{isGenerating ? "生成中..." : "生成视频"}</span>
       </button>

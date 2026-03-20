@@ -1,5 +1,5 @@
 import type { ImageMeta } from "@/lib/image-assets";
-import { Info } from "@phosphor-icons/react";
+import { InfoIcon } from "@phosphor-icons/react";
 
 function formatRelativeTime(ts: number): string {
   const d = Date.now() - ts;
@@ -50,7 +50,7 @@ export function InfoPopover({
           showInfo ? "bg-muted text-foreground" : "text-foreground hover:bg-muted"
         }`}
       >
-        <Info className="h-4 w-4" />
+        <InfoIcon className="h-4 w-4" />
         <span>信息</span>
       </button>
 

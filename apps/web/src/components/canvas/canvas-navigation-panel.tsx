@@ -1,4 +1,4 @@
-import { Cursor, Hand, MapTrifold, Minus, Plus } from "@phosphor-icons/react";
+import { CursorIcon, HandIcon, MapTrifoldIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DefaultMinimap, PORTRAIT_BREAKPOINT, useBreakpoint, useEditor, useValue } from "tldraw";
 
@@ -156,11 +156,11 @@ export function CanvasNavigationPanel() {
           active={openPanel === "minimap"}
           onClick={() => setOpenPanel((value) => (value === "minimap" ? null : "minimap"))}
         >
-          <MapTrifold size={18} weight="regular" />
+          <MapTrifoldIcon size={18} weight="regular" />
         </NavButton>
         <span className="mx-0.5 h-3.5 w-px bg-white/10" aria-hidden="true" />
         <NavButton title="缩小" onClick={() => stepZoom("out")}>
-          <Minus size={18} weight="regular" />
+          <MinusIcon size={18} weight="regular" />
         </NavButton>
         <button
           type="button"
@@ -171,7 +171,7 @@ export function CanvasNavigationPanel() {
           {zoomPercent}
         </button>
         <NavButton title="放大" onClick={() => stepZoom("in")}>
-          <Plus size={18} weight="regular" />
+          <PlusIcon size={18} weight="regular" />
         </NavButton>
         <span className="mx-0.5 h-3.5 w-px bg-white/10" aria-hidden="true" />
         <NavButton
@@ -179,7 +179,7 @@ export function CanvasNavigationPanel() {
           active={isHandMode}
           onClick={() => editor.setCurrentTool(isHandMode ? "select" : "hand")}
         >
-          {isHandMode ? <Hand size={18} weight="regular" /> : <Cursor size={18} weight="regular" />}
+          {isHandMode ? <HandIcon size={18} weight="regular" /> : <CursorIcon size={18} weight="regular" />}
         </NavButton>
       </div>
     </div>

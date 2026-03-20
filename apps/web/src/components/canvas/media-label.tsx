@@ -4,7 +4,7 @@
  * Double-click to edit the name inline.
  */
 
-import { Image, VideoCamera } from "@phosphor-icons/react";
+import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface MediaLabelProps {
@@ -16,7 +16,7 @@ interface MediaLabelProps {
 export function MediaLabel({ name, type, onRename }: MediaLabelProps) {
   if (!name && !onRename) return null;
 
-  const Icon = type === "video" ? VideoCamera : Image;
+  const Icon = type === "video" ? VideoCameraIcon : ImageIcon;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);

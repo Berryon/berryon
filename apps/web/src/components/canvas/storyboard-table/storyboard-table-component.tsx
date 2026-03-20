@@ -2,7 +2,7 @@ import type {
   StoryboardRow,
   TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import { FilmStrip } from "@phosphor-icons/react";
+import { FilmStripIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor } from "tldraw";
 import { InteractiveZone, ShapeContainer } from "../shape-container";
@@ -85,7 +85,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
     <ShapeContainer
       shapeId={shape.id}
       shapeType={shape.type}
-      icon={<FilmStrip className="h-3.5 w-3.5 text-amber-500" />}
+      icon={<FilmStripIcon className="h-3.5 w-3.5 text-amber-500" />}
       title={title}
       titlePlaceholder="未命名分镜表"
       width={w}
@@ -164,7 +164,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
   );
 }
 
-// --- Table Cell ---
+// --- TableIcon Cell ---
 
 function TableCell({
   value,

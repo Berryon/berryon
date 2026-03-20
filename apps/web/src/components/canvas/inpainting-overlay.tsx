@@ -1,5 +1,5 @@
 import { useAIStore } from "@/stores/use-ai-store";
-import { Minus, Plus, X } from "@phosphor-icons/react";
+import { MinusIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 
@@ -22,7 +22,7 @@ export function InpaintingOverlay() {
   const [isDrawing, setIsDrawing] = useState(false);
   const [lastPoint, setLastPoint] = useState<Point | null>(null);
 
-  // Image bounds in screen coordinates
+  // ImageIcon bounds in screen coordinates
   const [imageBounds, setImageBounds] = useState<{
     x: number;
     y: number;
@@ -295,7 +295,7 @@ export function InpaintingOverlay() {
           className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted"
           title="增大画笔 (])"
         >
-          <Plus className="h-4 w-4" />
+          <PlusIcon className="h-4 w-4" />
         </button>
 
         <div className="flex h-10 w-10 items-center justify-center">
@@ -315,7 +315,7 @@ export function InpaintingOverlay() {
           className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted"
           title="减小画笔 ([)"
         >
-          <Minus className="h-4 w-4" />
+          <MinusIcon className="h-4 w-4" />
         </button>
       </div>
 
@@ -326,7 +326,7 @@ export function InpaintingOverlay() {
           onClick={exitInpaintMode}
           className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent"
         >
-          <X className="h-4 w-4" />
+          <XIcon className="h-4 w-4" />
           取消 (Esc)
         </button>
       </div>

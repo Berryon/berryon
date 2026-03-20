@@ -6,7 +6,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Copy, DotsThree, Download, Pen, Trash } from "@phosphor-icons/react";
+import {
+  CopyIcon,
+  DotsThreeIcon,
+  DownloadIcon,
+  PenIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -141,7 +147,7 @@ export function ShapeContainer({
             onClick={() => setMenuOpen((v) => !v)}
             className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
           >
-            <DotsThree className="h-3.5 w-3.5" />
+            <DotsThreeIcon className="h-3.5 w-3.5" />
           </button>
         </InteractiveZone>
       </div>
@@ -223,7 +229,7 @@ function ShapeDropdownMenu({
             onRename();
           }}
         >
-          <Pen className="h-4 w-4" />
+          <PenIcon className="h-4 w-4" />
           重命名
         </button>
         <button
@@ -234,7 +240,7 @@ function ShapeDropdownMenu({
             onDuplicate();
           }}
         >
-          <Copy className="h-4 w-4" />
+          <CopyIcon className="h-4 w-4" />
           复制
         </button>
         {downloads &&
@@ -250,7 +256,7 @@ function ShapeDropdownMenu({
                 onDownload(media);
               }}
             >
-              <Download className="h-4 w-4" />
+              <DownloadIcon className="h-4 w-4" />
               {media.label}
             </button>
           ))}
@@ -263,7 +269,7 @@ function ShapeDropdownMenu({
             onDelete();
           }}
         >
-          <Trash className="h-4 w-4" />
+          <TrashIcon className="h-4 w-4" />
           删除
         </button>
       </InteractiveZone>

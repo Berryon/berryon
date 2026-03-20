@@ -1,5 +1,5 @@
 import type { ImageMeta } from "@/lib/image-assets";
-import { Play } from "@phosphor-icons/react";
+import { PlayIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { type TLVideoShape, useImageOrVideoAsset, useIsEditing } from "tldraw";
 
@@ -164,7 +164,7 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
         />
       )}
 
-      {/* Play button overlay — visual hint only, double-click enters editing/playback */}
+      {/* PlayIcon button overlay — visual hint only, double-click enters editing/playback */}
       <div
         style={{
           position: "absolute",
@@ -182,7 +182,7 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
           pointerEvents: "none",
         }}
       >
-        <Play
+        <PlayIcon
           fill="white"
           stroke="white"
           style={{

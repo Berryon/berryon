@@ -6,7 +6,14 @@ import {
   removePlaceholderShape,
 } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
-import { Copy, CornersOut, Download, PaintBrush, Pen, SpinnerGap } from "@phosphor-icons/react";
+import {
+  CopyIcon,
+  CornersOutIcon,
+  DownloadIcon,
+  PaintBrushIcon,
+  PenIcon,
+  SpinnerGapIcon,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AssetRecordType,
@@ -45,7 +52,7 @@ export function FloatingToolbar() {
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
 
-    // Check if exactly one image or video is selected
+    // CheckIcon if exactly one image or video is selected
     const shape = selectedShapes[0];
     if (selectedShapes.length === 1 && (shape.type === "image" || shape.type === "video")) {
       setSelectedImageId(shape.id);
@@ -119,7 +126,7 @@ export function FloatingToolbar() {
     editor.select(newShapeId);
   };
 
-  // Download image or video
+  // DownloadIcon image or video
   const handleDownload = () => {
     const shape = getSelectedShape();
     const meta = getSelectedImageMeta();
@@ -321,7 +328,7 @@ export function FloatingToolbar() {
     }
   };
 
-  // Check shape state
+  // CheckIcon shape state
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
   const isVideo = getSelectedShape()?.type === "video";
@@ -349,29 +356,29 @@ export function FloatingToolbar() {
         className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         title="重命名"
       >
-        <Pen className="h-4 w-4" />
+        <PenIcon className="h-4 w-4" />
         <span>命名</span>
       </button>
 
-      {/* Copy */}
+      {/* CopyIcon */}
       <button
         type="button"
         onClick={handleCopy}
         className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         title="复制图片"
       >
-        <Copy className="h-4 w-4" />
+        <CopyIcon className="h-4 w-4" />
         <span>复制</span>
       </button>
 
-      {/* Download */}
+      {/* DownloadIcon */}
       <button
         type="button"
         onClick={handleDownload}
         className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         title="下载图片"
       >
-        <Download className="h-4 w-4" />
+        <DownloadIcon className="h-4 w-4" />
         <span>下载</span>
       </button>
 
@@ -392,19 +399,19 @@ export function FloatingToolbar() {
             }`}
             title={isUploading ? "请等待图片上传完成" : "局部重绘"}
           >
-            <PaintBrush className="h-4 w-4" />
+            <PaintBrushIcon className="h-4 w-4" />
             <span>局部重绘</span>
           </button>
 
           {/* Upscale */}
           <ToolbarDropdownButton
-            icon={<CornersOut className="h-4 w-4" />}
+            icon={<CornersOutIcon className="h-4 w-4" />}
             label="放大"
             options={getUpscaleOptions()}
             onSelect={handleUpscale}
             disabled={isUploading}
             loading={isUpscaling}
-            loadingIcon={<SpinnerGap className="h-4 w-4 animate-spin" />}
+            loadingIcon={<SpinnerGapIcon className="h-4 w-4 animate-spin" />}
             loadingLabel="放大中..."
             title={
               isUpscaling ? "正在放大..." : isUploading ? "请等待图片上传完成" : "选择放大倍数"
@@ -416,7 +423,7 @@ export function FloatingToolbar() {
         </>
       )}
 
-      {/* Info - hover to show */}
+      {/* InfoIcon - hover to show */}
       <InfoPopover
         meta={meta}
         isVideo={isVideo}
