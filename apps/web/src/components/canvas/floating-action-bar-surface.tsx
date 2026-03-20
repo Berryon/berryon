@@ -1,3 +1,4 @@
+import { MAX_CONCURRENT_TASKS } from "@/stores/use-ai-store";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { MediaMode } from "@/stores/use-ai-store";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
@@ -18,7 +19,7 @@ interface FloatingActionBarSurfaceProps {
   settingsSummary: string;
   showSettings: boolean;
   setShowSettings: (value: boolean) => void;
-  settingsRef: React.RefObject<HTMLDivElement | null>;
+  settingsRef: React.RefObject<HTMLDivElement>;
   generatingCount: number;
   canStartNewTask: boolean;
   isVideo: boolean;

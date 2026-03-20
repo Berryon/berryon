@@ -14,7 +14,6 @@ import {
 } from "@/lib/image-assets";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
-import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { getImageModelConfig } from "@repo/shared";
 import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
