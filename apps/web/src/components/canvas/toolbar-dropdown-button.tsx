@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -20,6 +21,8 @@ interface ToolbarDropdownButtonProps<T extends string> {
   loadingIcon?: ReactNode;
   loadingLabel?: string;
   title?: string;
+  buttonClassName?: string;
+  menuClassName?: string;
 }
 
 export function ToolbarDropdownButton<T extends string>({
@@ -32,6 +35,8 @@ export function ToolbarDropdownButton<T extends string>({
   loadingIcon,
   loadingLabel,
   title,
+  buttonClassName,
+  menuClassName,
 }: ToolbarDropdownButtonProps<T>) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,13 +63,16 @@ export function ToolbarDropdownButton<T extends string>({
         type="button"
         onClick={() => !isDisabled && setOpen((prev) => !prev)}
         disabled={isDisabled}
-        className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-          isDisabled
-            ? "cursor-not-allowed text-muted-foreground"
-            : open
-              ? "bg-muted text-foreground"
-              : "text-foreground hover:bg-muted"
-        }`}
+        className={cn(
+          `flex h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            isDisabled
+              ? "cursor-not-allowed text-muted-foreground"
+              : open
+                ? "bg-[#3a3a41] text-foreground"
+                : "text-foreground hover:bg-white/5"
+          }`,
+          buttonClassName,
+        )}
         title={title}
       >
         {displayIcon}
@@ -73,7 +81,12 @@ export function ToolbarDropdownButton<T extends string>({
       </button>
 
       {open && (
-        <div className="absolute bottom-full left-1/2 mb-2 w-56 -translate-x-1/2 overflow-hidden rounded-xl border border-white/10 bg-surface py-1 shadow-xl">
+        <div
+          className={cn(
+            "absolute bottom-full left-1/2 mb-3 w-56 -translate-x-1/2 rounded-[14px] border border-white/10 bg-[rgba(28,28,30,0.96)] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl",
+            menuClassName,
+          )}
+        >
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -85,8 +98,8 @@ export function ToolbarDropdownButton<T extends string>({
                   onSelect(opt.value);
                 }
               }}
-              className={`w-full px-3 py-2 text-left transition-colors ${
-                opt.disabled ? "cursor-not-allowed opacity-50" : "hover:bg-muted"
+              className={`w-full rounded-[8px] px-3 py-2 text-left transition-colors ${
+                opt.disabled ? "cursor-not-allowed opacity-50" : "hover:bg-[#2a2a2f]"
               }`}
               title={opt.disabled ? opt.disabledReason : undefined}
             >

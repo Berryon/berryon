@@ -9,7 +9,6 @@ import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messa
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircleIcon,
   CircleNotchIcon,
@@ -23,6 +22,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import type { ActionStatus } from "@repo/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 
@@ -34,7 +34,7 @@ function ChatTriggerButton() {
     <button
       type="button"
       onClick={openPanel}
-      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/90 hover:shadow-xl active:scale-95"
+      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-[#27272a] text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all hover:bg-[#3f3f46] active:scale-95"
       aria-label="Open AI Assistant"
     >
       <RobotIcon className="h-6 w-6" />
@@ -59,7 +59,7 @@ function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
       {visible.map((action) => (
         <div
           key={action.type}
-          className="flex items-center gap-1.5 rounded-lg bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
+          className="flex items-center gap-1.5 rounded-xl border border-white/8 bg-[#27272a] px-3 py-2 text-xs text-muted-foreground"
         >
           {action.status === "pending" && (
             <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
@@ -99,7 +99,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       {hasContent && (
         <div
           className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-            isUser ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+            isUser ? "bg-[#27272a] text-foreground" : "bg-[#222225] text-foreground"
           }`}
         >
           {isUser ? (
@@ -108,21 +108,17 @@ function MessageBubble({ message }: { message: ChatMessage }) {
             <Markdown
               components={{
                 p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
-                strong: ({ children }) => (
-                  <strong className="font-semibold">{children}</strong>
-                ),
-                ul: ({ children }) => (
-                  <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>
-                ),
+                strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+                ul: ({ children }) => <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>,
                 ol: ({ children }) => (
                   <ol className="mb-2 list-decimal pl-4 last:mb-0">{children}</ol>
                 ),
                 li: ({ children }) => <li className="mb-0.5">{children}</li>,
                 code: ({ children }) => (
-                  <code className="rounded bg-muted px-1 py-0.5 text-xs">{children}</code>
+                  <code className="rounded bg-black/20 px-1 py-0.5 text-xs">{children}</code>
                 ),
                 pre: ({ children }) => (
-                  <pre className="my-2 overflow-x-auto rounded-lg bg-muted p-2 text-xs">
+                  <pre className="my-2 overflow-x-auto rounded-xl bg-black/20 p-2 text-xs">
                     {children}
                   </pre>
                 ),
@@ -160,7 +156,7 @@ function MessageList() {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
         <RobotIcon className="h-10 w-10 text-muted-foreground" />
         <div>
-          <p className="text-sm font-medium text-muted-foreground">AI 助手</p>
+          <p className="text-sm font-medium text-foreground">AI 助手</p>
           <p className="mt-1 text-xs">描述你想要的内容，我来帮你创作</p>
         </div>
       </div>
@@ -187,7 +183,7 @@ function SelectionIndicator() {
       : `${selectedInfo.labels.slice(0, 3).join("、")} 等 ${selectedInfo.count} 个`;
 
   return (
-    <div className="flex items-center gap-1.5 border-b border-border px-4 py-2 text-xs text-primary">
+    <div className="flex items-center gap-1.5 border-b border-white/8 px-4 py-2 text-xs text-muted-foreground">
       <CursorIcon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">
         已选中: <span className="font-medium">{display}</span>
@@ -246,7 +242,7 @@ function ChatInput() {
   }, []);
 
   return (
-    <div className="border-t border-border p-3">
+    <div className="border-t border-white/8 p-3">
       <div className="flex items-end gap-2">
         <textarea
           ref={textareaRef}
@@ -256,13 +252,13 @@ function ChatInput() {
           placeholder={hasSelection ? "对选中的元素说..." : "描述你的需求..."}
           rows={1}
           disabled={isWorking || !editorRef}
-          className="flex-1 resize-none rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring disabled:opacity-50"
+          className="flex-1 resize-none rounded-xl border border-white/8 bg-[#27272a] px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-white/15 disabled:opacity-50"
         />
         {isWorking ? (
           <button
             type="button"
             onClick={interrupt}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-500 text-white transition-colors hover:bg-red-600"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#27272a] text-foreground transition-colors hover:bg-[#3f3f46]"
             aria-label="Stop generation"
           >
             <SquareIcon className="h-4 w-4" />
@@ -272,7 +268,7 @@ function ChatInput() {
             type="button"
             onClick={handleSend}
             disabled={!input.trim() || !projectId || !editorRef}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#27272a] text-foreground transition-colors hover:bg-[#3f3f46] disabled:opacity-40"
             aria-label="Send message"
           >
             <PaperPlaneTiltIcon className="h-4 w-4" />
@@ -318,20 +314,20 @@ function ChatPanelExpanded() {
   }, [clearHistory, clearMutation]);
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-2xl border border-white/10 bg-surface shadow-xl">
+    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-[24px] border border-white/10 bg-[#1c1c1e] shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+      <div className="flex items-center justify-between border-b border-white/8 px-4 py-3">
         <div className="flex items-center gap-2">
-          <RobotIcon className="h-5 w-5 text-primary" />
+          <RobotIcon className="h-5 w-5 text-foreground" />
           <span className="text-sm font-semibold text-foreground">AI 助手</span>
-          {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-violet-500" />}
+          {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         <div className="flex items-center gap-1">
           {chatHistory.length > 0 && (
             <button
               type="button"
               onClick={handleClear}
-              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-xl p-1.5 text-muted-foreground transition-colors hover:bg-[#27272a] hover:text-foreground"
               aria-label="Clear chat history"
             >
               <TrashIcon className="h-4 w-4" />
@@ -340,7 +336,7 @@ function ChatPanelExpanded() {
           <button
             type="button"
             onClick={closePanel}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-xl p-1.5 text-muted-foreground transition-colors hover:bg-[#27272a] hover:text-foreground"
             aria-label="Close panel"
           >
             <XIcon className="h-4 w-4" />

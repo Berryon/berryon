@@ -9,16 +9,12 @@ import {
 import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import {
-  CaretDownIcon,
-  SpinnerGapIcon,
-  VideoCameraIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, SpinnerGapIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { VideoAspectRatio, VideoModel } from "@repo/shared";
 import { VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useEditor } from "tldraw";
 import { toast } from "sonner";
+import { useEditor } from "tldraw";
 import { AspectRatioIcon } from "../aspect-ratio-icon";
 
 // Only fal.ai video models for storyboard generation
@@ -186,7 +182,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         <button
           type="button"
           onClick={() => setShowSettings(!showSettings)}
-          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
         >
           <span>{model.name}</span>
           <span className="text-border">·</span>
@@ -197,7 +193,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         </button>
 
         {showSettings && (
-          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-xl border border-white/10 bg-surface p-3 shadow-xl">
+          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-2xl border border-white/10 bg-[#1c1c1e] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
             {/* Model selector */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               模型
@@ -210,8 +206,8 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                   onClick={() => handleModelChange(m)}
                   className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
                     model.id === m.id
-                      ? "border-ring bg-accent text-foreground"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted"
+                      ? "border-white/10 bg-[#27272a] text-foreground"
+                      : "border-white/8 bg-[#222225] text-muted-foreground hover:bg-white/5"
                   }`}
                 >
                   <div>
@@ -239,8 +235,8 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                     onClick={() => setAspectRatio(opt.value)}
                     className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 transition-colors ${
                       isActive
-                        ? "border-ring bg-accent text-foreground"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted"
+                        ? "border-white/10 bg-[#27272a] text-foreground"
+                        : "border-white/8 bg-[#222225] text-muted-foreground hover:bg-white/5"
                     }`}
                   >
                     <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />

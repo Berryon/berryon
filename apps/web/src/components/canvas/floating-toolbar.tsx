@@ -339,10 +339,21 @@ export function FloatingToolbar() {
   }
 
   const meta = currentMeta;
+  const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
+  const toolbarSecondaryButtonClassName =
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground/72 transition-colors hover:bg-white/5 hover:text-foreground";
+  const toolbarPrimaryButtonClassName =
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground/88 transition-colors hover:bg-white/5 hover:text-foreground";
+  const toolbarDividerClassName = "h-5 w-px bg-white/8";
+
   // pointer-events-auto needed because tldraw's InFrontOfTheCanvas has pointer-events: none
+  if (isPlaceholder) {
+    return null;
+  }
+
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-surface px-2 py-1.5 shadow-lg"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-[#1c1c1e]/96 px-2 py-2 shadow-[0_18px_40px_rgba(0,0,0,0.42)] backdrop-blur-xl"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -353,19 +364,19 @@ export function FloatingToolbar() {
       <button
         type="button"
         onClick={handleRename}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-        title="重命名"
+        className={toolbarSecondaryButtonClassName}
+        title="编辑名称"
       >
         <PenIcon className="h-4 w-4" />
-        <span>命名</span>
+        <span>编辑</span>
       </button>
 
       {/* CopyIcon */}
       <button
         type="button"
         onClick={handleCopy}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-        title="复制图片"
+        className={toolbarSecondaryButtonClassName}
+        title={isVideo ? "复制视频" : "复制图片"}
       >
         <CopyIcon className="h-4 w-4" />
         <span>复制</span>
@@ -375,15 +386,15 @@ export function FloatingToolbar() {
       <button
         type="button"
         onClick={handleDownload}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-        title="下载图片"
+        className={toolbarSecondaryButtonClassName}
+        title={isVideo ? "下载视频" : "下载图片"}
       >
         <DownloadIcon className="h-4 w-4" />
         <span>下载</span>
       </button>
 
       {/* Divider */}
-      <div className="mx-1 h-6 w-px bg-accent" />
+      <div className={toolbarDividerClassName} />
 
       {/* Inpaint + Upscale - hidden for video shapes */}
       {!isVideo && (
@@ -392,10 +403,10 @@ export function FloatingToolbar() {
             type="button"
             onClick={handleInpaint}
             disabled={isUploading}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
               isUploading
                 ? "cursor-not-allowed text-muted-foreground"
-                : "text-foreground hover:bg-muted"
+                : "bg-transparent text-foreground/88 hover:bg-white/5 hover:text-foreground"
             }`}
             title={isUploading ? "请等待图片上传完成" : "局部重绘"}
           >
@@ -413,13 +424,14 @@ export function FloatingToolbar() {
             loading={isUpscaling}
             loadingIcon={<SpinnerGapIcon className="h-4 w-4 animate-spin" />}
             loadingLabel="放大中..."
+            buttonClassName={toolbarPrimaryButtonClassName}
             title={
               isUpscaling ? "正在放大..." : isUploading ? "请等待图片上传完成" : "选择放大倍数"
             }
           />
 
           {/* Divider */}
-          <div className="mx-1 h-6 w-px bg-accent" />
+          <div className={toolbarDividerClassName} />
         </>
       )}
 
@@ -431,6 +443,7 @@ export function FloatingToolbar() {
         hoverTimerRef={hoverTimerRef}
         onShow={() => setShowInfo(true)}
         onHide={() => setShowInfo(false)}
+        buttonClassName={toolbarSecondaryButtonClassName}
       />
     </div>
   );

@@ -12,6 +12,12 @@ export interface SelectedImage {
 export type SelectionState =
   | { type: "none" }
   | { type: "single-image"; shapeId: string; image: SelectedImage }
+  | {
+      type: "single-placeholder";
+      shapeId: string;
+      mediaType: "image" | "video";
+      meta?: ImageMeta;
+    }
   | { type: "multi-image"; count: number; images: SelectedImage[] }
   | { type: "single-video"; shapeId: string }
   | { type: "single-storyboard-table"; shapeId: string }
@@ -47,12 +53,17 @@ export function useSelectionState() {
 
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
+    const placeholderShapes = selectedShapes.filter((shape): shape is TLImageShape => {
+      if (shape.type !== "image") return false;
+      const meta = shape.meta as ImageMeta | undefined;
+      return meta?.source === "draft" || meta?.source === "generating";
+    });
 
     // Filter for image shapes only, exclude generating placeholders
     const imageShapes = selectedShapes.filter((shape): shape is TLImageShape => {
       if (shape.type !== "image") return false;
       const meta = shape.meta as Record<string, unknown>;
-      return meta?.source !== "generating";
+      return meta?.source !== "generating" && meta?.source !== "draft";
     });
 
     // Determine selection state
@@ -120,6 +131,18 @@ export function useSelectionState() {
     // Check for storyboard table selection
     if (selectedShapes.length === 1 && selectedShapes[0].type === STORYBOARD_TABLE_TYPE) {
       setSelection({ type: "single-storyboard-table", shapeId: selectedShapes[0].id });
+      return;
+    }
+
+    if (selectedShapes.length === 1 && placeholderShapes.length === 1) {
+      const placeholder = placeholderShapes[0];
+      const meta = placeholder.meta as ImageMeta | undefined;
+      setSelection({
+        type: "single-placeholder",
+        shapeId: placeholder.id,
+        mediaType: meta?.mediaType ?? "image",
+        meta,
+      });
       return;
     }
 

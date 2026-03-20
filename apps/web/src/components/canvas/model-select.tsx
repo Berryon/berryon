@@ -1,9 +1,10 @@
 import { getModelIcon } from "@/lib/model-icons";
+import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
-export function ModelSelect() {
+export function ModelSelect({ className }: { className?: string }) {
   const { mediaMode, currentModel, setCurrentModel, currentVideoModel, setCurrentVideoModel } =
     useAIStore();
   const [open, setOpen] = useState(false);
@@ -30,11 +31,14 @@ export function ModelSelect() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition-colors ${
-          open
-            ? "bg-accent text-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-        }`}
+        className={cn(
+          `flex h-10 items-center gap-2 rounded-[16px] border border-white/8 bg-[#27272a] px-3 text-xs transition-colors ${
+            open
+              ? "bg-[#3f3f46] text-foreground"
+              : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+          }`,
+          className,
+        )}
       >
         <ActiveIcon size={14} />
         <span className="font-medium">{activeModel.name}</span>
@@ -42,7 +46,7 @@ export function ModelSelect() {
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-2 min-w-[180px] overflow-hidden rounded-xl border border-white/10 bg-surface py-1 shadow-xl">
+        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[220px] rounded-[14px] border border-white/10 bg-[rgba(28,28,30,0.96)] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
           {models.map((model) => {
             const isActive = model.id === activeModel.id;
             const icon = getModelIcon(model.id, model.provider);
@@ -59,10 +63,10 @@ export function ModelSelect() {
                   }
                   setOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs transition-colors ${
+                className={`flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-xs transition-colors ${
                   isActive
-                    ? "bg-muted font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-muted"
+                    ? "bg-[#2f2f35] font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-[#2a2a2f] hover:text-foreground"
                 }`}
               >
                 <Icon size={16} className="shrink-0" />
@@ -70,9 +74,7 @@ export function ModelSelect() {
                   <div className="font-medium">{model.name}</div>
                   <div className="text-[10px] text-muted-foreground">{model.description}</div>
                 </div>
-                <span className="ml-2 text-[10px] text-muted-foreground">
-                  {model.credits}credits
-                </span>
+                <span className="ml-2 text-[10px] text-muted-foreground">{model.credits} 积分</span>
               </button>
             );
           })}

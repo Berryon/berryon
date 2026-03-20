@@ -181,7 +181,7 @@ export function InpaintingOverlay() {
     let origH = canvas.height;
     if (shapeProps.assetId) {
       const asset = editor.getAsset(shapeProps.assetId as any);
-      if (asset && asset.props.w && asset.props.h) {
+      if (asset?.props.w && asset.props.h) {
         origW = asset.props.w;
         origH = asset.props.h;
       }
@@ -214,7 +214,7 @@ export function InpaintingOverlay() {
     const maskData = tempCtx.createImageData(canvas.width, canvas.height);
     for (let i = 0; i < imageData.data.length; i += 4) {
       if (imageData.data[i + 3] > 0) {
-        maskData.data[i] = 255;     // R
+        maskData.data[i] = 255; // R
         maskData.data[i + 1] = 255; // G
         maskData.data[i + 2] = 255; // B
         maskData.data[i + 3] = 255; // A
@@ -253,7 +253,7 @@ export function InpaintingOverlay() {
     (window as unknown as { __exportInpaintMask?: () => string }).__exportInpaintMask = exportMask;
 
     return () => {
-      delete (window as unknown as { __exportInpaintMask?: () => string }).__exportInpaintMask;
+      (window as unknown as { __exportInpaintMask?: () => string }).__exportInpaintMask = undefined;
     };
   }, [exportMask]);
 
@@ -265,7 +265,7 @@ export function InpaintingOverlay() {
   return (
     <>
       {/* Semi-transparent overlay for the entire canvas */}
-      <div className="pointer-events-none fixed inset-0 z-[150] bg-black/30" />
+      <div className="pointer-events-none fixed inset-0 z-[150] bg-black/36" />
 
       {/* Drawing canvas positioned over the image */}
       <div
@@ -289,10 +289,11 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-xl border border-white/10 bg-surface p-2 shadow-lg">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[22px] border border-white/10 bg-[#1c1c1e] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
         <button
+          type="button"
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}
-          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted"
+          className="flex h-8 w-8 items-center justify-center rounded-xl text-foreground/80 transition-colors hover:bg-[#27272a] hover:text-foreground"
           title="增大画笔 (])"
         >
           <PlusIcon className="h-4 w-4" />
@@ -300,7 +301,7 @@ export function InpaintingOverlay() {
 
         <div className="flex h-10 w-10 items-center justify-center">
           <div
-            className="rounded-full bg-red-500/50"
+            className="rounded-full bg-[#fb7185]/60"
             style={{
               width: Math.min(brushSize, 40),
               height: Math.min(brushSize, 40),
@@ -311,8 +312,9 @@ export function InpaintingOverlay() {
         <span className="text-xs text-muted-foreground">{brushSize}px</span>
 
         <button
+          type="button"
           onClick={() => setBrushSize((s) => Math.max(MIN_BRUSH_SIZE, s - 5))}
-          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted"
+          className="flex h-8 w-8 items-center justify-center rounded-xl text-foreground/80 transition-colors hover:bg-[#27272a] hover:text-foreground"
           title="减小画笔 ([)"
         >
           <MinusIcon className="h-4 w-4" />
@@ -320,11 +322,12 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Instructions and cancel button */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-xl border border-white/10 bg-surface px-4 py-2 shadow-lg">
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/10 bg-[#1c1c1e] px-4 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
         <span className="text-sm text-muted-foreground">在图片上绘制需要重绘的区域</span>
         <button
+          type="button"
           onClick={exitInpaintMode}
-          className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent"
+          className="flex items-center gap-1.5 rounded-full bg-[#27272a] px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-[#3f3f46]"
         >
           <XIcon className="h-4 w-4" />
           取消 (Esc)

@@ -188,7 +188,6 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
           style={{
             width: "50%",
             height: "50%",
-            marginLeft: "8%", // Optical center for play icon
           }}
         />
       </div>

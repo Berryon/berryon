@@ -47,8 +47,8 @@ function ToolbarButton({
       title={title}
       className={`rounded p-1 transition-colors ${
         active
-          ? "bg-accent text-foreground"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          ? "bg-[#3f3f46] text-foreground"
+          : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
       }`}
     >
       {children}
@@ -57,7 +57,7 @@ function ToolbarButton({
 }
 
 function Separator() {
-  return <div className="mx-0.5 h-4 w-px bg-accent" />;
+  return <div className="mx-0.5 h-4 w-px bg-white/8" />;
 }
 
 function FormatButtons({ tiptap }: { tiptap: Editor }) {
@@ -159,13 +159,13 @@ function StyleSelect() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
       >
         <span>{activeStyle.name}</span>
         <CaretDownIcon className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute bottom-full left-0 z-50 mb-1 min-w-[120px] rounded-lg border border-border bg-surface p-1 shadow-lg">
+        <div className="absolute bottom-full left-0 z-50 mb-2 min-w-[140px] rounded-[14px] border border-white/10 bg-[#1c1c1e] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
           {ASSET_STYLES.map((style) => (
             <button
               key={style.id}
@@ -174,10 +174,10 @@ function StyleSelect() {
                 setAssetStyleId(style.id);
                 setOpen(false);
               }}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors ${
+              className={`flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-xs transition-colors ${
                 style.id === assetStyleId
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-[#27272a] text-foreground"
+                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
               }`}
             >
               <span className="flex-1 text-left">{style.name}</span>
@@ -271,7 +271,7 @@ export function ScriptToolbar() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-white/10 bg-surface px-1.5 py-1 shadow-lg"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-[#1c1c1e] px-2 py-2 shadow-[0_18px_40px_rgba(0,0,0,0.42)]"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -287,7 +287,7 @@ export function ScriptToolbar() {
           if (selectedScriptId && !isExpanding) expandScript(selectedScriptId);
         }}
         disabled={isExpanding}
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isExpanding ? (
           <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
@@ -302,7 +302,7 @@ export function ScriptToolbar() {
         type="button"
         onClick={handleGenerateAssets}
         disabled={isGeneratingAssets}
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGeneratingAssets ? (
           <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
@@ -316,7 +316,7 @@ export function ScriptToolbar() {
         type="button"
         onClick={handleGenerateTable}
         disabled={isGeneratingTable}
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-full bg-[#27272a] px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-[#3f3f46] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGeneratingTable ? (
           <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />

@@ -1,0 +1,202 @@
+import type { SelectionState } from "@/hooks/use-selection-state";
+import type { MediaMode } from "@/stores/use-ai-store";
+import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { MediaModeSelect } from "./media-mode-select";
+import { ModelSelect } from "./model-select";
+import { SettingsPanel } from "./settings-panel";
+
+interface FloatingActionBarSurfaceProps {
+  selection: SelectionState;
+  editMode: "normal" | "inpaint";
+  mediaMode: MediaMode;
+  setMediaMode: (mode: MediaMode) => void;
+  prompt: string;
+  setPrompt: (value: string) => void;
+  handleKeyPress: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  getPlaceholder: () => string;
+  contextLabel: string;
+  settingsSummary: string;
+  showSettings: boolean;
+  setShowSettings: (value: boolean) => void;
+  settingsRef: React.RefObject<HTMLDivElement | null>;
+  generatingCount: number;
+  canStartNewTask: boolean;
+  isVideo: boolean;
+  isInpainting: boolean;
+  credits: number;
+  handleGenerate: () => void;
+  handleInpaint: () => void;
+}
+
+export function FloatingActionBarSurface({
+  selection,
+  editMode,
+  mediaMode,
+  setMediaMode,
+  prompt,
+  setPrompt,
+  handleKeyPress,
+  getPlaceholder,
+  contextLabel,
+  settingsSummary,
+  showSettings,
+  setShowSettings,
+  settingsRef,
+  generatingCount,
+  canStartNewTask,
+  isVideo,
+  isInpainting,
+  credits,
+  handleGenerate,
+  handleInpaint,
+}: FloatingActionBarSurfaceProps) {
+  return (
+    <div className="relative overflow-visible rounded-[16px] bg-[rgba(28,28,30,0.84)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
+      {editMode === "inpaint" && (
+        <div className="relative bg-[rgba(39,39,42,0.56)] px-3.5 py-2">
+          <p className="text-sm text-muted-foreground">
+            局部重绘模式 - 在图片上绘制需要重绘的区域，然后输入描述
+          </p>
+        </div>
+      )}
+
+      {(selection.type === "single-image" || selection.type === "multi-image") &&
+        editMode !== "inpaint" && (
+          <div className="relative flex items-center gap-2.5 px-3.5 py-1.5">
+            {(selection.type === "single-image"
+              ? [selection.image]
+              : selection.images.slice(0, 5)
+            ).map((img) => (
+              <div
+                key={img.id}
+                className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-[8px] bg-[#27272a]"
+              >
+                <img
+                  src={img.src}
+                  alt=""
+                  draggable={false}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ))}
+            {selection.type === "multi-image" && selection.images.length > 5 && (
+              <span className="text-xs text-muted-foreground">+{selection.images.length - 5}</span>
+            )}
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-foreground/88">{contextLabel}</div>
+              <div className="text-[11px] text-muted-foreground">
+                {selection.type === "single-image" ? "1 张参考图" : `${selection.count} 张参考图`}
+              </div>
+            </div>
+          </div>
+        )}
+
+      {selection.type === "single-placeholder" && editMode !== "inpaint" && (
+        <div className="relative px-3.5 py-2">
+          <div className="text-xs font-medium text-foreground/88">{contextLabel}</div>
+          <div className="text-[11px] text-muted-foreground">继续补充描述并执行生成</div>
+        </div>
+      )}
+
+      <div className="px-3.5 pt-2 pb-1">
+        <div className="rounded-[12px] bg-[rgba(39,39,42,0.74)] px-3.5 py-2.5 backdrop-blur-md">
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={handleKeyPress}
+            placeholder={getPlaceholder()}
+            className="w-full resize-none border-none bg-transparent text-sm leading-[1.5] text-foreground placeholder-muted-foreground outline-none"
+            rows={3}
+            style={{ minHeight: "56px", maxHeight: "120px" }}
+            onInput={(e) => {
+              const target = e.target as HTMLTextAreaElement;
+              target.style.height = "auto";
+              target.style.height = `${Math.min(target.scrollHeight, 120)}px`;
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="relative flex items-center justify-between whitespace-nowrap px-3 py-1.5">
+        <div className="flex items-center gap-2">
+          {editMode !== "inpaint" && (
+            <MediaModeSelect
+              mediaMode={mediaMode}
+              setMediaMode={setMediaMode}
+              className="border-transparent bg-[rgba(45,45,49,0.88)]"
+            />
+          )}
+          <div className="relative" ref={settingsRef}>
+            <button
+              type="button"
+              onClick={() => setShowSettings(!showSettings)}
+              className={`flex h-9 items-center gap-1.5 rounded-[10px] bg-[rgba(45,45,49,0.88)] px-3 text-xs transition-colors ${
+                showSettings
+                  ? "bg-[#3a3a41] text-foreground"
+                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+              }`}
+            >
+              <span className="font-medium">{settingsSummary}</span>
+              <CaretUpIcon className="h-3 w-3" />
+            </button>
+            {showSettings && <SettingsPanel align="left" />}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {isInpainting && <p className="text-xs text-muted-foreground">正在重绘...</p>}
+          {!isInpainting && generatingCount > 0 && (
+            <p className="text-xs text-muted-foreground">生成中 {generatingCount}</p>
+          )}
+          {editMode !== "inpaint" && (
+            <ModelSelect className="min-w-[170px] justify-between border-transparent bg-[rgba(45,45,49,0.88)]" />
+          )}
+
+          {editMode === "inpaint" ? (
+            <button
+              type="button"
+              onClick={handleInpaint}
+              disabled={!prompt.trim() || isInpainting}
+              className="flex h-9 items-center gap-1.5 rounded-full bg-[rgba(45,45,49,0.88)] px-3.5 text-foreground transition-colors hover:bg-[#3f3f46] disabled:cursor-not-allowed disabled:bg-[#222225]"
+            >
+              {isInpainting ? (
+                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  <ArrowRightIcon className="h-4 w-4" />
+                  <span className="text-sm font-medium">重绘</span>
+                </>
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={!prompt.trim() || !canStartNewTask}
+              className="flex h-9 items-center gap-1.5 rounded-full bg-[#4ade80] px-3.5 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-[#222225] disabled:text-muted-foreground"
+              title={
+                !canStartNewTask
+                  ? `最多同时生成 ${MAX_CONCURRENT_TASKS} 个任务`
+                  : isVideo
+                    ? "生成视频"
+                    : "生成图片"
+              }
+            >
+              {generatingCount > 0 ? (
+                <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <>
+                  <LightningIcon className="h-3.5 w-3.5" />
+                  <span className="text-xs font-medium">{credits}</span>
+                  <span className="text-xs font-medium text-[#18181b]/72">生成</span>
+                </>
+              )}
+              <ArrowRightIcon className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

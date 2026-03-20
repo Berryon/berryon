@@ -55,7 +55,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
     <div style={{ position: "relative", width: shape.props.w, height: shape.props.h }}>
       {/* Label floats above the shape — outside tldraw's bounding box */}
       <div style={{ position: "absolute", bottom: "100%", left: 0, width: shape.props.w }}>
-        <MediaLabel name={name} type="image" onRename={handleRename} />
+        <MediaLabel shapeId={shape.id} name={name} type="image" onRename={handleRename} />
       </div>
       {/* Image fills the entire shape area (0,0,w,h) */}
       <div

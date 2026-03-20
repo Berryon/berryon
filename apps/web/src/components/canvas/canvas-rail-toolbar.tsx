@@ -14,19 +14,27 @@ import {
   PencilSimpleIcon,
   PlusIcon,
   TextAlignLeftIcon,
+  TextTIcon,
   UploadSimpleIcon,
   VectorThreeIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
-import { useEditor } from "tldraw";
+import { DefaultSizeStyle, type TLDefaultSizeStyle, useEditor } from "tldraw";
 
 type PanelKey = "add" | "assets" | "tasks" | "shapes" | null;
 
 function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string, dx = 0, dy = 0) {
   const center = editor.screenToPage(editor.getViewportScreenCenter());
   editor.createShape({ type: type as never, x: center.x + dx, y: center.y + dy });
+}
+
+function getTextSizeForZoom(zoom: number): TLDefaultSizeStyle {
+  if (zoom < 0.45) return "xl";
+  if (zoom < 0.8) return "l";
+  if (zoom >= 1.8) return "s";
+  return "m";
 }
 
 function RailButton({
@@ -184,7 +192,7 @@ export function CanvasRailToolbar() {
           className="pointer-events-auto flex items-center gap-4"
           onMouseLeave={() => setHoveredPanel(null)}
         >
-          <div className="flex w-[56px] flex-col items-center rounded-[28px] border border-white/10 bg-[#1C1C1E]/94 px-2 py-3 shadow-[0_24px_50px_rgba(0,0,0,0.34)] backdrop-blur-xl">
+          <div className="flex w-[56px] flex-col items-center rounded-[28px] border border-white/10 bg-[#1c1c1e] px-2 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
             <div className="flex flex-col items-center gap-2">
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
@@ -207,7 +215,7 @@ export function CanvasRailToolbar() {
           </div>
 
           {hoveredPanel ? (
-            <div className="w-[292px] rounded-[22px] border border-white/10 bg-[#232327]/96 p-3 shadow-[0_28px_60px_rgba(0,0,0,0.36)] backdrop-blur-xl">
+            <div className="w-[292px] rounded-[24px] border border-white/10 bg-[#1c1c1e] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
@@ -216,7 +224,7 @@ export function CanvasRailToolbar() {
                   <div className="space-y-0.5">
                     <PanelItem
                       icon={TextAlignLeftIcon}
-                      title="文本"
+                      title="文案"
                       onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -220, -160)}
                     />
                     <PanelItem
@@ -261,6 +269,17 @@ export function CanvasRailToolbar() {
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">图形</div>
                   <div className="space-y-0.5">
+                    <PanelItem
+                      icon={TextTIcon}
+                      title="文本"
+                      onClick={() => {
+                        editor.setStyleForNextShapes(
+                          DefaultSizeStyle,
+                          getTextSizeForZoom(editor.getZoomLevel()),
+                        );
+                        editor.setCurrentTool("text");
+                      }}
+                    />
                     <PanelItem
                       icon={PencilSimpleIcon}
                       title="画笔"

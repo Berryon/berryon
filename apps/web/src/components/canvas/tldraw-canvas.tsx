@@ -343,7 +343,7 @@ export function TldrawCanvas({
   usePreventBrowserZoom(containerElement);
 
   return (
-    <div ref={setContainerElement} className="relative h-full w-full">
+    <div ref={setContainerElement} className="berryon-workflow-canvas relative h-full w-full">
       <Tldraw
         shapeUtils={customShapeUtils}
         assets={assetStore}

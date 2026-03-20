@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -10,6 +11,7 @@ import {
   ScrollIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
+import type { ComponentProps } from "react";
 import { Link } from "react-router-dom";
 import { useEditor } from "tldraw";
 
@@ -22,6 +24,63 @@ interface CanvasTopBarProps {
   saveStatus: SaveStatus;
 }
 
+function SurfaceButton({ className, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className={cn(
+        "h-10 rounded-full border-white/10 bg-[#27272a] px-4 text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.36)] hover:bg-[#3f3f46]",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function SaveStateChip({
+  isSaving,
+  saveStatus,
+  onSave,
+}: Pick<CanvasTopBarProps, "isSaving" | "saveStatus" | "onSave">) {
+  const isBusy = isSaving || saveStatus === "saving";
+  const isSaved = saveStatus === "saved";
+
+  return (
+    <button
+      type="button"
+      onClick={onSave}
+      disabled={isBusy}
+      className={cn(
+        "inline-flex h-8 items-center gap-2 rounded-full border border-white/8 bg-[#27272a] px-3 text-[11px] font-medium transition-colors",
+        isBusy
+          ? "cursor-wait text-foreground/80"
+          : isSaved
+            ? "text-[#4ade80] hover:bg-[#303033]"
+            : "text-muted-foreground hover:bg-[#303033] hover:text-foreground",
+      )}
+      title="保存项目"
+    >
+      {isBusy ? (
+        <>
+          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+          保存中
+        </>
+      ) : isSaved ? (
+        <>
+          <CheckIcon className="h-3.5 w-3.5 text-[#22C55E]" />
+          已保存
+        </>
+      ) : (
+        <>
+          <FloppyDiskIcon className="h-3.5 w-3.5" />
+          手动保存
+        </>
+      )}
+    </button>
+  );
+}
+
 function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string, dx = 0, dy = 0) {
   const center = editor.screenToPage(editor.getViewportScreenCenter());
   editor.createShape({ type: type as any, x: center.x + dx, y: center.y + dy });
@@ -31,63 +90,38 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
   const editor = useEditor();
 
   return (
-    <div className="pointer-events-auto fixed left-4 top-4 z-[300] flex items-center gap-2">
-      <Button
-        asChild
-        variant="outline"
-        size="sm"
-        className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-      >
-        <Link to={ROUTES.PROJECTS}>
-          <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
-          返回
-        </Link>
-      </Button>
-      <div className="rounded-lg border border-white/10 bg-surface px-3 py-1.5 text-sm font-medium shadow-sm">
-        {projectName}
+    <div className="pointer-events-none fixed left-6 right-6 top-6 z-[300]">
+      <div className="flex items-center justify-between gap-4">
+        <div className="pointer-events-auto flex items-center gap-2">
+          <SurfaceButton asChild className="pl-3.5 pr-4">
+            <Link to={ROUTES.PROJECTS}>
+              <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
+              返回
+            </Link>
+          </SurfaceButton>
+          <div className="flex items-center rounded-full border border-white/10 bg-[#27272a] pr-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
+            <div className="px-4 py-2 text-sm font-medium text-foreground">{projectName}</div>
+            <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
+          </div>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/10 bg-[#1c1c1e] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
+          <SurfaceButton
+            onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
+            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-[#303033]"
+          >
+            <ScrollIcon className="mr-1.5 h-4 w-4" />
+            脚本
+          </SurfaceButton>
+          <SurfaceButton
+            onClick={() => createShapeAtCenter(editor, STORYBOARD_TABLE_TYPE, -450, -200)}
+            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-[#303033]"
+          >
+            <ListNumbersIcon className="mr-1.5 h-4 w-4" />
+            分镜表
+          </SurfaceButton>
+        </div>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onSave}
-        disabled={isSaving || saveStatus === "saving"}
-        className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-      >
-        {saveStatus === "saving" ? (
-          <>
-            <SpinnerGapIcon className="mr-1.5 h-4 w-4 animate-spin" />
-            保存中
-          </>
-        ) : saveStatus === "saved" ? (
-          <>
-            <CheckIcon className="mr-1.5 h-4 w-4 text-[#22C55E]" />
-            已保存
-          </>
-        ) : (
-          <>
-            <FloppyDiskIcon className="mr-1.5 h-4 w-4" />
-            保存
-          </>
-        )}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
-        className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-      >
-        <ScrollIcon className="mr-1.5 h-4 w-4" />
-        脚本
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => createShapeAtCenter(editor, STORYBOARD_TABLE_TYPE, -450, -200)}
-        className="border-white/10 bg-surface shadow-sm hover:bg-muted"
-      >
-        <ListNumbersIcon className="mr-1.5 h-4 w-4" />
-        分镜表
-      </Button>
     </div>
   );
 }

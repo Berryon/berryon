@@ -43,7 +43,7 @@ function BerryonVideoWithLabel({ shape }: { shape: TLVideoShape }) {
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       {name && (
         <div style={{ position: "absolute", bottom: "100%", left: 0, width: "100%" }}>
-          <MediaLabel name={name} type="video" onRename={handleRename} />
+          <MediaLabel shapeId={shape.id} name={name} type="video" onRename={handleRename} />
         </div>
       )}
       <BerryonVideoComponent shape={shape} />

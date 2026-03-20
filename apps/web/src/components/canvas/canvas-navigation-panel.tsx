@@ -111,7 +111,7 @@ export function CanvasNavigationPanel() {
   return (
     <div ref={rootRef} className="pointer-events-auto absolute bottom-3 left-2 z-[260]">
       {breakpoint >= PORTRAIT_BREAKPOINT.TABLET && openPanel === "minimap" ? (
-        <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-2xl border border-white/10 bg-[#17171B]/94 p-1.5 shadow-[0_18px_36px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+        <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[14px] border border-white/10 bg-[#1c1c1e] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
           <div className="[&_.tlui-minimap]:!m-0 [&_.tlui-minimap]:!h-[96px] [&_.tlui-minimap]:!min-h-[96px] [&_.tlui-minimap]:!w-[142px] [&_.tlui-minimap__canvas]:!h-full [&_.tlui-minimap__canvas]:!w-full">
             <DefaultMinimap />
           </div>
@@ -119,14 +119,14 @@ export function CanvasNavigationPanel() {
       ) : null}
 
       {openPanel === "zoom" ? (
-        <div className="absolute bottom-[calc(100%+8px)] left-[44px] min-w-[116px] rounded-2xl border border-white/10 bg-[#17171B]/94 p-1 shadow-[0_18px_36px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+        <div className="absolute bottom-[calc(100%+8px)] left-[44px] min-w-[116px] rounded-[14px] border border-white/10 bg-[#1c1c1e] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
           <div className="space-y-0.5">
             {ZOOM_PRESETS.map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => setZoomPercentValue(preset)}
-                className="flex h-7 w-full items-center rounded-xl px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
+                className="flex h-7 w-full items-center rounded-[8px] px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
               >
                 {preset}%
               </button>
@@ -135,14 +135,14 @@ export function CanvasNavigationPanel() {
             <button
               type="button"
               onClick={zoomToSelection}
-              className="flex h-7 w-full items-center rounded-xl px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="flex h-7 w-full items-center rounded-[8px] px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
             >
               适配选中
             </button>
             <button
               type="button"
               onClick={zoomToContent}
-              className="flex h-7 w-full items-center rounded-xl px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="flex h-7 w-full items-center rounded-[8px] px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
             >
               适配全部
             </button>
@@ -150,7 +150,7 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      <div className="flex h-8 items-center gap-0.5 rounded-2xl border border-white/10 bg-[#17171B]/94 px-1.5 shadow-[0_18px_36px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+      <div className="flex h-9 items-center gap-0.5 rounded-full border border-white/10 bg-[#1c1c1e] px-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
         <NavButton
           title={openPanel === "minimap" ? "收起地图" : "打开地图"}
           active={openPanel === "minimap"}
@@ -179,7 +179,11 @@ export function CanvasNavigationPanel() {
           active={isHandMode}
           onClick={() => editor.setCurrentTool(isHandMode ? "select" : "hand")}
         >
-          {isHandMode ? <HandIcon size={18} weight="regular" /> : <CursorIcon size={18} weight="regular" />}
+          {isHandMode ? (
+            <HandIcon size={18} weight="regular" />
+          ) : (
+            <CursorIcon size={18} weight="regular" />
+          )}
         </NavButton>
       </div>
     </div>

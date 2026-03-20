@@ -15,16 +15,16 @@ function PillGroup<T extends string | number>({
   renderLabel?: (v: T) => string;
 }) {
   return (
-    <div className="flex items-center rounded-lg bg-muted p-0.5">
+    <div className="flex items-center rounded-[10px] border border-white/8 bg-[#101012] p-0.5">
       {options.map((opt) => (
         <button
           type="button"
           key={String(opt)}
           onClick={() => onChange(opt)}
-          className={`flex-1 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+          className={`flex-1 rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${
             value === opt
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-[#3a3a41] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
           }`}
         >
           {renderLabel ? renderLabel(opt) : String(opt)}
@@ -36,7 +36,7 @@ function PillGroup<T extends string | number>({
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
       {children}
     </p>
   );
@@ -66,7 +66,7 @@ function ImageSettings() {
     <>
       {/* Resolution (only for models with multiple sizes) */}
       {showResolution && (
-        <div className="px-4 py-3">
+        <div className="px-3.5 py-3.5">
           <SectionLabel>分辨率</SectionLabel>
           <PillGroup
             options={supportedSizes as readonly ImageSize[]}
@@ -77,7 +77,7 @@ function ImageSettings() {
       )}
 
       {/* Aspect Ratio Grid */}
-      <div className={`${showResolution ? "border-t border-border" : ""} px-4 py-3`}>
+      <div className={`${showResolution ? "border-t border-white/8" : ""} px-3.5 py-3.5`}>
         <SectionLabel>比例</SectionLabel>
         <div className="grid grid-cols-5 gap-1.5">
           {ASPECT_RATIOS.filter((opt) =>
@@ -89,10 +89,10 @@ function ImageSettings() {
                 type="button"
                 key={opt.value}
                 onClick={() => setAspectRatio(opt.value)}
-                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-[8px] border px-1 py-2 transition-colors ${
                   isActive
-                    ? "border-ring bg-accent text-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-border hover:bg-muted"
+                    ? "border-white/12 bg-[#323239] text-foreground"
+                    : "border-white/8 bg-[#202024] text-muted-foreground hover:border-white/12 hover:bg-[#2a2a2f] hover:text-foreground"
                 }`}
               >
                 <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />
@@ -105,7 +105,7 @@ function ImageSettings() {
 
       {/* Number of Images (hidden when model only supports 1) */}
       {showImageCount && (
-        <div className="border-t border-border px-4 py-3">
+        <div className="border-t border-white/8 px-3.5 py-3.5">
           <SectionLabel>生成数量</SectionLabel>
           <PillGroup
             options={imageCountOptions}
@@ -136,7 +136,7 @@ function VideoSettings() {
   return (
     <>
       {/* Aspect Ratio */}
-      <div className="px-4 py-3">
+      <div className="px-3.5 py-3.5">
         <SectionLabel>比例</SectionLabel>
         <div className="grid grid-cols-3 gap-1.5">
           {availableAspectRatios.map((opt) => {
@@ -146,10 +146,10 @@ function VideoSettings() {
                 type="button"
                 key={opt.value}
                 onClick={() => setVideoAspectRatio(opt.value)}
-                className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-[8px] border px-2 py-2.5 transition-colors ${
                   isActive
-                    ? "border-ring bg-accent text-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-border hover:bg-muted"
+                    ? "border-white/12 bg-[#323239] text-foreground"
+                    : "border-white/8 bg-[#202024] text-muted-foreground hover:border-white/12 hover:bg-[#2a2a2f] hover:text-foreground"
                 }`}
               >
                 <AspectRatioIcon ratio={opt.value} size={28} active={isActive} />
@@ -161,12 +161,12 @@ function VideoSettings() {
       </div>
 
       {/* Duration */}
-      <div className="border-t border-border px-4 py-3">
+      <div className="border-t border-white/8 px-3.5 py-3.5">
         <SectionLabel>时长</SectionLabel>
         <select
           value={videoDuration}
           onChange={(e) => setVideoDuration(Number(e.target.value))}
-          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground outline-none focus:border-ring"
+          className="w-full rounded-[8px] border border-white/8 bg-[#202024] px-3 py-2 text-xs text-foreground outline-none transition-colors focus:border-white/15"
         >
           {availableDurations.map((d) => (
             <option key={d} value={d}>
@@ -179,12 +179,19 @@ function VideoSettings() {
   );
 }
 
-export function SettingsPanel() {
+export function SettingsPanel({ align = "left" }: { align?: "left" | "right" }) {
   const { mediaMode } = useAIStore();
 
   return (
-    <div className="absolute bottom-full left-0 z-50 mb-2 w-72 overflow-hidden rounded-xl border border-white/10 bg-surface shadow-xl">
-      {mediaMode === "video" ? <VideoSettings /> : <ImageSettings />}
+    <div
+      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[14px] border border-white/10 bg-[rgba(28,28,30,0.94)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${
+        align === "right" ? "right-0" : "left-0"
+      }`}
+    >
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[14px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
+      <div className="relative overflow-hidden rounded-[14px]">
+        {mediaMode === "video" ? <VideoSettings /> : <ImageSettings />}
+      </div>
     </div>
   );
 }
