@@ -323,6 +323,7 @@ chatRoute.post("/", async (c) => {
 
   return streamSSE(c, async (stream) => {
     const turnLogs: TurnLog[] = [];
+    const allMessageTexts: string[] = [];
     let sessionError: string | undefined;
 
     try {
@@ -334,7 +335,6 @@ chatRoute.post("/", async (c) => {
         extraMessageTexts: [],
       };
 
-      const allMessageTexts: string[] = [];
       let currentMessages: Array<{
         role: "user" | "assistant";
         content: string | Anthropic.ContentBlockParam[];

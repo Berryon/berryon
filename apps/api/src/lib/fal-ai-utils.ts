@@ -96,7 +96,7 @@ export async function withRetry<T>(fn: () => Promise<T>, label: string): Promise
   throw lastError;
 }
 
-export async function downloadFalFile(url: string, label: string): Promise<Response> {
+export async function downloadFalFile(url: string, label: string) {
   console.log("[fal.ai] Download request", {
     label,
     url,
