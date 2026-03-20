@@ -1,3 +1,9 @@
+import {
+  createPlaceholderShape,
+  findNonOverlappingPosition,
+  getPlaceholderDimensions,
+  getVideoPlaceholderDimensions,
+} from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
@@ -93,7 +99,8 @@ function PanelPlaceholder({ title, description }: { title: string; description: 
 
 export function CanvasRailToolbar() {
   const editor = useEditor();
-  const setMediaMode = useAIStore((s) => s.setMediaMode);
+  const { aspectRatio, currentModel, currentVideoModel, setMediaMode, videoAspectRatio } =
+    useAIStore();
   const [activePanel, setActivePanel] = useState<PanelKey>("add");
   const [hoveredPanel, setHoveredPanel] = useState<PanelKey>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -101,7 +108,7 @@ export function CanvasRailToolbar() {
   const navItems = useMemo(
     () =>
       [
-        { key: "add", label: "添加节点", icon: PlusIcon },
+        { key: "add", label: "添加卡片", icon: PlusIcon },
         { key: "assets", label: "资产", icon: FolderSimpleIcon },
         { key: "tasks", label: "任务", icon: ArrowsClockwiseIcon },
         { key: "shapes", label: "图形", icon: PencilSimpleIcon },
@@ -113,7 +120,36 @@ export function CanvasRailToolbar() {
     [],
   );
 
+  const createMediaPlaceholder = (mode: "image" | "video") => {
+    const isVideo = mode === "video";
+    const currentAspectRatio = isVideo ? videoAspectRatio : aspectRatio;
+    const { width, height } = isVideo
+      ? getVideoPlaceholderDimensions(currentAspectRatio)
+      : getPlaceholderDimensions(currentAspectRatio);
+    const position = findNonOverlappingPosition(editor, [], width, height);
+    const model = isVideo ? currentVideoModel : currentModel;
+
+    createPlaceholderShape(editor, {
+      taskId: `draft-${mode}-${Date.now()}`,
+      aspectRatio: currentAspectRatio,
+      modelId: model.id,
+      modelName: model.name,
+      prompt: "",
+      imageSize: "1K",
+      mediaType: mode,
+      source: "draft",
+      name: mode === "video" ? "视频卡片" : "图片卡片",
+      position: {
+        x: position.x,
+        y: position.y + height / 2,
+        anchorLeft: true,
+      },
+    });
+    requestAnimationFrame(() => editor.selectNone());
+  };
+
   const openPromptForMode = (mode: "image" | "video") => {
+    createMediaPlaceholder(mode);
     setMediaMode(mode);
     window.dispatchEvent(new CustomEvent("berryon:focus-generator", { detail: { mode } }));
   };
@@ -175,13 +211,12 @@ export function CanvasRailToolbar() {
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
-                    添加节点
+                    添加卡片
                   </div>
                   <div className="space-y-0.5">
                     <PanelItem
                       icon={TextAlignLeftIcon}
                       title="文本"
-                      description="脚本、广告词、品牌文案"
                       onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -220, -160)}
                     />
                     <PanelItem

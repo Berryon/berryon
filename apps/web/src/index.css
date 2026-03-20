@@ -91,3 +91,16 @@
 .tl-container {
   --tl-layer-menus: 999;
 }
+
+@keyframes berryon-placeholder-shine {
+  0% {
+    transform: translateX(-55%);
+  }
+  100% {
+    transform: translateX(55%);
+  }
+}
+
+.berryon-placeholder-shine {
+  animation: berryon-placeholder-shine 1.8s linear infinite;
+}

@@ -5,9 +5,10 @@
  */
 
 import { MediaLabel } from "@/components/canvas/media-label";
-import type { ImageMeta } from "./image-assets";
+import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import type { TLImageShape } from "tldraw";
 import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
+import type { ImageMeta } from "./image-assets";
 
 export class BerryonImageShapeUtil extends ImageShapeUtil {
   static override type = "image" as const;
@@ -15,9 +16,10 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
   override component(shape: TLImageShape) {
     const meta = shape.meta as ImageMeta;
     const name = meta?.name || "";
+    const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
 
-    // No label -> use default tldraw rendering (preserves all native behavior)
-    if (!name) {
+    // No custom label / placeholder -> use default tldraw rendering.
+    if (!name && !isPlaceholder) {
       return super.component(shape);
     }
 
@@ -32,13 +34,14 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
 function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: string }) {
   const editor = useEditor();
   const meta = shape.meta as ImageMeta;
-  const isGenerating = meta?.source === "generating";
+  const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
+  const mediaType = meta?.mediaType ?? "image";
 
   // Resolve asset URL
   const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null;
   const src = asset?.props.src || "";
   // Placeholder is a 1x1 transparent PNG — don't render it as an image
-  const hasRealImage = src && !isGenerating;
+  const hasRealImage = src && !isPlaceholder;
 
   const handleRename = (newName: string) => {
     editor.updateShape({
@@ -72,12 +75,11 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
             draggable={false}
           />
         ) : (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
-            }}
+          <MediaPlaceholder
+            mediaType={mediaType}
+            status={meta?.source === "draft" ? "draft" : "generating"}
+            width={shape.props.w}
+            height={shape.props.h}
           />
         )}
       </div>
