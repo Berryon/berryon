@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
@@ -164,11 +165,19 @@ function ExportMenuItem({ shape }: { shape: TLShape | null }) {
   if (!exportSource) return null;
 
   return (
-    <TldrawUiMenuSubmenu id="berryon-export" label="导出" size="small">
+    <TldrawUiMenuSubmenu
+      id="berryon-export"
+      label={i18n.t("canvas:contextMenu.export")}
+      size="small"
+    >
       <TldrawUiMenuGroup id="berryon-export-group">
         <TldrawUiMenuItem
           id="berryon-export-original"
-          label={exportSource.mediaType === "video" ? "下载原视频" : "下载原图"}
+          label={
+            exportSource.mediaType === "video"
+              ? i18n.t("canvas:contextMenu.downloadOriginalVideo")
+              : i18n.t("canvas:contextMenu.downloadOriginalImage")
+          }
           onSelect={async () => {
             await downloadOriginal(exportSource.url, exportSource.filename);
           }}
@@ -177,34 +186,34 @@ function ExportMenuItem({ shape }: { shape: TLShape | null }) {
           <>
             <TldrawUiMenuItem
               id="berryon-export-png"
-              label="导出 PNG"
+              label={i18n.t("canvas:contextMenu.exportPng")}
               onSelect={async () => {
                 try {
                   await exportImageVariant(exportSource.url, exportSource.filename, "image/png");
                 } catch {
-                  toast.error("导出 PNG 失败");
+                  toast.error(i18n.t("canvas:contextMenu.exportPngFailed"));
                 }
               }}
             />
             <TldrawUiMenuItem
               id="berryon-export-jpg"
-              label="导出 JPG"
+              label={i18n.t("canvas:contextMenu.exportJpg")}
               onSelect={async () => {
                 try {
                   await exportImageVariant(exportSource.url, exportSource.filename, "image/jpeg");
                 } catch {
-                  toast.error("导出 JPG 失败");
+                  toast.error(i18n.t("canvas:contextMenu.exportJpgFailed"));
                 }
               }}
             />
             <TldrawUiMenuItem
               id="berryon-export-webp"
-              label="导出 WebP"
+              label={i18n.t("canvas:contextMenu.exportWebp")}
               onSelect={async () => {
                 try {
                   await exportImageVariant(exportSource.url, exportSource.filename, "image/webp");
                 } catch {
-                  toast.error("导出 WebP 失败");
+                  toast.error(i18n.t("canvas:contextMenu.exportWebpFailed"));
                 }
               }}
             />
@@ -226,11 +235,11 @@ function LayerMenu() {
   const hasSelection = selectedShapeIds.length > 0;
 
   return (
-    <TldrawUiMenuSubmenu id="berryon-layer" label="层级" size="small">
+    <TldrawUiMenuSubmenu id="berryon-layer" label={i18n.t("canvas:contextMenu.layer")} size="small">
       <TldrawUiMenuGroup id="berryon-layer-group">
         <TldrawUiMenuItem
           id="berryon-layer-front"
-          label="置于最前"
+          label={i18n.t("canvas:contextMenu.bringToFront")}
           disabled={!hasSelection}
           onSelect={() => {
             editor.bringToFront(selectedShapeIds);
@@ -238,7 +247,7 @@ function LayerMenu() {
         />
         <TldrawUiMenuItem
           id="berryon-layer-forward"
-          label="上移一层"
+          label={i18n.t("canvas:contextMenu.bringForward")}
           disabled={!hasSelection}
           onSelect={() => {
             editor.bringForward(selectedShapeIds);
@@ -246,7 +255,7 @@ function LayerMenu() {
         />
         <TldrawUiMenuItem
           id="berryon-layer-backward"
-          label="下移一层"
+          label={i18n.t("canvas:contextMenu.sendBackward")}
           disabled={!hasSelection}
           onSelect={() => {
             editor.sendBackward(selectedShapeIds);
@@ -254,7 +263,7 @@ function LayerMenu() {
         />
         <TldrawUiMenuItem
           id="berryon-layer-back"
-          label="置于最后"
+          label={i18n.t("canvas:contextMenu.sendToBack")}
           disabled={!hasSelection}
           onSelect={() => {
             editor.sendToBack(selectedShapeIds);
@@ -282,7 +291,7 @@ function BerryonContextMenuContent() {
         <TldrawUiMenuGroup id="berryon-generate">
           <TldrawUiMenuItem
             id="berryon-generate-image"
-            label="生成图片"
+            label={i18n.t("canvas:contextMenu.generateImage")}
             iconLeft={<ImageIcon />}
             onSelect={() => {
               createDraftMediaCard(editor, "image", { pagePoint: editor.inputs.currentPagePoint });
@@ -290,7 +299,7 @@ function BerryonContextMenuContent() {
           />
           <TldrawUiMenuItem
             id="berryon-generate-video"
-            label="生成视频"
+            label={i18n.t("canvas:contextMenu.generateVideo")}
             iconLeft={<VideoCameraIcon />}
             onSelect={() => {
               createDraftMediaCard(editor, "video", { pagePoint: editor.inputs.currentPagePoint });
@@ -298,7 +307,7 @@ function BerryonContextMenuContent() {
           />
           <TldrawUiMenuItem
             id="berryon-upload-media"
-            label="上传素材"
+            label={i18n.t("canvas:contextMenu.uploadMedia")}
             iconLeft={<UploadSimpleIcon />}
             onSelect={() => openCanvasUploadPicker(editor, editor.inputs.currentPagePoint)}
           />

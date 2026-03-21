@@ -17,6 +17,7 @@ import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
 import { getImageModelConfig } from "@repo/shared";
 import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
@@ -26,6 +27,7 @@ const POSITION_GAP = 16;
 
 export function FloatingActionBar() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const { selection, screenPosition, isDragging } = useSelectionState();
   const {
     generatingTasks,
@@ -156,7 +158,7 @@ export function FloatingActionBar() {
               imageSize,
               mediaType: "image",
               source: "generating",
-              name: "图片卡片",
+              name: t("actionBar.imageCardName"),
               position,
             });
 
@@ -206,7 +208,7 @@ export function FloatingActionBar() {
         failGenerating(taskId);
       }
       toast.dismiss();
-      toast.error(err instanceof Error ? err.message : "生成失败，请重试", {
+      toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
     }
@@ -242,7 +244,7 @@ export function FloatingActionBar() {
         imageSize: "1K",
         mediaType: "video",
         source: "generating",
-        name: "视频卡片",
+        name: t("actionBar.videoCardName"),
         position: {
           x: lastPosition.x,
           y: lastPosition.y + placeholderHeight / 2,
@@ -291,7 +293,7 @@ export function FloatingActionBar() {
       removePlaceholderShape(editor, shapeId);
       failGenerating(taskId);
       toast.dismiss();
-      toast.error(err instanceof Error ? err.message : "视频生成失败，请重试", {
+      toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
     }
@@ -312,7 +314,7 @@ export function FloatingActionBar() {
 
     const maskData = exportMask();
     if (!maskData) {
-      alert("请先在图片上绘制需要重绘的区域");
+      alert(t("actionBar.missingMask"));
       return;
     }
 
@@ -353,7 +355,7 @@ export function FloatingActionBar() {
       removePlaceholderShape(editor, shapeId);
       failGenerating(taskId);
       toast.dismiss();
-      toast.error(err instanceof Error ? err.message : "局部重绘失败，请重试", {
+      toast.error(err instanceof Error ? err.message : t("actionBar.inpaintFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
     }
@@ -378,13 +380,15 @@ export function FloatingActionBar() {
   const top = screenPosition.bottomY + POSITION_GAP;
 
   const getPlaceholder = () => {
-    if (editMode === "inpaint") return "描述你想要在选定区域生成的内容...";
+    if (editMode === "inpaint") return t("actionBar.placeholderInpaint");
     if (isVideo) {
-      return selection.type === "single-image" ? "基于图片生成视频..." : "描述你想要生成的视频...";
+      return selection.type === "single-image"
+        ? t("actionBar.placeholderVideoFromImage")
+        : t("actionBar.placeholderVideo");
     }
     return selection.type === "single-placeholder"
-      ? "描述你想要生成的图片..."
-      : "描述你想要的变化...";
+      ? t("actionBar.placeholderImage")
+      : t("actionBar.placeholderVariation");
   };
 
   const credits = isVideo ? currentVideoModel.credits : currentModel.credits * numberOfImages;
@@ -396,12 +400,12 @@ export function FloatingActionBar() {
     selection.type === "single-image" ? 1 : selection.type === "multi-image" ? selection.count : 0;
   const contextLabel =
     editMode === "inpaint"
-      ? "局部重绘模式"
+      ? t("actionBar.contextInpaint")
       : selection.type === "single-image" || selection.type === "multi-image"
-        ? `基于 ${referenceCount} 张参考图编辑`
+        ? t("actionBar.contextReferenceEdit", { count: referenceCount })
         : selection.type === "single-placeholder"
-          ? "从草稿卡片继续生成"
-          : "开始生成";
+          ? t("actionBar.contextContinueDraft")
+          : t("actionBar.contextStartGenerate");
 
   return (
     <div

@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatCount, formatDate, formatDateTime } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -39,6 +41,8 @@ function useAdminCheck() {
 
 function UsersPanel() {
   const queryClient = useQueryClient();
+  const { t, i18n } = useTranslation(["admin", "public"]);
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [grantUserId, setGrantUserId] = useState("");
@@ -55,7 +59,7 @@ function UsersPanel() {
       if (search) params.search = search;
       const res = await api.api.admin.users.$get({ query: params });
       const json = await res.json();
-      if (!json.success) throw new Error("Failed to fetch users");
+      if (!json.success) throw new Error(t("admin:users.fetchFailed"));
       return json.data;
     },
   });
@@ -66,15 +70,15 @@ function UsersPanel() {
         json: {
           userId: grantUserId,
           amount: Number(grantAmount),
-          reason: grantReason || "Admin grant",
+          reason: grantReason || t("admin:users.grantDefaultReason"),
         },
       });
       const json = await res.json();
-      if (!json.success) throw new Error("Failed to grant credits");
+      if (!json.success) throw new Error(t("admin:users.grantFailed"));
       return json.data;
     },
     onSuccess: () => {
-      toast.success("Credits granted successfully");
+      toast.success(t("admin:users.grantSuccess"));
       setGrantUserId("");
       setGrantAmount("");
       setGrantReason("");
@@ -91,7 +95,7 @@ function UsersPanel() {
         <div className="relative flex-1">
           <MagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by name or email..."
+            placeholder={t("admin:users.searchPlaceholder")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -109,24 +113,30 @@ function UsersPanel() {
             <table className="w-full text-sm">
               <thead className="border-b bg-muted/50">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">Name</th>
-                  <th className="px-4 py-3 text-left font-medium">Email</th>
-                  <th className="px-4 py-3 text-right font-medium">Credits</th>
-                  <th className="px-4 py-3 text-left font-medium">Tier</th>
-                  <th className="px-4 py-3 text-left font-medium">Joined</th>
+                  <th className="px-4 py-3 text-left font-medium">{t("admin:users.table.name")}</th>
+                  <th className="px-4 py-3 text-left font-medium">
+                    {t("admin:users.table.email")}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t("admin:users.table.credits")}
+                  </th>
+                  <th className="px-4 py-3 text-left font-medium">{t("admin:users.table.tier")}</th>
+                  <th className="px-4 py-3 text-left font-medium">
+                    {t("admin:users.table.joined")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                      Loading...
+                      {t("admin:users.loading")}
                     </td>
                   </tr>
                 ) : data?.users.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                      No users found
+                      {t("admin:users.empty")}
                     </td>
                   </tr>
                 ) : (
@@ -134,14 +144,18 @@ function UsersPanel() {
                     <tr key={u.id} className="border-b last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-3 font-medium">{u.name}</td>
                       <td className="px-4 py-3 text-muted-foreground">{u.email}</td>
-                      <td className="px-4 py-3 text-right font-mono">{u.credits}</td>
+                      <td className="px-4 py-3 text-right font-mono">
+                        {formatCount(u.credits, language)}
+                      </td>
                       <td className="px-4 py-3">
                         <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">
-                          {u.subscriptionTier}
+                          {t(`public:pricingPage.planNames.${u.subscriptionTier}`, {
+                            defaultValue: u.subscriptionTier,
+                          })}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
-                        {new Date(u.createdAt).toLocaleDateString()}
+                        {formatDate(u.createdAt, language)}
                       </td>
                     </tr>
                   ))
@@ -156,7 +170,9 @@ function UsersPanel() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Total: {data?.pagination.total ?? 0} users
+            {t("admin:users.totalUsers", {
+              count: formatCount(data?.pagination.total ?? 0, language),
+            })}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -187,36 +203,36 @@ function UsersPanel() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <Gift className="h-5 w-5" />
-            <CardTitle className="text-lg">Grant Credits</CardTitle>
+            <CardTitle className="text-lg">{t("admin:users.grantTitle")}</CardTitle>
           </div>
-          <CardDescription>Manually award credits to a user</CardDescription>
+          <CardDescription>{t("admin:users.grantDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="space-y-2">
-              <Label>User ID</Label>
+              <Label>{t("admin:users.userId")}</Label>
               <Input
                 value={grantUserId}
                 onChange={(e) => setGrantUserId(e.target.value)}
-                placeholder="user-id"
+                placeholder={t("admin:users.placeholders.userId")}
               />
             </div>
             <div className="space-y-2">
-              <Label>Amount</Label>
+              <Label>{t("admin:users.amount")}</Label>
               <Input
                 type="number"
                 value={grantAmount}
                 onChange={(e) => setGrantAmount(e.target.value)}
-                placeholder="100"
+                placeholder={t("admin:users.placeholders.amount")}
                 min={1}
               />
             </div>
             <div className="space-y-2">
-              <Label>Reason</Label>
+              <Label>{t("admin:users.reason")}</Label>
               <Input
                 value={grantReason}
                 onChange={(e) => setGrantReason(e.target.value)}
-                placeholder="Compensation"
+                placeholder={t("admin:users.placeholders.reason")}
               />
             </div>
             <div className="flex items-end">
@@ -224,7 +240,7 @@ function UsersPanel() {
                 onClick={() => grantMutation.mutate()}
                 disabled={!grantUserId || !grantAmount || grantMutation.isPending}
               >
-                {grantMutation.isPending ? "Granting..." : "Grant"}
+                {grantMutation.isPending ? t("admin:users.granting") : t("admin:users.grant")}
               </Button>
             </div>
           </div>
@@ -246,6 +262,8 @@ const STATUS_COLORS: Record<string, string> = {
 
 function FeedbackPanel() {
   const queryClient = useQueryClient();
+  const { t, i18n } = useTranslation("admin");
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
 
@@ -259,7 +277,7 @@ function FeedbackPanel() {
       if (statusFilter) params.status = statusFilter;
       const res = await api.api.admin.feedback.$get({ query: params });
       const json = await res.json();
-      if (!json.success) throw new Error("Failed to fetch feedback");
+      if (!json.success) throw new Error(t("feedback.fetchFailed"));
       return json.data;
     },
   });
@@ -271,11 +289,11 @@ function FeedbackPanel() {
         json: { status },
       });
       const json = await res.json();
-      if (!json.success) throw new Error("Failed to update feedback");
+      if (!json.success) throw new Error(t("feedback.updateFailed"));
       return json.data;
     },
     onSuccess: () => {
-      toast.success("Feedback updated");
+      toast.success(t("feedback.updateSuccess"));
       queryClient.invalidateQueries({ queryKey: ["admin", "feedback"] });
     },
   });
@@ -294,7 +312,7 @@ function FeedbackPanel() {
             setPage(1);
           }}
         >
-          All
+          {t("feedback.filters.all")}
         </Button>
         {STATUS_OPTIONS.map((s) => (
           <Button
@@ -306,16 +324,16 @@ function FeedbackPanel() {
               setPage(1);
             }}
           >
-            {s.replace("_", " ")}
+            {t(`feedback.filters.${s}`)}
           </Button>
         ))}
       </div>
 
       {/* Feedback list */}
       {isLoading ? (
-        <div className="py-8 text-center text-muted-foreground">Loading...</div>
+        <div className="py-8 text-center text-muted-foreground">{t("feedback.loading")}</div>
       ) : data?.records.length === 0 ? (
-        <div className="py-8 text-center text-muted-foreground">No feedback found</div>
+        <div className="py-8 text-center text-muted-foreground">{t("feedback.empty")}</div>
       ) : (
         <div className="space-y-3">
           {data?.records.map((fb) => (
@@ -329,15 +347,17 @@ function FeedbackPanel() {
                     <span
                       className={`rounded px-1.5 py-0.5 text-xs font-medium capitalize ${STATUS_COLORS[fb.status] || ""}`}
                     >
-                      {fb.status.replace("_", " ")}
+                      {t(`feedback.filters.${fb.status}`, { defaultValue: fb.status })}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(fb.createdAt).toLocaleString()}
+                      {formatDateTime(fb.createdAt, language)}
                     </span>
                   </div>
                   <p className="text-sm">{fb.message}</p>
                   {fb.adminNotes && (
-                    <p className="text-xs text-muted-foreground">Admin: {fb.adminNotes}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("feedback.adminNotes", { notes: fb.adminNotes })}
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center gap-1">
@@ -351,7 +371,7 @@ function FeedbackPanel() {
                       disabled={updateMutation.isPending}
                     >
                       {s === "resolved" ? <SealCheck className="mr-1 h-3 w-3" /> : null}
-                      {s.replace("_", " ")}
+                      {t(`feedback.filters.${s}`)}
                     </Button>
                   ))}
                 </div>
@@ -364,7 +384,11 @@ function FeedbackPanel() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">Total: {data?.pagination.total ?? 0}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("feedback.total", {
+              count: formatCount(data?.pagination.total ?? 0, language),
+            })}
+          </p>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -396,11 +420,12 @@ function FeedbackPanel() {
 
 export function AdminPage() {
   const { data, isLoading } = useAdminCheck();
+  const { t } = useTranslation("admin");
 
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="text-muted-foreground">Checking access...</div>
+        <div className="text-muted-foreground">{t("page.checkingAccess")}</div>
       </div>
     );
   }
@@ -414,8 +439,8 @@ export function AdminPage() {
       <div className="flex items-center gap-3">
         <ShieldCheck className="h-7 w-7" />
         <div>
-          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-          <p className="text-muted-foreground">Manage users, credits, and feedback</p>
+          <h1 className="text-3xl font-bold">{t("page.title")}</h1>
+          <p className="text-muted-foreground">{t("page.description")}</p>
         </div>
       </div>
 
@@ -423,11 +448,11 @@ export function AdminPage() {
         <TabsList>
           <TabsTrigger value="users" className="gap-2">
             <Users className="h-4 w-4" />
-            Users
+            {t("page.tabs.users")}
           </TabsTrigger>
           <TabsTrigger value="feedback" className="gap-2">
             <Chat className="h-4 w-4" />
-            Feedback
+            {t("page.tabs.feedback")}
           </TabsTrigger>
         </TabsList>
 

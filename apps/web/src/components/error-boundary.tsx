@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { i18n } from "@/i18n";
 import { Component, type ReactNode } from "react";
 
 interface Props {
@@ -35,12 +36,14 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-screen items-center justify-center bg-background">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-foreground">Something went wrong</h1>
+            <h1 className="text-2xl font-bold text-foreground">
+              {i18n.t("common:errorBoundary.title")}
+            </h1>
             <p className="mt-2 text-muted-foreground">
-              {this.state.error?.message || "An unexpected error occurred"}
+              {this.state.error?.message || i18n.t("common:errors.unexpected")}
             </p>
             <Button onClick={this.handleReload} className="mt-4">
-              Reload page
+              {i18n.t("common:errorBoundary.reload")}
             </Button>
           </div>
         </div>

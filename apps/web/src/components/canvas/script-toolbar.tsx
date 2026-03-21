@@ -23,6 +23,7 @@ import {
 import { ASSET_STYLES } from "@repo/shared";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 
@@ -45,7 +46,7 @@ function ToolbarButton({
         onClick();
       }}
       title={title}
-      className={`rounded p-1 transition-colors ${
+      className={`rounded-[8px] p-1 transition-colors ${
         active
           ? "bg-[#3f3f46] text-foreground"
           : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
@@ -61,6 +62,7 @@ function Separator() {
 }
 
 function FormatButtons({ tiptap }: { tiptap: Editor }) {
+  const { t } = useTranslation("canvas");
   const iconSize = "h-3.5 w-3.5";
 
   return (
@@ -68,28 +70,28 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleHeading({ level: 1 }).run()}
         active={tiptap.isActive("heading", { level: 1 })}
-        title="标题 1"
+        title={t("scriptToolbar.heading1")}
       >
         <TextHOneIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleHeading({ level: 2 }).run()}
         active={tiptap.isActive("heading", { level: 2 })}
-        title="标题 2"
+        title={t("scriptToolbar.heading2")}
       >
         <TextHTwoIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleHeading({ level: 3 }).run()}
         active={tiptap.isActive("heading", { level: 3 })}
-        title="标题 3"
+        title={t("scriptToolbar.heading3")}
       >
         <TextHThreeIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().setParagraph().run()}
         active={tiptap.isActive("paragraph") && !tiptap.isActive("heading")}
-        title="正文"
+        title={t("scriptToolbar.paragraph")}
       >
         <ParagraphIcon className={iconSize} />
       </ToolbarButton>
@@ -99,14 +101,14 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleBold().run()}
         active={tiptap.isActive("bold")}
-        title="加粗"
+        title={t("scriptToolbar.bold")}
       >
         <TextBIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleItalic().run()}
         active={tiptap.isActive("italic")}
-        title="斜体"
+        title={t("scriptToolbar.italic")}
       >
         <TextItalicIcon className={iconSize} />
       </ToolbarButton>
@@ -116,20 +118,20 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleBulletList().run()}
         active={tiptap.isActive("bulletList")}
-        title="无序列表"
+        title={t("scriptToolbar.bulletList")}
       >
         <ListBulletsIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().toggleOrderedList().run()}
         active={tiptap.isActive("orderedList")}
-        title="有序列表"
+        title={t("scriptToolbar.orderedList")}
       >
         <ListNumbersIcon className={iconSize} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => tiptap.chain().focus().setHorizontalRule().run()}
-        title="分隔线"
+        title={t("scriptToolbar.divider")}
       >
         <MinusIcon className={iconSize} />
       </ToolbarButton>
@@ -159,13 +161,13 @@ function StyleSelect() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+        className="flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
       >
         <span>{activeStyle.name}</span>
         <CaretDownIcon className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute bottom-full left-0 z-50 mb-2 min-w-[140px] rounded-[14px] border border-white/10 bg-[#1c1c1e] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+        <div className="absolute bottom-full left-0 z-50 mb-2 min-w-[140px] rounded-[12px] border border-white/8 bg-[#1c1c1e] p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
           {ASSET_STYLES.map((style) => (
             <button
               key={style.id}
@@ -174,9 +176,9 @@ function StyleSelect() {
                 setAssetStyleId(style.id);
                 setOpen(false);
               }}
-              className={`flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-xs transition-colors ${
+              className={`flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-xs transition-colors ${
                 style.id === assetStyleId
-                  ? "bg-[#27272a] text-foreground"
+                  ? "bg-[#2f2f35] text-foreground"
                   : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
               }`}
             >
@@ -192,6 +194,7 @@ function StyleSelect() {
 
 export function ScriptToolbar() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const { expandScript, isExpanding } = useExpandScript();
   const { generate: generateTable, isGenerating: isGeneratingTable } = useGenerateStoryboardTable();
   const { generate: generateAssets, isGenerating: isGeneratingAssets } = useGenerateAssets();
@@ -271,7 +274,7 @@ export function ScriptToolbar() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-[#1c1c1e] px-2 py-2 shadow-[0_18px_40px_rgba(0,0,0,0.42)]"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/8 bg-[#1c1c1e]/96 px-2 py-2 shadow-[0_18px_40px_rgba(0,0,0,0.42)] backdrop-blur-xl"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -294,7 +297,7 @@ export function ScriptToolbar() {
         ) : (
           <PenNibIcon className="h-3.5 w-3.5" />
         )}
-        <span>{isExpanding ? "润色中..." : "润色扩写"}</span>
+        <span>{isExpanding ? t("scriptToolbar.polishing") : t("scriptToolbar.polishExpand")}</span>
       </button>
       <Separator />
       <StyleSelect />
@@ -309,7 +312,9 @@ export function ScriptToolbar() {
         ) : (
           <ImagesIcon className="h-3.5 w-3.5" />
         )}
-        <span>{isGeneratingAssets ? "生成中..." : "生成素材"}</span>
+        <span>
+          {isGeneratingAssets ? t("scriptToolbar.generating") : t("scriptToolbar.generateAssets")}
+        </span>
       </button>
       <Separator />
       <button
@@ -323,7 +328,11 @@ export function ScriptToolbar() {
         ) : (
           <TableIcon className="h-3.5 w-3.5" />
         )}
-        <span>{isGeneratingTable ? "生成中..." : "生成分镜表"}</span>
+        <span>
+          {isGeneratingTable
+            ? t("scriptToolbar.generating")
+            : t("scriptToolbar.generateStoryboard")}
+        </span>
       </button>
     </div>
   );

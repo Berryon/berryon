@@ -1,0 +1,61 @@
+import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
+import {
+  IMAGE_MODEL_LIST,
+  type ImageModelConfig,
+  VIDEO_MODEL_LIST,
+  type VideoModelConfig,
+} from "@repo/shared";
+
+export type ImageModel = ImageModelConfig;
+export type VideoModelOption = VideoModelConfig;
+
+export const MAX_CONCURRENT_TASKS = 5;
+
+export const IMAGE_MODELS = IMAGE_MODEL_LIST;
+export const VIDEO_MODELS = VIDEO_MODEL_LIST;
+export const DEFAULT_MODEL = IMAGE_MODELS[0];
+export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
+
+export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =
+  [
+    { value: "auto", label: "Auto", description: "Auto" },
+    { value: "1:1", label: "1:1", description: "Square" },
+    { value: "3:2", label: "3:2", description: "Landscape photo" },
+    { value: "2:3", label: "2:3", description: "Portrait photo" },
+    { value: "4:3", label: "4:3", description: "Standard" },
+    { value: "3:4", label: "3:4", description: "Portrait standard" },
+    { value: "5:4", label: "5:4", description: "Landscape frame" },
+    { value: "4:5", label: "4:5", description: "Instagram" },
+    { value: "16:9", label: "16:9", description: "Widescreen" },
+    { value: "9:16", label: "9:16", description: "Mobile portrait" },
+    { value: "21:9", label: "21:9", description: "Ultra-wide" },
+  ];
+
+export const DEFAULT_ASPECT_RATIO: AspectRatio = "1:1";
+
+export const IMAGE_SIZES: readonly { value: ImageSize; label: string; description: string }[] = [
+  { value: "0.5K", label: "0.5K", description: "512px draft" },
+  { value: "1K", label: "1K", description: "1024px standard" },
+  { value: "2K", label: "2K", description: "2048px high resolution" },
+  { value: "4K", label: "4K", description: "4096px ultra resolution" },
+];
+
+export const DEFAULT_IMAGE_SIZE: ImageSize = "1K";
+export const DEFAULT_NUMBER_OF_IMAGES = 1;
+
+export type MediaMode = "image" | "video";
+
+export const VIDEO_ASPECT_RATIOS: readonly {
+  value: VideoAspectRatio;
+  label: string;
+  description: string;
+}[] = [
+  { value: "16:9", label: "16:9", description: "Landscape" },
+  { value: "9:16", label: "9:16", description: "Portrait" },
+  { value: "1:1", label: "1:1", description: "Square" },
+];
+
+export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
+export const DEFAULT_VIDEO_DURATION = DEFAULT_VIDEO_MODEL.supportedDurations[0];
+
+export type EditMode = "normal" | "inpaint" | "outpaint";

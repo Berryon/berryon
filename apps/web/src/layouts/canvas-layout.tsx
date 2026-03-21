@@ -1,5 +1,6 @@
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
+import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 /**
@@ -9,12 +10,13 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 export function CanvasLayout() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
+  const { t } = useTranslation("common");
 
   // Show loading while checking auth
   if (isPending) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
-        <div className="text-muted-foreground">Loading...</div>
+        <div className="text-muted-foreground">{t("status.loading")}</div>
       </div>
     );
   }

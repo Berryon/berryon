@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCreateProject, useDeleteProject, useProjects } from "@/hooks/use-projects";
+import { formatDate } from "@/i18n/format";
 import { getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DotsThreeVertical, FolderPlus, Image, Plus, Trash } from "@phosphor-icons/react";
@@ -25,6 +26,7 @@ import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { z } from "zod";
 
@@ -41,6 +43,8 @@ export function ProjectsPage() {
   const { data, isLoading } = useProjects();
   const createProject = useCreateProject();
   const deleteProject = useDeleteProject();
+  const { t, i18n } = useTranslation("projects");
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   const form = useForm<CreateProjectFormData>({
     resolver: zodResolver(createProjectSchema),
@@ -63,7 +67,7 @@ export function ProjectsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this project?")) {
+    if (window.confirm(t("page.deleteConfirm"))) {
       try {
         await deleteProject.mutateAsync(id);
       } catch {
@@ -82,36 +86,38 @@ export function ProjectsPage() {
         transition={{ duration: 0.4 }}
         className="flex items-center justify-between"
       >
-        <h1 className="text-2xl font-bold">All Projects</h1>
+        <h1 className="text-2xl font-bold">{t("page.title")}</h1>
 
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              New Project
+              {t("page.newProject")}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <DialogHeader>
-                <DialogTitle>Create New Project</DialogTitle>
-                <DialogDescription>
-                  Create a new canvas project to start generating AI images.
-                </DialogDescription>
+                <DialogTitle>{t("page.createTitle")}</DialogTitle>
+                <DialogDescription>{t("page.createDescription")}</DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="name">Project Name</Label>
-                  <Input id="name" placeholder="My Awesome Project" {...form.register("name")} />
+                  <Label htmlFor="name">{t("page.nameLabel")}</Label>
+                  <Input
+                    id="name"
+                    placeholder={t("page.namePlaceholder")}
+                    {...form.register("name")}
+                  />
                   {form.formState.errors.name && (
                     <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
                   )}
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="description">Description (Optional)</Label>
+                  <Label htmlFor="description">{t("page.descriptionLabel")}</Label>
                   <Input
                     id="description"
-                    placeholder="A brief description of your project"
+                    placeholder={t("page.descriptionPlaceholder")}
                     {...form.register("description")}
                   />
                 </div>
@@ -122,10 +128,10 @@ export function ProjectsPage() {
                   variant="outline"
                   onClick={() => setIsCreateDialogOpen(false)}
                 >
-                  Cancel
+                  {t("page.cancel")}
                 </Button>
                 <Button type="submit" disabled={createProject.isPending}>
-                  {createProject.isPending ? "Creating..." : "Create Project"}
+                  {createProject.isPending ? t("page.creating") : t("page.create")}
                 </Button>
               </DialogFooter>
             </form>
@@ -157,13 +163,11 @@ export function ProjectsPage() {
         ) : !data?.projects || data.projects.length === 0 ? (
           <Card className="flex flex-col items-center justify-center p-12 text-center">
             <FolderPlus className="h-10 w-10 text-muted-foreground" />
-            <CardTitle className="mt-4 text-lg">No projects yet</CardTitle>
-            <CardDescription className="mt-1">
-              Create your first project to start generating AI images
-            </CardDescription>
+            <CardTitle className="mt-4 text-lg">{t("page.emptyTitle")}</CardTitle>
+            <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
             <Button className="mt-6" onClick={() => setIsCreateDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
-              Create Project
+              {t("page.create")}
             </Button>
           </Card>
         ) : (
@@ -207,7 +211,7 @@ export function ProjectsPage() {
                             }}
                           >
                             <Trash className="mr-2 h-4 w-4" />
-                            Delete
+                            {t("page.delete")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -217,7 +221,7 @@ export function ProjectsPage() {
                   <CardContent className="p-3">
                     <p className="line-clamp-1 font-medium">{project.name}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {new Date(project.updatedAt).toLocaleDateString()}
+                      {formatDate(project.updatedAt, language)}
                     </p>
                   </CardContent>
                 </Card>

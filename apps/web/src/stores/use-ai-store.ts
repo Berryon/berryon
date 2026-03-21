@@ -1,15 +1,43 @@
+import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
 import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
-import {
-  IMAGE_MODEL_LIST,
-  type ImageModelConfig,
-  VIDEO_MODEL_LIST,
-  type VideoModelConfig,
-} from "@repo/shared";
 import { create } from "zustand";
+import {
+  DEFAULT_ASPECT_RATIO,
+  DEFAULT_IMAGE_SIZE,
+  DEFAULT_MODEL,
+  DEFAULT_NUMBER_OF_IMAGES,
+  DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_DURATION,
+  DEFAULT_VIDEO_MODEL,
+  type EditMode,
+  type ImageModel,
+  MAX_CONCURRENT_TASKS,
+  type MediaMode,
+  type VideoModelOption,
+} from "./ai-store-constants";
 import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
 
 // Re-export upload types and selectors
+export {
+  ASPECT_RATIOS,
+  DEFAULT_ASPECT_RATIO,
+  DEFAULT_IMAGE_SIZE,
+  DEFAULT_MODEL,
+  DEFAULT_NUMBER_OF_IMAGES,
+  DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_DURATION,
+  DEFAULT_VIDEO_MODEL,
+  IMAGE_MODELS,
+  IMAGE_SIZES,
+  MAX_CONCURRENT_TASKS,
+  VIDEO_ASPECT_RATIOS,
+  VIDEO_MODELS,
+  type EditMode,
+  type ImageModel,
+  type MediaMode,
+  type VideoModelOption,
+} from "./ai-store-constants";
 export type { UploadTask };
 export {
   MAX_CONCURRENT_UPLOADS,
@@ -17,69 +45,6 @@ export {
   selectHasFailedUploads,
   selectUploadingCount,
 } from "./upload-slice";
-
-// Maximum concurrent generation tasks
-export const MAX_CONCURRENT_TASKS = 5;
-
-// Re-export shared model types with local aliases for backwards compatibility
-export type ImageModel = ImageModelConfig;
-export type VideoModelOption = VideoModelConfig;
-export const IMAGE_MODELS = IMAGE_MODEL_LIST;
-export const VIDEO_MODELS = VIDEO_MODEL_LIST;
-export const DEFAULT_MODEL = IMAGE_MODELS[0];
-export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
-
-// Aspect ratio options
-export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =
-  [
-    { value: "auto", label: "Auto", description: "自动" },
-    { value: "1:1", label: "1:1", description: "正方形" },
-    { value: "3:2", label: "3:2", description: "横版照片" },
-    { value: "2:3", label: "2:3", description: "竖版照片" },
-    { value: "4:3", label: "4:3", description: "标准" },
-    { value: "3:4", label: "3:4", description: "竖版标准" },
-    { value: "5:4", label: "5:4", description: "横版画框" },
-    { value: "4:5", label: "4:5", description: "Instagram" },
-    { value: "16:9", label: "16:9", description: "宽屏" },
-    { value: "9:16", label: "9:16", description: "手机竖屏" },
-    { value: "21:9", label: "21:9", description: "超宽屏" },
-  ];
-
-export const DEFAULT_ASPECT_RATIO: AspectRatio = "1:1";
-
-// Image size (resolution) options
-export const IMAGE_SIZES: readonly { value: ImageSize; label: string; description: string }[] = [
-  { value: "0.5K", label: "0.5K", description: "512px 草稿" },
-  { value: "1K", label: "1K", description: "1024px 标准" },
-  { value: "2K", label: "2K", description: "2048px 高清" },
-  { value: "4K", label: "4K", description: "4096px 超清" },
-];
-
-export const DEFAULT_IMAGE_SIZE: ImageSize = "1K";
-
-// Number of images: derive max from model config
-export const DEFAULT_NUMBER_OF_IMAGES = 1;
-
-// Media mode: image or video
-export type MediaMode = "image" | "video";
-
-// Video aspect ratio options
-export const VIDEO_ASPECT_RATIOS: readonly {
-  value: VideoAspectRatio;
-  label: string;
-  description: string;
-}[] = [
-  { value: "16:9", label: "16:9", description: "横屏" },
-  { value: "9:16", label: "9:16", description: "竖屏" },
-  { value: "1:1", label: "1:1", description: "方形" },
-];
-
-export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
-
-export const DEFAULT_VIDEO_DURATION = DEFAULT_VIDEO_MODEL.supportedDurations[0];
-
-// Edit mode for inpainting/outpainting
-export type EditMode = "normal" | "inpaint" | "outpaint";
 
 // Inpainting target info
 export interface InpaintTarget {
@@ -308,8 +273,10 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   generateImage: async (prompt: string, referenceImages?: string[]) => {
     const { currentModel, aspectRatio, imageSize, canStartNewTask, projectId } = get();
 
-    if (!projectId) throw new Error("未设置项目 ID");
-    if (!canStartNewTask) throw new Error(`最多同时生成 ${MAX_CONCURRENT_TASKS} 张图片`);
+    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
+    if (!canStartNewTask) {
+      throw new Error(i18n.t("canvas:errors.maxConcurrentImages", { count: MAX_CONCURRENT_TASKS }));
+    }
 
     const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -326,7 +293,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       });
 
       const json = await response.json();
-      if (!json.success) throw new Error("Failed to generate image");
+      if (!json.success) throw new Error(i18n.t("canvas:actionBar.generateFailed"));
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = json.data as any;
@@ -338,7 +305,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
           ? error.message
           : error instanceof Error
             ? error.message
-            : "生成失败，请重试";
+            : i18n.t("canvas:actionBar.generateFailed");
       throw new Error(errorMessage);
     }
   },
@@ -347,8 +314,10 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     const { currentModel, aspectRatio, imageSize, numberOfImages, canStartNewTask, projectId } =
       get();
 
-    if (!projectId) throw new Error("未设置项目 ID");
-    if (!canStartNewTask) throw new Error(`最多同时生成 ${MAX_CONCURRENT_TASKS} 张图片`);
+    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
+    if (!canStartNewTask) {
+      throw new Error(i18n.t("canvas:errors.maxConcurrentImages", { count: MAX_CONCURRENT_TASKS }));
+    }
 
     try {
       const response = await api.api["ai-images"].generate.$post({
@@ -364,7 +333,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       });
 
       const json = await response.json();
-      if (!json.success) throw new Error("Failed to generate images");
+      if (!json.success) throw new Error(i18n.t("canvas:actionBar.generateFailed"));
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = json.data as any;
@@ -384,7 +353,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
           ? error.message
           : error instanceof Error
             ? error.message
-            : "生成失败，请重试";
+            : i18n.t("canvas:actionBar.generateFailed");
       throw new Error(errorMessage);
     }
   },
@@ -393,8 +362,10 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     const { currentVideoModel, videoAspectRatio, videoDuration, canStartNewTask, projectId } =
       get();
 
-    if (!projectId) throw new Error("未设置项目 ID");
-    if (!canStartNewTask) throw new Error(`最多同时生成 ${MAX_CONCURRENT_TASKS} 个任务`);
+    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
+    if (!canStartNewTask) {
+      throw new Error(i18n.t("canvas:errors.maxConcurrentTasks", { count: MAX_CONCURRENT_TASKS }));
+    }
 
     try {
       const response = await api.api["ai-images"].video.$post({
@@ -409,7 +380,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       });
 
       const json = await response.json();
-      if (!json.success) throw new Error("Failed to generate video");
+      if (!json.success) throw new Error(i18n.t("canvas:actionBar.generateVideoFailed"));
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = json.data as any;
@@ -421,7 +392,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
           ? error.message
           : error instanceof Error
             ? error.message
-            : "视频生成失败，请重试";
+            : i18n.t("canvas:actionBar.generateVideoFailed");
       throw new Error(errorMessage);
     }
   },
@@ -444,7 +415,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   inpaintImage: async (imageData: string, maskData: string, prompt: string) => {
     const { projectId } = get();
 
-    if (!projectId) throw new Error("未设置项目 ID");
+    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
 
     set({ isInpainting: true });
 
@@ -454,7 +425,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       });
 
       const json = await response.json();
-      if (!json.success) throw new Error("Failed to inpaint image");
+      if (!json.success) throw new Error(i18n.t("canvas:actionBar.inpaintFailed"));
 
       const { image } = json.data;
       return { imageUrl: image.r2Url, imageId: image.id };
@@ -464,7 +435,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
           ? error.message
           : error instanceof Error
             ? error.message
-            : "局部重绘失败，请重试";
+            : i18n.t("canvas:actionBar.inpaintFailed");
       throw new Error(errorMessage);
     } finally {
       set({ isInpainting: false });
@@ -473,19 +444,21 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
 
   upscaleImage: async (imageData: string, upscaleFactor: "x2" | "x4" = "x2") => {
     const { projectId } = get();
-    if (!projectId) throw new Error("未设置项目 ID");
+    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
     set({ isUpscaling: true });
     try {
       const response = await api.api["ai-images"].upscale.$post({
         json: { projectId, imageData, upscaleFactor },
       });
       const json = await response.json();
-      if (!json.success) throw new Error("Failed to upscale image");
+      if (!json.success) throw new Error(i18n.t("canvas:floatingToolbar.upscaleFailed"));
       const { image } = json.data;
       return { imageUrl: image.r2Url, imageId: image.id };
     } catch (error) {
       const msg =
-        error instanceof ApiError || error instanceof Error ? error.message : "放大失败，请重试";
+        error instanceof ApiError || error instanceof Error
+          ? error.message
+          : i18n.t("canvas:floatingToolbar.upscaleFailed");
       throw new Error(msg);
     } finally {
       set({ isUpscaling: false });

@@ -1,7 +1,8 @@
-import { MAX_CONCURRENT_TASKS } from "@/stores/use-ai-store";
 import type { SelectionState } from "@/hooks/use-selection-state";
+import { MAX_CONCURRENT_TASKS } from "@/stores/use-ai-store";
 import type { MediaMode } from "@/stores/use-ai-store";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 import { MediaModeSelect } from "./media-mode-select";
 import { ModelSelect } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
@@ -51,11 +52,12 @@ export function FloatingActionBarSurface({
   handleGenerate,
   handleInpaint,
 }: FloatingActionBarSurfaceProps) {
+  const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
 
   return (
     <div
-      className={`relative overflow-visible rounded-[16px] bg-[rgba(28,28,30,0.84)] ${
+      className={`relative overflow-visible rounded-[16px] border border-white/8 bg-[rgba(28,28,30,0.84)] ${
         isInpaintMode
           ? "shadow-[0_10px_24px_rgba(0,0,0,0.32)] backdrop-blur-md"
           : "shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl"
@@ -66,9 +68,7 @@ export function FloatingActionBarSurface({
       )}
       {isInpaintMode && (
         <div className="relative px-3.5 py-2">
-          <p className="text-sm text-muted-foreground">
-            局部重绘模式 - 在图片上绘制需要重绘的区域，然后输入描述
-          </p>
+          <p className="text-sm text-muted-foreground">{t("actionBar.inpaintModeHint")}</p>
         </div>
       )}
 
@@ -81,7 +81,7 @@ export function FloatingActionBarSurface({
             ).map((img) => (
               <div
                 key={img.id}
-                className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-[8px] bg-[#27272a]"
+                className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-[7px] bg-[#27272a]"
               >
                 <img
                   src={img.src}
@@ -97,7 +97,9 @@ export function FloatingActionBarSurface({
             <div className="min-w-0">
               <div className="text-xs font-medium text-foreground/88">{contextLabel}</div>
               <div className="text-[11px] text-muted-foreground">
-                {selection.type === "single-image" ? "1 张参考图" : `${selection.count} 张参考图`}
+                {selection.type === "single-image"
+                  ? t("actionBar.referenceImages_one")
+                  : t("actionBar.referenceImages_other", { count: selection.count })}
               </div>
             </div>
           </div>
@@ -106,12 +108,14 @@ export function FloatingActionBarSurface({
       {selection.type === "single-placeholder" && editMode !== "inpaint" && (
         <div className="relative px-3.5 py-2">
           <div className="text-xs font-medium text-foreground/88">{contextLabel}</div>
-          <div className="text-[11px] text-muted-foreground">继续补充描述并执行生成</div>
+          <div className="text-[11px] text-muted-foreground">
+            {t("actionBar.continuePlaceholder")}
+          </div>
         </div>
       )}
 
       <div className="px-3.5 pt-2 pb-1">
-        <div className="rounded-[12px] bg-[rgba(39,39,42,0.74)] px-3.5 py-2.5 backdrop-blur-md">
+        <div className="rounded-[10px] bg-[rgba(39,39,42,0.74)] px-3.5 py-2.5 backdrop-blur-md">
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -156,9 +160,13 @@ export function FloatingActionBarSurface({
         </div>
 
         <div className="flex items-center gap-2">
-          {isInpainting && <p className="text-xs text-muted-foreground">正在重绘...</p>}
+          {isInpainting && (
+            <p className="text-xs text-muted-foreground">{t("actionBar.inpainting")}</p>
+          )}
           {!isInpainting && generatingCount > 0 && (
-            <p className="text-xs text-muted-foreground">生成中 {generatingCount}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("actionBar.generatingCount", { count: generatingCount })}
+            </p>
           )}
           {editMode !== "inpaint" && (
             <ModelSelect className="min-w-[170px] justify-between border-transparent bg-[rgba(45,45,49,0.88)]" />
@@ -176,7 +184,7 @@ export function FloatingActionBarSurface({
               ) : (
                 <>
                   <ArrowRightIcon className="h-4 w-4" />
-                  <span className="text-sm font-medium">重绘</span>
+                  <span className="text-sm font-medium">{t("actionBar.inpaint")}</span>
                 </>
               )}
             </button>
@@ -188,10 +196,10 @@ export function FloatingActionBarSurface({
               className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-[#222225] disabled:text-muted-foreground"
               title={
                 !canStartNewTask
-                  ? `最多同时生成 ${MAX_CONCURRENT_TASKS} 个任务`
+                  ? t("actionBar.maxConcurrentTasks", { count: MAX_CONCURRENT_TASKS })
                   : isVideo
-                    ? "生成视频"
-                    : "生成图片"
+                    ? t("actionBar.generateVideo")
+                    : t("actionBar.generateImage")
               }
             >
               {generatingCount > 0 ? (
@@ -200,7 +208,9 @@ export function FloatingActionBarSurface({
                 <>
                   <LightningIcon className="h-3.5 w-3.5" />
                   <span className="text-xs font-medium">{credits}</span>
-                  <span className="text-xs font-medium text-[#18181b]/72">生成</span>
+                  <span className="text-xs font-medium text-[#18181b]/72">
+                    {t("actionBar.generate")}
+                  </span>
                 </>
               )}
               <ArrowRightIcon className="h-3.5 w-3.5" />

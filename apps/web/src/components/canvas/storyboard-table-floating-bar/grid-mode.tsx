@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
@@ -5,21 +6,19 @@ import {
   removePlaceholderShape,
   updatePlaceholderWithImage,
 } from "@/lib/image-assets";
+import { getStoryboardShotTypeLabelKey } from "@/lib/shapes/storyboard-table/storyboard-shot-types";
 import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
 import { GridFourIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { stopEventPropagation, useEditor } from "tldraw";
 
 const PANEL_COUNT_OPTIONS = [6, 9, 12, 15] as const;
 
-const SHOT_RATIO_OPTIONS: { value: "16:9" | "9:16" | "1:1"; label: string }[] = [
-  { value: "16:9", label: "横屏" },
-  { value: "9:16", label: "竖屏" },
-  { value: "1:1", label: "方形" },
-];
+const SHOT_RATIO_OPTIONS = ["16:9", "9:16", "1:1"] as const;
 
 function buildGridPrompt(
   rows: StoryboardRow[],
@@ -39,7 +38,13 @@ function buildGridPrompt(
     const row = usableRows[i];
     const segments: string[] = [];
     if (row.scene) segments.push(row.scene);
-    if (row.shotType) segments.push(`Shot type: ${row.shotType}`);
+    if (row.shotType) {
+      const shotTypeLabelKey = getStoryboardShotTypeLabelKey(row.shotType);
+      const shotTypeLabel = shotTypeLabelKey
+        ? i18n.t(`canvas:storyboardTable.shotTypes.${shotTypeLabelKey}`)
+        : row.shotType;
+      segments.push(`Shot type: ${shotTypeLabel}`);
+    }
     if (row.cameraWork) segments.push(`Camera: ${row.cameraWork}`);
     if (segments.length > 0) {
       parts.push(`Panel ${i + 1}: ${segments.join(". ")}.`);
@@ -59,6 +64,7 @@ interface GridModeProps {
 export function GridMode({ shape, refImages }: GridModeProps) {
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
+  const { t } = useTranslation("canvas");
   const [panelCount, setPanelCount] = useState<number>(6);
   const [shotRatio, setShotRatio] = useState<"16:9" | "9:16" | "1:1">("16:9");
   const [gridPrompt, setGridPrompt] = useState("");
@@ -105,7 +111,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
       });
 
       const json = await response.json();
-      if (!json.success) throw new Error("Grid image generation failed");
+      if (!json.success) throw new Error(t("storyboardBar.generateGrid"));
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = json.data as any;
@@ -115,11 +121,13 @@ export function GridMode({ shape, refImages }: GridModeProps) {
     } catch (err) {
       console.error("[GridImage] generation failed:", err);
       removePlaceholderShape(editor, shapeIdStr);
-      toast.error(err instanceof Error ? err.message : "宫格图生成失败，请重试");
+      toast.error(
+        err instanceof Error && err.message ? err.message : t("storyboardBar.generateGrid"),
+      );
     } finally {
       setIsGenerating(false);
     }
-  }, [editor, projectId, isGenerating, shape, refImages, panelCount, shotRatio, gridPrompt]);
+  }, [editor, projectId, isGenerating, shape, refImages, panelCount, shotRatio, gridPrompt, t]);
 
   return (
     <>
@@ -130,15 +138,15 @@ export function GridMode({ shape, refImages }: GridModeProps) {
           {SHOT_RATIO_OPTIONS.map((opt) => (
             <button
               type="button"
-              key={opt.value}
-              onClick={() => setShotRatio(opt.value)}
-              className={`rounded-[8px] px-2 py-1 text-xs font-medium transition-colors ${
-                shotRatio === opt.value
+              key={opt}
+              onClick={() => setShotRatio(opt)}
+              className={`flex h-8 items-center rounded-[9px] px-2.5 text-xs font-medium transition-colors ${
+                shotRatio === opt
                   ? "bg-[#3a3a41] text-foreground"
                   : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
               }`}
             >
-              {opt.label}
+              {t(`storyboardBar.shotRatios.${opt}`)}
             </button>
           ))}
         </div>
@@ -150,7 +158,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
               type="button"
               key={n}
               onClick={() => setPanelCount(n)}
-              className={`rounded-[8px] px-2 py-1 text-xs font-medium transition-colors ${
+              className={`flex h-8 items-center rounded-[9px] px-2.5 text-xs font-medium transition-colors ${
                 panelCount === n
                   ? "bg-[#3a3a41] text-foreground"
                   : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
@@ -166,14 +174,16 @@ export function GridMode({ shape, refImages }: GridModeProps) {
           type="button"
           onClick={handleGenerate}
           disabled={isGenerating || shape.props.rows.length === 0}
-          className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-opacity disabled:opacity-50"
+          className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:opacity-50"
         >
           {isGenerating ? (
             <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <GridFourIcon className="h-3.5 w-3.5" />
           )}
-          <span className="text-xs font-medium">{isGenerating ? "生成中..." : "生成宫格图"}</span>
+          <span className="text-xs font-medium">
+            {isGenerating ? t("storyboardBar.generating") : t("storyboardBar.generateGrid")}
+          </span>
         </button>
       </div>
 
@@ -182,9 +192,9 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         value={gridPrompt}
         onChange={(e) => setGridPrompt(e.target.value)}
         onPointerDown={stopEventPropagation}
-        placeholder="描述整体风格、色调、氛围..."
+        placeholder={t("storyboardBar.gridPromptPlaceholder")}
         rows={1}
-        className="w-full resize-none rounded-[10px] bg-[rgba(45,45,49,0.88)] px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:bg-[#323238]"
+        className="w-full resize-none rounded-[9px] bg-[rgba(45,45,49,0.88)] px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:bg-[#323238]"
         onFocus={(e) => {
           e.currentTarget.rows = 3;
         }}

@@ -1,6 +1,7 @@
 import { useAIStore } from "@/stores/use-ai-store";
 import { MinusIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
 
 // Default brush size
@@ -15,6 +16,7 @@ interface Point {
 
 export function InpaintingOverlay() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const { editMode, inpaintTarget, exitInpaintMode } = useAIStore();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -289,12 +291,12 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[14px] bg-[rgba(28,28,30,0.94)] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.94)] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
         <button
           type="button"
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}
           className="flex h-8 w-8 items-center justify-center rounded-[8px] text-foreground/80 transition-colors hover:bg-[rgba(45,45,49,0.88)] hover:text-foreground"
-          title="增大画笔 (])"
+          title={t("inpaintingOverlay.increaseBrush")}
         >
           <PlusIcon className="h-4 w-4" />
         </button>
@@ -315,22 +317,22 @@ export function InpaintingOverlay() {
           type="button"
           onClick={() => setBrushSize((s) => Math.max(MIN_BRUSH_SIZE, s - 5))}
           className="flex h-8 w-8 items-center justify-center rounded-[8px] text-foreground/80 transition-colors hover:bg-[rgba(45,45,49,0.88)] hover:text-foreground"
-          title="减小画笔 ([)"
+          title={t("inpaintingOverlay.decreaseBrush")}
         >
           <MinusIcon className="h-4 w-4" />
         </button>
       </div>
 
       {/* Instructions and cancel button */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full bg-[rgba(28,28,30,0.94)] px-4 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-        <span className="text-sm text-muted-foreground">在图片上绘制需要重绘的区域</span>
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/8 bg-[rgba(28,28,30,0.94)] px-4 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+        <span className="text-sm text-muted-foreground">{t("inpaintingOverlay.instruction")}</span>
         <button
           type="button"
           onClick={exitInpaintMode}
           className="flex items-center gap-1.5 rounded-full bg-[rgba(45,45,49,0.88)] px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-[#3f3f46]"
         >
           <XIcon className="h-4 w-4" />
-          取消 (Esc)
+          {t("inpaintingOverlay.cancel")}
         </button>
       </div>
     </>

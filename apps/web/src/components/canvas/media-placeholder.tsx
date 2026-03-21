@@ -1,4 +1,5 @@
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 
 interface MediaPlaceholderProps {
   mediaType: "image" | "video";
@@ -10,6 +11,7 @@ interface MediaPlaceholderProps {
 export function MediaPlaceholder({ mediaType, status, width, height }: MediaPlaceholderProps) {
   const isVideo = mediaType === "video";
   const Icon = isVideo ? VideoCameraIcon : ImageIcon;
+  const { t } = useTranslation("canvas");
 
   return (
     <div
@@ -78,7 +80,7 @@ export function MediaPlaceholder({ mediaType, status, width, height }: MediaPlac
               letterSpacing: "0.08em",
             }}
           >
-            {isVideo ? "VIDEO" : "IMAGE"}
+            {isVideo ? t("mediaMode.video") : t("mediaMode.image")}
           </div>
           <div
             style={{

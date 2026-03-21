@@ -8,29 +8,28 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import {
-  CREDIT_PACKAGES,
-  SUBSCRIPTION_PLANS,
-  type SubscriptionTier,
-  formatPrice,
-} from "@repo/shared";
-import { useMutation } from "@tanstack/react-query";
 import { Check } from "@phosphor-icons/react";
+import { CREDIT_PACKAGES, SUBSCRIPTION_PLANS, type SubscriptionTier } from "@repo/shared";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 export function PricingPage() {
   const { data: session } = useSession();
   const navigate = useNavigate();
   const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
+  const { t, i18n } = useTranslation(["common", "public"]);
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   const creditCheckout = useMutation({
     mutationFn: async (packageId: string) => {
       const response = await api.api.checkout.$post({ json: { packageId } });
       const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || "Checkout failed");
+      if (!json.success) throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
       return json.data;
     },
     onSuccess: (data) => {
@@ -44,7 +43,7 @@ export function PricingPage() {
         json: { tier: tier as "pro" | "max", interval: billingInterval },
       });
       const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || "Checkout failed");
+      if (!json.success) throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
       return json.data;
     },
     onSuccess: (data) => {
@@ -63,16 +62,16 @@ export function PricingPage() {
   return (
     <div className="container mx-auto py-12 px-4">
       <div className="mb-12 text-center">
-        <h1 className="mb-4 text-4xl font-bold">Pricing</h1>
-        <p className="text-lg text-muted-foreground">
-          Choose a subscription plan or purchase credits
-        </p>
+        <h1 className="mb-4 text-4xl font-bold">{t("public:pricingPage.title")}</h1>
+        <p className="text-lg text-muted-foreground">{t("public:pricingPage.description")}</p>
       </div>
 
       <Tabs defaultValue="subscriptions" className="mx-auto max-w-5xl">
         <TabsList className="mx-auto mb-8 grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
-          <TabsTrigger value="credits">Credit Packs</TabsTrigger>
+          <TabsTrigger value="subscriptions">
+            {t("public:pricingPage.tabs.subscriptions")}
+          </TabsTrigger>
+          <TabsTrigger value="credits">{t("public:pricingPage.tabs.credits")}</TabsTrigger>
         </TabsList>
 
         {/* Subscription Plans */}
@@ -86,7 +85,7 @@ export function PricingPage() {
                 }`}
                 onClick={() => setBillingInterval("month")}
               >
-                Monthly
+                {t("public:pricingPage.intervals.monthly")}
               </button>
               <button
                 type="button"
@@ -95,8 +94,10 @@ export function PricingPage() {
                 }`}
                 onClick={() => setBillingInterval("year")}
               >
-                Yearly
-                <span className="ml-1.5 text-xs text-[#22C55E]">Save 17%</span>
+                {t("public:pricingPage.intervals.yearly")}
+                <span className="ml-1.5 text-xs text-[#22C55E]">
+                  {t("public:pricingPage.intervals.save")}
+                </span>
               </button>
             </div>
           </div>
@@ -116,29 +117,41 @@ export function PricingPage() {
                   {isPro && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                       <span className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
-                        Recommended
+                        {t("public:pricingPage.badges.recommended")}
                       </span>
                     </div>
                   )}
                   <CardHeader>
-                    <CardTitle className="text-2xl">{plan.name}</CardTitle>
-                    <CardDescription>{plan.description}</CardDescription>
+                    <CardTitle className="text-2xl">
+                      {t(`public:pricingPage.planNames.${plan.id}`)}
+                    </CardTitle>
+                    <CardDescription>
+                      {t(`public:pricingPage.planDescriptions.${plan.id}`)}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="mb-6">
                       {isFree ? (
-                        <span className="text-4xl font-bold">Free</span>
+                        <span className="text-4xl font-bold">
+                          {t("public:pricingPage.planNames.free")}
+                        </span>
                       ) : (
                         <>
                           <span className="text-4xl font-bold">
-                            {formatPrice(price, plan.currency)}
+                            {formatCurrency(price, plan.currency, language)}
                           </span>
-                          <span className="text-muted-foreground">/mo</span>
+                          <span className="text-muted-foreground">
+                            {t("public:pricingPage.intervals.perMonth")}
+                          </span>
                         </>
                       )}
                     </div>
                     <ul className="space-y-2">
-                      {plan.features.map((feature) => (
+                      {(
+                        t(`public:pricingPage.planFeatures.${plan.id}`, {
+                          returnObjects: true,
+                        }) as string[]
+                      ).map((feature) => (
                         <li key={feature} className="flex items-center gap-2">
                           <Check className="h-4 w-4 text-primary flex-shrink-0" />
                           <span className="text-sm">{feature}</span>
@@ -149,7 +162,7 @@ export function PricingPage() {
                   <CardFooter>
                     {isFree ? (
                       <Button className="w-full" variant="outline" disabled>
-                        Current Plan
+                        {t("common:actions.currentPlan")}
                       </Button>
                     ) : (
                       <Button
@@ -158,7 +171,9 @@ export function PricingPage() {
                         disabled={subscriptionCheckout.isPending}
                         onClick={() => requireAuth(() => subscriptionCheckout.mutate(plan.id))}
                       >
-                        {subscriptionCheckout.isPending ? "Processing..." : "Subscribe"}
+                        {subscriptionCheckout.isPending
+                          ? t("common:actions.processing")
+                          : t("common:actions.subscribe")}
                       </Button>
                     )}
                   </CardFooter>
@@ -179,32 +194,44 @@ export function PricingPage() {
                 {pkg.popular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <span className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
-                      Most Popular
+                      {t("public:pricingPage.badges.mostPopular")}
                     </span>
                   </div>
                 )}
                 <CardHeader>
-                  <CardTitle className="text-2xl">{pkg.name}</CardTitle>
-                  <CardDescription>{pkg.description}</CardDescription>
+                  <CardTitle className="text-2xl">
+                    {t(`public:pricingPage.creditPackNames.${pkg.id}`)}
+                  </CardTitle>
+                  <CardDescription>
+                    {t(`public:pricingPage.creditPackDescriptions.${pkg.id}`)}
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="mb-6">
                     <span className="text-4xl font-bold">
-                      {formatPrice(pkg.price, pkg.currency)}
+                      {formatCurrency(pkg.price, pkg.currency, language)}
                     </span>
                   </div>
                   <ul className="space-y-2">
                     <li className="flex items-center gap-2">
                       <Check className="h-4 w-4 text-primary" />
-                      <span className="text-sm">{pkg.credits.toLocaleString()} credits</span>
+                      <span className="text-sm">
+                        {t("public:landingPricing.creditsLabel", {
+                          count: formatCount(pkg.credits, language),
+                        })}
+                      </span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="h-4 w-4 text-primary" />
-                      <span className="text-sm">Never expires</span>
+                      <span className="text-sm">
+                        {t("public:pricingPage.creditPackExtras.neverExpires")}
+                      </span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="h-4 w-4 text-primary" />
-                      <span className="text-sm">Secure payment</span>
+                      <span className="text-sm">
+                        {t("public:pricingPage.creditPackExtras.securePayment")}
+                      </span>
                     </li>
                   </ul>
                 </CardContent>
@@ -215,7 +242,9 @@ export function PricingPage() {
                     disabled={creditCheckout.isPending}
                     onClick={() => requireAuth(() => creditCheckout.mutate(pkg.id))}
                   >
-                    {creditCheckout.isPending ? "Processing..." : "Purchase"}
+                    {creditCheckout.isPending
+                      ? t("common:actions.processing")
+                      : t("common:actions.purchase")}
                   </Button>
                 </CardFooter>
               </Card>

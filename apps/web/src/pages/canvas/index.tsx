@@ -4,9 +4,11 @@ import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { ROUTES } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
 export function CanvasPage() {
+  const { t } = useTranslation("canvas");
   const { id } = useParams<{ id: string }>();
   const { data: project, isLoading, error } = useProject(id || "");
   const updateProject = useUpdateProject(id || "");
@@ -24,7 +26,7 @@ export function CanvasPage() {
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <div className="text-muted-foreground">加载项目中...</div>
+        <div className="text-muted-foreground">{t("page.loadingProject")}</div>
       </div>
     );
   }
@@ -32,11 +34,11 @@ export function CanvasPage() {
   if (error || !project) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4">
-        <p className="text-destructive">加载项目失败</p>
+        <p className="text-destructive">{t("page.loadProjectFailed")}</p>
         <Button asChild variant="outline">
           <Link to={ROUTES.PROJECTS}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            返回项目列表
+            {t("page.backToProjects")}
           </Link>
         </Button>
       </div>

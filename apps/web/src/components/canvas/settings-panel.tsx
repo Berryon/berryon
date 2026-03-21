@@ -1,6 +1,7 @@
 import { ASPECT_RATIOS, VIDEO_ASPECT_RATIOS, useAIStore } from "@/stores/use-ai-store";
 import type { ImageSize } from "@repo/shared";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 
 function PillGroup<T extends string | number>({
@@ -15,13 +16,13 @@ function PillGroup<T extends string | number>({
   renderLabel?: (v: T) => string;
 }) {
   return (
-    <div className="flex items-center rounded-[10px] border border-white/8 bg-[#101012] p-0.5">
+    <div className="flex items-center rounded-[10px] bg-[#101012] p-0.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
       {options.map((opt) => (
         <button
           type="button"
           key={String(opt)}
           onClick={() => onChange(opt)}
-          className={`flex-1 rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`flex-1 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
             value === opt
               ? "bg-[#3a3a41] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
               : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
@@ -43,6 +44,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 function ImageSettings() {
+  const { t } = useTranslation("canvas");
   const {
     currentModel,
     aspectRatio,
@@ -67,7 +69,7 @@ function ImageSettings() {
       {/* Resolution (only for models with multiple sizes) */}
       {showResolution && (
         <div className="px-3.5 py-3.5">
-          <SectionLabel>分辨率</SectionLabel>
+          <SectionLabel>{t("settings.resolution")}</SectionLabel>
           <PillGroup
             options={supportedSizes as readonly ImageSize[]}
             value={imageSize}
@@ -77,8 +79,8 @@ function ImageSettings() {
       )}
 
       {/* Aspect Ratio Grid */}
-      <div className={`${showResolution ? "border-t border-white/8" : ""} px-3.5 py-3.5`}>
-        <SectionLabel>比例</SectionLabel>
+      <div className={`${showResolution ? "border-t border-white/8" : ""} px-3.5 py-3`}>
+        <SectionLabel>{t("settings.aspectRatio")}</SectionLabel>
         <div className="grid grid-cols-5 gap-1.5">
           {ASPECT_RATIOS.filter((opt) =>
             currentModel.supportedAspectRatios.includes(opt.value),
@@ -89,7 +91,7 @@ function ImageSettings() {
                 type="button"
                 key={opt.value}
                 onClick={() => setAspectRatio(opt.value)}
-                className={`flex flex-col items-center gap-1 rounded-[8px] border px-1 py-2 transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
                   isActive
                     ? "border-white/12 bg-[#323239] text-foreground"
                     : "border-white/8 bg-[#202024] text-muted-foreground hover:border-white/12 hover:bg-[#2a2a2f] hover:text-foreground"
@@ -106,7 +108,7 @@ function ImageSettings() {
       {/* Number of Images (hidden when model only supports 1) */}
       {showImageCount && (
         <div className="border-t border-white/8 px-3.5 py-3.5">
-          <SectionLabel>生成数量</SectionLabel>
+          <SectionLabel>{t("settings.imageCount")}</SectionLabel>
           <PillGroup
             options={imageCountOptions}
             value={numberOfImages}
@@ -119,6 +121,7 @@ function ImageSettings() {
 }
 
 function VideoSettings() {
+  const { t } = useTranslation("canvas");
   const {
     currentVideoModel,
     videoAspectRatio,
@@ -137,7 +140,7 @@ function VideoSettings() {
     <>
       {/* Aspect Ratio */}
       <div className="px-3.5 py-3.5">
-        <SectionLabel>比例</SectionLabel>
+        <SectionLabel>{t("settings.aspectRatio")}</SectionLabel>
         <div className="grid grid-cols-3 gap-1.5">
           {availableAspectRatios.map((opt) => {
             const isActive = videoAspectRatio === opt.value;
@@ -146,7 +149,7 @@ function VideoSettings() {
                 type="button"
                 key={opt.value}
                 onClick={() => setVideoAspectRatio(opt.value)}
-                className={`flex flex-col items-center gap-1 rounded-[8px] border px-2 py-2.5 transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-[7px] border px-2 py-2.5 transition-colors ${
                   isActive
                     ? "border-white/12 bg-[#323239] text-foreground"
                     : "border-white/8 bg-[#202024] text-muted-foreground hover:border-white/12 hover:bg-[#2a2a2f] hover:text-foreground"
@@ -162,11 +165,11 @@ function VideoSettings() {
 
       {/* Duration */}
       <div className="border-t border-white/8 px-3.5 py-3.5">
-        <SectionLabel>时长</SectionLabel>
+        <SectionLabel>{t("settings.duration")}</SectionLabel>
         <select
           value={videoDuration}
           onChange={(e) => setVideoDuration(Number(e.target.value))}
-          className="w-full rounded-[8px] border border-white/8 bg-[#202024] px-3 py-2 text-xs text-foreground outline-none transition-colors focus:border-white/15"
+          className="w-full rounded-[7px] border border-white/8 bg-[#202024] px-3 py-2 text-xs text-foreground outline-none transition-colors focus:border-white/15"
         >
           {availableDurations.map((d) => (
             <option key={d} value={d}>
@@ -184,12 +187,12 @@ export function SettingsPanel({ align = "left" }: { align?: "left" | "right" }) 
 
   return (
     <div
-      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[14px] border border-white/10 bg-[rgba(28,28,30,0.94)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${
+      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.94)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${
         align === "right" ? "right-0" : "left-0"
       }`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[14px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
-      <div className="relative overflow-hidden rounded-[14px]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[12px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
+      <div className="relative overflow-hidden rounded-[12px]">
         {mediaMode === "video" ? <VideoSettings /> : <ImageSettings />}
       </div>
     </div>

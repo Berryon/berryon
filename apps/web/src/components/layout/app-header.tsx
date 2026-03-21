@@ -1,4 +1,5 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
+import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -12,17 +13,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES, getSettingsRoute } from "@/lib/routes";
+import { CreditCard, GearSix, Lightning, List, ShieldCheck, SignOut } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { CreditCard, SignOut, List, GearSix, ShieldCheck, Lightning } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
 export function AppHeader() {
   const { data: session } = useSession();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation(["common", "app", "public"]);
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
@@ -30,7 +35,7 @@ export function AppHeader() {
       const response = await api.api.user.me.$get();
       const json = await response.json();
       if (!json.success) {
-        throw new Error(json.error?.message || "Failed to fetch user data");
+        throw new Error(json.error?.message || t("common:errors.userDataFailed"));
       }
       return json.data;
     },
@@ -68,7 +73,7 @@ export function AppHeader() {
           <SheetTrigger asChild className="lg:hidden">
             <Button variant="ghost" size="icon" className="h-9 w-9">
               <List className="h-5 w-5" />
-              <span className="sr-only">Open menu</span>
+              <span className="sr-only">{t("public:header.openMenu")}</span>
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-64 p-0">
@@ -89,9 +94,12 @@ export function AppHeader() {
           {/* Credits Display */}
           <div className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm sm:flex">
             <Lightning className="h-3.5 w-3.5 text-yellow-500" />
-            <span className="font-medium">{userData?.credits?.toLocaleString() ?? "..."}</span>
+            <span className="font-medium">
+              {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
+            </span>
           </div>
 
+          <LanguageSwitcher />
           <FeedbackDialog />
           <ThemeToggle />
 
@@ -119,7 +127,11 @@ export function AppHeader() {
               <div className="flex items-center gap-2 px-2 py-1.5 sm:hidden">
                 <Lightning className="h-4 w-4 text-yellow-500" />
                 <span className="text-sm font-medium">
-                  {userData?.credits?.toLocaleString() ?? "..."} credits
+                  {userData?.credits == null
+                    ? "..."
+                    : t("app:header.credits", {
+                        count: formatCount(userData.credits, language),
+                      })}
                 </span>
               </div>
               <DropdownMenuSeparator className="sm:hidden" />
@@ -127,27 +139,27 @@ export function AppHeader() {
               <DropdownMenuItem asChild>
                 <Link to={ROUTES.SETTINGS}>
                   <GearSix className="mr-2 h-4 w-4" />
-                  Settings
+                  {t("app:header.settings")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to={getSettingsRoute("billing")}>
                   <CreditCard className="mr-2 h-4 w-4" />
-                  Billing
+                  {t("app:header.billing")}
                 </Link>
               </DropdownMenuItem>
               {adminData?.isAdmin && (
                 <DropdownMenuItem asChild>
                   <Link to={ROUTES.ADMIN}>
                     <ShieldCheck className="mr-2 h-4 w-4" />
-                    Admin
+                    {t("app:header.admin")}
                   </Link>
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut}>
                 <SignOut className="mr-2 h-4 w-4" />
-                Sign out
+                {t("app:header.signOut")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

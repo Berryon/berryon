@@ -10,6 +10,7 @@ import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-
 import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type TLShapeId, createShapeId, useEditor } from "tldraw";
 
 interface GenerateParams {
@@ -26,6 +27,7 @@ const TABLE_GAP = 24;
 export function useGenerateStoryboardTable() {
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
+  const { t } = useTranslation("canvas");
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generate = useCallback(
@@ -64,7 +66,7 @@ export function useGenerateStoryboardTable() {
         props: {
           w: TABLE_W,
           h: TABLE_H,
-          title: `${params.scriptTitle || "分镜表"} — 生成中...`,
+          title: `${params.scriptTitle || t("defaults.storyboard")} · ${t("defaults.generatingSuffix")}`,
           rows: [],
           characters: [],
           refImageIds: [],
@@ -87,7 +89,7 @@ export function useGenerateStoryboardTable() {
 
         const json = await response.json();
         if (!json.success || !json.data?.scenes) {
-          throw new Error(json.error?.message || "Failed to generate storyboard table");
+          throw new Error(json.error?.message || t("errors.generateStoryboardFailed"));
         }
 
         type SceneData = {
@@ -140,7 +142,7 @@ export function useGenerateStoryboardTable() {
         setIsGenerating(false);
       }
     },
-    [editor, projectId, isGenerating],
+    [editor, projectId, isGenerating, t],
   );
 
   return { generate, isGenerating };

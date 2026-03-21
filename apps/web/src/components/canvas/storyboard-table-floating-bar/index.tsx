@@ -7,6 +7,7 @@ import {
 import { useAIStore } from "@/stores/use-ai-store";
 import { GridFourIcon, PlusIcon, VideoCameraIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
 import { GridMode } from "./grid-mode";
 import { VideoMode } from "./video-mode";
@@ -33,6 +34,7 @@ function FloatingBarContent({
 }) {
   const editor = useEditor();
   const enterPickRefImageMode = useAIStore((s) => s.enterPickRefImageMode);
+  const { t } = useTranslation("canvas");
   const [mode, setMode] = useState<BarMode>("video");
 
   const refImageIds: string[] = shape.props.refImageIds ?? [];
@@ -76,7 +78,7 @@ function FloatingBarContent({
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex flex-col gap-2 rounded-[18px] bg-[rgba(28,28,30,0.94)] px-4 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+      className="pointer-events-auto fixed z-50 flex flex-col gap-2 rounded-[16px] bg-[rgba(28,28,30,0.94)] px-3.5 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl"
       style={{
         left: screenPosition.centerX,
         top: screenPosition.bottomY + 12,
@@ -96,8 +98,8 @@ function FloatingBarContent({
               key={img.id}
               type="button"
               onClick={() => handleRemoveRefImage(img.id)}
-              title="点击移除参考图"
-              className="group relative h-7 w-7 overflow-hidden rounded-[8px] bg-[#27272a]"
+              title={t("storyboardBar.removeReferenceImage")}
+              className="group relative h-7 w-7 overflow-hidden rounded-[7px] bg-[#27272a]"
             >
               <img src={img.src} alt="" className="h-full w-full object-cover" draggable={false} />
               <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
@@ -108,8 +110,8 @@ function FloatingBarContent({
           <button
             type="button"
             onClick={() => enterPickRefImageMode(shape.id)}
-            title="添加参考图"
-            className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[rgba(45,45,49,0.88)] hover:bg-white/5"
+            title={t("storyboardBar.addReferenceImage")}
+            className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[rgba(45,45,49,0.88)] transition-colors hover:bg-white/5"
           >
             <PlusIcon className="h-3 w-3 text-muted-foreground" />
           </button>
@@ -118,30 +120,30 @@ function FloatingBarContent({
         <div className="h-5 w-px bg-white/6" />
 
         {/* Mode toggle */}
-        <div className="flex items-center rounded-[14px] bg-[rgba(45,45,49,0.88)] p-1">
+        <div className="flex items-center rounded-[12px] bg-[rgba(45,45,49,0.88)] p-0.5">
           <button
             type="button"
             onClick={() => setMode("video")}
-            className={`flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs font-medium transition-colors ${
               mode === "video"
                 ? "bg-[#3f3f46] text-foreground"
                 : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
             }`}
           >
             <VideoCameraIcon className="h-3 w-3" />
-            <span>视频</span>
+            <span>{t("storyboardBar.video")}</span>
           </button>
           <button
             type="button"
             onClick={() => setMode("grid")}
-            className={`flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs font-medium transition-colors ${
               mode === "grid"
                 ? "bg-[#3f3f46] text-foreground"
                 : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
             }`}
           >
             <GridFourIcon className="h-3 w-3" />
-            <span>宫格</span>
+            <span>{t("storyboardBar.grid")}</span>
           </button>
         </div>
 

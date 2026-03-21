@@ -24,18 +24,20 @@ import {
 import type { ActionStatus } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 
 // Floating trigger button (shown when panel is closed)
 function ChatTriggerButton() {
   const { openPanel } = useAgentStore();
+  const { t } = useTranslation("canvas");
 
   return (
     <button
       type="button"
       onClick={openPanel}
       className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-[#27272a] text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all hover:bg-[#3f3f46] active:scale-95"
-      aria-label="Open AI Assistant"
+      aria-label={t("chat.openAssistant")}
     >
       <RobotIcon className="h-6 w-6" />
     </button>
@@ -45,6 +47,8 @@ function ChatTriggerButton() {
 // Action status cards below assistant messages
 // Shows only the latest status per action type (retries replace previous errors)
 function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
+  const { t } = useTranslation("canvas");
+
   if (actions.length === 0) return null;
 
   // Keep only the latest entry per action type
@@ -73,7 +77,9 @@ function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
           <span className="truncate">
             {action.label}
             {action.attempt && action.attempt > 1 && (
-              <span className="ml-1 opacity-60">（第 {action.attempt} 次尝试）</span>
+              <span className="ml-1 opacity-60">
+                {t("chat.retryAttempt", { count: action.attempt })}
+              </span>
             )}
           </span>
           {action.status === "error" && action.error && (
@@ -138,6 +144,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
 function MessageList() {
   const chatHistory = useAgentStore((s) => s.chatHistory);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation("canvas");
 
   // Auto-scroll to bottom whenever chatHistory changes (new messages or streaming)
   const scrollToBottom = useCallback(() => {
@@ -156,8 +163,8 @@ function MessageList() {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
         <RobotIcon className="h-10 w-10 text-muted-foreground" />
         <div>
-          <p className="text-sm font-medium text-foreground">AI 助手</p>
-          <p className="mt-1 text-xs">描述你想要的内容，我来帮你创作</p>
+          <p className="text-sm font-medium text-foreground">{t("chat.assistantName")}</p>
+          <p className="mt-1 text-xs">{t("chat.emptyDescription")}</p>
         </div>
       </div>
     );
@@ -175,18 +182,22 @@ function MessageList() {
 // Selection indicator above the input
 function SelectionIndicator() {
   const selectedInfo = useAgentStore((s) => s.selectedShapeInfo);
+  const { t } = useTranslation("canvas");
   if (!selectedInfo) return null;
 
   const display =
     selectedInfo.labels.length <= 3
-      ? selectedInfo.labels.join("、")
-      : `${selectedInfo.labels.slice(0, 3).join("、")} 等 ${selectedInfo.count} 个`;
+      ? selectedInfo.labels.join(t("chat.selectionSeparator"))
+      : t("chat.selectionMany", {
+          labels: selectedInfo.labels.slice(0, 3).join(t("chat.selectionSeparator")),
+          count: selectedInfo.count,
+        });
 
   return (
     <div className="flex items-center gap-1.5 px-4 py-2 text-xs text-muted-foreground">
       <CursorIcon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">
-        已选中: <span className="font-medium">{display}</span>
+        {t("chat.selectedLabel")} <span className="font-medium">{display}</span>
       </span>
     </div>
   );
@@ -201,6 +212,7 @@ function ChatInput() {
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hasSelection = !!selectedShapeInfo;
+  const { t } = useTranslation("canvas");
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
@@ -249,7 +261,9 @@ function ChatInput() {
           value={input}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
-          placeholder={hasSelection ? "对选中的元素说..." : "描述你的需求..."}
+          placeholder={
+            hasSelection ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")
+          }
           rows={1}
           disabled={isWorking || !editorRef}
           className="flex-1 resize-none rounded-[10px] bg-[rgba(45,45,49,0.88)] px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-[#323238] disabled:opacity-50"
@@ -259,7 +273,7 @@ function ChatInput() {
             type="button"
             onClick={interrupt}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(45,45,49,0.88)] text-foreground transition-colors hover:bg-[#3f3f46]"
-            aria-label="Stop generation"
+            aria-label={t("chat.stopGeneration")}
           >
             <SquareIcon className="h-4 w-4" />
           </button>
@@ -269,7 +283,7 @@ function ChatInput() {
             onClick={handleSend}
             disabled={!input.trim() || !projectId || !editorRef}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(45,45,49,0.88)] text-foreground transition-colors hover:bg-[#3f3f46] disabled:opacity-40"
-            aria-label="Send message"
+            aria-label={t("chat.sendMessage")}
           >
             <PaperPlaneTiltIcon className="h-4 w-4" />
           </button>
@@ -283,6 +297,7 @@ function ChatInput() {
 function ChatPanelExpanded() {
   const { closePanel, clearHistory, hydrateMessages, isWorking, chatHistory } = useAgentStore();
   const projectId = useAIStore((s) => s.projectId);
+  const { t } = useTranslation("canvas");
   const { data: dbMessages } = useAgentMessages(projectId ?? undefined);
   const clearMutation = useClearAgentMessages(projectId ?? undefined);
   // Track which projectId we last hydrated for
@@ -319,7 +334,7 @@ function ChatPanelExpanded() {
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">
           <RobotIcon className="h-5 w-5 text-foreground" />
-          <span className="text-sm font-semibold text-foreground">AI 助手</span>
+          <span className="text-sm font-semibold text-foreground">{t("chat.assistantName")}</span>
           {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         <div className="flex items-center gap-1">
@@ -328,7 +343,7 @@ function ChatPanelExpanded() {
               type="button"
               onClick={handleClear}
               className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-[#27272a] hover:text-foreground"
-              aria-label="Clear chat history"
+              aria-label={t("chat.clearHistory")}
             >
               <TrashIcon className="h-4 w-4" />
             </button>
@@ -337,7 +352,7 @@ function ChatPanelExpanded() {
             type="button"
             onClick={closePanel}
             className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-[#27272a] hover:text-foreground"
-            aria-label="Close panel"
+            aria-label={t("chat.closePanel")}
           >
             <XIcon className="h-4 w-4" />
           </button>

@@ -3,26 +3,27 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { Kanban, House, SidebarSimple, Sidebar } from "@phosphor-icons/react";
+import { House, Kanban, Sidebar, SidebarSimple } from "@phosphor-icons/react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
-
-const navItems = [
-  {
-    title: "Home",
-    href: ROUTES.HOME,
-    icon: House,
-  },
-  {
-    title: "Projects",
-    href: ROUTES.PROJECTS,
-    icon: Kanban,
-  },
-];
 
 export function AppSidebar() {
   const location = useLocation();
   const [isExpanded, setIsExpanded] = useState(false);
+  const { t } = useTranslation("app");
+  const navItems = [
+    {
+      title: t("sidebar.home"),
+      href: ROUTES.HOME,
+      icon: House,
+    },
+    {
+      title: t("sidebar.projects"),
+      href: ROUTES.PROJECTS,
+      icon: Kanban,
+    },
+  ];
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -105,14 +106,14 @@ export function AppSidebar() {
                 {isExpanded ? (
                   <>
                     <SidebarSimple className="h-4 w-4 flex-shrink-0" />
-                    <span className="text-sm">Collapse</span>
+                    <span className="text-sm">{t("sidebar.collapse")}</span>
                   </>
                 ) : (
                   <Sidebar className="h-4 w-4" />
                 )}
               </Button>
             </TooltipTrigger>
-            {!isExpanded && <TooltipContent side="right">Expand</TooltipContent>}
+            {!isExpanded && <TooltipContent side="right">{t("sidebar.expand")}</TooltipContent>}
           </Tooltip>
         </div>
       </aside>

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { CopyIcon, DotsThreeIcon, DownloadIcon, PenIcon, TrashIcon } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLShape, type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
 
@@ -73,7 +74,7 @@ export function ShapeContainer({
   shapeType,
   icon,
   title,
-  titlePlaceholder = "未命名",
+  titlePlaceholder,
   titlePropKey = "title",
   width,
   height,
@@ -82,9 +83,11 @@ export function ShapeContainer({
   downloads,
 }: ShapeContainerProps) {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const [menuOpen, setMenuOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const resolvedTitlePlaceholder = titlePlaceholder ?? t("shapeMenu.unnamed");
 
   const handleDuplicate = useCallback(() => {
     duplicateShapesWithOffset(editor, [shapeId]);
@@ -105,21 +108,24 @@ export function ShapeContainer({
     [editor, shapeId, shapeType, titlePropKey],
   );
 
-  const handleDownload = useCallback(async (media: DownloadableMedia) => {
-    try {
-      const res = await fetch(media.url);
-      const blob = await res.blob();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = media.filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
-    } catch {
-      toast.error("下载失败");
-    }
-  }, []);
+  const handleDownload = useCallback(
+    async (media: DownloadableMedia) => {
+      try {
+        const res = await fetch(media.url);
+        const blob = await res.blob();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = media.filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+      } catch {
+        toast.error(t("shapeMenu.downloadFailed"));
+      }
+    },
+    [t],
+  );
 
   return (
     <div
@@ -133,7 +139,7 @@ export function ShapeContainer({
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <div className="shrink-0">{icon}</div>
         <span className="flex-1 truncate text-xs font-semibold text-foreground">
-          {title || titlePlaceholder}
+          {title || resolvedTitlePlaceholder}
         </span>
         <InteractiveZone>
           <button
@@ -198,6 +204,7 @@ function ShapeDropdownMenu({
   onDownload?: (media: DownloadableMedia) => void;
 }) {
   const [pos, setPos] = useState({ top: 0, left: 0 });
+  const { t } = useTranslation("canvas");
 
   useEffect(() => {
     if (open && triggerRef.current) {
@@ -225,7 +232,7 @@ function ShapeDropdownMenu({
           }}
         >
           <PenIcon className="h-4 w-4" />
-          重命名
+          {t("shapeMenu.rename")}
         </button>
         <button
           type="button"
@@ -236,7 +243,7 @@ function ShapeDropdownMenu({
           }}
         >
           <CopyIcon className="h-4 w-4" />
-          复制
+          {t("shapeMenu.duplicate")}
         </button>
         {downloads &&
           downloads.length > 0 &&
@@ -265,7 +272,7 @@ function ShapeDropdownMenu({
           }}
         >
           <TrashIcon className="h-4 w-4" />
-          删除
+          {t("shapeMenu.delete")}
         </button>
       </InteractiveZone>
     </>
@@ -287,6 +294,7 @@ function RenameDialog({
 }) {
   const [value, setValue] = useState(currentName);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation("canvas");
 
   useEffect(() => {
     if (open) {
@@ -313,7 +321,7 @@ function RenameDialog({
         onKeyDown={(e) => e.stopPropagation()}
       >
         <DialogHeader>
-          <DialogTitle className="text-base">重命名</DialogTitle>
+          <DialogTitle className="text-base">{t("shapeMenu.renameDialog.title")}</DialogTitle>
         </DialogHeader>
         <input
           ref={inputRef}
@@ -334,14 +342,14 @@ function RenameDialog({
             onClick={() => onOpenChange(false)}
             className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
           >
-            取消
+            {t("shapeMenu.renameDialog.cancel")}
           </button>
           <button
             type="button"
             onClick={handleSubmit}
             className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90"
           >
-            确认
+            {t("shapeMenu.renameDialog.confirm")}
           </button>
         </DialogFooter>
       </DialogContent>

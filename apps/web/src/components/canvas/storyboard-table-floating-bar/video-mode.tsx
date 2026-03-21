@@ -13,6 +13,7 @@ import { CaretDownIcon, SpinnerGapIcon, VideoCameraIcon } from "@phosphor-icons/
 import type { VideoAspectRatio, VideoModel } from "@repo/shared";
 import { VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { AspectRatioIcon } from "../aspect-ratio-icon";
@@ -86,6 +87,7 @@ interface VideoModeProps {
 export function VideoMode({ shape, refImages }: VideoModeProps) {
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
+  const { t } = useTranslation("canvas");
   const [isGenerating, setIsGenerating] = useState(false);
 
   // VideoIcon params -- local state
@@ -153,7 +155,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         },
       });
       const json = await response.json();
-      if (!json.success) throw new Error("VideoIcon generation failed");
+      if (!json.success) throw new Error(t("storyboardBar.generateVideo"));
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = json.data as any;
       const video = data.video as { r2Url: string; id: string };
@@ -162,11 +164,13 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
     } catch (err) {
       console.error("[StoryboardVideo] generation failed:", err);
       removePlaceholderShape(editor, shapeIdStr);
-      toast.error(err instanceof Error ? err.message : "视频生成失败，请重试");
+      toast.error(
+        err instanceof Error && err.message ? err.message : t("storyboardBar.generateVideo"),
+      );
     } finally {
       setIsGenerating(false);
     }
-  }, [editor, projectId, isGenerating, shape, refImages, model, aspectRatio, duration]);
+  }, [editor, projectId, isGenerating, shape, refImages, model, aspectRatio, duration, t]);
 
   // Filter durations to show a reasonable subset (max 5 pills)
   const durationOptions = model.supportedDurations;
@@ -182,7 +186,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         <button
           type="button"
           onClick={() => setShowSettings(!showSettings)}
-          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+          className="flex h-8 items-center gap-1.5 rounded-full px-3 text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
         >
           <span>{model.name}</span>
           <span className="text-border">·</span>
@@ -193,10 +197,10 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         </button>
 
         {showSettings && (
-          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-[14px] bg-[rgba(28,28,30,0.96)] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.96)] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
             {/* Model selector */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
-              模型
+              {t("storyboardBar.model")}
             </p>
             <div className="mb-3 flex flex-col gap-1">
               {STORYBOARD_VIDEO_MODELS.map((m) => (
@@ -204,9 +208,9 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                   type="button"
                   key={m.id}
                   onClick={() => handleModelChange(m)}
-                  className={`flex items-center justify-between rounded-[8px] px-3 py-2 text-left transition-colors ${
+                  className={`flex items-center justify-between rounded-[8px] px-3 py-1.5 text-left transition-colors ${
                     model.id === m.id
-                      ? "bg-[#2e2e33] text-foreground"
+                      ? "bg-[#2f2f35] text-foreground"
                       : "bg-[rgba(45,45,49,0.88)] text-muted-foreground hover:bg-white/5"
                   }`}
                 >
@@ -221,7 +225,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
 
             {/* Aspect Ratio */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
-              比例
+              {t("storyboardBar.aspectRatio")}
             </p>
             <div className="mb-3 grid grid-cols-3 gap-1.5">
               {ASPECT_RATIO_OPTIONS.filter((o) =>
@@ -233,9 +237,9 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                     type="button"
                     key={opt.value}
                     onClick={() => setAspectRatio(opt.value)}
-                    className={`flex flex-col items-center gap-1 rounded-[8px] px-2 py-2 transition-colors ${
+                    className={`flex flex-col items-center gap-1 rounded-[7px] px-2 py-2 transition-colors ${
                       isActive
-                        ? "bg-[#2e2e33] text-foreground"
+                        ? "bg-[#2f2f35] text-foreground"
                         : "bg-[rgba(45,45,49,0.88)] text-muted-foreground hover:bg-white/5"
                     }`}
                   >
@@ -248,12 +252,12 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
 
             {/* Duration */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
-              时长
+              {t("storyboardBar.duration")}
             </p>
             <select
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
-              className="w-full rounded-[8px] bg-[rgba(45,45,49,0.88)] px-3 py-2 text-xs text-foreground outline-none focus:bg-[#323238]"
+              className="w-full rounded-[7px] bg-[rgba(45,45,49,0.88)] px-3 py-2 text-xs text-foreground outline-none transition-colors focus:bg-[#323238]"
             >
               {displayDurations.map((d) => (
                 <option key={d} value={d}>
@@ -270,14 +274,16 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         type="button"
         onClick={handleGenerateVideo}
         disabled={isGenerating || shape.props.rows.length === 0}
-        className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-opacity disabled:opacity-50"
+        className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:opacity-50"
       >
         {isGenerating ? (
           <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <VideoCameraIcon className="h-3.5 w-3.5" />
         )}
-        <span className="text-xs font-medium">{isGenerating ? "生成中..." : "生成视频"}</span>
+        <span className="text-xs font-medium">
+          {isGenerating ? t("storyboardBar.generating") : t("storyboardBar.generateVideo")}
+        </span>
       </button>
     </>
   );

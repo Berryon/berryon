@@ -2,6 +2,7 @@
  * Script agent actions — create and update script shapes on canvas
  */
 
+import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import type { Editor, TLShapeId } from "tldraw";
@@ -23,7 +24,7 @@ export function executeCreateScript(
       x: center.x - DEFAULT_W / 2,
       y: center.y - DEFAULT_H / 2,
       props: {
-        title: action.title || "脚本",
+        title: action.title || i18n.t("canvas:defaults.script"),
         content: action.content,
       },
     });

@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ComponentType, ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { DefaultSizeStyle, type TLDefaultSizeStyle, useEditor } from "tldraw";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
@@ -101,22 +102,23 @@ function PanelPlaceholder({ title, description }: { title: string; description: 
 
 export function CanvasRailToolbar() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const [activePanel, setActivePanel] = useState<PanelKey>("add");
   const [hoveredPanel, setHoveredPanel] = useState<PanelKey>(null);
 
   const navItems = useMemo(
     () =>
       [
-        { key: "add", label: "添加卡片", icon: PlusIcon },
-        { key: "assets", label: "资产", icon: FolderSimpleIcon },
-        { key: "tasks", label: "任务", icon: ArrowsClockwiseIcon },
-        { key: "shapes", label: "图形", icon: PencilSimpleIcon },
+        { key: "add", label: t("rail.addCard"), icon: PlusIcon },
+        { key: "assets", label: t("rail.assets"), icon: FolderSimpleIcon },
+        { key: "tasks", label: t("rail.tasks"), icon: ArrowsClockwiseIcon },
+        { key: "shapes", label: t("rail.shapes"), icon: PencilSimpleIcon },
       ] satisfies Array<{
         key: Exclude<PanelKey, null>;
         label: string;
         icon: ComponentType<{ className?: string }>;
       }>,
-    [],
+    [t],
   );
 
   const openPromptForMode = (mode: "image" | "video") => {
@@ -163,59 +165,69 @@ export function CanvasRailToolbar() {
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
-                    添加卡片
+                    {t("rail.copy.title")}
                   </div>
                   <div className="space-y-0.5">
                     <PanelItem
                       icon={TextAlignLeftIcon}
-                      title="文案"
+                      title={t("rail.copy.copy")}
                       onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -220, -160)}
                     />
                     <PanelItem
                       icon={ImageIcon}
-                      title="图片"
+                      title={t("rail.copy.image")}
                       onClick={() => openPromptForMode("image")}
                     />
                     <PanelItem
                       icon={VideoIcon}
-                      title="视频"
+                      title={t("rail.copy.video")}
                       onClick={() => openPromptForMode("video")}
                     />
                     <div className="px-1 pt-2 text-[11px] font-semibold text-white/36">
-                      添加资源
+                      {t("rail.copy.addResources")}
                     </div>
-                    <PanelItem icon={UploadSimpleIcon} title="上传" onClick={handleUploadClick} />
+                    <PanelItem
+                      icon={UploadSimpleIcon}
+                      title={t("rail.copy.upload")}
+                      onClick={handleUploadClick}
+                    />
                   </div>
                 </>
               ) : null}
 
               {hoveredPanel === "assets" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">资产</div>
+                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
+                    {t("rail.assets")}
+                  </div>
                   <PanelPlaceholder
-                    title="待做"
-                    description="这里后面放素材库、收藏和已生成资产。"
+                    title={t("rail.placeholders.todo")}
+                    description={t("rail.placeholders.assets")}
                   />
                 </>
               ) : null}
 
               {hoveredPanel === "tasks" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">任务</div>
+                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
+                    {t("rail.tasks")}
+                  </div>
                   <PanelPlaceholder
-                    title="待做"
-                    description="这里后面放任务列表、执行状态和历史记录。"
+                    title={t("rail.placeholders.todo")}
+                    description={t("rail.placeholders.tasks")}
                   />
                 </>
               ) : null}
 
               {hoveredPanel === "shapes" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">图形</div>
+                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
+                    {t("rail.shapes")}
+                  </div>
                   <div className="space-y-0.5">
                     <PanelItem
                       icon={TextTIcon}
-                      title="文本"
+                      title={t("rail.shapeTools.text")}
                       onClick={() => {
                         editor.setStyleForNextShapes(
                           DefaultSizeStyle,
@@ -226,17 +238,17 @@ export function CanvasRailToolbar() {
                     />
                     <PanelItem
                       icon={PencilSimpleIcon}
-                      title="画笔"
+                      title={t("rail.shapeTools.draw")}
                       onClick={() => editor.setCurrentTool("draw")}
                     />
                     <PanelItem
                       icon={VectorThreeIcon}
-                      title="箭头"
+                      title={t("rail.shapeTools.arrow")}
                       onClick={() => editor.setCurrentTool("arrow")}
                     />
                     <PanelItem
                       icon={EraserIcon}
-                      title="橡皮"
+                      title={t("rail.shapeTools.eraser")}
                       onClick={() => editor.setCurrentTool("eraser")}
                     />
                   </div>

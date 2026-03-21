@@ -3,6 +3,7 @@
  * Handles image upload state management with direct R2 upload via presigned URLs
  */
 
+import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
 import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
 import type { StateCreator } from "zustand";
@@ -26,7 +27,7 @@ function getImageDimensions(file: File): Promise<{ width: number; height: number
 
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("无法读取图片尺寸"));
+      reject(new Error(i18n.t("canvas:errors.readImageDimensionsFailed")));
     };
 
     img.src = url;
@@ -165,7 +166,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
   retryUpload: async (taskId: string) => {
     const task = get().uploadTasks.get(taskId);
     if (!task || task.status !== "failed") {
-      throw new Error("无法重试该上传任务");
+      throw new Error(i18n.t("canvas:errors.retryUploadUnavailable"));
     }
 
     // Reset task status
@@ -196,11 +197,13 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
     const { projectId, uploadTasks } = get();
 
     if (!projectId) {
-      throw new Error("未设置项目 ID");
+      throw new Error(i18n.t("canvas:errors.projectIdMissing"));
     }
 
     if (!computeCanStartNewUpload(uploadTasks)) {
-      throw new Error(`最多同时上传 ${MAX_CONCURRENT_UPLOADS} 个文件`);
+      throw new Error(
+        i18n.t("canvas:errors.maxConcurrentUploads", { count: MAX_CONCURRENT_UPLOADS }),
+      );
     }
 
     const taskId = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -234,7 +237,8 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
       const presignJson = await presignRes.json();
       if (!presignJson.success) {
         throw new Error(
-          (presignJson as { error?: { message?: string } }).error?.message || "获取上传 URL 失败",
+          (presignJson as { error?: { message?: string } }).error?.message ||
+            i18n.t("canvas:errors.presignUploadFailed"),
         );
       }
 
@@ -252,7 +256,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
       });
 
       if (!uploadRes.ok) {
-        throw new Error(`上传到存储失败 (${uploadRes.status})`);
+        throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));
       }
 
       get().updateUploadProgress(taskId, 80);
@@ -278,7 +282,8 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
       const confirmJson = await confirmRes.json();
       if (!confirmJson.success) {
         throw new Error(
-          (confirmJson as { error?: { message?: string } }).error?.message || "确认上传失败",
+          (confirmJson as { error?: { message?: string } }).error?.message ||
+            i18n.t("canvas:errors.confirmUploadFailed"),
         );
       }
 
@@ -294,7 +299,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
           ? error.message
           : error instanceof Error
             ? error.message
-            : "上传失败，请重试";
+            : i18n.t("canvas:errors.uploadFailed");
 
       get().failUpload(taskId, errorMessage);
       throw new Error(errorMessage);

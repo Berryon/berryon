@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import {
   createPlaceholderShape,
   findNonOverlappingPosition,
@@ -34,7 +35,10 @@ export function createDraftMediaCard(
     imageSize: "1K",
     mediaType: mode,
     source: "draft",
-    name: mode === "video" ? "视频卡片" : "图片卡片",
+    name:
+      mode === "video"
+        ? i18n.t("canvas:actionBar.videoCardName")
+        : i18n.t("canvas:actionBar.imageCardName"),
     position: {
       x: position.x,
       y: options?.pagePoint ? position.y : position.y + height / 2,

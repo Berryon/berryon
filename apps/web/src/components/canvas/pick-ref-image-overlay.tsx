@@ -6,10 +6,12 @@ import {
 import { useAIStore } from "@/stores/use-ai-store";
 import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
 
 export function PickRefImageOverlay() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const { pickRefImageMode, pickTargetTableId, exitPickRefImageMode } = useAIStore();
 
   // Exit pick mode on Escape
@@ -81,15 +83,15 @@ export function PickRefImageOverlay() {
       />
 
       {/* Instruction bar */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full bg-[rgba(28,28,30,0.94)] px-4 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-        <span className="text-sm text-muted-foreground">点击画布上的图片以关联为参考图</span>
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/8 bg-[rgba(28,28,30,0.94)] px-4 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+        <span className="text-sm text-muted-foreground">{t("pickReference.instruction")}</span>
         <button
           type="button"
           onClick={exitPickRefImageMode}
           className="flex items-center gap-1.5 rounded-full bg-[rgba(45,45,49,0.88)] px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-[#3f3f46]"
         >
           <XIcon className="h-4 w-4" />
-          取消 (Esc)
+          {t("pickReference.cancel")}
         </button>
       </div>
     </>

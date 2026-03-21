@@ -24,6 +24,7 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
@@ -207,6 +208,7 @@ export function TldrawCanvas({
 }: TldrawCanvasProps) {
   const { setProjectId, uploadImage } = useAIStore();
   const { resolvedTheme } = useTheme();
+  const { t } = useTranslation("canvas");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
   const assetStore = useMemo(
@@ -236,13 +238,13 @@ export function TldrawCanvas({
         await onSave({ document, session });
         hasUnsavedChangesRef.current = false;
         setSaveStatus("saved");
-        if (showToast) toast.success("保存成功");
+        if (showToast) toast.success(t("page.saveSuccess"));
         savedStatusTimerRef.current = setTimeout(() => setSaveStatus("idle"), 2000);
       } catch {
         setSaveStatus("idle");
       }
     },
-    [onSave],
+    [onSave, t],
   );
 
   const handleSave = useCallback(() => {

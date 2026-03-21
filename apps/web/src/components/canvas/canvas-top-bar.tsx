@@ -12,6 +12,7 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import type { ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useEditor } from "tldraw";
 
@@ -30,7 +31,7 @@ function SurfaceButton({ className, ...props }: ComponentProps<typeof Button>) {
       variant="outline"
       size="sm"
       className={cn(
-        "h-10 rounded-full border-white/10 bg-[#27272a] px-4 text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.36)] hover:bg-[#3f3f46]",
+        "h-10 rounded-full border-white/8 bg-[#27272a] px-4 text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.36)] hover:bg-[#3f3f46]",
         className,
       )}
       {...props}
@@ -43,6 +44,7 @@ function SaveStateChip({
   saveStatus,
   onSave,
 }: Pick<CanvasTopBarProps, "isSaving" | "saveStatus" | "onSave">) {
+  const { t } = useTranslation("canvas");
   const isBusy = isSaving || saveStatus === "saving";
   const isSaved = saveStatus === "saved";
 
@@ -59,22 +61,22 @@ function SaveStateChip({
             ? "text-[#4ade80] hover:bg-[#303033]"
             : "text-muted-foreground hover:bg-[#303033] hover:text-foreground",
       )}
-      title="保存项目"
+      title={t("topBar.saveProject")}
     >
       {isBusy ? (
         <>
           <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
-          保存中
+          {t("topBar.saving")}
         </>
       ) : isSaved ? (
         <>
           <CheckIcon className="h-3.5 w-3.5 text-[#22C55E]" />
-          已保存
+          {t("topBar.saved")}
         </>
       ) : (
         <>
           <FloppyDiskIcon className="h-3.5 w-3.5" />
-          手动保存
+          {t("topBar.manualSave")}
         </>
       )}
     </button>
@@ -88,6 +90,7 @@ function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string,
 
 export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: CanvasTopBarProps) {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
 
   return (
     <div className="pointer-events-none fixed left-6 right-6 top-6 z-[300]">
@@ -96,29 +99,29 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
           <SurfaceButton asChild className="pl-3.5 pr-4">
             <Link to={ROUTES.PROJECTS}>
               <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
-              返回
+              {t("topBar.back")}
             </Link>
           </SurfaceButton>
-          <div className="flex items-center rounded-full border border-white/10 bg-[#27272a] pr-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
+          <div className="flex items-center rounded-full border border-white/8 bg-[#27272a] pr-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
             <div className="px-4 py-2 text-sm font-medium text-foreground">{projectName}</div>
             <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/10 bg-[#1c1c1e] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/8 bg-[#1c1c1e] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
           <SurfaceButton
             onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
             className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-[#303033]"
           >
             <ScrollIcon className="mr-1.5 h-4 w-4" />
-            脚本
+            {t("topBar.script")}
           </SurfaceButton>
           <SurfaceButton
             onClick={() => createShapeAtCenter(editor, STORYBOARD_TABLE_TYPE, -450, -200)}
             className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-[#303033]"
           >
             <ListNumbersIcon className="mr-1.5 h-4 w-4" />
-            分镜表
+            {t("topBar.storyboard")}
           </SurfaceButton>
         </div>
       </div>

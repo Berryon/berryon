@@ -2,6 +2,7 @@ import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { ScrollIcon } from "@phosphor-icons/react";
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useEditor, useValue } from "tldraw";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 import "./script-editor/script-editor.css";
@@ -14,6 +15,7 @@ interface ScriptShapeComponentProps {
 
 export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   const tldrawEditor = useEditor();
+  const { t } = useTranslation("canvas");
   const { w, h, title, content } = shape.props;
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState(title);
@@ -137,7 +139,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
           >
             <ScrollIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
             <span className="truncate text-[11px] leading-tight text-muted-foreground">
-              {title || "未命名脚本"}
+              {title || t("scriptShape.untitled")}
             </span>
           </div>
         )}

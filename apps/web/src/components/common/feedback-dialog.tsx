@@ -13,14 +13,10 @@ import { ChatDots, CheckCircle } from "@phosphor-icons/react";
 import { FEEDBACK_TYPES, type FeedbackType } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-
-const TYPE_LABELS: Record<FeedbackType, string> = {
-  bug: "Bug Report",
-  feature: "Feature Request",
-  general: "General Feedback",
-};
+import { useTranslation } from "react-i18next";
 
 export function FeedbackDialog() {
+  const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<FeedbackType>("general");
   const [message, setMessage] = useState("");
@@ -33,7 +29,7 @@ export function FeedbackDialog() {
       });
       const json = await response.json();
       if (!json.success) {
-        throw new Error(json.error?.message || "Failed to submit feedback");
+        throw new Error(json.error?.message || t("feedback.submitFailed"));
       }
       return json.data;
     },
@@ -60,7 +56,7 @@ export function FeedbackDialog() {
         size="icon"
         onClick={() => setOpen(true)}
         className="h-9 w-9"
-        title="Send Feedback"
+        title={t("feedback.send")}
       >
         <ChatDots className="h-4 w-4" />
       </Button>
@@ -70,62 +66,61 @@ export function FeedbackDialog() {
           {submitted ? (
             <div className="flex flex-col items-center gap-3 py-8">
               <CheckCircle className="h-12 w-12 text-[#22C55E]" />
-              <p className="text-lg font-medium">Thank you for your feedback!</p>
-              <p className="text-sm text-muted-foreground">We appreciate your input.</p>
+              <p className="text-lg font-medium">{t("feedback.thanksTitle")}</p>
+              <p className="text-sm text-muted-foreground">{t("feedback.thanksDescription")}</p>
             </div>
           ) : (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>Send Feedback</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Help us improve Berryon. Bug reports, feature requests, and general feedback are
-                  all welcome.
-                </AlertDialogDescription>
+                <AlertDialogTitle>{t("feedback.send")}</AlertDialogTitle>
+                <AlertDialogDescription>{t("feedback.description")}</AlertDialogDescription>
               </AlertDialogHeader>
 
               <div className="space-y-4 py-2">
                 <div className="space-y-2">
-                  <Label>Type</Label>
+                  <Label>{t("feedback.type")}</Label>
                   <div className="flex gap-2">
-                    {FEEDBACK_TYPES.map((t) => (
+                    {FEEDBACK_TYPES.map((feedbackType) => (
                       <Button
-                        key={t}
-                        variant={type === t ? "default" : "outline"}
+                        key={feedbackType}
+                        variant={type === feedbackType ? "default" : "outline"}
                         size="sm"
-                        onClick={() => setType(t)}
+                        onClick={() => setType(feedbackType)}
                       >
-                        {TYPE_LABELS[t]}
+                        {feedbackType === "bug"
+                          ? t("feedback.types.bug")
+                          : feedbackType === "feature"
+                            ? t("feedback.types.feature")
+                            : t("feedback.types.general")}
                       </Button>
                     ))}
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="feedback-message">Message</Label>
+                  <Label htmlFor="feedback-message">{t("feedback.message")}</Label>
                   <textarea
                     id="feedback-message"
                     className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    placeholder="Describe your feedback in detail..."
+                    placeholder={t("feedback.messagePlaceholder")}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                   />
                   {message.length > 0 && message.length < 10 && (
-                    <p className="text-xs text-destructive">
-                      Message must be at least 10 characters
-                    </p>
+                    <p className="text-xs text-destructive">{t("feedback.messageTooShort")}</p>
                   )}
                 </div>
               </div>
 
               <AlertDialogFooter>
                 <Button variant="outline" onClick={() => setOpen(false)}>
-                  Cancel
+                  {t("feedback.cancel")}
                 </Button>
                 <Button
                   onClick={handleSubmit}
                   disabled={mutation.isPending || message.trim().length < 10}
                 >
-                  {mutation.isPending ? "Submitting..." : "Submit Feedback"}
+                  {mutation.isPending ? t("feedback.submitting") : t("feedback.submit")}
                 </Button>
               </AlertDialogFooter>
 

@@ -83,7 +83,7 @@ export function ToolbarDropdownButton<T extends string>({
       {open && (
         <div
           className={cn(
-            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[14px] border border-white/10 bg-[rgba(28,28,30,0.96)] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl",
+            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.96)] p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl",
             menuClassName,
           )}
         >
@@ -98,7 +98,7 @@ export function ToolbarDropdownButton<T extends string>({
                   onSelect(opt.value);
                 }
               }}
-              className={`block w-full rounded-[8px] px-3 py-2 text-left transition-colors ${
+              className={`block w-full rounded-[8px] px-3 py-1.5 text-left transition-colors ${
                 opt.disabled ? "cursor-not-allowed opacity-50" : "hover:bg-[#2a2a2f]"
               }`}
               title={opt.disabled ? opt.disabledReason : undefined}

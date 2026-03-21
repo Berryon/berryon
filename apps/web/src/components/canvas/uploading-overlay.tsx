@@ -1,6 +1,7 @@
 import type { ImageMeta } from "@/lib/image-assets";
 import { type UploadTask, useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
 
 interface UploadingShapeInfo {
@@ -14,6 +15,7 @@ interface UploadingShapeInfo {
 
 export function UploadingOverlay() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const { uploadTasks, retryUpload, cancelUpload } = useAIStore();
   const [uploadingShapes, setUploadingShapes] = useState<UploadingShapeInfo[]>([]);
 
@@ -125,27 +127,31 @@ export function UploadingOverlay() {
                       style={{ width: `${progress}%` }}
                     />
                   </div>
-                  <span className="text-xs font-medium text-white">上传中 {progress}%</span>
+                  <span className="text-xs font-medium text-white">
+                    {t("uploadOverlay.uploading", { progress })}
+                  </span>
                 </>
               )}
 
               {isFailed && task && (
                 <>
-                  <span className="text-xs font-medium text-red-300">上传失败</span>
+                  <span className="text-xs font-medium text-red-300">
+                    {t("uploadOverlay.uploadFailed")}
+                  </span>
                   <div className="pointer-events-auto flex gap-2">
                     <button
                       type="button"
                       onClick={() => handleRetry(task.id)}
                       className="rounded bg-card/90 px-2 py-1 text-xs font-medium text-foreground hover:bg-card"
                     >
-                      重试
+                      {t("uploadOverlay.retry")}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCancel(task.id, shape.id)}
                       className="rounded bg-red-500/90 px-2 py-1 text-xs font-medium text-white hover:bg-red-500"
                     >
-                      删除
+                      {t("uploadOverlay.delete")}
                     </button>
                   </div>
                 </>

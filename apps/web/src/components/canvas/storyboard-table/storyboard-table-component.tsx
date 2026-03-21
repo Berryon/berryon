@@ -1,45 +1,40 @@
+import {
+  STORYBOARD_SHOT_TYPE_OPTIONS,
+  getStoryboardShotTypeLabelKey,
+  normalizeStoryboardShotType,
+} from "@/lib/shapes/storyboard-table/storyboard-shot-types";
 import type {
   StoryboardRow,
   TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
 import { InteractiveZone, ShapeContainer } from "../shape-container";
 
-const SHOT_TYPE_OPTIONS = [
-  { value: "", label: "-" },
-  { value: "close-up", label: "特写" },
-  { value: "medium", label: "中景" },
-  { value: "wide", label: "远景" },
-  { value: "aerial", label: "航拍" },
-  { value: "pov", label: "主观" },
-  { value: "over-shoulder", label: "过肩" },
-  { value: "极致特写", label: "极致特写" },
-  { value: "全景", label: "全景" },
-  { value: "近景", label: "近景" },
-];
-
-const SHOT_TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  SHOT_TYPE_OPTIONS.filter((o) => o.value).map((o) => [o.value, o.label]),
-);
-
 interface Column {
   key: keyof StoryboardRow;
-  label: string;
+  labelKey: string;
   width: string;
   editable: boolean;
   type: "text" | "textarea" | "select";
 }
 
 const COLUMNS: Column[] = [
-  { key: "name", label: "分镜名称", width: "80px", editable: true, type: "text" },
-  { key: "timeRange", label: "时点", width: "72px", editable: true, type: "text" },
-  { key: "shotType", label: "景别", width: "60px", editable: true, type: "select" },
-  { key: "cameraWork", label: "运镜", width: "1fr", editable: true, type: "textarea" },
-  { key: "soundEffect", label: "音效", width: "1fr", editable: true, type: "textarea" },
-  { key: "dialogue", label: "台词", width: "1fr", editable: true, type: "textarea" },
-  { key: "scene", label: "画面", width: "1.5fr", editable: true, type: "textarea" },
+  { key: "name", labelKey: "name", width: "80px", editable: true, type: "text" },
+  { key: "timeRange", labelKey: "timeRange", width: "72px", editable: true, type: "text" },
+  { key: "shotType", labelKey: "shotType", width: "60px", editable: true, type: "select" },
+  { key: "cameraWork", labelKey: "cameraWork", width: "1fr", editable: true, type: "textarea" },
+  {
+    key: "soundEffect",
+    labelKey: "soundEffect",
+    width: "1fr",
+    editable: true,
+    type: "textarea",
+  },
+  { key: "dialogue", labelKey: "dialogue", width: "1fr", editable: true, type: "textarea" },
+  { key: "scene", labelKey: "scene", width: "1.5fr", editable: true, type: "textarea" },
 ];
 
 const ORDER_COL_WIDTH = "36px";
@@ -51,6 +46,7 @@ interface EditingCell {
 
 export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableShape }) {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const { w, h, title, rows } = shape.props;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
@@ -69,7 +65,10 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
 
   const updateRow = useCallback(
     (rowIndex: number, key: keyof StoryboardRow, value: string) => {
-      const updated = rows.map((row, i) => (i === rowIndex ? { ...row, [key]: value } : row));
+      const normalizedValue = key === "shotType" ? normalizeStoryboardShotType(value) : value;
+      const updated = rows.map((row, i) =>
+        i === rowIndex ? { ...row, [key]: normalizedValue } : row,
+      );
       editor.updateShape<TLStoryboardTableShape>({
         id: shape.id,
         type: shape.type,
@@ -87,7 +86,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
       shapeType={shape.type}
       icon={<FilmStripIcon className="h-3.5 w-3.5 text-amber-500" />}
       title={title}
-      titlePlaceholder="未命名分镜表"
+      titlePlaceholder={t("storyboardTable.untitled")}
       width={w}
       height={h}
       className="bg-surface"
@@ -106,7 +105,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
               key={col.key}
               className="flex items-center border-r border-border px-2 py-1.5 last:border-r-0"
             >
-              {col.label}
+              {t(`storyboardTable.columns.${col.labelKey}`)}
             </div>
           ))}
         </div>
@@ -116,7 +115,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
           <div ref={scrollRef} className="h-full overflow-y-auto">
             {rows.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                暂无分镜数据
+                {t("storyboardTable.empty")}
               </div>
             ) : (
               rows.map((row, rowIndex) => (
@@ -139,6 +138,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
                       isEditing={
                         editingCell?.rowIndex === rowIndex && editingCell?.column === col.key
                       }
+                      shotTypeOptions={STORYBOARD_SHOT_TYPE_OPTIONS}
                       onStartEdit={() =>
                         col.editable && setEditingCell({ rowIndex, column: col.key })
                       }
@@ -157,7 +157,9 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
 
         {/* Footer */}
         <div className="shrink-0 border-t border-border px-3 py-1">
-          <span className="text-[10px] text-muted-foreground">共 {rows.length} 个分镜</span>
+          <span className="text-[10px] text-muted-foreground">
+            {t("storyboardTable.totalCount", { count: rows.length })}
+          </span>
         </div>
       </div>
     </ShapeContainer>
@@ -170,6 +172,7 @@ function TableCell({
   value,
   column,
   isEditing,
+  shotTypeOptions,
   onStartEdit,
   onEndEdit,
   onCancel,
@@ -177,12 +180,14 @@ function TableCell({
   value: string;
   column: Column;
   isEditing: boolean;
+  shotTypeOptions: typeof STORYBOARD_SHOT_TYPE_OPTIONS;
   onStartEdit: () => void;
   onEndEdit: (value: string) => void;
   onCancel: () => void;
 }) {
   const [localValue, setLocalValue] = useState(value);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(null);
+  const { t } = useTranslation("canvas");
 
   useEffect(() => {
     if (isEditing) {
@@ -207,7 +212,12 @@ function TableCell({
     }
   };
 
-  const displayValue = column.key === "shotType" ? (SHOT_TYPE_LABELS[value] ?? value) : value;
+  const displayValue =
+    column.key === "shotType"
+      ? getStoryboardShotTypeLabelKey(value)
+        ? t(`storyboardTable.shotTypes.${getStoryboardShotTypeLabelKey(value)}`)
+        : value
+      : value;
 
   if (isEditing) {
     if (column.type === "select") {
@@ -215,7 +225,7 @@ function TableCell({
         <div className="border-r border-border last:border-r-0">
           <select
             ref={inputRef as React.RefObject<HTMLSelectElement>}
-            value={localValue}
+            value={normalizeStoryboardShotType(localValue)}
             onChange={(e) => {
               onEndEdit(e.target.value);
             }}
@@ -223,9 +233,9 @@ function TableCell({
             onKeyDown={handleKeyDown}
             className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-none"
           >
-            {SHOT_TYPE_OPTIONS.map((opt) => (
+            {shotTypeOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(`storyboardTable.shotTypes.${opt.labelKey}`)}
               </option>
             ))}
           </select>

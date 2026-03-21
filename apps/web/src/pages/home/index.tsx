@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
+import { formatDate } from "@/i18n/format";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Image, Plus, Sparkle } from "@phosphor-icons/react";
@@ -18,6 +19,7 @@ import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { z } from "zod";
 
@@ -34,6 +36,8 @@ export function HomePage() {
   const [quickPrompt, setQuickPrompt] = useState("");
   const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 6);
   const createProject = useCreateProject();
+  const { t, i18n } = useTranslation("projects");
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   const form = useForm<CreateProjectFormData>({
     resolver: zodResolver(createProjectSchema),
@@ -59,7 +63,7 @@ export function HomePage() {
     if (!quickPrompt.trim()) return;
     try {
       const project = await createProject.mutateAsync({
-        name: quickPrompt.slice(0, 50) || "Untitled Project",
+        name: quickPrompt.slice(0, 50) || t("home.untitledProject"),
         description: quickPrompt,
         isPublic: false,
       });
@@ -84,10 +88,10 @@ export function HomePage() {
           className="text-center"
         >
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            What do you want to create?
+            {t("home.title")}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            Describe your vision and let AI bring it to life on an infinite canvas
+            {t("home.description")}
           </p>
         </motion.div>
 
@@ -109,7 +113,7 @@ export function HomePage() {
                   handleQuickCreate();
                 }
               }}
-              placeholder="A dreamy landscape with floating islands..."
+              placeholder={t("home.quickPromptPlaceholder")}
               className="h-14 pl-12 pr-32 text-lg"
             />
             <Button
@@ -117,7 +121,7 @@ export function HomePage() {
               disabled={!quickPrompt.trim() || createProject.isPending}
               className="absolute right-2 top-1/2 -translate-y-1/2"
             >
-              {createProject.isPending ? "Creating..." : "Create"}
+              {createProject.isPending ? t("home.creating") : t("home.create")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
@@ -126,7 +130,7 @@ export function HomePage() {
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setIsCreateDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
-              New blank project
+              {t("home.newBlankProject")}
             </Button>
           </div>
         </motion.div>
@@ -140,13 +144,13 @@ export function HomePage() {
           className="mt-16"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Recent Projects</h2>
+            <h2 className="text-xl font-semibold">{t("home.recentProjects")}</h2>
             {recentProjects.length > 0 && (
               <Link
                 to={ROUTES.PROJECTS}
                 className="text-sm text-muted-foreground hover:text-foreground"
               >
-                View all
+                {t("home.viewAll")}
               </Link>
             )}
           </div>
@@ -164,10 +168,8 @@ export function HomePage() {
           ) : recentProjects.length === 0 ? (
             <Card className="mt-4 flex flex-col items-center justify-center p-8 text-center">
               <Image className="h-10 w-10 text-muted-foreground" />
-              <CardTitle className="mt-4 text-lg">No projects yet</CardTitle>
-              <CardDescription className="mt-1">
-                Start by describing what you want to create above
-              </CardDescription>
+              <CardTitle className="mt-4 text-lg">{t("home.emptyTitle")}</CardTitle>
+              <CardDescription className="mt-1">{t("home.emptyDescription")}</CardDescription>
             </Card>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -191,7 +193,7 @@ export function HomePage() {
                     <CardContent className="p-3">
                       <p className="line-clamp-1 font-medium">{project.name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {new Date(project.updatedAt).toLocaleDateString()}
+                        {formatDate(project.updatedAt, language)}
                       </p>
                     </CardContent>
                   </Card>
@@ -210,15 +212,13 @@ export function HomePage() {
           className="mt-16"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Community Featured</h2>
-            <span className="text-sm text-muted-foreground">Coming soon</span>
+            <h2 className="text-xl font-semibold">{t("home.communityFeatured")}</h2>
+            <span className="text-sm text-muted-foreground">{t("home.comingSoon")}</span>
           </div>
           <Card className="mt-4 flex items-center justify-center p-12 text-center">
             <div>
               <Sparkle className="mx-auto h-10 w-10 text-muted-foreground" />
-              <CardDescription className="mt-4">
-                Discover amazing creations from the community
-              </CardDescription>
+              <CardDescription className="mt-4">{t("home.communityDescription")}</CardDescription>
             </div>
           </Card>
         </motion.div>
@@ -229,34 +229,36 @@ export function HomePage() {
         <DialogContent>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <DialogHeader>
-              <DialogTitle>Create New Project</DialogTitle>
-              <DialogDescription>
-                Create a blank canvas project to start from scratch.
-              </DialogDescription>
+              <DialogTitle>{t("home.createDialogTitle")}</DialogTitle>
+              <DialogDescription>{t("home.createDialogDescription")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
-                <Label htmlFor="name">Project Name</Label>
-                <Input id="name" placeholder="My Awesome Project" {...form.register("name")} />
+                <Label htmlFor="name">{t("page.nameLabel")}</Label>
+                <Input
+                  id="name"
+                  placeholder={t("page.namePlaceholder")}
+                  {...form.register("name")}
+                />
                 {form.formState.errors.name && (
                   <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
                 )}
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="description">Description (Optional)</Label>
+                <Label htmlFor="description">{t("page.descriptionLabel")}</Label>
                 <Input
                   id="description"
-                  placeholder="A brief description of your project"
+                  placeholder={t("page.descriptionPlaceholder")}
                   {...form.register("description")}
                 />
               </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                Cancel
+                {t("page.cancel")}
               </Button>
               <Button type="submit" disabled={createProject.isPending}>
-                {createProject.isPending ? "Creating..." : "Create"}
+                {createProject.isPending ? t("page.creating") : t("home.create")}
               </Button>
             </DialogFooter>
           </form>

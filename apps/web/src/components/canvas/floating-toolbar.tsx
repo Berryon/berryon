@@ -15,6 +15,7 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AssetRecordType,
   type TLImageShape,
@@ -31,6 +32,7 @@ type ToolbarShape = TLImageShape | TLVideoShape;
 
 export function FloatingToolbar() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const { editMode, enterInpaintMode, upscaleImage, isUpscaling } = useAIStore();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
@@ -162,11 +164,11 @@ export function FloatingToolbar() {
 
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating") {
-      alert("请等待图片生成完成");
+      alert(t("floatingToolbar.inpaintUnavailableGenerating"));
       return;
     }
     if (meta?.source === "uploading") {
-      alert("请等待图片上传完成");
+      alert(t("floatingToolbar.inpaintUnavailableUploading"));
       return;
     }
     enterInpaintMode(selectedImageId, imageData);
@@ -178,7 +180,7 @@ export function FloatingToolbar() {
     const shape = editor.getShape(selectedImageId as TLShapeId);
     if (!shape) return;
     const currentName = (shape.meta as Record<string, string>)?.name || "";
-    const newName = window.prompt("重命名", currentName);
+    const newName = window.prompt(t("floatingToolbar.renamePrompt"), currentName);
     if (newName !== null) {
       editor.updateShape({
         id: shape.id,
@@ -186,7 +188,7 @@ export function FloatingToolbar() {
         meta: { ...shape.meta, name: newName },
       });
     }
-  }, [editor, selectedImageId]);
+  }, [editor, selectedImageId, t]);
 
   // Build upscale dropdown options with estimated output resolution and 17MP validation
   const getUpscaleOptions = (): DropdownOption<"x2" | "x4">[] => {
@@ -201,8 +203,8 @@ export function FloatingToolbar() {
       dims = { width: sourceShape.props.w, height: sourceShape.props.h };
     }
     const factors: Array<{ value: "x2" | "x4"; multiplier: number; label: string }> = [
-      { value: "x2", multiplier: 2, label: "2x 放大" },
-      { value: "x4", multiplier: 4, label: "4x 放大" },
+      { value: "x2", multiplier: 2, label: t("floatingToolbar.upscale2x") },
+      { value: "x4", multiplier: 4, label: t("floatingToolbar.upscale4x") },
     ];
 
     return factors.map(({ value, multiplier, label }) => {
@@ -217,11 +219,19 @@ export function FloatingToolbar() {
       return {
         value,
         label,
-        sublabel: "30 积分",
-        description: `${dims.width}×${dims.height} → ${outW}×${outH}`,
+        sublabel: t("floatingToolbar.upscaleCost"),
+        description: t("floatingToolbar.upscaleDescription", {
+          width: dims.width,
+          height: dims.height,
+          outWidth: outW,
+          outHeight: outH,
+        }),
         disabled: exceedsLimit,
         disabledReason: exceedsLimit
-          ? `输出 ${outMP.toFixed(1)}MP，超过 ${MAX_OUTPUT_MEGAPIXELS}MP 限制`
+          ? t("floatingToolbar.upscaleDisabledReason", {
+              megapixels: outMP.toFixed(1),
+              limit: MAX_OUTPUT_MEGAPIXELS,
+            })
           : undefined,
       };
     });
@@ -234,11 +244,11 @@ export function FloatingToolbar() {
 
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating") {
-      alert("请等待图片生成完成");
+      alert(t("floatingToolbar.inpaintUnavailableGenerating"));
       return;
     }
     if (meta?.source === "uploading") {
-      alert("请等待图片上传完成");
+      alert(t("floatingToolbar.inpaintUnavailableUploading"));
       return;
     }
 
@@ -323,7 +333,7 @@ export function FloatingToolbar() {
       requestCanvasSave();
     } catch (error) {
       removePlaceholderShape(editor, placeholderId);
-      const message = error instanceof Error ? error.message : "放大失败";
+      const message = error instanceof Error ? error.message : t("floatingToolbar.upscaleFailed");
       alert(message);
     }
   };
@@ -353,7 +363,7 @@ export function FloatingToolbar() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-[#1c1c1e]/96 px-2 py-2 shadow-[0_18px_40px_rgba(0,0,0,0.42)] backdrop-blur-xl"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/8 bg-[#1c1c1e]/96 px-2 py-2 shadow-[0_18px_40px_rgba(0,0,0,0.42)] backdrop-blur-xl"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -365,10 +375,10 @@ export function FloatingToolbar() {
         type="button"
         onClick={handleRename}
         className={toolbarSecondaryButtonClassName}
-        title="编辑名称"
+        title={t("floatingToolbar.renameTitle")}
       >
         <PenIcon className="h-4 w-4" />
-        <span>编辑</span>
+        <span>{t("floatingToolbar.rename")}</span>
       </button>
 
       {/* CopyIcon */}
@@ -376,10 +386,10 @@ export function FloatingToolbar() {
         type="button"
         onClick={handleCopy}
         className={toolbarSecondaryButtonClassName}
-        title={isVideo ? "复制视频" : "复制图片"}
+        title={isVideo ? t("floatingToolbar.duplicateVideo") : t("floatingToolbar.duplicateImage")}
       >
         <CopyIcon className="h-4 w-4" />
-        <span>复制</span>
+        <span>{t("floatingToolbar.duplicate")}</span>
       </button>
 
       {/* DownloadIcon */}
@@ -387,10 +397,10 @@ export function FloatingToolbar() {
         type="button"
         onClick={handleDownload}
         className={toolbarSecondaryButtonClassName}
-        title={isVideo ? "下载视频" : "下载图片"}
+        title={isVideo ? t("floatingToolbar.downloadVideo") : t("floatingToolbar.downloadImage")}
       >
         <DownloadIcon className="h-4 w-4" />
-        <span>下载</span>
+        <span>{t("floatingToolbar.download")}</span>
       </button>
 
       {/* Divider */}
@@ -408,25 +418,33 @@ export function FloatingToolbar() {
                 ? "cursor-not-allowed text-muted-foreground"
                 : "bg-transparent text-foreground/88 hover:bg-white/5 hover:text-foreground"
             }`}
-            title={isUploading ? "请等待图片上传完成" : "局部重绘"}
+            title={
+              isUploading
+                ? t("floatingToolbar.inpaintUnavailableUploading")
+                : t("floatingToolbar.inpaint")
+            }
           >
             <PaintBrushIcon className="h-4 w-4" />
-            <span>局部重绘</span>
+            <span>{t("floatingToolbar.inpaint")}</span>
           </button>
 
           {/* Upscale */}
           <ToolbarDropdownButton
             icon={<CornersOutIcon className="h-4 w-4" />}
-            label="放大"
+            label={t("floatingToolbar.upscale")}
             options={getUpscaleOptions()}
             onSelect={handleUpscale}
             disabled={isUploading}
             loading={isUpscaling}
             loadingIcon={<SpinnerGapIcon className="h-4 w-4 animate-spin" />}
-            loadingLabel="放大中..."
+            loadingLabel={t("floatingToolbar.upscaling")}
             buttonClassName={toolbarPrimaryButtonClassName}
             title={
-              isUpscaling ? "正在放大..." : isUploading ? "请等待图片上传完成" : "选择放大倍数"
+              isUpscaling
+                ? t("floatingToolbar.upscaling")
+                : isUploading
+                  ? t("floatingToolbar.inpaintUnavailableUploading")
+                  : t("floatingToolbar.selectUpscale")
             }
           />
 

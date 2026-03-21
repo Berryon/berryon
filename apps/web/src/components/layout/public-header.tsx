@@ -1,3 +1,4 @@
+import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { List } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 interface PublicHeaderProps {
@@ -16,6 +18,7 @@ interface PublicHeaderProps {
 export function PublicHeader({ transparent = false }: PublicHeaderProps) {
   const { data: session, isPending } = useSession();
   const scrolled = useScroll(10);
+  const { t } = useTranslation(["common", "public"]);
 
   const showSolid = !transparent || scrolled;
 
@@ -38,25 +41,26 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
             to={ROUTES.PRICING}
             className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            Pricing
+            {t("public:header.pricing")}
           </Link>
         </nav>
 
         {/* Right side */}
         <div className="flex items-center gap-2">
+          <LanguageSwitcher />
           <ThemeToggle />
 
           {/* Desktop Auth Buttons */}
           <div className="hidden items-center gap-2 md:flex">
             {isPending ? (
-              <span className="text-sm text-muted-foreground">Loading...</span>
+              <span className="text-sm text-muted-foreground">{t("common:status.loading")}</span>
             ) : session ? (
               <Button asChild size="sm">
-                <Link to={ROUTES.HOME}>Go to App</Link>
+                <Link to={ROUTES.HOME}>{t("common:actions.goToApp")}</Link>
               </Button>
             ) : (
               <Button size="sm" asChild>
-                <Link to={ROUTES.LOGIN}>Sign In</Link>
+                <Link to={ROUTES.LOGIN}>{t("common:actions.signIn")}</Link>
               </Button>
             )}
           </div>
@@ -66,7 +70,7 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
             <SheetTrigger asChild className="md:hidden">
               <Button variant="ghost" size="sm" className="h-9 w-9 px-0">
                 <List className="h-5 w-5" />
-                <span className="sr-only">Open menu</span>
+                <span className="sr-only">{t("public:header.openMenu")}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[300px] sm:w-[400px]">
@@ -75,18 +79,21 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
                   to={ROUTES.PRICING}
                   className="text-lg font-medium transition-colors hover:text-foreground"
                 >
-                  Pricing
+                  {t("public:header.pricing")}
                 </Link>
                 <div className="my-4 h-px bg-border" />
+                <div className="pb-2">
+                  <LanguageSwitcher />
+                </div>
                 {isPending ? (
-                  <span className="text-muted-foreground">Loading...</span>
+                  <span className="text-muted-foreground">{t("common:status.loading")}</span>
                 ) : session ? (
                   <Button asChild>
-                    <Link to={ROUTES.HOME}>Go to App</Link>
+                    <Link to={ROUTES.HOME}>{t("common:actions.goToApp")}</Link>
                   </Button>
                 ) : (
                   <Button asChild>
-                    <Link to={ROUTES.LOGIN}>Sign In</Link>
+                    <Link to={ROUTES.LOGIN}>{t("common:actions.signIn")}</Link>
                   </Button>
                 )}
               </nav>
