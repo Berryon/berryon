@@ -60,7 +60,9 @@ export function UploadingOverlay() {
     const disposables = [editor.store.listen(() => updateUploadingShapes())];
 
     return () => {
-      disposables.forEach((d) => d());
+      for (const dispose of disposables) {
+        dispose();
+      }
     };
   }, [editor, updateUploadingShapes]);
 
@@ -132,12 +134,14 @@ export function UploadingOverlay() {
                   <span className="text-xs font-medium text-red-300">上传失败</span>
                   <div className="pointer-events-auto flex gap-2">
                     <button
+                      type="button"
                       onClick={() => handleRetry(task.id)}
                       className="rounded bg-card/90 px-2 py-1 text-xs font-medium text-foreground hover:bg-card"
                     >
                       重试
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleCancel(task.id, shape.id)}
                       className="rounded bg-red-500/90 px-2 py-1 text-xs font-medium text-white hover:bg-red-500"
                     >

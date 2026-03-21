@@ -5,17 +5,17 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  SealCheck,
   CaretLeft,
   CaretRight,
-  Gift,
   Chat,
+  Gift,
   MagnifyingGlass,
+  SealCheck,
   ShieldCheck,
   Users,
 } from "@phosphor-icons/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";

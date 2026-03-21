@@ -20,9 +20,9 @@ import { Label } from "@/components/ui/label";
 import { useCreateProject, useDeleteProject, useProjects } from "@/hooks/use-projects";
 import { getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { DotsThreeVertical, FolderPlus, Image, Plus, Trash } from "@phosphor-icons/react";
 import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
-import { FolderPlus, Image, DotsThreeVertical, Plus, Trash } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -143,8 +143,15 @@ export function ProjectsPage() {
       >
         {isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[...Array(6)].map((_, i) => (
-              <Card key={i} className="h-48 animate-pulse bg-muted" />
+            {[
+              "projects-skeleton-1",
+              "projects-skeleton-2",
+              "projects-skeleton-3",
+              "projects-skeleton-4",
+              "projects-skeleton-5",
+              "projects-skeleton-6",
+            ].map((skeletonId) => (
+              <Card key={skeletonId} className="h-48 animate-pulse bg-muted" />
             ))}
           </div>
         ) : !data?.projects || data.projects.length === 0 ? (

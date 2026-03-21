@@ -9,9 +9,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
+import { ChatDots, CheckCircle } from "@phosphor-icons/react";
 import { FEEDBACK_TYPES, type FeedbackType } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle, ChatDots } from "@phosphor-icons/react";
 import { useState } from "react";
 
 const TYPE_LABELS: Record<FeedbackType, string> = {

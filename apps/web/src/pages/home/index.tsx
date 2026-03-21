@@ -13,9 +13,9 @@ import { Label } from "@/components/ui/label";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight, Image, Plus, Sparkle } from "@phosphor-icons/react";
 import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
-import { ArrowRight, Image, Plus, Sparkle } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -153,8 +153,12 @@ export function HomePage() {
 
           {isLoadingProjects ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[...Array(3)].map((_, i) => (
-                <Card key={i} className="h-48 animate-pulse bg-muted" />
+              {[
+                "recent-project-skeleton-1",
+                "recent-project-skeleton-2",
+                "recent-project-skeleton-3",
+              ].map((skeletonId) => (
+                <Card key={skeletonId} className="h-48 animate-pulse bg-muted" />
               ))}
             </div>
           ) : recentProjects.length === 0 ? (

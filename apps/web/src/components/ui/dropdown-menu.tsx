@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { CaretRight, Check, Circle } from "@phosphor-icons/react";
+import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as React from "react";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
