@@ -26,6 +26,7 @@ import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BottomFallbackBar } from "./bottom-fallback-bar";
+import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
 import { CanvasTopBar } from "./canvas-top-bar";
@@ -133,6 +134,7 @@ function InFrontOfTheCanvas() {
 const hiddenPanels = { StylePanel: null, MainMenu: null, PageMenu: null, ActionsMenu: null, HelpMenu: null, QuickActions: null, HelperButtons: null, DebugMenu: null, DebugPanel: null, MenuPanel: null, TopPanel: null, SharePanel: null, ImageToolbar: null, VideoToolbar: null, Toolbar: null } satisfies Partial<TLUiComponents>;
 const uiComponents: Partial<TLUiComponents> = {
   ...hiddenPanels,
+  ContextMenu: CanvasContextMenu,
   NavigationPanel: CanvasNavigationPanel,
 };
 
