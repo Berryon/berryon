@@ -25,7 +25,6 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BottomFallbackBar } from "./bottom-fallback-bar";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
@@ -115,7 +114,6 @@ function InFrontOfTheCanvas() {
       <ScriptToolbar />
       <StoryboardTableFloatingBar />
       <FloatingActionBar />
-      <BottomFallbackBar />
       <GeneratingOverlay />
       <InpaintingOverlay />
       <PickRefImageOverlay />

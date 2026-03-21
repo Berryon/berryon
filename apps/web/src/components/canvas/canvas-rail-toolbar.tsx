@@ -1,11 +1,4 @@
-import {
-  createPlaceholderShape,
-  findNonOverlappingPosition,
-  getPlaceholderDimensions,
-  getVideoPlaceholderDimensions,
-} from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
-import { useAIStore } from "@/stores/use-ai-store";
 import {
   ArrowsClockwiseIcon,
   EraserIcon,
@@ -20,8 +13,9 @@ import {
   VideoIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType, ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { DefaultSizeStyle, type TLDefaultSizeStyle, useEditor } from "tldraw";
+import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
 type PanelKey = "add" | "assets" | "tasks" | "shapes" | null;
 
@@ -55,7 +49,7 @@ function RailButton({
       title={label}
       onClick={onClick}
       className={[
-        "flex h-9 w-9 items-center justify-center rounded-[10px] transition-all",
+        "flex h-9 w-9 items-center justify-center rounded-[9px] transition-all",
         active
           ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
           : "text-white/68 hover:bg-white/8 hover:text-white",
@@ -81,7 +75,7 @@ function PanelItem({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left transition-colors hover:bg-white/[0.04]"
+      className="flex w-full items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left transition-colors hover:bg-white/[0.04]"
     >
       <div className="flex h-8 w-8 shrink-0 items-center justify-center text-white/72">
         <Icon className="h-5 w-5" />
@@ -98,7 +92,7 @@ function PanelItem({
 
 function PanelPlaceholder({ title, description }: { title: string; description: string }) {
   return (
-    <div className="rounded-[12px] bg-white/[0.03] px-3 py-3.5">
+    <div className="rounded-[10px] bg-white/[0.03] px-3 py-3">
       <div className="text-[14px] font-semibold text-white">{title}</div>
       <div className="mt-1 text-[11px] leading-4 text-white/42">{description}</div>
     </div>
@@ -107,11 +101,8 @@ function PanelPlaceholder({ title, description }: { title: string; description: 
 
 export function CanvasRailToolbar() {
   const editor = useEditor();
-  const { aspectRatio, currentModel, currentVideoModel, setMediaMode, videoAspectRatio } =
-    useAIStore();
   const [activePanel, setActivePanel] = useState<PanelKey>("add");
   const [hoveredPanel, setHoveredPanel] = useState<PanelKey>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const navItems = useMemo(
     () =>
@@ -128,71 +119,24 @@ export function CanvasRailToolbar() {
     [],
   );
 
-  const createMediaPlaceholder = (mode: "image" | "video") => {
-    const isVideo = mode === "video";
-    const currentAspectRatio = isVideo ? videoAspectRatio : aspectRatio;
-    const { width, height } = isVideo
-      ? getVideoPlaceholderDimensions(currentAspectRatio)
-      : getPlaceholderDimensions(currentAspectRatio);
-    const position = findNonOverlappingPosition(editor, [], width, height);
-    const model = isVideo ? currentVideoModel : currentModel;
-
-    createPlaceholderShape(editor, {
-      taskId: `draft-${mode}-${Date.now()}`,
-      aspectRatio: currentAspectRatio,
-      modelId: model.id,
-      modelName: model.name,
-      prompt: "",
-      imageSize: "1K",
-      mediaType: mode,
-      source: "draft",
-      name: mode === "video" ? "视频卡片" : "图片卡片",
-      position: {
-        x: position.x,
-        y: position.y + height / 2,
-        anchorLeft: true,
-      },
-    });
-    requestAnimationFrame(() => editor.selectNone());
-  };
-
   const openPromptForMode = (mode: "image" | "video") => {
-    createMediaPlaceholder(mode);
-    setMediaMode(mode);
-    window.dispatchEvent(new CustomEvent("berryon:focus-generator", { detail: { mode } }));
+    createDraftMediaCard(editor, mode);
+    setHoveredPanel(null);
   };
 
-  const handleUploadClick = () => fileInputRef.current?.click();
-
-  const handleFilesSelected = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    editor.putExternalContent({
-      type: "files",
-      files: Array.from(files),
-      point: editor.getViewportPageBounds().center,
-    });
+  const handleUploadClick = () => {
+    setHoveredPanel(null);
+    openCanvasUploadPicker(editor);
   };
 
   return (
     <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*,video/*"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          handleFilesSelected(e.target.files);
-          e.target.value = "";
-        }}
-      />
-
       <div className="pointer-events-none fixed inset-y-0 left-6 z-[260] hidden items-center md:flex">
         <div
           className="pointer-events-auto flex items-center gap-4"
           onMouseLeave={() => setHoveredPanel(null)}
         >
-          <div className="flex w-[56px] flex-col items-center rounded-[18px] bg-[rgba(28,28,30,0.94)] px-2 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+          <div className="flex w-[56px] flex-col items-center rounded-[16px] bg-[rgba(28,28,30,0.94)] px-2 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
             <div className="flex flex-col items-center gap-2">
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
@@ -215,7 +159,7 @@ export function CanvasRailToolbar() {
           </div>
 
           {hoveredPanel ? (
-            <div className="w-[292px] rounded-[16px] bg-[rgba(28,28,30,0.96)] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+            <div className="w-[292px] rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.96)] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">

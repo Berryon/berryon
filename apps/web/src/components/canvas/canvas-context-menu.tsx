@@ -1,7 +1,7 @@
 import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import { useAIStore } from "@/stores/use-ai-store";
+import { ImageIcon, UploadSimpleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   DefaultContextMenu,
@@ -18,6 +18,7 @@ import {
   useEditor,
   useValue,
 } from "tldraw";
+import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
 type ContextTargetKind = "canvas" | "image" | "video" | "script" | "storyboard" | "shape";
 
@@ -156,27 +157,6 @@ async function exportImageVariant(
   }
 }
 
-function openUploadPicker(editor: ReturnType<typeof useEditor>) {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = "image/*,video/*";
-  input.multiple = true;
-  input.onchange = () => {
-    if (!input.files || input.files.length === 0) return;
-    editor.putExternalContent({
-      type: "files",
-      files: Array.from(input.files),
-      point: editor.inputs.currentPagePoint,
-    });
-  };
-  input.click();
-}
-
-function focusGenerator(mode: "image" | "video") {
-  useAIStore.getState().setMediaMode(mode);
-  window.dispatchEvent(new CustomEvent("berryon:focus-generator", { detail: { mode } }));
-}
-
 function ExportMenuItem({ shape }: { shape: TLShape | null }) {
   const editor = useEditor();
   const exportSource = getMediaExportSource(editor, shape);
@@ -303,17 +283,24 @@ function BerryonContextMenuContent() {
           <TldrawUiMenuItem
             id="berryon-generate-image"
             label="生成图片"
-            onSelect={() => focusGenerator("image")}
+            iconLeft={<ImageIcon />}
+            onSelect={() => {
+              createDraftMediaCard(editor, "image", { pagePoint: editor.inputs.currentPagePoint });
+            }}
           />
           <TldrawUiMenuItem
             id="berryon-generate-video"
             label="生成视频"
-            onSelect={() => focusGenerator("video")}
+            iconLeft={<VideoCameraIcon />}
+            onSelect={() => {
+              createDraftMediaCard(editor, "video", { pagePoint: editor.inputs.currentPagePoint });
+            }}
           />
           <TldrawUiMenuItem
             id="berryon-upload-media"
             label="上传素材"
-            onSelect={() => openUploadPicker(editor)}
+            iconLeft={<UploadSimpleIcon />}
+            onSelect={() => openCanvasUploadPicker(editor, editor.inputs.currentPagePoint)}
           />
         </TldrawUiMenuGroup>
         <TldrawUiMenuGroup id="berryon-canvas-clipboard">
