@@ -1,6 +1,5 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
-import { Logo } from "@/components/common/logo";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -17,14 +16,16 @@ import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES, getSettingsRoute } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { CreditCard, GearSix, Lightning, List, ShieldCheck, SignOut } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
 export function AppHeader() {
   const { data: session } = useSession();
+  const location = useLocation();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation(["common", "app", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
@@ -64,35 +65,50 @@ export function AppHeader() {
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
+  const sectionTitle =
+    location.pathname === ROUTES.HOME
+      ? t("app:sidebar.home")
+      : location.pathname.startsWith(ROUTES.PROJECTS)
+        ? t("app:sidebar.projects")
+        : location.pathname.startsWith(ROUTES.SETTINGS)
+          ? t("app:header.settings")
+          : "Berryon";
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-14 items-center gap-4 px-4">
-        {/* Mobile Menu */}
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-card/70 backdrop-blur-xl">
+      <div className="flex h-16 items-center gap-3 px-4 sm:px-5">
         <Sheet>
           <SheetTrigger asChild className="lg:hidden">
-            <Button variant="ghost" size="icon" className="h-9 w-9">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10 rounded-xl text-muted-foreground hover:bg-white/5 hover:text-foreground"
+            >
               <List className="h-5 w-5" />
               <span className="sr-only">{t("public:header.openMenu")}</span>
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0">
-            <AppSidebar />
+          <SheetContent side="left" className="w-72 border-white/10 bg-card/95 p-4">
+            <AppSidebar mobile />
           </SheetContent>
         </Sheet>
 
-        {/* Mobile Logo */}
-        <div className="lg:hidden">
-          <Logo />
+        <div className="flex items-center gap-2.5">
+          <div className="hidden h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-white/5 text-xs font-semibold tracking-[0.18em] sm:flex">
+            B
+          </div>
+          <div>
+            <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">
+              Workspace
+            </p>
+            <p className="text-sm font-medium text-foreground">{sectionTitle}</p>
+          </div>
         </div>
 
-        {/* Spacer */}
         <div className="flex-1" />
 
-        {/* Right side */}
-        <div className="flex items-center gap-2">
-          {/* Credits Display */}
-          <div className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm sm:flex">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm sm:flex">
             <Lightning className="h-3.5 w-3.5 text-yellow-500" />
             <span className="font-medium">
               {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
@@ -103,18 +119,23 @@ export function AppHeader() {
           <FeedbackDialog />
           <ThemeToggle />
 
-          {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+              <Button
+                variant="ghost"
+                className="relative h-10 w-10 rounded-full border border-white/10 bg-white/5 p-0 hover:bg-white/10"
+              >
                 <Avatar className="h-9 w-9">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                  <AvatarFallback className="bg-transparent text-sm text-foreground">
                     {userInitials}
                   </AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent
+              align="end"
+              className="w-56 border-white/10 bg-popover/95 shadow-[0_16px_36px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+            >
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium">{session?.user.name}</p>
@@ -157,7 +178,10 @@ export function AppHeader() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleSignOut}>
+              <DropdownMenuItem
+                onClick={handleSignOut}
+                className={cn("focus:bg-white/10 focus:text-foreground")}
+              >
                 <SignOut className="mr-2 h-4 w-4" />
                 {t("app:header.signOut")}
               </DropdownMenuItem>

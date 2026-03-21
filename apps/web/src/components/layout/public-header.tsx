@@ -27,30 +27,26 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
       className={cn(
         "fixed top-0 z-50 w-full transition-all duration-300",
         showSolid
-          ? "border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60"
-          : "bg-transparent",
+          ? "border-b border-white/10 bg-background/78 backdrop-blur-xl"
+          : "bg-transparent backdrop-blur-none",
       )}
     >
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        {/* Logo */}
+      <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
         <Logo />
 
-        {/* Desktop Navigation */}
         <nav className="hidden items-center gap-6 md:flex">
           <Link
             to={ROUTES.PRICING}
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
           >
             {t("public:header.pricing")}
           </Link>
         </nav>
 
-        {/* Right side */}
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
           <ThemeToggle />
 
-          {/* Desktop Auth Buttons */}
           <div className="hidden items-center gap-2 md:flex">
             {isPending ? (
               <span className="text-sm text-muted-foreground">{t("common:status.loading")}</span>
@@ -65,23 +61,25 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
             )}
           </div>
 
-          {/* Mobile Menu */}
           <Sheet>
             <SheetTrigger asChild className="md:hidden">
-              <Button variant="ghost" size="sm" className="h-9 w-9 px-0">
+              <Button variant="ghost" size="sm" className="h-10 w-10 rounded-xl px-0">
                 <List className="h-5 w-5" />
                 <span className="sr-only">{t("public:header.openMenu")}</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] sm:w-[400px]">
-              <nav className="flex flex-col gap-4 pt-8">
+            <SheetContent
+              side="right"
+              className="w-[300px] border-white/10 bg-card/95 p-5 sm:w-[360px]"
+            >
+              <nav className="flex flex-col gap-4 pt-10">
                 <Link
                   to={ROUTES.PRICING}
-                  className="text-lg font-medium transition-colors hover:text-foreground"
+                  className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t("public:header.pricing")}
                 </Link>
-                <div className="my-4 h-px bg-border" />
+                <div className="my-4 h-px bg-white/10" />
                 <div className="pb-2">
                   <LanguageSwitcher />
                 </div>

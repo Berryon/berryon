@@ -25,18 +25,23 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Sidebar - desktop only */}
-      <div className="hidden lg:block">
-        <AppSidebar />
+    <div className="relative min-h-screen overflow-hidden bg-background">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.08),transparent_62%)]" />
+        <div className="absolute left-0 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-white/[0.03] blur-[120px]" />
       </div>
 
-      {/* Main content area */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <AppHeader />
-        <main className="flex-1 overflow-auto">
-          <Outlet />
-        </main>
+      <div className="relative flex h-screen gap-3 p-3 sm:p-4">
+        <div className="hidden lg:block">
+          <AppSidebar />
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/10 bg-card/55 backdrop-blur-2xl">
+          <AppHeader />
+          <main className="flex-1 overflow-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
     </div>
   );

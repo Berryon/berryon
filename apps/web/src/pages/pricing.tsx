@@ -60,14 +60,21 @@ export function PricingPage() {
   };
 
   return (
-    <div className="container mx-auto py-12 px-4">
-      <div className="mb-12 text-center">
-        <h1 className="mb-4 text-4xl font-bold">{t("public:pricingPage.title")}</h1>
-        <p className="text-lg text-muted-foreground">{t("public:pricingPage.description")}</p>
+    <div className="container mx-auto px-4 py-12 sm:px-6">
+      <div className="mx-auto mb-10 max-w-3xl rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center sm:p-8">
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Plans & Credits
+        </p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight">
+          {t("public:pricingPage.title")}
+        </h1>
+        <p className="mt-3 text-sm text-muted-foreground sm:text-base">
+          {t("public:pricingPage.description")}
+        </p>
       </div>
 
       <Tabs defaultValue="subscriptions" className="mx-auto max-w-5xl">
-        <TabsList className="mx-auto mb-8 grid w-full max-w-md grid-cols-2">
+        <TabsList className="mx-auto mb-8 grid h-auto w-full max-w-md grid-cols-2 rounded-xl border border-white/10 bg-white/[0.03] p-1.5">
           <TabsTrigger value="subscriptions">
             {t("public:pricingPage.tabs.subscriptions")}
           </TabsTrigger>
@@ -77,11 +84,11 @@ export function PricingPage() {
         {/* Subscription Plans */}
         <TabsContent value="subscriptions">
           <div className="mb-6 flex justify-center">
-            <div className="inline-flex items-center gap-3 rounded-full bg-muted p-1">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] p-1">
               <button
                 type="button"
                 className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                  billingInterval === "month" ? "bg-background shadow-sm" : "text-muted-foreground"
+                  billingInterval === "month" ? "bg-white/10" : "text-muted-foreground"
                 }`}
                 onClick={() => setBillingInterval("month")}
               >
@@ -90,7 +97,7 @@ export function PricingPage() {
               <button
                 type="button"
                 className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                  billingInterval === "year" ? "bg-background shadow-sm" : "text-muted-foreground"
+                  billingInterval === "year" ? "bg-white/10" : "text-muted-foreground"
                 }`}
                 onClick={() => setBillingInterval("year")}
               >
@@ -112,7 +119,11 @@ export function PricingPage() {
               return (
                 <Card
                   key={plan.id}
-                  className={isPro ? "border-primary shadow-lg relative" : "relative"}
+                  className={
+                    isPro
+                      ? "relative border-primary bg-white/[0.03]"
+                      : "relative border-white/10 bg-white/[0.02]"
+                  }
                 >
                   {isPro && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -189,7 +200,11 @@ export function PricingPage() {
             {CREDIT_PACKAGES.map((pkg) => (
               <Card
                 key={pkg.id}
-                className={pkg.popular ? "border-primary shadow-lg relative" : "relative"}
+                className={
+                  pkg.popular
+                    ? "relative border-primary bg-white/[0.03]"
+                    : "relative border-white/10 bg-white/[0.02]"
+                }
               >
                 {pkg.popular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">

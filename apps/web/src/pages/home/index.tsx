@@ -78,77 +78,77 @@ export function HomePage() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="mx-auto max-w-5xl px-4 py-12 lg:py-20">
-        {/* Hero Section */}
+      <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
         <motion.div
           variants={fadeInUp}
           initial="initial"
           animate="animate"
           transition={{ duration: 0.5 }}
-          className="text-center"
+          className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-8"
         >
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            {t("home.title")}
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            {t("home.description")}
-          </p>
+          <div className="flex flex-col gap-6">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
+                Creative Workstation
+              </p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+                {t("home.title")}
+              </h1>
+              <p className="mt-3 max-w-3xl text-sm text-muted-foreground sm:text-base">
+                {t("home.description")}
+              </p>
+            </div>
+
+            <div className="relative">
+              <Sparkle className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={quickPrompt}
+                onChange={(e) => setQuickPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && quickPrompt.trim()) {
+                    handleQuickCreate();
+                  }
+                }}
+                placeholder={t("home.quickPromptPlaceholder")}
+                className="h-14 border-white/10 bg-black/20 pl-12 pr-32 text-sm sm:text-base"
+              />
+              <Button
+                onClick={handleQuickCreate}
+                disabled={!quickPrompt.trim() || createProject.isPending}
+                className="absolute right-2 top-1/2 h-10 -translate-y-1/2 rounded-lg"
+              >
+                {createProject.isPending ? t("home.creating") : t("home.create")}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCreateDialogOpen(true)}
+                className="border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
+              >
+                <Plus className="mr-1 h-4 w-4" />
+                {t("home.newBlankProject")}
+              </Button>
+            </div>
+          </div>
         </motion.div>
 
-        {/* Main Input */}
-        <motion.div
-          variants={fadeInUp}
-          initial="initial"
-          animate="animate"
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mx-auto mt-10 max-w-2xl"
-        >
-          <div className="relative">
-            <Sparkle className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={quickPrompt}
-              onChange={(e) => setQuickPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && quickPrompt.trim()) {
-                  handleQuickCreate();
-                }
-              }}
-              placeholder={t("home.quickPromptPlaceholder")}
-              className="h-14 pl-12 pr-32 text-lg"
-            />
-            <Button
-              onClick={handleQuickCreate}
-              disabled={!quickPrompt.trim() || createProject.isPending}
-              className="absolute right-2 top-1/2 -translate-y-1/2"
-            >
-              {createProject.isPending ? t("home.creating") : t("home.create")}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setIsCreateDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              {t("home.newBlankProject")}
-            </Button>
-          </div>
-        </motion.div>
-
-        {/* Recent Projects */}
         <motion.div
           variants={fadeInUp}
           initial="initial"
           animate="animate"
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="mt-16"
+          className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 sm:p-6"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{t("home.recentProjects")}</h2>
+            <h2 className="text-lg font-semibold">{t("home.recentProjects")}</h2>
             {recentProjects.length > 0 && (
               <Link
                 to={ROUTES.PROJECTS}
-                className="text-sm text-muted-foreground hover:text-foreground"
+                className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
               >
                 {t("home.viewAll")}
               </Link>
@@ -156,28 +156,30 @@ export function HomePage() {
           </div>
 
           {isLoadingProjects ? (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 "recent-project-skeleton-1",
                 "recent-project-skeleton-2",
                 "recent-project-skeleton-3",
               ].map((skeletonId) => (
-                <Card key={skeletonId} className="h-48 animate-pulse bg-muted" />
+                <Card
+                  key={skeletonId}
+                  className="h-44 animate-pulse border-white/10 bg-white/[0.04]"
+                />
               ))}
             </div>
           ) : recentProjects.length === 0 ? (
-            <Card className="mt-4 flex flex-col items-center justify-center p-8 text-center">
+            <Card className="mt-4 flex flex-col items-center justify-center border-white/10 bg-white/[0.02] p-8 text-center">
               <Image className="h-10 w-10 text-muted-foreground" />
               <CardTitle className="mt-4 text-lg">{t("home.emptyTitle")}</CardTitle>
               <CardDescription className="mt-1">{t("home.emptyDescription")}</CardDescription>
             </Card>
           ) : (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {recentProjects.map((project) => (
                 <Link key={project.id} to={getCanvasRoute(project.id)}>
-                  <Card className="group overflow-hidden transition-all hover:ring-2 hover:ring-primary/20">
-                    {/* Thumbnail */}
-                    <div className="aspect-video bg-muted">
+                  <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
+                    <div className="aspect-video bg-muted/60">
                       {project.images?.[0]?.r2Url ? (
                         <img
                           src={project.images[0].r2Url}
@@ -191,8 +193,8 @@ export function HomePage() {
                       )}
                     </div>
                     <CardContent className="p-3">
-                      <p className="line-clamp-1 font-medium">{project.name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
                         {formatDate(project.updatedAt, language)}
                       </p>
                     </CardContent>
@@ -203,23 +205,21 @@ export function HomePage() {
           )}
         </motion.div>
 
-        {/* Community Featured - Placeholder */}
         <motion.div
           variants={fadeInUp}
           initial="initial"
           animate="animate"
           transition={{ duration: 0.5, delay: 0.3 }}
-          className="mt-16"
+          className="mt-8"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{t("home.communityFeatured")}</h2>
-            <span className="text-sm text-muted-foreground">{t("home.comingSoon")}</span>
-          </div>
-          <Card className="mt-4 flex items-center justify-center p-12 text-center">
+          <Card className="flex items-center justify-between border-white/10 bg-white/[0.02] p-5">
             <div>
-              <Sparkle className="mx-auto h-10 w-10 text-muted-foreground" />
-              <CardDescription className="mt-4">{t("home.communityDescription")}</CardDescription>
+              <p className="text-sm font-medium">{t("home.communityFeatured")}</p>
+              <CardDescription className="mt-1">{t("home.communityDescription")}</CardDescription>
             </div>
+            <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+              {t("home.comingSoon")}
+            </span>
           </Card>
         </motion.div>
       </div>

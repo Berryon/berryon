@@ -7,20 +7,20 @@ export function PublicFooter() {
   const { t } = useTranslation(["common", "public"]);
 
   return (
-    <footer className="border-t bg-background">
-      <div className="container mx-auto px-4 py-12">
+    <footer className="border-t border-white/10 bg-black/25">
+      <div className="container mx-auto px-4 py-12 sm:px-6">
         <div className="grid gap-8 md:grid-cols-4">
-          {/* Brand */}
           <div className="md:col-span-2">
-            <Logo className="text-2xl" />
+            <Logo />
             <p className="mt-4 max-w-xs text-sm text-muted-foreground">
               {t("public:footer.description")}
             </p>
           </div>
 
-          {/* Links */}
           <div>
-            <h3 className="font-semibold">{t("public:footer.product")}</h3>
+            <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+              {t("public:footer.product")}
+            </h3>
             <ul className="mt-4 space-y-2">
               <li>
                 <Link
@@ -33,9 +33,10 @@ export function PublicFooter() {
             </ul>
           </div>
 
-          {/* Legal */}
           <div>
-            <h3 className="font-semibold">{t("public:footer.legal")}</h3>
+            <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+              {t("public:footer.legal")}
+            </h3>
             <ul className="mt-4 space-y-2">
               <li>
                 <span className="text-sm text-muted-foreground">{t("common:legal.privacy")}</span>
@@ -47,8 +48,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        {/* Bottom */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 md:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 md:flex-row">
           <p className="text-sm text-muted-foreground">
             {t("public:footer.copyright", { year: new Date().getFullYear() })}
           </p>

@@ -4,7 +4,7 @@ import { authClient } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 export function LoginPage() {
   const location = useLocation();
@@ -30,9 +30,12 @@ export function LoginPage() {
   };
 
   return (
-    <div className="container mx-auto flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16">
-      <Card className="w-full max-w-md">
+    <div className="container mx-auto flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16 sm:px-6">
+      <Card className="w-full max-w-md border-white/10 bg-card/70 backdrop-blur-xl">
         <CardHeader className="space-y-1 text-center">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Berryon Access
+          </p>
           <CardTitle className="text-2xl font-bold">{t("auth:login.title")}</CardTitle>
           <CardDescription>{t("auth:login.description")}</CardDescription>
         </CardHeader>
@@ -43,7 +46,7 @@ export function LoginPage() {
 
           <Button
             variant="outline"
-            className="w-full"
+            className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
             onClick={() => handleSocialLogin("google")}
             disabled={isLoading !== null}
           >
@@ -76,7 +79,7 @@ export function LoginPage() {
 
           <Button
             variant="outline"
-            className="w-full"
+            className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
             onClick={() => handleSocialLogin("github")}
             disabled={isLoading !== null}
           >
@@ -96,6 +99,11 @@ export function LoginPage() {
           </Button>
 
           <p className="text-center text-xs text-muted-foreground">{t("auth:login.agreement")}</p>
+          <p className="text-center text-xs text-muted-foreground">
+            <Link to={ROUTES.REGISTER} className="underline decoration-white/25 underline-offset-4">
+              {t("common:actions.getStarted")}
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

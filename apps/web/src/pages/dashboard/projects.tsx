@@ -77,78 +77,85 @@ export function ProjectsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      {/* Header */}
+    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
       <motion.div
         variants={fadeInUp}
         initial="initial"
         animate="animate"
         transition={{ duration: 0.4 }}
-        className="flex items-center justify-between"
+        className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6"
       >
-        <h1 className="text-2xl font-bold">{t("page.title")}</h1>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+              Project Library
+            </p>
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight">{t("page.title")}</h1>
+          </div>
 
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              {t("page.newProject")}
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
-              <DialogHeader>
-                <DialogTitle>{t("page.createTitle")}</DialogTitle>
-                <DialogDescription>{t("page.createDescription")}</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="name">{t("page.nameLabel")}</Label>
-                  <Input
-                    id="name"
-                    placeholder={t("page.namePlaceholder")}
-                    {...form.register("name")}
-                  />
-                  {form.formState.errors.name && (
-                    <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
-                  )}
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-1 h-4 w-4" />
+                {t("page.newProject")}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <form onSubmit={form.handleSubmit(onSubmit)}>
+                <DialogHeader>
+                  <DialogTitle>{t("page.createTitle")}</DialogTitle>
+                  <DialogDescription>{t("page.createDescription")}</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="name">{t("page.nameLabel")}</Label>
+                    <Input
+                      id="name"
+                      placeholder={t("page.namePlaceholder")}
+                      {...form.register("name")}
+                    />
+                    {form.formState.errors.name && (
+                      <p className="text-sm text-destructive">
+                        {form.formState.errors.name.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="description">{t("page.descriptionLabel")}</Label>
+                    <Input
+                      id="description"
+                      placeholder={t("page.descriptionPlaceholder")}
+                      {...form.register("description")}
+                    />
+                  </div>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="description">{t("page.descriptionLabel")}</Label>
-                  <Input
-                    id="description"
-                    placeholder={t("page.descriptionPlaceholder")}
-                    {...form.register("description")}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsCreateDialogOpen(false)}
-                >
-                  {t("page.cancel")}
-                </Button>
-                <Button type="submit" disabled={createProject.isPending}>
-                  {createProject.isPending ? t("page.creating") : t("page.create")}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsCreateDialogOpen(false)}
+                  >
+                    {t("page.cancel")}
+                  </Button>
+                  <Button type="submit" disabled={createProject.isPending}>
+                    {createProject.isPending ? t("page.creating") : t("page.create")}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </motion.div>
 
-      {/* Project Grid */}
       <motion.div
         variants={fadeInUp}
         initial="initial"
         animate="animate"
         transition={{ duration: 0.4, delay: 0.1 }}
-        className="mt-6"
+        className="mt-6 rounded-2xl border border-white/10 bg-black/20 p-4 sm:p-5"
       >
         {isLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
               "projects-skeleton-1",
               "projects-skeleton-2",
@@ -157,11 +164,14 @@ export function ProjectsPage() {
               "projects-skeleton-5",
               "projects-skeleton-6",
             ].map((skeletonId) => (
-              <Card key={skeletonId} className="h-48 animate-pulse bg-muted" />
+              <Card
+                key={skeletonId}
+                className="h-48 animate-pulse border-white/10 bg-white/[0.04]"
+              />
             ))}
           </div>
         ) : !data?.projects || data.projects.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center p-12 text-center">
+          <Card className="flex flex-col items-center justify-center border-white/10 bg-white/[0.02] p-12 text-center">
             <FolderPlus className="h-10 w-10 text-muted-foreground" />
             <CardTitle className="mt-4 text-lg">{t("page.emptyTitle")}</CardTitle>
             <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
@@ -171,12 +181,11 @@ export function ProjectsPage() {
             </Button>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.projects.map((project) => (
               <Link key={project.id} to={getCanvasRoute(project.id)}>
-                <Card className="group overflow-hidden transition-all hover:ring-2 hover:ring-primary/20">
-                  {/* Thumbnail */}
-                  <div className="relative aspect-video bg-muted">
+                <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
+                  <div className="relative aspect-video bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
                       <img
                         src={project.images[0].r2Url}
@@ -196,7 +205,7 @@ export function ProjectsPage() {
                           <Button
                             variant="secondary"
                             size="icon"
-                            className="h-8 w-8"
+                            className="h-8 w-8 border border-white/10 bg-black/55 hover:bg-black/70"
                             onClick={(e) => e.preventDefault()}
                           >
                             <DotsThreeVertical className="h-4 w-4" />
@@ -219,8 +228,8 @@ export function ProjectsPage() {
                   </div>
 
                   <CardContent className="p-3">
-                    <p className="line-clamp-1 font-medium">{project.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
                       {formatDate(project.updatedAt, language)}
                     </p>
                   </CardContent>
