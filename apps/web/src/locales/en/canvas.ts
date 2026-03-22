@@ -132,6 +132,11 @@ export const canvas = {
       assets: "This panel will hold your asset library, favorites, and generated assets.",
       tasks: "This panel will hold task queues, execution states, and history.",
     },
+    taskKinds: {
+      image: "Image task",
+      video: "Video task",
+    },
+    taskQueuePosition: "{{count}} ahead",
     shapeTools: {
       text: "Text",
       draw: "Draw",

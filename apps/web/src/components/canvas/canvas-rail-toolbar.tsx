@@ -1,4 +1,5 @@
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
+import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   ArrowsClockwiseIcon,
   EraserIcon,
@@ -100,9 +101,30 @@ function PanelPlaceholder({ title, description }: { title: string; description: 
   );
 }
 
+function TaskStatusBadge({
+  status,
+}: {
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+}) {
+  const tones: Record<typeof status, string> = {
+    queued: "bg-white/[0.06] text-white/72",
+    running: "bg-[#0f3d2b] text-[#7ce6a6]",
+    succeeded: "bg-[#112a40] text-[#7dc2ff]",
+    failed: "bg-[#3b1616] text-[#ff9c9c]",
+    cancelled: "bg-white/[0.06] text-white/48",
+  };
+
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${tones[status]}`}>
+      {status}
+    </span>
+  );
+}
+
 export function CanvasRailToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
+  const generationTasks = useGenerationTaskStore(selectGenerationTasks);
   const [activePanel, setActivePanel] = useState<PanelKey>("add");
   const [hoveredPanel, setHoveredPanel] = useState<PanelKey>(null);
 
@@ -212,10 +234,38 @@ export function CanvasRailToolbar() {
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
                     {t("rail.tasks")}
                   </div>
-                  <PanelPlaceholder
-                    title={t("rail.placeholders.todo")}
-                    description={t("rail.placeholders.tasks")}
-                  />
+                  {generationTasks.length === 0 ? (
+                    <PanelPlaceholder
+                      title={t("rail.placeholders.todo")}
+                      description={t("rail.placeholders.tasks")}
+                    />
+                  ) : (
+                    <div className="space-y-2">
+                      {generationTasks.slice(0, 8).map((task) => (
+                        <div key={task.id} className="rounded-[10px] bg-white/[0.03] px-3 py-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0 text-[12px] font-medium text-white/88">
+                              {task.type === "video_generate"
+                                ? t("rail.taskKinds.video")
+                                : t("rail.taskKinds.image")}
+                            </div>
+                            <TaskStatusBadge status={task.status} />
+                          </div>
+                          <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-white/42">
+                            {String(task.requestPayload.prompt ?? "")}
+                          </div>
+                          <div className="mt-2 flex items-center gap-3 text-[10px] text-white/38">
+                            {task.queuePosition !== null ? (
+                              <span>
+                                {t("rail.taskQueuePosition", { count: task.queuePosition })}
+                              </span>
+                            ) : null}
+                            <span>{task.providerModel}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </>
               ) : null}
 

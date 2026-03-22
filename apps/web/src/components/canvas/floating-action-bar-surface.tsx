@@ -1,5 +1,4 @@
 import type { SelectionState } from "@/hooks/use-selection-state";
-import { MAX_CONCURRENT_TASKS } from "@/stores/use-ai-store";
 import type { MediaMode } from "@/stores/use-ai-store";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import type { AspectRatio, VideoAspectRatio } from "@repo/shared";
@@ -25,7 +24,6 @@ interface FloatingActionBarSurfaceProps {
   handleImageAspectRatioChange: (value: AspectRatio) => void;
   handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
   generatingCount: number;
-  canStartNewTask: boolean;
   isVideo: boolean;
   isInpainting: boolean;
   credits: number;
@@ -50,7 +48,6 @@ export function FloatingActionBarSurface({
   handleImageAspectRatioChange,
   handleVideoAspectRatioChange,
   generatingCount,
-  canStartNewTask,
   isVideo,
   isInpainting,
   credits,
@@ -203,15 +200,9 @@ export function FloatingActionBarSurface({
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={!prompt.trim() || !canStartNewTask}
+              disabled={!prompt.trim()}
               className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-[#222225] disabled:text-muted-foreground"
-              title={
-                !canStartNewTask
-                  ? t("actionBar.maxConcurrentTasks", { count: MAX_CONCURRENT_TASKS })
-                  : isVideo
-                    ? t("actionBar.generateVideo")
-                    : t("actionBar.generateImage")
-              }
+              title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >
               {generatingCount > 0 ? (
                 <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />

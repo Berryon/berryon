@@ -1,0 +1,242 @@
+import { i18n } from "@/i18n";
+import { ApiError, api } from "@/lib/api";
+import type { GenerateImage, GenerateVideo, GenerationTaskSummary } from "@repo/shared";
+import { create } from "zustand";
+
+const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
+
+export interface CanvasGenerationTask extends GenerationTaskSummary {
+  shapeIds: string[];
+}
+
+interface ShapeBinding {
+  taskId: string;
+  shapeId: string;
+}
+
+interface GenerationTaskStore {
+  currentProjectId: string | null;
+  tasks: Map<string, CanvasGenerationTask>;
+  setProjectId: (projectId: string) => void;
+  bindTask: (task: GenerationTaskSummary, shapeId: string) => void;
+  syncBindings: (bindings: ShapeBinding[]) => void;
+  clearTaskBindings: (taskId: string) => void;
+  upsertTasks: (tasks: GenerationTaskSummary[]) => void;
+  submitImageTask: (input: GenerateImage) => Promise<GenerationTaskSummary>;
+  submitVideoTask: (input: GenerateVideo) => Promise<GenerationTaskSummary>;
+  recoverProjectTasks: (projectId: string) => Promise<GenerationTaskSummary[]>;
+  refreshTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
+}
+
+function toErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof ApiError) {
+    return error.message;
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return fallback;
+}
+
+function mergeTask(
+  existing: CanvasGenerationTask | undefined,
+  task: GenerationTaskSummary,
+): CanvasGenerationTask {
+  return {
+    ...task,
+    shapeIds: existing?.shapeIds ?? [],
+  };
+}
+
+export const selectGenerationTasks = (state: GenerationTaskStore) =>
+  [...state.tasks.values()]
+    .filter((task) => !state.currentProjectId || task.projectId === state.currentProjectId)
+    .sort((left, right) => {
+      const leftActive = ACTIVE_STATUSES.has(left.status);
+      const rightActive = ACTIVE_STATUSES.has(right.status);
+
+      if (leftActive !== rightActive) {
+        return leftActive ? -1 : 1;
+      }
+
+      return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime();
+    });
+
+export const selectActiveGenerationCount = (state: GenerationTaskStore) =>
+  [...state.tasks.values()].filter(
+    (task) =>
+      (!state.currentProjectId || task.projectId === state.currentProjectId) &&
+      ACTIVE_STATUSES.has(task.status),
+  ).length;
+
+export const selectActiveGenerationTaskIds = (state: GenerationTaskStore) =>
+  [...state.tasks.values()]
+    .filter(
+      (task) =>
+        (!state.currentProjectId || task.projectId === state.currentProjectId) &&
+        ACTIVE_STATUSES.has(task.status),
+    )
+    .map((task) => task.id);
+
+export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) => ({
+  currentProjectId: null,
+  tasks: new Map(),
+
+  setProjectId: (projectId) => {
+    set({ currentProjectId: projectId });
+  },
+
+  bindTask: (task, shapeId) => {
+    set((state) => {
+      const next = new Map(state.tasks);
+      const existing = next.get(task.id);
+      const shapeIds = existing?.shapeIds ?? [];
+
+      next.set(task.id, {
+        ...task,
+        shapeIds: shapeIds.includes(shapeId) ? shapeIds : [...shapeIds, shapeId],
+      });
+
+      return { tasks: next };
+    });
+  },
+
+  syncBindings: (bindings) => {
+    if (bindings.length === 0) {
+      return;
+    }
+
+    set((state) => {
+      const next = new Map(state.tasks);
+
+      for (const binding of bindings) {
+        const task = next.get(binding.taskId);
+        if (!task) {
+          continue;
+        }
+
+        if (task.shapeIds.includes(binding.shapeId)) {
+          continue;
+        }
+
+        next.set(binding.taskId, {
+          ...task,
+          shapeIds: [...task.shapeIds, binding.shapeId],
+        });
+      }
+
+      return { tasks: next };
+    });
+  },
+
+  clearTaskBindings: (taskId) => {
+    set((state) => {
+      const task = state.tasks.get(taskId);
+      if (!task) {
+        return state;
+      }
+
+      const next = new Map(state.tasks);
+      next.set(taskId, { ...task, shapeIds: [] });
+      return { tasks: next };
+    });
+  },
+
+  upsertTasks: (tasks) => {
+    if (tasks.length === 0) {
+      return;
+    }
+
+    set((state) => {
+      const next = new Map(state.tasks);
+
+      for (const task of tasks) {
+        next.set(task.id, mergeTask(next.get(task.id), task));
+      }
+
+      return { tasks: next };
+    });
+  },
+
+  submitImageTask: async (input) => {
+    try {
+      const response = await api.api["ai-images"].generate.$post({
+        json: input,
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:actionBar.generateFailed"));
+      }
+
+      const task = json.data.task;
+      get().upsertTasks([task]);
+      return task;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateFailed")));
+    }
+  },
+
+  submitVideoTask: async (input) => {
+    try {
+      const response = await api.api["ai-images"].video.$post({
+        json: input,
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:actionBar.generateVideoFailed"));
+      }
+
+      const task = json.data.task;
+      get().upsertTasks([task]);
+      return task;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateVideoFailed")));
+    }
+  },
+
+  recoverProjectTasks: async (projectId) => {
+    try {
+      const response = await api.api["generation-tasks"].list.$post({
+        json: { projectId },
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:rail.tasks"));
+      }
+
+      const tasks = json.data.tasks;
+      get().upsertTasks(tasks);
+      return tasks;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:rail.tasks")));
+    }
+  },
+
+  refreshTasks: async (taskIds) => {
+    if (taskIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const response = await api.api["generation-tasks"].status.$post({
+        json: { taskIds },
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:rail.tasks"));
+      }
+
+      const tasks = json.data.tasks;
+      get().upsertTasks(tasks);
+      return tasks;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:rail.tasks")));
+    }
+  },
+}));

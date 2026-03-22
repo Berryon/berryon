@@ -10,11 +10,14 @@ import {
   getVideoPlaceholderDimensions,
   removePlaceholderShape,
   updatePlaceholderWithImage,
-  updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
 import { resizePlaceholderShape, syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
-import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
+import { useAIStore } from "@/stores/use-ai-store";
+import {
+  selectActiveGenerationCount,
+  useGenerationTaskStore,
+} from "@/stores/use-generation-task-store";
 import { getImageModelConfig } from "@repo/shared";
 import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,6 +25,12 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
+import {
+  getFloatingActionBarContextLabel,
+  getFloatingActionBarPlaceholder,
+  getSelectedImageIds,
+  getSelectedImageUrls,
+} from "./floating-action-bar-utils";
 
 const MIN_BAR_WIDTH = 620;
 const POSITION_GAP = 16;
@@ -31,15 +40,13 @@ export function FloatingActionBar() {
   const { t } = useTranslation("canvas");
   const { selection, screenPosition, isDragging } = useSelectionState();
   const {
-    generatingTasks,
-    generateImages,
-    generateVideo,
     startGenerating,
     completeGenerating,
     failGenerating,
     currentModel,
     currentVideoModel,
     aspectRatio,
+    projectId,
     videoAspectRatio,
     numberOfImages,
     editMode,
@@ -56,6 +63,10 @@ export function FloatingActionBar() {
     setImageSize,
     setVideoAspectRatio,
   } = useAIStore();
+  const generatingCount = useGenerationTaskStore(selectActiveGenerationCount);
+  const bindTask = useGenerationTaskStore((state) => state.bindTask);
+  const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
+  const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
 
   const [prompt, setPrompt] = useState("");
   const [showSettings, setShowSettings] = useState(false);
@@ -98,22 +109,7 @@ export function FloatingActionBar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const generatingCount = generatingTasks.size;
-  const canStartNewTask = generatingCount < MAX_CONCURRENT_TASKS;
   const isVideo = mediaMode === "video";
-
-  const getSelectedImageIds = useCallback((): string[] => {
-    if (selection.type === "single-image") return [selection.shapeId];
-    if (selection.type === "single-placeholder") return [selection.shapeId];
-    if (selection.type === "multi-image") return selection.images.map((img) => img.id);
-    return [];
-  }, [selection]);
-
-  const getSelectedImageUrls = useCallback((): string[] => {
-    if (selection.type === "single-image") return [selection.image.src];
-    if (selection.type === "multi-image") return selection.images.map((img) => img.src);
-    return [];
-  }, [selection]);
 
   const handleImageAspectRatioChange = useCallback(
     (nextAspectRatio: AspectRatio) => {
@@ -140,19 +136,20 @@ export function FloatingActionBar() {
   );
 
   const handleGenerateImage = async () => {
-    if (!prompt.trim() || !canStartNewTask) return;
+    if (!prompt.trim() || !projectId) return;
 
     const currentPrompt = prompt.trim();
     const currentAspectRatio = aspectRatio;
     const currentNumberOfImages = numberOfImages;
 
     // Collect reference image URLs before creating placeholders (no fetch, just URLs)
-    const referenceImages = getSelectedImageUrls();
+    const referenceImages = getSelectedImageUrls(selection);
 
     const { width: placeholderWidth, height: placeholderHeight } =
       getPlaceholderDimensions(currentAspectRatio);
-    const anchorShapeIds = getSelectedImageIds();
-    const placeholders: Array<{ taskId: string; shapeId: string }> = [];
+    const anchorShapeIds = getSelectedImageIds(selection);
+    const placeholders: Array<{ shapeId: string }> = [];
+    const submittedShapeIds = new Set<string>();
     const reusableDraft =
       selection.type === "single-placeholder" && selection.mediaType === "image"
         ? editor.getShape(selection.shapeId as TLShapeId)
@@ -165,7 +162,7 @@ export function FloatingActionBar() {
     );
 
     for (let i = 0; i < currentNumberOfImages; i++) {
-      const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${i}`;
+      const pendingTaskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${i}`;
       const position = {
         x: lastPosition.x + i * (placeholderWidth + 20),
         y: lastPosition.y + placeholderHeight / 2,
@@ -176,7 +173,7 @@ export function FloatingActionBar() {
         reusableDraft && i === 0
           ? reusableDraft.id
           : createPlaceholderShape(editor, {
-              taskId,
+              taskId: pendingTaskId,
               aspectRatio: currentAspectRatio,
               modelId: currentModel.id,
               modelName: currentModel.name,
@@ -200,7 +197,7 @@ export function FloatingActionBar() {
           meta: {
             ...draftMeta,
             source: "generating",
-            taskId,
+            taskId: pendingTaskId,
             prompt: currentPrompt,
             modelId: currentModel.id,
             modelName: currentModel.name,
@@ -211,31 +208,48 @@ export function FloatingActionBar() {
         });
       }
 
-      placeholders.push({ taskId, shapeId });
-      startGenerating(taskId, shapeId, currentPrompt);
+      placeholders.push({ shapeId });
     }
 
     setPrompt("");
 
     try {
-      const result = await generateImages(
-        enhancePrompt(currentPrompt),
-        referenceImages.length > 0 ? referenceImages : undefined,
-      );
+      for (const { shapeId } of placeholders) {
+        const task = await submitImageTask({
+          projectId: projectId ?? "",
+          prompt: enhancePrompt(currentPrompt),
+          model: currentModel.id,
+          aspectRatio: currentAspectRatio,
+          imageSize,
+          numberOfImages: 1,
+          referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+        });
 
-      for (let i = 0; i < result.images.length && i < placeholders.length; i++) {
-        const { imageUrl, imageId } = result.images[i];
-        const { taskId, shapeId } = placeholders[i];
-        await updatePlaceholderWithImage(editor, shapeId, imageUrl, imageId);
-        completeGenerating(taskId, imageUrl, imageId);
+        bindTask(task, shapeId);
+        submittedShapeIds.add(shapeId);
+
+        const shape = editor.getShape(shapeId as TLShapeId);
+        if (shape?.type === "image") {
+          const meta = shape.meta as ImageMeta | undefined;
+          editor.updateShape({
+            id: shapeId as TLShapeId,
+            type: "image",
+            meta: {
+              ...meta,
+              taskId: task.id,
+            },
+          });
+        }
       }
 
       requestCanvasSave();
     } catch (err) {
       console.error("Failed to generate images:", err);
-      for (const { taskId, shapeId } of placeholders) {
+      for (const { shapeId } of placeholders) {
+        if (submittedShapeIds.has(shapeId)) {
+          continue;
+        }
         removePlaceholderShape(editor, shapeId);
-        failGenerating(taskId);
       }
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
@@ -245,12 +259,12 @@ export function FloatingActionBar() {
   };
 
   const handleGenerateVideo = async () => {
-    if (!prompt.trim() || !canStartNewTask) return;
+    if (!prompt.trim() || !projectId) return;
 
     const currentPrompt = prompt.trim();
     const { width: placeholderWidth, height: placeholderHeight } =
       getVideoPlaceholderDimensions(videoAspectRatio);
-    const anchorShapeIds = getSelectedImageIds();
+    const anchorShapeIds = getSelectedImageIds(selection);
     const reusableDraft =
       selection.type === "single-placeholder" && selection.mediaType === "video"
         ? editor.getShape(selection.shapeId as TLShapeId)
@@ -262,11 +276,11 @@ export function FloatingActionBar() {
       placeholderHeight,
     );
 
-    const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const pendingTaskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const shapeId =
       reusableDraft?.id ??
       createPlaceholderShape(editor, {
-        taskId,
+        taskId: pendingTaskId,
         aspectRatio: videoAspectRatio,
         modelId: currentVideoModel.id,
         modelName: currentVideoModel.name,
@@ -294,7 +308,7 @@ export function FloatingActionBar() {
         meta: {
           ...draftMeta,
           source: "generating",
-          taskId,
+          taskId: pendingTaskId,
           prompt: currentPrompt,
           modelId: currentVideoModel.id,
           modelName: currentVideoModel.name,
@@ -304,28 +318,42 @@ export function FloatingActionBar() {
         },
       });
     }
-
-    startGenerating(taskId, shapeId, currentPrompt);
     setPrompt("");
 
     let referenceImage: string | undefined;
     if (selection.type === "single-image") {
-      const urls = getSelectedImageUrls();
+      const urls = getSelectedImageUrls(selection);
       referenceImage = urls[0];
     }
 
     try {
-      const { videoUrl, videoId } = await generateVideo(
-        enhancePrompt(currentPrompt),
+      const task = await submitVideoTask({
+        projectId: projectId ?? "",
+        prompt: enhancePrompt(currentPrompt),
+        model: currentVideoModel.id,
+        aspectRatio: videoAspectRatio,
+        duration: videoDuration,
         referenceImage,
-      );
-      updatePlaceholderWithVideo(editor, shapeId, videoUrl, videoId);
-      completeGenerating(taskId, videoUrl, videoId);
+      });
+      bindTask(task, shapeId);
+
+      const shape = editor.getShape(shapeId as TLShapeId);
+      if (shape?.type === "image") {
+        const meta = shape.meta as ImageMeta | undefined;
+        editor.updateShape({
+          id: shapeId as TLShapeId,
+          type: "image",
+          meta: {
+            ...meta,
+            taskId: task.id,
+          },
+        });
+      }
+
       requestCanvasSave();
     } catch (err) {
       console.error("Failed to generate video:", err);
       removePlaceholderShape(editor, shapeId);
-      failGenerating(taskId);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {
         duration: Number.POSITIVE_INFINITY,
@@ -382,7 +410,7 @@ export function FloatingActionBar() {
         enhanceInpaintPrompt(currentPrompt),
       );
       await updatePlaceholderWithImage(editor, shapeId, imageUrl, imageId);
-      completeGenerating(taskId, imageUrl, imageId);
+      completeGenerating(taskId);
       requestCanvasSave();
     } catch (err) {
       console.error("Failed to inpaint image:", err);
@@ -413,33 +441,12 @@ export function FloatingActionBar() {
 
   const top = screenPosition.bottomY + POSITION_GAP;
 
-  const getPlaceholder = () => {
-    if (editMode === "inpaint") return t("actionBar.placeholderInpaint");
-    if (isVideo) {
-      return selection.type === "single-image"
-        ? t("actionBar.placeholderVideoFromImage")
-        : t("actionBar.placeholderVideo");
-    }
-    return selection.type === "single-placeholder"
-      ? t("actionBar.placeholderImage")
-      : t("actionBar.placeholderVariation");
-  };
-
   const credits = isVideo ? currentVideoModel.credits : currentModel.credits * numberOfImages;
 
   const settingsSummary = isVideo
     ? `${videoAspectRatio} · ${videoDuration}s`
     : `${imageSize} · ${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
-  const referenceCount =
-    selection.type === "single-image" ? 1 : selection.type === "multi-image" ? selection.count : 0;
-  const contextLabel =
-    editMode === "inpaint"
-      ? t("actionBar.contextInpaint")
-      : selection.type === "single-image" || selection.type === "multi-image"
-        ? t("actionBar.contextReferenceEdit", { count: referenceCount })
-        : selection.type === "single-placeholder"
-          ? t("actionBar.contextContinueDraft")
-          : t("actionBar.contextStartGenerate");
+  const contextLabel = getFloatingActionBarContextLabel(selection, editMode, t);
 
   return (
     <div
@@ -461,7 +468,7 @@ export function FloatingActionBar() {
         prompt={prompt}
         setPrompt={setPrompt}
         handleKeyPress={handleKeyPress}
-        getPlaceholder={getPlaceholder}
+        getPlaceholder={() => getFloatingActionBarPlaceholder(selection, editMode, isVideo, t)}
         contextLabel={contextLabel}
         settingsSummary={settingsSummary}
         showSettings={showSettings}
@@ -470,7 +477,6 @@ export function FloatingActionBar() {
         handleImageAspectRatioChange={handleImageAspectRatioChange}
         handleVideoAspectRatioChange={handleVideoAspectRatioChange}
         generatingCount={generatingCount}
-        canStartNewTask={canStartNewTask}
         isVideo={isVideo}
         isInpainting={isInpainting}
         credits={credits}

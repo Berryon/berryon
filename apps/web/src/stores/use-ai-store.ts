@@ -12,7 +12,6 @@ import {
   DEFAULT_VIDEO_MODEL,
   type EditMode,
   type ImageModel,
-  MAX_CONCURRENT_TASKS,
   type MediaMode,
   type VideoModelOption,
 } from "./ai-store-constants";
@@ -30,7 +29,6 @@ export {
   DEFAULT_VIDEO_MODEL,
   IMAGE_MODELS,
   IMAGE_SIZES,
-  MAX_CONCURRENT_TASKS,
   VIDEO_ASPECT_RATIOS,
   VIDEO_MODELS,
   type EditMode,
@@ -64,22 +62,9 @@ export interface GeneratingTask {
   startedAt: number;
 }
 
-interface GeneratedImage {
-  id: string;
-  imageUrl: string;
-  prompt: string;
-  modelId: string;
-  createdAt: number;
-}
-
-interface GenerateResult {
-  images: Array<{ imageUrl: string; imageId: string }>;
-}
-
 interface AIStoreCore {
   // State
   generatingTasks: Map<string, GeneratingTask>;
-  generatedImages: GeneratedImage[];
   currentPrompt: string;
   currentModel: ImageModel;
   aspectRatio: AspectRatio;
@@ -101,7 +86,6 @@ interface AIStoreCore {
 
   // Computed
   isGenerating: boolean;
-  canStartNewTask: boolean;
   generatingCount: number;
 
   // Actions
@@ -117,21 +101,8 @@ interface AIStoreCore {
   setVideoDuration: (duration: number) => void;
   setAssetStyleId: (id: string) => void;
   startGenerating: (taskId: string, shapeId: string, prompt: string) => void;
-  completeGenerating: (taskId: string, imageUrl: string, imageId: string) => void;
+  completeGenerating: (taskId: string) => void;
   failGenerating: (taskId: string) => void;
-  generateImage: (
-    prompt: string,
-    referenceImages?: string[],
-  ) => Promise<{
-    taskId: string;
-    imageUrl: string;
-    imageId: string;
-  }>;
-  generateImages: (prompt: string, referenceImages?: string[]) => Promise<GenerateResult>;
-  generateVideo: (
-    prompt: string,
-    referenceImage?: string,
-  ) => Promise<{ videoUrl: string; videoId: string }>;
   enterPickRefImageMode: (tableId: string) => void;
   exitPickRefImageMode: () => void;
   enterInpaintMode: (shapeId: string, imageData: string) => void;
@@ -145,7 +116,6 @@ interface AIStoreCore {
     imageData: string,
     upscaleFactor?: "x2" | "x4",
   ) => Promise<{ imageUrl: string; imageId: string }>;
-  clearHistory: () => void;
 }
 
 type AIStore = AIStoreCore & UploadSlice;
@@ -153,7 +123,6 @@ type AIStore = AIStoreCore & UploadSlice;
 export const useAIStore = create<AIStore>()((set, get, store) => ({
   // Core state
   generatingTasks: new Map(),
-  generatedImages: [],
   currentPrompt: "",
   currentModel: DEFAULT_MODEL,
   aspectRatio: DEFAULT_ASPECT_RATIO,
@@ -176,9 +145,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   // Computed
   get isGenerating() {
     return get().generatingTasks.size > 0;
-  },
-  get canStartNewTask() {
-    return get().generatingTasks.size < MAX_CONCURRENT_TASKS;
   },
   get generatingCount() {
     return get().generatingTasks.size;
@@ -240,25 +206,11 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     });
   },
 
-  completeGenerating: (taskId: string, imageUrl: string, imageId: string) => {
-    const task = get().generatingTasks.get(taskId);
-    if (!task) return;
-
-    const image: GeneratedImage = {
-      id: imageId,
-      imageUrl,
-      prompt: task.prompt,
-      modelId: task.modelId,
-      createdAt: Date.now(),
-    };
-
+  completeGenerating: (taskId: string) => {
     set((state) => {
       const newTasks = new Map(state.generatingTasks);
       newTasks.delete(taskId);
-      return {
-        generatingTasks: newTasks,
-        generatedImages: [image, ...state.generatedImages],
-      };
+      return { generatingTasks: newTasks };
     });
   },
 
@@ -268,133 +220,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       newTasks.delete(taskId);
       return { generatingTasks: newTasks };
     });
-  },
-
-  generateImage: async (prompt: string, referenceImages?: string[]) => {
-    const { currentModel, aspectRatio, imageSize, canStartNewTask, projectId } = get();
-
-    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
-    if (!canStartNewTask) {
-      throw new Error(i18n.t("canvas:errors.maxConcurrentImages", { count: MAX_CONCURRENT_TASKS }));
-    }
-
-    const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-    try {
-      const response = await api.api["ai-images"].generate.$post({
-        json: {
-          projectId,
-          prompt,
-          model: currentModel.id,
-          aspectRatio,
-          imageSize,
-          referenceImages,
-        },
-      });
-
-      const json = await response.json();
-      if (!json.success) throw new Error(i18n.t("canvas:actionBar.generateFailed"));
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = json.data as any;
-      const image = data.image as { r2Url: string; id: string };
-      return { taskId, imageUrl: image.r2Url, imageId: image.id };
-    } catch (error) {
-      const errorMessage =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : i18n.t("canvas:actionBar.generateFailed");
-      throw new Error(errorMessage);
-    }
-  },
-
-  generateImages: async (prompt: string, referenceImages?: string[]) => {
-    const { currentModel, aspectRatio, imageSize, numberOfImages, canStartNewTask, projectId } =
-      get();
-
-    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
-    if (!canStartNewTask) {
-      throw new Error(i18n.t("canvas:errors.maxConcurrentImages", { count: MAX_CONCURRENT_TASKS }));
-    }
-
-    try {
-      const response = await api.api["ai-images"].generate.$post({
-        json: {
-          projectId,
-          prompt,
-          model: currentModel.id,
-          aspectRatio,
-          imageSize,
-          numberOfImages,
-          referenceImages,
-        },
-      });
-
-      const json = await response.json();
-      if (!json.success) throw new Error(i18n.t("canvas:actionBar.generateFailed"));
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = json.data as any;
-      if ("images" in data && Array.isArray(data.images)) {
-        return {
-          images: data.images.map((img: { r2Url: string; id: string }) => ({
-            imageUrl: img.r2Url,
-            imageId: img.id,
-          })),
-        };
-      }
-      const image = data.image as { r2Url: string; id: string };
-      return { images: [{ imageUrl: image.r2Url, imageId: image.id }] };
-    } catch (error) {
-      const errorMessage =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : i18n.t("canvas:actionBar.generateFailed");
-      throw new Error(errorMessage);
-    }
-  },
-
-  generateVideo: async (prompt: string, referenceImage?: string) => {
-    const { currentVideoModel, videoAspectRatio, videoDuration, canStartNewTask, projectId } =
-      get();
-
-    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
-    if (!canStartNewTask) {
-      throw new Error(i18n.t("canvas:errors.maxConcurrentTasks", { count: MAX_CONCURRENT_TASKS }));
-    }
-
-    try {
-      const response = await api.api["ai-images"].video.$post({
-        json: {
-          projectId,
-          prompt,
-          model: currentVideoModel.id,
-          aspectRatio: videoAspectRatio,
-          duration: videoDuration,
-          referenceImage,
-        },
-      });
-
-      const json = await response.json();
-      if (!json.success) throw new Error(i18n.t("canvas:actionBar.generateVideoFailed"));
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = json.data as any;
-      const video = data.video as { r2Url: string; id: string };
-      return { videoUrl: video.r2Url, videoId: video.id };
-    } catch (error) {
-      const errorMessage =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : i18n.t("canvas:actionBar.generateVideoFailed");
-      throw new Error(errorMessage);
-    }
   },
 
   enterPickRefImageMode: (tableId: string) => {
@@ -464,8 +289,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       set({ isUpscaling: false });
     }
   },
-
-  clearHistory: () => set({ generatedImages: [] }),
   // Upload slice
   ...createUploadSlice(set, get, store),
 }));

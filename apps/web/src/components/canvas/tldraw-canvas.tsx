@@ -23,6 +23,7 @@ import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
 import { FloatingToolbar } from "./floating-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
+import { GenerationTaskSync } from "./generation-task-sync";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
@@ -114,6 +116,7 @@ function InFrontOfTheCanvas() {
 
   return (
     <>
+      {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
       <CanvasRailToolbar />
       <FloatingToolbar />
       <ScriptToolbar />
@@ -216,6 +219,7 @@ export function TldrawCanvas({
   showOnboarding = false,
 }: TldrawCanvasProps) {
   const { setProjectId, uploadImage } = useAIStore();
+  const setGenerationTaskProjectId = useGenerationTaskStore((state) => state.setProjectId);
   const { resolvedTheme } = useTheme();
   const { t } = useTranslation("canvas");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
@@ -237,7 +241,8 @@ export function TldrawCanvas({
 
   useEffect(() => {
     setProjectId(projectId);
-  }, [projectId, setProjectId]);
+    setGenerationTaskProjectId(projectId);
+  }, [projectId, setGenerationTaskProjectId, setProjectId]);
 
   useEffect(() => {
     setIsOnboardingVisible(showOnboarding);

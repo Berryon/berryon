@@ -129,6 +129,11 @@ export const canvas = {
       assets: "这里后面放素材库、收藏和已生成资产。",
       tasks: "这里后面放任务列表、执行状态和历史记录。",
     },
+    taskKinds: {
+      image: "图片任务",
+      video: "视频任务",
+    },
+    taskQueuePosition: "前方 {{count}} 个",
     shapeTools: {
       text: "文本",
       draw: "画笔",

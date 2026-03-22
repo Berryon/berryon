@@ -9,8 +9,6 @@ import {
 export type ImageModel = ImageModelConfig;
 export type VideoModelOption = VideoModelConfig;
 
-export const MAX_CONCURRENT_TASKS = 5;
-
 export const IMAGE_MODELS = IMAGE_MODEL_LIST;
 export const VIDEO_MODELS = VIDEO_MODEL_LIST;
 export const DEFAULT_MODEL = IMAGE_MODELS[0];
