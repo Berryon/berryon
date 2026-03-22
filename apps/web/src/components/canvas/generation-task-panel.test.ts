@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
-import { splitGenerationTasksForPanel } from "./generation-task-panel";
+import {
+  getGenerationTaskActionKind,
+  splitGenerationTasksForPanel,
+} from "./generation-task-panel-utils";
 
 function createTask(id: string, overrides: Partial<GenerationTaskSummary>): GenerationTaskSummary {
   return {
@@ -77,4 +80,12 @@ test("splitGenerationTasksForPanel caps recent tasks to the requested limit", ()
     sections.recent.map((task) => task.id),
     ["done-4", "done-3", "done-2"],
   );
+});
+
+test("getGenerationTaskActionKind exposes only the phase-2 actions we support", () => {
+  assert.equal(getGenerationTaskActionKind("queued"), "cancel");
+  assert.equal(getGenerationTaskActionKind("failed"), "retry");
+  assert.equal(getGenerationTaskActionKind("running"), null);
+  assert.equal(getGenerationTaskActionKind("succeeded"), null);
+  assert.equal(getGenerationTaskActionKind("cancelled"), null);
 });

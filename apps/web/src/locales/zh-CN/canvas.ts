@@ -139,6 +139,13 @@ export const canvas = {
       activeEmpty: "这个项目里还没有进行中的任务。",
       recentEmpty: "还没有最近任务结果。",
     },
+    taskActions: {
+      cancel: "取消",
+      retry: "重试",
+      cancelFailed: "取消任务失败",
+      retryFailed: "重试任务失败",
+      requestFailed: "任务操作失败",
+    },
     taskQueuePosition: "前方 {{count}} 个",
     shapeTools: {
       text: "文本",

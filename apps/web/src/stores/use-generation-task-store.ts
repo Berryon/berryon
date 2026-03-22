@@ -26,6 +26,8 @@ interface GenerationTaskStore {
   submitVideoTask: (input: GenerateVideo) => Promise<GenerationTaskSummary>;
   recoverProjectTasks: (projectId: string) => Promise<GenerationTaskSummary[]>;
   refreshTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
+  cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
+  retryTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
 }
 
 function toErrorMessage(error: unknown, fallback: string) {
@@ -243,6 +245,52 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       return tasks;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:rail.tasks")));
+    }
+  },
+
+  cancelTasks: async (taskIds) => {
+    if (taskIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const response = await api.api["generation-tasks"].cancel.$post({
+        json: { taskIds },
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:rail.taskActions.cancelFailed"));
+      }
+
+      const tasks = json.data.tasks;
+      get().upsertTasks(tasks);
+      return tasks;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.cancelFailed")));
+    }
+  },
+
+  retryTasks: async (taskIds) => {
+    if (taskIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const response = await api.api["generation-tasks"].retry.$post({
+        json: { taskIds },
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:rail.taskActions.retryFailed"));
+      }
+
+      const tasks = json.data.tasks;
+      get().upsertTasks(tasks);
+      return tasks;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.retryFailed")));
     }
   },
 }));

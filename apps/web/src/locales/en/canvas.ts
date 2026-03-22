@@ -142,6 +142,13 @@ export const canvas = {
       activeEmpty: "No active tasks in this project.",
       recentEmpty: "No recent task results yet.",
     },
+    taskActions: {
+      cancel: "Cancel",
+      retry: "Retry",
+      cancelFailed: "Failed to cancel task",
+      retryFailed: "Failed to retry task",
+      requestFailed: "Task action failed",
+    },
     taskQueuePosition: "{{count}} ahead",
     shapeTools: {
       text: "Text",

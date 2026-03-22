@@ -1,29 +1,14 @@
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
+import { ArrowClockwiseIcon, XIcon } from "@phosphor-icons/react";
 import type { GenerationTaskSummary } from "@repo/shared";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-
-const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
-
-interface TaskPanelSections<
-  TTask extends { status: GenerationTaskSummary["status"]; updatedAt: string },
-> {
-  active: TTask[];
-  recent: TTask[];
-}
-
-export function splitGenerationTasksForPanel<
-  TTask extends { status: GenerationTaskSummary["status"]; updatedAt: string },
->(tasks: TTask[], options?: { recentLimit?: number }): TaskPanelSections<TTask> {
-  const recentLimit = options?.recentLimit ?? 6;
-  const sortedTasks = [...tasks].sort(
-    (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime(),
-  );
-
-  return {
-    active: sortedTasks.filter((task) => ACTIVE_STATUSES.has(task.status)),
-    recent: sortedTasks.filter((task) => !ACTIVE_STATUSES.has(task.status)).slice(0, recentLimit),
-  };
-}
+import { toast } from "sonner";
+import {
+  getGenerationTaskActionKind,
+  splitGenerationTasksForPanel,
+} from "./generation-task-panel-utils";
 
 function TaskStatusBadge({
   status,
@@ -47,6 +32,30 @@ function TaskStatusBadge({
 
 function TaskRow({ task }: { task: CanvasGenerationTask }) {
   const { t } = useTranslation("canvas");
+  const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
+  const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
+  const [isMutating, setIsMutating] = useState(false);
+  const actionKind = getGenerationTaskActionKind(task.status);
+
+  const handleAction = async () => {
+    if (!actionKind || isMutating) {
+      return;
+    }
+
+    setIsMutating(true);
+
+    try {
+      if (actionKind === "cancel") {
+        await cancelTasks([task.id]);
+      } else {
+        await retryTasks([task.id]);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("rail.taskActions.requestFailed"));
+    } finally {
+      setIsMutating(false);
+    }
+  };
 
   return (
     <div className="rounded-[10px] bg-white/[0.03] px-3 py-2.5">
@@ -65,6 +74,25 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
         ) : null}
         <span>{task.providerModel}</span>
       </div>
+      {actionKind ? (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={handleAction}
+            disabled={isMutating}
+            className="flex h-7 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 text-[10px] font-medium text-white/72 transition-colors hover:bg-white/[0.1] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {actionKind === "cancel" ? (
+              <XIcon className="h-3 w-3" />
+            ) : (
+              <ArrowClockwiseIcon className="h-3 w-3" />
+            )}
+            <span>
+              {actionKind === "cancel" ? t("rail.taskActions.cancel") : t("rail.taskActions.retry")}
+            </span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
