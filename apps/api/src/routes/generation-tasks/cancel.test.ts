@@ -1,0 +1,156 @@
+import { desc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { randomUUID } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../../db";
+import { creditRecords, generationTasks, user } from "../../db/schema";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+
+let currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockImplementation(async () => ({
+    user: {
+      id: currentSessionUserId,
+      name: "Test User",
+      email: `${currentSessionUserId}@example.com`,
+    },
+    session: {
+      id: `test-session-${currentSessionUserId}`,
+    },
+  })),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+import cancelRoute from "./cancel";
+
+function createTestApp() {
+  const app = new Hono();
+  app.route("/cancel", cancelRoute);
+  return app;
+}
+
+describe("generation-tasks cancel route", () => {
+  beforeEach(async () => {
+    await cleanupDatabase();
+  });
+
+  it("cancels only queued tasks owned by the current user and refunds reserved credits", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
+    const testUser = await createTestUser({ id: currentSessionUserId, credits: 890 });
+    const otherUser = await createTestUser({ credits: 930 });
+    const testProject = await createTestProject(testUser.id);
+    const otherProject = await createTestProject(otherUser.id);
+
+    const queuedTaskId = randomUUID();
+    const runningTaskId = randomUUID();
+    const foreignQueuedTaskId = randomUUID();
+
+    await db.insert(generationTasks).values([
+      {
+        id: queuedTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "queued",
+        priority: 0,
+        requestPayload: { prompt: "cancel-me", model: "nano-banana-2", projectId: testProject.id },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+      },
+      {
+        id: runningTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "video_generate",
+        status: "running",
+        priority: 0,
+        requestPayload: {
+          prompt: "leave-running",
+          model: "veo-3.1-fast-generate-preview",
+          projectId: testProject.id,
+        },
+        provider: "vertex",
+        providerModel: "veo-3.1-fast-generate-preview",
+        creditsReserved: 60,
+        creditsReservationStatus: "reserved",
+        attemptCount: 1,
+        startedAt: new Date("2026-03-22T00:00:00.000Z"),
+      },
+      {
+        id: foreignQueuedTaskId,
+        projectId: otherProject.id,
+        userId: otherUser.id,
+        type: "image_generate",
+        status: "queued",
+        priority: 0,
+        requestPayload: { prompt: "foreign-queued", model: "nano-banana-2", projectId: otherProject.id },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 70,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+      },
+    ]);
+
+    const app = createTestApp();
+    const res = await app.request("/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskIds: [queuedTaskId, runningTaskId, foreignQueuedTaskId],
+      }),
+    });
+
+    expect(res.status).toBe(200);
+
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.tasks).toHaveLength(1);
+    expect(json.data.tasks[0]).toMatchObject({
+      id: queuedTaskId,
+      status: "cancelled",
+      creditsReservationStatus: "refunded",
+    });
+
+    const [cancelledTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, queuedTaskId));
+    expect(cancelledTask.status).toBe("cancelled");
+    expect(cancelledTask.creditsReservationStatus).toBe("refunded");
+    expect(cancelledTask.finishedAt).not.toBeNull();
+
+    const [runningTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, runningTaskId));
+    expect(runningTask.status).toBe("running");
+    expect(runningTask.creditsReservationStatus).toBe("reserved");
+
+    const [foreignTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, foreignQueuedTaskId));
+    expect(foreignTask.status).toBe("queued");
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+    expect(updatedUser.credits).toBe(940);
+
+    const [refundRecord] = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, testUser.id))
+      .orderBy(desc(creditRecords.createdAt))
+      .limit(1);
+    expect(refundRecord.amount).toBe(50);
+    expect(refundRecord.metadata).toMatchObject({
+      taskId: queuedTaskId,
+      creditsReservationStatus: "refunded",
+    });
+  });
+});

@@ -1,0 +1,327 @@
+import { desc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { randomUUID } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../../db";
+import { creditRecords, generationTasks, user } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+
+let currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockImplementation(async () => ({
+    user: {
+      id: currentSessionUserId,
+      name: "Test User",
+      email: `${currentSessionUserId}@example.com`,
+    },
+    session: {
+      id: `test-session-${currentSessionUserId}`,
+    },
+  })),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+import retryRoute from "./retry";
+
+function createTestApp(overrides?: {
+  aiService?: MockGeminiAIService;
+  r2Service?: MockR2Service;
+}) {
+  const { aiService, r2Service } = createMockServices();
+  const app = new Hono();
+
+  app.use(
+    "*",
+    servicesMiddleware({
+      aiService: overrides?.aiService ?? aiService,
+      r2Service: overrides?.r2Service ?? r2Service,
+    }),
+  );
+  app.route("/retry", retryRoute);
+
+  return app;
+}
+
+describe("generation-tasks retry route", () => {
+  beforeEach(async () => {
+    await cleanupDatabase();
+  });
+
+  it("clones a failed task into a fresh queued task after credit checks", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
+    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const otherUser = await createTestUser({ credits: 1000 });
+    const testProject = await createTestProject(testUser.id);
+    const otherProject = await createTestProject(otherUser.id);
+
+    const globalQueuedAheadId = randomUUID();
+    const failedTaskId = randomUUID();
+    const queuedTaskId = randomUUID();
+    const foreignFailedTaskId = randomUUID();
+
+    const failedRequestPayload = {
+      projectId: testProject.id,
+      prompt: "retry this image",
+      negativePrompt: "low quality",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      model: "nano-banana-2",
+      numberOfImages: 1,
+    };
+
+    await db.insert(generationTasks).values([
+      {
+        id: globalQueuedAheadId,
+        projectId: otherProject.id,
+        userId: otherUser.id,
+        type: "video_generate",
+        status: "queued",
+        priority: 0,
+        requestPayload: {
+          projectId: otherProject.id,
+          prompt: "global ahead",
+          aspectRatio: "16:9",
+          model: "veo-3.1-fast-generate-preview",
+          duration: 4,
+        },
+        provider: "vertex",
+        providerModel: "veo-3.1-fast-generate-preview",
+        creditsReserved: 200,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+        createdAt: new Date("2026-03-21T23:59:59.000Z"),
+        updatedAt: new Date("2026-03-21T23:59:59.000Z"),
+      },
+      {
+        id: failedTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "failed",
+        priority: 0,
+        requestPayload: failedRequestPayload,
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "refunded",
+        attemptCount: 2,
+        errorCode: "PROVIDER_TIMEOUT",
+        errorMessage: "provider timeout",
+        finishedAt: new Date("2026-03-22T00:00:00.000Z"),
+      },
+      {
+        id: queuedTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "queued",
+        priority: 7,
+        requestPayload: {
+          projectId: testProject.id,
+          prompt: "still queued",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          model: "nano-banana-2",
+          numberOfImages: 1,
+        },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+      },
+      {
+        id: foreignFailedTaskId,
+        projectId: otherProject.id,
+        userId: otherUser.id,
+        type: "image_generate",
+        status: "failed",
+        priority: 0,
+        requestPayload: {
+          projectId: otherProject.id,
+          prompt: "foreign failed",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          model: "nano-banana-2",
+          numberOfImages: 1,
+        },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "refunded",
+        attemptCount: 1,
+        errorCode: "FOREIGN",
+        errorMessage: "foreign failure",
+        finishedAt: new Date("2026-03-22T00:00:00.000Z"),
+      },
+    ]);
+
+    const app = createTestApp();
+    const res = await app.request("/retry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskIds: [failedTaskId, queuedTaskId, foreignFailedTaskId],
+      }),
+    });
+
+    expect(res.status).toBe(201);
+
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.tasks).toHaveLength(1);
+
+    const retriedTask = json.data.tasks[0];
+    expect(retriedTask).toMatchObject({
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "image_generate",
+      status: "queued",
+      requestPayload: failedRequestPayload,
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      attemptCount: 0,
+      resultImageId: null,
+      resultVideoId: null,
+      errorCode: null,
+      errorMessage: null,
+      queuePosition: 1,
+      etaSeconds: 180,
+    });
+    expect(retriedTask.id).not.toBe(failedTaskId);
+
+    const storedTasks = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.userId, testUser.id));
+    expect(storedTasks).toHaveLength(3);
+
+    const originalFailedTask = storedTasks.find((task) => task.id === failedTaskId);
+    const newQueuedTask = storedTasks.find((task) => task.id === retriedTask.id);
+    expect(originalFailedTask).toMatchObject({
+      id: failedTaskId,
+      status: "failed",
+      attemptCount: 2,
+      errorCode: "PROVIDER_TIMEOUT",
+      errorMessage: "provider timeout",
+    });
+    expect(newQueuedTask).toMatchObject({
+      id: retriedTask.id,
+      status: "queued",
+      attemptCount: 0,
+      providerModel: "nano-banana-2",
+    });
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+    expect(updatedUser.credits).toBe(950);
+
+    const [reservationRecord] = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, testUser.id))
+      .orderBy(desc(creditRecords.createdAt))
+      .limit(1);
+    expect(reservationRecord.amount).toBe(-50);
+    expect(reservationRecord.metadata).toMatchObject({
+      taskId: retriedTask.id,
+      creditsReservationStatus: "reserved",
+    });
+  });
+
+  it("fails atomically when a later retry in the batch would exceed credits", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
+    const testUser = await createTestUser({ id: currentSessionUserId, credits: 220 });
+    const testProject = await createTestProject(testUser.id);
+
+    const failedImageTaskId = randomUUID();
+    const failedVideoTaskId = randomUUID();
+
+    await db.insert(generationTasks).values([
+      {
+        id: failedImageTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "failed",
+        priority: 0,
+        requestPayload: {
+          projectId: testProject.id,
+          prompt: "retry image",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          model: "nano-banana-2",
+          numberOfImages: 1,
+        },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "refunded",
+        attemptCount: 1,
+        errorCode: "IMAGE_FAIL",
+        errorMessage: "image failed",
+        finishedAt: new Date("2026-03-22T00:00:00.000Z"),
+      },
+      {
+        id: failedVideoTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "video_generate",
+        status: "failed",
+        priority: 0,
+        requestPayload: {
+          projectId: testProject.id,
+          prompt: "retry video",
+          aspectRatio: "16:9",
+          model: "veo-3.1-fast-generate-preview",
+          duration: 4,
+        },
+        provider: "vertex",
+        providerModel: "veo-3.1-fast-generate-preview",
+        creditsReserved: 200,
+        creditsReservationStatus: "refunded",
+        attemptCount: 1,
+        errorCode: "VIDEO_FAIL",
+        errorMessage: "video failed",
+        finishedAt: new Date("2026-03-22T00:00:00.000Z"),
+      },
+    ]);
+
+    const app = createTestApp();
+    const res = await app.request("/retry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskIds: [failedImageTaskId, failedVideoTaskId],
+      }),
+    });
+
+    expect(res.status).toBe(402);
+
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+
+    const tasks = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.userId, testUser.id));
+    expect(tasks).toHaveLength(2);
+    expect(tasks.every((task) => task.status === "failed")).toBe(true);
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+    expect(updatedUser.credits).toBe(220);
+
+    const records = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, testUser.id));
+    expect(records).toHaveLength(0);
+  });
+});

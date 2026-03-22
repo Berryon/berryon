@@ -32,8 +32,14 @@ describe("generation task schema contract", () => {
       }),
     ).toEqual({
       projectId: "00000000-0000-0000-0000-000000000000",
-      statuses: ["queued", "running"],
     });
+
+    expect(
+      listGenerationTasksSchema.safeParse({
+        projectId: "00000000-0000-0000-0000-000000000000",
+        statuses: ["failed"],
+      }).success,
+    ).toBe(false);
 
     expect(
       submitGenerationTaskSchema.parse({

@@ -3,16 +3,16 @@ import {
   type CreditRecordType,
   type GenerateImage,
   type GenerateVideo,
-  generationTaskSummarySchema,
   getProviderForModel,
   getVideoModelConfig,
 } from "@repo/shared";
-import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { randomUUID } from "node:crypto";
 import { db } from "../db";
 import { generationTasks, projects } from "../db/schema";
-import { deductCredits } from "./credits-service";
+import { addCredits, deductCredits } from "./credits-service";
+import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import type { IAIService } from "../services/types";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
@@ -43,6 +43,7 @@ interface SubmitGenerationTaskOptions {
 }
 
 type DeductTx = NonNullable<Parameters<typeof deductCredits>[4]>;
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class GenerationTaskSubmissionError extends Error {
   constructor(
@@ -56,6 +57,12 @@ export class GenerationTaskSubmissionError extends Error {
 }
 
 function getCreditRecordType(type: SubmitGenerationTaskInput["type"]): CreditRecordType {
+  return type === "image_generate" ? "generation" : "video";
+}
+
+function getCreditRecordTypeForTaskType(
+  type: (typeof generationTasks.$inferSelect)["type"],
+): CreditRecordType {
   return type === "image_generate" ? "generation" : "video";
 }
 
@@ -75,33 +82,43 @@ function getProviderModel(input: SubmitGenerationTaskInput): string {
   return input.request.model;
 }
 
-function toSummary(task: typeof generationTasks.$inferSelect) {
-  return generationTaskSummarySchema.parse({
-    id: task.id,
-    projectId: task.projectId,
-    userId: task.userId,
-    type: task.type,
-    status: task.status,
-    priority: task.priority,
-    requestPayload: task.requestPayload,
-    provider: task.provider,
-    providerModel: task.providerModel,
-    providerTaskId: task.providerTaskId,
-    creditsReserved: task.creditsReserved,
-    creditsReservationStatus: task.creditsReservationStatus,
-    errorCode: task.errorCode,
-    errorMessage: task.errorMessage,
-    attemptCount: task.attemptCount,
-    queuePosition: null,
-    etaSeconds: null,
-    resultImageId: task.resultImageId,
-    resultVideoId: task.resultVideoId,
-    startedAt: task.startedAt?.toISOString() ?? null,
-    finishedAt: task.finishedAt?.toISOString() ?? null,
-    heartbeatAt: task.heartbeatAt?.toISOString() ?? null,
-    createdAt: task.createdAt.toISOString(),
-    updatedAt: task.updatedAt.toISOString(),
-  });
+async function assertProjectAccessTx(
+  tx: DbTransaction,
+  params: {
+    projectId: string;
+    userId: string;
+  },
+) {
+  const [project] = await tx
+    .select({ id: projects.id, userId: projects.userId })
+    .from(projects)
+    .where(and(eq(projects.id, params.projectId), isNull(projects.deletedAt)));
+
+  if (!project) {
+    throw new GenerationTaskSubmissionError("Project not found", 404, "NOT_FOUND");
+  }
+
+  if (project.userId !== params.userId) {
+    throw new GenerationTaskSubmissionError(
+      "You don't have access to this project",
+      403,
+      "FORBIDDEN",
+    );
+  }
+}
+
+async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
+  const [{ value: activeTaskCount }] = await tx
+    .select({ value: count() })
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, userId),
+        inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
+      ),
+    );
+
+  return activeTaskCount;
 }
 
 async function reserveCreditsForTaskTx(
@@ -148,32 +165,12 @@ export async function submitGenerationTask(
   const task = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`);
 
-    const [project] = await tx
-      .select({ id: projects.id, userId: projects.userId })
-      .from(projects)
-      .where(and(eq(projects.id, input.projectId), isNull(projects.deletedAt)));
+    await assertProjectAccessTx(tx, {
+      projectId: input.projectId,
+      userId: input.userId,
+    });
 
-    if (!project) {
-      throw new GenerationTaskSubmissionError("Project not found", 404, "NOT_FOUND");
-    }
-
-    if (project.userId !== input.userId) {
-      throw new GenerationTaskSubmissionError(
-        "You don't have access to this project",
-        403,
-        "FORBIDDEN",
-      );
-    }
-
-    const [{ value: activeTaskCount }] = await tx
-      .select({ value: count() })
-      .from(generationTasks)
-      .where(
-        and(
-          eq(generationTasks.userId, input.userId),
-          inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
-        ),
-      );
+    const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
 
     if (activeTaskCount >= BACKEND_ACTIVE_TASK_LIMIT) {
       throw new GenerationTaskSubmissionError(
@@ -228,5 +225,200 @@ export async function submitGenerationTask(
     return taskRecord;
   });
 
-  return toSummary(task);
+  const [taskWithQueueMetadata] = await addQueueMetadata([task]);
+  return taskWithQueueMetadata;
+}
+
+export async function listGenerationTasks(input: {
+  userId: string;
+  projectId: string;
+}) {
+  const tasks = await db
+    .select()
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, input.userId),
+        eq(generationTasks.projectId, input.projectId),
+        inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
+      ),
+    )
+    .orderBy(asc(generationTasks.priority), asc(generationTasks.createdAt), asc(generationTasks.id));
+
+  return addQueueMetadata(tasks);
+}
+
+export async function getGenerationTaskStatuses(input: { userId: string; taskIds: string[] }) {
+  const tasks = await db
+    .select()
+    .from(generationTasks)
+    .where(and(eq(generationTasks.userId, input.userId), inArray(generationTasks.id, input.taskIds)))
+    .orderBy(asc(generationTasks.priority), asc(generationTasks.createdAt), asc(generationTasks.id));
+
+  return addQueueMetadata(tasks);
+}
+
+export async function cancelGenerationTasks(input: { userId: string; taskIds: string[] }) {
+  if (input.taskIds.length === 0) {
+    return [];
+  }
+
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const updatedTasks = await tx
+      .update(generationTasks)
+      .set({
+        status: "cancelled",
+        creditsReservationStatus: sql`CASE
+          WHEN ${generationTasks.creditsReservationStatus} = 'reserved'
+            THEN 'refunded'::generation_task_credits_reservation_status
+          ELSE ${generationTasks.creditsReservationStatus}
+        END`,
+        finishedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(generationTasks.userId, input.userId),
+          inArray(generationTasks.id, input.taskIds),
+          eq(generationTasks.status, "queued"),
+        ),
+      )
+      .returning()
+      .then((rows) =>
+        rows.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime()),
+      );
+
+    for (const task of updatedTasks) {
+      if (task.creditsReservationStatus === "refunded" && task.creditsReserved > 0) {
+        await addCredits(
+          task.userId,
+          task.creditsReserved,
+          getCreditRecordTypeForTaskType(task.type),
+          {
+            taskId: task.id,
+            creditsReservationStatus: "refunded",
+            refundReason: "task_cancelled",
+          },
+          tx,
+        );
+      }
+    }
+
+    return updatedTasks.map((task) => toSummary(task));
+  });
+}
+
+export async function retryGenerationTasks(input: {
+  userId: string;
+  taskIds: string[];
+  aiService: Pick<IAIService, "canExecuteModel">;
+}) {
+  if (input.taskIds.length === 0) {
+    return [];
+  }
+
+  const insertedTasks = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`);
+
+    const tasksToRetry = await tx
+      .select()
+      .from(generationTasks)
+      .where(
+        and(
+          eq(generationTasks.userId, input.userId),
+          inArray(generationTasks.id, input.taskIds),
+          eq(generationTasks.status, "failed"),
+        ),
+      )
+      .orderBy(asc(generationTasks.priority), asc(generationTasks.createdAt), asc(generationTasks.id));
+
+    if (tasksToRetry.length === 0) {
+      return [];
+    }
+
+    const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
+    if (activeTaskCount + tasksToRetry.length > BACKEND_ACTIVE_TASK_LIMIT) {
+      throw new GenerationTaskSubmissionError(
+        `You already have ${BACKEND_ACTIVE_TASK_LIMIT} active generation tasks`,
+        429,
+        "ACTIVE_TASK_LIMIT",
+      );
+    }
+
+    const retriedTasks: Array<typeof generationTasks.$inferSelect> = [];
+
+    for (const task of tasksToRetry) {
+      await assertProjectAccessTx(tx, {
+        projectId: task.projectId,
+        userId: input.userId,
+      });
+
+      if (!input.aiService.canExecuteModel(task.providerModel)) {
+        throw new GenerationTaskSubmissionError(
+          `Model ${task.providerModel} is not available with the current provider configuration`,
+          503,
+          "MODEL_PROVIDER_UNAVAILABLE",
+        );
+      }
+
+      const taskId = randomUUID();
+      const creditsToReserve =
+        task.type === "image_generate"
+          ? calculateImageCredits(
+              (task.requestPayload as GenerateImage).model,
+              (task.requestPayload as GenerateImage).imageSize,
+              (task.requestPayload as GenerateImage).numberOfImages,
+            )
+          : getVideoModelConfig((task.requestPayload as GenerateVideo).model).credits;
+
+      try {
+        await reserveCreditsForTaskTx(tx, {
+          userId: input.userId,
+          taskId,
+          amount: creditsToReserve,
+          type: getCreditRecordTypeForTaskType(task.type),
+          metadata: {
+            projectId: task.projectId,
+            taskType: task.type,
+            provider: task.provider,
+            providerModel: task.providerModel,
+          },
+        });
+      } catch (error) {
+        if (error instanceof Error && error.message === "Insufficient credits") {
+          throw new GenerationTaskSubmissionError(
+            "Insufficient credits to submit generation task",
+            402,
+            "INSUFFICIENT_CREDITS",
+          );
+        }
+
+        throw error;
+      }
+
+      const [insertedTask] = await tx
+        .insert(generationTasks)
+        .values({
+          id: taskId,
+          projectId: task.projectId,
+          userId: input.userId,
+          type: task.type,
+          status: "queued",
+          priority: task.priority,
+          requestPayload: task.requestPayload,
+          provider: task.provider,
+          providerModel: task.providerModel,
+          creditsReserved: creditsToReserve,
+          creditsReservationStatus: "reserved",
+        })
+        .returning();
+
+      retriedTasks.push(insertedTask);
+    }
+
+    return retriedTasks;
+  });
+
+  return addQueueMetadata(insertedTasks);
 }

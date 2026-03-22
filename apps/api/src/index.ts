@@ -47,6 +47,7 @@ import agentRoute from "./routes/agent/index";
 import aiImagesRoute from "./routes/ai-images/index";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
+import generationTasksRoute from "./routes/generation-tasks";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import projectsRoute from "./routes/projects";
@@ -144,6 +145,7 @@ const app = baseApp
   .route("/api/posts", postsRoute)
   .route("/api/projects", projectsRoute)
   .route("/api/ai-images", aiImagesRoute)
+  .route("/api/generation-tasks", generationTasksRoute)
   .route("/api/checkout", checkoutRoute)
   .route("/api/orders", ordersRoute)
   .route("/api/webhooks", webhooksRoute)

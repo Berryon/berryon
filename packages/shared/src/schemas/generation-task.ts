@@ -39,10 +39,11 @@ export const submitGenerationTaskSchema = z.object({
 
 export type SubmitGenerationTask = z.infer<typeof submitGenerationTaskSchema>;
 
-export const listGenerationTasksSchema = z.object({
-  projectId: z.string().uuid(),
-  statuses: z.array(generationTaskStatusSchema).min(1).default(["queued", "running"]),
-});
+export const listGenerationTasksSchema = z
+  .object({
+    projectId: z.string().uuid(),
+  })
+  .strict();
 
 export type ListGenerationTasks = z.infer<typeof listGenerationTasksSchema>;
 
