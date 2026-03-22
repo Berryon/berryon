@@ -27,6 +27,7 @@ export const generationTaskRequestPayloadSchema = z.record(z.unknown());
 export type GenerationTaskRequestPayload = z.infer<typeof generationTaskRequestPayloadSchema>;
 
 const generationTaskIdsSchema = z.array(z.string().uuid()).min(1).max(100);
+const generationTaskHistoryLimitSchema = z.number().int().positive().max(50).default(20);
 
 export const submitGenerationTaskSchema = z.object({
   projectId: z.string().uuid(),
@@ -46,6 +47,15 @@ export const listGenerationTasksSchema = z
   .strict();
 
 export type ListGenerationTasks = z.infer<typeof listGenerationTasksSchema>;
+
+export const historyGenerationTasksSchema = z
+  .object({
+    projectId: z.string().uuid(),
+    limit: generationTaskHistoryLimitSchema,
+  })
+  .strict();
+
+export type HistoryGenerationTasks = z.infer<typeof historyGenerationTasksSchema>;
 
 export const statusGenerationTasksSchema = z.object({
   taskIds: generationTaskIdsSchema,

@@ -7,7 +7,7 @@ import {
   getProviderForModel,
   getVideoModelConfig,
 } from "@repo/shared";
-import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { db } from "../db";
 import { generationTasks, projects } from "../db/schema";
@@ -18,6 +18,11 @@ import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
   "queued",
   "running",
+];
+const TERMINAL_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
+  "succeeded",
+  "failed",
+  "cancelled",
 ];
 
 export const BACKEND_ACTIVE_TASK_LIMIT = 5;
@@ -264,6 +269,31 @@ export async function getGenerationTaskStatuses(input: { userId: string; taskIds
       asc(generationTasks.createdAt),
       asc(generationTasks.id),
     );
+
+  return addQueueMetadata(tasks);
+}
+
+export async function getGenerationTaskHistory(input: {
+  userId: string;
+  projectId: string;
+  limit: number;
+}) {
+  const tasks = await db
+    .select()
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, input.userId),
+        eq(generationTasks.projectId, input.projectId),
+        inArray(generationTasks.status, TERMINAL_TASK_STATUSES),
+      ),
+    )
+    .orderBy(
+      desc(generationTasks.finishedAt),
+      desc(generationTasks.updatedAt),
+      desc(generationTasks.id),
+    )
+    .limit(input.limit);
 
   return addQueueMetadata(tasks);
 }
