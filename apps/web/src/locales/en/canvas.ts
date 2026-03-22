@@ -16,14 +16,17 @@ export const canvas = {
   },
   onboarding: {
     stepLabel: "Step {{current}} / {{total}}",
-    step1Title: "Describe your idea",
-    step1Description: "Write one simple prompt in the input box. Keep it short and clear.",
-    step2Title: "Generate your first result",
-    step2Description: "Click generate once. Seeing the first result is the key milestone.",
+    step1Title: "Create a draft card first",
+    step1Description:
+      "Use the left + Add Card menu and choose Image or Video. Selecting the card opens the floating generator.",
+    step2Title: "Write prompt in the floating bar",
+    step2Description: "Enter one prompt and click Generate once to get your first result.",
     step3Title: "You're ready to create",
     step3Description:
       "First-time setup is done. Keep iterating, upload references, or add new cards.",
-    next: "Next",
+    createImageCard: "Create image card",
+    createVideoCard: "Create video card",
+    alreadyHaveCard: "I already have a card",
     back: "Back",
     generated: "I clicked generate",
     finish: "Start creating",
