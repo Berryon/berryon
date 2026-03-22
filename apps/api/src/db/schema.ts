@@ -1,5 +1,19 @@
-import { relations } from "drizzle-orm";
-import { boolean, integer, json, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  integer,
+  json,
+  jsonb,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { type GenerationTaskRequestPayload } from "@repo/shared";
 
 /**
  * Users table
@@ -187,6 +201,87 @@ export const aiImages = pgTable("ai_images", {
   error: text("error"),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Generation task enums
+ */
+export const generationTaskTypeEnum = pgEnum("generation_task_type", [
+  "image_generate",
+  "video_generate",
+]);
+
+export const generationTaskStatusEnum = pgEnum("generation_task_status", [
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+  "cancelled",
+]);
+
+export const generationTaskCreditsReservationStatusEnum = pgEnum(
+  "generation_task_credits_reservation_status",
+  ["pending", "reserved", "consumed", "refunded", "failed"],
+);
+
+/**
+ * Generation tasks table
+ * Backend-owned queue for image and video generation jobs
+ */
+export const generationTasks = pgTable("generation_tasks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  type: generationTaskTypeEnum("type").notNull(),
+  status: generationTaskStatusEnum("status").notNull().default("queued"),
+  priority: integer("priority").notNull().default(0),
+  requestPayload: jsonb("request_payload").$type<GenerationTaskRequestPayload>().notNull(),
+  provider: text("provider").notNull(),
+  providerModel: text("provider_model").notNull(),
+  creditsReserved: integer("credits_reserved").notNull().default(0),
+  creditsReservationStatus: generationTaskCreditsReservationStatusEnum(
+    "credits_reservation_status",
+  )
+    .notNull()
+    .default("pending"),
+  providerTaskId: text("provider_task_id"),
+  errorCode: text("error_code"),
+  errorMessage: text("error_message"),
+  attemptCount: integer("attempt_count").notNull().default(0),
+  resultImageId: uuid("result_image_id").references(() => aiImages.id, {
+    onDelete: "set null",
+  }),
+  resultVideoId: uuid("result_video_id").references(() => aiImages.id, {
+    onDelete: "set null",
+  }),
+  startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
+  finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),
+  heartbeatAt: timestamp("heartbeat_at", { mode: "date", withTimezone: true }),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("generation_tasks_dequeue_idx")
+    .on(t.priority, t.createdAt)
+    .where(sql`${t.status} = 'queued'`),
+  index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
+  uniqueIndex("generation_tasks_provider_task_id_unique").on(t.providerTaskId),
+  check("generation_tasks_request_payload_object_check", sql`jsonb_typeof(${t.requestPayload}) = 'object'`),
+  check(
+    "generation_tasks_image_result_video_null_check",
+    sql`${t.type} <> 'image_generate' OR ${t.resultVideoId} IS NULL`,
+  ),
+  check(
+    "generation_tasks_video_result_image_null_check",
+    sql`${t.type} <> 'video_generate' OR ${t.resultImageId} IS NULL`,
+  ),
+  check(
+    "generation_tasks_result_ids_not_both_set_check",
+    sql`${t.resultImageId} IS NULL OR ${t.resultVideoId} IS NULL`,
+  ),
+]);
 
 /**
  * AI Usage History table
@@ -396,4 +491,3 @@ export const aiUsageHistoryRelations = relations(aiUsageHistory, ({ one }) => ({
     references: [aiImages.id],
   }),
 }));
-

@@ -31,6 +31,9 @@ export * from "./config/credits";
 // Feedback schemas
 export * from "./schemas/feedback";
 
+// Generation task schemas
+export * from "./schemas/generation-task";
+
 // Subscription config
 export * from "./config/subscriptions";
 
@@ -39,6 +42,3 @@ export * from "./config/referrals";
 
 // Agent schemas
 export * from "./schemas/agent";
-
-// Generation task schemas
-export * from "./schemas/generation-task";
