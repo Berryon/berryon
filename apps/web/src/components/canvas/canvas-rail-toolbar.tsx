@@ -50,9 +50,9 @@ function RailButton({
       title={label}
       onClick={onClick}
       className={[
-        "flex h-9 w-9 items-center justify-center rounded-[9px] transition-all",
+        "flex h-10 w-10 items-center justify-center rounded-full transition-all",
         active
-          ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
+          ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05),0_6px_14px_rgba(0,0,0,0.18)]"
           : "text-white/68 hover:bg-white/8 hover:text-white",
       ].join(" ")}
     >
@@ -133,12 +133,12 @@ export function CanvasRailToolbar() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-y-0 left-6 z-[260] hidden items-center md:flex">
+      <div className="pointer-events-none fixed inset-y-0 left-2 z-[260] hidden items-center md:flex">
         <div
           className="pointer-events-auto flex items-center gap-4"
           onMouseLeave={() => setHoveredPanel(null)}
         >
-          <div className="flex w-[56px] flex-col items-center rounded-[16px] bg-[rgba(28,28,30,0.94)] px-2 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+          <div className="flex w-auto flex-col items-center rounded-full bg-[rgba(28,28,30,0.94)] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
             <div className="flex flex-col items-center gap-2">
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
