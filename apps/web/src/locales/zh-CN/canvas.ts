@@ -157,6 +157,8 @@ export const canvas = {
       imageReady: "图片已回到画布",
       videoReady: "视频已回到画布",
       cancelled: "任务已取消",
+      imageFailed: "图片任务失败",
+      videoFailed: "视频任务失败",
     },
     taskQueuePosition: "前方 {{count}} 个",
     shapeTools: {

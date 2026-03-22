@@ -160,6 +160,8 @@ export const canvas = {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",
       cancelled: "Task cancelled",
+      imageFailed: "Image task failed",
+      videoFailed: "Video task failed",
     },
     taskQueuePosition: "{{count}} ahead",
     shapeTools: {

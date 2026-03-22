@@ -12,21 +12,28 @@ import {
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
+import { getGenerationTaskResolutionToasts } from "./generation-task-sync-utils";
 
 const PROJECT_IMAGE_FETCH_LIMIT = 100;
+const PROJECT_TASK_HISTORY_LIMIT = 20;
 
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const queryClient = useQueryClient();
+  const { t } = useTranslation("canvas");
   const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const activeTaskIds = useGenerationTaskStore(useShallow(selectActiveGenerationTaskIds));
   const recoverProjectTasks = useGenerationTaskStore((state) => state.recoverProjectTasks);
+  const recoverProjectHistory = useGenerationTaskStore((state) => state.recoverProjectHistory);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const syncBindings = useGenerationTaskStore((state) => state.syncBindings);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
+  const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const { data: projectImagesData, refetch: refetchProjectImages } = useProjectImages(
     projectId,
     1,
@@ -34,10 +41,13 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   );
 
   useEffect(() => {
-    void recoverProjectTasks(projectId).catch((error) => {
+    void Promise.all([
+      recoverProjectTasks(projectId),
+      recoverProjectHistory(projectId, PROJECT_TASK_HISTORY_LIMIT),
+    ]).catch((error) => {
       console.error("Failed to recover generation tasks", error);
     });
-  }, [projectId, recoverProjectTasks]);
+  }, [projectId, recoverProjectHistory, recoverProjectTasks]);
 
   useEffect(() => {
     if (activeTaskIds.length === 0) {
@@ -107,6 +117,27 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     });
     void refetchProjectImages();
   }, [imagesById, projectId, queryClient, refetchProjectImages, tasks]);
+
+  useEffect(() => {
+    const toasts = getGenerationTaskResolutionToasts(tasks, previousTaskStatusesRef.current, {
+      imageReady: t("rail.taskResults.imageReady"),
+      videoReady: t("rail.taskResults.videoReady"),
+      cancelled: t("rail.taskResults.cancelled"),
+      imageFailed: t("rail.taskResults.imageFailed"),
+      videoFailed: t("rail.taskResults.videoFailed"),
+    });
+
+    for (const item of toasts) {
+      if (item.status === "failed") {
+        toast.error(item.message);
+        continue;
+      }
+
+      toast.success(item.message);
+    }
+
+    previousTaskStatusesRef.current = new Map(tasks.map((task) => [task.id, task.status]));
+  }, [t, tasks]);
 
   useEffect(() => {
     const resolveTasks = async () => {
