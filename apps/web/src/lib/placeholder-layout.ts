@@ -1,0 +1,82 @@
+export type PlaceholderMediaType = "image" | "video";
+
+export interface PlaceholderFrame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface PlaceholderResizeOptions {
+  aspectRatio: string;
+  mediaType: PlaceholderMediaType;
+  baseSize?: number;
+}
+
+export interface PlaceholderDraftMeta {
+  aspectRatio?: string;
+  mediaType?: PlaceholderMediaType;
+  [key: string]: string | number | boolean | undefined;
+}
+
+export const DEFAULT_PLACEHOLDER_BASE_SIZE = 320;
+
+export function getPlaceholderSize(
+  aspectRatio: string,
+  mediaType: PlaceholderMediaType,
+  baseSize = DEFAULT_PLACEHOLDER_BASE_SIZE,
+): Pick<PlaceholderFrame, "w" | "h"> {
+  if (mediaType === "video") {
+    if (aspectRatio === "9:16") {
+      return { w: Math.round(baseSize * (9 / 16)), h: baseSize };
+    }
+
+    return { w: baseSize, h: Math.round(baseSize * (9 / 16)) };
+  }
+
+  const [wRatio, hRatio] = aspectRatio.split(":").map(Number);
+  if (!wRatio || !hRatio) return { w: baseSize, h: baseSize };
+
+  const ratio = wRatio / hRatio;
+  if (ratio >= 1) {
+    return { w: baseSize, h: Math.round(baseSize / ratio) };
+  }
+
+  return { w: Math.round(baseSize * ratio), h: baseSize };
+}
+
+export function getResizedPlaceholderFrame(
+  frame: PlaceholderFrame,
+  options: PlaceholderResizeOptions,
+): PlaceholderFrame {
+  const { w, h } = getPlaceholderSize(options.aspectRatio, options.mediaType, options.baseSize);
+  const centerX = frame.x + frame.w / 2;
+  const centerY = frame.y + frame.h / 2;
+
+  return {
+    x: Math.round(centerX - w / 2),
+    y: Math.round(centerY - h / 2),
+    w,
+    h,
+  };
+}
+
+export function getNextPlaceholderDraftState(
+  current: {
+    frame: PlaceholderFrame;
+    meta?: PlaceholderDraftMeta;
+  },
+  options: PlaceholderResizeOptions,
+): {
+  frame: PlaceholderFrame;
+  meta: PlaceholderDraftMeta;
+} {
+  return {
+    frame: getResizedPlaceholderFrame(current.frame, options),
+    meta: {
+      ...(current.meta ?? {}),
+      aspectRatio: options.aspectRatio,
+      mediaType: options.mediaType,
+    },
+  };
+}

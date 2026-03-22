@@ -1,5 +1,5 @@
 import { ASPECT_RATIOS, VIDEO_ASPECT_RATIOS, useAIStore } from "@/stores/use-ai-store";
-import type { ImageSize } from "@repo/shared";
+import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
@@ -43,7 +43,11 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ImageSettings() {
+function ImageSettings({
+  onAspectRatioChange,
+}: {
+  onAspectRatioChange?: (value: AspectRatio) => void;
+}) {
   const { t } = useTranslation("canvas");
   const {
     currentModel,
@@ -90,7 +94,9 @@ function ImageSettings() {
               <button
                 type="button"
                 key={opt.value}
-                onClick={() => setAspectRatio(opt.value)}
+                onClick={() =>
+                  onAspectRatioChange ? onAspectRatioChange(opt.value) : setAspectRatio(opt.value)
+                }
                 className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
                   isActive
                     ? "border-white/12 bg-[#323239] text-foreground"
@@ -120,7 +126,11 @@ function ImageSettings() {
   );
 }
 
-function VideoSettings() {
+function VideoSettings({
+  onAspectRatioChange,
+}: {
+  onAspectRatioChange?: (value: VideoAspectRatio) => void;
+}) {
   const { t } = useTranslation("canvas");
   const {
     currentVideoModel,
@@ -148,7 +158,11 @@ function VideoSettings() {
               <button
                 type="button"
                 key={opt.value}
-                onClick={() => setVideoAspectRatio(opt.value)}
+                onClick={() =>
+                  onAspectRatioChange
+                    ? onAspectRatioChange(opt.value)
+                    : setVideoAspectRatio(opt.value)
+                }
                 className={`flex flex-col items-center gap-1 rounded-[7px] border px-2 py-2.5 transition-colors ${
                   isActive
                     ? "border-white/12 bg-[#323239] text-foreground"
@@ -182,7 +196,15 @@ function VideoSettings() {
   );
 }
 
-export function SettingsPanel({ align = "left" }: { align?: "left" | "right" }) {
+export function SettingsPanel({
+  align = "left",
+  onImageAspectRatioChange,
+  onVideoAspectRatioChange,
+}: {
+  align?: "left" | "right";
+  onImageAspectRatioChange?: (value: AspectRatio) => void;
+  onVideoAspectRatioChange?: (value: VideoAspectRatio) => void;
+}) {
   const { mediaMode } = useAIStore();
 
   return (
@@ -193,7 +215,11 @@ export function SettingsPanel({ align = "left" }: { align?: "left" | "right" }) 
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[12px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
       <div className="relative overflow-hidden rounded-[12px]">
-        {mediaMode === "video" ? <VideoSettings /> : <ImageSettings />}
+        {mediaMode === "video" ? (
+          <VideoSettings onAspectRatioChange={onVideoAspectRatioChange} />
+        ) : (
+          <ImageSettings onAspectRatioChange={onImageAspectRatioChange} />
+        )}
       </div>
     </div>
   );

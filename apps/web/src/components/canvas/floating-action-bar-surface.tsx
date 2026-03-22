@@ -2,6 +2,7 @@ import type { SelectionState } from "@/hooks/use-selection-state";
 import { MAX_CONCURRENT_TASKS } from "@/stores/use-ai-store";
 import type { MediaMode } from "@/stores/use-ai-store";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import type { AspectRatio, VideoAspectRatio } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { MediaModeSelect } from "./media-mode-select";
 import { ModelSelect } from "./model-select";
@@ -21,6 +22,8 @@ interface FloatingActionBarSurfaceProps {
   showSettings: boolean;
   setShowSettings: (value: boolean) => void;
   settingsRef: React.RefObject<HTMLDivElement>;
+  handleImageAspectRatioChange: (value: AspectRatio) => void;
+  handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
   generatingCount: number;
   canStartNewTask: boolean;
   isVideo: boolean;
@@ -44,6 +47,8 @@ export function FloatingActionBarSurface({
   showSettings,
   setShowSettings,
   settingsRef,
+  handleImageAspectRatioChange,
+  handleVideoAspectRatioChange,
   generatingCount,
   canStartNewTask,
   isVideo,
@@ -155,7 +160,13 @@ export function FloatingActionBarSurface({
               <span className="font-medium">{settingsSummary}</span>
               <CaretUpIcon className="h-3 w-3" />
             </button>
-            {showSettings && <SettingsPanel align="left" />}
+            {showSettings && (
+              <SettingsPanel
+                align="left"
+                onImageAspectRatioChange={handleImageAspectRatioChange}
+                onVideoAspectRatioChange={handleVideoAspectRatioChange}
+              />
+            )}
           </div>
         </div>
 

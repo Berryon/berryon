@@ -12,6 +12,7 @@ import {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
+import { resizePlaceholderShape, syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { MAX_CONCURRENT_TASKS, useAIStore } from "@/stores/use-ai-store";
 import { getImageModelConfig } from "@repo/shared";
@@ -53,6 +54,7 @@ export function FloatingActionBar() {
     setCurrentModel,
     setAspectRatio,
     setImageSize,
+    setVideoAspectRatio,
   } = useAIStore();
 
   const [prompt, setPrompt] = useState("");
@@ -113,6 +115,30 @@ export function FloatingActionBar() {
     return [];
   }, [selection]);
 
+  const handleImageAspectRatioChange = useCallback(
+    (nextAspectRatio: AspectRatio) => {
+      setAspectRatio(nextAspectRatio);
+      if (selection.type !== "single-placeholder" || selection.mediaType !== "image") return;
+      syncDraftPlaceholderAspectRatio(editor, selection.shapeId, {
+        aspectRatio: nextAspectRatio,
+        mediaType: "image",
+      });
+    },
+    [editor, selection, setAspectRatio],
+  );
+
+  const handleVideoAspectRatioChange = useCallback(
+    (nextAspectRatio: "16:9" | "9:16" | "1:1") => {
+      setVideoAspectRatio(nextAspectRatio);
+      if (selection.type !== "single-placeholder" || selection.mediaType !== "video") return;
+      syncDraftPlaceholderAspectRatio(editor, selection.shapeId, {
+        aspectRatio: nextAspectRatio,
+        mediaType: "video",
+      });
+    },
+    [editor, selection, setVideoAspectRatio],
+  );
+
   const handleGenerateImage = async () => {
     if (!prompt.trim() || !canStartNewTask) return;
 
@@ -163,6 +189,10 @@ export function FloatingActionBar() {
             });
 
       if (reusableDraft && i === 0 && reusableDraft.type === "image") {
+        resizePlaceholderShape(editor, reusableDraft.id, {
+          aspectRatio: currentAspectRatio,
+          mediaType: "image",
+        });
         const draftMeta = reusableDraft.meta as ImageMeta | undefined;
         editor.updateShape({
           id: reusableDraft.id,
@@ -253,6 +283,10 @@ export function FloatingActionBar() {
       });
 
     if (reusableDraft && reusableDraft.type === "image") {
+      resizePlaceholderShape(editor, reusableDraft.id, {
+        aspectRatio: videoAspectRatio,
+        mediaType: "video",
+      });
       const draftMeta = reusableDraft.meta as ImageMeta | undefined;
       editor.updateShape({
         id: reusableDraft.id,
@@ -433,6 +467,8 @@ export function FloatingActionBar() {
         showSettings={showSettings}
         setShowSettings={setShowSettings}
         settingsRef={settingsRef}
+        handleImageAspectRatioChange={handleImageAspectRatioChange}
+        handleVideoAspectRatioChange={handleVideoAspectRatioChange}
         generatingCount={generatingCount}
         canStartNewTask={canStartNewTask}
         isVideo={isVideo}
