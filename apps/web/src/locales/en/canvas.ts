@@ -14,6 +14,22 @@ export const canvas = {
     backToProjects: "Back to projects",
     saveSuccess: "Saved successfully",
   },
+  onboarding: {
+    stepLabel: "Step {{current}} / {{total}}",
+    step1Title: "Describe your idea",
+    step1Description: "Write one simple prompt in the input box. Keep it short and clear.",
+    step2Title: "Generate your first result",
+    step2Description: "Click generate once. Seeing the first result is the key milestone.",
+    step3Title: "You're ready to create",
+    step3Description:
+      "First-time setup is done. Keep iterating, upload references, or add new cards.",
+    next: "Next",
+    back: "Back",
+    generated: "I clicked generate",
+    finish: "Start creating",
+    close: "Close",
+    skip: "Skip",
+  },
   chat: {
     openAssistant: "Open AI assistant",
     stopGeneration: "Stop generation",

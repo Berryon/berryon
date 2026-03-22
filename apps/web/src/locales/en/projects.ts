@@ -16,6 +16,13 @@ export const projects = {
     communityDescription: "Discover amazing creations from the community",
     createDialogTitle: "Create New Project",
     createDialogDescription: "Create a blank canvas project to start from scratch.",
+    onboarding: {
+      title: "First-time guide",
+      description: "Complete your first generation in 3 steps.",
+      start: "Start guide",
+      skip: "Skip",
+      defaultProjectName: "My first project",
+    },
   },
   page: {
     title: "All Projects",

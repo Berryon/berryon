@@ -16,6 +16,13 @@ export const projects = {
     communityDescription: "发现社区里更多精彩作品",
     createDialogTitle: "创建新项目",
     createDialogDescription: "创建一个空白画布项目，从零开始。",
+    onboarding: {
+      title: "首次使用引导",
+      description: "3 步完成你的第一个生成，从空白画布快速上手。",
+      start: "开始引导",
+      skip: "跳过",
+      defaultProjectName: "我的第一个项目",
+    },
   },
   page: {
     title: "全部项目",

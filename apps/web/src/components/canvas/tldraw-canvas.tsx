@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
+import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
 import { CanvasTopBar } from "./canvas-top-bar";
 import { ChatPanel } from "./chat-panel";
@@ -48,6 +49,7 @@ interface TldrawCanvasProps {
   canvasData?: unknown;
   onSave: (data: { document: unknown; session: unknown }) => Promise<void>;
   isSaving: boolean;
+  showOnboarding?: boolean;
 }
 
 type SaveStatus = "idle" | "saving" | "saved";
@@ -58,6 +60,8 @@ let canvasPropsStore: {
   onSave: () => void;
   isSaving: boolean;
   saveStatus: SaveStatus;
+  showOnboarding: boolean;
+  onDismissOnboarding: () => void;
 } | null = null;
 
 function CanvasEventHandler() {
@@ -124,6 +128,10 @@ function InFrontOfTheCanvas() {
         onSave={props?.onSave}
         isSaving={props?.isSaving ?? false}
         saveStatus={props?.saveStatus ?? "idle"}
+      />
+      <CanvasOnboardingGuide
+        visible={props?.showOnboarding ?? false}
+        onClose={props?.onDismissOnboarding ?? (() => undefined)}
       />
     </>
   );
@@ -205,6 +213,7 @@ export function TldrawCanvas({
   canvasData,
   onSave,
   isSaving,
+  showOnboarding = false,
 }: TldrawCanvasProps) {
   const { setProjectId, uploadImage } = useAIStore();
   const { resolvedTheme } = useTheme();
@@ -224,10 +233,15 @@ export function TldrawCanvas({
   const hasUnsavedChangesRef = useRef(false);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isOnboardingVisible, setIsOnboardingVisible] = useState(showOnboarding);
 
   useEffect(() => {
     setProjectId(projectId);
   }, [projectId, setProjectId]);
+
+  useEffect(() => {
+    setIsOnboardingVisible(showOnboarding);
+  }, [showOnboarding]);
 
   const performSave = useCallback(
     async (showToast: boolean) => {
@@ -339,7 +353,15 @@ export function TldrawCanvas({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, []);
 
-  canvasPropsStore = { projectId, projectName, onSave: handleSave, isSaving, saveStatus };
+  canvasPropsStore = {
+    projectId,
+    projectName,
+    onSave: handleSave,
+    isSaving,
+    saveStatus,
+    showOnboarding: isOnboardingVisible,
+    onDismissOnboarding: () => setIsOnboardingVisible(false),
+  };
 
   const [containerElement, setContainerElement] = useState<HTMLDivElement | null>(null);
   usePreventBrowserZoom(containerElement);

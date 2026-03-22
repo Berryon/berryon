@@ -1,17 +1,29 @@
 import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { Button } from "@/components/ui/button";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
+import { getProjectOnboardingStatus } from "@/lib/project-onboarding";
 import { ROUTES } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 export function CanvasPage() {
   const { t } = useTranslation("canvas");
   const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: project, isLoading, error } = useProject(id || "");
   const updateProject = useUpdateProject(id || "");
+  const onboardingFromQuery = searchParams.get("onboarding") === "1";
+  const shouldShowOnboarding =
+    onboardingFromQuery || getProjectOnboardingStatus() === "in_progress";
+
+  useEffect(() => {
+    if (!onboardingFromQuery) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("onboarding");
+    setSearchParams(next, { replace: true });
+  }, [onboardingFromQuery, searchParams, setSearchParams]);
 
   // Save canvas data (document + session)
   const handleSave = useCallback(
@@ -52,6 +64,7 @@ export function CanvasPage() {
       canvasData={project.canvasData}
       onSave={handleSave}
       isSaving={updateProject.isPending}
+      showOnboarding={shouldShowOnboarding}
     />
   );
 }

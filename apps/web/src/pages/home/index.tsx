@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
 import { formatDate } from "@/i18n/format";
+import { getProjectOnboardingStatus, setProjectOnboardingStatus } from "@/lib/project-onboarding";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Image, Plus, Sparkle } from "@phosphor-icons/react";
@@ -34,6 +35,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [quickPrompt, setQuickPrompt] = useState("");
+  const [onboardingStatus, setOnboardingState] = useState(() => getProjectOnboardingStatus());
   const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 6);
   const createProject = useCreateProject();
   const { t, i18n } = useTranslation("projects");
@@ -75,10 +77,65 @@ export function HomePage() {
   };
 
   const recentProjects = projectsData?.projects || [];
+  const shouldShowOnboardingStrip =
+    !isLoadingProjects &&
+    recentProjects.length === 0 &&
+    onboardingStatus !== "completed" &&
+    onboardingStatus !== "skipped";
+
+  const handleStartOnboarding = async () => {
+    try {
+      setProjectOnboardingStatus("in_progress");
+      setOnboardingState("in_progress");
+      const project = await createProject.mutateAsync({
+        name: t("home.onboarding.defaultProjectName"),
+        description: "",
+        isPublic: false,
+      });
+      navigate(`${getCanvasRoute(project.id)}?onboarding=1`);
+    } catch {
+      // Error is handled by the mutation
+    }
+  };
+
+  const handleSkipOnboarding = () => {
+    setProjectOnboardingStatus("skipped");
+    setOnboardingState("skipped");
+  };
 
   return (
     <div className="flex-1 overflow-auto">
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
+        {shouldShowOnboardingStrip && (
+          <motion.div
+            variants={fadeInUp}
+            initial="initial"
+            animate="animate"
+            transition={{ duration: 0.4 }}
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3"
+          >
+            <div>
+              <p className="text-sm font-medium">{t("home.onboarding.title")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("home.onboarding.description")}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                onClick={handleStartOnboarding}
+                disabled={createProject.isPending}
+                className="h-9"
+              >
+                {t("home.onboarding.start")}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={handleSkipOnboarding} className="h-9">
+                {t("home.onboarding.skip")}
+              </Button>
+            </div>
+          </motion.div>
+        )}
+
         <motion.div
           variants={fadeInUp}
           initial="initial"
