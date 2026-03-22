@@ -1,10 +1,10 @@
 import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { Button } from "@/components/ui/button";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
-import { getProjectOnboardingStatus } from "@/lib/project-onboarding";
+import { getProjectOnboardingStatus, setProjectOnboardingStatus } from "@/lib/project-onboarding";
 import { ROUTES } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
@@ -15,8 +15,16 @@ export function CanvasPage() {
   const { data: project, isLoading, error } = useProject(id || "");
   const updateProject = useUpdateProject(id || "");
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
-  const shouldShowOnboarding =
-    onboardingFromQuery || getProjectOnboardingStatus() === "in_progress";
+  const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
+    onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
+  );
+
+  useEffect(() => {
+    if (onboardingFromQuery) {
+      setProjectOnboardingStatus("in_progress");
+      setShouldShowOnboarding(true);
+    }
+  }, [onboardingFromQuery]);
 
   useEffect(() => {
     if (!onboardingFromQuery) return;
