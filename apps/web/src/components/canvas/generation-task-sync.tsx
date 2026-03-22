@@ -16,6 +16,8 @@ import { useEffect, useMemo } from "react";
 import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 
+const PROJECT_IMAGE_FETCH_LIMIT = 100;
+
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const queryClient = useQueryClient();
@@ -28,7 +30,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const { data: projectImagesData, refetch: refetchProjectImages } = useProjectImages(
     projectId,
     1,
-    200,
+    PROJECT_IMAGE_FETCH_LIMIT,
   );
 
   useEffect(() => {
