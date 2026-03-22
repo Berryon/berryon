@@ -149,6 +149,18 @@ export const canvas = {
       retryFailed: "Failed to retry task",
       requestFailed: "Task action failed",
     },
+    taskStatuses: {
+      queued: "Queued",
+      running: "Running",
+      succeeded: "Done",
+      failed: "Failed",
+      cancelled: "Cancelled",
+    },
+    taskResults: {
+      imageReady: "Image ready on canvas",
+      videoReady: "Video ready on canvas",
+      cancelled: "Task cancelled",
+    },
     taskQueuePosition: "{{count}} ahead",
     shapeTools: {
       text: "Text",

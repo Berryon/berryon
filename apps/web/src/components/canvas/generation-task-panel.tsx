@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   getGenerationTaskActionKind,
+  getGenerationTaskStatusLabel,
+  getRecentTaskSummary,
   splitGenerationTasksForPanel,
 } from "./generation-task-panel-utils";
 
@@ -15,6 +17,7 @@ function TaskStatusBadge({
 }: {
   status: GenerationTaskSummary["status"];
 }) {
+  const { t } = useTranslation("canvas");
   const tones: Record<GenerationTaskSummary["status"], string> = {
     queued: "bg-white/[0.06] text-white/72",
     running: "bg-[#0f3d2b] text-[#7ce6a6]",
@@ -25,7 +28,9 @@ function TaskStatusBadge({
 
   return (
     <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${tones[status]}`}>
-      {status}
+      {t(`rail.taskStatuses.${status}`, {
+        defaultValue: getGenerationTaskStatusLabel(status),
+      })}
     </span>
   );
 }
@@ -36,6 +41,11 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
   const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
   const [isMutating, setIsMutating] = useState(false);
   const actionKind = getGenerationTaskActionKind(task.status);
+  const recentSummary = getRecentTaskSummary(task, {
+    imageReady: t("rail.taskResults.imageReady"),
+    videoReady: t("rail.taskResults.videoReady"),
+    cancelled: t("rail.taskResults.cancelled"),
+  });
 
   const handleAction = async () => {
     if (!actionKind || isMutating) {
@@ -68,6 +78,9 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
       <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-white/42">
         {String(task.requestPayload.prompt ?? "")}
       </div>
+      {recentSummary ? (
+        <div className="mt-1 text-[11px] leading-4 text-white/55">{recentSummary}</div>
+      ) : null}
       <div className="mt-2 flex items-center gap-3 text-[10px] text-white/38">
         {task.queuePosition !== null ? (
           <span>{t("rail.taskQueuePosition", { count: task.queuePosition })}</span>

@@ -146,6 +146,18 @@ export const canvas = {
       retryFailed: "重试任务失败",
       requestFailed: "任务操作失败",
     },
+    taskStatuses: {
+      queued: "排队中",
+      running: "执行中",
+      succeeded: "已完成",
+      failed: "失败",
+      cancelled: "已取消",
+    },
+    taskResults: {
+      imageReady: "图片已回到画布",
+      videoReady: "视频已回到画布",
+      cancelled: "任务已取消",
+    },
     taskQueuePosition: "前方 {{count}} 个",
     shapeTools: {
       text: "文本",

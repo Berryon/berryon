@@ -3,6 +3,8 @@ import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   getGenerationTaskActionKind,
+  getGenerationTaskStatusLabel,
+  getRecentTaskSummary,
   splitGenerationTasksForPanel,
 } from "./generation-task-panel-utils";
 
@@ -88,4 +90,44 @@ test("getGenerationTaskActionKind exposes only the phase-2 actions we support", 
   assert.equal(getGenerationTaskActionKind("running"), null);
   assert.equal(getGenerationTaskActionKind("succeeded"), null);
   assert.equal(getGenerationTaskActionKind("cancelled"), null);
+});
+
+test("recent task summaries prefer explicit outcome details", () => {
+  assert.equal(
+    getRecentTaskSummary(
+      createTask("failed", { status: "failed", errorMessage: "provider timeout" }),
+      {
+        imageReady: "Image ready on canvas",
+        videoReady: "Video ready on canvas",
+        cancelled: "Task cancelled",
+      },
+    ),
+    "provider timeout",
+  );
+
+  assert.equal(
+    getRecentTaskSummary(createTask("cancelled", { status: "cancelled" }), {
+      imageReady: "Image ready on canvas",
+      videoReady: "Video ready on canvas",
+      cancelled: "Task cancelled",
+    }),
+    "Task cancelled",
+  );
+
+  assert.equal(
+    getRecentTaskSummary(createTask("done", { status: "succeeded", type: "video_generate" }), {
+      imageReady: "Image ready on canvas",
+      videoReady: "Video ready on canvas",
+      cancelled: "Task cancelled",
+    }),
+    "Video ready on canvas",
+  );
+});
+
+test("status labels stay presentation-safe for the panel", () => {
+  assert.equal(getGenerationTaskStatusLabel("queued"), "Queued");
+  assert.equal(getGenerationTaskStatusLabel("running"), "Running");
+  assert.equal(getGenerationTaskStatusLabel("succeeded"), "Done");
+  assert.equal(getGenerationTaskStatusLabel("failed"), "Failed");
+  assert.equal(getGenerationTaskStatusLabel("cancelled"), "Cancelled");
 });
