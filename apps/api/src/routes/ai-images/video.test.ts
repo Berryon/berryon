@@ -1,0 +1,276 @@
+/**
+ * AI Video Generation Route Tests
+ * Tests for POST /api/ai-images/video enqueue behavior
+ */
+
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { randomUUID } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../../db";
+import { creditRecords, generationTasks, user } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+
+let currentSessionUserId = `video-test-user-${randomUUID()}`;
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockImplementation(async () => ({
+    user: {
+      id: currentSessionUserId,
+      name: "Test User",
+      email: `${currentSessionUserId}@example.com`,
+    },
+    session: {
+      id: `test-session-${currentSessionUserId}`,
+    },
+  })),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+import videoRoute from "./video";
+
+const BACKEND_ACTIVE_TASK_LIMIT = 5;
+
+function createTestApp(overrides?: {
+  aiService?: MockGeminiAIService;
+  r2Service?: MockR2Service;
+}) {
+  const { aiService, r2Service } = createMockServices();
+  const app = new Hono();
+
+  app.use(
+    "*",
+    servicesMiddleware({
+      aiService: overrides?.aiService ?? aiService,
+      r2Service: overrides?.r2Service ?? r2Service,
+    }),
+  );
+  app.route("/video", videoRoute);
+
+  return {
+    app,
+    aiService: overrides?.aiService ?? aiService,
+    r2Service: overrides?.r2Service ?? r2Service,
+  };
+}
+
+async function seedActiveTasks(projectId: string, userId: string, count: number) {
+  const db = getDb();
+
+  await db.insert(generationTasks).values(
+    Array.from({ length: count }, (_, index) => ({
+      projectId,
+      userId,
+      type: "video_generate" as const,
+      status: "queued" as const,
+      priority: 0,
+      requestPayload: { prompt: `queued-${index}` },
+      provider: "vertex",
+      providerModel: "veo-3.1-fast-generate-preview",
+      creditsReserved: 200,
+      creditsReservationStatus: "reserved" as const,
+      attemptCount: 0,
+    })),
+  );
+}
+
+describe("AI Video Generation Route", () => {
+  let testUser: { id: string; credits: number };
+  let testProject: { id: string };
+
+  beforeEach(async () => {
+    await cleanupDatabase();
+    currentSessionUserId = `video-test-user-${randomUUID()}`;
+    testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    testProject = await createTestProject(testUser.id);
+  });
+
+  describe("POST /video", () => {
+    it("returns a queued video generation task instead of a completed video", async () => {
+      const { app, aiService, r2Service } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a queued video",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 4,
+        }),
+      });
+
+      expect(res.status).toBe(201);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(true);
+      expect(json.data.task).toMatchObject({
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "video_generate",
+        status: "queued",
+        provider: "vertex",
+        providerModel: "veo-3.1-fast-generate-preview",
+        creditsReserved: 200,
+        creditsReservationStatus: "reserved",
+        resultImageId: null,
+        resultVideoId: null,
+      });
+
+      expect(aiService.getVideoCalls()).toHaveLength(0);
+      expect(r2Service.getUploadCalls()).toHaveLength(0);
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, json.data.task.id));
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].status).toBe("queued");
+    });
+
+    it("reserves credits when the video task is submitted", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "reserve credits for video",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 4,
+        }),
+      });
+
+      expect(res.status).toBe(201);
+
+      const db = getDb();
+      const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(updatedUser.credits).toBe(800);
+
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(1);
+      expect(records[0].amount).toBe(-200);
+      expect(records[0].type).toBe("video");
+    });
+
+    it("maps insufficient credits to a rejected video submission without a task or reservation", async () => {
+      await cleanupDatabase();
+      currentSessionUserId = `video-test-user-${randomUUID()}`;
+      testUser = await createTestUser({ id: currentSessionUserId, credits: 100 });
+      testProject = await createTestProject(testUser.id);
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "too expensive video",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 4,
+        }),
+      });
+
+      expect(res.status).toBe(402);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(0);
+    });
+
+    it("rejects queueing video when the selected model provider is unavailable", async () => {
+      const { app, aiService } = createTestApp();
+      (aiService as MockGeminiAIService).setProviderConfigured("vertex", false);
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "vertex-backed video",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 4,
+        }),
+      });
+
+      expect(res.status).toBe(503);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("MODEL_PROVIDER_UNAVAILABLE");
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(0);
+    });
+
+    it("rejects video submissions when the user is already at the backend active task limit", async () => {
+      await seedActiveTasks(testProject.id, testUser.id, BACKEND_ACTIVE_TASK_LIMIT);
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "too many active videos",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 4,
+        }),
+      });
+
+      expect(res.status).toBe(429);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("ACTIVE_TASK_LIMIT");
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(BACKEND_ACTIVE_TASK_LIMIT);
+
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(0);
+    });
+  });
+});

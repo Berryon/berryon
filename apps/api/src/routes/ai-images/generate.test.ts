@@ -1,34 +1,37 @@
 /**
  * AI Image Generation Route Tests
- * Tests for POST /api/ai-images/generate endpoint
+ * Tests for POST /api/ai-images/generate enqueue behavior
  */
 
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
+import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { aiImages, aiUsageHistory, user } from "../../db/schema";
+import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
-// Mock the mock-session module to return test user
+let currentSessionUserId = `generate-test-user-${randomUUID()}`;
+
 vi.mock("../../lib/mock-session", () => ({
-  getSessionOrMock: vi.fn().mockResolvedValue({
+  getSessionOrMock: vi.fn().mockImplementation(async () => ({
     user: {
-      id: "test-user-id",
+      id: currentSessionUserId,
       name: "Test User",
-      email: "test@example.com",
+      email: `${currentSessionUserId}@example.com`,
     },
     session: {
-      id: "test-session-id",
+      id: `test-session-${currentSessionUserId}`,
     },
-  }),
+  })),
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
 
-// Import after mock setup
 import generateRoute from "./generate";
+
+const BACKEND_ACTIVE_TASK_LIMIT = 5;
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -53,86 +56,82 @@ function createTestApp(overrides?: {
   };
 }
 
+async function seedActiveTasks(projectId: string, userId: string, count: number) {
+  const db = getDb();
+
+  await db.insert(generationTasks).values(
+    Array.from({ length: count }, (_, index) => ({
+      projectId,
+      userId,
+      type: "image_generate" as const,
+      status: "queued" as const,
+      priority: 0,
+      requestPayload: { prompt: `queued-${index}` },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved" as const,
+      attemptCount: 0,
+    })),
+  );
+}
+
 describe("AI Image Generation Route", () => {
   let testUser: { id: string; credits: number };
   let testProject: { id: string };
 
   beforeEach(async () => {
     await cleanupDatabase();
-    testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    currentSessionUserId = `generate-test-user-${randomUUID()}`;
+    testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
     testProject = await createTestProject(testUser.id);
   });
 
   describe("POST /generate", () => {
-    it("should generate a single image successfully", async () => {
-      const { app, aiService } = createTestApp();
+    it("returns a queued image generation task instead of a completed image", async () => {
+      const { app, aiService, r2Service } = createTestApp();
 
       const res = await app.request("/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          prompt: "a cute cat",
+          prompt: "a queued cat",
           model: "nano-banana-2",
           aspectRatio: "1:1",
         }),
       });
 
       expect(res.status).toBe(201);
+
       const json: any = await res.json();
       expect(json.success).toBe(true);
-      expect(json.data.image).toBeDefined();
-      expect(json.data.image.prompt).toBe("a cute cat");
-      expect(json.data.image.model).toBe("nano-banana-2");
-      expect(json.data.image.status).toBe("completed");
-      expect(json.data.creditsUsed).toBe(50);
-      expect(json.data.creditsRemaining).toBe(950);
-
-      // Verify AI service was called
-      expect(aiService.getGenerateCalls()).toHaveLength(1);
-    });
-
-    it("should reject numberOfImages exceeding model limit", async () => {
-      const { app } = createTestApp();
-
-      // gemini-3-pro has maxImages: 1, so 2 should be rejected
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a beautiful sunset",
-          model: "gemini-3-pro-image-preview",
-          aspectRatio: "16:9",
-          numberOfImages: 2,
-        }),
+      expect(json.data.task).toMatchObject({
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "queued",
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        resultImageId: null,
+        resultVideoId: null,
       });
 
-      expect(res.status).toBe(400);
-      const json: any = await res.json();
-      expect(json.success).toBe(false);
-    });
+      expect(aiService.getGenerateCalls()).toHaveLength(0);
+      expect(r2Service.getUploadCalls()).toHaveLength(0);
 
-    it("should deduct credits from user", async () => {
-      const { app } = createTestApp();
-
-      await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a dog",
-          model: "nano-banana-2",
-        }),
-      });
-
-      // Check user credits were deducted
       const db = getDb();
-      const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(950); // 1000 - 50
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, json.data.task.id));
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].status).toBe("queued");
     });
 
-    it("should save image record to database", async () => {
+    it("reserves credits when the image task is submitted", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
@@ -140,149 +139,135 @@ describe("AI Image Generation Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          prompt: "a mountain landscape",
+          prompt: "reserve credits for image",
           model: "nano-banana-2",
-          aspectRatio: "16:9",
+          imageSize: "1K",
         }),
       });
 
       expect(res.status).toBe(201);
-      const json: any = await res.json();
-      const imageId = json.data.image.id;
-
-      // Verify DB record
-      const db = getDb();
-      const records = await db.select().from(aiImages).where(eq(aiImages.id, imageId));
-      expect(records).toHaveLength(1);
-      expect(records[0].prompt).toBe("a mountain landscape");
-      expect(records[0].status).toBe("completed");
-    });
-
-    it("should save usage history to database", async () => {
-      const { app } = createTestApp();
-
-      await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "test prompt",
-          model: "nano-banana-2",
-        }),
-      });
 
       const db = getDb();
-      const history = await db
+      const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(updatedUser.credits).toBe(950);
+
+      const records = await db
         .select()
-        .from(aiUsageHistory)
-        .where(eq(aiUsageHistory.userId, testUser.id));
-      expect(history).toHaveLength(1);
-      expect(history[0].operation).toBe("text-to-image");
-      expect(history[0].success).toBe(true);
-      expect(history[0].creditsCharged).toBe(50);
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(1);
+      expect(records[0].amount).toBe(-50);
+      expect(records[0].type).toBe("generation");
+
+      const json: any = await res.json();
+      expect(records[0].metadata).toMatchObject({
+        taskId: json.data.task.id,
+        creditsReservationStatus: "reserved",
+      });
     });
 
-    it("should reject when insufficient credits", async () => {
-      // Create user with only 10 credits
+    it("maps insufficient credits to a rejected submission without a task or reservation", async () => {
       await cleanupDatabase();
-      const poorUser = await createTestUser({ id: "test-user-id", credits: 10 });
-      const project = await createTestProject(poorUser.id);
-
+      currentSessionUserId = `generate-test-user-${randomUUID()}`;
+      testUser = await createTestUser({ id: currentSessionUserId, credits: 10 });
+      testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          projectId: project.id,
-          prompt: "expensive image",
+          projectId: testProject.id,
+          prompt: "too expensive",
           model: "nano-banana-2",
         }),
       });
 
       expect(res.status).toBe(402);
+
       const json: any = await res.json();
       expect(json.success).toBe(false);
+      expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(0);
     });
 
-    it("should return 503 when AI service is not configured", async () => {
-      const aiService = new MockGeminiAIService();
-      aiService.setConfigured(false);
-      const { app } = createTestApp({ aiService });
+    it("rejects queueing when the selected model provider is unavailable", async () => {
+      const { app, aiService } = createTestApp();
+      (aiService as any).canExecuteModel = vi.fn().mockImplementation((modelId: string) => {
+        return modelId !== "nano-banana-2";
+      });
 
       const res = await app.request("/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          prompt: "anything",
+          prompt: "fal-backed prompt",
           model: "nano-banana-2",
         }),
       });
 
       expect(res.status).toBe(503);
-    });
 
-    it("should handle AI generation failure gracefully", async () => {
-      const { aiService } = createMockServices();
-      aiService.setFailure(true, "Model overloaded");
-      const { app } = createTestApp({ aiService });
-
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "failing prompt",
-          model: "nano-banana-2",
-        }),
-      });
-
-      expect(res.status).toBe(500);
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.message).toBe("Model overloaded");
+      expect(json.error.code).toBe("MODEL_PROVIDER_UNAVAILABLE");
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(0);
     });
 
-    it("should handle R2 upload failure gracefully", async () => {
-      const { r2Service } = createMockServices();
-      r2Service.setFailure(true, "R2 connection failed");
-      const { app } = createTestApp({ r2Service });
+    it("rejects submissions when the user is already at the backend active task limit", async () => {
+      await seedActiveTasks(testProject.id, testUser.id, BACKEND_ACTIVE_TASK_LIMIT);
+      const { app } = createTestApp();
 
       const res = await app.request("/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          prompt: "upload will fail",
+          prompt: "one too many",
           model: "nano-banana-2",
         }),
       });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(429);
+
       const json: any = await res.json();
       expect(json.success).toBe(false);
-    });
+      expect(json.error.code).toBe("ACTIVE_TASK_LIMIT");
 
-    it("should pass reference images to AI service for image-to-image", async () => {
-      const { app, aiService } = createTestApp();
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(BACKEND_ACTIVE_TASK_LIMIT);
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "make it more colorful",
-          model: "nano-banana-2",
-          referenceImages: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"],
-        }),
-      });
-
-      expect(res.status).toBe(201);
-
-      const calls = aiService.getGenerateCalls();
-      expect(calls).toHaveLength(1);
-      expect(calls[0].referenceImages).toHaveLength(1);
+      const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(updatedUser.credits).toBe(1000);
     });
   });
 });

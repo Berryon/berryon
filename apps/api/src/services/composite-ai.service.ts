@@ -76,4 +76,13 @@ export class CompositeAIService implements IAIService {
   isConfigured(): boolean {
     return this.vertex.isConfigured() || (this.fal?.isConfigured() ?? false);
   }
+
+  canExecuteModel(modelId: string): boolean {
+    const provider = getProviderForModel(modelId);
+    if (provider === "fal") {
+      return this.fal?.isConfigured() ?? false;
+    }
+
+    return this.vertex.isConfigured();
+  }
 }

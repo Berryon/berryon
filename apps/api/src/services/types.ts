@@ -28,6 +28,7 @@ export interface IAIService {
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
   estimateVideoCredits(params: GenerateVideoParams): number;
   isConfigured(): boolean;
+  canExecuteModel(modelId: string): boolean;
 }
 
 /** @deprecated Use IAIService instead */

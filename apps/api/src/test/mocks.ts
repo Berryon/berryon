@@ -3,6 +3,7 @@
  * Provides mock implementations of services that can be injected via DI
  */
 
+import { getProviderForModel } from "@repo/shared";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -21,6 +22,10 @@ import type { IAIService, IR2Service } from "../services/types";
  */
 export class MockGeminiAIService implements IAIService {
   private _isConfigured = true;
+  private _providerConfigured: Record<"vertex" | "fal", boolean> = {
+    vertex: true,
+    fal: true,
+  };
   private _shouldFail = false;
   private _failMessage = "Mock AI generation failed";
   private _generateCalls: GenerateImageParams[] = [];
@@ -131,9 +136,26 @@ export class MockGeminiAIService implements IAIService {
     return this._isConfigured;
   }
 
+  canExecuteModel(modelId: string): boolean {
+    if (!this._isConfigured) {
+      return false;
+    }
+
+    const provider = getProviderForModel(modelId);
+    return this._providerConfigured[provider];
+  }
+
   // Test helpers
   setConfigured(configured: boolean): void {
     this._isConfigured = configured;
+    this._providerConfigured = {
+      vertex: configured,
+      fal: configured,
+    };
+  }
+
+  setProviderConfigured(provider: "vertex" | "fal", configured: boolean): void {
+    this._providerConfigured[provider] = configured;
   }
 
   setFailure(shouldFail: boolean, message?: string): void {
@@ -161,6 +183,10 @@ export class MockGeminiAIService implements IAIService {
 
   reset(): void {
     this._isConfigured = true;
+    this._providerConfigured = {
+      vertex: true,
+      fal: true,
+    };
     this._shouldFail = false;
     this._failMessage = "Mock AI generation failed";
     this._generateCalls = [];

@@ -5,7 +5,7 @@
  */
 
 import type { CreditRecordType } from "@repo/shared";
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { creditRecords, user } from "../db/schema";
 
@@ -15,24 +15,40 @@ interface CreditResult {
 }
 
 // Transaction-compatible database interface (db or tx both work)
-type DbLike = {
+export type CreditExecutor = {
+  execute: typeof db.execute;
   select: typeof db.select;
   update: typeof db.update;
   insert: typeof db.insert;
 };
 
+async function getLockedUserCredits(
+  executor: CreditExecutor,
+  userId: string,
+): Promise<{ credits: number }> {
+  const result = await executor.execute(sql`
+    SELECT credits
+    FROM "user"
+    WHERE id = ${userId}
+    FOR UPDATE
+  `);
+
+  const [userRecord] = result as unknown as Array<{ credits: number }>;
+  if (!userRecord) {
+    throw new Error("User not found");
+  }
+
+  return userRecord;
+}
+
 async function executeAddCredits(
-  executor: DbLike,
+  executor: CreditExecutor,
   userId: string,
   amount: number,
   type: CreditRecordType,
   metadata?: Record<string, unknown>,
 ): Promise<CreditResult> {
-  const [userRecord] = await executor
-    .select({ credits: user.credits })
-    .from(user)
-    .where(eq(user.id, userId));
-  if (!userRecord) throw new Error("User not found");
+  const userRecord = await getLockedUserCredits(executor, userId);
 
   const balanceBefore = userRecord.credits;
   const balanceAfter = balanceBefore + amount;
@@ -55,17 +71,13 @@ async function executeAddCredits(
 }
 
 async function executeDeductCredits(
-  executor: DbLike,
+  executor: CreditExecutor,
   userId: string,
   amount: number,
   type: CreditRecordType,
   metadata?: Record<string, unknown>,
 ): Promise<CreditResult> {
-  const [userRecord] = await executor
-    .select({ credits: user.credits })
-    .from(user)
-    .where(eq(user.id, userId));
-  if (!userRecord) throw new Error("User not found");
+  const userRecord = await getLockedUserCredits(executor, userId);
 
   const balanceBefore = userRecord.credits;
   if (balanceBefore < amount) {
@@ -100,7 +112,7 @@ export async function addCredits(
   amount: number,
   type: CreditRecordType,
   metadata?: Record<string, unknown>,
-  tx?: DbLike,
+  tx?: CreditExecutor,
 ): Promise<CreditResult> {
   if (tx) return executeAddCredits(tx, userId, amount, type, metadata);
   return db.transaction((tx) => executeAddCredits(tx, userId, amount, type, metadata));
@@ -116,7 +128,7 @@ export async function deductCredits(
   amount: number,
   type: CreditRecordType,
   metadata?: Record<string, unknown>,
-  tx?: DbLike,
+  tx?: CreditExecutor,
 ): Promise<CreditResult> {
   if (tx) return executeDeductCredits(tx, userId, amount, type, metadata);
   return db.transaction((tx) => executeDeductCredits(tx, userId, amount, type, metadata));

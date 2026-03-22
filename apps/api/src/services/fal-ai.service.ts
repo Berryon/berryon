@@ -3,7 +3,7 @@
  * Wraps fal-ai.ts functions into an injectable service
  */
 
-import { calculateImageCredits, getVideoModelConfig } from "@repo/shared";
+import { calculateImageCredits, getProviderForModel, getVideoModelConfig } from "@repo/shared";
 import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
 import {
   generateFalImages,
@@ -75,6 +75,10 @@ export class FalAIService implements IAIService {
 
   isConfigured(): boolean {
     return isFalConfigured();
+  }
+
+  canExecuteModel(modelId: string): boolean {
+    return this.isConfigured() && getProviderForModel(modelId) === "fal";
   }
 }
 
