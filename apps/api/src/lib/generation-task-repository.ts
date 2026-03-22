@@ -1,0 +1,203 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { db } from "../db";
+import { generationTasks } from "../db/schema";
+import type * as schema from "../db/schema";
+
+export type GenerationTaskRecord = typeof generationTasks.$inferSelect;
+export type ClaimedGenerationTask = GenerationTaskRecord & { status: "running" };
+export type TaskClaimFence = Pick<ClaimedGenerationTask, "id" | "attemptCount">;
+export type ClaimedTaskExecutionPayload = Pick<
+  ClaimedGenerationTask,
+  | "id"
+  | "projectId"
+  | "userId"
+  | "status"
+  | "type"
+  | "provider"
+  | "providerModel"
+  | "providerTaskId"
+  | "creditsReserved"
+  | "requestPayload"
+  | "attemptCount"
+>;
+
+type Database = PostgresJsDatabase<typeof schema>;
+
+interface TimestampedOptions {
+  now?: Date;
+}
+
+interface ClaimNextQueuedTaskOptions extends TimestampedOptions {
+  staleAfterMs: number;
+}
+
+interface MarkSucceededOptions extends TimestampedOptions {
+  providerTaskId?: string | null;
+  resultImageId?: string | null;
+  resultVideoId?: string | null;
+}
+
+interface MarkFailedOptions extends TimestampedOptions {
+  errorCode?: string | null;
+  errorMessage?: string | null;
+}
+
+interface RequeueTaskOptions extends TimestampedOptions {
+  errorCode?: string | null;
+  errorMessage?: string | null;
+}
+
+function resolveNow(now?: Date) {
+  return now ?? new Date();
+}
+
+function byCurrentClaimFence(claim: TaskClaimFence) {
+  return and(
+    eq(generationTasks.id, claim.id),
+    eq(generationTasks.attemptCount, claim.attemptCount),
+    eq(generationTasks.status, "running"),
+  );
+}
+
+export class GenerationTaskRepository {
+  constructor(private readonly database: Database = db) {}
+
+  async getTaskById(taskId: string) {
+    const [task] = await this.database
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, taskId));
+
+    return task ?? null;
+  }
+
+  async claimNextQueuedTask(
+    options: ClaimNextQueuedTaskOptions,
+  ): Promise<ClaimedGenerationTask | null> {
+    const now = resolveNow(options.now);
+    const staleBefore = new Date(now.getTime() - options.staleAfterMs);
+    const nowIso = now.toISOString();
+    const staleBeforeIso = staleBefore.toISOString();
+
+    const claimedRows = (await this.database.execute(sql`
+      WITH candidate AS (
+        SELECT id
+        FROM "generation_tasks"
+        WHERE
+          status = 'queued'
+          OR (
+            status = 'running'
+            AND COALESCE(heartbeat_at, started_at, updated_at, created_at) <= ${staleBeforeIso}::timestamptz
+          )
+        ORDER BY priority ASC, created_at ASC, id ASC
+        FOR UPDATE SKIP LOCKED
+        LIMIT 1
+      )
+      UPDATE "generation_tasks" AS tasks
+      SET
+        status = 'running',
+        attempt_count = tasks.attempt_count + 1,
+        started_at = COALESCE(tasks.started_at, ${nowIso}::timestamptz),
+        heartbeat_at = ${nowIso}::timestamptz,
+        finished_at = NULL,
+        updated_at = ${nowIso}::timestamptz
+      FROM candidate
+      WHERE tasks.id = candidate.id
+      RETURNING tasks.id
+    `)) as unknown as Array<{ id: string }>;
+
+    const claimedId = claimedRows[0]?.id;
+    if (!claimedId) {
+      return null;
+    }
+
+    const claimedTask = await this.getTaskById(claimedId);
+    if (!claimedTask || claimedTask.status !== "running") {
+      return null;
+    }
+
+    return claimedTask as ClaimedGenerationTask;
+  }
+
+  async updateHeartbeat(claim: TaskClaimFence, options: TimestampedOptions = {}) {
+    const now = resolveNow(options.now);
+    const [task] = await this.database
+      .update(generationTasks)
+      .set({
+        heartbeatAt: now,
+        updatedAt: now,
+      })
+      .where(byCurrentClaimFence(claim))
+      .returning();
+
+    return task ?? null;
+  }
+
+  async markSucceeded(claim: TaskClaimFence, options: MarkSucceededOptions = {}) {
+    const now = resolveNow(options.now);
+    const [task] = await this.database
+      .update(generationTasks)
+      .set({
+        status: "succeeded",
+        providerTaskId: options.providerTaskId,
+        resultImageId: options.resultImageId,
+        resultVideoId: options.resultVideoId,
+        finishedAt: now,
+        updatedAt: now,
+      })
+      .where(byCurrentClaimFence(claim))
+      .returning();
+
+    return task ?? null;
+  }
+
+  async markFailed(claim: TaskClaimFence, options: MarkFailedOptions = {}) {
+    const now = resolveNow(options.now);
+    const [task] = await this.database
+      .update(generationTasks)
+      .set({
+        status: "failed",
+        errorCode: options.errorCode ?? null,
+        errorMessage: options.errorMessage ?? null,
+        finishedAt: now,
+        updatedAt: now,
+      })
+      .where(byCurrentClaimFence(claim))
+      .returning();
+
+    return task ?? null;
+  }
+
+  async requeueTask(claim: TaskClaimFence, options: RequeueTaskOptions = {}) {
+    const now = resolveNow(options.now);
+    const [task] = await this.database
+      .update(generationTasks)
+      .set({
+        status: "queued",
+        errorCode: options.errorCode ?? null,
+        errorMessage: options.errorMessage ?? null,
+        heartbeatAt: null,
+        updatedAt: now,
+      })
+      .where(byCurrentClaimFence(claim))
+      .returning();
+
+    return task ?? null;
+  }
+
+  async cancelQueuedTask(taskId: string, options: TimestampedOptions = {}) {
+    const now = resolveNow(options.now);
+    const [task] = await this.database
+      .update(generationTasks)
+      .set({
+        status: "cancelled",
+        finishedAt: now,
+        updatedAt: now,
+      })
+      .where(and(eq(generationTasks.id, taskId), eq(generationTasks.status, "queued")))
+      .returning();
+
+    return task ?? null;
+  }
+}

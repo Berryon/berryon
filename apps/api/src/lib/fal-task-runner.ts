@@ -1,0 +1,260 @@
+import type { GenerateImage, GenerateVideo } from "@repo/shared";
+import { generateVideoKey } from "../routes/ai-images/helpers";
+import type { IAIService, IR2Service } from "../services/types";
+import type { TaskExecutionResult } from "../worker/execute-task";
+import type {
+  GenerateImageResult,
+  GenerateMultipleImagesResult,
+  GenerateVideoResult,
+} from "./gemini-ai";
+import {
+  finalizeGenerationTaskFailure,
+  finalizeGenerationTaskSuccess,
+} from "./generation-task-finalization";
+import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+
+class ConcurrencyGate {
+  private activeCount = 0;
+  private waiters: Array<() => void> = [];
+
+  constructor(private readonly limit: number) {}
+
+  async run<T>(fn: () => Promise<T>): Promise<T> {
+    await this.acquire();
+
+    try {
+      return await fn();
+    } finally {
+      this.release();
+    }
+  }
+
+  private async acquire() {
+    if (this.activeCount < this.limit) {
+      this.activeCount += 1;
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      this.waiters.push(() => {
+        this.activeCount += 1;
+        resolve();
+      });
+    });
+  }
+
+  private release() {
+    this.activeCount -= 1;
+    const next = this.waiters.shift();
+    next?.();
+  }
+}
+
+function isRetryableProviderError(error: unknown) {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const message = error.message.toLowerCase();
+  return (
+    message.includes("429") ||
+    message.includes("rate limit") ||
+    message.includes("too many requests") ||
+    message.includes("timeout") ||
+    message.includes("timed out") ||
+    message.includes("temporarily unavailable") ||
+    message.includes("econnreset") ||
+    message.includes("network")
+  );
+}
+
+function getVideoDimensions(aspectRatio?: string) {
+  return aspectRatio === "9:16"
+    ? { width: 720, height: 1280 }
+    : aspectRatio === "1:1"
+      ? { width: 1024, height: 1024 }
+      : { width: 1280, height: 720 };
+}
+
+interface CreateTaskRunnerOptions {
+  aiService: Pick<IAIService, "generateImages" | "generateVideo">;
+  r2Service: Pick<IR2Service, "upload" | "generateImageKey" | "delete">;
+  providerConcurrency: number;
+}
+
+async function uploadGeneratedImages(
+  task: ClaimedTaskExecutionPayload,
+  images: GenerateImageResult[],
+  r2Service: Pick<IR2Service, "upload" | "generateImageKey" | "delete">,
+) {
+  const uploadedImages: Array<{
+    r2Key: string;
+    r2Url: string;
+    width: number;
+    height: number;
+    fileSize: number;
+    mimeType: string;
+  }> = [];
+
+  try {
+    for (const image of images) {
+      const key = r2Service.generateImageKey(task.userId, task.projectId);
+      const upload = await r2Service.upload({
+        key,
+        data: image.imageData,
+        contentType: image.mimeType,
+        metadata: {
+          userId: task.userId,
+          projectId: task.projectId,
+        },
+      });
+
+      uploadedImages.push({
+        r2Key: upload.key,
+        r2Url: upload.url,
+        width: image.width,
+        height: image.height,
+        fileSize: image.imageData.length,
+        mimeType: image.mimeType,
+      });
+    }
+  } catch (error) {
+    await cleanupUploadedAssets(
+      uploadedImages.map((image) => image.r2Key),
+      r2Service,
+    );
+    throw error;
+  }
+
+  return uploadedImages;
+}
+
+async function uploadGeneratedVideo(
+  task: ClaimedTaskExecutionPayload,
+  video: GenerateVideoResult,
+  request: GenerateVideo,
+  r2Service: Pick<IR2Service, "upload" | "delete">,
+) {
+  const key = generateVideoKey(task.projectId);
+  const upload = await r2Service.upload({
+    key,
+    data: video.videoData,
+    contentType: video.mimeType,
+    metadata: {
+      userId: task.userId,
+      projectId: task.projectId,
+    },
+  });
+  const dimensions = getVideoDimensions(request.aspectRatio);
+
+  return {
+    r2Key: upload.key,
+    r2Url: upload.url,
+    width: dimensions.width,
+    height: dimensions.height,
+    fileSize: video.videoData.length,
+    mimeType: video.mimeType,
+    duration: request.duration ?? null,
+  };
+}
+
+async function cleanupUploadedAssets(keys: string[], r2Service: Pick<IR2Service, "delete">) {
+  await Promise.allSettled(keys.map((key) => r2Service.delete(key)));
+}
+
+export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
+  const gate = new ConcurrencyGate(Math.max(1, options.providerConcurrency));
+
+  return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
+    const startedAt = Date.now();
+
+    if (task.type === "image_generate") {
+      const request = task.requestPayload as GenerateImage;
+      let generation: GenerateMultipleImagesResult;
+
+      try {
+        generation = await gate.run(() => options.aiService.generateImages(request));
+      } catch (error) {
+        if (isRetryableProviderError(error)) {
+          const message =
+            error instanceof Error ? error.message : "Retryable provider execution failure";
+          return {
+            status: "retryable",
+            errorCode: "PROVIDER_RETRYABLE",
+            errorMessage: message,
+          };
+        }
+
+        const message = error instanceof Error ? error.message : "Provider execution failed";
+        await finalizeGenerationTaskFailure(task, {
+          errorCode: "PROVIDER_EXECUTION_FAILED",
+          errorMessage: message,
+          durationMs: Date.now() - startedAt,
+        });
+
+        return { status: "completed" };
+      }
+
+      const uploadedImages = await uploadGeneratedImages(
+        task,
+        generation.images,
+        options.r2Service,
+      );
+
+      try {
+        await finalizeGenerationTaskSuccess(task, {
+          durationMs: generation.totalDurationMs,
+          images: uploadedImages,
+        });
+      } catch (error) {
+        await cleanupUploadedAssets(
+          uploadedImages.map((image) => image.r2Key),
+          options.r2Service,
+        );
+        throw error;
+      }
+
+      return { status: "completed" };
+    }
+
+    const request = task.requestPayload as GenerateVideo;
+    let generation: GenerateVideoResult;
+
+    try {
+      generation = await gate.run(() => options.aiService.generateVideo(request));
+    } catch (error) {
+      if (isRetryableProviderError(error)) {
+        const message =
+          error instanceof Error ? error.message : "Retryable provider execution failure";
+        return {
+          status: "retryable",
+          errorCode: "PROVIDER_RETRYABLE",
+          errorMessage: message,
+        };
+      }
+
+      const message = error instanceof Error ? error.message : "Provider execution failed";
+      await finalizeGenerationTaskFailure(task, {
+        errorCode: "PROVIDER_EXECUTION_FAILED",
+        errorMessage: message,
+        durationMs: Date.now() - startedAt,
+      });
+
+      return { status: "completed" };
+    }
+
+    const uploadedVideo = await uploadGeneratedVideo(task, generation, request, options.r2Service);
+
+    try {
+      await finalizeGenerationTaskSuccess(task, {
+        durationMs: generation.durationMs,
+        video: uploadedVideo,
+      });
+    } catch (error) {
+      await cleanupUploadedAssets([uploadedVideo.r2Key], options.r2Service);
+      throw error;
+    }
+
+    return { status: "completed" };
+  };
+}

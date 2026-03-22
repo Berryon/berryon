@@ -1,19 +1,19 @@
+import { randomUUID } from "node:crypto";
 import {
-  calculateImageCredits,
   type CreditRecordType,
   type GenerateImage,
   type GenerateVideo,
+  calculateImageCredits,
   getProviderForModel,
   getVideoModelConfig,
 } from "@repo/shared";
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { randomUUID } from "node:crypto";
 import { db } from "../db";
 import { generationTasks, projects } from "../db/schema";
+import type { IAIService } from "../services/types";
 import { addCredits, deductCredits } from "./credits-service";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
-import type { IAIService } from "../services/types";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
   "queued",
@@ -243,7 +243,11 @@ export async function listGenerationTasks(input: {
         inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
       ),
     )
-    .orderBy(asc(generationTasks.priority), asc(generationTasks.createdAt), asc(generationTasks.id));
+    .orderBy(
+      asc(generationTasks.priority),
+      asc(generationTasks.createdAt),
+      asc(generationTasks.id),
+    );
 
   return addQueueMetadata(tasks);
 }
@@ -252,8 +256,14 @@ export async function getGenerationTaskStatuses(input: { userId: string; taskIds
   const tasks = await db
     .select()
     .from(generationTasks)
-    .where(and(eq(generationTasks.userId, input.userId), inArray(generationTasks.id, input.taskIds)))
-    .orderBy(asc(generationTasks.priority), asc(generationTasks.createdAt), asc(generationTasks.id));
+    .where(
+      and(eq(generationTasks.userId, input.userId), inArray(generationTasks.id, input.taskIds)),
+    )
+    .orderBy(
+      asc(generationTasks.priority),
+      asc(generationTasks.createdAt),
+      asc(generationTasks.id),
+    );
 
   return addQueueMetadata(tasks);
 }
@@ -331,7 +341,11 @@ export async function retryGenerationTasks(input: {
           eq(generationTasks.status, "failed"),
         ),
       )
-      .orderBy(asc(generationTasks.priority), asc(generationTasks.createdAt), asc(generationTasks.id));
+      .orderBy(
+        asc(generationTasks.priority),
+        asc(generationTasks.createdAt),
+        asc(generationTasks.id),
+      );
 
     if (tasksToRetry.length === 0) {
       return [];

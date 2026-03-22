@@ -1,0 +1,433 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+import { getDb } from "../db";
+import { generationTasks } from "../db/schema";
+import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
+import { GenerationTaskRepository } from "./generation-task-repository";
+
+describe("generation-task-repository", () => {
+  beforeEach(async () => {
+    await cleanupDatabase();
+  });
+
+  it("claims queued work atomically in priority, createdAt, id order", async () => {
+    const db = getDb();
+    const repository = new GenerationTaskRepository(db);
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+
+    const earliestId = "00000000-0000-0000-0000-000000000001";
+    const secondId = "00000000-0000-0000-0000-000000000002";
+    const laterPriorityId = "00000000-0000-0000-0000-000000000003";
+
+    await db.insert(generationTasks).values([
+      {
+        id: secondId,
+        projectId: project.id,
+        userId: user.id,
+        type: "image_generate",
+        status: "queued",
+        priority: 0,
+        requestPayload: { prompt: "second", model: "nano-banana-2", projectId: project.id },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+        createdAt: new Date("2026-03-22T00:00:01.000Z"),
+        updatedAt: new Date("2026-03-22T00:00:01.000Z"),
+      },
+      {
+        id: earliestId,
+        projectId: project.id,
+        userId: user.id,
+        type: "image_generate",
+        status: "queued",
+        priority: 0,
+        requestPayload: { prompt: "first", model: "nano-banana-2", projectId: project.id },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+        createdAt: new Date("2026-03-22T00:00:00.000Z"),
+        updatedAt: new Date("2026-03-22T00:00:00.000Z"),
+      },
+      {
+        id: laterPriorityId,
+        projectId: project.id,
+        userId: user.id,
+        type: "video_generate",
+        status: "queued",
+        priority: 5,
+        requestPayload: {
+          prompt: "later",
+          model: "veo-3.1-fast-generate-preview",
+          projectId: project.id,
+        },
+        provider: "vertex",
+        providerModel: "veo-3.1-fast-generate-preview",
+        creditsReserved: 200,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+        createdAt: new Date("2026-03-22T00:00:02.000Z"),
+        updatedAt: new Date("2026-03-22T00:00:02.000Z"),
+      },
+    ]);
+
+    const now = new Date("2026-03-22T01:00:00.000Z");
+    const claimed = await Promise.all([
+      repository.claimNextQueuedTask({ now, staleAfterMs: 60_000 }),
+      repository.claimNextQueuedTask({ now, staleAfterMs: 60_000 }),
+    ]);
+
+    expect(claimed.map((task) => task?.id).sort()).toEqual([earliestId, secondId]);
+
+    const storedTasks = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.projectId, project.id));
+
+    const runningIds = storedTasks
+      .filter((task) => task.status === "running")
+      .map((task) => task.id)
+      .sort();
+
+    expect(runningIds).toEqual([earliestId, secondId]);
+
+    for (const task of storedTasks.filter((item) => item.status === "running")) {
+      expect(task.attemptCount).toBe(1);
+      expect(task.startedAt?.toISOString()).toBe(now.toISOString());
+      expect(task.heartbeatAt?.toISOString()).toBe(now.toISOString());
+    }
+
+    const queuedTask = storedTasks.find((task) => task.id === laterPriorityId);
+    expect(queuedTask?.status).toBe("queued");
+    expect(queuedTask?.attemptCount).toBe(0);
+  });
+
+  it("reclaims stale running tasks but leaves healthy running tasks alone", async () => {
+    const db = getDb();
+    const repository = new GenerationTaskRepository(db);
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+
+    const staleTaskId = randomUUID();
+    const healthyTaskId = randomUUID();
+
+    await db.insert(generationTasks).values([
+      {
+        id: staleTaskId,
+        projectId: project.id,
+        userId: user.id,
+        type: "image_generate",
+        status: "running",
+        priority: 0,
+        requestPayload: { prompt: "stale", model: "nano-banana-2", projectId: project.id },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 1,
+        startedAt: new Date("2026-03-22T00:00:00.000Z"),
+        heartbeatAt: new Date("2026-03-22T00:00:05.000Z"),
+        createdAt: new Date("2026-03-22T00:00:00.000Z"),
+        updatedAt: new Date("2026-03-22T00:00:05.000Z"),
+      },
+      {
+        id: healthyTaskId,
+        projectId: project.id,
+        userId: user.id,
+        type: "image_generate",
+        status: "running",
+        priority: 1,
+        requestPayload: { prompt: "healthy", model: "nano-banana-2", projectId: project.id },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 1,
+        startedAt: new Date("2026-03-22T00:00:10.000Z"),
+        heartbeatAt: new Date("2026-03-22T00:04:59.000Z"),
+        createdAt: new Date("2026-03-22T00:00:10.000Z"),
+        updatedAt: new Date("2026-03-22T00:04:59.000Z"),
+      },
+    ]);
+
+    const reclaimedAt = new Date("2026-03-22T00:06:00.000Z");
+    const reclaimed = await repository.claimNextQueuedTask({
+      now: reclaimedAt,
+      staleAfterMs: 60_000,
+    });
+
+    expect(reclaimed?.id).toBe(staleTaskId);
+    expect(reclaimed?.attemptCount).toBe(2);
+    expect(reclaimed?.startedAt?.toISOString()).toBe("2026-03-22T00:00:00.000Z");
+    expect(reclaimed?.heartbeatAt?.toISOString()).toBe(reclaimedAt.toISOString());
+
+    const healthy = await repository.getTaskById(healthyTaskId);
+    expect(healthy?.status).toBe("running");
+    expect(healthy?.attemptCount).toBe(1);
+    expect(healthy?.heartbeatAt?.toISOString()).toBe("2026-03-22T00:04:59.000Z");
+  });
+
+  it("fences stale reclaimed tasks so old workers cannot mutate them anymore", async () => {
+    const db = getDb();
+    const repository = new GenerationTaskRepository(db);
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: user.id,
+      type: "image_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: { prompt: "stale", model: "nano-banana-2", projectId: project.id },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      providerTaskId: "provider-original",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      attemptCount: 1,
+      startedAt: new Date("2026-03-22T00:00:00.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:00:05.000Z"),
+      createdAt: new Date("2026-03-22T00:00:00.000Z"),
+      updatedAt: new Date("2026-03-22T00:00:05.000Z"),
+    });
+
+    const reclaimed = await repository.claimNextQueuedTask({
+      now: new Date("2026-03-22T00:06:00.000Z"),
+      staleAfterMs: 60_000,
+    });
+
+    expect(reclaimed?.attemptCount).toBe(2);
+
+    const staleWorkerHeartbeat = await repository.updateHeartbeat(
+      {
+        id: taskId,
+        attemptCount: 1,
+      },
+      {
+        now: new Date("2026-03-22T00:06:10.000Z"),
+      },
+    );
+    expect(staleWorkerHeartbeat).toBeNull();
+
+    const staleWorkerSuccess = await repository.markSucceeded(
+      {
+        id: taskId,
+        attemptCount: 1,
+      },
+      {
+        now: new Date("2026-03-22T00:06:11.000Z"),
+        providerTaskId: "provider-stale",
+        resultImageId: null,
+      },
+    );
+    expect(staleWorkerSuccess).toBeNull();
+
+    const currentWorkerHeartbeat = await repository.updateHeartbeat(
+      {
+        id: taskId,
+        attemptCount: reclaimed!.attemptCount,
+      },
+      {
+        now: new Date("2026-03-22T00:06:12.000Z"),
+      },
+    );
+    expect(currentWorkerHeartbeat?.heartbeatAt?.toISOString()).toBe("2026-03-22T00:06:12.000Z");
+
+    const storedTask = await repository.getTaskById(taskId);
+    expect(storedTask?.status).toBe("running");
+    expect(storedTask?.attemptCount).toBe(2);
+    expect(storedTask?.providerTaskId).toBe("provider-original");
+  });
+
+  it("never returns the same task to concurrent claimers", async () => {
+    const db = getDb();
+    const repository = new GenerationTaskRepository(db);
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: user.id,
+      type: "image_generate",
+      status: "queued",
+      priority: 0,
+      requestPayload: { prompt: "single", model: "nano-banana-2", projectId: project.id },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      attemptCount: 0,
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        repository.claimNextQueuedTask({
+          now: new Date("2026-03-22T01:00:00.000Z"),
+          staleAfterMs: 60_000,
+        }),
+      ),
+    );
+
+    const claimedIds = results.flatMap((task) => (task ? [task.id] : []));
+    expect(claimedIds).toEqual([taskId]);
+
+    const storedTask = await repository.getTaskById(taskId);
+    expect(storedTask?.status).toBe("running");
+    expect(storedTask?.attemptCount).toBe(1);
+  });
+
+  it("updates terminal lifecycle transitions without task-5 provider semantics", async () => {
+    const db = getDb();
+    const repository = new GenerationTaskRepository(db);
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const runningTaskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: runningTaskId,
+      projectId: project.id,
+      userId: user.id,
+      type: "video_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: {
+        prompt: "running",
+        model: "veo-3.1-fast-generate-preview",
+        projectId: project.id,
+      },
+      provider: "vertex",
+      providerModel: "veo-3.1-fast-generate-preview",
+      creditsReserved: 200,
+      creditsReservationStatus: "reserved",
+      attemptCount: 1,
+      startedAt: new Date("2026-03-22T00:00:00.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
+    });
+
+    const heartbeatAt = new Date("2026-03-22T00:01:00.000Z");
+    const heartbeat = await repository.updateHeartbeat(
+      {
+        id: runningTaskId,
+        attemptCount: 1,
+      },
+      { now: heartbeatAt },
+    );
+    expect(heartbeat?.heartbeatAt?.toISOString()).toBe(heartbeatAt.toISOString());
+    expect(heartbeat?.status).toBe("running");
+
+    const succeededAt = new Date("2026-03-22T00:02:00.000Z");
+    const succeeded = await repository.markSucceeded(
+      {
+        id: runningTaskId,
+        attemptCount: 1,
+      },
+      {
+        now: succeededAt,
+        providerTaskId: "provider-finished",
+        resultVideoId: null,
+      },
+    );
+    expect(succeeded?.status).toBe("succeeded");
+    expect(succeeded?.providerTaskId).toBe("provider-finished");
+    expect(succeeded?.resultVideoId).toBeNull();
+    expect(succeeded?.finishedAt?.toISOString()).toBe(succeededAt.toISOString());
+
+    const failedTaskId = randomUUID();
+    await db.insert(generationTasks).values({
+      id: failedTaskId,
+      projectId: project.id,
+      userId: user.id,
+      type: "image_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: { prompt: "failing", model: "nano-banana-2", projectId: project.id },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      attemptCount: 1,
+      startedAt: new Date("2026-03-22T00:02:30.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:02:30.000Z"),
+    });
+
+    const failedAt = new Date("2026-03-22T00:03:00.000Z");
+    const failed = await repository.markFailed(
+      {
+        id: failedTaskId,
+        attemptCount: 1,
+      },
+      {
+        now: failedAt,
+        errorCode: "WORKER_EXECUTION_ERROR",
+        errorMessage: "placeholder runner",
+      },
+    );
+    expect(failed?.status).toBe("failed");
+    expect(failed?.errorCode).toBe("WORKER_EXECUTION_ERROR");
+    expect(failed?.finishedAt?.toISOString()).toBe(failedAt.toISOString());
+
+    const retryableTaskId = randomUUID();
+    await db.insert(generationTasks).values({
+      id: retryableTaskId,
+      projectId: project.id,
+      userId: user.id,
+      type: "image_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: { prompt: "retry", model: "nano-banana-2", projectId: project.id },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      attemptCount: 2,
+      startedAt: new Date("2026-03-22T00:03:10.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:03:10.000Z"),
+    });
+
+    const requeued = await repository.requeueTask(
+      {
+        id: retryableTaskId,
+        attemptCount: 2,
+      },
+      {
+        now: new Date("2026-03-22T00:03:20.000Z"),
+        errorCode: "PROVIDER_RETRYABLE",
+        errorMessage: "provider busy",
+      },
+    );
+    expect(requeued?.status).toBe("queued");
+    expect(requeued?.heartbeatAt).toBeNull();
+    expect(requeued?.errorCode).toBe("PROVIDER_RETRYABLE");
+
+    const cancelledTaskId = randomUUID();
+    await db.insert(generationTasks).values({
+      id: cancelledTaskId,
+      projectId: project.id,
+      userId: user.id,
+      type: "image_generate",
+      status: "queued",
+      priority: 0,
+      requestPayload: { prompt: "cancel me", model: "nano-banana-2", projectId: project.id },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      attemptCount: 0,
+    });
+
+    const cancelledAt = new Date("2026-03-22T00:04:00.000Z");
+    const cancelled = await repository.cancelQueuedTask(cancelledTaskId, { now: cancelledAt });
+    expect(cancelled?.status).toBe("cancelled");
+    expect(cancelled?.finishedAt?.toISOString()).toBe(cancelledAt.toISOString());
+  });
+});

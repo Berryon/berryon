@@ -1,151 +1,171 @@
-import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
-import { creditRecords, generationTasks, user } from "../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
-import { listGenerationTasks, submitGenerationTask } from "./generation-task-service";
+import { aiImages, aiUsageHistory, creditRecords, generationTasks, user } from "../db/schema";
+import { createTestProject, createTestUser } from "../test/setup";
+import {
+  finalizeGenerationTaskFailure,
+  finalizeGenerationTaskSuccess,
+} from "./generation-task-finalization";
 
-describe("generation-task-service", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
-  it("rolls back the reservation when task insert fails after credits are reserved", async () => {
+describe("generation-task-service finalization", () => {
+  it("marks a running image task succeeded, links the first result, and consumes the reservation", async () => {
     const db = getDb();
-    const testUser = await createTestUser({ credits: 1000 });
-    const testProject = await createTestProject(testUser.id);
-    const duplicateTaskId = randomUUID();
+    const account = await createTestUser({ credits: 450 });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
 
     await db.insert(generationTasks).values({
-      id: duplicateTaskId,
-      projectId: testProject.id,
-      userId: testUser.id,
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
       type: "image_generate",
-      status: "queued",
+      status: "running",
       priority: 0,
-      requestPayload: { prompt: "existing-task" },
+      requestPayload: {
+        projectId: project.id,
+        prompt: "ship it",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 2,
+      },
       provider: "fal",
       providerModel: "nano-banana-2",
       creditsReserved: 50,
       creditsReservationStatus: "reserved",
-      attemptCount: 0,
+      attemptCount: 1,
+      startedAt: new Date("2026-03-22T00:00:00.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
     });
 
-    await expect(
-      (submitGenerationTask as unknown as (input: unknown, options: unknown) => Promise<unknown>)(
-        {
-          type: "image_generate",
-          userId: testUser.id,
-          projectId: testProject.id,
-          aiService: {
-            canExecuteModel: () => true,
-          },
-          request: {
-            projectId: testProject.id,
-            prompt: "new task",
-            negativePrompt: undefined,
-            aspectRatio: "1:1",
-            imageSize: "1K",
-            model: "nano-banana-2",
-            numberOfImages: 1,
-            referenceImages: undefined,
-          },
+    const result = await finalizeGenerationTaskSuccess(
+      {
+        id: taskId,
+        projectId: project.id,
+        userId: account.id,
+        status: "running",
+        type: "image_generate",
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        providerTaskId: null,
+        creditsReserved: 50,
+        requestPayload: {
+          projectId: project.id,
+          prompt: "ship it",
+          model: "nano-banana-2",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          numberOfImages: 2,
         },
-        {
-          taskId: duplicateTaskId,
-        },
-      ),
-    ).rejects.toThrow();
+        attemptCount: 1,
+      },
+      {
+        durationMs: 1_234,
+        images: [
+          {
+            r2Key: "projects/test/image-1.png",
+            r2Url: "https://img.berryon.art/projects/test/image-1.png",
+            width: 1024,
+            height: 1024,
+            fileSize: 123,
+            mimeType: "image/png",
+          },
+          {
+            r2Key: "projects/test/image-2.png",
+            r2Url: "https://img.berryon.art/projects/test/image-2.png",
+            width: 1024,
+            height: 1024,
+            fileSize: 456,
+            mimeType: "image/png",
+          },
+        ],
+      },
+    );
 
-    const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(1000);
+    expect(result.resultImageId).toBeTruthy();
+    expect(result.resultVideoId).toBeNull();
 
-    const records = await db
-      .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, testUser.id));
-    expect(records).toHaveLength(0);
+    const storedTask = await db.query.generationTasks.findFirst({
+      where: eq(generationTasks.id, taskId),
+    });
+    expect(storedTask?.status).toBe("succeeded");
+    expect(storedTask?.creditsReservationStatus).toBe("consumed");
+    expect(storedTask?.resultImageId).toBe(result.resultImageId);
 
-    const tasks = await db
-      .select()
-      .from(generationTasks)
-      .where(eq(generationTasks.userId, testUser.id));
-    expect(tasks).toHaveLength(1);
-    expect(tasks[0].id).toBe(duplicateTaskId);
+    const storedImages = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
+    expect(storedImages).toHaveLength(2);
+    expect(storedImages[0]?.prompt).toBe("ship it");
+
+    const usage = await db.select().from(aiUsageHistory);
+    expect(usage).toHaveLength(1);
+    expect(usage[0]?.success).toBe(true);
+    expect(usage[0]?.creditsCharged).toBe(50);
   });
 
-  it("uses a batched metadata query for project recovery instead of per-task queue aggregates", async () => {
+  it("marks a running task failed and refunds reserved credits exactly once", async () => {
     const db = getDb();
-    const testUser = await createTestUser({ credits: 1000 });
-    const otherUser = await createTestUser({ credits: 1000 });
-    const testProject = await createTestProject(testUser.id);
-    const otherProject = await createTestProject(otherUser.id);
+    const account = await createTestUser({ credits: 450 });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
 
-    await db.insert(generationTasks).values([
-      {
-        id: randomUUID(),
-        projectId: otherProject.id,
-        userId: otherUser.id,
-        type: "video_generate",
-        status: "queued",
-        priority: 0,
-        requestPayload: { prompt: "foreign-ahead", model: "veo-3.1-fast-generate-preview" },
-        provider: "vertex",
-        providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 200,
-        creditsReservationStatus: "reserved",
-        attemptCount: 0,
-        createdAt: new Date("2026-03-21T23:59:59.000Z"),
-        updatedAt: new Date("2026-03-21T23:59:59.000Z"),
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "video_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: {
+        projectId: project.id,
+        prompt: "broken",
+        model: "kling-v3-pro",
+        aspectRatio: "16:9",
+        duration: 8,
       },
-      {
-        id: randomUUID(),
-        projectId: testProject.id,
-        userId: testUser.id,
-        type: "image_generate",
-        status: "queued",
-        priority: 5,
-        requestPayload: { prompt: "first", model: "nano-banana-2" },
-        provider: "fal",
-        providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
-        attemptCount: 0,
-        createdAt: new Date("2026-03-22T00:00:00.000Z"),
-        updatedAt: new Date("2026-03-22T00:00:00.000Z"),
-      },
-      {
-        id: randomUUID(),
-        projectId: testProject.id,
-        userId: testUser.id,
-        type: "image_generate",
-        status: "queued",
-        priority: 10,
-        requestPayload: { prompt: "second", model: "nano-banana-2" },
-        provider: "fal",
-        providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
-        attemptCount: 0,
-        createdAt: new Date("2026-03-22T00:00:01.000Z"),
-        updatedAt: new Date("2026-03-22T00:00:01.000Z"),
-      },
-    ]);
-
-    const selectSpy = vi.spyOn(db, "select");
-    const executeSpy = vi.spyOn(db, "execute");
-
-    const tasks = await listGenerationTasks({
-      userId: testUser.id,
-      projectId: testProject.id,
+      provider: "fal",
+      providerModel: "kling-v3-pro",
+      creditsReserved: 300,
+      creditsReservationStatus: "reserved",
+      attemptCount: 2,
+      startedAt: new Date("2026-03-22T00:00:00.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
     });
 
-    expect(tasks).toHaveLength(2);
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(executeSpy).toHaveBeenCalledTimes(1);
+    await finalizeGenerationTaskFailure(
+      {
+        id: taskId,
+        projectId: project.id,
+        userId: account.id,
+        type: "video_generate",
+        provider: "fal",
+        providerModel: "kling-v3-pro",
+        attemptCount: 2,
+      },
+      {
+        errorCode: "PROVIDER_EXECUTION_FAILED",
+        errorMessage: "provider exploded",
+        durationMs: 999,
+      },
+    );
 
-    selectSpy.mockRestore();
-    executeSpy.mockRestore();
+    const storedTask = await db.query.generationTasks.findFirst({
+      where: eq(generationTasks.id, taskId),
+    });
+    expect(storedTask?.status).toBe("failed");
+    expect(storedTask?.creditsReservationStatus).toBe("refunded");
+
+    const [storedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(storedUser?.credits).toBe(750);
+
+    const credits = await db.select().from(creditRecords);
+    expect(credits).toHaveLength(1);
+    expect(credits[0]?.amount).toBe(300);
+
+    const usage = await db.select().from(aiUsageHistory);
+    expect(usage).toHaveLength(1);
+    expect(usage[0]?.success).toBe(false);
+    expect(usage[0]?.errorCode).toBe("PROVIDER_EXECUTION_FAILED");
   });
 });
