@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { GenerationTaskSummary } from "@repo/shared";
+import { splitGenerationTasksForPanel } from "./generation-task-panel";
+
+function createTask(id: string, overrides: Partial<GenerationTaskSummary>): GenerationTaskSummary {
+  return {
+    id,
+    projectId: "84ed6214-e383-4b12-93a1-5956bd17b9b5",
+    userId: "dev-user-00000000-0000-0000-0000-000000000000",
+    type: "image_generate",
+    status: "queued",
+    priority: 0,
+    requestPayload: { prompt: `prompt-${id}` },
+    provider: "fal",
+    providerModel: "nano-banana-2",
+    providerTaskId: null,
+    creditsReserved: 50,
+    creditsReservationStatus: "reserved",
+    errorCode: null,
+    errorMessage: null,
+    attemptCount: 0,
+    queuePosition: null,
+    etaSeconds: null,
+    resultImageId: null,
+    resultVideoId: null,
+    startedAt: null,
+    finishedAt: null,
+    heartbeatAt: null,
+    createdAt: "2026-03-22T15:00:00.000Z",
+    updatedAt: "2026-03-22T15:00:00.000Z",
+    ...overrides,
+  };
+}
+
+test("splitGenerationTasksForPanel separates active and recent tasks", () => {
+  const queued = createTask("queued", {
+    status: "queued",
+    updatedAt: "2026-03-22T15:00:01.000Z",
+  });
+  const running = createTask("running", {
+    status: "running",
+    updatedAt: "2026-03-22T15:00:02.000Z",
+  });
+  const succeeded = createTask("succeeded", {
+    status: "succeeded",
+    updatedAt: "2026-03-22T15:00:03.000Z",
+  });
+  const failed = createTask("failed", {
+    status: "failed",
+    updatedAt: "2026-03-22T15:00:04.000Z",
+  });
+
+  const sections = splitGenerationTasksForPanel([queued, running, succeeded, failed]);
+
+  assert.deepEqual(
+    sections.active.map((task) => task.id),
+    ["running", "queued"],
+  );
+  assert.deepEqual(
+    sections.recent.map((task) => task.id),
+    ["failed", "succeeded"],
+  );
+});
+
+test("splitGenerationTasksForPanel caps recent tasks to the requested limit", () => {
+  const tasks = Array.from({ length: 5 }, (_, index) =>
+    createTask(`done-${index}`, {
+      status: "succeeded",
+      updatedAt: `2026-03-22T15:00:0${index}.000Z`,
+    }),
+  );
+
+  const sections = splitGenerationTasksForPanel(tasks, { recentLimit: 3 });
+
+  assert.deepEqual(
+    sections.recent.map((task) => task.id),
+    ["done-4", "done-3", "done-2"],
+  );
+});

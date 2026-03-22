@@ -136,6 +136,12 @@ export const canvas = {
       image: "Image task",
       video: "Video task",
     },
+    taskSections: {
+      active: "Active",
+      recent: "Recent",
+      activeEmpty: "No active tasks in this project.",
+      recentEmpty: "No recent task results yet.",
+    },
     taskQueuePosition: "{{count}} ahead",
     shapeTools: {
       text: "Text",

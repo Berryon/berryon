@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { DefaultSizeStyle, type TLDefaultSizeStyle, useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
+import { GenerationTaskPanel } from "./generation-task-panel";
 
 type PanelKey = "add" | "assets" | "tasks" | "shapes" | null;
 
@@ -99,26 +100,6 @@ function PanelPlaceholder({ title, description }: { title: string; description: 
       <div className="text-[14px] font-semibold text-white">{title}</div>
       <div className="mt-1 text-[11px] leading-4 text-white/42">{description}</div>
     </div>
-  );
-}
-
-function TaskStatusBadge({
-  status,
-}: {
-  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-}) {
-  const tones: Record<typeof status, string> = {
-    queued: "bg-white/[0.06] text-white/72",
-    running: "bg-[#0f3d2b] text-[#7ce6a6]",
-    succeeded: "bg-[#112a40] text-[#7dc2ff]",
-    failed: "bg-[#3b1616] text-[#ff9c9c]",
-    cancelled: "bg-white/[0.06] text-white/48",
-  };
-
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${tones[status]}`}>
-      {status}
-    </span>
   );
 }
 
@@ -241,31 +222,7 @@ export function CanvasRailToolbar() {
                       description={t("rail.placeholders.tasks")}
                     />
                   ) : (
-                    <div className="space-y-2">
-                      {generationTasks.slice(0, 8).map((task) => (
-                        <div key={task.id} className="rounded-[10px] bg-white/[0.03] px-3 py-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0 text-[12px] font-medium text-white/88">
-                              {task.type === "video_generate"
-                                ? t("rail.taskKinds.video")
-                                : t("rail.taskKinds.image")}
-                            </div>
-                            <TaskStatusBadge status={task.status} />
-                          </div>
-                          <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-white/42">
-                            {String(task.requestPayload.prompt ?? "")}
-                          </div>
-                          <div className="mt-2 flex items-center gap-3 text-[10px] text-white/38">
-                            {task.queuePosition !== null ? (
-                              <span>
-                                {t("rail.taskQueuePosition", { count: task.queuePosition })}
-                              </span>
-                            ) : null}
-                            <span>{task.providerModel}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <GenerationTaskPanel tasks={generationTasks} />
                   )}
                 </>
               ) : null}

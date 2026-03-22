@@ -133,6 +133,12 @@ export const canvas = {
       image: "图片任务",
       video: "视频任务",
     },
+    taskSections: {
+      active: "进行中",
+      recent: "最近结果",
+      activeEmpty: "这个项目里还没有进行中的任务。",
+      recentEmpty: "还没有最近任务结果。",
+    },
     taskQueuePosition: "前方 {{count}} 个",
     shapeTools: {
       text: "文本",
