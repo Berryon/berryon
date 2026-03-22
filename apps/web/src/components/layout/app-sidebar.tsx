@@ -14,7 +14,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ mobile = false }: AppSidebarProps) {
   const location = useLocation();
-  const [isExpanded, setIsExpanded] = useState(mobile);
+  const [isExpanded, setIsExpanded] = useState(true);
   const { t } = useTranslation("app");
   const navItems = [
     {
@@ -38,26 +38,36 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
     <TooltipProvider delayDuration={0}>
       <aside
         className={cn(
-          "flex h-full flex-col rounded-2xl border border-white/10 bg-card/70 backdrop-blur-xl transition-all duration-200",
-          isExpanded ? "w-56" : "w-16",
+          "flex h-full flex-col border-r border-white/10 bg-background transition-all duration-200",
+          isExpanded ? "w-64" : "w-20",
           mobile && "w-full rounded-none border-0 bg-transparent backdrop-blur-none",
         )}
       >
         <div
-          className={cn("flex h-14 items-center border-b border-white/10 px-3", mobile && "px-0")}
+          className={cn(
+            "flex h-16 items-center border-b border-white/10 px-4",
+            !isExpanded && "justify-center px-0",
+            mobile && "px-0",
+          )}
         >
           {isExpanded ? (
             <Logo className="px-1" />
           ) : (
             <Link to={ROUTES.HOME} className="flex h-full w-full items-center justify-center">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md border border-white/20 bg-white/5 text-xs font-semibold tracking-[0.18em]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-sm font-semibold">
                 B
               </div>
             </Link>
           )}
         </div>
 
-        <nav className={cn("flex-1 space-y-1 p-2", mobile && "px-0")}>
+        <nav
+          className={cn(
+            "flex-1 p-3",
+            isExpanded ? "space-y-1.5" : "flex flex-col items-center gap-1.5",
+            mobile && "px-0",
+          )}
+        >
           {navItems.map((item) => {
             const isActive =
               item.href === ROUTES.HOME
@@ -70,10 +80,10 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                   key={item.href}
                   to={item.href}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                     isActive
-                      ? "bg-white/10 text-foreground"
-                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                      ? "bg-secondary text-foreground"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                   )}
                 >
                   <item.icon className="h-4 w-4 flex-shrink-0" />
@@ -88,10 +98,10 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                   <Link
                     to={item.href}
                     className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-xl transition-colors",
+                      "mx-auto flex h-11 w-11 items-center justify-center rounded-lg transition-colors",
                       isActive
-                        ? "bg-white/10 text-foreground"
-                        : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                        ? "bg-secondary text-foreground"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                     )}
                   >
                     <item.icon className="h-4 w-4" />
@@ -104,7 +114,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
         </nav>
 
         {!mobile && (
-          <div className="border-t border-white/10 p-2">
+          <div className="border-t border-white/10 p-3">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -112,7 +122,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                   size="icon"
                   onClick={() => setIsExpanded(!isExpanded)}
                   className={cn(
-                    "h-11 w-11 rounded-xl text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                    "mx-auto h-10 w-10 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground",
                     isExpanded && "w-full justify-start gap-3 px-3",
                   )}
                 >

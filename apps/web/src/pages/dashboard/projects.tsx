@@ -83,20 +83,20 @@ export function ProjectsPage() {
         initial="initial"
         animate="animate"
         transition={{ duration: 0.4 }}
-        className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6"
+        className="rounded-2xl bg-white/[0.02] p-5 sm:p-6"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="text-sm font-medium tracking-wide text-muted-foreground">
               Project Library
             </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight">{t("page.title")}</h1>
+            <h1 className="mt-3 text-4xl font-semibold tracking-tight">{t("page.title")}</h1>
           </div>
 
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-1 h-4 w-4" />
+              <Button className="h-10 px-4 text-sm">
+                <Plus className="mr-1 h-5 w-5" />
                 {t("page.newProject")}
               </Button>
             </DialogTrigger>
@@ -152,7 +152,7 @@ export function ProjectsPage() {
         initial="initial"
         animate="animate"
         transition={{ duration: 0.4, delay: 0.1 }}
-        className="mt-6 rounded-2xl border border-white/10 bg-black/20 p-4 sm:p-5"
+        className="mt-6"
       >
         {isLoading ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -166,17 +166,17 @@ export function ProjectsPage() {
             ].map((skeletonId) => (
               <Card
                 key={skeletonId}
-                className="h-48 animate-pulse border-white/10 bg-white/[0.04]"
+                className="h-48 animate-pulse border-white/8 bg-white/[0.04]"
               />
             ))}
           </div>
         ) : !data?.projects || data.projects.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center border-white/10 bg-white/[0.02] p-12 text-center">
-            <FolderPlus className="h-10 w-10 text-muted-foreground" />
-            <CardTitle className="mt-4 text-lg">{t("page.emptyTitle")}</CardTitle>
+          <Card className="flex flex-col items-center justify-center border-white/8 bg-white/[0.02] p-12 text-center">
+            <FolderPlus className="h-12 w-12 text-muted-foreground" />
+            <CardTitle className="mt-4 text-xl">{t("page.emptyTitle")}</CardTitle>
             <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
             <Button className="mt-6" onClick={() => setIsCreateDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="mr-2 h-5 w-5" />
               {t("page.create")}
             </Button>
           </Card>
@@ -184,7 +184,7 @@ export function ProjectsPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.projects.map((project) => (
               <Link key={project.id} to={getCanvasRoute(project.id)}>
-                <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
+                <Card className="group overflow-hidden border-white/8 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
                   <div className="relative aspect-video bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
                       <img
@@ -205,10 +205,10 @@ export function ProjectsPage() {
                           <Button
                             variant="secondary"
                             size="icon"
-                            className="h-8 w-8 border border-white/10 bg-black/55 hover:bg-black/70"
+                            className="h-9 w-9 border border-white/10 bg-black/55 hover:bg-black/70"
                             onClick={(e) => e.preventDefault()}
                           >
-                            <DotsThreeVertical className="h-4 w-4" />
+                            <DotsThreeVertical className="h-5 w-5" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -229,7 +229,7 @@ export function ProjectsPage() {
 
                   <CardContent className="p-3">
                     <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {formatDate(project.updatedAt, language)}
                     </p>
                   </CardContent>

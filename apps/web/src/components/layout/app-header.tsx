@@ -75,8 +75,8 @@ export function AppHeader() {
           : "Berryon";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-card/70 backdrop-blur-xl">
-      <div className="flex h-16 items-center gap-3 px-4 sm:px-5">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-background">
+      <div className="flex h-16 items-center gap-3 px-5 sm:px-6">
         <Sheet>
           <SheetTrigger asChild className="lg:hidden">
             <Button
@@ -88,20 +88,18 @@ export function AppHeader() {
               <span className="sr-only">{t("public:header.openMenu")}</span>
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-72 border-white/10 bg-card/95 p-4">
+          <SheetContent side="left" className="w-72 border-white/10 bg-background p-4">
             <AppSidebar mobile />
           </SheetContent>
         </Sheet>
 
-        <div className="flex items-center gap-2.5">
-          <div className="hidden h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-white/5 text-xs font-semibold tracking-[0.18em] sm:flex">
+        <div className="flex items-center gap-3">
+          <div className="hidden h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-sm font-semibold sm:flex">
             B
           </div>
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">
-              Workspace
-            </p>
-            <p className="text-sm font-medium text-foreground">{sectionTitle}</p>
+            <p className="text-xs font-medium text-muted-foreground">Workspace</p>
+            <p className="text-xl font-semibold leading-tight text-foreground">{sectionTitle}</p>
           </div>
         </div>
 
@@ -109,7 +107,7 @@ export function AppHeader() {
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm sm:flex">
-            <Lightning className="h-3.5 w-3.5 text-yellow-500" />
+            <Lightning className="h-4 w-4 text-yellow-500" />
             <span className="font-medium">
               {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
             </span>
@@ -126,7 +124,7 @@ export function AppHeader() {
                 className="relative h-10 w-10 rounded-full border border-white/10 bg-white/5 p-0 hover:bg-white/10"
               >
                 <Avatar className="h-9 w-9">
-                  <AvatarFallback className="bg-transparent text-sm text-foreground">
+                  <AvatarFallback className="bg-transparent text-sm font-medium text-foreground">
                     {userInitials}
                   </AvatarFallback>
                 </Avatar>

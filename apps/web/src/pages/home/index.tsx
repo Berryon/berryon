@@ -84,23 +84,23 @@ export function HomePage() {
           initial="initial"
           animate="animate"
           transition={{ duration: 0.5 }}
-          className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-8"
+          className="rounded-2xl bg-white/[0.02] p-6 sm:p-8"
         >
           <div className="flex flex-col gap-6">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
+              <p className="text-sm font-medium tracking-wide text-muted-foreground">
                 Creative Workstation
               </p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
                 {t("home.title")}
               </h1>
-              <p className="mt-3 max-w-3xl text-sm text-muted-foreground sm:text-base">
+              <p className="mt-4 max-w-3xl text-base text-muted-foreground">
                 {t("home.description")}
               </p>
             </div>
 
             <div className="relative">
-              <Sparkle className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              <Sparkle className="absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={quickPrompt}
                 onChange={(e) => setQuickPrompt(e.target.value)}
@@ -110,12 +110,12 @@ export function HomePage() {
                   }
                 }}
                 placeholder={t("home.quickPromptPlaceholder")}
-                className="h-14 border-white/10 bg-black/20 pl-12 pr-32 text-sm sm:text-base"
+                className="h-14 border-white/12 bg-black/20 pl-14 pr-32 text-base"
               />
               <Button
                 onClick={handleQuickCreate}
                 disabled={!quickPrompt.trim() || createProject.isPending}
-                className="absolute right-2 top-1/2 h-10 -translate-y-1/2 rounded-lg"
+                className="absolute right-2 top-1/2 h-10 -translate-y-1/2 rounded-lg px-5"
               >
                 {createProject.isPending ? t("home.creating") : t("home.create")}
                 <ArrowRight className="h-4 w-4" />
@@ -127,9 +127,9 @@ export function HomePage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setIsCreateDialogOpen(true)}
-                className="border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
+                className="h-10 border-white/12 bg-white/[0.02] px-4 text-sm hover:bg-white/[0.06]"
               >
-                <Plus className="mr-1 h-4 w-4" />
+                <Plus className="mr-1 h-5 w-5" />
                 {t("home.newBlankProject")}
               </Button>
             </div>
@@ -141,14 +141,14 @@ export function HomePage() {
           initial="initial"
           animate="animate"
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 sm:p-6"
+          className="mt-8"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{t("home.recentProjects")}</h2>
+            <h2 className="text-xl font-semibold">{t("home.recentProjects")}</h2>
             {recentProjects.length > 0 && (
               <Link
                 to={ROUTES.PROJECTS}
-                className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
                 {t("home.viewAll")}
               </Link>
@@ -164,21 +164,21 @@ export function HomePage() {
               ].map((skeletonId) => (
                 <Card
                   key={skeletonId}
-                  className="h-44 animate-pulse border-white/10 bg-white/[0.04]"
+                  className="h-44 animate-pulse border-white/8 bg-white/[0.04]"
                 />
               ))}
             </div>
           ) : recentProjects.length === 0 ? (
-            <Card className="mt-4 flex flex-col items-center justify-center border-white/10 bg-white/[0.02] p-8 text-center">
-              <Image className="h-10 w-10 text-muted-foreground" />
-              <CardTitle className="mt-4 text-lg">{t("home.emptyTitle")}</CardTitle>
+            <Card className="mt-4 flex flex-col items-center justify-center border-white/8 bg-white/[0.02] p-8 text-center">
+              <Image className="h-12 w-12 text-muted-foreground" />
+              <CardTitle className="mt-4 text-xl">{t("home.emptyTitle")}</CardTitle>
               <CardDescription className="mt-1">{t("home.emptyDescription")}</CardDescription>
             </Card>
           ) : (
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {recentProjects.map((project) => (
                 <Link key={project.id} to={getCanvasRoute(project.id)}>
-                  <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
+                  <Card className="group overflow-hidden border-white/8 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
                     <div className="aspect-video bg-muted/60">
                       {project.images?.[0]?.r2Url ? (
                         <img
@@ -194,7 +194,7 @@ export function HomePage() {
                     </div>
                     <CardContent className="p-3">
                       <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
-                      <p className="mt-1 text-[11px] text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {formatDate(project.updatedAt, language)}
                       </p>
                     </CardContent>
@@ -212,12 +212,12 @@ export function HomePage() {
           transition={{ duration: 0.5, delay: 0.3 }}
           className="mt-8"
         >
-          <Card className="flex items-center justify-between border-white/10 bg-white/[0.02] p-5">
+          <Card className="flex items-center justify-between border-white/8 bg-white/[0.02] p-5">
             <div>
-              <p className="text-sm font-medium">{t("home.communityFeatured")}</p>
+              <p className="text-base font-medium">{t("home.communityFeatured")}</p>
               <CardDescription className="mt-1">{t("home.communityDescription")}</CardDescription>
             </div>
-            <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="text-sm font-medium text-muted-foreground">
               {t("home.comingSoon")}
             </span>
           </Card>
