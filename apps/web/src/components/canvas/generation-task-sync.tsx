@@ -14,12 +14,13 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useEditor } from "tldraw";
+import { useShallow } from "zustand/react/shallow";
 
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const queryClient = useQueryClient();
-  const tasks = useGenerationTaskStore(selectGenerationTasks);
-  const activeTaskIds = useGenerationTaskStore(selectActiveGenerationTaskIds);
+  const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
+  const activeTaskIds = useGenerationTaskStore(useShallow(selectActiveGenerationTaskIds));
   const recoverProjectTasks = useGenerationTaskStore((state) => state.recoverProjectTasks);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const syncBindings = useGenerationTaskStore((state) => state.syncBindings);

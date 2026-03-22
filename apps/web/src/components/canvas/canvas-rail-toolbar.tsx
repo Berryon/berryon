@@ -17,6 +17,7 @@ import type { ComponentType, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DefaultSizeStyle, type TLDefaultSizeStyle, useEditor } from "tldraw";
+import { useShallow } from "zustand/react/shallow";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
 type PanelKey = "add" | "assets" | "tasks" | "shapes" | null;
@@ -124,7 +125,7 @@ function TaskStatusBadge({
 export function CanvasRailToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const generationTasks = useGenerationTaskStore(selectGenerationTasks);
+  const generationTasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const [activePanel, setActivePanel] = useState<PanelKey>("add");
   const [hoveredPanel, setHoveredPanel] = useState<PanelKey>(null);
 

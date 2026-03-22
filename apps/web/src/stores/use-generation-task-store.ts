@@ -110,6 +110,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
     set((state) => {
       const next = new Map(state.tasks);
+      let didChange = false;
 
       for (const binding of bindings) {
         const task = next.get(binding.taskId);
@@ -125,6 +126,11 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
           ...task,
           shapeIds: [...task.shapeIds, binding.shapeId],
         });
+        didChange = true;
+      }
+
+      if (!didChange) {
+        return state;
       }
 
       return { tasks: next };
