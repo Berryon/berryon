@@ -1,2 +1,6 @@
 # Run file line limit check
 pnpm check:lines
+
+# Type check API (catches schema/type errors before deploy)
+pnpm --filter @repo/shared exec tsc --noEmit
+pnpm --filter @repo/api exec tsc --noEmit
