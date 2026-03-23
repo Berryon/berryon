@@ -64,7 +64,7 @@ async function ensureMockUser(): Promise<void> {
         id: MOCK_USER_ID,
         name: MOCK_USER.name,
         email: MOCK_USER.email,
-        emailVerified: new Date(),
+        emailVerified: true,
         credits: 10000, // Give dev user plenty of credits
       });
       console.log("🔧 Created mock user for development");
