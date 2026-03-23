@@ -4,61 +4,82 @@
 
 @layer base {
   :root {
-    /* Void — Light Mode */
-    --background: 0 0% 100%;
-    --foreground: 240 6% 10%;
+    /* Berryon — Light Mode */
+    color-scheme: light;
+    --background: 220 28% 97%;
+    --foreground: 228 22% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 240 6% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 6% 10%;
-    --primary: 240 6% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 240 4% 16%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 46%;
-    --accent: 240 5% 96%;
-    --accent-foreground: 240 6% 10%;
+    --card-foreground: 228 22% 12%;
+    --popover: 220 24% 99%;
+    --popover-foreground: 228 22% 12%;
+    --primary: 226 32% 16%;
+    --primary-foreground: 220 33% 98%;
+    --secondary: 220 24% 93%;
+    --secondary-foreground: 227 18% 22%;
+    --muted: 220 20% 94%;
+    --muted-foreground: 225 12% 41%;
+    --accent: 216 30% 92%;
+    --accent-foreground: 228 22% 12%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 6% 90%;
-    --input: 240 6% 90%;
-    --ring: 240 6% 10%;
+    --border: 220 18% 86%;
+    --input: 220 18% 88%;
+    --ring: 221 54% 46%;
     --radius: 0.5rem;
-    --surface: 240 5% 96%;
+    --surface: 220 25% 95%;
+    --surface-elevated: 0 0% 100%;
+    --surface-toolbar: 220 23% 94%;
+    --surface-panel: 220 22% 96%;
+    --surface-hover: 218 28% 91%;
+    --border-strong: 221 18% 78%;
   }
 
   .dark {
-    /* Void — Dark Mode (Primary) */
+    /* Berryon Void — Dark Mode */
+    color-scheme: dark;
     --background: 240 6% 4%;
-    --foreground: 240 5% 90%;
-    --card: 240 4% 7%;
-    --card-foreground: 240 5% 90%;
-    --popover: 240 4% 7%;
-    --popover-foreground: 240 5% 90%;
+    --foreground: 220 14% 92%;
+    --card: 240 5% 7%;
+    --card-foreground: 220 14% 92%;
+    --popover: 240 5% 7%;
+    --popover-foreground: 220 14% 92%;
     --primary: 0 0% 98%;
     --primary-foreground: 240 6% 4%;
-    --secondary: 240 4% 10%;
-    --secondary-foreground: 0 0% 65%;
-    --muted: 240 4% 10%;
-    --muted-foreground: 240 4% 46%;
-    --accent: 240 4% 14%;
-    --accent-foreground: 240 5% 90%;
+    --secondary: 232 10% 11%;
+    --secondary-foreground: 220 10% 78%;
+    --muted: 234 9% 10%;
+    --muted-foreground: 225 8% 58%;
+    --accent: 231 12% 15%;
+    --accent-foreground: 220 14% 92%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 4% 10%;
-    --input: 240 4% 14%;
-    --ring: 0 0% 98%;
-    --surface: 240 7% 14%;
+    --border: 232 10% 14%;
+    --input: 232 10% 16%;
+    --ring: 219 72% 66%;
+    --surface: 234 10% 10%;
+    --surface-elevated: 232 10% 12%;
+    --surface-toolbar: 236 9% 9%;
+    --surface-panel: 232 10% 11%;
+    --surface-hover: 231 11% 16%;
+    --border-strong: 228 11% 24%;
   }
 }
 
 @layer base {
+  html {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground antialiased;
+    min-height: 100vh;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
