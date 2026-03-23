@@ -31,7 +31,7 @@ function SurfaceButton({ className, ...props }: ComponentProps<typeof Button>) {
       variant="outline"
       size="sm"
       className={cn(
-        "h-10 rounded-full border-white/8 bg-[#27272a] px-4 text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.36)] hover:bg-[#3f3f46]",
+        "h-10 rounded-full border-border/80 bg-popover/95 px-4 text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.36)] hover:bg-accent hover:text-foreground",
         className,
       )}
       {...props}
@@ -54,12 +54,12 @@ function SaveStateChip({
       onClick={onSave}
       disabled={isBusy}
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-full border border-white/8 bg-[#27272a] px-3 text-[11px] font-medium transition-colors",
+        "inline-flex h-8 items-center gap-2 rounded-full border border-border/80 bg-popover/95 px-3 text-[11px] font-medium transition-colors",
         isBusy
           ? "cursor-wait text-foreground/80"
           : isSaved
-            ? "text-[#4ade80] hover:bg-[#303033]"
-            : "text-muted-foreground hover:bg-[#303033] hover:text-foreground",
+            ? "text-[#4ade80] hover:bg-accent/80"
+            : "text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
       title={t("topBar.saveProject")}
     >
@@ -102,23 +102,23 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
               {t("topBar.back")}
             </Link>
           </SurfaceButton>
-          <div className="flex items-center rounded-full border border-white/8 bg-[#27272a] pr-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
+          <div className="flex items-center rounded-full border border-border/80 bg-popover/95 pr-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
             <div className="px-4 py-2 text-sm font-medium text-foreground">{projectName}</div>
             <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/8 bg-[#1c1c1e] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border/80 bg-popover/95 p-1 shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
           <SurfaceButton
             onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
-            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-[#303033]"
+            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-accent"
           >
             <ScrollIcon className="mr-1.5 h-4 w-4" />
             {t("topBar.script")}
           </SurfaceButton>
           <SurfaceButton
             onClick={() => createShapeAtCenter(editor, STORYBOARD_TABLE_TYPE, -450, -200)}
-            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-[#303033]"
+            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-accent"
           >
             <ListNumbersIcon className="mr-1.5 h-4 w-4" />
             {t("topBar.storyboard")}

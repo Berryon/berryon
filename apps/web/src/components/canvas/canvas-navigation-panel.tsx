@@ -28,8 +28,8 @@ function NavButton({
       title={title}
       onClick={onClick}
       className={[
-        "flex h-7 w-7 items-center justify-center rounded-full text-white/72 transition-colors",
-        active ? "bg-white/[0.06] text-white" : "hover:bg-white/[0.05] hover:text-white",
+        "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors",
+        active ? "bg-accent text-foreground" : "hover:bg-accent/80 hover:text-foreground",
       ].join(" ")}
     >
       {children}
@@ -116,7 +116,7 @@ export function CanvasNavigationPanel() {
   return (
     <div ref={rootRef} className="pointer-events-auto absolute bottom-3 left-2 z-[260]">
       {breakpoint >= PORTRAIT_BREAKPOINT.TABLET && openPanel === "minimap" ? (
-        <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[12px] border border-white/8 bg-[#1c1c1e] p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+        <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
           <div className="[&_.tlui-minimap]:!m-0 [&_.tlui-minimap]:!h-[96px] [&_.tlui-minimap]:!min-h-[96px] [&_.tlui-minimap]:!w-[142px] [&_.tlui-minimap__canvas]:!h-full [&_.tlui-minimap__canvas]:!w-full">
             <DefaultMinimap />
           </div>
@@ -124,30 +124,30 @@ export function CanvasNavigationPanel() {
       ) : null}
 
       {openPanel === "zoom" ? (
-        <div className="absolute bottom-[calc(100%+8px)] left-[44px] min-w-[116px] rounded-[12px] border border-white/8 bg-[#1c1c1e] p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+        <div className="absolute bottom-[calc(100%+8px)] left-[44px] min-w-[116px] rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
           <div className="space-y-0.5">
             {ZOOM_PRESETS.map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => setZoomPercentValue(preset)}
-                className="flex h-7 w-full items-center rounded-[7px] px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
+                className="flex h-7 w-full items-center rounded-[7px] px-2 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
               >
                 {preset}%
               </button>
             ))}
-            <div className="my-1 h-px bg-white/8" />
+            <div className="my-1 h-px bg-border/80" />
             <button
               type="button"
               onClick={zoomToSelection}
-              className="flex h-7 w-full items-center rounded-[7px] px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="flex h-7 w-full items-center rounded-[7px] px-2 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
             >
               {t("nav.fitSelection")}
             </button>
             <button
               type="button"
               onClick={zoomToContent}
-              className="flex h-7 w-full items-center rounded-[7px] px-2 text-left text-[12px] text-white/76 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="flex h-7 w-full items-center rounded-[7px] px-2 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
             >
               {t("nav.fitAll")}
             </button>
@@ -155,7 +155,7 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      <div className="flex h-9 items-center gap-0.5 rounded-full border border-white/8 bg-[#1c1c1e] px-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
+      <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/95 px-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]">
         <NavButton
           title={openPanel === "minimap" ? t("nav.closeMap") : t("nav.openMap")}
           active={openPanel === "minimap"}
@@ -163,7 +163,7 @@ export function CanvasNavigationPanel() {
         >
           <MapTrifoldIcon size={18} weight="regular" />
         </NavButton>
-        <span className="mx-0.5 h-3.5 w-px bg-white/10" aria-hidden="true" />
+        <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
         <NavButton title={t("nav.zoomOut")} onClick={() => stepZoom("out")}>
           <MinusIcon size={18} weight="regular" />
         </NavButton>
@@ -171,14 +171,14 @@ export function CanvasNavigationPanel() {
           type="button"
           title={t("nav.zoomOptions")}
           onClick={() => setOpenPanel((value) => (value === "zoom" ? null : "zoom"))}
-          className="flex h-7 min-w-[42px] items-center justify-center rounded-full px-2 text-[12px] font-medium text-white/88 transition-colors hover:bg-white/[0.05]"
+          className="flex h-7 min-w-[42px] items-center justify-center rounded-full px-2 text-[12px] font-medium text-foreground/88 transition-colors hover:bg-accent/80"
         >
           {zoomPercent}
         </button>
         <NavButton title={t("nav.zoomIn")} onClick={() => stepZoom("in")}>
           <PlusIcon size={18} weight="regular" />
         </NavButton>
-        <span className="mx-0.5 h-3.5 w-px bg-white/10" aria-hidden="true" />
+        <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
         <NavButton
           title={modeLabel}
           active={isHandMode}

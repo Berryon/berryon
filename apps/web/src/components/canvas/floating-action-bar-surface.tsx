@@ -56,10 +56,13 @@ export function FloatingActionBarSurface({
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
+  const controlSurfaceClass = "border-border/80 bg-popover/90";
+  const controlButtonClass = "bg-accent/80 text-muted-foreground hover:bg-accent hover:text-foreground";
+  const controlButtonActiveClass = "bg-accent text-foreground";
 
   return (
     <div
-      className={`relative overflow-visible rounded-[16px] border border-white/8 bg-[rgba(28,28,30,0.84)] ${
+      className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass} ${
         isInpaintMode
           ? "shadow-[0_10px_24px_rgba(0,0,0,0.32)] backdrop-blur-md"
           : "shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl"
@@ -83,7 +86,7 @@ export function FloatingActionBarSurface({
             ).map((img) => (
               <div
                 key={img.id}
-                className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-[7px] bg-[#27272a]"
+                className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-[7px] bg-accent"
               >
                 <img
                   src={img.src}
@@ -117,7 +120,7 @@ export function FloatingActionBarSurface({
       )}
 
       <div className="px-3.5 pt-2 pb-1">
-        <div className="rounded-[10px] bg-[rgba(39,39,42,0.74)] px-3.5 py-2.5 backdrop-blur-md">
+        <div className="rounded-[10px] bg-accent/70 px-3.5 py-2.5 backdrop-blur-md">
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -141,17 +144,15 @@ export function FloatingActionBarSurface({
             <MediaModeSelect
               mediaMode={mediaMode}
               setMediaMode={setMediaMode}
-              className="border-transparent bg-[rgba(45,45,49,0.88)]"
+              className="border-transparent bg-accent/80"
             />
           )}
           <div className="relative" ref={settingsRef}>
             <button
               type="button"
               onClick={() => setShowSettings(!showSettings)}
-              className={`flex h-8 items-center gap-1.5 rounded-[9px] bg-[rgba(45,45,49,0.88)] px-2.5 text-xs transition-colors ${
-                showSettings
-                  ? "bg-[#3a3a41] text-foreground"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+              className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors ${
+                showSettings ? controlButtonActiveClass : controlButtonClass
               }`}
             >
               <span className="font-medium">{settingsSummary}</span>
@@ -177,7 +178,7 @@ export function FloatingActionBarSurface({
             </p>
           )}
           {editMode !== "inpaint" && (
-            <ModelSelect className="min-w-[170px] justify-between border-transparent bg-[rgba(45,45,49,0.88)]" />
+            <ModelSelect className="min-w-[170px] justify-between border-transparent bg-accent/80" />
           )}
 
           {editMode === "inpaint" ? (
@@ -185,7 +186,7 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleInpaint}
               disabled={!prompt.trim() || isInpainting}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-[rgba(45,45,49,0.88)] px-3 text-foreground transition-colors hover:bg-[#3f3f46] disabled:cursor-not-allowed disabled:bg-[#222225]"
+              className="flex h-8 items-center gap-1.5 rounded-full bg-accent/80 px-3 text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
               {isInpainting ? (
                 <SpinnerGapIcon className="h-4 w-4 animate-spin" />

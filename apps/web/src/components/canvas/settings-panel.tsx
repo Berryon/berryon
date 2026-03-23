@@ -16,7 +16,7 @@ function PillGroup<T extends string | number>({
   renderLabel?: (v: T) => string;
 }) {
   return (
-    <div className="flex items-center rounded-[10px] bg-[#101012] p-0.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
+    <div className="flex items-center rounded-[10px] bg-background/80 p-0.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
       {options.map((opt) => (
         <button
           type="button"
@@ -24,8 +24,8 @@ function PillGroup<T extends string | number>({
           onClick={() => onChange(opt)}
           className={`flex-1 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
             value === opt
-              ? "bg-[#3a3a41] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-              : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+              ? "bg-accent text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground"
           }`}
         >
           {renderLabel ? renderLabel(opt) : String(opt)}
@@ -83,7 +83,7 @@ function ImageSettings({
       )}
 
       {/* Aspect Ratio Grid */}
-      <div className={`${showResolution ? "border-t border-white/8" : ""} px-3.5 py-3`}>
+      <div className={`${showResolution ? "border-t border-border/80" : ""} px-3.5 py-3`}>
         <SectionLabel>{t("settings.aspectRatio")}</SectionLabel>
         <div className="grid grid-cols-5 gap-1.5">
           {ASPECT_RATIOS.filter((opt) =>
@@ -99,8 +99,8 @@ function ImageSettings({
                 }
                 className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
                   isActive
-                    ? "border-white/12 bg-[#323239] text-foreground"
-                    : "border-white/8 bg-[#202024] text-muted-foreground hover:border-white/12 hover:bg-[#2a2a2f] hover:text-foreground"
+                    ? "border-border bg-accent text-foreground"
+                    : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/80 hover:text-foreground"
                 }`}
               >
                 <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />
@@ -113,7 +113,7 @@ function ImageSettings({
 
       {/* Number of Images (hidden when model only supports 1) */}
       {showImageCount && (
-        <div className="border-t border-white/8 px-3.5 py-3.5">
+        <div className="border-t border-border/80 px-3.5 py-3.5">
           <SectionLabel>{t("settings.imageCount")}</SectionLabel>
           <PillGroup
             options={imageCountOptions}
@@ -165,8 +165,8 @@ function VideoSettings({
                 }
                 className={`flex flex-col items-center gap-1 rounded-[7px] border px-2 py-2.5 transition-colors ${
                   isActive
-                    ? "border-white/12 bg-[#323239] text-foreground"
-                    : "border-white/8 bg-[#202024] text-muted-foreground hover:border-white/12 hover:bg-[#2a2a2f] hover:text-foreground"
+                    ? "border-border bg-accent text-foreground"
+                    : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/80 hover:text-foreground"
                 }`}
               >
                 <AspectRatioIcon ratio={opt.value} size={28} active={isActive} />
@@ -178,12 +178,12 @@ function VideoSettings({
       </div>
 
       {/* Duration */}
-      <div className="border-t border-white/8 px-3.5 py-3.5">
+      <div className="border-t border-border/80 px-3.5 py-3.5">
         <SectionLabel>{t("settings.duration")}</SectionLabel>
         <select
           value={videoDuration}
           onChange={(e) => setVideoDuration(Number(e.target.value))}
-          className="w-full rounded-[7px] border border-white/8 bg-[#202024] px-3 py-2 text-xs text-foreground outline-none transition-colors focus:border-white/15"
+          className="w-full rounded-[7px] border border-border/80 bg-background/80 px-3 py-2 text-xs text-foreground outline-none transition-colors focus:border-border"
         >
           {availableDurations.map((d) => (
             <option key={d} value={d}>
@@ -209,7 +209,7 @@ export function SettingsPanel({
 
   return (
     <div
-      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.94)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${
+      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-border/80 bg-popover/95 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${
         align === "right" ? "right-0" : "left-0"
       }`}
     >
