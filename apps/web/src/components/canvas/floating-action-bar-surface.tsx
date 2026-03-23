@@ -57,19 +57,21 @@ export function FloatingActionBarSurface({
   const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
   const controlSurfaceClass = "border-border/80 bg-popover/90";
-  const controlButtonClass = "bg-accent/80 text-muted-foreground hover:bg-accent hover:text-foreground";
-  const controlButtonActiveClass = "bg-accent text-foreground";
+  const controlButtonClass =
+    "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
+  const controlButtonActiveClass =
+    "bg-background/95 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.08)]";
 
   return (
     <div
       className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass} ${
         isInpaintMode
-          ? "shadow-[0_10px_24px_rgba(0,0,0,0.32)] backdrop-blur-md"
-          : "shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+          ? "shadow-[0_10px_24px_hsl(var(--foreground)/0.14)] backdrop-blur-md"
+          : "shadow-[0_18px_40px_hsl(var(--foreground)/0.18)] backdrop-blur-xl"
       }`}
     >
       {!isInpaintMode && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
       )}
       {isInpaintMode && (
         <div className="relative px-3.5 py-2">
@@ -120,7 +122,7 @@ export function FloatingActionBarSurface({
       )}
 
       <div className="px-3.5 pt-2 pb-1">
-        <div className="rounded-[10px] bg-accent/70 px-3.5 py-2.5 backdrop-blur-md">
+        <div className="rounded-[10px] bg-muted/60 px-3.5 py-2.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)] backdrop-blur-md">
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -144,7 +146,7 @@ export function FloatingActionBarSurface({
             <MediaModeSelect
               mediaMode={mediaMode}
               setMediaMode={setMediaMode}
-              className="border-transparent bg-accent/80"
+              className="border-transparent bg-muted/70"
             />
           )}
           <div className="relative" ref={settingsRef}>
@@ -178,7 +180,7 @@ export function FloatingActionBarSurface({
             </p>
           )}
           {editMode !== "inpaint" && (
-            <ModelSelect className="min-w-[170px] justify-between border-transparent bg-accent/80" />
+            <ModelSelect className="min-w-[170px] justify-between border-transparent bg-muted/70" />
           )}
 
           {editMode === "inpaint" ? (
@@ -202,7 +204,7 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleGenerate}
               disabled={!prompt.trim()}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-[#222225] disabled:text-muted-foreground"
+              className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
               title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >
               {generatingCount > 0 ? (

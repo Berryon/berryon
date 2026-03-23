@@ -68,8 +68,8 @@ export function ToolbarDropdownButton<T extends string>({
             isDisabled
               ? "cursor-not-allowed text-muted-foreground"
               : open
-                ? "bg-accent text-foreground"
-                : "text-foreground hover:bg-accent hover:text-foreground"
+                ? "bg-background/95 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.08)]"
+                : "text-foreground hover:bg-accent/85 hover:text-foreground"
           }`,
           buttonClassName,
         )}
@@ -83,7 +83,7 @@ export function ToolbarDropdownButton<T extends string>({
       {open && (
         <div
           className={cn(
-            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl",
+            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_hsl(var(--foreground)/0.18)] backdrop-blur-xl",
             menuClassName,
           )}
         >
@@ -99,7 +99,7 @@ export function ToolbarDropdownButton<T extends string>({
                 }
               }}
               className={`block w-full rounded-[8px] px-3 py-1.5 text-left transition-colors ${
-                opt.disabled ? "cursor-not-allowed opacity-50" : "hover:bg-accent/80"
+                opt.disabled ? "cursor-not-allowed opacity-50" : "hover:bg-accent/85"
               }`}
               title={opt.disabled ? opt.disabledReason : undefined}
             >

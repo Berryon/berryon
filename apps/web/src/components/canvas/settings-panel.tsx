@@ -16,7 +16,7 @@ function PillGroup<T extends string | number>({
   renderLabel?: (v: T) => string;
 }) {
   return (
-    <div className="flex items-center rounded-[10px] bg-background/80 p-0.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
+    <div className="flex items-center rounded-[10px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.75)]">
       {options.map((opt) => (
         <button
           type="button"
@@ -24,8 +24,8 @@ function PillGroup<T extends string | number>({
           onClick={() => onChange(opt)}
           className={`flex-1 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
             value === opt
-              ? "bg-accent text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              ? "bg-background/95 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.08)]"
+              : "text-muted-foreground hover:bg-accent/85 hover:text-foreground"
           }`}
         >
           {renderLabel ? renderLabel(opt) : String(opt)}
@@ -99,8 +99,8 @@ function ImageSettings({
                 }
                 className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
                   isActive
-                    ? "border-border bg-accent text-foreground"
-                    : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/80 hover:text-foreground"
+                    ? "border-border bg-background/95 text-foreground shadow-[0_1px_2px_hsl(var(--foreground)/0.08)]"
+                    : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/85 hover:text-foreground"
                 }`}
               >
                 <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />
@@ -165,8 +165,8 @@ function VideoSettings({
                 }
                 className={`flex flex-col items-center gap-1 rounded-[7px] border px-2 py-2.5 transition-colors ${
                   isActive
-                    ? "border-border bg-accent text-foreground"
-                    : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/80 hover:text-foreground"
+                    ? "border-border bg-background/95 text-foreground shadow-[0_1px_2px_hsl(var(--foreground)/0.08)]"
+                    : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/85 hover:text-foreground"
                 }`}
               >
                 <AspectRatioIcon ratio={opt.value} size={28} active={isActive} />
@@ -209,11 +209,11 @@ export function SettingsPanel({
 
   return (
     <div
-      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-border/80 bg-popover/95 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl ${
+      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-border/80 bg-popover/95 shadow-[0_18px_40px_hsl(var(--foreground)/0.18)] backdrop-blur-xl ${
         align === "right" ? "right-0" : "left-0"
       }`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[12px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[12px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
       <div className="relative overflow-hidden rounded-[12px]">
         {mediaMode === "video" ? (
           <VideoSettings onAspectRatioChange={onVideoAspectRatioChange} />

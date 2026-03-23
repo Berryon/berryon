@@ -34,10 +34,10 @@ export function ModelSelect({ className }: { className?: string }) {
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          `flex h-8 items-center gap-2 rounded-[9px] bg-accent/80 px-2.5 text-xs transition-colors ${
+          `flex h-8 items-center gap-2 rounded-[9px] px-2.5 text-xs transition-colors ${
             open
-              ? "bg-accent text-foreground"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              ? "bg-background/95 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.08)]"
+              : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground"
           }`,
           className,
         )}
@@ -48,7 +48,7 @@ export function ModelSelect({ className }: { className?: string }) {
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[220px] rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[220px] rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_hsl(var(--foreground)/0.18)] backdrop-blur-xl">
           {models.map((model) => {
             const isActive = model.id === activeModel.id;
             const icon = getModelIcon(model.id, model.provider);
@@ -67,8 +67,8 @@ export function ModelSelect({ className }: { className?: string }) {
                 }}
                 className={`flex w-full items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs transition-colors ${
                   isActive
-                    ? "bg-accent font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-accent/80 hover:text-foreground"
+                    ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
+                    : "text-muted-foreground hover:bg-accent/85 hover:text-foreground"
                 }`}
               >
                 <Icon size={16} className="shrink-0" />
