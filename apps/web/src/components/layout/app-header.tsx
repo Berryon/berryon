@@ -1,6 +1,5 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,12 +19,11 @@ import { cn } from "@/lib/utils";
 import { CreditCard, GearSix, Lightning, List, ShieldCheck, SignOut } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
 export function AppHeader() {
   const { data: session } = useSession();
-  const location = useLocation();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation(["common", "app", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
@@ -65,48 +63,30 @@ export function AppHeader() {
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
-  const sectionTitle =
-    location.pathname === ROUTES.HOME
-      ? t("app:sidebar.home")
-      : location.pathname.startsWith(ROUTES.PROJECTS)
-        ? t("app:sidebar.projects")
-        : location.pathname.startsWith(ROUTES.SETTINGS)
-          ? t("app:header.settings")
-          : "Berryon";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-background">
-      <div className="flex h-16 items-center gap-3 px-5 sm:px-6">
+    <header className="sticky top-0 z-40 lg:hidden">
+      <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-border/80 bg-card/94 px-3 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.18)] backdrop-blur-xl">
         <Sheet>
           <SheetTrigger asChild className="lg:hidden">
             <Button
               variant="ghost"
               size="icon"
-              className="h-10 w-10 rounded-xl text-muted-foreground hover:bg-white/5 hover:text-foreground"
+              className="h-10 w-10 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <List className="h-5 w-5" />
               <span className="sr-only">{t("public:header.openMenu")}</span>
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-72 border-white/10 bg-background p-4">
+          <SheetContent side="left" className="w-72 border-border/70 bg-background/95 p-4">
             <AppSidebar mobile />
           </SheetContent>
         </Sheet>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-sm font-semibold sm:flex">
-            B
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">Workspace</p>
-            <p className="text-xl font-semibold leading-tight text-foreground">{sectionTitle}</p>
-          </div>
-        </div>
-
         <div className="flex-1" />
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <div className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm sm:flex">
+          <div className="hidden items-center gap-1.5 rounded-full bg-secondary/72 px-3 py-2 text-sm sm:flex">
             <Lightning className="h-4 w-4 text-yellow-500" />
             <span className="font-medium">
               {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
@@ -115,13 +95,12 @@ export function AppHeader() {
 
           <LanguageSwitcher />
           <FeedbackDialog />
-          <ThemeToggle />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                className="relative h-10 w-10 rounded-full border border-white/10 bg-white/5 p-0 hover:bg-white/10"
+                className="relative h-10 w-10 rounded-full border border-border/70 bg-secondary/65 p-0 hover:bg-accent"
               >
                 <Avatar className="h-9 w-9">
                   <AvatarFallback className="bg-transparent text-sm font-medium text-foreground">
@@ -132,7 +111,7 @@ export function AppHeader() {
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-56 border-white/10 bg-popover/95 shadow-[0_16px_36px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+              className="w-56 border-border/70 bg-popover/96 backdrop-blur-xl"
             >
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
@@ -178,7 +157,7 @@ export function AppHeader() {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={handleSignOut}
-                className={cn("focus:bg-white/10 focus:text-foreground")}
+                className={cn("focus:bg-accent focus:text-foreground")}
               >
                 <SignOut className="mr-2 h-4 w-4" />
                 {t("app:header.signOut")}

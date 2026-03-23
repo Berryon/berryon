@@ -26,14 +26,14 @@ export function AppLayout() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
-      <div className="relative flex h-screen">
-        <div className="hidden lg:block">
+      <div className="relative flex min-h-screen">
+        <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:block lg:w-[272px]">
           <AppSidebar />
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-3 pb-3 pt-3 sm:px-4 lg:ml-[272px] lg:px-6 lg:pb-6 lg:pt-4">
           <AppHeader />
-          <main className="flex-1 overflow-auto">
+          <main className="flex-1 overflow-auto pt-3 lg:pt-0">
             <Outlet />
           </main>
         </div>

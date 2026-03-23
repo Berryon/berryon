@@ -3,7 +3,13 @@ import type { HTMLAttributes } from "react";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("rounded-lg border bg-card text-card-foreground", className)} {...props} />
+    <div
+      className={cn(
+        "rounded-[24px] border border-border/80 bg-card/92 text-card-foreground",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
