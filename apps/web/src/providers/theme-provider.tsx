@@ -1,20 +1,121 @@
-import { type ReactNode, createContext, useContext, useEffect } from "react";
+import {
+  type ReactNode,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+export type Theme = "light" | "dark" | "system";
+export type ResolvedTheme = "light" | "dark";
+
+export const THEME_STORAGE_KEY = "berryon-theme";
+
+type ThemeStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 interface ThemeProviderState {
-  theme: "dark";
-  setTheme: (theme: "dark") => void;
-  resolvedTheme: "dark";
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  resolvedTheme: ResolvedTheme;
 }
 
 const ThemeContext = createContext<ThemeProviderState | undefined>(undefined);
 
+export function resolveTheme(theme: Theme, prefersDark: boolean): ResolvedTheme {
+  if (theme === "system") {
+    return prefersDark ? "dark" : "light";
+  }
+
+  return theme;
+}
+
+export function getStoredTheme(storage?: Pick<Storage, "getItem"> | null): Theme {
+  const value = storage?.getItem(THEME_STORAGE_KEY);
+
+  if (value === "light" || value === "dark" || value === "system") {
+    return value;
+  }
+
+  return "system";
+}
+
+export function applyResolvedTheme(
+  root: Pick<HTMLElement, "classList" | "style">,
+  resolvedTheme: ResolvedTheme,
+) {
+  root.classList.remove("dark");
+  if (resolvedTheme === "dark") {
+    root.classList.add("dark");
+  }
+  root.style.colorScheme = resolvedTheme;
+}
+
+function getBrowserStorage(): ThemeStorage | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  return window.localStorage;
+}
+
+function getSystemThemeQuery() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return null;
+  }
+
+  return window.matchMedia("(prefers-color-scheme: dark)");
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>(() => getStoredTheme(getBrowserStorage()));
+  const [prefersDark, setPrefersDark] = useState(() => getSystemThemeQuery()?.matches ?? false);
+
+  const resolvedTheme = useMemo(() => resolveTheme(theme, prefersDark), [theme, prefersDark]);
+
   useEffect(() => {
-    document.documentElement.classList.add("dark");
-  }, []);
+    const root = document.documentElement;
+    applyResolvedTheme(root, resolvedTheme);
+  }, [resolvedTheme]);
+
+  useEffect(() => {
+    const mediaQuery = getSystemThemeQuery();
+    if (!mediaQuery) {
+      return;
+    }
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (theme === "system") {
+        setPrefersDark(event.matches);
+      }
+    };
+
+    setPrefersDark(mediaQuery.matches);
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, [theme]);
+
+  const setTheme = (nextTheme: Theme) => {
+    setThemeState(nextTheme);
+
+    const storage = getBrowserStorage();
+    if (!storage) {
+      return;
+    }
+
+    if (nextTheme === "system") {
+      storage.removeItem(THEME_STORAGE_KEY);
+      return;
+    }
+
+    storage.setItem(THEME_STORAGE_KEY, nextTheme);
+  };
 
   return (
-    <ThemeContext.Provider value={{ theme: "dark", setTheme: () => {}, resolvedTheme: "dark" }}>
+    <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>
       {children}
     </ThemeContext.Provider>
   );
