@@ -20,6 +20,11 @@ interface ThemeProviderState {
   resolvedTheme: ResolvedTheme;
 }
 
+type ThemeRoot = {
+  classList: Pick<DOMTokenList, "add" | "remove">;
+  style: Pick<CSSStyleDeclaration, "colorScheme">;
+};
+
 const ThemeContext = createContext<ThemeProviderState | undefined>(undefined);
 
 export function resolveTheme(theme: Theme, prefersDark: boolean): ResolvedTheme {
@@ -46,7 +51,7 @@ export function getStoredTheme(storage?: Pick<Storage, "getItem"> | null): Theme
 }
 
 export function applyResolvedTheme(
-  root: Pick<HTMLElement, "classList" | "style">,
+  root: ThemeRoot,
   resolvedTheme: ResolvedTheme,
 ) {
   root.classList.remove("dark");
