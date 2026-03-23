@@ -6,32 +6,27 @@
   :root {
     /* Berryon — Light Mode */
     color-scheme: light;
-    --background: 220 28% 97%;
-    --foreground: 228 22% 12%;
+    --background: 220 14% 97%;
+    --foreground: 228 16% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 228 22% 12%;
-    --popover: 220 24% 99%;
-    --popover-foreground: 228 22% 12%;
-    --primary: 226 32% 16%;
-    --primary-foreground: 220 33% 98%;
-    --secondary: 220 24% 93%;
-    --secondary-foreground: 227 18% 22%;
-    --muted: 220 20% 94%;
-    --muted-foreground: 225 12% 41%;
-    --accent: 216 30% 92%;
-    --accent-foreground: 228 22% 12%;
+    --card-foreground: 228 16% 12%;
+    --popover: 220 12% 99%;
+    --popover-foreground: 228 16% 12%;
+    --primary: 226 24% 16%;
+    --primary-foreground: 220 20% 98%;
+    --secondary: 220 12% 94%;
+    --secondary-foreground: 227 14% 22%;
+    --muted: 220 11% 94%;
+    --muted-foreground: 225 9% 41%;
+    --accent: 220 14% 92%;
+    --accent-foreground: 228 16% 12%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 18% 86%;
-    --input: 220 18% 88%;
+    --border: 220 10% 86%;
+    --input: 220 10% 88%;
     --ring: 221 54% 46%;
     --radius: 0.5rem;
-    --surface: 220 25% 95%;
-    --surface-elevated: 0 0% 100%;
-    --surface-toolbar: 220 23% 94%;
-    --surface-panel: 220 22% 96%;
-    --surface-hover: 218 28% 91%;
-    --border-strong: 221 18% 78%;
+    --surface: 220 10% 95%;
   }
 
   .dark {
@@ -57,11 +52,6 @@
     --input: 232 10% 16%;
     --ring: 219 72% 66%;
     --surface: 234 10% 10%;
-    --surface-elevated: 232 10% 12%;
-    --surface-toolbar: 236 9% 9%;
-    --surface-panel: 232 10% 11%;
-    --surface-hover: 231 11% 16%;
-    --border-strong: 228 11% 24%;
   }
 }
 
