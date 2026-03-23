@@ -8,7 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "biome check .",
-    "i18n:check": "../../scripts/check-web-i18n.sh"
+    "i18n:check": "../../scripts/check-web-i18n.sh",
+    "test": "node --import tsx --test src/**/*.test.ts",
+    "test:run": "node --import tsx --test src/**/*.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
