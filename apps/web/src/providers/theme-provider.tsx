@@ -31,7 +31,12 @@ export function resolveTheme(theme: Theme, prefersDark: boolean): ResolvedTheme 
 }
 
 export function getStoredTheme(storage?: Pick<Storage, "getItem"> | null): Theme {
-  const value = storage?.getItem(THEME_STORAGE_KEY);
+  let value: string | null | undefined;
+  try {
+    value = storage?.getItem(THEME_STORAGE_KEY);
+  } catch {
+    return "system";
+  }
 
   if (value === "light" || value === "dark" || value === "system") {
     return value;
@@ -51,12 +56,34 @@ export function applyResolvedTheme(
   root.style.colorScheme = resolvedTheme;
 }
 
+export function persistTheme(
+  storage: Pick<Storage, "setItem" | "removeItem"> | null,
+  theme: Theme,
+) {
+  if (!storage) {
+    return;
+  }
+
+  try {
+    if (theme === "system") {
+      storage.removeItem(THEME_STORAGE_KEY);
+      return;
+    }
+
+    storage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {}
+}
+
 function getBrowserStorage(): ThemeStorage | null {
   if (typeof window === "undefined") {
     return null;
   }
 
-  return window.localStorage;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 function getSystemThemeQuery() {
@@ -100,18 +127,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = (nextTheme: Theme) => {
     setThemeState(nextTheme);
-
-    const storage = getBrowserStorage();
-    if (!storage) {
-      return;
-    }
-
-    if (nextTheme === "system") {
-      storage.removeItem(THEME_STORAGE_KEY);
-      return;
-    }
-
-    storage.setItem(THEME_STORAGE_KEY, nextTheme);
+    persistTheme(getBrowserStorage(), nextTheme);
   };
 
   return (
