@@ -55,8 +55,8 @@ function RailButton({
       className={[
         "flex h-10 w-10 items-center justify-center rounded-full transition-all",
         active
-          ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05),0_6px_14px_rgba(0,0,0,0.18)]"
-          : "text-white/68 hover:bg-white/8 hover:text-white",
+          ? "bg-accent text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.95),0_6px_14px_hsl(var(--foreground)/0.16)]"
+          : "text-muted-foreground hover:bg-accent/80 hover:text-foreground",
       ].join(" ")}
     >
       {children}
@@ -79,15 +79,15 @@ function PanelItem({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left transition-colors hover:bg-white/[0.04]"
+      className="flex w-full items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left transition-colors hover:bg-accent/65"
     >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center text-white/72">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground">
         <Icon className="h-5 w-5" />
       </div>
       <div className="min-w-0">
-        <div className="text-[14px] font-medium leading-5 text-white">{title}</div>
+        <div className="text-[14px] font-medium leading-5 text-foreground">{title}</div>
         {description ? (
-          <div className="mt-0.5 text-[11px] leading-4 text-white/36">{description}</div>
+          <div className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{description}</div>
         ) : null}
       </div>
     </button>
@@ -96,9 +96,9 @@ function PanelItem({
 
 function PanelPlaceholder({ title, description }: { title: string; description: string }) {
   return (
-    <div className="rounded-[10px] bg-white/[0.03] px-3 py-3">
-      <div className="text-[14px] font-semibold text-white">{title}</div>
-      <div className="mt-1 text-[11px] leading-4 text-white/42">{description}</div>
+    <div className="rounded-[10px] bg-muted/40 px-3 py-3">
+      <div className="text-[14px] font-semibold text-foreground">{title}</div>
+      <div className="mt-1 text-[11px] leading-4 text-muted-foreground">{description}</div>
     </div>
   );
 }
@@ -142,7 +142,7 @@ export function CanvasRailToolbar() {
           className="pointer-events-auto flex items-center gap-4"
           onMouseLeave={() => setHoveredPanel(null)}
         >
-          <div className="flex w-auto flex-col items-center rounded-full bg-[rgba(28,28,30,0.94)] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+          <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/96 p-2 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
             <div className="flex flex-col items-center gap-2">
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
@@ -165,10 +165,10 @@ export function CanvasRailToolbar() {
           </div>
 
           {hoveredPanel ? (
-            <div className="w-[292px] rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.96)] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+            <div className="w-[292px] rounded-[12px] border border-border/80 bg-popover/96 p-3 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
               {hoveredPanel === "add" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
+                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.copy.title")}
                   </div>
                   <div className="space-y-0.5">
@@ -187,7 +187,7 @@ export function CanvasRailToolbar() {
                       title={t("rail.copy.video")}
                       onClick={() => openPromptForMode("video")}
                     />
-                    <div className="px-1 pt-2 text-[11px] font-semibold text-white/36">
+                    <div className="px-1 pt-2 text-[11px] font-semibold text-muted-foreground">
                       {t("rail.copy.addResources")}
                     </div>
                     <PanelItem
@@ -201,7 +201,7 @@ export function CanvasRailToolbar() {
 
               {hoveredPanel === "assets" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
+                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.assets")}
                   </div>
                   <PanelPlaceholder
@@ -213,7 +213,7 @@ export function CanvasRailToolbar() {
 
               {hoveredPanel === "tasks" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
+                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.tasks")}
                   </div>
                   {generationTasks.length === 0 ? (
@@ -229,7 +229,7 @@ export function CanvasRailToolbar() {
 
               {hoveredPanel === "shapes" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-white/86">
+                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.shapes")}
                   </div>
                   <div className="space-y-0.5">

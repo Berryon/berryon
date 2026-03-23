@@ -351,10 +351,10 @@ export function FloatingToolbar() {
   const meta = currentMeta;
   const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
   const toolbarSecondaryButtonClassName =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground/72 transition-colors hover:bg-white/5 hover:text-foreground";
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
   const toolbarPrimaryButtonClassName =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground/88 transition-colors hover:bg-white/5 hover:text-foreground";
-  const toolbarDividerClassName = "h-5 w-px bg-white/8";
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
+  const toolbarDividerClassName = "h-5 w-px bg-border/80";
 
   // pointer-events-auto needed because tldraw's InFrontOfTheCanvas has pointer-events: none
   if (isPlaceholder) {
@@ -363,7 +363,7 @@ export function FloatingToolbar() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-white/8 bg-[#1c1c1e]/96 px-2 py-2 shadow-[0_18px_40px_rgba(0,0,0,0.42)] backdrop-blur-xl"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/96 px-2 py-2 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -416,7 +416,7 @@ export function FloatingToolbar() {
             className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
               isUploading
                 ? "cursor-not-allowed text-muted-foreground"
-                : "bg-transparent text-foreground/88 hover:bg-white/5 hover:text-foreground"
+                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
             }`}
             title={
               isUploading

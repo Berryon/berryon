@@ -57,7 +57,7 @@ export function InfoPopover({
         type="button"
         className={cn(
           `flex h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-            showInfo ? "bg-[#3a3a41] text-foreground" : "text-foreground hover:bg-white/5"
+            showInfo ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/80 hover:text-foreground"
           }`,
           buttonClassName,
         )}
@@ -67,8 +67,8 @@ export function InfoPopover({
       </button>
 
       {showInfo && (
-        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.96)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95">
-          <div className="border-b border-white/8 px-3.5 py-2.5">
+        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-[12px] border border-border/80 bg-popover/96 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95">
+          <div className="border-b border-border/80 px-3.5 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {isVideo ? t("info.videoInfo") : t("info.imageInfo")}
             </p>
@@ -99,7 +99,7 @@ export function InfoPopover({
               </InfoRow>
             )}
             {meta?.source === "ai-generated" && meta.prompt && (
-              <div className="border-t border-white/8 pt-2.5">
+              <div className="border-t border-border/80 pt-2.5">
                 <span className="mb-1 block text-xs text-muted-foreground">{t("info.prompt")}</span>
                 <p className="line-clamp-4 text-xs leading-relaxed text-foreground">
                   {meta.prompt}

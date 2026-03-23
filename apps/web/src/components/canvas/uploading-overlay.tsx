@@ -121,13 +121,13 @@ export function UploadingOverlay() {
               {isUploading && (
                 <>
                   {/* Progress bar */}
-                  <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/30">
+                  <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted/70">
                     <div
-                      className="h-full bg-white transition-all duration-300"
+                      className="h-full bg-foreground transition-all duration-300"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
-                  <span className="text-xs font-medium text-white">
+                  <span className="text-xs font-medium text-foreground">
                     {t("uploadOverlay.uploading", { progress })}
                   </span>
                 </>
@@ -135,7 +135,7 @@ export function UploadingOverlay() {
 
               {isFailed && task && (
                 <>
-                  <span className="text-xs font-medium text-red-300">
+                  <span className="text-xs font-medium text-destructive">
                     {t("uploadOverlay.uploadFailed")}
                   </span>
                   <div className="pointer-events-auto flex gap-2">
@@ -149,7 +149,7 @@ export function UploadingOverlay() {
                     <button
                       type="button"
                       onClick={() => handleCancel(task.id, shape.id)}
-                      className="rounded bg-red-500/90 px-2 py-1 text-xs font-medium text-white hover:bg-red-500"
+                      className="rounded bg-destructive/90 px-2 py-1 text-xs font-medium text-destructive-foreground hover:bg-destructive"
                     >
                       {t("uploadOverlay.delete")}
                     </button>

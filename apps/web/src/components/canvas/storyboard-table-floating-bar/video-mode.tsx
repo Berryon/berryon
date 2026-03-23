@@ -186,7 +186,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         <button
           type="button"
           onClick={() => setShowSettings(!showSettings)}
-          className="flex h-8 items-center gap-1.5 rounded-full px-3 text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+          className="flex h-8 items-center gap-1.5 rounded-full px-3 text-xs text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
         >
           <span>{model.name}</span>
           <span className="text-border">·</span>
@@ -197,7 +197,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         </button>
 
         {showSettings && (
-          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-[12px] border border-white/8 bg-[rgba(28,28,30,0.96)] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-[12px] border border-border/80 bg-popover/96 p-3 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
             {/* Model selector */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {t("storyboardBar.model")}
@@ -207,12 +207,12 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                 <button
                   type="button"
                   key={m.id}
-                  onClick={() => handleModelChange(m)}
-                  className={`flex items-center justify-between rounded-[8px] px-3 py-1.5 text-left transition-colors ${
-                    model.id === m.id
-                      ? "bg-[#2f2f35] text-foreground"
-                      : "bg-[rgba(45,45,49,0.88)] text-muted-foreground hover:bg-white/5"
-                  }`}
+                    onClick={() => handleModelChange(m)}
+                    className={`flex items-center justify-between rounded-[8px] px-3 py-1.5 text-left transition-colors ${
+                      model.id === m.id
+                      ? "bg-accent text-foreground"
+                      : "bg-muted/65 text-muted-foreground hover:bg-accent/80"
+                    }`}
                 >
                   <div>
                     <div className="text-xs font-medium">{m.name}</div>
@@ -239,8 +239,8 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                     onClick={() => setAspectRatio(opt.value)}
                     className={`flex flex-col items-center gap-1 rounded-[7px] px-2 py-2 transition-colors ${
                       isActive
-                        ? "bg-[#2f2f35] text-foreground"
-                        : "bg-[rgba(45,45,49,0.88)] text-muted-foreground hover:bg-white/5"
+                        ? "bg-accent text-foreground"
+                        : "bg-muted/65 text-muted-foreground hover:bg-accent/80"
                     }`}
                   >
                     <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />
@@ -257,7 +257,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
             <select
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
-              className="w-full rounded-[7px] bg-[rgba(45,45,49,0.88)] px-3 py-2 text-xs text-foreground outline-none transition-colors focus:bg-[#323238]"
+              className="w-full rounded-[7px] bg-muted/65 px-3 py-2 text-xs text-foreground outline-none transition-colors focus:bg-accent"
             >
               {displayDurations.map((d) => (
                 <option key={d} value={d}>
@@ -274,7 +274,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         type="button"
         onClick={handleGenerateVideo}
         disabled={isGenerating || shape.props.rows.length === 0}
-        className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:opacity-50"
+        className="flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
       >
         {isGenerating ? (
           <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />

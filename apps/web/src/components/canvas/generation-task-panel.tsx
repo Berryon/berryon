@@ -19,11 +19,11 @@ function TaskStatusBadge({
 }) {
   const { t } = useTranslation("canvas");
   const tones: Record<GenerationTaskSummary["status"], string> = {
-    queued: "bg-white/[0.06] text-white/72",
+    queued: "bg-muted/65 text-muted-foreground",
     running: "bg-[#0f3d2b] text-[#7ce6a6]",
     succeeded: "bg-[#112a40] text-[#7dc2ff]",
     failed: "bg-[#3b1616] text-[#ff9c9c]",
-    cancelled: "bg-white/[0.06] text-white/48",
+    cancelled: "bg-muted/65 text-muted-foreground/70",
   };
 
   return (
@@ -68,20 +68,20 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
   };
 
   return (
-    <div className="rounded-[10px] bg-white/[0.03] px-3 py-2.5">
+    <div className="rounded-[10px] bg-muted/35 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 text-[12px] font-medium text-white/88">
+        <div className="min-w-0 text-[12px] font-medium text-foreground">
           {task.type === "video_generate" ? t("rail.taskKinds.video") : t("rail.taskKinds.image")}
         </div>
         <TaskStatusBadge status={task.status} />
       </div>
-      <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-white/42">
+      <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted-foreground">
         {String(task.requestPayload.prompt ?? "")}
       </div>
       {recentSummary ? (
-        <div className="mt-1 text-[11px] leading-4 text-white/55">{recentSummary}</div>
+        <div className="mt-1 text-[11px] leading-4 text-muted-foreground/85">{recentSummary}</div>
       ) : null}
-      <div className="mt-2 flex items-center gap-3 text-[10px] text-white/38">
+      <div className="mt-2 flex items-center gap-3 text-[10px] text-muted-foreground">
         {task.queuePosition !== null ? (
           <span>{t("rail.taskQueuePosition", { count: task.queuePosition })}</span>
         ) : null}
@@ -93,7 +93,7 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
             type="button"
             onClick={handleAction}
             disabled={isMutating}
-            className="flex h-7 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 text-[10px] font-medium text-white/72 transition-colors hover:bg-white/[0.1] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-7 items-center gap-1.5 rounded-full bg-muted/55 px-2.5 text-[10px] font-medium text-foreground/80 transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {actionKind === "cancel" ? (
               <XIcon className="h-3 w-3" />
@@ -121,11 +121,11 @@ function TaskSection({
 }) {
   return (
     <div className="space-y-2">
-      <div className="px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/36">
+      <div className="px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         {title}
       </div>
       {tasks.length === 0 ? (
-        <div className="rounded-[10px] bg-white/[0.03] px-3 py-3 text-[11px] leading-4 text-white/42">
+        <div className="rounded-[10px] bg-muted/35 px-3 py-3 text-[11px] leading-4 text-muted-foreground">
           {emptyLabel}
         </div>
       ) : (

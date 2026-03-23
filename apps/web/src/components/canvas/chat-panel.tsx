@@ -36,7 +36,7 @@ function ChatTriggerButton() {
     <button
       type="button"
       onClick={openPanel}
-      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-[#27272a] text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all hover:bg-[#3f3f46] active:scale-95"
+      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-popover text-foreground shadow-[0_12px_32px_hsl(var(--foreground)/0.24)] transition-all hover:bg-accent active:scale-95"
       aria-label={t("chat.openAssistant")}
     >
       <RobotIcon className="h-6 w-6" />
@@ -63,7 +63,7 @@ function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
       {visible.map((action) => (
         <div
           key={action.type}
-          className="flex items-center gap-1.5 rounded-[10px] bg-[rgba(45,45,49,0.88)] px-3 py-2 text-xs text-muted-foreground"
+          className="flex items-center gap-1.5 rounded-[10px] bg-muted/65 px-3 py-2 text-xs text-muted-foreground"
         >
           {action.status === "pending" && (
             <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
@@ -105,7 +105,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       {hasContent && (
         <div
           className={`max-w-[85%] rounded-[14px] px-4 py-2.5 text-sm leading-relaxed ${
-            isUser ? "bg-[#2b2b30] text-foreground" : "bg-[#242428] text-foreground"
+            isUser ? "bg-accent text-foreground" : "bg-muted/65 text-foreground"
           }`}
         >
           {isUser ? (
@@ -121,10 +121,10 @@ function MessageBubble({ message }: { message: ChatMessage }) {
                 ),
                 li: ({ children }) => <li className="mb-0.5">{children}</li>,
                 code: ({ children }) => (
-                  <code className="rounded bg-black/20 px-1 py-0.5 text-xs">{children}</code>
+                  <code className="rounded bg-background/60 px-1 py-0.5 text-xs">{children}</code>
                 ),
                 pre: ({ children }) => (
-                  <pre className="my-2 overflow-x-auto rounded-[10px] bg-black/20 p-2 text-xs">
+                  <pre className="my-2 overflow-x-auto rounded-[10px] bg-background/60 p-2 text-xs">
                     {children}
                   </pre>
                 ),
@@ -266,13 +266,13 @@ function ChatInput() {
           }
           rows={1}
           disabled={isWorking || !editorRef}
-          className="flex-1 resize-none rounded-[10px] bg-[rgba(45,45,49,0.88)] px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-[#323238] disabled:opacity-50"
+          className="flex-1 resize-none rounded-[10px] bg-muted/65 px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-accent disabled:opacity-50"
         />
         {isWorking ? (
           <button
             type="button"
             onClick={interrupt}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(45,45,49,0.88)] text-foreground transition-colors hover:bg-[#3f3f46]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-muted/65 text-foreground transition-colors hover:bg-accent"
             aria-label={t("chat.stopGeneration")}
           >
             <SquareIcon className="h-4 w-4" />
@@ -282,7 +282,7 @@ function ChatInput() {
             type="button"
             onClick={handleSend}
             disabled={!input.trim() || !projectId || !editorRef}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(45,45,49,0.88)] text-foreground transition-colors hover:bg-[#3f3f46] disabled:opacity-40"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-muted/65 text-foreground transition-colors hover:bg-accent disabled:opacity-40"
             aria-label={t("chat.sendMessage")}
           >
             <PaperPlaneTiltIcon className="h-4 w-4" />
@@ -329,7 +329,7 @@ function ChatPanelExpanded() {
   }, [clearHistory, clearMutation]);
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-[18px] bg-[rgba(28,28,30,0.94)] shadow-[0_18px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-[18px] border border-border/80 bg-popover/96 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">
@@ -342,7 +342,7 @@ function ChatPanelExpanded() {
             <button
               type="button"
               onClick={handleClear}
-              className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-[#27272a] hover:text-foreground"
+              className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               aria-label={t("chat.clearHistory")}
             >
               <TrashIcon className="h-4 w-4" />
@@ -351,7 +351,7 @@ function ChatPanelExpanded() {
           <button
             type="button"
             onClick={closePanel}
-            className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-[#27272a] hover:text-foreground"
+            className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             aria-label={t("chat.closePanel")}
           >
             <XIcon className="h-4 w-4" />
