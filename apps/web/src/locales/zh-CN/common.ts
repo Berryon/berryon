@@ -6,6 +6,16 @@ export const common = {
       "zh-CN": "中文",
     },
   },
+  themeToggle: {
+    label: "主题",
+    triggerLabel: "主题：{{theme}}",
+    systemHint: "{{theme}}",
+    options: {
+      light: "浅色",
+      dark: "深色",
+      system: "跟随系统",
+    },
+  },
   actions: {
     getStarted: "开始使用",
     signIn: "登录",
