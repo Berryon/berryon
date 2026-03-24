@@ -213,7 +213,7 @@ export function FloatingActionBarSurface({
                 <>
                   <LightningIcon className="h-3.5 w-3.5" />
                   <span className="text-xs font-medium">{credits}</span>
-                  <span className="text-xs font-medium text-[#18181b]/75">
+                  <span className="text-xs font-medium text-[#18181b]">
                     {t("actionBar.generate")}
                   </span>
                 </>
