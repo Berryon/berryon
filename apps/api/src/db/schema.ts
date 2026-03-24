@@ -26,14 +26,7 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   credits: integer("credits").notNull().default(0),
-  // Subscription fields
-  subscriptionTier: text("subscription_tier").notNull().default("free"),
-  subscriptionExpiresAt: timestamp("subscription_expires_at", {
-    mode: "date",
-    withTimezone: true,
-  }),
   stripeCustomerId: text("stripe_customer_id"),
-  stripeSubscriptionId: text("stripe_subscription_id"),
   // Referral fields
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
