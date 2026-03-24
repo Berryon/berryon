@@ -49,3 +49,4 @@ i18n-profile.json
 
 # Google Cloud Service Account
 baryon-*.json
+.gstack/
