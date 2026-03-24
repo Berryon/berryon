@@ -66,7 +66,7 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-40 lg:hidden">
-      <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-border/80 bg-card/94 px-3 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.18)] backdrop-blur-xl">
+      <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-border/80 bg-card/94 px-3 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.18)]">
         <Sheet>
           <SheetTrigger asChild className="lg:hidden">
             <Button
@@ -111,7 +111,7 @@ export function AppHeader() {
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-56 border-border/70 bg-popover/96 backdrop-blur-xl"
+              className="w-56 border-border/70 bg-popover/96"
             >
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">

@@ -101,7 +101,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
         className={cn(
           "flex h-full flex-col border-r border-border/70 bg-transparent transition-all duration-200",
           isExpanded ? "w-64" : "w-20",
-          mobile && "w-full rounded-[24px] border border-border/70 bg-card/96 shadow-none backdrop-blur-none",
+          mobile && "w-full rounded-[24px] border border-border/70 bg-card/96 shadow-none",
         )}
       >
         <div

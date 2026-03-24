@@ -36,7 +36,7 @@ export function ModelSelect({ className }: { className?: string }) {
         className={cn(
           `flex h-8 items-center gap-2 rounded-[9px] px-2.5 text-xs transition-colors ${
             open
-              ? "bg-background/95 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.08)]"
+              ? "bg-background/95 text-foreground"
               : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground"
           }`,
           className,
@@ -48,7 +48,7 @@ export function ModelSelect({ className }: { className?: string }) {
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[220px] rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_hsl(var(--foreground)/0.18)] backdrop-blur-xl">
+        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[220px] rounded-[12px] border border-border/80 bg-popover/95 p-1">
           {models.map((model) => {
             const isActive = model.id === activeModel.id;
             const icon = getModelIcon(model.id, model.provider);

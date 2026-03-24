@@ -60,14 +60,14 @@ export function FloatingActionBarSurface({
   const controlButtonClass =
     "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
   const controlButtonActiveClass =
-    "bg-background/95 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.08)]";
+    "bg-background/95 text-foreground";
 
   return (
     <div
       className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass} ${
         isInpaintMode
-          ? "shadow-[0_10px_24px_hsl(var(--foreground)/0.14)] backdrop-blur-md"
-          : "shadow-[0_18px_40px_hsl(var(--foreground)/0.18)] backdrop-blur-xl"
+          ? ""
+          : ""
       }`}
     >
       {!isInpaintMode && (
@@ -102,7 +102,7 @@ export function FloatingActionBarSurface({
               <span className="text-xs text-muted-foreground">+{selection.images.length - 5}</span>
             )}
             <div className="min-w-0">
-              <div className="text-xs font-medium text-foreground/88">{contextLabel}</div>
+              <div className="text-xs font-medium text-foreground/90">{contextLabel}</div>
               <div className="text-[11px] text-muted-foreground">
                 {selection.type === "single-image"
                   ? t("actionBar.referenceImages_one")
@@ -114,7 +114,7 @@ export function FloatingActionBarSurface({
 
       {selection.type === "single-placeholder" && editMode !== "inpaint" && (
         <div className="relative px-3.5 py-2">
-          <div className="text-xs font-medium text-foreground/88">{contextLabel}</div>
+          <div className="text-xs font-medium text-foreground/90">{contextLabel}</div>
           <div className="text-[11px] text-muted-foreground">
             {t("actionBar.continuePlaceholder")}
           </div>
@@ -122,7 +122,7 @@ export function FloatingActionBarSurface({
       )}
 
       <div className="px-3.5 pt-2 pb-1">
-        <div className="rounded-[10px] bg-muted/60 px-3.5 py-2.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)] backdrop-blur-md">
+        <div className="rounded-[10px] bg-muted/60 px-3.5 py-2.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)]">
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

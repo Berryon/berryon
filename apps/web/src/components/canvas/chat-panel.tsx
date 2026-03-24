@@ -36,7 +36,7 @@ function ChatTriggerButton() {
     <button
       type="button"
       onClick={openPanel}
-      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-popover text-foreground shadow-[0_12px_32px_hsl(var(--foreground)/0.24)] transition-all hover:bg-accent active:scale-95"
+      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-popover text-foreground transition-all hover:bg-accent active:scale-95"
       aria-label={t("chat.openAssistant")}
     >
       <RobotIcon className="h-6 w-6" />
@@ -329,7 +329,7 @@ function ChatPanelExpanded() {
   }, [clearHistory, clearMutation]);
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-[18px] border border-border/80 bg-popover/96 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
+    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-[18px] border border-border/80 bg-popover/96">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">

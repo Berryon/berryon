@@ -55,7 +55,7 @@ function RailButton({
       className={[
         "flex h-10 w-10 items-center justify-center rounded-full transition-all",
         active
-          ? "bg-accent text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.95),0_6px_14px_hsl(var(--foreground)/0.16)]"
+          ? "bg-accent text-foreground"
           : "text-muted-foreground hover:bg-accent/80 hover:text-foreground",
       ].join(" ")}
     >
@@ -142,7 +142,7 @@ export function CanvasRailToolbar() {
           className="pointer-events-auto flex items-center gap-4"
           onMouseLeave={() => setHoveredPanel(null)}
         >
-          <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/96 p-2 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
+          <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/96 p-2">
             <div className="flex flex-col items-center gap-2">
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
@@ -165,7 +165,7 @@ export function CanvasRailToolbar() {
           </div>
 
           {hoveredPanel ? (
-            <div className="w-[292px] rounded-[12px] border border-border/80 bg-popover/96 p-3 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
+            <div className="w-[292px] rounded-[12px] border border-border/80 bg-popover/96 p-3">
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">

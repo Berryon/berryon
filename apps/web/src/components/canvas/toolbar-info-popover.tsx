@@ -67,7 +67,7 @@ export function InfoPopover({
       </button>
 
       {showInfo && (
-        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-[12px] border border-border/80 bg-popover/96 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95">
+        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-[12px] border border-border/80 bg-popover/96 animate-in fade-in-0 zoom-in-95">
           <div className="border-b border-border/80 px-3.5 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {isVideo ? t("info.videoInfo") : t("info.imageInfo")}

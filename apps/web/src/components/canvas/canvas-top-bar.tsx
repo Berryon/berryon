@@ -31,7 +31,7 @@ function SurfaceButton({ className, ...props }: ComponentProps<typeof Button>) {
       variant="outline"
       size="sm"
       className={cn(
-        "h-10 rounded-full border-border/80 bg-popover/95 px-4 text-foreground shadow-[0_12px_32px_hsl(var(--foreground)/0.14)] hover:bg-accent/85 hover:text-foreground",
+        "h-10 rounded-full border-border/80 bg-popover/95 px-4 text-foreground hover:bg-accent/85 hover:text-foreground",
         className,
       )}
       {...props}
@@ -102,13 +102,13 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
               {t("topBar.back")}
             </Link>
           </SurfaceButton>
-          <div className="flex items-center rounded-full border border-border/80 bg-popover/95 pr-1 shadow-[0_12px_32px_hsl(var(--foreground)/0.14)]">
+          <div className="flex items-center rounded-full border border-border/80 bg-popover/95 pr-1">
             <div className="px-4 py-2 text-sm font-medium text-foreground">{projectName}</div>
             <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border/80 bg-popover/95 p-1 shadow-[0_12px_32px_hsl(var(--foreground)/0.14)]">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border/80 bg-popover/95 p-1">
           <SurfaceButton
             onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
             className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-accent/85"

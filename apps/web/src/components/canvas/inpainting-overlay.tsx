@@ -291,7 +291,7 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-border/80 bg-popover/96 p-2.5 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-border/80 bg-popover/96 p-2.5">
         <button
           type="button"
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}
@@ -324,7 +324,7 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Instructions and cancel button */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/96 px-4 py-2.5 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/96 px-4 py-2.5">
         <span className="text-sm text-muted-foreground">{t("inpaintingOverlay.instruction")}</span>
         <button
           type="button"

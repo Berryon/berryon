@@ -83,7 +83,7 @@ export function PickRefImageOverlay() {
       />
 
       {/* Instruction bar */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/96 px-4 py-2.5 shadow-[0_18px_40px_hsl(var(--foreground)/0.22)] backdrop-blur-xl">
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/96 px-4 py-2.5">
         <span className="text-sm text-muted-foreground">{t("pickReference.instruction")}</span>
         <button
           type="button"

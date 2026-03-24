@@ -68,7 +68,7 @@ export function ToolbarDropdownButton<T extends string>({
             isDisabled
               ? "cursor-not-allowed text-muted-foreground"
               : open
-                ? "bg-background/95 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.08)]"
+                ? "bg-background/95 text-foreground"
                 : "text-foreground hover:bg-accent/85 hover:text-foreground"
           }`,
           buttonClassName,
@@ -83,7 +83,7 @@ export function ToolbarDropdownButton<T extends string>({
       {open && (
         <div
           className={cn(
-            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[12px] border border-border/80 bg-popover/95 p-1 shadow-[0_18px_40px_hsl(var(--foreground)/0.18)] backdrop-blur-xl",
+            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[12px] border border-border/80 bg-popover/95 p-1",
             menuClassName,
           )}
         >
