@@ -46,7 +46,7 @@ export function PricingPage() {
     <div className="container mx-auto px-4 py-12 sm:px-6">
       <div className="mx-auto mb-10 max-w-3xl rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center sm:p-8">
         <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Plans & Credits
+          {t("public:pricingPage.eyebrow")}
         </p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight">
           {t("public:pricingPage.title")}
@@ -59,7 +59,7 @@ export function PricingPage() {
       <div className="mx-auto max-w-5xl">
         <div className="mb-8 text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Pay As You Go
+            {t("public:pricingPage.modeLabel")}
           </p>
         </div>
         <div className="grid gap-8 md:grid-cols-3">

@@ -68,47 +68,16 @@ export const publicMessages = {
     secondaryCta: "登录",
   },
   pricingPage: {
+    eyebrow: "方案与点数",
+    modeLabel: "按量付费",
     title: "价格",
     description: "按需购买点数，用多少买多少。",
-    tabs: {
-      subscriptions: "订阅方案",
-      credits: "点数包",
-    },
-    intervals: {
-      monthly: "按月",
-      yearly: "按年",
-      save: "省 17%",
-      perMonth: "/月",
-    },
     badges: {
-      recommended: "推荐",
       mostPopular: "最受欢迎",
     },
     creditPackExtras: {
       neverExpires: "永久有效",
       securePayment: "安全支付",
-    },
-    planNames: {
-      free: "免费版",
-      pro: "专业版",
-      max: "旗舰版",
-    },
-    planDescriptions: {
-      free: "以基础功能开始使用",
-      pro: "适合专业创作者",
-      max: "无限创作能力",
-    },
-    planFeatures: {
-      free: ["5 个项目", "1K 分辨率", "按需购买点数", "标准队列"],
-      pro: ["50 个项目", "2K 分辨率", "每月含 500 点数", "支持视频生成", "3 个并发任务"],
-      max: [
-        "无限项目",
-        "4K 分辨率",
-        "每月含 2,000 点数",
-        "支持视频生成",
-        "5 个并发任务",
-        "优先队列",
-      ],
     },
     creditPackNames: {
       starter: "入门点数包",

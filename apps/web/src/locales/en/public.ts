@@ -77,53 +77,16 @@ export const publicMessages = {
     secondaryCta: "Sign In",
   },
   pricingPage: {
+    eyebrow: "Plans & Credits",
+    modeLabel: "Pay As You Go",
     title: "Pricing",
     description: "Pay as you go with credits. Buy only what you need.",
-    tabs: {
-      subscriptions: "Subscriptions",
-      credits: "Credit Packs",
-    },
-    intervals: {
-      monthly: "Monthly",
-      yearly: "Yearly",
-      save: "Save 17%",
-      perMonth: "/mo",
-    },
     badges: {
-      recommended: "Recommended",
       mostPopular: "Most Popular",
     },
     creditPackExtras: {
       neverExpires: "Never expires",
       securePayment: "Secure payment",
-    },
-    planNames: {
-      free: "Free",
-      pro: "Pro",
-      max: "Max",
-    },
-    planDescriptions: {
-      free: "Get started with basic features",
-      pro: "For creative professionals",
-      max: "Unlimited creative power",
-    },
-    planFeatures: {
-      free: ["5 projects", "1K resolution", "Purchase credits as needed", "Standard queue"],
-      pro: [
-        "50 projects",
-        "2K resolution",
-        "500 monthly credits included",
-        "Video generation",
-        "3 concurrent tasks",
-      ],
-      max: [
-        "Unlimited projects",
-        "4K resolution",
-        "2,000 monthly credits included",
-        "Video generation",
-        "5 concurrent tasks",
-        "Priority queue",
-      ],
     },
     creditPackNames: {
       starter: "Starter Pack",
