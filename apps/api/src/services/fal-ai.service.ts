@@ -3,7 +3,12 @@
  * Wraps fal-ai.ts functions into an injectable service
  */
 
-import { calculateImageCredits, getProviderForModel, getVideoModelConfig } from "@repo/shared";
+import {
+  getProviderForModel,
+  quoteFixedOperationCredits,
+  quoteImageCredits,
+  quoteVideoCredits,
+} from "@repo/shared";
 import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
 import {
   generateFalImages,
@@ -48,15 +53,15 @@ export class FalAIService implements IAIService {
   }
 
   estimateCredits(params: GenerateImageParams): number {
-    return calculateImageCredits(
-      (params.model || "nano-banana-2") as AIModel,
-      (params.imageSize || "1K") as ImageSize,
-      params.numberOfImages || 1,
-    );
+    return quoteImageCredits({
+      modelId: (params.model || "nano-banana-2") as AIModel,
+      imageSize: (params.imageSize || "1K") as ImageSize,
+      numberOfImages: params.numberOfImages || 1,
+    }).finalCredits;
   }
 
   estimateInpaintCredits(): number {
-    return 60;
+    return quoteFixedOperationCredits("image-edit").finalCredits;
   }
 
   estimateUpscaleCredits(): number {
@@ -68,9 +73,10 @@ export class FalAIService implements IAIService {
   }
 
   estimateVideoCredits(params: GenerateVideoParams): number {
-    const model = (params.model || "kling-v3-pro") as VideoModel;
-    const config = getVideoModelConfig(model);
-    return config?.credits ?? 300;
+    return quoteVideoCredits({
+      modelId: (params.model || "kling-v3-pro") as VideoModel,
+      duration: params.duration,
+    }).finalCredits;
   }
 
   isConfigured(): boolean {

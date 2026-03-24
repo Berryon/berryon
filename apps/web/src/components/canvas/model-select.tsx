@@ -2,6 +2,12 @@ import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon } from "@phosphor-icons/react";
+import {
+  quoteImageCredits,
+  quoteVideoCredits,
+  type ImageModelConfig,
+  type VideoModelConfig,
+} from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -53,6 +59,16 @@ export function ModelSelect({ className }: { className?: string }) {
             const isActive = model.id === activeModel.id;
             const icon = getModelIcon(model.id, model.provider);
             const Icon = icon.Color;
+            const credits = isVideo
+              ? quoteVideoCredits({
+                  modelId: (model as VideoModelConfig).id,
+                  duration: (model as VideoModelConfig).supportedDurations[0],
+                }).finalCredits
+              : quoteImageCredits({
+                  modelId: (model as ImageModelConfig).id,
+                  imageSize: "1K",
+                  numberOfImages: 1,
+                }).finalCredits;
             return (
               <button
                 type="button"
@@ -77,7 +93,7 @@ export function ModelSelect({ className }: { className?: string }) {
                   <div className="text-[10px] text-muted-foreground">{model.description}</div>
                 </div>
                 <span className="ml-2 text-[10px] text-muted-foreground">
-                  {model.credits} {t("settings.creditsSuffix")}
+                  {credits} {t("settings.creditsSuffix")}
                 </span>
               </button>
             );

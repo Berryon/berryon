@@ -18,7 +18,7 @@ import {
   selectActiveGenerationCount,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
-import { getImageModelConfig } from "@repo/shared";
+import { getImageModelConfig, quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -441,7 +441,16 @@ export function FloatingActionBar() {
 
   const top = screenPosition.bottomY + POSITION_GAP;
 
-  const credits = isVideo ? currentVideoModel.credits : currentModel.credits * numberOfImages;
+  const credits = isVideo
+    ? quoteVideoCredits({
+        modelId: currentVideoModel.id,
+        duration: videoDuration,
+      }).finalCredits
+    : quoteImageCredits({
+        modelId: currentModel.id,
+        imageSize,
+        numberOfImages,
+      }).finalCredits;
 
   const settingsSummary = isVideo
     ? `${videoAspectRatio} · ${videoDuration}s`

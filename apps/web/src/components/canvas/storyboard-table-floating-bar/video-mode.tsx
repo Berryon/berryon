@@ -11,7 +11,7 @@ import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/story
 import { useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon, SpinnerGapIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { VideoAspectRatio, VideoModel } from "@repo/shared";
-import { VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
+import { VIDEO_MODELS, quoteVideoCredits, type VideoModelConfig } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -218,7 +218,9 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                     <div className="text-xs font-medium">{m.name}</div>
                     <div className="text-[10px] text-muted-foreground">{m.description}</div>
                   </div>
-                  <span className="text-[10px] text-muted-foreground">{m.credits}c</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {quoteVideoCredits({ modelId: m.id, duration: m.supportedDurations[0] }).finalCredits}c
+                  </span>
                 </button>
               ))}
             </div>

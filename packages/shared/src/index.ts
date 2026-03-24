@@ -18,9 +18,12 @@ export * from "./schemas/ai-image";
 
 // Pricing config
 export * from "./config/pricing";
+export * from "./config/pricing-profiles";
+export * from "./config/model-pricing-map";
 
 // Model config
 export * from "./config/models";
+export * from "./config/model-registry";
 
 // Style config
 export * from "./config/styles";
@@ -42,3 +45,6 @@ export * from "./config/referrals";
 
 // Agent schemas
 export * from "./schemas/agent";
+
+// Shared pricing helpers
+export * from "./lib/quote-credits";

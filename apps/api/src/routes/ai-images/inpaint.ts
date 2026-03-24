@@ -4,7 +4,7 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { inpaintImageSchema } from "@repo/shared";
+import { inpaintImageSchema, quoteFixedOperationCredits } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
@@ -47,7 +47,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   if (projectError) return projectError;
 
   // Check credits
-  const creditsRequired = aiService.estimateInpaintCredits();
+  const creditsRequired = quoteFixedOperationCredits("image-edit").finalCredits;
   const { error: creditsError, userRecord } = await checkUserCredits(
     c,
     session.user.id,

@@ -3,9 +3,9 @@ import {
   type CreditRecordType,
   type GenerateImage,
   type GenerateVideo,
-  calculateImageCredits,
   getProviderForModel,
-  getVideoModelConfig,
+  quoteImageCredits,
+  quoteVideoCredits,
 } from "@repo/shared";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -73,14 +73,17 @@ function getCreditRecordTypeForTaskType(
 
 function getCreditsToReserve(input: SubmitGenerationTaskInput): number {
   if (input.type === "image_generate") {
-    return calculateImageCredits(
-      input.request.model,
-      input.request.imageSize,
-      input.request.numberOfImages,
-    );
+    return quoteImageCredits({
+      modelId: input.request.model,
+      imageSize: input.request.imageSize,
+      numberOfImages: input.request.numberOfImages,
+    }).finalCredits;
   }
 
-  return getVideoModelConfig(input.request.model).credits;
+  return quoteVideoCredits({
+    modelId: input.request.model,
+    duration: input.request.duration,
+  }).finalCredits;
 }
 
 function getProviderModel(input: SubmitGenerationTaskInput): string {
@@ -409,12 +412,15 @@ export async function retryGenerationTasks(input: {
       const taskId = randomUUID();
       const creditsToReserve =
         task.type === "image_generate"
-          ? calculateImageCredits(
-              (task.requestPayload as GenerateImage).model,
-              (task.requestPayload as GenerateImage).imageSize,
-              (task.requestPayload as GenerateImage).numberOfImages,
-            )
-          : getVideoModelConfig((task.requestPayload as GenerateVideo).model).credits;
+          ? quoteImageCredits({
+              modelId: (task.requestPayload as GenerateImage).model,
+              imageSize: (task.requestPayload as GenerateImage).imageSize,
+              numberOfImages: (task.requestPayload as GenerateImage).numberOfImages,
+            }).finalCredits
+          : quoteVideoCredits({
+              modelId: (task.requestPayload as GenerateVideo).model,
+              duration: (task.requestPayload as GenerateVideo).duration,
+            }).finalCredits;
 
       try {
         await reserveCreditsForTaskTx(tx, {

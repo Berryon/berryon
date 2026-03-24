@@ -4,7 +4,7 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { upscaleImageSchema } from "@repo/shared";
+import { quoteFixedOperationCredits, upscaleImageSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
@@ -48,7 +48,7 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
   if (projectError) return projectError;
 
   // Check credits
-  const creditsRequired = aiService.estimateUpscaleCredits();
+  const creditsRequired = quoteFixedOperationCredits("image-upscale").finalCredits;
   const { error: creditsError, userRecord } = await checkUserCredits(
     c,
     session.user.id,

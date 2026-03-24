@@ -3,8 +3,12 @@
  * Executes generate_image actions: calls AI service, uploads to R2, deducts credits
  */
 
-import type { AIModel, GenerateImageAction, GenerateVideoAction, ImageSize } from "@repo/shared";
-import { calculateImageCredits } from "@repo/shared";
+import {
+  quoteImageCredits,
+  quoteVideoCredits,
+  type GenerateImageAction,
+  type GenerateVideoAction,
+} from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory, user } from "../../db/schema";
@@ -51,11 +55,11 @@ export async function executeGenerateImage(
   }
 
   // Estimate credits
-  const creditsRequired = aiService.estimateCredits({
-    prompt: action.prompt,
-    model,
+  const creditsRequired = quoteImageCredits({
+    modelId: model,
+    imageSize: "1K",
     numberOfImages: 1,
-  });
+  }).finalCredits;
 
   // Check user credits
   const userRecord = await db.query.user.findFirst({
@@ -118,7 +122,11 @@ export async function executeGenerateImage(
   }
 
   // Deduct credits and save records
-  const creditsPerImage = calculateImageCredits(model as AIModel, "1K" as ImageSize, 1);
+  const creditsPerImage = quoteImageCredits({
+    modelId: model,
+    imageSize: "1K",
+    numberOfImages: 1,
+  }).finalCredits;
   const durationMs = Date.now() - startTime;
 
   const [imageRecord] = await db.transaction(async (tx) => {
@@ -196,7 +204,10 @@ export async function executeGenerateVideo(
   }
 
   // Estimate credits
-  const creditsRequired = aiService.estimateVideoCredits({ prompt: action.prompt });
+  const creditsRequired = quoteVideoCredits({
+    modelId: DEFAULT_VIDEO_MODEL,
+    duration,
+  }).finalCredits;
 
   // Check user credits
   const userRecord = await db.query.user.findFirst({
