@@ -108,22 +108,6 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md p-1">
-          <SurfaceButton
-            onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -200, -160)}
-            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-accent/85"
-          >
-            <ScrollIcon className="mr-1.5 h-4 w-4" />
-            {t("topBar.script")}
-          </SurfaceButton>
-          <SurfaceButton
-            onClick={() => createShapeAtCenter(editor, STORYBOARD_TABLE_TYPE, -450, -200)}
-            className="h-9 rounded-full border-transparent bg-transparent px-4 shadow-none hover:bg-accent/85"
-          >
-            <ListNumbersIcon className="mr-1.5 h-4 w-4" />
-            {t("topBar.storyboard")}
-          </SurfaceButton>
-        </div>
       </div>
     </div>
   );
