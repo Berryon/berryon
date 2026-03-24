@@ -210,16 +210,12 @@ export function FloatingActionBarSurface({
                   <span className="text-xs font-medium">{t("actionBar.generate")}</span>
                 </span>
               ) : (
-                <>
-                  <span className="flex items-center gap-1 border-r border-primary-foreground/20 px-3 py-2">
-                    <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-                    <span className="text-xs font-medium">{credits}</span>
-                  </span>
-                  <span className="flex items-center gap-1.5 px-3 py-2">
-                    <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
-                    <ArrowRightIcon className="h-3.5 w-3.5" />
-                  </span>
-                </>
+                <span className="flex items-center gap-1.5 px-4">
+                  <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
+                  <span className="text-xs font-medium">{credits}</span>
+                  <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5" />
+                </span>
               )}
             </button>
           )}
