@@ -36,6 +36,16 @@ describe("quote credits", () => {
     ).toBe(80);
   });
 
+  it("applies overrides as the model base price, not as a full final-price shortcut", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "seedream-4.5",
+        imageSize: "2K",
+        numberOfImages: 4,
+      }).finalCredits,
+    ).toBe(320);
+  });
+
   it("quotes video credits with overrides and profile defaults", () => {
     expect(
       quoteVideoCredits({
@@ -43,6 +53,13 @@ describe("quote credits", () => {
         duration: 6,
       }).finalCredits,
     ).toBe(300);
+
+    expect(
+      quoteVideoCredits({
+        modelId: "veo-3.1-fast-generate-preview",
+        duration: 8,
+      }).finalCredits,
+    ).toBe(400);
 
     expect(
       quoteVideoCredits({

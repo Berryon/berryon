@@ -272,5 +272,47 @@ describe("AI Video Generation Route", () => {
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(0);
     });
+
+    it("rejects unsupported durations for the selected video model", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "unsupported duration",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 5,
+        }),
+      });
+
+      expect(res.status).toBe(400);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+    });
+
+    it("rejects unsupported aspect ratios for the selected video model", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "unsupported ratio",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "1:1",
+          duration: 4,
+        }),
+      });
+
+      expect(res.status).toBe(400);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+    });
   });
 });

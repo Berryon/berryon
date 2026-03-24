@@ -45,6 +45,20 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   const modelConfig = getImageModelConfig(model as AIModel);
   const imageCount = numberOfImages || 1;
 
+  if (!modelConfig.supportedSizes.includes(imageSize)) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} does not support image size ${imageSize}`,
+    );
+  }
+
+  if (!modelConfig.supportedAspectRatios.includes(aspectRatio)) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} does not support aspect ratio ${aspectRatio}`,
+    );
+  }
+
   // Validate numberOfImages against model limit
   if (imageCount > modelConfig.maxImages) {
     return errors.badRequest(

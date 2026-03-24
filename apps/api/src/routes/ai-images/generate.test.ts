@@ -269,5 +269,49 @@ describe("AI Image Generation Route", () => {
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
       expect(updatedUser.credits).toBe(1000);
     });
+
+    it("rejects unsupported image sizes for the selected model", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "unsupported size",
+          model: "gemini-3-pro-image-preview",
+          imageSize: "0.5K",
+        }),
+      });
+
+      expect(res.status).toBe(400);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+
+      const db = getDb();
+      const tasks = await db.select().from(generationTasks).where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+    });
+
+    it("rejects unsupported aspect ratios for the selected model", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "unsupported ratio",
+          model: "gemini-3-pro-image-preview",
+          aspectRatio: "auto",
+        }),
+      });
+
+      expect(res.status).toBe(400);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+    });
   });
 });

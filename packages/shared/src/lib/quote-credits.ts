@@ -31,15 +31,15 @@ function buildQuote(params: {
   const multiplier = params.multiplier ?? 1;
   const quantity = params.quantity ?? 1;
   const roundingUnit = profile.roundingUnit ?? 10;
-  const roundedFrom = params.creditsOverride ?? params.baseCredits * multiplier * quantity;
-  const finalCredits =
-    params.creditsOverride ?? roundCredits(Math.max(roundedFrom, 0), roundingUnit);
+  const effectiveBaseCredits = params.creditsOverride ?? params.baseCredits;
+  const roundedFrom = effectiveBaseCredits * multiplier * quantity;
+  const finalCredits = roundCredits(Math.max(roundedFrom, 0), roundingUnit);
 
   return {
     finalCredits,
     profileId: params.profileId,
     breakdown: {
-      baseCredits: params.baseCredits,
+      baseCredits: effectiveBaseCredits,
       multiplier,
       quantity,
       roundingUnit,

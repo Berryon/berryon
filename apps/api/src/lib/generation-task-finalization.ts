@@ -34,6 +34,15 @@ function getOperationForTaskType(type: ClaimedTaskExecutionPayload["type"]) {
   return type === "image_generate" ? "text-to-image" : "text-to-video";
 }
 
+function splitCreditsAcrossAssets(totalCredits: number, assetCount: number): number[] {
+  if (assetCount <= 0) return [];
+
+  const base = Math.floor(totalCredits / assetCount);
+  const remainder = totalCredits % assetCount;
+
+  return Array.from({ length: assetCount }, (_, index) => base + (index < remainder ? 1 : 0));
+}
+
 export async function finalizeGenerationTaskSuccess(
   task: ClaimedTaskExecutionPayload,
   input:
@@ -58,10 +67,11 @@ export async function finalizeGenerationTaskSuccess(
       }
 
       const imageRequest = requestPayload as GenerateImage;
+      const creditsByImage = splitCreditsAcrossAssets(task.creditsReserved, input.images.length);
       const insertedImages = await tx
         .insert(aiImages)
         .values(
-          input.images.map((image: UploadedImageAsset) => ({
+          input.images.map((image: UploadedImageAsset, index: number) => ({
             projectId: task.projectId,
             userId: task.userId,
             source: "ai",
@@ -77,7 +87,7 @@ export async function finalizeGenerationTaskSuccess(
             height: image.height,
             fileSize: image.fileSize,
             mimeType: image.mimeType,
-            creditsUsed: 0,
+            creditsUsed: creditsByImage[index] ?? 0,
             status: "completed",
           })),
         )
@@ -153,7 +163,7 @@ export async function finalizeGenerationTaskSuccess(
         fileSize: input.video.fileSize,
         mimeType: input.video.mimeType,
         duration: input.video.duration,
-        creditsUsed: 0,
+        creditsUsed: task.creditsReserved,
         status: "completed",
       })
       .returning({ id: aiImages.id });

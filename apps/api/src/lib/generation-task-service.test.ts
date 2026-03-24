@@ -97,11 +97,81 @@ describe("generation-task-service finalization", () => {
     const storedImages = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
     expect(storedImages).toHaveLength(2);
     expect(storedImages[0]?.prompt).toBe("ship it");
+    expect(storedImages[0]?.creditsUsed).toBe(25);
+    expect(storedImages[1]?.creditsUsed).toBe(25);
 
     const usage = await db.select().from(aiUsageHistory);
     expect(usage).toHaveLength(1);
     expect(usage[0]?.success).toBe(true);
     expect(usage[0]?.creditsCharged).toBe(50);
+  });
+
+  it("writes reserved credits into completed video assets on success", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450 });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "video_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: {
+        projectId: project.id,
+        prompt: "ship video",
+        model: "kling-v3-pro",
+        aspectRatio: "16:9",
+        duration: 8,
+      },
+      provider: "fal",
+      providerModel: "kling-v3-pro",
+      creditsReserved: 300,
+      creditsReservationStatus: "reserved",
+      attemptCount: 1,
+      startedAt: new Date("2026-03-22T00:00:00.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
+    });
+
+    await finalizeGenerationTaskSuccess(
+      {
+        id: taskId,
+        projectId: project.id,
+        userId: account.id,
+        status: "running",
+        type: "video_generate",
+        provider: "fal",
+        providerModel: "kling-v3-pro",
+        providerTaskId: null,
+        creditsReserved: 300,
+        requestPayload: {
+          projectId: project.id,
+          prompt: "ship video",
+          model: "kling-v3-pro",
+          aspectRatio: "16:9",
+          duration: 8,
+        },
+        attemptCount: 1,
+      },
+      {
+        durationMs: 2_345,
+        video: {
+          r2Key: "projects/test/video-1.mp4",
+          r2Url: "https://img.berryon.art/projects/test/video-1.mp4",
+          width: 1280,
+          height: 720,
+          fileSize: 999,
+          mimeType: "video/mp4",
+          duration: 8,
+        },
+      },
+    );
+
+    const storedVideos = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
+    expect(storedVideos).toHaveLength(1);
+    expect(storedVideos[0]?.creditsUsed).toBe(300);
   });
 
   it("marks a running task failed and refunds reserved credits exactly once", async () => {

@@ -4,7 +4,7 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { generateVideoSchema } from "@repo/shared";
+import { generateVideoSchema, getVideoModelConfig } from "@repo/shared";
 import { Hono } from "hono";
 import {
   GenerationTaskSubmissionError,
@@ -29,6 +29,18 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
 
   const data = c.req.valid("json");
   const { projectId, prompt, aspectRatio, model, duration, referenceImage } = data;
+  const modelConfig = getVideoModelConfig(model);
+
+  if (!modelConfig.supportedDurations.includes(duration)) {
+    return errors.badRequest(c, `Model ${modelConfig.name} does not support duration ${duration}`);
+  }
+
+  if (!modelConfig.supportedAspectRatios.includes(aspectRatio)) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} does not support aspect ratio ${aspectRatio}`,
+    );
+  }
 
   // Rate limiting
   const rateLimitError = checkAIRateLimit(c, session.user.id);

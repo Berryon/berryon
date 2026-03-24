@@ -33,7 +33,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "video-basic",
     baseCredits: 200,
     roundingUnit: 10,
-    durationMultipliers: { 4: 1, 5: 1, 6: 1.5, 8: 1 },
+    durationMultipliers: { 4: 1, 5: 1, 6: 1.5, 8: 2 },
   },
   "video-premium": {
     id: "video-premium",
