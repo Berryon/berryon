@@ -120,7 +120,6 @@ function UsersPanel() {
                   <th className="px-4 py-3 text-right font-medium">
                     {t("admin:users.table.credits")}
                   </th>
-                  <th className="px-4 py-3 text-left font-medium">{t("admin:users.table.tier")}</th>
                   <th className="px-4 py-3 text-left font-medium">
                     {t("admin:users.table.joined")}
                   </th>
@@ -129,13 +128,13 @@ function UsersPanel() {
               <tbody>
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
                       {t("admin:users.loading")}
                     </td>
                   </tr>
                 ) : data?.users.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
                       {t("admin:users.empty")}
                     </td>
                   </tr>
@@ -146,13 +145,6 @@ function UsersPanel() {
                       <td className="px-4 py-3 text-muted-foreground">{u.email}</td>
                       <td className="px-4 py-3 text-right font-mono">
                         {formatCount(u.credits, language)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">
-                          {t(`public:pricingPage.planNames.${u.subscriptionTier}`, {
-                            defaultValue: u.subscriptionTier,
-                          })}
-                        </span>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {formatDate(u.createdAt, language)}

@@ -6,7 +6,6 @@ import { db } from "../db";
 import { creditRecords, user } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
-import { getEntitlements, getSubscription } from "../lib/subscription-service";
 
 /**
  * Delete a user and all associated data.
@@ -37,8 +36,6 @@ const userRoute = new Hono()
         name: true,
         email: true,
         credits: true,
-        subscriptionTier: true,
-        subscriptionExpiresAt: true,
       },
     });
 
@@ -113,24 +110,6 @@ const userRoute = new Hono()
         total: countResult[0]?.total ?? 0,
       },
     });
-  })
-
-  /**
-   * GET /user/subscription
-   * Get current user's subscription info and entitlements
-   */
-  .get("/subscription", async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) {
-      return errors.unauthorized(c);
-    }
-
-    const [subscription, entitlements] = await Promise.all([
-      getSubscription(session.user.id),
-      getEntitlements(session.user.id),
-    ]);
-
-    return ok(c, { subscription, entitlements });
   })
 
   /**

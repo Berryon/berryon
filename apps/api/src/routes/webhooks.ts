@@ -1,9 +1,8 @@
-import type { SubscriptionTier } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type Stripe from "stripe";
 import { db } from "../db";
-import { orders, user } from "../db/schema";
+import { orders } from "../db/schema";
 import { addCredits } from "../lib/credits-service";
 import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
@@ -61,77 +60,6 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   });
 }
 
-async function handleSubscriptionCreatedOrUpdated(subscription: Stripe.Subscription) {
-  const userId = subscription.metadata?.userId;
-  const tier = subscription.metadata?.tier as SubscriptionTier | undefined;
-
-  if (!userId || !tier) {
-    console.error("Missing subscription metadata:", subscription.metadata);
-    return;
-  }
-
-  const periodEnd = new Date(subscription.current_period_end * 1000);
-
-  await db
-    .update(user)
-    .set({
-      subscriptionTier: tier,
-      subscriptionExpiresAt: periodEnd,
-      stripeSubscriptionId: subscription.id,
-      updatedAt: new Date(),
-    })
-    .where(eq(user.id, userId));
-
-  console.log(
-    `Subscription updated: user ${userId} → ${tier} (expires ${periodEnd.toISOString()})`,
-  );
-}
-
-async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
-  const userId = subscription.metadata?.userId;
-  if (!userId) {
-    console.error("Missing userId in subscription metadata");
-    return;
-  }
-
-  await db
-    .update(user)
-    .set({
-      subscriptionTier: "free",
-      subscriptionExpiresAt: null,
-      stripeSubscriptionId: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(user.id, userId));
-
-  console.log(`Subscription cancelled: user ${userId} → free`);
-}
-
-async function handleInvoicePaid(invoice: Stripe.Invoice) {
-  // Grant monthly credits when subscription invoice is paid
-  if (!invoice.subscription) return;
-
-  const stripe = getStripe();
-  const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
-  const userId = subscription.metadata?.userId;
-  const tier = subscription.metadata?.tier as SubscriptionTier | undefined;
-
-  if (!userId || !tier) return;
-
-  // Import dynamically to avoid circular deps
-  const { getTierEntitlements } = await import("@repo/shared");
-  const entitlements = getTierEntitlements(tier);
-
-  if (entitlements.monthlyCredits > 0) {
-    await addCredits(userId, entitlements.monthlyCredits, "purchase", {
-      reason: "subscription_monthly_credits",
-      tier,
-      invoiceId: invoice.id,
-    });
-    console.log(`Monthly credits: +${entitlements.monthlyCredits} for user ${userId} (${tier})`);
-  }
-}
-
 const webhooksRoute = new Hono()
   /**
    * POST /webhooks/stripe
@@ -162,16 +90,6 @@ const webhooksRoute = new Hono()
       switch (event.type) {
         case "checkout.session.completed":
           await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
-          break;
-        case "customer.subscription.created":
-        case "customer.subscription.updated":
-          await handleSubscriptionCreatedOrUpdated(event.data.object as Stripe.Subscription);
-          break;
-        case "customer.subscription.deleted":
-          await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
-          break;
-        case "invoice.paid":
-          await handleInvoicePaid(event.data.object as Stripe.Invoice);
           break;
         default:
           break;

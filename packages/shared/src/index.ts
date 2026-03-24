@@ -37,9 +37,6 @@ export * from "./schemas/feedback";
 // Generation task schemas
 export * from "./schemas/generation-task";
 
-// Subscription config
-export * from "./config/subscriptions";
-
 // Referral config
 export * from "./config/referrals";
 

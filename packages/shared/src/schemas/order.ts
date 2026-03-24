@@ -74,13 +74,3 @@ export const ordersResponseSchema = z.object({
 });
 
 export type OrdersResponse = z.infer<typeof ordersResponseSchema>;
-
-/**
- * Schema for creating a subscription checkout session
- */
-export const createSubscriptionCheckoutSchema = z.object({
-  tier: z.enum(["pro", "max"]),
-  interval: z.enum(["month", "year"]).default("month"),
-});
-
-export type CreateSubscriptionCheckout = z.infer<typeof createSubscriptionCheckoutSchema>;

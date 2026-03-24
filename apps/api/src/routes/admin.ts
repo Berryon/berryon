@@ -30,7 +30,6 @@ export async function getUsers(
     name: string;
     email: string;
     credits: number;
-    subscriptionTier: string;
     createdAt: Date;
   }[];
   total: number;
@@ -48,7 +47,6 @@ export async function getUsers(
         name: user.name,
         email: user.email,
         credits: user.credits,
-        subscriptionTier: user.subscriptionTier,
         createdAt: user.createdAt,
       })
       .from(user)

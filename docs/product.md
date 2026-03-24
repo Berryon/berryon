@@ -134,7 +134,7 @@ Agent capabilities:
 
 Four tabs:
 - **Account** — display name edit, account deletion
-- **Billing** — credit balance, purchase packages via Stripe, subscription management, order history
+- **Billing** — credit balance, purchase packages via Stripe, order history
 - **Usage** — paginated credit transaction history with type labels
 - **Referral** — unique referral code, friend count, credits earned, apply-a-code input
 

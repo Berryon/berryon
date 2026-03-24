@@ -90,7 +90,7 @@ The core architectural pattern. No manual type definitions cross the API boundar
 
 | Table | Purpose | Key Fields |
 |-------|---------|------------|
-| `user` | Better Auth managed + app extensions | `credits`, `subscriptionTier`, `subscriptionExpiresAt`, `stripeCustomerId`, `referralCode` |
+| `user` | Better Auth managed + app extensions | `credits`, `stripeCustomerId`, `referralCode` |
 | `session` | Better Auth sessions | `token`, `userId`, `expiresAt` |
 | `account` | OAuth provider accounts | `providerId`, `accountId`, `userId` |
 | `verification` | Email verification tokens | `identifier`, `value`, `expiresAt` |
@@ -282,13 +282,13 @@ POST /api/checkout → Stripe Checkout (payment mode)
   → db.transaction: INSERT orders + addCredits()
 ```
 
-### Subscriptions
+### Pay-As-You-Go
 
 ```
-POST /api/checkout/subscription → Stripe Checkout (subscription mode)
-  → customer.subscription.created/updated → update user tier
-  → invoice.paid → addCredits(monthlyCredits)
-  → customer.subscription.deleted → reset to free tier
+POST /api/checkout → Stripe Checkout (payment mode)
+  → checkout.session.completed
+  → INSERT orders
+  → addCredits(purchasedCredits)
 ```
 
 ### Credit Mutations
@@ -332,7 +332,6 @@ Helpers in `lib/response.ts`: `ok(c, data, status)`, `errors.unauthorized(c)`, `
 | `/api/agent/messages` | List / clear agent messages |
 | `/api/user/me` | Profile CRUD |
 | `/api/user/credits/history` | Credit transaction history |
-| `/api/user/subscription` | Subscription + entitlements |
 | `/api/checkout` | Stripe Checkout sessions |
 | `/api/orders` | Order history |
 | `/api/referral` | Referral code + stats |

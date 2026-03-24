@@ -1,7 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   createCheckoutSchema,
-  createSubscriptionCheckoutSchema,
   getCreditPackage,
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
@@ -83,9 +82,9 @@ const checkoutRoute = new Hono()
 
   /**
    * POST /checkout/subscription
-   * Create a Stripe Checkout session for a subscription plan
+   * Legacy endpoint kept only to return a clear disabled response
    */
-  .post("/subscription", zValidator("json", createSubscriptionCheckoutSchema), async (c) => {
+  .post("/subscription", async (c) => {
     return err(
       c,
       410,
@@ -96,7 +95,7 @@ const checkoutRoute = new Hono()
 
   /**
    * POST /checkout/manage
-   * Open Stripe Customer Portal for managing subscriptions and billing
+   * Open Stripe Customer Portal for invoices and payment history
    */
   .post("/manage", async (c) => {
     if (!process.env.STRIPE_SECRET_KEY) {
