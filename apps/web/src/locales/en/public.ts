@@ -127,13 +127,13 @@ export const publicMessages = {
     },
     creditPackNames: {
       starter: "Starter Pack",
-      professional: "Professional Pack",
-      enterprise: "Enterprise Pack",
+      professional: "Standard Pack",
+      enterprise: "Power Pack",
     },
     creditPackDescriptions: {
-      starter: "Perfect for trying out the platform",
-      professional: "Best value for regular users",
-      enterprise: "For power users and teams",
+      starter: "Low-friction first purchase for trying the platform",
+      professional: "Balanced pack for repeat usage",
+      enterprise: "High-volume pack for power users",
     },
   },
   notFound: {

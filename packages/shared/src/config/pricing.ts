@@ -7,27 +7,27 @@ export const CREDIT_PACKAGES = [
   {
     id: "starter",
     name: "Starter Pack",
-    description: "Perfect for trying out the platform",
-    credits: 100,
-    price: 999, // $9.99 in cents
+    description: "Low-friction first purchase for trying the platform",
+    credits: 50,
+    price: 499, // $4.99 in cents
     currency: "usd",
     popular: false,
   },
   {
     id: "professional",
-    name: "Professional Pack",
-    description: "Best value for regular users",
-    credits: 500,
-    price: 3999, // $39.99 in cents
+    name: "Standard Pack",
+    description: "Balanced pack for repeat usage",
+    credits: 250,
+    price: 1999, // $19.99 in cents
     currency: "usd",
     popular: true,
   },
   {
     id: "enterprise",
-    name: "Enterprise Pack",
-    description: "For power users and teams",
-    credits: 1500,
-    price: 9999, // $99.99 in cents
+    name: "Power Pack",
+    description: "High-volume pack for power users",
+    credits: 900,
+    price: 5999, // $59.99 in cents
     currency: "usd",
     popular: false,
   },

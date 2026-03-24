@@ -112,13 +112,13 @@ export const publicMessages = {
     },
     creditPackNames: {
       starter: "入门点数包",
-      professional: "专业点数包",
-      enterprise: "企业点数包",
+      professional: "标准点数包",
+      enterprise: "高阶点数包",
     },
     creditPackDescriptions: {
-      starter: "适合初次体验平台",
-      professional: "适合高频使用者，性价比更高",
-      enterprise: "适合重度用户与团队",
+      starter: "更低门槛，适合第一次购买试用",
+      professional: "适合稳定复购和日常创作",
+      enterprise: "适合高频创作和更大批量使用",
     },
   },
   notFound: {

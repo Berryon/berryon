@@ -4,7 +4,7 @@
  */
 
 /** Credits awarded to new users on signup */
-export const SIGNUP_BONUS_CREDITS = 100;
+export const SIGNUP_BONUS_CREDITS = 50;
 
 /** All possible credit record types */
 export const CREDIT_RECORD_TYPES = [
