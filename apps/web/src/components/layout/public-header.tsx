@@ -27,7 +27,7 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
       className={cn(
         "fixed top-0 z-50 w-full transition-all duration-300",
         showSolid
-          ? "border-b border-white/10 bg-background/78 backdrop-blur-xl"
+          ? "border-b border-white/10 bg-background/80 backdrop-blur-xl"
           : "bg-transparent backdrop-blur-none",
       )}
     >

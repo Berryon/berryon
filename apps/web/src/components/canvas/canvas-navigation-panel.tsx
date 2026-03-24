@@ -118,7 +118,7 @@ export function CanvasNavigationPanel() {
   return (
     <div ref={rootRef} className="pointer-events-auto absolute bottom-3 left-2 z-[260]">
       {breakpoint >= PORTRAIT_BREAKPOINT.TABLET && openPanel === "minimap" ? (
-        <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[12px] border border-border/80 bg-popover/95 p-1">
+        <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
           <div className="[&_.tlui-minimap]:!m-0 [&_.tlui-minimap]:!h-[96px] [&_.tlui-minimap]:!min-h-[96px] [&_.tlui-minimap]:!w-[142px] [&_.tlui-minimap__canvas]:!h-full [&_.tlui-minimap__canvas]:!w-full">
             <DefaultMinimap />
           </div>
@@ -126,7 +126,7 @@ export function CanvasNavigationPanel() {
       ) : null}
 
       {openPanel === "zoom" ? (
-        <div className="absolute bottom-[calc(100%+8px)] left-[44px] min-w-[116px] rounded-[12px] border border-border/80 bg-popover/95 p-1">
+        <div className="absolute bottom-[calc(100%+8px)] left-[44px] min-w-[116px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
           <div className="space-y-0.5">
             {ZOOM_PRESETS.map((preset) => (
               <button
@@ -157,7 +157,7 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/95 px-1.5">
+      <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-1.5">
         <NavButton
           title={openPanel === "minimap" ? t("nav.closeMap") : t("nav.openMap")}
           active={openPanel === "minimap"}

@@ -329,7 +329,7 @@ function ChatPanelExpanded() {
   }, [clearHistory, clearMutation]);
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-[18px] border border-border/80 bg-popover/96">
+    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] flex-col rounded-[18px] border border-border/80 bg-popover/75 backdrop-blur-md">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">

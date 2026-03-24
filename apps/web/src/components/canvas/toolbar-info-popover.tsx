@@ -57,7 +57,9 @@ export function InfoPopover({
         type="button"
         className={cn(
           `flex h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-            showInfo ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/80 hover:text-foreground"
+            showInfo
+              ? "bg-accent text-foreground"
+              : "text-muted-foreground hover:bg-accent/80 hover:text-foreground"
           }`,
           buttonClassName,
         )}
@@ -67,7 +69,7 @@ export function InfoPopover({
       </button>
 
       {showInfo && (
-        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-[12px] border border-border/80 bg-popover/96 animate-in fade-in-0 zoom-in-95">
+        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-[12px] border border-border/80 bg-popover/75 shadow-[0_14px_30px_rgba(0,0,0,0.35)] backdrop-blur-md animate-in fade-in-0 zoom-in-95">
           <div className="border-b border-border/80 px-3.5 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {isVideo ? t("info.videoInfo") : t("info.imageInfo")}

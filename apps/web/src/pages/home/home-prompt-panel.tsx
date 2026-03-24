@@ -145,7 +145,7 @@ export function HomePromptPanel({
             </div>
           </div>
 
-          <div className="mt-5 rounded-[28px] border border-border/80 bg-card/96 p-4 sm:p-5">
+          <div className="mt-5 rounded-[28px] border border-border/80 bg-card/95 p-4 sm:p-5">
             <div className="relative">
               <Sparkle className="pointer-events-none absolute left-5 top-5 h-5 w-5 text-muted-foreground" />
               <textarea

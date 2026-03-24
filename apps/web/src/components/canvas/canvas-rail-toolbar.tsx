@@ -142,7 +142,7 @@ export function CanvasRailToolbar() {
           className="pointer-events-auto flex items-center gap-4"
           onMouseLeave={() => setHoveredPanel(null)}
         >
-          <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/96 p-2">
+          <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/75 backdrop-blur-md p-2">
             <div className="flex flex-col items-center gap-2">
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
@@ -165,7 +165,7 @@ export function CanvasRailToolbar() {
           </div>
 
           {hoveredPanel ? (
-            <div className="w-[292px] rounded-[12px] border border-border/80 bg-popover/96 p-3">
+            <div className="w-[292px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">

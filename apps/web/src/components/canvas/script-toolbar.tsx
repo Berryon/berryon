@@ -167,7 +167,7 @@ function StyleSelect() {
         <CaretDownIcon className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute bottom-full left-0 z-50 mb-2 min-w-[140px] rounded-[12px] border border-border/80 bg-popover/96 p-1">
+        <div className="absolute bottom-full left-0 z-50 mb-2 min-w-[140px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
           {ASSET_STYLES.map((style) => (
             <button
               key={style.id}
@@ -274,7 +274,7 @@ export function ScriptToolbar() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/96 px-2 py-2"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-2 py-2"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,

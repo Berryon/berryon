@@ -56,7 +56,7 @@ export function FloatingActionBarSurface({
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
-  const controlSurfaceClass = "border-border/80 bg-popover/90";
+  const controlSurfaceClass = "border-border/80 bg-popover/75 backdrop-blur-md";
   const controlButtonClass =
     "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
   const controlButtonActiveClass =
@@ -213,7 +213,7 @@ export function FloatingActionBarSurface({
                 <>
                   <LightningIcon className="h-3.5 w-3.5" />
                   <span className="text-xs font-medium">{credits}</span>
-                  <span className="text-xs font-medium text-[#18181b]/72">
+                  <span className="text-xs font-medium text-[#18181b]/75">
                     {t("actionBar.generate")}
                   </span>
                 </>

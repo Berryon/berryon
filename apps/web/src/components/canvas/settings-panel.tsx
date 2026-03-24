@@ -209,7 +209,7 @@ export function SettingsPanel({
 
   return (
     <div
-      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-border/80 bg-popover/95 ${
+      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md ${
         align === "right" ? "right-0" : "left-0"
       }`}
     >

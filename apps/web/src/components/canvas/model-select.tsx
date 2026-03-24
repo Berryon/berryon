@@ -54,7 +54,7 @@ export function ModelSelect({ className }: { className?: string }) {
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[220px] rounded-[12px] border border-border/80 bg-popover/95 p-1">
+        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[220px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
           {models.map((model) => {
             const isActive = model.id === activeModel.id;
             const icon = getModelIcon(model.id, model.provider);

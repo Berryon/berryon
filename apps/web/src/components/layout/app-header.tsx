@@ -66,7 +66,7 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-40 lg:hidden">
-      <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-border/80 bg-card/94 px-3 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.18)]">
+      <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-border/80 bg-card/95 px-3 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.18)]">
         <Sheet>
           <SheetTrigger asChild className="lg:hidden">
             <Button
@@ -86,7 +86,7 @@ export function AppHeader() {
         <div className="flex-1" />
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <div className="hidden items-center gap-1.5 rounded-full bg-secondary/72 px-3 py-2 text-sm sm:flex">
+          <div className="hidden items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm sm:flex">
             <Lightning className="h-4 w-4 text-yellow-500" />
             <span className="font-medium">
               {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
@@ -111,7 +111,7 @@ export function AppHeader() {
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-56 border-border/70 bg-popover/96"
+              className="w-56 border-border/70 bg-popover/75"
             >
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">

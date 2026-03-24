@@ -83,7 +83,7 @@ export function ToolbarDropdownButton<T extends string>({
       {open && (
         <div
           className={cn(
-            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[12px] border border-border/80 bg-popover/95 p-1",
+            "absolute bottom-full left-1/2 mb-3 flex w-72 -translate-x-1/2 flex-col rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1",
             menuClassName,
           )}
         >

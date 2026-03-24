@@ -166,12 +166,12 @@ export function ProjectsPage() {
             ].map((skeletonId) => (
               <Card
                 key={skeletonId}
-                className="h-48 animate-pulse border-white/8 bg-white/[0.04]"
+                className="h-48 animate-pulse border-white/10 bg-white/[0.04]"
               />
             ))}
           </div>
         ) : !data?.projects || data.projects.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center border-white/8 bg-white/[0.02] p-12 text-center">
+          <Card className="flex flex-col items-center justify-center border-white/10 bg-white/[0.02] p-12 text-center">
             <FolderPlus className="h-12 w-12 text-muted-foreground" />
             <CardTitle className="mt-4 text-xl">{t("page.emptyTitle")}</CardTitle>
             <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
@@ -184,7 +184,7 @@ export function ProjectsPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.projects.map((project) => (
               <Link key={project.id} to={getCanvasRoute(project.id)}>
-                <Card className="group overflow-hidden border-white/8 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
+                <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
                   <div className="relative aspect-video bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
                       <img

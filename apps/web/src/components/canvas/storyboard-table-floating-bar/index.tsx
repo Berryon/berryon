@@ -78,7 +78,7 @@ function FloatingBarContent({
 
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex flex-col gap-2 rounded-[16px] border border-border/80 bg-popover/96 px-3.5 py-3"
+      className="pointer-events-auto fixed z-50 flex flex-col gap-2 rounded-[16px] border border-border/80 bg-popover/75 backdrop-blur-md px-3.5 py-3"
       style={{
         left: screenPosition.centerX,
         top: screenPosition.bottomY + 12,

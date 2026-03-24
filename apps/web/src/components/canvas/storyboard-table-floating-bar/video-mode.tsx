@@ -197,7 +197,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         </button>
 
         {showSettings && (
-          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-[12px] border border-border/80 bg-popover/96 p-3">
+          <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
             {/* Model selector */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {t("storyboardBar.model")}
