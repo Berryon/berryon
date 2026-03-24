@@ -59,15 +59,12 @@ export function FloatingActionBarSurface({
   const controlSurfaceClass = "border-border/80 bg-popover/75 backdrop-blur-md";
   const controlButtonClass =
     "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
-  const controlButtonActiveClass =
-    "bg-background/95 text-foreground";
+  const controlButtonActiveClass = "bg-background/95 text-foreground";
 
   return (
     <div
       className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass} ${
-        isInpaintMode
-          ? ""
-          : ""
+        isInpaintMode ? "" : ""
       }`}
     >
       {!isInpaintMode && (
@@ -204,7 +201,7 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleGenerate}
               disabled={!prompt.trim()}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-[#18181b] transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+              className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-foreground transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
               title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >
               {generatingCount > 0 ? (
@@ -213,7 +210,7 @@ export function FloatingActionBarSurface({
                 <>
                   <LightningIcon className="h-3.5 w-3.5" />
                   <span className="text-xs font-medium">{credits}</span>
-                  <span className="text-xs font-medium text-[#18181b]">
+                  <span className="text-xs font-medium text-foreground">
                     {t("actionBar.generate")}
                   </span>
                 </>
