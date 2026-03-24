@@ -201,7 +201,7 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleGenerate}
               disabled={!prompt.trim()}
-              className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+              className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50 disabled:ring-1 disabled:ring-border/60 disabled:ring-inset"
               title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >
               {generatingCount > 0 ? (
