@@ -21,7 +21,7 @@ export const canvas = {
     step2Title: "在浮动生成栏里输入并生成",
     step2Description: "输入一句描述，点击生成按钮，先拿到第一张结果。",
     step3Title: "完成上手，继续创作",
-    step3Description: "你已经完成首次流程。接下来可以继续迭代、上传参考图或新建卡片。",
+    step3Description: "拖动画布结果进行排布，右键即可打组，吸附辅助线会帮你更快对齐探索方向。",
     createImageCard: "创建图片卡",
     createVideoCard: "创建视频卡",
     alreadyHaveCard: "我已有卡片",

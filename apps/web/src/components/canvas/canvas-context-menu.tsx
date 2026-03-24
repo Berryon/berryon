@@ -6,8 +6,10 @@ import { ImageIcon, UploadSimpleIcon, VideoCameraIcon } from "@phosphor-icons/re
 import { toast } from "sonner";
 import {
   DefaultContextMenu,
+  GroupMenuItem,
   PasteMenuItem,
   SelectAllMenuItem,
+  ToggleSnapModeItem,
   type TLImageShape,
   type TLShape,
   type TLUiContextMenuProps,
@@ -16,6 +18,7 @@ import {
   TldrawUiMenuGroup,
   TldrawUiMenuItem,
   TldrawUiMenuSubmenu,
+  UngroupMenuItem,
   useEditor,
   useValue,
 } from "tldraw";
@@ -318,6 +321,9 @@ function BerryonContextMenuContent() {
         <TldrawUiMenuGroup id="berryon-canvas-select">
           <SelectAllMenuItem />
         </TldrawUiMenuGroup>
+        <TldrawUiMenuGroup id="berryon-canvas-snap">
+          <ToggleSnapModeItem />
+        </TldrawUiMenuGroup>
       </>
     );
   }
@@ -329,6 +335,13 @@ function BerryonContextMenuContent() {
           <ExportMenuItem shape={target.shape} />
           <TldrawUiMenuActionItem actionId="copy" />
           <LayerMenu />
+        </TldrawUiMenuGroup>
+        <TldrawUiMenuGroup id="berryon-shape-group">
+          <GroupMenuItem />
+          <UngroupMenuItem />
+        </TldrawUiMenuGroup>
+        <TldrawUiMenuGroup id="berryon-shape-snap">
+          <ToggleSnapModeItem />
         </TldrawUiMenuGroup>
         <TldrawUiMenuGroup id="berryon-shape-delete">
           <TldrawUiMenuActionItem actionId="delete" />
@@ -342,6 +355,13 @@ function BerryonContextMenuContent() {
       <TldrawUiMenuGroup id="berryon-generic-shape">
         <TldrawUiMenuActionItem actionId="copy" />
         <LayerMenu />
+      </TldrawUiMenuGroup>
+      <TldrawUiMenuGroup id="berryon-generic-group">
+        <GroupMenuItem />
+        <UngroupMenuItem />
+      </TldrawUiMenuGroup>
+      <TldrawUiMenuGroup id="berryon-generic-snap">
+        <ToggleSnapModeItem />
       </TldrawUiMenuGroup>
       <TldrawUiMenuGroup id="berryon-generic-delete">
         <TldrawUiMenuActionItem actionId="delete" />

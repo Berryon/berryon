@@ -23,7 +23,7 @@ export const canvas = {
     step2Description: "Enter one prompt and click Generate once to get your first result.",
     step3Title: "You're ready to create",
     step3Description:
-      "First-time setup is done. Keep iterating, upload references, or add new cards.",
+      "Drag results into place, right-click to group them, and let snap guides help you align explorations fast.",
     createImageCard: "Create image card",
     createVideoCard: "Create video card",
     alreadyHaveCard: "I already have a card",

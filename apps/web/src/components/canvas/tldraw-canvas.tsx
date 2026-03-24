@@ -27,6 +27,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { getDefaultCanvasUserPreferences } from "./canvas-user-preferences";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
@@ -285,10 +286,7 @@ export function TldrawCanvas({
     (editor: Editor) => {
       editorRef.current = editor;
       useAgentStore.getState().setEditor(editor);
-      editor.user.updateUserPreferences({
-        colorScheme: resolvedTheme,
-        isPasteAtCursorMode: true,
-      });
+      editor.user.updateUserPreferences(getDefaultCanvasUserPreferences(resolvedTheme));
 
       const unsubscribeChanges = editor.store.listen(
         () => {
@@ -322,10 +320,7 @@ export function TldrawCanvas({
   );
 
   useEffect(() => {
-    editorRef.current?.user.updateUserPreferences({
-      colorScheme: resolvedTheme,
-      isPasteAtCursorMode: true,
-    });
+    editorRef.current?.user.updateUserPreferences(getDefaultCanvasUserPreferences(resolvedTheme));
   }, [resolvedTheme]);
 
   useEffect(() => {
