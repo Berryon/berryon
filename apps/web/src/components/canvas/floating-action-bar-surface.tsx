@@ -201,21 +201,26 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleGenerate}
               disabled={!prompt.trim()}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-[#4ade80] px-3 text-foreground transition-colors hover:bg-[#3fdb74] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+              className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
               title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >
               {generatingCount > 0 ? (
-                <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+                <span className="flex items-center gap-1.5 px-4">
+                  <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+                  <span className="text-xs font-medium">{t("actionBar.generate")}</span>
+                </span>
               ) : (
                 <>
-                  <LightningIcon className="h-3.5 w-3.5" />
-                  <span className="text-xs font-medium">{credits}</span>
-                  <span className="text-xs font-medium text-foreground">
-                    {t("actionBar.generate")}
+                  <span className="flex items-center gap-1 border-r border-primary-foreground/20 px-3 py-2">
+                    <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
+                    <span className="text-xs font-medium">{credits}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 px-3 py-2">
+                    <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
+                    <ArrowRightIcon className="h-3.5 w-3.5" />
                   </span>
                 </>
               )}
-              <ArrowRightIcon className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
