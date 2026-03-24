@@ -65,7 +65,7 @@ export const publicMessages = {
   },
   landingPricing: {
     title: "Simple, transparent pricing",
-    description: "Choose a subscription or buy credits only when you need them.",
+    description: "Buy credits only when you need them. No subscription required.",
     mostPopular: "Most Popular",
     creditsLabel: "{{count}} credits",
   },
@@ -78,7 +78,7 @@ export const publicMessages = {
   },
   pricingPage: {
     title: "Pricing",
-    description: "Choose a subscription plan or purchase credits.",
+    description: "Pay as you go with credits. Buy only what you need.",
     tabs: {
       subscriptions: "Subscriptions",
       credits: "Credit Packs",

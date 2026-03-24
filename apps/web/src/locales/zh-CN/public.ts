@@ -57,7 +57,7 @@ export const publicMessages = {
   },
   landingPricing: {
     title: "简单透明的定价",
-    description: "可以订阅，也可以只在需要时购买点数。",
+    description: "按需购买点数即可，不需要订阅。",
     mostPopular: "最受欢迎",
     creditsLabel: "{{count}} 点数",
   },
@@ -69,7 +69,7 @@ export const publicMessages = {
   },
   pricingPage: {
     title: "价格",
-    description: "选择订阅方案，或按需购买点数。",
+    description: "按需购买点数，用多少买多少。",
     tabs: {
       subscriptions: "订阅方案",
       credits: "点数包",

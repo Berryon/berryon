@@ -3,42 +3,14 @@ import {
   createCheckoutSchema,
   createSubscriptionCheckoutSchema,
   getCreditPackage,
-  getSubscriptionPlan,
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
-import { errors, ok } from "../lib/response";
+import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
-
-/**
- * Get or create a Stripe customer ID for a user.
- */
-async function getOrCreateStripeCustomer(userId: string, email: string): Promise<string> {
-  const [userData] = await db
-    .select({ stripeCustomerId: user.stripeCustomerId })
-    .from(user)
-    .where(eq(user.id, userId));
-
-  if (userData?.stripeCustomerId) {
-    return userData.stripeCustomerId;
-  }
-
-  const stripe = getStripe();
-  const customer = await stripe.customers.create({
-    email,
-    metadata: { userId },
-  });
-
-  await db
-    .update(user)
-    .set({ stripeCustomerId: customer.id, updatedAt: new Date() })
-    .where(eq(user.id, userId));
-
-  return customer.id;
-}
 
 const checkoutRoute = new Hono()
   /**
@@ -114,76 +86,12 @@ const checkoutRoute = new Hono()
    * Create a Stripe Checkout session for a subscription plan
    */
   .post("/subscription", zValidator("json", createSubscriptionCheckoutSchema), async (c) => {
-    if (!process.env.STRIPE_SECRET_KEY) {
-      return errors.serviceUnavailable(c, "Stripe is not configured.");
-    }
-
-    const session = await getSessionOrMock(c);
-    if (!session) {
-      return errors.unauthorized(c);
-    }
-
-    const { tier, interval } = c.req.valid("json");
-
-    const plan = getSubscriptionPlan(tier);
-    if (!plan) {
-      return errors.badRequest(c, "Invalid subscription tier");
-    }
-
-    try {
-      const stripe = getStripe();
-      const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
-
-      const customerId = await getOrCreateStripeCustomer(session.user.id, session.user.email);
-
-      const unitAmount =
-        interval === "year" ? Math.round(plan.yearlyPrice / 12) : plan.monthlyPrice;
-
-      const checkoutSession = await stripe.checkout.sessions.create({
-        customer: customerId,
-        payment_method_types: ["card"],
-        line_items: [
-          {
-            price_data: {
-              currency: plan.currency,
-              product_data: {
-                name: `${plan.name} Plan`,
-                description: plan.description,
-              },
-              unit_amount: unitAmount,
-              recurring: { interval },
-            },
-            quantity: 1,
-          },
-        ],
-        mode: "subscription",
-        success_url: `${FRONTEND_URL.replace(/\/$/, "")}/settings?tab=billing&success=true`,
-        cancel_url: `${FRONTEND_URL.replace(/\/$/, "")}/pricing?canceled=true`,
-        metadata: {
-          userId: session.user.id,
-          tier,
-          interval,
-        },
-        subscription_data: {
-          metadata: {
-            userId: session.user.id,
-            tier,
-          },
-        },
-      });
-
-      if (!checkoutSession.url) {
-        return errors.internal(c, "Failed to create checkout session");
-      }
-
-      return ok(c, {
-        checkoutUrl: checkoutSession.url,
-        sessionId: checkoutSession.id,
-      });
-    } catch (error) {
-      console.error("Stripe subscription checkout error:", error);
-      return errors.internal(c, "Failed to create subscription checkout");
-    }
+    return err(
+      c,
+      410,
+      "Subscriptions are no longer available. Purchase credits instead.",
+      "SUBSCRIPTION_DISABLED",
+    );
   })
 
   /**
