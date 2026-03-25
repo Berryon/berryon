@@ -8,12 +8,15 @@ import type { ActionStatus, AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { create } from "zustand";
 
+export type MessageSegment =
+  | { type: "text"; content: string }
+  | { type: "action"; action: ActionStatus };
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
-  content: string;
+  segments: MessageSegment[];
   timestamp: number;
-  actions?: ActionStatus[];
 }
 
 interface AgentState {
@@ -42,6 +45,7 @@ interface AgentState {
   closePanel: () => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
   appendToLastAssistant: (chunk: string) => void;
+  startTextSegment: () => void;
   setWorking: (working: boolean) => void;
   setAbortController: (controller: AbortController | null) => void;
   clearHistory: () => void;
@@ -79,7 +83,12 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   addMessage: (role, content) => {
     const id = generateId();
-    const message: ChatMessage = { id, role, content, timestamp: Date.now() };
+    const message: ChatMessage = {
+      id,
+      role,
+      segments: [{ type: "text", content }],
+      timestamp: Date.now(),
+    };
     set((s) => ({ chatHistory: [...s.chatHistory, message] }));
     return id;
   },
@@ -88,9 +97,30 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set((s) => {
       const history = [...s.chatHistory];
       const last = history[history.length - 1];
-      if (last?.role === "assistant") {
-        history[history.length - 1] = { ...last, content: last.content + chunk };
+      if (!last || last.role !== "assistant") return s;
+      const segments = [...last.segments];
+      const lastSeg = segments[segments.length - 1];
+      if (lastSeg?.type === "text") {
+        segments[segments.length - 1] = { ...lastSeg, content: lastSeg.content + chunk };
+      } else {
+        segments.push({ type: "text", content: chunk });
       }
+      history[history.length - 1] = { ...last, segments };
+      return { chatHistory: history };
+    });
+  },
+
+  startTextSegment: () => {
+    set((s) => {
+      const history = [...s.chatHistory];
+      const last = history[history.length - 1];
+      if (!last || last.role !== "assistant") return s;
+      const lastSeg = last.segments[last.segments.length - 1];
+      if (lastSeg?.type === "text" && lastSeg.content === "") return s;
+      history[history.length - 1] = {
+        ...last,
+        segments: [...last.segments, { type: "text", content: "" }],
+      };
       return { chatHistory: history };
     });
   },
@@ -105,7 +135,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     const hydrated: ChatMessage[] = messages.map((m) => ({
       id: generateId(),
       role: m.role as "user" | "assistant",
-      content: m.content,
+      segments: [{ type: "text", content: m.content }],
       timestamp: Date.now(),
     }));
     set({ chatHistory: hydrated });
@@ -129,14 +159,16 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set((s) => {
       const history = [...s.chatHistory];
       const last = history[history.length - 1];
-      if (last?.role === "assistant") {
-        const existing = (last.actions || []).filter((a) => a.type === action.type);
-        const prevFailed = existing.filter((a) => a.status === "error").length;
-        // If retrying after failures, set attempt count
-        const enriched = prevFailed > 0 ? { ...action, attempt: prevFailed + 1 } : action;
-        const actions = [...(last.actions || []), enriched];
-        history[history.length - 1] = { ...last, actions };
-      }
+      if (!last || last.role !== "assistant") return s;
+      const existing = last.segments
+        .filter((seg): seg is { type: "action"; action: ActionStatus } => seg.type === "action")
+        .filter((seg) => seg.action.type === action.type);
+      const prevFailed = existing.filter((seg) => seg.action.status === "error").length;
+      const enriched = prevFailed > 0 ? { ...action, attempt: prevFailed + 1 } : action;
+      history[history.length - 1] = {
+        ...last,
+        segments: [...last.segments, { type: "action", action: enriched }],
+      };
       return { chatHistory: history };
     });
   },
@@ -145,16 +177,16 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set((s) => {
       const history = [...s.chatHistory];
       const last = history[history.length - 1];
-      if (last?.role === "assistant" && last.actions) {
-        const actions = [...last.actions];
-        for (let i = actions.length - 1; i >= 0; i--) {
-          if (actions[i].type === type) {
-            actions[i] = { ...actions[i], ...updates };
-            break;
-          }
+      if (!last || last.role !== "assistant") return s;
+      const segments = [...last.segments];
+      for (let i = segments.length - 1; i >= 0; i--) {
+        const seg = segments[i];
+        if (seg.type === "action" && seg.action.type === type) {
+          segments[i] = { type: "action", action: { ...seg.action, ...updates } };
+          break;
         }
-        history[history.length - 1] = { ...last, actions };
       }
+      history[history.length - 1] = { ...last, segments };
       return { chatHistory: history };
     });
   },
