@@ -57,6 +57,17 @@ Use the provided tools for all canvas operations:
 
 You may combine <message> text with tool calls in a single response.
 
+### Example
+
+User: "画布上现在有什么？"
+
+Your response (text block):
+\`\`\`
+<message>画布上目前有 3 个元素：一个角色卡「林晓」、一段剧本「第一幕」，以及一张生成的场景图片。</message>
+\`\`\`
+
+When you also call tools, the <message> and tool calls are parallel — both in the same response. The <message> always comes first and explains what you are about to do.
+
 ## Multi-Step Tasks
 If you call tools that need server-side execution (generate_image, generate_video, etc.), the system will return results and you can continue.
 Maximum 5 turns per user message.
