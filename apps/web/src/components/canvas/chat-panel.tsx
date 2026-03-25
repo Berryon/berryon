@@ -44,49 +44,31 @@ function ChatTriggerButton() {
   );
 }
 
-// Action status cards below assistant messages
-// Shows only the latest status per action type (retries replace previous errors)
-function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
+// Single action status card
+function ActionStatusCard({ action }: { action: ActionStatus }) {
   const { t } = useTranslation("canvas");
-
-  if (actions.length === 0) return null;
-
-  // Keep only the latest entry per action type
-  const latestByType = new Map<string, ActionStatus>();
-  for (const action of actions) {
-    latestByType.set(action.type, action);
-  }
-  const visible = [...latestByType.values()];
-
   return (
-    <div className="mt-1 flex flex-col gap-1">
-      {visible.map((action) => (
-        <div
-          key={action.type}
-          className="flex items-center gap-1.5 rounded-[10px] bg-muted/65 px-3 py-2 text-xs text-muted-foreground"
-        >
-          {action.status === "pending" && (
-            <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
-          )}
-          {action.status === "success" && (
-            <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
-          )}
-          {action.status === "error" && (
-            <WarningIcon className="h-3.5 w-3.5 shrink-0 text-destructive" />
-          )}
-          <span className="truncate">
-            {action.label}
-            {action.attempt && action.attempt > 1 && (
-              <span className="ml-1 opacity-60">
-                {t("chat.retryAttempt", { count: action.attempt })}
-              </span>
-            )}
+    <div className="flex items-center gap-1.5 rounded-[10px] bg-muted/65 px-3 py-2 text-xs text-muted-foreground">
+      {action.status === "pending" && (
+        <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
+      )}
+      {action.status === "success" && (
+        <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+      )}
+      {action.status === "error" && (
+        <WarningIcon className="h-3.5 w-3.5 shrink-0 text-destructive" />
+      )}
+      <span className="truncate">
+        {action.label}
+        {action.attempt && action.attempt > 1 && (
+          <span className="ml-1 opacity-60">
+            {t("chat.retryAttempt", { count: action.attempt })}
           </span>
-          {action.status === "error" && action.error && (
-            <span className="ml-auto truncate text-destructive">{action.error}</span>
-          )}
-        </div>
-      ))}
+        )}
+      </span>
+      {action.status === "error" && action.error && (
+        <span className="ml-auto truncate text-destructive">{action.error}</span>
+      )}
     </div>
   );
 }
@@ -94,48 +76,63 @@ function ActionStatusList({ actions }: { actions: ActionStatus[] }) {
 // Message bubble component
 function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
-  const hasContent = message.content.trim().length > 0;
-  const hasActions = !isUser && message.actions && message.actions.length > 0;
 
-  // Hide empty assistant messages with no actions (e.g. LLM went straight to tool_use)
-  if (!isUser && !hasContent && !hasActions) return null;
+  if (isUser) {
+    const content = message.segments[0]?.type === "text" ? message.segments[0].content : "";
+    if (!content.trim()) return null;
+    return (
+      <div className="flex flex-col items-end">
+        <div className="max-w-[85%] rounded-[14px] bg-accent px-4 py-2.5 text-sm leading-relaxed text-foreground">
+          <p className="whitespace-pre-wrap break-words">{content}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Assistant: render segments in order, skip empty text segments
+  const visibleSegments = message.segments.filter(
+    (seg) => seg.type === "action" || (seg.type === "text" && seg.content.trim().length > 0),
+  );
+  if (visibleSegments.length === 0) return null;
 
   return (
-    <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
-      {hasContent && (
-        <div
-          className={`max-w-[85%] rounded-[14px] px-4 py-2.5 text-sm leading-relaxed ${
-            isUser ? "bg-accent text-foreground" : "bg-muted/65 text-foreground"
-          }`}
-        >
-          {isUser ? (
-            <p className="whitespace-pre-wrap break-words">{message.content}</p>
-          ) : (
-            <Markdown
-              components={{
-                p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
-                strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-                ul: ({ children }) => <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>,
-                ol: ({ children }) => (
-                  <ol className="mb-2 list-decimal pl-4 last:mb-0">{children}</ol>
-                ),
-                li: ({ children }) => <li className="mb-0.5">{children}</li>,
-                code: ({ children }) => (
-                  <code className="rounded bg-background/60 px-1 py-0.5 text-xs">{children}</code>
-                ),
-                pre: ({ children }) => (
-                  <pre className="my-2 overflow-x-auto rounded-[10px] bg-background/60 p-2 text-xs">
-                    {children}
-                  </pre>
-                ),
-              }}
+    <div className="flex flex-col items-start gap-1.5">
+      {visibleSegments.map((seg, i) => {
+        const segKey = `${message.id}-seg-${i}`;
+        if (seg.type === "text") {
+          return (
+            <div
+              key={segKey}
+              className="max-w-[85%] rounded-[14px] bg-muted/65 px-4 py-2.5 text-sm leading-relaxed text-foreground"
             >
-              {message.content}
-            </Markdown>
-          )}
-        </div>
-      )}
-      {hasActions && <ActionStatusList actions={message.actions!} />}
+              <Markdown
+                components={{
+                  p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
+                  strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+                  ul: ({ children }) => (
+                    <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>
+                  ),
+                  ol: ({ children }) => (
+                    <ol className="mb-2 list-decimal pl-4 last:mb-0">{children}</ol>
+                  ),
+                  li: ({ children }) => <li className="mb-0.5">{children}</li>,
+                  code: ({ children }) => (
+                    <code className="rounded bg-background/60 px-1 py-0.5 text-xs">{children}</code>
+                  ),
+                  pre: ({ children }) => (
+                    <pre className="my-2 overflow-x-auto rounded-[10px] bg-background/60 p-2 text-xs">
+                      {children}
+                    </pre>
+                  ),
+                }}
+              >
+                {seg.content}
+              </Markdown>
+            </div>
+          );
+        }
+        return <ActionStatusCard key={segKey} action={seg.action} />;
+      })}
     </div>
   );
 }
