@@ -85,7 +85,10 @@ export async function sendAgentMessage({
     // Update the last assistant message with error
     const state = useAgentStore.getState();
     const lastMsg = state.chatHistory[state.chatHistory.length - 1];
-    if (lastMsg?.role === "assistant" && lastMsg.content === "") {
+    const hasContent = lastMsg?.segments.some(
+      (seg) => seg.type === "text" && seg.content.length > 0,
+    );
+    if (lastMsg?.role === "assistant" && !hasContent) {
       // Replace empty assistant message with error
       store.appendToLastAssistant(`Error: ${errorMessage}`);
     }
@@ -156,6 +159,14 @@ function processSSEEvent(raw: string, editor: Editor): void {
   const store = useAgentStore.getState();
 
   switch (eventType) {
+    case "text_segment_start": {
+      store.startTextSegment();
+      break;
+    }
+    case "text_segment_end": {
+      // No-op: segment boundary is implicit from the next event.
+      break;
+    }
     case "message_delta": {
       try {
         const parsed = JSON.parse(data) as { text: string };
