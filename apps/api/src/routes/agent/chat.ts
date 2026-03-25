@@ -156,8 +156,10 @@ async function streamAndEmitTurn(
               if (tagBuffer === "<message>") {
                 insideMessage = true;
                 everEnteredMessage = true;
+                await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
               } else if (tagBuffer === "</message>") {
                 insideMessage = false;
+                await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
               }
               tagBuffer = "";
             }
@@ -208,10 +210,9 @@ async function streamAndEmitTurn(
   if (!everEnteredMessage && fullText.trim()) {
     const cleanText = fullText.replace(/<\/?[a-z_]+[^>]*>/gi, "").trim();
     if (cleanText) {
-      await stream.writeSSE({
-        event: "message_delta",
-        data: JSON.stringify({ text: cleanText }),
-      });
+      await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+      await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: cleanText }) });
+      await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
       messageTexts.push(cleanText);
     }
   }
