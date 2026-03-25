@@ -1,6 +1,5 @@
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useScroll } from "@/hooks/use-scroll";
@@ -45,7 +44,6 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
 
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
-          <ThemeToggle />
 
           <div className="hidden items-center gap-2 md:flex">
             {isPending ? (
