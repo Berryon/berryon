@@ -17,7 +17,7 @@ interface AgentMessageResponse {
     messages: Array<{
       id: string;
       role: string;
-      content: string;
+      content: Array<{ type: "text"; content: string }>;
       createdAt: string;
     }>;
   };

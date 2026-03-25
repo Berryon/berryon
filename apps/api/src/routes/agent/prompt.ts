@@ -23,7 +23,7 @@ export interface CanvasContext {
 
 interface ChatMessage {
   role: "user" | "assistant";
-  content: string;
+  content: string | Array<{ type: "text"; content: string }>;
 }
 
 // Static text: role definition, canvas context rules, XML action docs, tool docs, behavior rules
@@ -193,7 +193,11 @@ export function buildMessages(
   // Add chat history (last 20 messages max to control token usage)
   const recentHistory = chatHistory.slice(-20);
   for (const msg of recentHistory) {
-    messages.push({ role: msg.role, content: msg.content });
+    const textContent =
+      typeof msg.content === "string"
+        ? msg.content
+        : msg.content.map((s) => s.content).join("\n");
+    messages.push({ role: msg.role, content: textContent });
   }
 
   // Add current message with canvas context summary

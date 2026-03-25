@@ -310,7 +310,7 @@ chatRoute.post("/", async (c) => {
     projectId: body.projectId,
     userId: session.user.id,
     role: "user",
-    content: body.message,
+    content: [{ type: "text", content: body.message }],
   });
 
   const systemBlocks = [buildStaticSystemBlock(), buildDynamicSystemBlock(body.canvasContext)];
@@ -351,7 +351,7 @@ chatRoute.post("/", async (c) => {
           stream,
           emitCtx,
         );
-        allMessageTexts.push(...turnResult.messageTexts, ...turnResult.extraTexts);
+        allMessageTexts.push(...turnResult.messageTexts);
         turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
 
         console.log(
@@ -402,13 +402,13 @@ chatRoute.post("/", async (c) => {
         }
       }
 
-      const assistantText = allMessageTexts.join("\n");
-      if (assistantText) {
+      const assistantSegments = allMessageTexts.map((text) => ({ type: "text" as const, content: text }));
+      if (assistantSegments.length > 0) {
         await db.insert(agentMessages).values({
           projectId: body.projectId,
           userId: session.user.id,
           role: "assistant",
-          content: assistantText,
+          content: assistantSegments,
         });
       }
 

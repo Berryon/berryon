@@ -367,7 +367,7 @@ export const agentMessages = pgTable("agent_messages", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   role: text("role").notNull(), // "user" | "assistant"
-  content: text("content").notNull(),
+  content: json("content").notNull().$type<Array<{ type: "text"; content: string }>>(),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
