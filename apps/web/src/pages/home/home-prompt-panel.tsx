@@ -26,8 +26,8 @@ export function HomePromptPanel({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      {/* Compact hero */}
-      <div className="mb-5 text-center">
+      {/* Hero */}
+      <div className="mb-6 pt-6 text-center sm:pt-10">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{description}</p>
       </div>
@@ -50,8 +50,8 @@ export function HomePromptPanel({
                   ? "描述你想创作的画面..."
                   : "Describe what you want to create..."
               }
-              rows={2}
-              className="w-full resize-none rounded-xl bg-secondary/40 px-4 py-3 pr-12 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/70"
+              rows={3}
+              className="w-full resize-none rounded-xl bg-secondary/40 px-4 py-3 pr-12 text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground/70"
             />
             <button
               type="button"
