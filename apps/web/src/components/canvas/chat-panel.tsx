@@ -26,6 +26,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 // Floating trigger button (shown when panel is closed)
 function ChatTriggerButton() {
@@ -106,6 +107,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
               className="max-w-[85%] rounded-[14px] bg-muted/65 px-4 py-2.5 text-sm leading-relaxed text-foreground"
             >
               <Markdown
+                remarkPlugins={[remarkGfm]}
                 components={{
                   p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
                   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
@@ -123,6 +125,44 @@ function MessageBubble({ message }: { message: ChatMessage }) {
                     <pre className="my-2 overflow-x-auto rounded-[10px] bg-background/60 p-2 text-xs">
                       {children}
                     </pre>
+                  ),
+                  table: ({ children }) => (
+                    <div className="my-2 overflow-x-auto">
+                      <table className="w-full border-collapse text-xs">{children}</table>
+                    </div>
+                  ),
+                  thead: ({ children }) => (
+                    <thead className="border-b border-border">{children}</thead>
+                  ),
+                  th: ({ children }) => (
+                    <th className="px-2 py-1 text-left font-semibold text-muted-foreground">
+                      {children}
+                    </th>
+                  ),
+                  td: ({ children }) => (
+                    <td className="border-t border-border/50 px-2 py-1">{children}</td>
+                  ),
+                  del: ({ children }) => (
+                    <del className="text-muted-foreground line-through">{children}</del>
+                  ),
+                  input: ({ checked, ...props }) => (
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled
+                      className="mr-1.5 align-middle"
+                      {...props}
+                    />
+                  ),
+                  a: ({ href, children }) => (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-foreground/80"
+                    >
+                      {children}
+                    </a>
                   ),
                 }}
               >
