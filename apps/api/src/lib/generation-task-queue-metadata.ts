@@ -14,6 +14,7 @@ export function toSummary(
     queuePosition: number | null;
     etaSeconds: number | null;
   },
+  resultUrl?: string | null,
 ) {
   return generationTaskSummarySchema.parse({
     id: task.id,
@@ -35,6 +36,7 @@ export function toSummary(
     etaSeconds: queueMetadata?.etaSeconds ?? null,
     resultImageId: task.resultImageId,
     resultVideoId: task.resultVideoId,
+    resultUrl: resultUrl ?? null,
     startedAt: task.startedAt?.toISOString() ?? null,
     finishedAt: task.finishedAt?.toISOString() ?? null,
     heartbeatAt: task.heartbeatAt?.toISOString() ?? null,
