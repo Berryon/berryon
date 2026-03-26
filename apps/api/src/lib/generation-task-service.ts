@@ -14,6 +14,7 @@ import { generationTasks, projects } from "../db/schema";
 import type { IAIService } from "../services/types";
 import { addCredits, deductCredits } from "./credits-service";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
+import { attachResultUrls } from "./generation-task-result-urls";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
   "queued",
@@ -273,7 +274,13 @@ export async function getGenerationTaskStatuses(input: { userId: string; taskIds
       asc(generationTasks.id),
     );
 
-  return addQueueMetadata(tasks);
+  const tasksWithUrls = await attachResultUrls(tasks);
+  const summaries = await addQueueMetadata(tasks);
+
+  return summaries.map((summary, index) => ({
+    ...summary,
+    resultUrl: tasksWithUrls[index]?.resultUrl ?? null,
+  }));
 }
 
 export async function getGenerationTaskHistory(input: {
@@ -298,7 +305,8 @@ export async function getGenerationTaskHistory(input: {
     )
     .limit(input.limit);
 
-  return addQueueMetadata(tasks);
+  const tasksWithUrls = await attachResultUrls(tasks);
+  return tasksWithUrls.map(({ task, resultUrl }) => toSummary(task, undefined, resultUrl));
 }
 
 export async function cancelGenerationTasks(input: { userId: string; taskIds: string[] }) {
