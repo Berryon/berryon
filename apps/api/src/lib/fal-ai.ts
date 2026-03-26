@@ -28,6 +28,10 @@ import type {
 // Map our video model IDs to fal.ai video endpoint IDs
 // Kling v3 Pro: https://fal.ai/models/fal-ai/kling-video/v3/pro/text-to-video/llms.txt
 // SeedDance v1.5 Pro: https://fal.ai/models/fal-ai/bytedance/seedance/v1.5/pro/text-to-video/llms.txt
+// Nano Banana 2 Text-to-image: https://fal.ai/models/fal-ai/nano-banana-2/llms.txt
+// Nano Banana 2 Image-to-image: https://fal.ai/models/fal-ai/nano-banana-2/edit/llms.txt
+// Nano Banana Pro: https://fal.ai/models/fal-ai/nano-banana-pro/llms.txt
+// nano-banana-2/edit: https://fal.ai/models/fal-ai/nano-banana-2/edit/llms.txt
 let falInitialized = false;
 function ensureFalInitialized(): void {
   if (falInitialized) return;

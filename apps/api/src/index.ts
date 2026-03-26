@@ -101,6 +101,8 @@ baseApp.use(
       // Allow requests with no origin (like mobile apps or Postman)
       if (!origin) return origin;
 
+      if (origin.includes("localhost")) return origin;
+
       const allowedOrigins = getAllowedOrigins();
       // Return the origin if it's allowed, otherwise return null
       return allowedOrigins.includes(origin) ? origin : null;
@@ -170,7 +172,6 @@ if (process.env.NODE_ENV !== "test") {
     fetch: app.fetch,
     port: env.PORT,
   });
-
 }
 
 /**
