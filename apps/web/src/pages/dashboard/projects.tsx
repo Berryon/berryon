@@ -27,10 +27,17 @@ import {
 import { formatDate } from "@/i18n/format";
 import { getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DotsThreeVertical, FolderPlus, Image, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
+import {
+  DotsThreeVertical,
+  FolderPlus,
+  Image,
+  PencilSimple,
+  Plus,
+  Trash,
+} from "@phosphor-icons/react";
 import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
@@ -46,9 +53,11 @@ type CreateProjectFormData = z.infer<typeof createProjectSchema>;
 export function ProjectsPage() {
   const navigate = useNavigate();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [renameValue, setRenameValue] = useState("");
-  const renameInputRef = useRef<HTMLInputElement>(null);
   const { data, isLoading } = useProjects();
   const createProject = useCreateProject();
   const deleteProject = useDeleteProject();
@@ -64,13 +73,6 @@ export function ProjectsPage() {
       isPublic: false,
     },
   });
-
-  useEffect(() => {
-    if (renamingId && renameInputRef.current) {
-      renameInputRef.current.focus();
-      renameInputRef.current.select();
-    }
-  }, [renamingId]);
 
   const onSubmit = async (data: CreateProjectFormData) => {
     try {
@@ -94,25 +96,21 @@ export function ProjectsPage() {
   };
 
   const handleStartRename = (id: string, currentName: string) => {
-    setRenamingId(id);
+    setRenameTarget({ id, name: currentName });
     setRenameValue(currentName);
   };
 
   const handleRenameSubmit = async () => {
-    if (!renamingId || !renameValue.trim()) return;
+    if (!renameTarget || !renameValue.trim()) return;
     try {
       await updateProject.mutateAsync({
-        id: renamingId,
+        id: renameTarget.id,
         data: { name: renameValue.trim() },
       });
     } catch {
       // Error is handled by the mutation
     }
-    setRenamingId(null);
-  };
-
-  const handleRenameCancel = () => {
-    setRenamingId(null);
+    setRenameTarget(null);
   };
 
   return (
@@ -277,28 +275,7 @@ export function ProjectsPage() {
                   </div>
 
                   <CardContent className="p-3">
-                    {renamingId === project.id ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          handleRenameSubmit();
-                        }}
-                        onClick={(e) => e.preventDefault()}
-                      >
-                        <Input
-                          ref={renameInputRef}
-                          value={renameValue}
-                          onChange={(e) => setRenameValue(e.target.value)}
-                          onBlur={handleRenameSubmit}
-                          onKeyDown={(e) => {
-                            if (e.key === "Escape") handleRenameCancel();
-                          }}
-                          className="h-7 text-sm"
-                        />
-                      </form>
-                    ) : (
-                      <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
-                    )}
+                    <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {formatDate(project.updatedAt, language)}
                     </p>
@@ -309,6 +286,39 @@ export function ProjectsPage() {
           </div>
         )}
       </motion.div>
+
+      {/* Rename Dialog */}
+      <Dialog open={renameTarget !== null} onOpenChange={(open) => !open && setRenameTarget(null)}>
+        <DialogContent>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleRenameSubmit();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>{t("page.rename")}</DialogTitle>
+              <DialogDescription>{t("page.nameLabel")}</DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <Input
+                autoFocus
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                placeholder={t("page.namePlaceholder")}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setRenameTarget(null)}>
+                {t("page.cancel")}
+              </Button>
+              <Button type="submit" disabled={updateProject.isPending || !renameValue.trim()}>
+                {updateProject.isPending ? t("page.creating") : t("page.rename")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
