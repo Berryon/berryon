@@ -245,6 +245,25 @@ importers:
         specifier: ^6.0.3
         version: 6.4.1(@types/node@22.19.1)(jiti@1.21.7)(tsx@4.21.0)
 
+  apps/worker:
+    dependencies:
+      dotenv:
+        specifier: ^16.4.7
+        version: 16.6.1
+      tsx:
+        specifier: ^4.19.2
+        version: 4.21.0
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.19.1
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   packages/shared:
     dependencies:
       zod:
