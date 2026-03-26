@@ -13,18 +13,24 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCreateProject, useDeleteProject, useProjects } from "@/hooks/use-projects";
+import {
+  useCreateProject,
+  useDeleteProject,
+  useProjects,
+  useUpdateProject,
+} from "@/hooks/use-projects";
 import { formatDate } from "@/i18n/format";
 import { getCanvasRoute } from "@/lib/routes";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DotsThreeVertical, FolderPlus, Image, Plus, Trash } from "@phosphor-icons/react";
+import { DotsThreeVertical, FolderPlus, Image, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
 import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
@@ -40,9 +46,13 @@ type CreateProjectFormData = z.infer<typeof createProjectSchema>;
 export function ProjectsPage() {
   const navigate = useNavigate();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const renameInputRef = useRef<HTMLInputElement>(null);
   const { data, isLoading } = useProjects();
   const createProject = useCreateProject();
   const deleteProject = useDeleteProject();
+  const updateProject = useUpdateProject();
   const { t, i18n } = useTranslation("projects");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
@@ -54,6 +64,13 @@ export function ProjectsPage() {
       isPublic: false,
     },
   });
+
+  useEffect(() => {
+    if (renamingId && renameInputRef.current) {
+      renameInputRef.current.focus();
+      renameInputRef.current.select();
+    }
+  }, [renamingId]);
 
   const onSubmit = async (data: CreateProjectFormData) => {
     try {
@@ -74,6 +91,28 @@ export function ProjectsPage() {
         // Error is handled by the mutation
       }
     }
+  };
+
+  const handleStartRename = (id: string, currentName: string) => {
+    setRenamingId(id);
+    setRenameValue(currentName);
+  };
+
+  const handleRenameSubmit = async () => {
+    if (!renamingId || !renameValue.trim()) return;
+    try {
+      await updateProject.mutateAsync({
+        id: renamingId,
+        data: { name: renameValue.trim() },
+      });
+    } catch {
+      // Error is handled by the mutation
+    }
+    setRenamingId(null);
+  };
+
+  const handleRenameCancel = () => {
+    setRenamingId(null);
   };
 
   return (
@@ -213,6 +252,16 @@ export function ProjectsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleStartRename(project.id, project.name);
+                            }}
+                          >
+                            <PencilSimple className="mr-2 h-4 w-4" />
+                            {t("page.rename")}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onClick={(e) => {
                               e.preventDefault();
@@ -228,7 +277,28 @@ export function ProjectsPage() {
                   </div>
 
                   <CardContent className="p-3">
-                    <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
+                    {renamingId === project.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleRenameSubmit();
+                        }}
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        <Input
+                          ref={renameInputRef}
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onBlur={handleRenameSubmit}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") handleRenameCancel();
+                          }}
+                          className="h-7 text-sm"
+                        />
+                      </form>
+                    ) : (
+                      <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
+                    )}
                     <p className="mt-1 text-xs text-muted-foreground">
                       {formatDate(project.updatedAt, language)}
                     </p>

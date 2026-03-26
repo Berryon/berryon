@@ -73,11 +73,11 @@ export function useCreateProject() {
 /**
  * Hook to update a project
  */
-export function useUpdateProject(id: string) {
+export function useUpdateProject() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: UpdateProject) => {
+    mutationFn: async ({ id, data }: { id: string; data: UpdateProject }) => {
       const response = await api.api.projects[":id"].$patch({
         param: { id },
         json: data,
@@ -88,7 +88,7 @@ export function useUpdateProject(id: string) {
       }
       return json.data;
     },
-    onSuccess: (updatedProject) => {
+    onSuccess: (updatedProject, { id }) => {
       queryClient.setQueryData(projectKeys.detail(id), updatedProject);
       queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
     },

@@ -38,6 +38,7 @@ export const projects = {
     create: "Create Project",
     emptyTitle: "No projects yet",
     emptyDescription: "Create your first project to start generating AI images",
+    rename: "Rename",
     delete: "Delete",
     deleteConfirm: "Are you sure you want to delete this project?",
   },

@@ -13,7 +13,7 @@ export function CanvasPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: project, isLoading, error } = useProject(id || "");
-  const updateProject = useUpdateProject(id || "");
+  const updateProject = useUpdateProject();
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
   const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
     onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
@@ -37,7 +37,8 @@ export function CanvasPage() {
   const handleSave = useCallback(
     async (data: { document: unknown; session: unknown }) => {
       await updateProject.mutateAsync({
-        canvasData: data,
+        id: id || "",
+        data: { canvasData: data },
       });
     },
     [updateProject],
