@@ -124,7 +124,11 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           continue;
         }
 
-        if (task.status !== "succeeded" || !task.resultUrl) {
+        if (
+          task.status !== "succeeded" ||
+          !task.resultUrl ||
+          (!task.resultImageId && !task.resultVideoId)
+        ) {
           continue;
         }
 
