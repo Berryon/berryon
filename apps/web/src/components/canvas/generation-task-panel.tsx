@@ -16,22 +16,17 @@ import {
   getGenerationTaskActionKind,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
-  splitGenerationTasksForPanel,
 } from "./generation-task-panel-utils";
-
-type TabKey = "active" | "recent";
 
 function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   const isActive = task.status === "queued" || task.status === "running";
   const isFailed = task.status === "failed";
   const isVideo = task.type === "video_generate";
 
-  // Succeeded tasks with a result URL show the thumbnail
   if (task.resultUrl && !isActive && !isFailed) {
     return <img src={task.resultUrl} alt="" className="h-full w-full rounded-lg object-cover" />;
   }
 
-  // Active tasks show a loading animation
   if (isActive) {
     return (
       <div className="flex h-full w-full items-center justify-center rounded-lg bg-muted/50">
@@ -40,7 +35,6 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
     );
   }
 
-  // Failed tasks show a warning icon
   if (isFailed) {
     return (
       <div className="flex h-full w-full items-center justify-center rounded-lg bg-[#3b1616]/40">
@@ -49,7 +43,6 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
     );
   }
 
-  // Fallback: type icon
   const Icon = isVideo ? VideoCameraIcon : ImageIcon;
   return (
     <div className="flex h-full w-full items-center justify-center rounded-lg bg-muted/50">
@@ -120,12 +113,10 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
 
   return (
     <div className="flex gap-2.5 rounded-[10px] bg-muted/35 p-2">
-      {/* Thumbnail */}
       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg">
         <TaskThumbnail task={task} />
       </div>
 
-      {/* Info */}
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
         <div className="flex items-start justify-between gap-1.5">
           <p className="line-clamp-1 text-[11px] leading-4 text-foreground">{prompt}</p>
@@ -161,76 +152,12 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
   );
 }
 
-function TaskTab({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string;
-  count?: number;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "relative px-1 pb-1.5 text-[11px] font-medium transition-colors",
-        active ? "text-foreground" : "text-muted-foreground hover:text-foreground/70",
-      ].join(" ")}
-    >
-      <span>
-        {label}
-        {count != null && count > 0 ? (
-          <span className="ml-1 text-[10px] text-muted-foreground">{count}</span>
-        ) : null}
-      </span>
-      {active ? (
-        <span className="absolute inset-x-0 bottom-0 h-[1.5px] rounded-full bg-foreground" />
-      ) : null}
-    </button>
-  );
-}
-
 export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }) {
-  const { t } = useTranslation("canvas");
-  const sections = splitGenerationTasksForPanel(tasks);
-  const hasActive = sections.active.length > 0;
-  const [tab, setTab] = useState<TabKey>(hasActive ? "active" : "recent");
-
-  const currentTasks = tab === "active" ? sections.active : sections.recent;
-
   return (
-    <div>
-      {/* Tabs */}
-      <div className="flex gap-3 border-b border-border/60 px-1">
-        <TaskTab
-          label={t("rail.taskSections.active")}
-          count={sections.active.length}
-          active={tab === "active"}
-          onClick={() => setTab("active")}
-        />
-        <TaskTab
-          label={t("rail.taskSections.recent")}
-          active={tab === "recent"}
-          onClick={() => setTab("recent")}
-        />
-      </div>
-
-      {/* Task list */}
-      <div className="mt-2 space-y-1.5">
-        {currentTasks.length === 0 ? (
-          <div className="rounded-[10px] bg-muted/35 px-3 py-3 text-[11px] leading-4 text-muted-foreground">
-            {tab === "active"
-              ? t("rail.taskSections.activeEmpty")
-              : t("rail.taskSections.recentEmpty")}
-          </div>
-        ) : (
-          currentTasks.map((task) => <TaskRow key={task.id} task={task} />)
-        )}
-      </div>
+    <div className="max-h-[calc(100vh-200px)] space-y-1.5 overflow-y-auto">
+      {tasks.map((task) => (
+        <TaskRow key={task.id} task={task} />
+      ))}
     </div>
   );
 }

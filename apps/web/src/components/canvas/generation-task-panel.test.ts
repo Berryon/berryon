@@ -5,7 +5,6 @@ import {
   getGenerationTaskActionKind,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
-  splitGenerationTasksForPanel,
 } from "./generation-task-panel-utils";
 
 function createTask(id: string, overrides: Partial<GenerationTaskSummary>): GenerationTaskSummary {
@@ -38,52 +37,6 @@ function createTask(id: string, overrides: Partial<GenerationTaskSummary>): Gene
     ...overrides,
   };
 }
-
-test("splitGenerationTasksForPanel separates active and recent tasks", () => {
-  const queued = createTask("queued", {
-    status: "queued",
-    updatedAt: "2026-03-22T15:00:01.000Z",
-  });
-  const running = createTask("running", {
-    status: "running",
-    updatedAt: "2026-03-22T15:00:02.000Z",
-  });
-  const succeeded = createTask("succeeded", {
-    status: "succeeded",
-    updatedAt: "2026-03-22T15:00:03.000Z",
-  });
-  const failed = createTask("failed", {
-    status: "failed",
-    updatedAt: "2026-03-22T15:00:04.000Z",
-  });
-
-  const sections = splitGenerationTasksForPanel([queued, running, succeeded, failed]);
-
-  assert.deepEqual(
-    sections.active.map((task) => task.id),
-    ["running", "queued"],
-  );
-  assert.deepEqual(
-    sections.recent.map((task) => task.id),
-    ["failed", "succeeded"],
-  );
-});
-
-test("splitGenerationTasksForPanel caps recent tasks to the requested limit", () => {
-  const tasks = Array.from({ length: 5 }, (_, index) =>
-    createTask(`done-${index}`, {
-      status: "succeeded",
-      updatedAt: `2026-03-22T15:00:0${index}.000Z`,
-    }),
-  );
-
-  const sections = splitGenerationTasksForPanel(tasks, { recentLimit: 3 });
-
-  assert.deepEqual(
-    sections.recent.map((task) => task.id),
-    ["done-4", "done-3", "done-2"],
-  );
-});
 
 test("getGenerationTaskActionKind exposes only the phase-2 actions we support", () => {
   assert.equal(getGenerationTaskActionKind("queued"), "cancel");
