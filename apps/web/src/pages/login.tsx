@@ -1,15 +1,21 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { authClient } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 
 export function LoginPage() {
+  const { data: session, isPending } = useSession();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.HOME;
   const { t } = useTranslation(["common", "auth"]);
+
+  // Already logged in — redirect to home (or where they came from)
+  if (!isPending && session) {
+    return <Navigate to={from} replace />;
+  }
 
   const [isLoading, setIsLoading] = useState<"google" | "github" | null>(null);
   const [error, setError] = useState("");

@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "./components/error-boundary";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
@@ -38,6 +38,7 @@ function App() {
           {/* Public routes (marketing / auth) */}
           <Route element={<PublicLayout />}>
             <Route path={ROUTES.LANDING} element={<LandingPage />} />
+            <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
             <Route path={ROUTES.PRICING} element={<PricingPage />} />
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
             <Route path={ROUTES.REGISTER} element={<RegisterPage />} />

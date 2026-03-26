@@ -4,13 +4,13 @@
  */
 export const ROUTES = {
   // Public routes (marketing / auth)
-  LANDING: "/welcome",
+  LANDING: "/",
   PRICING: "/pricing",
   LOGIN: "/login",
   REGISTER: "/register",
 
   // Protected routes - App
-  HOME: "/",
+  HOME: "/home",
   PROJECTS: "/projects",
   CANVAS: "/canvas/:id",
   SETTINGS: "/settings",
