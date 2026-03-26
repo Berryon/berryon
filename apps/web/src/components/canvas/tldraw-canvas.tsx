@@ -27,6 +27,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
@@ -118,6 +119,7 @@ function InFrontOfTheCanvas() {
   return (
     <>
       {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
+      <AutoGenerateOnMount />
       <CanvasRailToolbar />
       <FloatingToolbar />
       <ScriptToolbar />
