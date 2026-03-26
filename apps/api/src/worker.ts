@@ -1,8 +1,4 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import dotenv from "dotenv";
 import { closeDatabase, getDb } from "./db";
-import { validateEnv } from "./env";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
 import type { ClaimedTaskExecutionPayload } from "./lib/generation-task-repository";
@@ -10,28 +6,31 @@ import { getDefaultAIService, getDefaultR2Service } from "./middleware/services"
 import { type TaskExecutionResult, executeTask } from "./worker/execute-task";
 import { runWorkerLoop } from "./worker/loop";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+export interface WorkerEnv {
+  DATABASE_URL: string;
+  NODE_ENV: string;
+  GOOGLE_VERTEX_PROJECT?: string;
+  GOOGLE_VERTEX_LOCATION?: string;
+  GOOGLE_CREDENTIALS_BASE64?: string;
+  FAL_KEY?: string;
+  R2_ACCOUNT_ID?: string;
+  R2_ACCESS_KEY_ID?: string;
+  R2_SECRET_ACCESS_KEY?: string;
+  R2_BUCKET?: string;
+  R2_CDN_DOMAIN?: string;
+  GENERATION_WORKER_CONCURRENCY?: string;
+  GENERATION_WORKER_POLL_INTERVAL_MS?: string;
+  GENERATION_TASK_STALE_AFTER_MS?: string;
+  GENERATION_TASK_HEARTBEAT_INTERVAL_MS?: string;
+  GENERATION_PROVIDER_CONCURRENCY?: string;
+}
 
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
-
-function getNumberSetting(name: string, fallback: number) {
-  const rawValue = process.env[name];
-  if (!rawValue) {
-    return fallback;
-  }
-
+function getNumberSetting(env: WorkerEnv, name: keyof WorkerEnv, fallback: number) {
+  const rawValue = env[name];
+  if (!rawValue) return fallback;
   const parsed = Number(rawValue);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
-
-const env = validateEnv();
-
-const concurrency = getNumberSetting("GENERATION_WORKER_CONCURRENCY", 2);
-const pollIntervalMs = getNumberSetting("GENERATION_WORKER_POLL_INTERVAL_MS", 2_000);
-const staleAfterMs = getNumberSetting("GENERATION_TASK_STALE_AFTER_MS", 60_000);
-const heartbeatIntervalMs = getNumberSetting("GENERATION_TASK_HEARTBEAT_INTERVAL_MS", 5_000);
-const providerConcurrency = getNumberSetting("GENERATION_PROVIDER_CONCURRENCY", concurrency);
 
 function waitForAbort(signal?: AbortSignal) {
   return new Promise<void>((resolve) => {
@@ -59,8 +58,14 @@ export function createPlaceholderTaskRunner() {
   };
 }
 
-async function main() {
+export async function startWorker(env: WorkerEnv) {
   getDb();
+
+  const concurrency = getNumberSetting(env, "GENERATION_WORKER_CONCURRENCY", 2);
+  const pollIntervalMs = getNumberSetting(env, "GENERATION_WORKER_POLL_INTERVAL_MS", 2_000);
+  const staleAfterMs = getNumberSetting(env, "GENERATION_TASK_STALE_AFTER_MS", 60_000);
+  const heartbeatIntervalMs = getNumberSetting(env, "GENERATION_TASK_HEARTBEAT_INTERVAL_MS", 5_000);
+  const providerConcurrency = getNumberSetting(env, "GENERATION_PROVIDER_CONCURRENCY", concurrency);
 
   const repository = new GenerationTaskRepository();
   const aiService = getDefaultAIService();
@@ -106,12 +111,4 @@ async function main() {
   });
 
   await closeDatabase();
-}
-
-if (env.NODE_ENV !== "test") {
-  void main().catch(async (error) => {
-    console.error("[Worker] Fatal error", error);
-    await closeDatabase();
-    process.exit(1);
-  });
 }
