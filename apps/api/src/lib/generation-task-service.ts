@@ -274,13 +274,7 @@ export async function getGenerationTaskStatuses(input: { userId: string; taskIds
       asc(generationTasks.id),
     );
 
-  const tasksWithUrls = await attachResultUrls(tasks);
-  const summaries = await addQueueMetadata(tasks);
-
-  return summaries.map((summary, index) => ({
-    ...summary,
-    resultUrl: tasksWithUrls[index]?.resultUrl ?? null,
-  }));
+  return addQueueMetadata(tasks);
 }
 
 export async function getGenerationTaskHistory(input: {
