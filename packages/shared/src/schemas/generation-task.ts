@@ -95,6 +95,7 @@ export const generationTaskSummarySchema = z.object({
   etaSeconds: z.number().int().nonnegative().nullable(),
   resultImageId: z.string().uuid().nullable(),
   resultVideoId: z.string().uuid().nullable(),
+  resultUrl: z.string().url().nullable(),
   startedAt: z.string().datetime({ offset: true }).nullable(),
   finishedAt: z.string().datetime({ offset: true }).nullable(),
   heartbeatAt: z.string().datetime({ offset: true }).nullable(),
