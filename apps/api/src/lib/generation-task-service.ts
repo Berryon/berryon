@@ -14,16 +14,10 @@ import { generationTasks, projects } from "../db/schema";
 import type { IAIService } from "../services/types";
 import { addCredits, deductCredits } from "./credits-service";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
-import { attachResultUrls } from "./generation-task-result-urls";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
   "queued",
   "running",
-];
-const TERMINAL_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
-  "succeeded",
-  "failed",
-  "cancelled",
 ];
 
 export const BACKEND_ACTIVE_TASK_LIMIT = 2;
@@ -238,29 +232,6 @@ export async function submitGenerationTask(
   return taskWithQueueMetadata;
 }
 
-export async function listGenerationTasks(input: {
-  userId: string;
-  projectId: string;
-}) {
-  const tasks = await db
-    .select()
-    .from(generationTasks)
-    .where(
-      and(
-        eq(generationTasks.userId, input.userId),
-        eq(generationTasks.projectId, input.projectId),
-        inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
-      ),
-    )
-    .orderBy(
-      asc(generationTasks.priority),
-      asc(generationTasks.createdAt),
-      asc(generationTasks.id),
-    );
-
-  return addQueueMetadata(tasks);
-}
-
 export async function getGenerationTaskStatuses(input: { userId: string; taskIds: string[] }) {
   const tasks = await db
     .select()
@@ -277,30 +248,53 @@ export async function getGenerationTaskStatuses(input: { userId: string; taskIds
   return addQueueMetadata(tasks);
 }
 
-export async function getGenerationTaskHistory(input: {
+/**
+ * Cursor-paginated browse of all tasks for a project, ordered by updatedAt DESC, id DESC.
+ * Returns { tasks, nextCursor } where nextCursor is null when there are no more pages.
+ */
+export async function browseGenerationTasks(input: {
   userId: string;
   projectId: string;
-  limit: number;
+  size: number;
+  cursor: string | null;
 }) {
+  const conditions = [
+    eq(generationTasks.userId, input.userId),
+    eq(generationTasks.projectId, input.projectId),
+  ];
+
+  if (input.cursor) {
+    const separatorIndex = input.cursor.indexOf("|");
+    if (separatorIndex > 0) {
+      const cursorUpdatedAt = input.cursor.slice(0, separatorIndex);
+      const cursorId = input.cursor.slice(separatorIndex + 1);
+      // (updatedAt, id) < (cursorUpdatedAt, cursorId) in DESC order
+      conditions.push(
+        sql`(${generationTasks.updatedAt}, ${generationTasks.id}) < (${cursorUpdatedAt}::timestamptz, ${cursorId}::uuid)`,
+      );
+    }
+  }
+
+  // Fetch one extra to determine if there's a next page
   const tasks = await db
     .select()
     .from(generationTasks)
-    .where(
-      and(
-        eq(generationTasks.userId, input.userId),
-        eq(generationTasks.projectId, input.projectId),
-        inArray(generationTasks.status, TERMINAL_TASK_STATUSES),
-      ),
-    )
-    .orderBy(
-      desc(generationTasks.finishedAt),
-      desc(generationTasks.updatedAt),
-      desc(generationTasks.id),
-    )
-    .limit(input.limit);
+    .where(and(...conditions))
+    .orderBy(desc(generationTasks.updatedAt), desc(generationTasks.id))
+    .limit(input.size + 1);
 
-  const tasksWithUrls = await attachResultUrls(tasks);
-  return tasksWithUrls.map(({ task, resultUrl }) => toSummary(task, undefined, resultUrl));
+  const hasMore = tasks.length > input.size;
+  const pageTasks = hasMore ? tasks.slice(0, input.size) : tasks;
+
+  const enriched = await addQueueMetadata(pageTasks);
+
+  const lastTask = pageTasks[pageTasks.length - 1];
+  const nextCursor =
+    hasMore && lastTask
+      ? `${lastTask.updatedAt.toISOString()}|${lastTask.id}`
+      : null;
+
+  return { tasks: enriched, nextCursor };
 }
 
 export async function cancelGenerationTasks(input: { userId: string; taskIds: string[] }) {

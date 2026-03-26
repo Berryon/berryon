@@ -68,7 +68,7 @@ export function createPlaceholderTaskRunner() {
 export async function startWorker(env: WorkerEnv) {
   getDb();
 
-  const concurrency = getNumberSetting(env, "GENERATION_WORKER_CONCURRENCY", 2);
+  const concurrency = getNumberSetting(env, "GENERATION_WORKER_CONCURRENCY", 10);
   const pollIntervalMs = getNumberSetting(env, "GENERATION_WORKER_POLL_INTERVAL_MS", 2_000);
   const staleAfterMs = getNumberSetting(env, "GENERATION_TASK_STALE_AFTER_MS", 60_000);
   const heartbeatIntervalMs = getNumberSetting(env, "GENERATION_TASK_HEARTBEAT_INTERVAL_MS", 5_000);

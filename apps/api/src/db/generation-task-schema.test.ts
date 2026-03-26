@@ -1,10 +1,10 @@
 import {
+  browseGenerationTasksSchema,
   cancelGenerationTasksSchema,
   generationTaskRequestPayloadSchema,
   generationTaskStatusSchema,
   generationTaskSummarySchema,
   generationTaskTypeSchema,
-  listGenerationTasksSchema,
   retryGenerationTasksSchema,
   statusGenerationTasksSchema,
   submitGenerationTaskSchema,
@@ -27,19 +27,14 @@ describe("generation task schema contract", () => {
     expect(generationTaskTypeSchema.options).toEqual(["image_generate", "video_generate"]);
 
     expect(
-      listGenerationTasksSchema.parse({
+      browseGenerationTasksSchema.parse({
         projectId: "00000000-0000-0000-0000-000000000000",
       }),
     ).toEqual({
       projectId: "00000000-0000-0000-0000-000000000000",
+      size: 20,
+      cursor: null,
     });
-
-    expect(
-      listGenerationTasksSchema.safeParse({
-        projectId: "00000000-0000-0000-0000-000000000000",
-        statuses: ["failed"],
-      }).success,
-    ).toBe(false);
 
     expect(
       submitGenerationTaskSchema.parse({

@@ -17,28 +17,22 @@ import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { getGenerationTaskResolutionToasts } from "./generation-task-sync-utils";
 
-const PROJECT_TASK_HISTORY_LIMIT = 20;
-
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const activeTaskIds = useGenerationTaskStore(useShallow(selectActiveGenerationTaskIds));
-  const recoverProjectTasks = useGenerationTaskStore((state) => state.recoverProjectTasks);
-  const recoverProjectHistory = useGenerationTaskStore((state) => state.recoverProjectHistory);
+  const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const syncBindings = useGenerationTaskStore((state) => state.syncBindings);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
 
   useEffect(() => {
-    void Promise.all([
-      recoverProjectTasks(projectId),
-      recoverProjectHistory(projectId, PROJECT_TASK_HISTORY_LIMIT),
-    ]).catch((error) => {
+    void browseProjectTasks(projectId).catch((error) => {
       console.error("Failed to recover generation tasks", error);
     });
-  }, [projectId, recoverProjectHistory, recoverProjectTasks]);
+  }, [projectId, browseProjectTasks]);
 
   useEffect(() => {
     if (activeTaskIds.length === 0) {

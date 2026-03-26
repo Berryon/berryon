@@ -14,6 +14,11 @@ interface ShapeBinding {
   shapeId: string;
 }
 
+interface BrowseResult {
+  tasks: GenerationTaskSummary[];
+  nextCursor: string | null;
+}
+
 interface GenerationTaskStore {
   currentProjectId: string | null;
   tasks: Map<string, CanvasGenerationTask>;
@@ -24,8 +29,7 @@ interface GenerationTaskStore {
   upsertTasks: (tasks: GenerationTaskSummary[]) => void;
   submitImageTask: (input: GenerateImage) => Promise<GenerationTaskSummary>;
   submitVideoTask: (input: GenerateVideo) => Promise<GenerationTaskSummary>;
-  recoverProjectTasks: (projectId: string) => Promise<GenerationTaskSummary[]>;
-  recoverProjectHistory: (projectId: string, limit?: number) => Promise<GenerationTaskSummary[]>;
+  browseProjectTasks: (projectId: string, cursor?: string | null) => Promise<BrowseResult>;
   refreshTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   retryTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
@@ -207,10 +211,10 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  recoverProjectTasks: async (projectId) => {
+  browseProjectTasks: async (projectId, cursor = null) => {
     try {
-      const response = await api.api["generation-tasks"].list.$post({
-        json: { projectId },
+      const response = await api.api["generation-tasks"].browse.$post({
+        json: { projectId, cursor: cursor ?? null },
       });
       const json = await response.json();
 
@@ -218,28 +222,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         throw new Error(json.error?.message || i18n.t("canvas:rail.tasks"));
       }
 
-      const tasks = json.data.tasks;
+      const { tasks, nextCursor } = json.data;
       get().upsertTasks(tasks);
-      return tasks;
-    } catch (error) {
-      throw new Error(toErrorMessage(error, i18n.t("canvas:rail.tasks")));
-    }
-  },
-
-  recoverProjectHistory: async (projectId, limit = 20) => {
-    try {
-      const response = await api.api["generation-tasks"].history.$post({
-        json: { projectId, limit },
-      });
-      const json = await response.json();
-
-      if (!json.success) {
-        throw new Error(json.error?.message || i18n.t("canvas:rail.tasks"));
-      }
-
-      const tasks = json.data.tasks;
-      get().upsertTasks(tasks);
-      return tasks;
+      return { tasks, nextCursor };
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:rail.tasks")));
     }
