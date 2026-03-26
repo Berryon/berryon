@@ -25,7 +25,14 @@ export interface WorkerEnv {
   GENERATION_PROVIDER_CONCURRENCY?: string;
 }
 
-function getNumberSetting(env: WorkerEnv, name: keyof WorkerEnv, fallback: number) {
+type NumberSettingKey =
+  | "GENERATION_WORKER_CONCURRENCY"
+  | "GENERATION_WORKER_POLL_INTERVAL_MS"
+  | "GENERATION_TASK_STALE_AFTER_MS"
+  | "GENERATION_TASK_HEARTBEAT_INTERVAL_MS"
+  | "GENERATION_PROVIDER_CONCURRENCY";
+
+function getNumberSetting(env: WorkerEnv, name: NumberSettingKey, fallback: number) {
   const rawValue = env[name];
   if (!rawValue) return fallback;
   const parsed = Number(rawValue);
@@ -88,8 +95,8 @@ export async function startWorker(env: WorkerEnv) {
     controller.abort();
   };
 
-  process.on("SIGTERM", () => requestShutdown("SIGTERM"));
-  process.on("SIGINT", () => requestShutdown("SIGINT"));
+  process.once("SIGTERM", () => requestShutdown("SIGTERM"));
+  process.once("SIGINT", () => requestShutdown("SIGINT"));
 
   console.log(
     `[Worker] Starting with concurrency=${concurrency}, poll=${pollIntervalMs}ms, stale=${staleAfterMs}ms`,
