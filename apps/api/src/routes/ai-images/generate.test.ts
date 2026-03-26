@@ -3,14 +3,14 @@
  * Tests for POST /api/ai-images/generate enqueue behavior
  */
 
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generate-test-user-${randomUUID()}`;
@@ -31,7 +31,7 @@ vi.mock("../../lib/mock-session", () => ({
 
 import generateRoute from "./generate";
 
-const BACKEND_ACTIVE_TASK_LIMIT = 5;
+const BACKEND_ACTIVE_TASK_LIMIT = 2;
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -290,7 +290,10 @@ describe("AI Image Generation Route", () => {
       expect(json.success).toBe(false);
 
       const db = getDb();
-      const tasks = await db.select().from(generationTasks).where(eq(generationTasks.userId, testUser.id));
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
       expect(tasks).toHaveLength(0);
     });
 

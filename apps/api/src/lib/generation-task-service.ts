@@ -26,7 +26,7 @@ const TERMINAL_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["statu
   "cancelled",
 ];
 
-export const BACKEND_ACTIVE_TASK_LIMIT = 5;
+export const BACKEND_ACTIVE_TASK_LIMIT = 2;
 
 type SubmitGenerationTaskInput =
   | {

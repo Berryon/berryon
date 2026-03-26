@@ -50,6 +50,8 @@ class ConcurrencyGate {
   }
 }
 
+const MAX_TASK_ATTEMPTS = 3;
+
 function isRetryableProviderError(error: unknown) {
   if (!(error instanceof Error)) {
     return false;
@@ -175,7 +177,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       try {
         generation = await gate.run(() => options.aiService.generateImages(request));
       } catch (error) {
-        if (isRetryableProviderError(error)) {
+        if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
           const message =
             error instanceof Error ? error.message : "Retryable provider execution failure";
           return {
@@ -186,8 +188,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         }
 
         const message = error instanceof Error ? error.message : "Provider execution failed";
+        const errorCode = isRetryableProviderError(error)
+          ? "PROVIDER_MAX_RETRIES_EXCEEDED"
+          : "PROVIDER_EXECUTION_FAILED";
         await finalizeGenerationTaskFailure(task, {
-          errorCode: "PROVIDER_EXECUTION_FAILED",
+          errorCode,
           errorMessage: message,
           durationMs: Date.now() - startedAt,
         });
@@ -223,7 +228,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
     try {
       generation = await gate.run(() => options.aiService.generateVideo(request));
     } catch (error) {
-      if (isRetryableProviderError(error)) {
+      if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
         const message =
           error instanceof Error ? error.message : "Retryable provider execution failure";
         return {
@@ -234,8 +239,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       }
 
       const message = error instanceof Error ? error.message : "Provider execution failed";
+      const errorCode = isRetryableProviderError(error)
+        ? "PROVIDER_MAX_RETRIES_EXCEEDED"
+        : "PROVIDER_EXECUTION_FAILED";
       await finalizeGenerationTaskFailure(task, {
-        errorCode: "PROVIDER_EXECUTION_FAILED",
+        errorCode,
         errorMessage: message,
         durationMs: Date.now() - startedAt,
       });

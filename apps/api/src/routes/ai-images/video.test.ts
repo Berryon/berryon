@@ -3,14 +3,14 @@
  * Tests for POST /api/ai-images/video enqueue behavior
  */
 
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `video-test-user-${randomUUID()}`;
@@ -31,7 +31,7 @@ vi.mock("../../lib/mock-session", () => ({
 
 import videoRoute from "./video";
 
-const BACKEND_ACTIVE_TASK_LIMIT = 5;
+const BACKEND_ACTIVE_TASK_LIMIT = 2;
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
