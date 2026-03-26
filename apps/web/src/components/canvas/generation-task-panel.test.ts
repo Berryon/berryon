@@ -29,6 +29,7 @@ function createTask(id: string, overrides: Partial<GenerationTaskSummary>): Gene
     etaSeconds: null,
     resultImageId: null,
     resultVideoId: null,
+    resultUrl: null,
     startedAt: null,
     finishedAt: null,
     heartbeatAt: null,

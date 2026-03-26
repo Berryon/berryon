@@ -1,4 +1,3 @@
-import { aiImageKeys, useProjectImages } from "@/hooks/use-ai-images";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   type ImageMeta,
@@ -11,20 +10,17 @@ import {
   selectGenerationTasks,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { getGenerationTaskResolutionToasts } from "./generation-task-sync-utils";
 
-const PROJECT_IMAGE_FETCH_LIMIT = 100;
 const PROJECT_TASK_HISTORY_LIMIT = 20;
 
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
-  const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const activeTaskIds = useGenerationTaskStore(useShallow(selectActiveGenerationTaskIds));
@@ -34,11 +30,6 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const syncBindings = useGenerationTaskStore((state) => state.syncBindings);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
-  const { data: projectImagesData, refetch: refetchProjectImages } = useProjectImages(
-    projectId,
-    1,
-    PROJECT_IMAGE_FETCH_LIMIT,
-  );
 
   useEffect(() => {
     void Promise.all([
@@ -94,30 +85,6 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     };
   }, [activeTaskIds, refreshTasks]);
 
-  const imagesById = useMemo(
-    () => new Map((projectImagesData?.images ?? []).map((image) => [image.id, image])),
-    [projectImagesData?.images],
-  );
-
-  useEffect(() => {
-    const hasPendingResolvedAssets = tasks.some(
-      (task) =>
-        task.shapeIds.length > 0 &&
-        task.status === "succeeded" &&
-        ((task.resultImageId && !imagesById.has(task.resultImageId)) ||
-          (task.resultVideoId && !imagesById.has(task.resultVideoId))),
-    );
-
-    if (!hasPendingResolvedAssets) {
-      return;
-    }
-
-    void queryClient.invalidateQueries({
-      queryKey: aiImageKeys.project(projectId),
-    });
-    void refetchProjectImages();
-  }, [imagesById, projectId, queryClient, refetchProjectImages, tasks]);
-
   useEffect(() => {
     const toasts = getGenerationTaskResolutionToasts(tasks, previousTaskStatusesRef.current, {
       imageReady: t("rail.taskResults.imageReady"),
@@ -157,36 +124,24 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           continue;
         }
 
-        if (task.status !== "succeeded") {
+        if (task.status !== "succeeded" || !task.resultUrl) {
           continue;
         }
+
+        const resultId = task.resultImageId ?? task.resultVideoId ?? "";
 
         if (task.resultImageId) {
-          const image = imagesById.get(task.resultImageId);
-          if (!image) {
-            continue;
-          }
-
           for (const shapeId of task.shapeIds) {
-            await updatePlaceholderWithImage(editor, shapeId, image.r2Url, image.id);
+            await updatePlaceholderWithImage(editor, shapeId, task.resultUrl, resultId);
           }
-          clearTaskBindings(task.id);
-          didUpdateCanvas = true;
-          continue;
+        } else if (task.resultVideoId) {
+          for (const shapeId of task.shapeIds) {
+            updatePlaceholderWithVideo(editor, shapeId, task.resultUrl, resultId);
+          }
         }
 
-        if (task.resultVideoId) {
-          const video = imagesById.get(task.resultVideoId);
-          if (!video) {
-            continue;
-          }
-
-          for (const shapeId of task.shapeIds) {
-            updatePlaceholderWithVideo(editor, shapeId, video.r2Url, video.id);
-          }
-          clearTaskBindings(task.id);
-          didUpdateCanvas = true;
-        }
+        clearTaskBindings(task.id);
+        didUpdateCanvas = true;
       }
 
       if (didUpdateCanvas) {
@@ -195,7 +150,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     };
 
     void resolveTasks();
-  }, [clearTaskBindings, editor, imagesById, tasks]);
+  }, [clearTaskBindings, editor, tasks]);
 
   return null;
 }

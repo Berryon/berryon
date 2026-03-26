@@ -35,6 +35,7 @@ function createTask(
     etaSeconds: 90,
     resultImageId: null,
     resultVideoId: null,
+    resultUrl: null,
     startedAt: null,
     finishedAt: null,
     heartbeatAt: null,
