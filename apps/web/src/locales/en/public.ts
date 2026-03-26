@@ -5,63 +5,67 @@ export const publicMessages = {
   },
   footer: {
     description:
-      "Build storyboards, scripts, and visual ideas faster with an AI-first creative workspace.",
+      "Access every top AI model. Generate, compare, and refine your creative work on one infinite canvas.",
     product: "Product",
     legal: "Legal",
     copyright: "© {{year}} Berryon. All rights reserved.",
   },
   hero: {
-    title: "Turn your ideas into storyboards",
-    titleAccent: "in record time",
+    title: "Direct your creative vision with AI,",
+    titleAccent: "not luck",
     description:
-      "An AI-native workspace for scripts, shots, and visual generation so your next concept moves from rough thought to production-ready plan faster.",
+      "One infinite canvas, every top AI model. Describe what you want, watch AI execute it — adjust at any step, stay in control throughout.",
     primaryCta: "Get Started",
     secondaryCta: "View Pricing",
-    browserUrl: "berryon.ai/canvas",
-    screenshotPlaceholder: "Creative workspace preview",
+    browserUrl: "berryon.art/canvas",
+    screenshotPlaceholder: "AI design studio preview",
   },
   features: {
-    title: "Everything you need to create faster",
+    title: "The AI studio built for designers",
     description:
-      "From scripting to visual planning, Berryon gives you a single place to explore, refine, and package creative work.",
+      "Generate, compare, and iterate — all on one canvas, without switching between tools.",
     items: [
       {
-        icon: "⚡",
-        title: "Fast Iteration",
+        icon: "✦",
+        title: "Every top model in one place",
         description:
-          "Draft ideas, shots, and directions quickly without losing momentum between tools.",
+          "Midjourney, Flux, Kling, Veo — no extra accounts. Switch between models and compare results on the same canvas.",
       },
       {
-        icon: "🧠",
-        title: "AI-Native Workflow",
+        icon: "✦",
+        title: "Infinite canvas, nothing gets lost",
         description:
-          "Generate scripts, assets, and creative variations directly inside the workspace.",
+          "Keep generated assets, references, and version comparisons on one canvas. Drag, compare, and rearrange without leaving the workspace.",
       },
       {
-        icon: "🗂️",
-        title: "Project-Centered",
+        icon: "✦",
+        title: "AI Agent collaboration",
         description:
-          "Keep storyboard tables, scripts, and visual references connected to the same project.",
+          "Describe your style and direction. The AI generates, arranges, and iterates on the canvas — you decide, it executes.",
       },
       {
-        icon: "🎬",
-        title: "Built for Visual Teams",
+        icon: "✦",
+        title: "Precise inpainting",
         description:
-          "Support early concept work for films, ads, short videos, and other visual storytelling.",
+          "Select any region of an image, describe the change you want, and AI updates only that area while keeping the rest intact.",
       },
       {
-        icon: "📊",
-        title: "Type-Safe Platform",
-        description:
-          "A modern TypeScript stack keeps product logic consistent across frontend and backend.",
+        icon: "✦",
+        title: "High-res upscaling",
+        description: "One-click 2x / 4x upscaling to print and delivery-ready resolution.",
       },
       {
-        icon: "🚀",
-        title: "Ready to Scale",
+        icon: "✦",
+        title: "Every version stays on canvas",
         description:
-          "Authentication, billing, and project infrastructure are already wired for growth.",
+          "All your generation history lives on the canvas. Go back, compare, and regenerate anything at any time.",
       },
     ],
+  },
+  gallery: {
+    title: "See what designers are making",
+    description: "Real work made by designers on Berryon canvases",
+    comingSoon: "Gallery coming soon",
   },
   landingPricing: {
     title: "Simple, transparent pricing",
@@ -70,10 +74,10 @@ export const publicMessages = {
     creditsLabel: "{{count}} credits",
   },
   cta: {
-    title: "Ready to build faster?",
+    title: "Ready to start creating?",
     description:
-      "Start shaping scripts, storyboards, and production ideas in one AI-powered workspace.",
-    primaryCta: "Start Building",
+      "Access every top AI model and land your creative vision precisely on one canvas.",
+    primaryCta: "Get Started",
     secondaryCta: "Sign In",
   },
   pricingPage: {

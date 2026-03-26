@@ -1,8 +1,8 @@
 export const projects = {
   home: {
-    title: "你想创作什么？",
-    description: "描述你的想法，让 AI 在无限画布上把它变成可执行的创意",
-    quickPromptPlaceholder: "一个带有漂浮岛屿的梦幻风景……",
+    title: "今天想做什么？",
+    description: "描述你的创意方向，AI 在画布上把它变成可视化的素材",
+    quickPromptPlaceholder: "一张极简风格的品牌主视觉……",
     untitledProject: "未命名项目",
     creating: "创建中...",
     create: "创建",

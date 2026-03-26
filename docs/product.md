@@ -2,7 +2,7 @@
 
 Berryon is an AI-powered infinite canvas editor for creative image and video generation. Users work on a spatial canvas where they can generate, arrange, and refine AI content — images, videos, and character cards — through both direct controls and an AI agent chat.
 
-**Product positioning:** Canvas-first AI creative studio. Canvas is the control surface; Agent is the accelerator. Target: short video / manga / animation creators.
+**Product positioning:** AI design studio for visual creators. Infinite canvas is the control surface; multi-model generation and AI Agent are the accelerators. Target: graphic designers, VI designers, and brand designers who need to generate, compare, and organize visual assets.
 
 **Product roadmap:** See [`plans/2026-03-09-product-roadmap.md`](plans/2026-03-09-product-roadmap.md) for P0-P3 priorities.
 

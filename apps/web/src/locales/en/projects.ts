@@ -1,8 +1,8 @@
 export const projects = {
   home: {
-    title: "What do you want to create?",
-    description: "Describe your vision and let AI bring it to life on an infinite canvas",
-    quickPromptPlaceholder: "A dreamy landscape with floating islands...",
+    title: "What are you creating today?",
+    description: "Describe your direction, and AI brings it to life on the canvas",
+    quickPromptPlaceholder: "A minimal brand hero image...",
     untitledProject: "Untitled Project",
     creating: "Creating...",
     create: "Create",
