@@ -1,20 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
-import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
-import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
   CheckIcon,
   FloppyDiskIcon,
-  ListNumbersIcon,
-  ScrollIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { useEditor } from "tldraw";
 
 type SaveStatus = "idle" | "saving" | "saved";
 
@@ -83,13 +78,7 @@ function SaveStateChip({
   );
 }
 
-function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string, dx = 0, dy = 0) {
-  const center = editor.screenToPage(editor.getViewportScreenCenter());
-  editor.createShape({ type: type as any, x: center.x + dx, y: center.y + dy });
-}
-
 export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: CanvasTopBarProps) {
-  const editor = useEditor();
   const { t } = useTranslation("canvas");
 
   return (
