@@ -1,38 +1,100 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
+import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 
 export function LoginPage() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.HOME;
   const { t } = useTranslation(["common", "auth"]);
-  const [isLoading, setIsLoading] = useState<"google" | "github" | null>(null);
+  const [email, setEmail] = useState("");
+  const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
+  const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
+  const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [error, setError] = useState("");
 
-  // Already logged in — redirect to home (or where they came from)
+  // Already logged in — redirect
   if (!isPending && session) {
     return <Navigate to={from} replace />;
   }
 
-  const handleSocialLogin = async (provider: "google" | "github") => {
+  const handleGoogleLogin = async () => {
     setError("");
-    setIsLoading(provider);
-
+    setIsLoadingGoogle(true);
     try {
       await authClient.signIn.social({
-        provider,
+        provider: "google",
         callbackURL: `${window.location.origin}${from}`,
       });
-    } catch (err) {
+    } catch {
       setError(t("common:errors.unexpected"));
-      setIsLoading(null);
+      setIsLoadingGoogle(false);
     }
   };
+
+  const handleMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+
+    setError("");
+    setIsLoadingMagicLink(true);
+    try {
+      const result = await authClient.signIn.magicLink({
+        email: email.trim(),
+        callbackURL: `${window.location.origin}${from}`,
+      });
+      if (result.error) {
+        setError(result.error.message || t("common:errors.unexpected"));
+        setIsLoadingMagicLink(false);
+      } else {
+        setMagicLinkSent(true);
+        setIsLoadingMagicLink(false);
+      }
+    } catch {
+      setError(t("common:errors.unexpected"));
+      setIsLoadingMagicLink(false);
+    }
+  };
+
+  const isLoading = isLoadingGoogle || isLoadingMagicLink;
+
+  // Success state — magic link sent
+  if (magicLinkSent) {
+    return (
+      <div className="container mx-auto flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16 sm:px-6">
+        <Card className="w-full max-w-md border-white/10 bg-card/70 backdrop-blur-xl">
+          <CardHeader className="space-y-1 text-center">
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+              <EnvelopeSimple size={24} weight="duotone" />
+            </div>
+            <CardTitle className="text-2xl font-bold">{t("auth:magicLink.checkEmail")}</CardTitle>
+            <CardDescription>{t("auth:magicLink.sentTo", { email })}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-center text-xs text-muted-foreground">
+              {t("auth:magicLink.expiresIn")}
+            </p>
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                setMagicLinkSent(false);
+                setEmail("");
+              }}
+            >
+              {t("auth:magicLink.useDifferentEmail")}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16 sm:px-6">
@@ -41,21 +103,48 @@ export function LoginPage() {
           <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
             Berryon Access
           </p>
-          <CardTitle className="text-2xl font-bold">{t("auth:login.title")}</CardTitle>
-          <CardDescription>{t("auth:login.description")}</CardDescription>
+          <CardTitle className="text-2xl font-bold">{t("auth:title")}</CardTitle>
+          <CardDescription>{t("auth:description")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
           )}
 
+          {/* Magic link email form */}
+          <form onSubmit={handleMagicLink} className="space-y-3">
+            <Input
+              type="email"
+              placeholder={t("auth:emailPlaceholder")}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isLoading}
+              required
+              className="bg-background"
+            />
+            <Button type="submit" className="w-full" disabled={isLoading || !email.trim()}>
+              {isLoadingMagicLink ? t("common:status.sending") : t("auth:sendMagicLink")}
+            </Button>
+          </form>
+
+          {/* Divider */}
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-card px-2 text-muted-foreground">{t("auth:orContinueWith")}</span>
+            </div>
+          </div>
+
+          {/* Google OAuth */}
           <Button
             variant="outline"
             className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
-            onClick={() => handleSocialLogin("google")}
-            disabled={isLoading !== null}
+            onClick={handleGoogleLogin}
+            disabled={isLoading}
           >
-            {isLoading === "google" ? (
+            {isLoadingGoogle ? (
               t("common:status.connecting")
             ) : (
               <>
@@ -77,38 +166,12 @@ export function LoginPage() {
                     d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                   />
                 </svg>
-                {t("auth:login.continueWithGoogle")}
+                {t("auth:continueWithGoogle")}
               </>
             )}
           </Button>
 
-          <Button
-            variant="outline"
-            className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
-            onClick={() => handleSocialLogin("github")}
-            disabled={isLoading !== null}
-          >
-            {isLoading === "github" ? (
-              t("common:status.connecting")
-            ) : (
-              <>
-                <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
-                  />
-                </svg>
-                {t("auth:login.continueWithGitHub")}
-              </>
-            )}
-          </Button>
-
-          <p className="text-center text-xs text-muted-foreground">{t("auth:login.agreement")}</p>
-          <p className="text-center text-xs text-muted-foreground">
-            <Link to={ROUTES.REGISTER} className="underline decoration-white/25 underline-offset-4">
-              {t("common:actions.getStarted")}
-            </Link>
-          </p>
+          <p className="text-center text-xs text-muted-foreground">{t("auth:agreement")}</p>
         </CardContent>
       </Card>
     </div>

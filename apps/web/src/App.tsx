@@ -26,7 +26,6 @@ import { LandingPage } from "./pages/landing";
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { PricingPage } from "./pages/pricing";
-import { RegisterPage } from "./pages/register";
 
 function App() {
   useCanvasGestureGuard();
@@ -41,7 +40,7 @@ function App() {
             <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
             <Route path={ROUTES.PRICING} element={<PricingPage />} />
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-            <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+            <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
           </Route>
 
           {/* Protected routes - App */}

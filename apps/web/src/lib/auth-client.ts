@@ -1,3 +1,4 @@
+import { magicLinkClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { env } from "../env";
 
@@ -7,6 +8,7 @@ import { env } from "../env";
  */
 export const authClient = createAuthClient({
   baseURL: env.VITE_API_URL,
+  plugins: [magicLinkClient()],
 });
 
 // Mock user data for development (matches backend mock-session.ts)

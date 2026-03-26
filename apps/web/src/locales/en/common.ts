@@ -29,6 +29,7 @@ export const common = {
   status: {
     loading: "Loading...",
     connecting: "Connecting...",
+    sending: "Sending...",
     checkingAccess: "Checking access...",
   },
   errors: {

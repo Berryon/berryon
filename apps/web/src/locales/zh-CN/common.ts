@@ -29,6 +29,7 @@ export const common = {
   status: {
     loading: "加载中...",
     connecting: "连接中...",
+    sending: "发送中...",
     checkingAccess: "检查访问权限中...",
   },
   errors: {
