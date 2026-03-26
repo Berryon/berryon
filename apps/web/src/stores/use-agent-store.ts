@@ -49,7 +49,9 @@ interface AgentState {
   setWorking: (working: boolean) => void;
   setAbortController: (controller: AbortController | null) => void;
   clearHistory: () => void;
-  hydrateMessages: (messages: Array<{ role: string; content: Array<{ type: "text"; content: string }> }>) => void;
+  hydrateMessages: (
+    messages: Array<{ role: string; content: Array<{ type: "text"; content: string }> }>,
+  ) => void;
   interrupt: () => void;
   addExecutedAction: (action: AgentAction) => void;
   clearExecutedActions: () => void;

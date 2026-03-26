@@ -109,10 +109,7 @@ export function AppHeader() {
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-56 border-border/70 bg-popover/75"
-            >
+            <DropdownMenuContent align="end" className="w-56 border-border/70 bg-popover/75">
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium">{session?.user.name}</p>

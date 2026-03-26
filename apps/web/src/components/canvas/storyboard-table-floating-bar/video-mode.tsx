@@ -11,7 +11,7 @@ import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/story
 import { useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon, SpinnerGapIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { VideoAspectRatio, VideoModel } from "@repo/shared";
-import { VIDEO_MODELS, quoteVideoCredits, type VideoModelConfig } from "@repo/shared";
+import { VIDEO_MODELS, type VideoModelConfig, quoteVideoCredits } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -207,19 +207,23 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                 <button
                   type="button"
                   key={m.id}
-                    onClick={() => handleModelChange(m)}
-                    className={`flex items-center justify-between rounded-[8px] px-3 py-1.5 text-left transition-colors ${
-                      model.id === m.id
+                  onClick={() => handleModelChange(m)}
+                  className={`flex items-center justify-between rounded-[8px] px-3 py-1.5 text-left transition-colors ${
+                    model.id === m.id
                       ? "bg-accent text-foreground"
                       : "bg-muted/65 text-muted-foreground hover:bg-accent/80"
-                    }`}
+                  }`}
                 >
                   <div>
                     <div className="text-xs font-medium">{m.name}</div>
                     <div className="text-[10px] text-muted-foreground">{m.description}</div>
                   </div>
                   <span className="text-[10px] text-muted-foreground">
-                    {quoteVideoCredits({ modelId: m.id, duration: m.supportedDurations[0] }).finalCredits}c
+                    {
+                      quoteVideoCredits({ modelId: m.id, duration: m.supportedDurations[0] })
+                        .finalCredits
+                    }
+                    c
                   </span>
                 </button>
               ))}

@@ -1,12 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  FloppyDiskIcon,
-  SpinnerGapIcon,
-} from "@phosphor-icons/react";
+import { ArrowLeftIcon, CheckIcon, FloppyDiskIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -96,7 +91,6 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
             <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
           </div>
         </div>
-
       </div>
     </div>
   );

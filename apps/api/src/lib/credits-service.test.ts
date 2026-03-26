@@ -1,5 +1,5 @@
-import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { creditRecords, user } from "../db/schema";
@@ -158,9 +158,9 @@ describe("credits-service", () => {
     });
 
     it("should throw for non-existent user", async () => {
-      await expect(deductCredits(`non-existent-user-${randomUUID()}`, 50, "generation")).rejects.toThrow(
-        "User not found",
-      );
+      await expect(
+        deductCredits(`non-existent-user-${randomUUID()}`, 50, "generation"),
+      ).rejects.toThrow("User not found");
     });
 
     it("should allow only one concurrent deduction to succeed against the same balance", async () => {

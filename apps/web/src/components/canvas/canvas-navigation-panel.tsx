@@ -29,9 +29,7 @@ function NavButton({
       onClick={onClick}
       className={[
         "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors",
-        active
-          ? "bg-background/95 text-foreground"
-          : "hover:bg-accent/85 hover:text-foreground",
+        active ? "bg-background/95 text-foreground" : "hover:bg-accent/85 hover:text-foreground",
       ].join(" ")}
     >
       {children}

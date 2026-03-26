@@ -1,7 +1,7 @@
 import { generationTaskSummarySchema } from "@repo/shared";
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { generationTasks } from "../db/schema";
+import { aiImages, type generationTasks } from "../db/schema";
 
 const QUEUE_ETA_SECONDS_BY_TYPE = {
   image_generate: 45,
@@ -84,7 +84,10 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
       )
       SELECT id, queue_position, eta_seconds
       FROM ordered_queue
-      WHERE id IN (${sql.join(queuedTaskIds.map((id) => sql`${id}`), sql`, `)})
+      WHERE id IN (${sql.join(
+        queuedTaskIds.map((id) => sql`${id}`),
+        sql`, `,
+      )})
     `)) as unknown as Array<{
       id: string;
       queue_position: number | string;
@@ -99,15 +102,40 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
     }
   }
 
+  // Look up result image/video URLs for completed tasks
+  const resultAssetIds = tasks
+    .map((task) => task.resultImageId ?? task.resultVideoId)
+    .filter((id): id is string => id !== null);
+
+  const resultUrlById = new Map<string, string>();
+
+  if (resultAssetIds.length > 0) {
+    const assets = await db
+      .select({ id: aiImages.id, r2Url: aiImages.r2Url })
+      .from(aiImages)
+      .where(inArray(aiImages.id, resultAssetIds));
+
+    for (const asset of assets) {
+      resultUrlById.set(asset.id, asset.r2Url);
+    }
+  }
+
   return tasks.map((task) => {
+    const assetId = task.resultImageId ?? task.resultVideoId;
+    const resultUrl = assetId ? (resultUrlById.get(assetId) ?? null) : null;
+
     if (task.status !== "queued") {
-      return toSummary(task);
+      return toSummary(task, undefined, resultUrl);
     }
 
     const queueMetadata = queueMetadataById.get(task.id);
-    return toSummary(task, {
-      queuePosition: queueMetadata?.queuePosition ?? 0,
-      etaSeconds: queueMetadata?.etaSeconds ?? 0,
-    });
+    return toSummary(
+      task,
+      {
+        queuePosition: queueMetadata?.queuePosition ?? 0,
+        etaSeconds: queueMetadata?.etaSeconds ?? 0,
+      },
+      resultUrl,
+    );
   });
 }

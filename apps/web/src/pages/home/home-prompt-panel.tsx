@@ -2,14 +2,7 @@ import { Button } from "@/components/ui/button";
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, VIDEO_MODELS } from "@/stores/use-ai-store";
-import {
-  ArrowRight,
-  Image,
-  ImagesSquare,
-  Plus,
-  Sparkle,
-  VideoCamera,
-} from "@phosphor-icons/react";
+import { ArrowRight, Image, ImagesSquare, Plus, Sparkle, VideoCamera } from "@phosphor-icons/react";
 import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
 import { motion } from "framer-motion";
 import type { MutableRefObject } from "react";
@@ -208,11 +201,15 @@ export function HomePromptPanel({
                         value={activeModel.id}
                         onChange={(e) => {
                           if (mediaMode === "video") {
-                            const nextModel = VIDEO_MODELS.find((model) => model.id === e.target.value);
+                            const nextModel = VIDEO_MODELS.find(
+                              (model) => model.id === e.target.value,
+                            );
                             if (nextModel) setCurrentVideoModel(nextModel);
                             return;
                           }
-                          const nextModel = IMAGE_MODELS.find((model) => model.id === e.target.value);
+                          const nextModel = IMAGE_MODELS.find(
+                            (model) => model.id === e.target.value,
+                          );
                           if (nextModel) setCurrentModel(nextModel);
                         }}
                         className="min-w-0 flex-1 bg-transparent text-sm outline-none"
@@ -275,7 +272,9 @@ export function HomePromptPanel({
                         </span>
                         <select
                           value={imageSize}
-                          onChange={(e) => setImageSize(e.target.value as "0.5K" | "1K" | "2K" | "4K")}
+                          onChange={(e) =>
+                            setImageSize(e.target.value as "0.5K" | "1K" | "2K" | "4K")
+                          }
                           className="bg-transparent text-sm outline-none"
                         >
                           {currentModel.supportedSizes.map((size) => (
@@ -303,7 +302,13 @@ export function HomePromptPanel({
                   disabled={!currentPrompt.trim() || isCreating}
                   className="h-11 rounded-xl px-5"
                 >
-                  {isCreating ? (language === "zh-CN" ? "创建中..." : "Creating...") : language === "zh-CN" ? "创建" : "Create"}
+                  {isCreating
+                    ? language === "zh-CN"
+                      ? "创建中..."
+                      : "Creating..."
+                    : language === "zh-CN"
+                      ? "创建"
+                      : "Create"}
                   <ArrowRight className="ml-1 h-4 w-4" />
                 </Button>
               </div>
@@ -314,7 +319,8 @@ export function HomePromptPanel({
                     : "Describe the scene, subject, and style you want. Press Enter to create, Shift + Enter for a new line."}
                 </span>
                 <span>
-                  {language === "zh-CN" ? "当前配置" : "Current setup"}: {activeModel.name} · {aspectRatioValue} · {qualityValue}
+                  {language === "zh-CN" ? "当前配置" : "Current setup"}: {activeModel.name} ·{" "}
+                  {aspectRatioValue} · {qualityValue}
                 </span>
               </div>
             </div>

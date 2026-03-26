@@ -1,5 +1,5 @@
-import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
+import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { generationTasks } from "../../db/schema";
@@ -93,7 +93,11 @@ describe("generation-tasks status route", () => {
         type: "image_generate",
         status: "queued",
         priority: 8,
-        requestPayload: { prompt: "requested-queued", model: "nano-banana-2", projectId: testProject.id },
+        requestPayload: {
+          prompt: "requested-queued",
+          model: "nano-banana-2",
+          projectId: testProject.id,
+        },
         provider: "fal",
         providerModel: "nano-banana-2",
         creditsReserved: 50,
@@ -130,7 +134,11 @@ describe("generation-tasks status route", () => {
         type: "image_generate",
         status: "queued",
         priority: 6,
-        requestPayload: { prompt: "unrequested", model: "nano-banana-2", projectId: testProject.id },
+        requestPayload: {
+          prompt: "unrequested",
+          model: "nano-banana-2",
+          projectId: testProject.id,
+        },
         provider: "fal",
         providerModel: "nano-banana-2",
         creditsReserved: 50,

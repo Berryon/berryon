@@ -4,11 +4,7 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import {
-  type AIModel,
-  generateImageSchema,
-  getImageModelConfig,
-} from "@repo/shared";
+import { type AIModel, generateImageSchema, getImageModelConfig } from "@repo/shared";
 import { Hono } from "hono";
 import {
   GenerationTaskSubmissionError,
@@ -32,15 +28,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   }
 
   const data = c.req.valid("json");
-  const {
-    projectId,
-    prompt,
-    negativePrompt,
-    aspectRatio,
-    imageSize,
-    model,
-    numberOfImages,
-  } = data;
+  const { projectId, prompt, negativePrompt, aspectRatio, imageSize, model, numberOfImages } = data;
 
   const modelConfig = getImageModelConfig(model as AIModel);
   const imageCount = numberOfImages || 1;

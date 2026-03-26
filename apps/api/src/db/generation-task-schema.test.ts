@@ -1,4 +1,3 @@
-import { expectTypeOf, describe, expect, it } from "vitest";
 import {
   cancelGenerationTasksSchema,
   generationTaskRequestPayloadSchema,
@@ -6,10 +5,11 @@ import {
   generationTaskSummarySchema,
   generationTaskTypeSchema,
   listGenerationTasksSchema,
-  submitGenerationTaskSchema,
   retryGenerationTasksSchema,
   statusGenerationTasksSchema,
+  submitGenerationTaskSchema,
 } from "@repo/shared";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { db } from "../db";
 import { aiImages } from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";
@@ -90,9 +90,7 @@ describe("generation task schema contract", () => {
       }).success,
     ).toBe(false);
 
-    expect(
-      generationTaskRequestPayloadSchema.safeParse(["not-an-object"]).success,
-    ).toBe(false);
+    expect(generationTaskRequestPayloadSchema.safeParse(["not-an-object"]).success).toBe(false);
 
     expect(
       submitGenerationTaskSchema.safeParse({

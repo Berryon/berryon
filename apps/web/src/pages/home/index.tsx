@@ -59,8 +59,7 @@ export function HomePage() {
     setVideoDuration,
   } = useAIStore();
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const heroLeadTitle =
-    language === "zh-CN" ? "启动新的视觉方向" : "Start a new visual direction";
+  const heroLeadTitle = language === "zh-CN" ? "启动新的视觉方向" : "Start a new visual direction";
   const heroLeadDescription =
     language === "zh-CN"
       ? "先描述氛围、主体与输出方向，Berryon 会把它展开成可继续推进的项目画布。"

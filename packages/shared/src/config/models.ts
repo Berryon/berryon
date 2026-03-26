@@ -3,17 +3,17 @@
  * Capability data lives in model-registry, and pricing is delegated to quote helpers.
  */
 
+import { quoteImageCredits, quoteVideoCredits } from "../lib/quote-credits";
 import type { AIModel, ImageSize, VideoModel } from "../schemas/ai-image";
 import {
-  IMAGE_MODEL_REGISTRY,
-  VIDEO_MODEL_REGISTRY,
   type AIProvider,
+  IMAGE_MODEL_REGISTRY,
   type ImageModelConfig,
+  VIDEO_MODEL_REGISTRY,
   type VideoModelConfig,
 } from "./model-registry";
-import { quoteImageCredits, quoteVideoCredits } from "../lib/quote-credits";
 
-export { type AIProvider, type ImageModelConfig, type VideoModelConfig } from "./model-registry";
+export type { AIProvider, ImageModelConfig, VideoModelConfig } from "./model-registry";
 
 export const IMAGE_MODELS = IMAGE_MODEL_REGISTRY;
 export const VIDEO_MODELS = VIDEO_MODEL_REGISTRY;

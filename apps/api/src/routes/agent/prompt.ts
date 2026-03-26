@@ -194,9 +194,7 @@ export function buildMessages(
   const recentHistory = chatHistory.slice(-20);
   for (const msg of recentHistory) {
     const textContent =
-      typeof msg.content === "string"
-        ? msg.content
-        : msg.content.map((s) => s.content).join("\n");
+      typeof msg.content === "string" ? msg.content : msg.content.map((s) => s.content).join("\n");
     messages.push({ role: msg.role, content: textContent });
   }
 

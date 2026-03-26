@@ -72,62 +72,62 @@ export function PricingPage() {
                   : "relative border-white/10 bg-white/[0.02]"
               }
             >
-                {pkg.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
-                      {t("public:pricingPage.badges.mostPopular")}
+              {pkg.popular && (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <span className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
+                    {t("public:pricingPage.badges.mostPopular")}
+                  </span>
+                </div>
+              )}
+              <CardHeader>
+                <CardTitle className="text-2xl">
+                  {t(`public:pricingPage.creditPackNames.${pkg.id}`)}
+                </CardTitle>
+                <CardDescription>
+                  {t(`public:pricingPage.creditPackDescriptions.${pkg.id}`)}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="mb-6">
+                  <span className="text-4xl font-bold">
+                    {formatCurrency(pkg.price, pkg.currency, language)}
+                  </span>
+                </div>
+                <ul className="space-y-2">
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-primary" />
+                    <span className="text-sm">
+                      {t("public:landingPricing.creditsLabel", {
+                        count: formatCount(pkg.credits, language),
+                      })}
                     </span>
-                  </div>
-                )}
-                <CardHeader>
-                  <CardTitle className="text-2xl">
-                    {t(`public:pricingPage.creditPackNames.${pkg.id}`)}
-                  </CardTitle>
-                  <CardDescription>
-                    {t(`public:pricingPage.creditPackDescriptions.${pkg.id}`)}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="mb-6">
-                    <span className="text-4xl font-bold">
-                      {formatCurrency(pkg.price, pkg.currency, language)}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-primary" />
+                    <span className="text-sm">
+                      {t("public:pricingPage.creditPackExtras.neverExpires")}
                     </span>
-                  </div>
-                  <ul className="space-y-2">
-                    <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-primary" />
-                      <span className="text-sm">
-                        {t("public:landingPricing.creditsLabel", {
-                          count: formatCount(pkg.credits, language),
-                        })}
-                      </span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-primary" />
-                      <span className="text-sm">
-                        {t("public:pricingPage.creditPackExtras.neverExpires")}
-                      </span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-primary" />
-                      <span className="text-sm">
-                        {t("public:pricingPage.creditPackExtras.securePayment")}
-                      </span>
-                    </li>
-                  </ul>
-                </CardContent>
-                <CardFooter>
-                  <Button
-                    className="w-full"
-                    variant={pkg.popular ? "default" : "outline"}
-                    disabled={creditCheckout.isPending}
-                    onClick={() => requireAuth(() => creditCheckout.mutate(pkg.id))}
-                  >
-                    {creditCheckout.isPending
-                      ? t("common:actions.processing")
-                      : t("common:actions.purchase")}
-                  </Button>
-                </CardFooter>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-primary" />
+                    <span className="text-sm">
+                      {t("public:pricingPage.creditPackExtras.securePayment")}
+                    </span>
+                  </li>
+                </ul>
+              </CardContent>
+              <CardFooter>
+                <Button
+                  className="w-full"
+                  variant={pkg.popular ? "default" : "outline"}
+                  disabled={creditCheckout.isPending}
+                  onClick={() => requireAuth(() => creditCheckout.mutate(pkg.id))}
+                >
+                  {creditCheckout.isPending
+                    ? t("common:actions.processing")
+                    : t("common:actions.purchase")}
+                </Button>
+              </CardFooter>
             </Card>
           ))}
         </div>

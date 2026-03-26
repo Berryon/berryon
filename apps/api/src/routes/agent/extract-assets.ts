@@ -7,12 +7,12 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
+import { getAssetStyle } from "@repo/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { validateEnv } from "../../env";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
-import { getAssetStyle } from "@repo/shared";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { extractAllTags, getChildText, stripCodeBlock } from "./xml-response-parser";
 

@@ -1,8 +1,4 @@
-import {
-  quoteFixedOperationCredits,
-  quoteImageCredits,
-  quoteVideoCredits,
-} from "@repo/shared";
+import { quoteFixedOperationCredits, quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 
 describe("quote credits", () => {

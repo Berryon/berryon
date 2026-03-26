@@ -28,10 +28,10 @@ import {
   SidebarSimple,
   SignOut,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 
 interface AppSidebarProps {
   mobile?: boolean;

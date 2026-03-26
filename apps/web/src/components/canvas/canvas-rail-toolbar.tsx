@@ -213,7 +213,7 @@ export function CanvasRailToolbar() {
 
               {hoveredPanel === "tasks" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
+                  <div className="mb-2 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.tasks")}
                   </div>
                   {generationTasks.length === 0 ? (

@@ -402,7 +402,10 @@ chatRoute.post("/", async (c) => {
         }
       }
 
-      const assistantSegments = allMessageTexts.map((text) => ({ type: "text" as const, content: text }));
+      const assistantSegments = allMessageTexts.map((text) => ({
+        type: "text" as const,
+        content: text,
+      }));
       if (assistantSegments.length > 0) {
         await db.insert(agentMessages).values({
           projectId: body.projectId,

@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
@@ -88,7 +88,11 @@ describe("generation-tasks cancel route", () => {
         type: "image_generate",
         status: "queued",
         priority: 0,
-        requestPayload: { prompt: "foreign-queued", model: "nano-banana-2", projectId: otherProject.id },
+        requestPayload: {
+          prompt: "foreign-queued",
+          model: "nano-banana-2",
+          projectId: otherProject.id,
+        },
         provider: "fal",
         providerModel: "nano-banana-2",
         creditsReserved: 70,

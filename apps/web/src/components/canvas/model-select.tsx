@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import {
-  quoteImageCredits,
-  quoteVideoCredits,
   type ImageModelConfig,
   type VideoModelConfig,
+  quoteImageCredits,
+  quoteVideoCredits,
 } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

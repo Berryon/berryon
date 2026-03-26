@@ -50,7 +50,20 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "video-premium",
     baseCredits: 14,
     roundingUnit: 5,
-    durationMultipliers: { 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11, 12: 12, 13: 13, 14: 14, 15: 15 },
+    durationMultipliers: {
+      4: 4,
+      5: 5,
+      6: 6,
+      7: 7,
+      8: 8,
+      9: 9,
+      10: 10,
+      11: 11,
+      12: 12,
+      13: 13,
+      14: 14,
+      15: 15,
+    },
   },
   // inpaint: roughly comparable to image-basic cost
   "image-edit": {
