@@ -11,14 +11,13 @@ export function LoginPage() {
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.HOME;
   const { t } = useTranslation(["common", "auth"]);
+  const [isLoading, setIsLoading] = useState<"google" | "github" | null>(null);
+  const [error, setError] = useState("");
 
   // Already logged in — redirect to home (or where they came from)
   if (!isPending && session) {
     return <Navigate to={from} replace />;
   }
-
-  const [isLoading, setIsLoading] = useState<"google" | "github" | null>(null);
-  const [error, setError] = useState("");
 
   const handleSocialLogin = async (provider: "google" | "github") => {
     setError("");
