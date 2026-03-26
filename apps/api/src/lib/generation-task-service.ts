@@ -66,6 +66,12 @@ function getCreditRecordTypeForTaskType(
   return type === "image_generate" ? "generation" : "video";
 }
 
+function getRefundCreditRecordTypeForTaskType(
+  type: (typeof generationTasks.$inferSelect)["type"],
+): CreditRecordType {
+  return type === "image_generate" ? "generation_refund" : "video_refund";
+}
+
 function getCreditsToReserve(input: SubmitGenerationTaskInput): number {
   if (input.type === "image_generate") {
     return quoteImageCredits({
@@ -333,7 +339,7 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
         await addCredits(
           task.userId,
           task.creditsReserved,
-          getCreditRecordTypeForTaskType(task.type),
+          getRefundCreditRecordTypeForTaskType(task.type),
           {
             taskId: task.id,
             creditsReservationStatus: "refunded",

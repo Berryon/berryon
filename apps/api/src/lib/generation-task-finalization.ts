@@ -24,10 +24,10 @@ interface UploadedVideoAsset {
   duration: number | null;
 }
 
-function getCreditRecordTypeForTaskType(
+function getRefundCreditRecordTypeForTaskType(
   type: (typeof generationTasks.$inferSelect)["type"],
 ): CreditRecordType {
-  return type === "image_generate" ? "generation" : "video";
+  return type === "image_generate" ? "generation_refund" : "video_refund";
 }
 
 function getOperationForTaskType(type: ClaimedTaskExecutionPayload["type"]) {
@@ -263,7 +263,7 @@ export async function finalizeGenerationTaskFailure(
       await addCredits(
         task.userId,
         task.creditsReserved,
-        getCreditRecordTypeForTaskType(task.type),
+        getRefundCreditRecordTypeForTaskType(task.type),
         {
           taskId: task.id,
           creditsReservationStatus: "refunded",

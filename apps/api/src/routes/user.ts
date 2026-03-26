@@ -1,9 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import { paginationSchema, updateUserSchema } from "@repo/shared";
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
-import { creditRecords, user } from "../db/schema";
+import { creditRecords, projects, user } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
@@ -102,8 +102,37 @@ const userRoute = new Hono()
         .where(eq(creditRecords.userId, session.user.id)),
     ]);
 
+    // Resolve project names from metadata.projectId
+    const projectIds = [
+      ...new Set(
+        records
+          .map((r) => (r.metadata as Record<string, unknown> | null)?.projectId)
+          .filter((id): id is string => typeof id === "string"),
+      ),
+    ];
+
+    const projectMap = new Map<string, string>();
+    if (projectIds.length > 0) {
+      const projectRows = await db
+        .select({ id: projects.id, name: projects.name })
+        .from(projects)
+        .where(inArray(projects.id, projectIds));
+      for (const p of projectRows) {
+        projectMap.set(p.id, p.name);
+      }
+    }
+
+    const recordsWithProject = records.map((r) => {
+      const meta = r.metadata as Record<string, unknown> | null;
+      const projectId = typeof meta?.projectId === "string" ? meta.projectId : null;
+      return {
+        ...r,
+        projectName: projectId ? (projectMap.get(projectId) ?? null) : null,
+      };
+    });
+
     return ok(c, {
-      records,
+      records: recordsWithProject,
       pagination: {
         page,
         limit,

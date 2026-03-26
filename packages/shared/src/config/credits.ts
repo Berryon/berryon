@@ -13,23 +13,31 @@ export const CREDIT_RECORD_TYPES = [
   "signup_bonus",
   "purchase",
   "generation",
+  "generation_refund",
   "inpaint",
+  "inpaint_refund",
   "upscale",
+  "upscale_refund",
   "video",
+  "video_refund",
   "admin_grant",
   "referral",
 ] as const;
 
 export type CreditRecordType = (typeof CREDIT_RECORD_TYPES)[number];
 
-/** Human-readable labels for credit record types */
+/** Human-readable labels for credit record types (English fallback) */
 export const CREDIT_RECORD_LABELS: Record<CreditRecordType, string> = {
   signup_bonus: "Registration Bonus",
   purchase: "Credit Purchase",
   generation: "Image Generation",
+  generation_refund: "Image Generation (Refund)",
   inpaint: "Inpainting",
+  inpaint_refund: "Inpainting (Refund)",
   upscale: "Upscaling",
+  upscale_refund: "Upscaling (Refund)",
   video: "Video Generation",
+  video_refund: "Video Generation (Refund)",
   admin_grant: "Admin Grant",
   referral: "Referral Reward",
 };
