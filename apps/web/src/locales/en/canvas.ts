@@ -226,7 +226,7 @@ export const canvas = {
     upscaleFailed: "Upscaling failed",
     upscaleDisabledReason: "Output {{megapixels}}MP exceeds the {{limit}}MP limit",
     upscaleDescription: "{{width}}×{{height}} -> {{outWidth}}×{{outHeight}}",
-    upscaleCost: "30 credits",
+    upscaleCost: "{{count}} credits",
     upscale2x: "Upscale 2x",
     upscale4x: "Upscale 4x",
     renamePrompt: "Rename",

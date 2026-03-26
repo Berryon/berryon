@@ -223,7 +223,7 @@ export const canvas = {
     upscaleFailed: "放大失败",
     upscaleDisabledReason: "输出 {{megapixels}}MP，超过 {{limit}}MP 限制",
     upscaleDescription: "{{width}}×{{height}} -> {{outWidth}}×{{outHeight}}",
-    upscaleCost: "30 积分",
+    upscaleCost: "{{count}} 积分",
     upscale2x: "2x 放大",
     upscale4x: "4x 放大",
     renamePrompt: "重命名",

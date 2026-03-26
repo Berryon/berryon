@@ -3,7 +3,9 @@
  * Single source of truth for credit-related constants and types
  */
 
-/** Credits awarded to new users on signup */
+/** Credits awarded to new users on signup.
+ * 50 credits ≈ 5x nano-banana-2 basic images — enough to experience the product,
+ * small enough to preserve first-purchase motivation. */
 export const SIGNUP_BONUS_CREDITS = 50;
 
 /** All possible credit record types */

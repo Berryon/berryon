@@ -7,14 +7,25 @@ export interface ModelPricingBinding {
 }
 
 export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
+  // fal.ai: fal-ai/nano-banana-2 — $0.08/image (1K), 2x for 4K, 1.5x for 2K, 0.75x for 0.5K
   "nano-banana-2": { profileId: "image-basic" },
+  // fal.ai: fal-ai/nano-banana-pro — $0.15/image (1K), 2x for 4K. Internal alias: gemini-3-pro-image-preview
   "gemini-3-pro-image-preview": { profileId: "image-premium" },
-  "seedream-4.5": { profileId: "image-premium", creditsOverride: 80 },
+  // fal.ai: fal-ai/bytedance/seedream/v4/text-to-image — $0.03/image (flat, no resolution multiplier documented)
+  // At 60% margin → $0.075/img → 5 credits (override from image-premium base of 20)
+  "seedream-4.5": { profileId: "image-premium", creditsOverride: 5 },
 };
 
 export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = {
+  // fal.ai: fal-ai/veo3/fast — $0.10/s (audio off), $0.15/s (audio on)
   "veo-3.1-fast-generate-preview": { profileId: "video-basic" },
-  "veo-3.1-generate-preview": { profileId: "video-premium", creditsOverride: 400 },
+  // fal.ai: fal-ai/veo3 — $0.20/s (audio off), $0.40/s (audio on)
+  // At 60% margin → $0.50/s → 25 credits/s → 5s = 125 credits (override)
+  "veo-3.1-generate-preview": { profileId: "video-premium", creditsOverride: 125 },
+  // fal.ai: fal-ai/kling-video/v3/pro — $0.112/s (audio off)
+  // At 60% margin → $0.28/s → ~15 credits/s → uses video-premium durationMultipliers (20 base × duration)
   "kling-v3-pro": { profileId: "video-premium" },
-  "seedance-v1.5-pro": { profileId: "video-premium", creditsOverride: 250 },
+  // fal.ai: fal-ai/bytedance/seedance/v1.5/pro — ~$0.052/s (~$0.26 per 5s with audio)
+  // At 60% margin → $0.13/s → ~8 credits/s → 5s = 40 credits (override)
+  "seedance-v1.5-pro": { profileId: "video-premium", creditsOverride: 40 },
 };

@@ -14,6 +14,7 @@ import {
   PenIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
+import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -219,7 +220,9 @@ export function FloatingToolbar() {
       return {
         value,
         label,
-        sublabel: t("floatingToolbar.upscaleCost"),
+        sublabel: t("floatingToolbar.upscaleCost", {
+          count: quoteFixedOperationCredits("image-upscale").finalCredits,
+        }),
         description: t("floatingToolbar.upscaleDescription", {
           width: dims.width,
           height: dims.height,
