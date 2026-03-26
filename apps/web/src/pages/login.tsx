@@ -21,7 +21,7 @@ export function LoginPage() {
     try {
       await authClient.signIn.social({
         provider,
-        callbackURL: from,
+        callbackURL: `${window.location.origin}${from}`,
       });
     } catch (err) {
       setError(t("common:errors.unexpected"));
