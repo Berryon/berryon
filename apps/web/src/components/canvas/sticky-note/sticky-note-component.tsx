@@ -1,0 +1,109 @@
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { STICKY_NOTE_COLORS } from "@/lib/shapes/sticky-note/sticky-note-colors";
+import type { TLStickyNoteShape } from "@/lib/shapes/sticky-note/sticky-note-types";
+import { EditorContent } from "@tiptap/react";
+import { useCallback, useEffect, useRef } from "react";
+import { useEditor, useValue } from "tldraw";
+import { InteractiveZone } from "../shape-container";
+import { stickyNoteEditorMap } from "./sticky-note-editor-store";
+import { useStickyNoteEditor } from "./use-sticky-note-editor";
+
+interface StickyNoteShapeComponentProps {
+  shape: TLStickyNoteShape;
+}
+
+export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProps) {
+  const tldrawEditor = useEditor();
+  const { w, h, color, content } = shape.props;
+  const colorDef = STICKY_NOTE_COLORS[color] ?? STICKY_NOTE_COLORS.yellow;
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const isEditing = useValue("isEditing", () => tldrawEditor.getEditingShapeId() === shape.id, [
+    tldrawEditor,
+    shape.id,
+  ]);
+
+  const handleContentUpdate = useCallback(
+    (markdown: string) => {
+      tldrawEditor.updateShape<TLStickyNoteShape>({
+        id: shape.id,
+        type: shape.type,
+        props: { content: markdown },
+      });
+      requestCanvasSave();
+    },
+    [tldrawEditor, shape.id, shape.type],
+  );
+
+  const tiptapEditor = useStickyNoteEditor({
+    content,
+    editable: isEditing,
+    onUpdate: handleContentUpdate,
+  });
+
+  // Register/unregister tiptap editor in global map for toolbar access
+  useEffect(() => {
+    if (tiptapEditor) {
+      stickyNoteEditorMap.set(shape.id, tiptapEditor);
+    }
+    return () => {
+      stickyNoteEditorMap.delete(shape.id);
+    };
+  }, [tiptapEditor, shape.id]);
+
+  // Blur tiptap when no longer editing
+  useEffect(() => {
+    if (!isEditing && tiptapEditor?.isFocused) {
+      tiptapEditor.commands.blur();
+    }
+  }, [isEditing, tiptapEditor]);
+
+  // Auto-focus when entering edit mode
+  useEffect(() => {
+    if (isEditing && tiptapEditor && !tiptapEditor.isFocused) {
+      requestAnimationFrame(() => {
+        tiptapEditor.commands.focus("end");
+      });
+    }
+  }, [isEditing, tiptapEditor]);
+
+  // Intercept wheel events: prevent swipe-back navigation and tldraw zoom
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > 0) e.preventDefault();
+      e.stopPropagation();
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  return (
+    <div
+      style={{
+        width: w,
+        height: h,
+        backgroundColor: colorDef.bg,
+        color: colorDef.text,
+        pointerEvents: "all",
+      }}
+      className="tl-shape-content flex flex-col overflow-hidden"
+    >
+      <InteractiveZone enabled={isEditing} className="min-h-0 flex-1 overflow-hidden">
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: click focuses editor */}
+        <div
+          ref={contentRef}
+          className="h-full overflow-y-auto p-4"
+          onClick={(e) => {
+            if (isEditing && tiptapEditor && e.target === e.currentTarget) {
+              tiptapEditor.commands.focus("end");
+            }
+          }}
+        >
+          <EditorContent editor={tiptapEditor} />
+        </div>
+      </InteractiveZone>
+    </div>
+  );
+}
