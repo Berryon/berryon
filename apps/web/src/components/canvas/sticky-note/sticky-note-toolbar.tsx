@@ -198,18 +198,17 @@ export function StickyNoteToolbar() {
       <div className={divider} />
 
       {/* Font size */}
-      {STICKY_NOTE_FONT_SIZES.map((size) => (
-        <button
-          key={size}
-          type="button"
-          title={`${size}px`}
-          className={currentFontSize === size ? btnActive : btnBase}
-          style={{ fontSize: 10, width: 28, height: 28, fontWeight: 500 }}
-          onClick={() => handleFontSizeChange(size)}
-        >
-          {size}
-        </button>
-      ))}
+      <select
+        value={currentFontSize}
+        onChange={(e) => handleFontSizeChange(Number(e.target.value) as StickyNoteFontSize)}
+        className="h-7 rounded-md bg-transparent px-1 text-[13px] text-foreground outline-none hover:bg-accent"
+      >
+        {STICKY_NOTE_FONT_SIZES.map((size) => (
+          <option key={size} value={size}>
+            {size}
+          </option>
+        ))}
+      </select>
 
       {/* Separator */}
       <div className={divider} />
