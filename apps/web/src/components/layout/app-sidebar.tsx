@@ -1,5 +1,6 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { LogoIcon } from "@/components/common/logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,12 +116,10 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
             <div className="w-full space-y-4 px-1">
               <div className="space-y-3">
                 <div className="px-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-border/80 bg-secondary/60 text-sm font-semibold text-foreground">
-                    B
-                  </div>
+                  <LogoIcon size="lg" />
                 </div>
 
-                <Link to={ROUTES.HOME}>
+                <Link to={ROUTES.HOME} className="block">
                   <Button className="h-11 w-full justify-start gap-2.5 rounded-2xl px-4 text-sm">
                     <Plus className="h-4 w-4" />
                     {language === "zh-CN" ? "新建项目" : "Create New Project"}
@@ -142,9 +141,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
             </div>
           ) : (
             <Link to={ROUTES.HOME} className="flex h-full w-full items-center justify-center">
-              <div className="flex h-10 w-10 items-center justify-center text-sm font-semibold">
-                B
-              </div>
+              <LogoIcon size="lg" />
             </Link>
           )}
         </div>

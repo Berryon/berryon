@@ -31,7 +31,9 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
       )}
     >
       <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
-        <Logo />
+        <Link to={ROUTES.LANDING}>
+          <Logo />
+        </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
           <Link
