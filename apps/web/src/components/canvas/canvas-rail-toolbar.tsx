@@ -22,11 +22,6 @@ import { GenerationTaskPanel } from "./generation-task-panel";
 
 type PanelKey = "add" | "assets" | "tasks" | "shapes" | null;
 
-function createShapeAtCenter(editor: ReturnType<typeof useEditor>, type: string, dx = 0, dy = 0) {
-  const center = editor.screenToPage(editor.getViewportScreenCenter());
-  editor.createShape({ type: type as never, x: center.x + dx, y: center.y + dy });
-}
-
 function getTextSizeForZoom(zoom: number): TLDefaultSizeStyle {
   if (zoom < 0.45) return "xl";
   if (zoom < 0.8) return "l";
