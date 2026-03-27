@@ -1,4 +1,3 @@
-import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   ArrowsClockwiseIcon,
@@ -7,7 +6,6 @@ import {
   ImageIcon,
   PencilSimpleIcon,
   PlusIcon,
-  TextAlignLeftIcon,
   TextTIcon,
   UploadSimpleIcon,
   VectorThreeIcon,
@@ -173,9 +171,16 @@ export function CanvasRailToolbar() {
                   </div>
                   <div className="space-y-0.5">
                     <PanelItem
-                      icon={TextAlignLeftIcon}
-                      title={t("rail.copy.copy")}
-                      onClick={() => createShapeAtCenter(editor, SCRIPT_SHAPE_TYPE, -220, -160)}
+                      icon={TextTIcon}
+                      title={t("rail.copy.text")}
+                      onClick={() => {
+                        editor.setStyleForNextShapes(
+                          DefaultSizeStyle,
+                          getTextSizeForZoom(editor.getZoomLevel()),
+                        );
+                        editor.setCurrentTool("text");
+                        setHoveredPanel(null);
+                      }}
                     />
                     <PanelItem
                       icon={ImageIcon}

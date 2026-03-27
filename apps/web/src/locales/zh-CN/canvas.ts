@@ -118,7 +118,7 @@ export const canvas = {
     shapes: "图形",
     copy: {
       title: "添加卡片",
-      copy: "文案",
+      text: "文本",
       image: "图片",
       video: "视频",
       addResources: "添加资源",
@@ -270,6 +270,7 @@ export const canvas = {
     bringForward: "上移一层",
     sendBackward: "下移一层",
     sendToBack: "置于最后",
+    addText: "添加文本",
     generateImage: "生成图片",
     generateVideo: "生成视频",
     uploadMedia: "上传素材",

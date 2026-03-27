@@ -2,7 +2,7 @@ import { i18n } from "@/i18n";
 import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import { ImageIcon, UploadSimpleIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { ImageIcon, TextTIcon, UploadSimpleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   DefaultContextMenu,
@@ -285,13 +285,20 @@ function BerryonContextMenuContent() {
     [editor],
   );
   const target = useValue("berryon-context-target", () => getContextTarget(editor), [editor]);
-
   if (!selectToolActive) return null;
 
   if (target.kind === "canvas") {
     return (
       <>
         <TldrawUiMenuGroup id="berryon-generate">
+          <TldrawUiMenuItem
+            id="berryon-add-text"
+            label={i18n.t("canvas:contextMenu.addText")}
+            iconLeft={<TextTIcon />}
+            onSelect={() => {
+              editor.setCurrentTool("text");
+            }}
+          />
           <TldrawUiMenuItem
             id="berryon-generate-image"
             label={i18n.t("canvas:contextMenu.generateImage")}

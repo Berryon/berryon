@@ -121,7 +121,7 @@ export const canvas = {
     shapes: "Shapes",
     copy: {
       title: "Add cards",
-      copy: "Copy",
+      text: "Text",
       image: "Image",
       video: "Video",
       addResources: "Add resources",
@@ -273,6 +273,7 @@ export const canvas = {
     bringForward: "Bring forward",
     sendBackward: "Send backward",
     sendToBack: "Send to back",
+    addText: "Add text",
     generateImage: "Generate image",
     generateVideo: "Generate video",
     uploadMedia: "Upload media",
