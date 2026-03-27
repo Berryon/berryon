@@ -169,6 +169,7 @@ export const canvas = {
       draw: "Draw",
       arrow: "Arrow",
       eraser: "Eraser",
+      stickyNote: "Sticky Note",
     },
   },
   info: {
@@ -274,6 +275,7 @@ export const canvas = {
     sendBackward: "Send backward",
     sendToBack: "Send to back",
     addText: "Add text",
+    addStickyNote: "Add sticky note",
     generateImage: "Generate image",
     generateVideo: "Generate video",
     uploadMedia: "Upload media",

@@ -1,8 +1,15 @@
 import { i18n } from "@/i18n";
 import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
+import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import { ImageIcon, TextTIcon, UploadSimpleIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import {
+  ImageIcon,
+  NoteIcon,
+  TextTIcon,
+  UploadSimpleIcon,
+  VideoCameraIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   DefaultContextMenu,
@@ -24,7 +31,14 @@ import {
 } from "tldraw";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
-type ContextTargetKind = "canvas" | "image" | "video" | "script" | "storyboard" | "shape";
+type ContextTargetKind =
+  | "canvas"
+  | "image"
+  | "video"
+  | "script"
+  | "storyboard"
+  | "sticky-note"
+  | "shape";
 
 interface ContextTarget {
   kind: ContextTargetKind;
@@ -55,6 +69,10 @@ function getContextTarget(editor: ReturnType<typeof useEditor>): ContextTarget {
 
   if (shapeAtPoint.type === STORYBOARD_TABLE_TYPE) {
     return { kind: "storyboard", shape: shapeAtPoint };
+  }
+
+  if (shapeAtPoint.type === STICKY_NOTE_SHAPE_TYPE) {
+    return { kind: "sticky-note", shape: shapeAtPoint };
   }
 
   return { kind: "shape", shape: shapeAtPoint };
@@ -297,6 +315,19 @@ function BerryonContextMenuContent() {
             iconLeft={<TextTIcon />}
             onSelect={() => {
               editor.setCurrentTool("text");
+            }}
+          />
+          <TldrawUiMenuItem
+            id="berryon-add-sticky-note"
+            label={i18n.t("canvas:contextMenu.addStickyNote")}
+            iconLeft={<NoteIcon />}
+            onSelect={() => {
+              const point = editor.inputs.currentPagePoint;
+              editor.createShape({
+                type: STICKY_NOTE_SHAPE_TYPE,
+                x: point.x - 100,
+                y: point.y - 100,
+              });
             }}
           />
           <TldrawUiMenuItem

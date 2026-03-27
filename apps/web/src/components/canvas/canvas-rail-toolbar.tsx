@@ -4,6 +4,7 @@ import {
   EraserIcon,
   FolderSimpleIcon,
   ImageIcon,
+  NoteIcon,
   PencilSimpleIcon,
   PlusIcon,
   TextTIcon,
@@ -263,6 +264,11 @@ export function CanvasRailToolbar() {
                       icon={EraserIcon}
                       title={t("rail.shapeTools.eraser")}
                       onClick={() => editor.setCurrentTool("eraser")}
+                    />
+                    <PanelItem
+                      icon={NoteIcon}
+                      title={t("rail.shapeTools.stickyNote")}
+                      onClick={() => editor.setCurrentTool("sticky-note")}
                     />
                   </div>
                 </>

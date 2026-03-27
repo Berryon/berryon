@@ -18,6 +18,8 @@ import {
 } from "@/lib/image-assets";
 import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
+import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
+import { StickyNoteShapeUtil } from "@/lib/shapes/sticky-note/sticky-note-util";
 import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useTheme } from "@/providers/theme-provider";
@@ -157,7 +159,10 @@ const customShapeUtils = [
   BerryonVideoShapeUtil,
   ScriptShapeUtil,
   StoryboardTableShapeUtil,
+  StickyNoteShapeUtil,
 ];
+
+const customTools = [StickyNoteTool];
 
 function isValidSnapshot(data: unknown): data is { document: unknown } {
   return (
@@ -372,6 +377,7 @@ export function TldrawCanvas({
     <div ref={setContainerElement} className="berryon-workflow-canvas relative h-full w-full">
       <Tldraw
         shapeUtils={customShapeUtils}
+        tools={customTools}
         assets={assetStore}
         options={{ createTextOnCanvasDoubleClick: false }}
         components={{ InFrontOfTheCanvas, ...uiComponents }}

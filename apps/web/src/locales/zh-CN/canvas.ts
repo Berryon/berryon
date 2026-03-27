@@ -166,6 +166,7 @@ export const canvas = {
       draw: "画笔",
       arrow: "箭头",
       eraser: "橡皮",
+      stickyNote: "便签",
     },
   },
   info: {
@@ -271,6 +272,7 @@ export const canvas = {
     sendBackward: "下移一层",
     sendToBack: "置于最后",
     addText: "添加文本",
+    addStickyNote: "添加便签",
     generateImage: "生成图片",
     generateVideo: "生成视频",
     uploadMedia: "上传素材",
