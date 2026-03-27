@@ -222,7 +222,7 @@ export function ProjectsPage() {
             {data.projects.map((project) => (
               <Link key={project.id} to={getCanvasRoute(project.id)}>
                 <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
-                  <div className="relative aspect-video bg-muted/60">
+                  <div className="relative aspect-[16/10] bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
                       <img
                         src={project.images[0].r2Url}
