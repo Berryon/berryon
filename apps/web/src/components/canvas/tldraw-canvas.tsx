@@ -44,6 +44,7 @@ import { GenerationTaskSync } from "./generation-task-sync";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
+import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
 import { UploadingOverlay } from "./uploading-overlay";
 
@@ -125,6 +126,7 @@ function InFrontOfTheCanvas() {
       <CanvasRailToolbar />
       <FloatingToolbar />
       <ScriptToolbar />
+      <StickyNoteToolbar />
       <StoryboardTableFloatingBar />
       <FloatingActionBar />
       <GeneratingOverlay />
