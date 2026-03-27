@@ -14,7 +14,7 @@ interface StickyNoteShapeComponentProps {
 
 export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProps) {
   const tldrawEditor = useEditor();
-  const { w, h, color, content } = shape.props;
+  const { w, h, color, content, fontSize } = shape.props;
   const colorDef = STICKY_NOTE_COLORS[color] ?? STICKY_NOTE_COLORS.yellow;
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -87,6 +87,7 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
         backgroundColor: colorDef.bg,
         color: colorDef.text,
         pointerEvents: "all",
+        boxShadow: "0 4px 16px rgba(0,0,0,0.18), 0 1px 4px rgba(0,0,0,0.10)",
       }}
       className="tl-shape-content flex flex-col overflow-hidden"
     >
@@ -94,6 +95,7 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: click focuses editor */}
         <div
           ref={contentRef}
+          style={{ fontSize }}
           className="h-full overflow-y-auto p-4"
           onClick={(e) => {
             if (isEditing && tiptapEditor && e.target === e.currentTarget) {

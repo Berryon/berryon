@@ -2,7 +2,11 @@ import { StickyNoteShapeComponent } from "@/components/canvas/sticky-note/sticky
 import { BaseBoxShapeUtil, HTMLContainer, type TLResizeInfo, resizeBox } from "tldraw";
 import { DEFAULT_STICKY_NOTE_COLOR } from "./sticky-note-colors";
 import { stickyNoteProps } from "./sticky-note-props";
-import { STICKY_NOTE_SHAPE_TYPE, type TLStickyNoteShape } from "./sticky-note-types";
+import {
+  DEFAULT_STICKY_NOTE_FONT_SIZE,
+  STICKY_NOTE_SHAPE_TYPE,
+  type TLStickyNoteShape,
+} from "./sticky-note-types";
 
 const DEFAULT_SIZE = 200;
 const MIN_WIDTH = 100;
@@ -18,6 +22,7 @@ export class StickyNoteShapeUtil extends BaseBoxShapeUtil<TLStickyNoteShape> {
       h: DEFAULT_SIZE,
       color: DEFAULT_STICKY_NOTE_COLOR,
       content: "",
+      fontSize: DEFAULT_STICKY_NOTE_FONT_SIZE,
     };
   }
 

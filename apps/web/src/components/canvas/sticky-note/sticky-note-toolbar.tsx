@@ -5,7 +5,9 @@ import {
   type StickyNoteColor,
 } from "@/lib/shapes/sticky-note/sticky-note-colors";
 import {
+  STICKY_NOTE_FONT_SIZES,
   STICKY_NOTE_SHAPE_TYPE,
+  type StickyNoteFontSize,
   type TLStickyNoteShape,
 } from "@/lib/shapes/sticky-note/sticky-note-types";
 import {
@@ -85,6 +87,18 @@ export function StickyNoteToolbar() {
     return shape as TLStickyNoteShape;
   };
 
+  // Font size change handler
+  const handleFontSizeChange = (fontSize: StickyNoteFontSize) => {
+    const shape = getShape();
+    if (!shape) return;
+    editor.updateShape({
+      id: shape.id,
+      type: STICKY_NOTE_SHAPE_TYPE,
+      props: { ...shape.props, fontSize },
+    });
+    requestCanvasSave();
+  };
+
   // Color change handler
   const handleColorChange = (color: StickyNoteColor) => {
     const shape = getShape();
@@ -115,6 +129,7 @@ export function StickyNoteToolbar() {
   const currentColor = shape.props.color;
   const currentColorValue = STICKY_NOTE_COLORS[currentColor];
 
+  const currentFontSize = shape.props.fontSize;
   const isBold = tiptapEditor?.isActive("bold") ?? false;
   const isItalic = tiptapEditor?.isActive("italic") ?? false;
   const isAlignLeft =
@@ -178,6 +193,23 @@ export function StickyNoteToolbar() {
           </div>
         </PopoverContent>
       </Popover>
+
+      {/* Separator */}
+      <div className={divider} />
+
+      {/* Font size */}
+      {STICKY_NOTE_FONT_SIZES.map((size) => (
+        <button
+          key={size}
+          type="button"
+          title={`${size}px`}
+          className={currentFontSize === size ? btnActive : btnBase}
+          style={{ fontSize: 10, width: 28, height: 28, fontWeight: 500 }}
+          onClick={() => handleFontSizeChange(size)}
+        >
+          {size}
+        </button>
+      ))}
 
       {/* Separator */}
       <div className={divider} />
