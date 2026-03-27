@@ -73,7 +73,7 @@ export function HomePage() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
         <HomePromptPanel
           language={language}
           title={t("home.title")}
