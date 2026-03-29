@@ -10,54 +10,82 @@ export const publicMessages = {
     copyright: "© {{year}} Berryon。保留所有权利。",
   },
   hero: {
-    title: "用 AI 指挥创意，",
-    titleAccent: "而不是用 AI 碰运气",
+    title: "一块画布，所有 AI 模型。",
+    titleAccent: "创作不设限",
     description:
-      "一块无限画布，接入所有顶级 AI 模型。描述你想要的，AI 在画布上执行——你看着它生成，随时调整，始终掌控。",
-    primaryCta: "开始使用",
+      "一块无限画布连接所有顶级 AI 模型——在同一个工作区生成图片、视频和视觉素材。你来指挥，AI 来执行。",
+    primaryCta: "免费开始 — 赠 100 积分",
     secondaryCta: "查看价格",
+    modelBadgeLabel: "驱动引擎",
+    screenshotAlt: "Berryon AI 画布工作区",
+    // Legacy keys — kept until hero.tsx is rewritten
     browserUrl: "berryon.art/canvas",
     screenshotPlaceholder: "AI 设计工作台预览",
   },
+  trustBar: {
+    label: "创作者正在使用",
+    modelCount: "已接入 6+ AI 模型",
+  },
+  howItWorks: {
+    title: "三步开始创作",
+    description: "从想法到成品，只需三步",
+    steps: [
+      {
+        title: "描述你的创意",
+        description: "输入提示词、选择模型、设置参数。AI 理解你的创作意图。",
+      },
+      {
+        title: "AI 在画布上生成",
+        description: "结果直接出现在你的无限画布上。不同模型的输出可以并排对比。",
+      },
+      {
+        title: "调整并导出",
+        description: "局部重绘细节、放大分辨率、重新排布——然后导出可用于生产的素材。",
+      },
+    ],
+  },
   features: {
-    title: "设计师的 AI 创作工作台",
+    title: "为创作者打造的 AI 工作台",
     description: "生成、对比、迭代——都在同一块画布上完成，不再在多个工具之间来回倒腾。",
     items: [
       {
-        icon: "✦",
+        iconName: "Stack",
         title: "所有顶级模型，一个地方用",
-        description:
-          "Midjourney、Flux、Kling、Veo——不用开多个账号，在同一块画布上切换模型、对比结果。",
+        description: "Flux、Kling、Veo、Imagen——不用开多个账号，在同一块画布上切换模型、对比结果。",
       },
       {
-        icon: "✦",
+        iconName: "Robot",
+        title: "AI Agent 协作",
+        description: "描述你想要的风格和方向，AI 在画布上生成、排布、迭代——你来做决策，AI 来执行。",
+      },
+      {
+        iconName: "Frame",
         title: "无限画布，创意不散落",
         description:
-          "把生成的素材、参考图、方案版本都放在同一块画布上组织，随时拖动对比，告别 Figma + Midjourney + 备忘录三开。",
+          "把生成的素材、参考图、方案版本都放在同一块画布上组织，随时拖动对比，告别多工具来回切换。",
       },
       {
-        icon: "✦",
-        title: "AI Agent 协作",
-        description:
-          "描述你想要的风格和方向，AI 在画布上生成、排布、迭代——你来做决策，AI 来执行。",
-      },
-      {
-        icon: "✦",
+        iconName: "Selection",
         title: "精准局部重绘",
         description: "选中图片的任意区域，描述想要的改动，AI 只改你指定的部分，其余保持不变。",
       },
       {
-        icon: "✦",
+        iconName: "ArrowsOut",
         title: "高清放大",
         description: "一键 2x / 4x 放大，输出可用于印刷和交付的高分辨率素材。",
       },
       {
-        icon: "✦",
+        iconName: "ClockCounterClockwise",
         title: "随时调整，始终掌控",
         description:
           "每一步生成结果都留在画布上，可以随时回头调整、对比、重新生成，不会丢失任何版本。",
       },
     ],
+  },
+  showcase: {
+    title: "精选创作",
+    emptyState: "精选作品即将上线",
+    followCta: "关注我们获取更新",
   },
   gallery: {
     title: "看看设计师在做什么",
@@ -66,21 +94,28 @@ export const publicMessages = {
   },
   landingPricing: {
     title: "简单透明的定价",
-    description: "按需购买点数即可，不需要订阅。",
+    description: "按需购买积分即可，不需要订阅。",
+    signupBonus: "注册即送 100 积分",
     mostPopular: "最受欢迎",
-    creditsLabel: "{{count}} 点数",
+    creditsLabel: "{{count}} 积分",
+    approximateUsage: {
+      starter: "≈ 2 次图片生成",
+      professional: "≈ 10 次图片生成",
+      enterprise: "≈ 30 次图片生成",
+    },
   },
   cta: {
     title: "准备好开始创作了吗？",
     description: "接入所有顶级 AI 模型，在一块画布上把你的创意意图精准落地。",
-    primaryCta: "开始使用",
+    bonusLine: "注册即送 100 积分",
+    primaryCta: "免费开始创作",
     secondaryCta: "登录",
   },
   pricingPage: {
-    eyebrow: "方案与点数",
+    eyebrow: "方案与积分",
     modeLabel: "按量付费",
     title: "价格",
-    description: "按需购买点数，用多少买多少。",
+    description: "按需购买积分，用多少买多少。",
     badges: {
       mostPopular: "最受欢迎",
     },
@@ -89,9 +124,9 @@ export const publicMessages = {
       securePayment: "安全支付",
     },
     creditPackNames: {
-      starter: "入门点数包",
-      professional: "标准点数包",
-      enterprise: "高阶点数包",
+      starter: "入门积分包",
+      professional: "标准积分包",
+      enterprise: "高阶积分包",
     },
     creditPackDescriptions: {
       starter: "更低门槛，适合第一次购买试用",

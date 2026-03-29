@@ -11,56 +11,89 @@ export const publicMessages = {
     copyright: "© {{year}} Berryon. All rights reserved.",
   },
   hero: {
-    title: "Direct your creative vision with AI,",
-    titleAccent: "not luck",
+    title: "One canvas, every AI model.",
+    titleAccent: "Create without limits",
     description:
-      "One infinite canvas, every top AI model. Describe what you want, watch AI execute it — adjust at any step, stay in control throughout.",
-    primaryCta: "Get Started",
+      "An infinite canvas that connects every top AI model — generate images, videos, and visual assets from a single workspace. You direct, AI executes.",
+    primaryCta: "Start Free — 100 Credits Included",
     secondaryCta: "View Pricing",
+    modelBadgeLabel: "Powered by",
+    screenshotAlt: "Berryon AI canvas workspace",
+    // Legacy keys — kept until hero.tsx is rewritten
     browserUrl: "berryon.art/canvas",
     screenshotPlaceholder: "AI design studio preview",
   },
+  trustBar: {
+    label: "Trusted by creators using",
+    modelCount: "6+ AI models integrated",
+  },
+  howItWorks: {
+    title: "How it works",
+    description: "From idea to finished visual in three steps",
+    steps: [
+      {
+        title: "Describe your vision",
+        description:
+          "Type a prompt, select a model, and set your parameters. The AI understands your creative intent.",
+      },
+      {
+        title: "AI generates on canvas",
+        description:
+          "Watch results appear directly on your infinite canvas. Compare outputs from different models side by side.",
+      },
+      {
+        title: "Refine and export",
+        description:
+          "Inpaint details, upscale resolution, rearrange layouts — then export production-ready assets.",
+      },
+    ],
+  },
   features: {
-    title: "The AI studio built for designers",
+    title: "The AI studio built for creators",
     description:
       "Generate, compare, and iterate — all on one canvas, without switching between tools.",
     items: [
       {
-        icon: "✦",
+        iconName: "Stack",
         title: "Every top model in one place",
         description:
-          "Midjourney, Flux, Kling, Veo — no extra accounts. Switch between models and compare results on the same canvas.",
+          "Flux, Kling, Veo, Imagen — no extra accounts. Switch between models and compare results on the same canvas.",
       },
       {
-        icon: "✦",
-        title: "Infinite canvas, nothing gets lost",
-        description:
-          "Keep generated assets, references, and version comparisons on one canvas. Drag, compare, and rearrange without leaving the workspace.",
-      },
-      {
-        icon: "✦",
+        iconName: "Robot",
         title: "AI Agent collaboration",
         description:
           "Describe your style and direction. The AI generates, arranges, and iterates on the canvas — you decide, it executes.",
       },
       {
-        icon: "✦",
+        iconName: "Frame",
+        title: "Infinite canvas, nothing gets lost",
+        description:
+          "Keep generated assets, references, and version comparisons on one canvas. Drag, compare, and rearrange without leaving the workspace.",
+      },
+      {
+        iconName: "Selection",
         title: "Precise inpainting",
         description:
           "Select any region of an image, describe the change you want, and AI updates only that area while keeping the rest intact.",
       },
       {
-        icon: "✦",
+        iconName: "ArrowsOut",
         title: "High-res upscaling",
         description: "One-click 2x / 4x upscaling to print and delivery-ready resolution.",
       },
       {
-        icon: "✦",
+        iconName: "ClockCounterClockwise",
         title: "Every version stays on canvas",
         description:
           "All your generation history lives on the canvas. Go back, compare, and regenerate anything at any time.",
       },
     ],
+  },
+  showcase: {
+    title: "Featured creations",
+    emptyState: "Curated works coming soon",
+    followCta: "Follow us for updates",
   },
   gallery: {
     title: "See what designers are making",
@@ -70,14 +103,20 @@ export const publicMessages = {
   landingPricing: {
     title: "Simple, transparent pricing",
     description: "Buy credits only when you need them. No subscription required.",
+    signupBonus: "Sign up and get 100 free credits",
     mostPopular: "Most Popular",
     creditsLabel: "{{count}} credits",
+    approximateUsage: {
+      starter: "≈ 2 image generations",
+      professional: "≈ 10 image generations",
+      enterprise: "≈ 30 image generations",
+    },
   },
   cta: {
     title: "Ready to start creating?",
-    description:
-      "Access every top AI model and land your creative vision precisely on one canvas.",
-    primaryCta: "Get Started",
+    description: "Access every top AI model and land your creative vision precisely on one canvas.",
+    bonusLine: "100 free credits on signup",
+    primaryCta: "Get Started Free",
     secondaryCta: "Sign In",
   },
   pricingPage: {
