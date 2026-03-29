@@ -1,9 +1,13 @@
-import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
-  ArrowsClockwiseIcon,
+  selectActiveGenerationCount,
+  selectGenerationTasks,
+  useGenerationTaskStore,
+} from "@/stores/use-generation-task-store";
+import {
   EraserIcon,
   FolderSimpleIcon,
   ImageIcon,
+  ListChecksIcon,
   NoteIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -101,6 +105,7 @@ export function CanvasRailToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const generationTasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
+  const activeGenerationCount = useGenerationTaskStore(selectActiveGenerationCount);
   const [activePanel, setActivePanel] = useState<PanelKey>("add");
   const [hoveredPanel, setHoveredPanel] = useState<PanelKey>(null);
 
@@ -109,7 +114,7 @@ export function CanvasRailToolbar() {
       [
         { key: "add", label: t("rail.addCard"), icon: PlusIcon },
         { key: "assets", label: t("rail.assets"), icon: FolderSimpleIcon },
-        { key: "tasks", label: t("rail.tasks"), icon: ArrowsClockwiseIcon },
+        { key: "tasks", label: t("rail.tasks"), icon: ListChecksIcon },
         { key: "shapes", label: t("rail.shapes"), icon: PencilSimpleIcon },
       ] satisfies Array<{
         key: Exclude<PanelKey, null>;
@@ -141,6 +146,7 @@ export function CanvasRailToolbar() {
               {navItems.map(({ key, label, icon: Icon }) => (
                 <div
                   key={key}
+                  className="relative"
                   onMouseEnter={() => {
                     setHoveredPanel(key);
                     setActivePanel(key);
@@ -153,6 +159,11 @@ export function CanvasRailToolbar() {
                   >
                     <Icon className="h-[18px] w-[18px]" />
                   </RailButton>
+                  {key === "tasks" && activeGenerationCount > 0 && (
+                    <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                      {activeGenerationCount}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
