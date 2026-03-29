@@ -66,7 +66,7 @@ export const publicMessages = {
           "Describe your style and direction. The AI generates, arranges, and iterates on the canvas — you decide, it executes.",
       },
       {
-        iconName: "Frame",
+        iconName: "FrameCorners",
         title: "Infinite canvas, nothing gets lost",
         description:
           "Keep generated assets, references, and version comparisons on one canvas. Drag, compare, and rearrange without leaving the workspace.",

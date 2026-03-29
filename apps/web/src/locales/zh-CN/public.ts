@@ -59,7 +59,7 @@ export const publicMessages = {
         description: "描述你想要的风格和方向，AI 在画布上生成、排布、迭代——你来做决策，AI 来执行。",
       },
       {
-        iconName: "Frame",
+        iconName: "FrameCorners",
         title: "无限画布，创意不散落",
         description:
           "把生成的素材、参考图、方案版本都放在同一块画布上组织，随时拖动对比，告别多工具来回切换。",
