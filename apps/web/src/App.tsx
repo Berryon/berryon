@@ -23,9 +23,11 @@ import { HomePage } from "./pages/home/index";
 const CanvasPage = lazy(() =>
   import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage }))
 );
+const DemoCanvas = lazy(() =>
+  import("./pages/demo-canvas").then((m) => ({ default: m.DemoCanvas }))
+);
 
 // Public Pages
-import { LandingPage } from "./pages/landing";
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { PricingPage } from "./pages/pricing";
@@ -37,10 +39,19 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <Routes>
+          {/* Demo canvas landing — full screen, no layout chrome */}
+          <Route
+            path={ROUTES.LANDING}
+            element={
+              <Suspense fallback={<LoadingScreen />}>
+                <DemoCanvas />
+              </Suspense>
+            }
+          />
+          <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
+
           {/* Public routes (marketing / auth) */}
           <Route element={<PublicLayout />}>
-            <Route path={ROUTES.LANDING} element={<LandingPage />} />
-            <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
             <Route path={ROUTES.PRICING} element={<PricingPage />} />
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
             <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
