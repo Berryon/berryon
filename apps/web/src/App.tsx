@@ -1,8 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-
+import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "./components/error-boundary";
+import { LoadingScreen } from "./components/loading-screen";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
@@ -18,8 +19,10 @@ import { ProjectsPage } from "./pages/dashboard/projects";
 import { SettingsPage } from "./pages/dashboard/settings";
 import { HomePage } from "./pages/home/index";
 
-// Canvas Pages
-import { CanvasPage } from "./pages/canvas/index";
+// Canvas Pages (lazy-loaded to keep tldraw out of initial bundle)
+const CanvasPage = lazy(() =>
+  import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage }))
+);
 
 // Public Pages
 import { LandingPage } from "./pages/landing";
@@ -53,7 +56,14 @@ function App() {
 
           {/* Protected routes - Canvas (full screen) */}
           <Route element={<CanvasLayout />}>
-            <Route path={ROUTES.CANVAS} element={<CanvasPage />} />
+            <Route
+              path={ROUTES.CANVAS}
+              element={
+                <Suspense fallback={<LoadingScreen />}>
+                  <CanvasPage />
+                </Suspense>
+              }
+            />
           </Route>
 
           {/* 404 */}
