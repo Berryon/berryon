@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import * as inviteCodesSchema from "./schema-invite-codes";
 import * as schema from "./schema";
 
 /**
@@ -24,7 +25,7 @@ export const getDb = () => {
       connect_timeout: 10, // Connection timeout in seconds
       max_lifetime: 60 * 30, // Max connection lifetime: 30 minutes
     });
-    _db = drizzle(_client, { schema });
+    _db = drizzle(_client, { schema: { ...schema, ...inviteCodesSchema } });
   }
   return _db;
 };

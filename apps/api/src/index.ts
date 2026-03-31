@@ -48,6 +48,7 @@ import aiImagesRoute from "./routes/ai-images/index";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
+import inviteCodesRoute from "./routes/invite-codes";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import projectsRoute from "./routes/projects";
@@ -60,7 +61,6 @@ const env = validateEnv();
 // CORS configuration - supports both development and production
 const getAllowedOrigins = () => {
   if (env.NODE_ENV === "production") {
-    // Production: only allow configured frontend URL
     const frontendUrl = process.env.FRONTEND_URL;
     if (!frontendUrl) {
       console.warn("⚠️  FRONTEND_URL not set in production, CORS may block requests");
@@ -68,8 +68,11 @@ const getAllowedOrigins = () => {
     }
     return [frontendUrl];
   }
-  // Development: allow local Vite dev server
-  return ["http://localhost:5173", "http://localhost:5174"];
+  // Development: all localhost origins are accepted by the broad check
+  // in the cors() middleware below (origin.includes("localhost")).
+  // This covers both traditional ports (localhost:5174) and portless
+  // domains (*.localhost, e.g. berryon.localhost).
+  return [];
 };
 
 /**
@@ -155,7 +158,8 @@ const app = baseApp
   .route("/api/feedback", feedbackRoute)
   .route("/api/referral", referralRoute)
   .route("/api/admin", adminRoute)
-  .route("/api/agent", agentRoute);
+  .route("/api/agent", agentRoute)
+  .route("/api/invite-codes", inviteCodesRoute);
 
 /**
  * Export the app type for frontend type inference

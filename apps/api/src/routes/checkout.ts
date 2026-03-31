@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { user } from "../db/schema";
+import { validateEnv } from "../env";
 import { getSessionOrMock } from "../lib/mock-session";
 import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
@@ -35,7 +36,7 @@ const checkoutRoute = new Hono()
 
     try {
       const stripe = getStripe();
-      const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+      const FRONTEND_URL = validateEnv().FRONTEND_URL;
 
       const checkoutSession = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],
@@ -121,7 +122,7 @@ const checkoutRoute = new Hono()
 
     try {
       const stripe = getStripe();
-      const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+      const FRONTEND_URL = validateEnv().FRONTEND_URL;
 
       const portalSession = await stripe.billingPortal.sessions.create({
         customer: userData.stripeCustomerId,

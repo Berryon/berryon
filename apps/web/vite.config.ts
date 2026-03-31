@@ -1,6 +1,39 @@
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+
+/**
+ * Resolve the API server URL for local development.
+ *
+ * Priority:
+ *   1. Explicit VITE_API_URL in .env / environment
+ *   2. `portless get api.berryon` (auto-detects worktree prefix)
+ *   3. Fallback to http://localhost:3060
+ */
+function resolveApiUrl(): string {
+  if (process.env.VITE_API_URL) return process.env.VITE_API_URL;
+
+  try {
+    const url = execFileSync("portless", ["get", "api.berryon"], {
+      encoding: "utf-8",
+      timeout: 3000,
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (url) return url;
+  } catch {
+    // portless not installed or proxy not running — use fallback
+  }
+
+  return "http://localhost:3060";
+}
+
+const apiUrl = resolveApiUrl();
+
+// Expose derived VITE_API_URL to client code via import.meta.env
+if (!process.env.VITE_API_URL) {
+  process.env.VITE_API_URL = apiUrl;
+}
 
 export default defineConfig({
   plugins: [react()],
@@ -13,11 +46,13 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5174,
+    // Port is injected by portless via --port flag; fallback to 5174 for non-portless use
+    port: Number(process.env.PORT) || 5174,
     proxy: {
       "/api": {
-        target: "http://localhost:3060",
+        target: apiUrl,
         changeOrigin: true,
+        ws: true,
       },
     },
   },

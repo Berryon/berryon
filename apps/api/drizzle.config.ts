@@ -6,7 +6,7 @@ import { defineConfig } from "drizzle-kit";
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
 export default defineConfig({
-  schema: "./src/db/schema.ts",
+  schema: ["./src/db/schema.ts", "./src/db/schema-invite-codes.ts"],
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {

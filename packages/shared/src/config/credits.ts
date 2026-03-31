@@ -8,6 +8,10 @@
  * small enough to preserve first-purchase motivation. */
 export const SIGNUP_BONUS_CREDITS = 50;
 
+/** Credits granted daily to beta users.
+ * 300 credits ≈ 20-60 image generations per day — enough for real creative work. */
+export const DAILY_GRANT_CREDITS = 300;
+
 /** All possible credit record types */
 export const CREDIT_RECORD_TYPES = [
   "signup_bonus",
@@ -22,6 +26,7 @@ export const CREDIT_RECORD_TYPES = [
   "video_refund",
   "admin_grant",
   "referral",
+  "daily_grant",
 ] as const;
 
 export type CreditRecordType = (typeof CREDIT_RECORD_TYPES)[number];
@@ -40,4 +45,5 @@ export const CREDIT_RECORD_LABELS: Record<CreditRecordType, string> = {
   video_refund: "Video Generation (Refund)",
   admin_grant: "Admin Grant",
   referral: "Referral Reward",
+  daily_grant: "Daily Grant",
 };

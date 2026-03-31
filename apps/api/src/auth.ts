@@ -4,6 +4,26 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "./db";
 import { addCredits } from "./lib/credits-service";
+import { consumeInviteCode } from "./lib/invite-code-service";
+
+/**
+ * Pending invite code claims — maps email → invite code.
+ * Set before auth signup, consumed in databaseHooks.user.create.after.
+ * Entries are cleaned up after consumption or after 10 minutes.
+ */
+export const pendingInviteClaims = new Map<string, { code: string; timestamp: number }>();
+
+/** Register an invite code claim for an email (called from invite-codes route) */
+export function claimInviteCode(email: string, code: string): void {
+  pendingInviteClaims.set(email.toLowerCase(), { code, timestamp: Date.now() });
+  // Clean up stale claims older than 10 minutes
+  const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+  for (const [key, val] of pendingInviteClaims) {
+    if (val.timestamp < tenMinutesAgo) {
+      pendingInviteClaims.delete(key);
+    }
+  }
+}
 
 /**
  * Build social providers config based on available environment variables
@@ -96,7 +116,18 @@ export const auth = betterAuth({
   socialProviders: buildSocialProviders(),
   secret: process.env.BETTER_AUTH_SECRET!,
   baseURL: process.env.BETTER_AUTH_URL!,
-  trustedOrigins: process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : [],
+  trustedOrigins:
+    process.env.NODE_ENV === "production"
+      ? process.env.FRONTEND_URL
+        ? [process.env.FRONTEND_URL]
+        : []
+      : [
+          // Portless domains (*.localhost) — covers all worktree subdomains
+          "https://*.localhost",
+          "http://*.localhost",
+          // Traditional localhost with any port
+          ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+        ],
   plugins: [
     magicLink({
       expiresIn: 600, // 10 minutes
@@ -114,6 +145,18 @@ export const auth = betterAuth({
             console.log(`✅ Signup bonus: ${SIGNUP_BONUS_CREDITS} credits granted to ${user.id}`);
           } catch (error) {
             console.error(`Failed to grant signup bonus to ${user.id}:`, error);
+          }
+
+          // Consume pending invite code claim
+          const claim = pendingInviteClaims.get(user.email.toLowerCase());
+          if (claim) {
+            try {
+              await consumeInviteCode(claim.code);
+              pendingInviteClaims.delete(user.email.toLowerCase());
+              console.log(`✅ Invite code consumed for ${user.id}: ${claim.code}`);
+            } catch (error) {
+              console.error(`Failed to consume invite code for ${user.id}:`, error);
+            }
           }
         },
       },

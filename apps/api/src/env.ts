@@ -47,10 +47,43 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 /**
+ * When running under portless, derive BETTER_AUTH_URL and FRONTEND_URL
+ * from the injected PORTLESS_URL (e.g. "https://api.berryon.localhost").
+ *
+ * Only fills in values that are not already explicitly set in the environment.
+ * This runs before Zod validation so the schema still enforces types.
+ */
+function applyPortlessDefaults(): void {
+  const portlessUrl = process.env.PORTLESS_URL;
+  if (!portlessUrl) return;
+
+  // BETTER_AUTH_URL = the API's own public URL
+  if (!process.env.BETTER_AUTH_URL) {
+    process.env.BETTER_AUTH_URL = portlessUrl;
+  }
+
+  // FRONTEND_URL = strip the leading "api." from the hostname
+  // e.g. "https://api.berryon.localhost" → "https://berryon.localhost"
+  //      "https://fix-ui.api.berryon.localhost" → "https://fix-ui.berryon.localhost"
+  if (!process.env.FRONTEND_URL) {
+    try {
+      const url = new URL(portlessUrl);
+      url.hostname = url.hostname.replace(/^api\./, "");
+      // Remove trailing slash that URL constructor may add
+      process.env.FRONTEND_URL = url.origin;
+    } catch {
+      // Invalid URL — skip derivation, let Zod catch it
+    }
+  }
+}
+
+/**
  * Validates and returns environment variables
  * Throws an error if validation fails
  */
 export function validateEnv(): Env {
+  applyPortlessDefaults();
+
   const result = envSchema.safeParse(process.env);
 
   if (!result.success) {
