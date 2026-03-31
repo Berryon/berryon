@@ -39,7 +39,7 @@ const POSITION_GAP = 16;
 export function FloatingActionBar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { selection, screenPosition, isDragging } = useSelectionState();
+  const { selection, selectionKey, screenPosition, isDragging } = useSelectionState();
   const {
     startGenerating,
     completeGenerating,
@@ -75,8 +75,9 @@ export function FloatingActionBar() {
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  // Inherit generation params from selected image
+  // Inherit generation params when selected shapes change (keyed on primitive selectionKey)
   useEffect(() => {
+    if (!selectionKey) return;
     const image =
       selection.type === "single-image"
         ? selection.image
@@ -85,7 +86,6 @@ export function FloatingActionBar() {
           : null;
     const meta = image?.meta ?? (selection.type === "single-placeholder" ? selection.meta : null);
     if (!meta || meta.source === "uploaded") return;
-
     if (meta.modelId) {
       try {
         const config = getImageModelConfig(meta.modelId as AIModel);
@@ -96,10 +96,9 @@ export function FloatingActionBar() {
     }
     if (meta.aspectRatio) setAspectRatio(meta.aspectRatio as AspectRatio);
     if (meta.imageSize) setImageSize(meta.imageSize as ImageSize);
-    if (selection.type === "single-placeholder") {
-      setMediaMode(selection.mediaType);
-    }
-  }, [selection, setCurrentModel, setAspectRatio, setImageSize, setMediaMode]);
+    if (selection.type === "single-placeholder") setMediaMode(selection.mediaType);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed on selectionKey only
+  }, [selectionKey]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -143,9 +142,7 @@ export function FloatingActionBar() {
     const currentAspectRatio = aspectRatio;
     const currentNumberOfImages = numberOfImages;
 
-    // Collect reference image URLs before creating placeholders (no fetch, just URLs)
     const referenceImages = getSelectedImageUrls(selection);
-
     const { width: placeholderWidth, height: placeholderHeight } =
       getPlaceholderDimensions(currentAspectRatio);
     const anchorShapeIds = getSelectedImageIds(selection);
@@ -381,15 +378,12 @@ export function FloatingActionBar() {
       return;
     }
 
-    // Capture inpaint target data before exiting inpaint mode (exitInpaintMode clears it)
+    // Capture before exitInpaintMode clears it
     const currentImageData = inpaintTarget.imageData;
-    const originalShapeId = inpaintTarget.shapeId;
-    const originalShape = editor.getShape(originalShapeId as TLShapeId);
+    const originalShape = editor.getShape(inpaintTarget.shapeId as TLShapeId);
     const origProps = originalShape?.props as { w: number; h: number } | undefined;
     const origW = origProps?.w || DEFAULT_MAX_IMAGE_SIZE;
     const origH = origProps?.h || DEFAULT_MAX_IMAGE_SIZE;
-
-    // Create placeholder to the right of original, matching original dimensions
     const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const shapeId = createInpaintPlaceholder(editor, {
       taskId,
@@ -454,8 +448,8 @@ export function FloatingActionBar() {
       }).finalCredits;
 
   const settingsSummary = isVideo
-    ? `${videoAspectRatio} · ${videoDuration}s`
-    : `${imageSize} · ${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
+    ? `${videoAspectRatio} \u00B7 ${videoDuration}s`
+    : `${imageSize} \u00B7 ${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
   const contextLabel = getFloatingActionBarContextLabel(selection, editMode, t);
 
   return (
