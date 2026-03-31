@@ -89,10 +89,16 @@ export function CanvasNavigationPanel() {
         ? Math.min(MAX_ZOOM, zoom * ZOOM_STEP)
         : Math.max(MIN_ZOOM, zoom / ZOOM_STEP);
 
-    editor.zoomToBounds(editor.getViewportPageBounds(), {
-      targetZoom: nextZoom,
-      animation: { duration: 180 },
-    });
+    const screenCenter = editor.getViewportScreenCenter();
+    const pageCenter = editor.screenToPage(screenCenter);
+    editor.setCamera(
+      {
+        x: -pageCenter.x + screenCenter.x / nextZoom,
+        y: -pageCenter.y + screenCenter.y / nextZoom,
+        z: nextZoom,
+      },
+      { animation: { duration: 180 } },
+    );
   };
 
   const zoomToSelection = () => {
