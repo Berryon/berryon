@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
+import { usePopupLogin } from "@/hooks/use-popup-login";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
@@ -17,8 +18,17 @@ export function LoginPage() {
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.HOME;
   const { t } = useTranslation(["common", "auth"]);
   const [email, setEmail] = useState("");
-  const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
+  const {
+    login: popupLogin,
+    isLoading: popupLoading,
+    error: popupError,
+  } = usePopupLogin({
+    onSuccess: () => {
+      // Reload to refresh app state with new session
+      window.location.reload();
+    },
+  });
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,22 +74,6 @@ export function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setError("");
-    setIsLoadingGoogle(true);
-
-    // Claim invite code for Google OAuth (email unknown, will be claimed after redirect)
-    try {
-      await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${window.location.origin}${from}`,
-      });
-    } catch {
-      setError(t("common:errors.unexpected"));
-      setIsLoadingGoogle(false);
-    }
-  };
-
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
@@ -111,6 +105,7 @@ export function LoginPage() {
     }
   };
 
+  const isLoadingGoogle = popupLoading === "google";
   const isLoading = isLoadingGoogle || isLoadingMagicLink;
 
   // Success state — magic link sent
@@ -211,8 +206,10 @@ export function LoginPage() {
           <CardDescription>{t("auth:description")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {error && (
-            <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
+          {(error || popupError) && (
+            <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+              {error || popupError}
+            </div>
           )}
 
           {/* Magic link email form */}
@@ -245,7 +242,7 @@ export function LoginPage() {
           <Button
             variant="outline"
             className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
-            onClick={handleGoogleLogin}
+            onClick={() => popupLogin("google")}
             disabled={isLoading}
           >
             {isLoadingGoogle ? (
