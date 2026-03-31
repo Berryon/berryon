@@ -8,6 +8,14 @@ const envSchema = z.object({
     .transform((v) => v === "true" || v === "1")
     .optional()
     .default("false"),
+  // Beta mode: enables invite code gate and disables payment
+  VITE_BETA_MODE: z
+    .string()
+    .transform((v) => v === "true" || v === "1")
+    .optional()
+    .default("false"),
+  // Feishu group join URL for community
+  VITE_FEISHU_GROUP_URL: z.string().optional().default(""),
 });
 
 export type ClientEnv = z.infer<typeof envSchema>;

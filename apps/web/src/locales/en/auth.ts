@@ -12,4 +12,15 @@ export const auth = {
     expiresIn: "The link expires in 10 minutes.",
     useDifferentEmail: "Use a different email",
   },
+  inviteCode: {
+    title: "Internal Beta",
+    description: "Enter an invite code to create your account",
+    placeholder: "BERRY-XXXX",
+    submit: "Verify Code",
+    verifying: "Verifying...",
+    invalid: "Invalid invite code",
+    expired: "This invite code has expired",
+    fullyUsed: "This invite code has been fully used",
+    getCode: "Need a code? Join our community",
+  },
 } as const;

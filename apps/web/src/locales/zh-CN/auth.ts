@@ -12,4 +12,15 @@ export const auth = {
     expiresIn: "链接将在 10 分钟后过期。",
     useDifferentEmail: "使用其他邮箱",
   },
+  inviteCode: {
+    title: "内测阶段",
+    description: "输入邀请码以创建账号",
+    placeholder: "BERRY-XXXX",
+    submit: "验证邀请码",
+    verifying: "验证中...",
+    invalid: "邀请码无效",
+    expired: "该邀请码已过期",
+    fullyUsed: "该邀请码已被使用",
+    getCode: "还没有邀请码？加入社群获取",
+  },
 } as const;
