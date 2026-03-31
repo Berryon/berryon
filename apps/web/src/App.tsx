@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
+import { RechargeDialog } from "./components/common/recharge-dialog";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
@@ -21,10 +22,10 @@ import { HomePage } from "./pages/home/index";
 
 // Canvas Pages (lazy-loaded to keep tldraw out of initial bundle)
 const CanvasPage = lazy(() =>
-  import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage }))
+  import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage })),
 );
 const DemoCanvas = lazy(() =>
-  import("./pages/demo-canvas").then((m) => ({ default: m.DemoCanvas }))
+  import("./pages/demo-canvas").then((m) => ({ default: m.DemoCanvas })),
 );
 
 // Public Pages
@@ -81,6 +82,7 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         <Toaster position="top-right" richColors closeButton />
+        <RechargeDialog />
       </QueryClientProvider>
     </ErrorBoundary>
   );

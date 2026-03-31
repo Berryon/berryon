@@ -2,6 +2,7 @@ import { hcWithType } from "@repo/api/client";
 import { type ApiFailure, type ApiSuccess, isPaywallError } from "@repo/shared";
 import { toast } from "sonner";
 import { env } from "../env";
+import { openRechargeDialog } from "../stores/use-recharge-store";
 
 /**
  * Custom API error with error code support
@@ -46,8 +47,10 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       // If parsing fails, use default message
     }
 
-    // Show toast for non-paywall errors (paywall errors are handled by PaywallModal)
-    if (!isPaywallError(errorCode)) {
+    // Paywall errors open the recharge dialog; other errors show a toast
+    if (isPaywallError(errorCode)) {
+      openRechargeDialog("insufficient_credits");
+    } else {
       toast.error(errorMessage);
     }
 

@@ -26,7 +26,7 @@ const checkoutRoute = new Hono()
       return errors.unauthorized(c);
     }
 
-    const { packageId } = c.req.valid("json");
+    const { packageId, returnPath } = c.req.valid("json");
 
     const creditPackage = getCreditPackage(packageId);
     if (!creditPackage) {
@@ -53,7 +53,13 @@ const checkoutRoute = new Hono()
           },
         ],
         mode: "payment",
-        success_url: `${FRONTEND_URL.replace(/\/$/, "")}/settings?tab=billing&success=true`,
+        success_url:
+          returnPath &&
+          returnPath.startsWith("/") &&
+          !returnPath.includes("//") &&
+          !returnPath.includes(":")
+            ? `${FRONTEND_URL.replace(/\/$/, "")}${returnPath}?recharge=success`
+            : `${FRONTEND_URL.replace(/\/$/, "")}/settings?tab=billing&success=true`,
         cancel_url: `${FRONTEND_URL.replace(/\/$/, "")}/pricing?canceled=true`,
         client_reference_id: session.user.id,
         metadata: {

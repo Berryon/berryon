@@ -1,7 +1,17 @@
 import { Button } from "@/components/ui/button";
+import { formatCount } from "@/i18n/format";
+import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { ArrowLeftIcon, CheckIcon, FloppyDiskIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { useRechargeStore } from "@/stores/use-recharge-store";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  FloppyDiskIcon,
+  LightningIcon,
+  SpinnerGapIcon,
+} from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -73,6 +83,36 @@ function SaveStateChip({
   );
 }
 
+function CreditsBadge() {
+  const { i18n } = useTranslation("canvas");
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const open = useRechargeStore((s) => s.open);
+
+  const { data: userData } = useQuery({
+    queryKey: ["user", "me"],
+    queryFn: async () => {
+      const response = await api.api.user.me.$get();
+      const json = await response.json();
+      if (!json.success) throw new Error(json.error?.message);
+      return json.data;
+    },
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={() => open()}
+      className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-popover/75 px-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-accent/85"
+      title="Credits"
+    >
+      <LightningIcon className="h-3.5 w-3.5 text-yellow-500" weight="fill" />
+      <span className="text-xs font-medium">
+        {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
+      </span>
+    </button>
+  );
+}
+
 export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: CanvasTopBarProps) {
   const { t } = useTranslation("canvas");
 
@@ -91,6 +131,7 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
             <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
           </div>
         </div>
+        <CreditsBadge />
       </div>
     </div>
   );

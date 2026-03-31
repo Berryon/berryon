@@ -11,6 +11,7 @@ export type OrderStatus = z.infer<typeof orderStatusEnum>;
  */
 export const createCheckoutSchema = z.object({
   packageId: z.string().min(1, "Package ID is required"),
+  returnPath: z.string().max(200).startsWith("/").optional(),
 });
 
 export type CreateCheckout = z.infer<typeof createCheckoutSchema>;

@@ -4,17 +4,21 @@ import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { getProjectOnboardingStatus, setProjectOnboardingStatus } from "@/lib/project-onboarding";
 import { ROUTES } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 export function CanvasPage() {
-  const { t } = useTranslation("canvas");
+  const { t } = useTranslation(["canvas", "common"]);
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const { data: project, isLoading, error } = useProject(id || "");
   const updateProject = useUpdateProject();
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
+  const rechargeSuccess = searchParams.get("recharge") === "success";
   const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
     onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
   );
@@ -25,6 +29,16 @@ export function CanvasPage() {
       setShouldShowOnboarding(true);
     }
   }, [onboardingFromQuery]);
+
+  // Handle recharge success redirect from Stripe
+  useEffect(() => {
+    if (!rechargeSuccess) return;
+    toast.success(t("common:recharge.rechargeSuccess"));
+    void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+    const next = new URLSearchParams(searchParams);
+    next.delete("recharge");
+    setSearchParams(next, { replace: true });
+  }, [rechargeSuccess, searchParams, setSearchParams, queryClient, t]);
 
   useEffect(() => {
     if (!onboardingFromQuery) return;
