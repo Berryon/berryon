@@ -15,6 +15,11 @@ const checkoutRoute = new Hono()
    * Create a Stripe Checkout session for purchasing credits (one-time)
    */
   .post("/", zValidator("json", createCheckoutSchema), async (c) => {
+    // Beta mode: disable purchases
+    if (process.env.BETA_MODE === "true") {
+      return errors.badRequest(c, "Purchases are disabled during beta. Enjoy your free credits!");
+    }
+
     if (!process.env.STRIPE_SECRET_KEY) {
       return errors.serviceUnavailable(
         c,

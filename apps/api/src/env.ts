@@ -34,6 +34,11 @@ const envSchema = z.object({
   ANTHROPIC_BASE_URL: z.string().url().optional(),
   // Claude model name for AI Agent chat
   ANTHROPIC_MODEL: z.string().default("claude-sonnet-4-6"),
+  // Beta mode: enables invite code gate and daily credits
+  BETA_MODE: z
+    .string()
+    .transform((v) => v === "true" || v === "1")
+    .default("false"),
   // Admin configuration (comma-separated email addresses)
   ADMIN_EMAILS: z.string().optional(),
   // Cloudflare R2 configuration

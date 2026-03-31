@@ -7,6 +7,8 @@ export const publicMessages = {
     description:
       "Access every top AI model. Generate, compare, and refine your creative work on one infinite canvas.",
     product: "Product",
+    community: "Community",
+    joinCommunity: "Join Beta Community",
     legal: "Legal",
     copyright: "© {{year}} Berryon. All rights reserved.",
   },
@@ -141,6 +143,8 @@ export const publicMessages = {
       professional: "Balanced pack for repeat usage",
       enterprise: "High-volume pack for power users",
     },
+    betaBanner: "🎉 Free during beta — {{credits}} credits daily",
+    betaFree: "Free in Beta",
   },
   demoCanvas: {
     navHome: "Home",

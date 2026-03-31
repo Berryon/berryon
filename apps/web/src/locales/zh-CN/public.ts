@@ -6,6 +6,8 @@ export const publicMessages = {
   footer: {
     description: "接入所有顶级 AI 模型，在同一块画布上生成、对比、打磨你的创意。",
     product: "产品",
+    community: "社群",
+    joinCommunity: "加入内测社群",
     legal: "法律",
     copyright: "© {{year}} Berryon。保留所有权利。",
   },
@@ -133,6 +135,8 @@ export const publicMessages = {
       professional: "适合稳定复购和日常创作",
       enterprise: "适合高频创作和更大批量使用",
     },
+    betaBanner: "🎉 内测期间免费使用 — 每日赠送 {{credits}} 积分",
+    betaFree: "内测免费",
   },
   demoCanvas: {
     navHome: "首页",

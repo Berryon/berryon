@@ -1,4 +1,5 @@
 import { Logo } from "@/components/common/logo";
+import { env } from "@/env";
 import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -35,18 +36,40 @@ export function PublicFooter() {
             </ul>
           </div>
 
-          <div>
-            <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-              {t("public:footer.legal")}
-            </h3>
-            <ul className="mt-4 space-y-2">
-              <li>
-                <span className="text-sm text-muted-foreground">{t("common:legal.privacy")}</span>
-              </li>
-              <li>
-                <span className="text-sm text-muted-foreground">{t("common:legal.terms")}</span>
-              </li>
-            </ul>
+          <div className="space-y-6">
+            {env.VITE_FEISHU_GROUP_URL && (
+              <div>
+                <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                  {t("public:footer.community")}
+                </h3>
+                <ul className="mt-4 space-y-2">
+                  <li>
+                    <a
+                      href={env.VITE_FEISHU_GROUP_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {t("public:footer.joinCommunity")}
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            )}
+
+            <div>
+              <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                {t("public:footer.legal")}
+              </h3>
+              <ul className="mt-4 space-y-2">
+                <li>
+                  <span className="text-sm text-muted-foreground">{t("common:legal.privacy")}</span>
+                </li>
+                <li>
+                  <span className="text-sm text-muted-foreground">{t("common:legal.terms")}</span>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 

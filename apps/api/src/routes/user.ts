@@ -4,6 +4,7 @@ import { count, desc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
+import { checkAndGrantDailyCredits } from "../lib/daily-credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
@@ -28,6 +29,9 @@ const userRoute = new Hono()
     if (!session) {
       return errors.unauthorized(c);
     }
+
+    // Check and grant daily credits (beta mode only, no-op if already granted)
+    await checkAndGrantDailyCredits(session.user.id);
 
     const userData = await db.query.user.findFirst({
       where: eq(user.id, session.user.id),

@@ -7,11 +7,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { env } from "@/env";
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import { Check } from "@phosphor-icons/react";
-import { CREDIT_PACKAGES } from "@repo/shared";
+import { Check, Gift } from "@phosphor-icons/react";
+import { CREDIT_PACKAGES, DAILY_GRANT_CREDITS } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -42,8 +43,21 @@ export function PricingPage() {
     cb();
   };
 
+  const isBetaMode = env.VITE_BETA_MODE;
+
   return (
     <div className="container mx-auto px-4 py-12 sm:px-6">
+      {isBetaMode && (
+        <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
+          <div className="flex items-center justify-center gap-2">
+            <Gift size={20} weight="duotone" className="text-yellow-500" />
+            <span className="text-sm font-medium">
+              {t("public:pricingPage.betaBanner", { credits: DAILY_GRANT_CREDITS })}
+            </span>
+          </div>
+        </div>
+      )}
+
       <div className="mx-auto mb-10 max-w-3xl rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center sm:p-8">
         <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
           {t("public:pricingPage.eyebrow")}
@@ -120,12 +134,14 @@ export function PricingPage() {
                 <Button
                   className="w-full"
                   variant={pkg.popular ? "default" : "outline"}
-                  disabled={creditCheckout.isPending}
+                  disabled={isBetaMode || creditCheckout.isPending}
                   onClick={() => requireAuth(() => creditCheckout.mutate(pkg.id))}
                 >
-                  {creditCheckout.isPending
-                    ? t("common:actions.processing")
-                    : t("common:actions.purchase")}
+                  {isBetaMode
+                    ? t("public:pricingPage.betaFree")
+                    : creditCheckout.isPending
+                      ? t("common:actions.processing")
+                      : t("common:actions.purchase")}
                 </Button>
               </CardFooter>
             </Card>
