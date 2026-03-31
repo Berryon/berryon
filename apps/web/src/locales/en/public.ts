@@ -108,11 +108,7 @@ export const publicMessages = {
     signupBonus: "Sign up and get 100 free credits",
     mostPopular: "Most Popular",
     creditsLabel: "{{count}} credits",
-    approximateUsage: {
-      starter: "≈ 2 image generations",
-      professional: "≈ 10 image generations",
-      enterprise: "≈ 30 image generations",
-    },
+    approximateUsage: "≈ {{count}} image generations",
   },
   cta: {
     title: "Ready to start creating?",

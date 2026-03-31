@@ -100,11 +100,7 @@ export const publicMessages = {
     signupBonus: "注册即送 100 积分",
     mostPopular: "最受欢迎",
     creditsLabel: "{{count}} 积分",
-    approximateUsage: {
-      starter: "≈ 2 次图片生成",
-      professional: "≈ 10 次图片生成",
-      enterprise: "≈ 30 次图片生成",
-    },
+    approximateUsage: "≈ {{count}} 次图片生成",
   },
   cta: {
     title: "准备好开始创作了吗？",
