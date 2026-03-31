@@ -36,7 +36,17 @@ if (!process.env.VITE_API_URL) {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "portless-url",
+      configureServer() {
+        if (process.env.PORTLESS_URL) {
+          console.log(`\n  ➜  Portless: ${process.env.PORTLESS_URL}\n`);
+        }
+      },
+    },
+  ],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

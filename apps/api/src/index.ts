@@ -104,7 +104,7 @@ baseApp.use(
       // Allow requests with no origin (like mobile apps or Postman)
       if (!origin) return origin;
 
-      if (origin.includes("localhost")) return origin;
+      if (origin.includes("localhost") || origin.includes("127.0.0.1")) return origin;
 
       const allowedOrigins = getAllowedOrigins();
       // Return the origin if it's allowed, otherwise return null
@@ -171,7 +171,8 @@ export type AppType = typeof app;
 let server: ServerType | null = null;
 
 if (process.env.NODE_ENV !== "test") {
-  console.log(`🚀 Server running on http://localhost:${env.PORT}`);
+  const publicUrl = process.env.PORTLESS_URL || `http://localhost:${env.PORT}`;
+  console.log(`🚀 Server running on ${publicUrl}`);
   server = serve({
     fetch: app.fetch,
     port: env.PORT,
