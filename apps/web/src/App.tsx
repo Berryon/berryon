@@ -31,6 +31,7 @@ const DemoCanvas = lazy(() =>
 // Public Pages
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
+import { OAuthCallbackPage } from "./pages/oauth-callback";
 import { PricingPage } from "./pages/pricing";
 
 function App() {
@@ -50,6 +51,9 @@ function App() {
             }
           />
           <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
+
+          {/* OAuth popup callback — standalone, no layout */}
+          <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
 
           {/* Public routes (marketing / auth) */}
           <Route element={<PublicLayout />}>
