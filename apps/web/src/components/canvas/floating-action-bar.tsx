@@ -16,6 +16,7 @@ import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
   selectActiveGenerationCount,
+  selectIsShapeGenerating,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
 import { getImageModelConfig, quoteImageCredits, quoteVideoCredits } from "@repo/shared";
@@ -64,6 +65,8 @@ export function FloatingActionBar() {
     setVideoAspectRatio,
   } = useAIStore();
   const generatingCount = useGenerationTaskStore(selectActiveGenerationCount);
+  const shapeId = "shapeId" in selection ? selection.shapeId : null;
+  const isSelectedShapeGenerating = useGenerationTaskStore(selectIsShapeGenerating(shapeId));
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
@@ -72,7 +75,6 @@ export function FloatingActionBar() {
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-
   // Inherit generation params from selected image
   useEffect(() => {
     const image =
@@ -110,7 +112,6 @@ export function FloatingActionBar() {
   }, []);
 
   const isVideo = mediaMode === "video";
-
   const handleImageAspectRatioChange = useCallback(
     (nextAspectRatio: AspectRatio) => {
       setAspectRatio(nextAspectRatio);
@@ -486,6 +487,7 @@ export function FloatingActionBar() {
         handleImageAspectRatioChange={handleImageAspectRatioChange}
         handleVideoAspectRatioChange={handleVideoAspectRatioChange}
         generatingCount={generatingCount}
+        isSelectedShapeGenerating={isSelectedShapeGenerating}
         isVideo={isVideo}
         isInpainting={isInpainting}
         credits={credits}
