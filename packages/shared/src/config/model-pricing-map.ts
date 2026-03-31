@@ -14,6 +14,12 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // fal.ai: fal-ai/bytedance/seedream/v4/text-to-image — $0.03/image (flat, no resolution multiplier documented)
   // At 60% margin → $0.075/img → 5 credits (override from image-premium base of 20)
   "seedream-4.5": { profileId: "image-premium", creditsOverride: 5 },
+  // fal.ai: fal-ai/bytedance/seedream/v5/lite — $0.035/image (flat)
+  // At 60% margin → $0.0875/img → ~4.2 credits → round to 5
+  "seedream-5-lite": { profileId: "image-premium", creditsOverride: 5 },
+  // fal.ai: fal-ai/flux-2-pro — $0.03 first MP + $0.015/extra MP
+  // 1K (~1MP) = $0.03, At 60% margin → $0.075 → ~3.6 credits → round to 5
+  "flux-2-pro": { profileId: "image-premium", creditsOverride: 5 },
 };
 
 export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = {
