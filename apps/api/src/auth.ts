@@ -2,6 +2,7 @@ import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { Resend } from "resend";
 import { db } from "./db";
 import { addCredits } from "./lib/credits-service";
 import { consumeInviteCode } from "./lib/invite-code-service";
@@ -77,30 +78,23 @@ function buildMagicLinkEmail(url: string): string {
 }
 
 /**
- * Send email via Zeabur Email API
+ * Send email via Resend API
  */
 async function sendEmail(to: string, subject: string, html: string) {
-  const apiKey = process.env.ZEABUR_EMAIL_API_KEY;
+  const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM || "noreply@berryon.art";
 
   if (!apiKey) {
-    console.error("❌ ZEABUR_EMAIL_API_KEY is not configured, cannot send magic link email");
+    console.error("❌ RESEND_API_KEY is not configured, cannot send magic link email");
     throw new Error("Email service not configured");
   }
 
-  const response = await fetch("https://api.zeabur.com/api/v1/zsend/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({ from, to: [to], subject, html }),
-  });
+  const resend = new Resend(apiKey);
+  const { error } = await resend.emails.send({ from, to, subject, html });
 
-  if (!response.ok) {
-    const body = await response.text();
-    console.error(`❌ Failed to send email to ${to}: ${response.status} ${body}`);
-    throw new Error(`Email send failed: ${response.status}`);
+  if (error) {
+    console.error(`❌ Failed to send email to ${to}:`, error);
+    throw new Error(`Email send failed: ${error.message}`);
   }
 }
 
