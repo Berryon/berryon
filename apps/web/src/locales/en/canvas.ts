@@ -199,6 +199,17 @@ export const canvas = {
       daysAgo: "{{count}}d ago",
     },
   },
+  unifiedBar: {
+    backToToolbar: "Back",
+    lockedRef: "Selected (locked)",
+    addRef: "Add reference",
+    removeRef: "Remove",
+    uploadImage: "Upload image",
+    pickFromCanvas: "Pick from canvas",
+    mentionCharacter: "Character",
+    mentionImage: "Image",
+    mentionNoResults: "No matches found",
+  },
   pickReference: {
     instruction: "Click images on the canvas to attach them as references",
     cancel: "Cancel (Esc)",
@@ -231,6 +242,7 @@ export const canvas = {
     upscale2x: "Upscale 2x",
     upscale4x: "Upscale 4x",
     renamePrompt: "Rename",
+    generateFromThis: "Generate",
   },
   settings: {
     resolution: "Resolution",

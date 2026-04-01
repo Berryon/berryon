@@ -12,7 +12,13 @@ import { type TLShapeId, useEditor } from "tldraw";
 export function PickRefImageOverlay() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { pickRefImageMode, pickTargetTableId, exitPickRefImageMode } = useAIStore();
+  const {
+    pickRefImageMode,
+    pickTargetTableId,
+    pickRefImageTarget,
+    onPickRefForGeneration,
+    exitPickRefImageMode,
+  } = useAIStore();
 
   // Exit pick mode on Escape
   useEffect(() => {
@@ -24,7 +30,7 @@ export function PickRefImageOverlay() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [pickRefImageMode, exitPickRefImageMode]);
 
-  // Auto-exit if target table is deleted
+  // Auto-exit if target table is deleted (storyboard mode only)
   useEffect(() => {
     if (!pickRefImageMode || !pickTargetTableId) return;
     const unsubscribe = editor.store.listen(() => {
@@ -36,7 +42,6 @@ export function PickRefImageOverlay() {
 
   const handleOverlayClick = useCallback(
     (e: React.PointerEvent) => {
-      if (!pickTargetTableId) return;
       e.stopPropagation();
       e.preventDefault();
 
@@ -49,7 +54,20 @@ export function PickRefImageOverlay() {
 
       if (!shapeAtPoint || shapeAtPoint.type !== "image") return;
 
-      // Toggle this image ID in the target table's refImageIds
+      // Handle generation bar pick mode
+      if (pickRefImageTarget === "generation" && onPickRefForGeneration) {
+        const assetId = (shapeAtPoint.props as { assetId?: string }).assetId;
+        if (!assetId) return;
+        // biome-ignore lint/suspicious/noExplicitAny: tldraw asset ID typing
+        const asset = editor.getAsset(assetId as any);
+        if (!asset || !asset.props.src) return;
+        onPickRefForGeneration(shapeAtPoint.id, asset.props.src as string);
+        exitPickRefImageMode();
+        return;
+      }
+
+      // Handle storyboard table pick mode
+      if (!pickTargetTableId) return;
       const table = editor.getShape(pickTargetTableId as TLShapeId) as
         | TLStoryboardTableShape
         | undefined;
@@ -69,7 +87,7 @@ export function PickRefImageOverlay() {
       });
       requestCanvasSave();
     },
-    [editor, pickTargetTableId],
+    [editor, pickTargetTableId, pickRefImageTarget, onPickRefForGeneration, exitPickRefImageMode],
   );
 
   if (!pickRefImageMode) return null;

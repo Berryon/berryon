@@ -9,11 +9,6 @@ import { env } from "../env";
 export const authClient = createAuthClient({
   baseURL: env.VITE_API_URL,
   plugins: [magicLinkClient()],
-  sessionOptions: {
-    // Disable automatic refetch on window focus to prevent session state thrashing
-    // when the OAuth popup closes and focus returns to the main window
-    refetchOnWindowFocus: false,
-  },
 });
 
 // Mock user data for development (matches backend mock-session.ts)

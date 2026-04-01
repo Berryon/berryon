@@ -20,15 +20,11 @@ export const FAL_VIDEO_I2V_MAP: Record<string, string> = {
 export const FAL_MODEL_MAP: Record<string, string> = {
   "nano-banana-2": "fal-ai/nano-banana-2",
   "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/text-to-image",
-  "seedream-5-lite": "fal-ai/bytedance/seedream/v5/lite/text-to-image",
-  "flux-2-pro": "fal-ai/flux-2-pro",
 };
 
 export const FAL_EDIT_MODEL_MAP: Record<string, string> = {
   "nano-banana-2": "fal-ai/nano-banana-2/edit",
   "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/edit",
-  "seedream-5-lite": "fal-ai/bytedance/seedream/v5/lite/edit",
-  "flux-2-pro": "fal-ai/flux-2-pro/edit",
 };
 
 export const FAL_ASPECT_RATIO_MAP: Record<string, string> = {
@@ -155,13 +151,6 @@ export function buildFalInput(
       aspect_ratio: aspectRatio,
       resolution: imageSize,
       num_images: numberOfImages,
-      output_format: "png",
-    });
-  } else if (modelId === "flux-2-pro") {
-    const falImageSize = FAL_ASPECT_RATIO_MAP[aspectRatio] || "square";
-    Object.assign(base, {
-      prompt,
-      image_size: falImageSize,
       output_format: "png",
     });
   } else {

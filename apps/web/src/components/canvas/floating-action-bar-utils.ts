@@ -1,4 +1,5 @@
 import type { SelectionState } from "@/hooks/use-selection-state";
+import type { EditMode } from "@/stores/use-ai-store";
 import type { TFunction } from "i18next";
 
 export function getSelectedImageIds(selection: SelectionState): string[] {
@@ -16,7 +17,7 @@ export function getSelectedImageUrls(selection: SelectionState): string[] {
 
 export function getFloatingActionBarPlaceholder(
   selection: SelectionState,
-  editMode: "normal" | "inpaint",
+  editMode: EditMode,
   isVideo: boolean,
   t: TFunction<"canvas">,
 ) {
@@ -34,7 +35,7 @@ export function getFloatingActionBarPlaceholder(
 
 export function getFloatingActionBarContextLabel(
   selection: SelectionState,
-  editMode: "normal" | "inpaint",
+  editMode: EditMode,
   t: TFunction<"canvas">,
 ) {
   const referenceCount =

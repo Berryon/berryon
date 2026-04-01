@@ -77,6 +77,8 @@ interface AIStoreCore {
   isUpscaling: boolean;
   pickRefImageMode: boolean;
   pickTargetTableId: string | null;
+  pickRefImageTarget: "storyboard" | "generation" | null;
+  onPickRefForGeneration: ((shapeId: string, src: string) => void) | null;
   assetStyleId: string;
   // Video state
   mediaMode: MediaMode;
@@ -104,6 +106,9 @@ interface AIStoreCore {
   completeGenerating: (taskId: string) => void;
   failGenerating: (taskId: string) => void;
   enterPickRefImageMode: (tableId: string) => void;
+  enterPickRefImageModeForGeneration: (
+    callback: (shapeId: string, src: string) => void,
+  ) => void;
   exitPickRefImageMode: () => void;
   enterInpaintMode: (shapeId: string, imageData: string) => void;
   exitInpaintMode: () => void;
@@ -135,6 +140,8 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   isUpscaling: false,
   pickRefImageMode: false,
   pickTargetTableId: null,
+  pickRefImageTarget: null,
+  onPickRefForGeneration: null,
   assetStyleId: "cinematic",
   // Video state
   mediaMode: "image",
@@ -223,10 +230,28 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   },
 
   enterPickRefImageMode: (tableId: string) => {
-    set({ pickRefImageMode: true, pickTargetTableId: tableId });
+    set({
+      pickRefImageMode: true,
+      pickTargetTableId: tableId,
+      pickRefImageTarget: "storyboard",
+      onPickRefForGeneration: null,
+    });
+  },
+  enterPickRefImageModeForGeneration: (callback: (shapeId: string, src: string) => void) => {
+    set({
+      pickRefImageMode: true,
+      pickTargetTableId: null,
+      pickRefImageTarget: "generation",
+      onPickRefForGeneration: callback,
+    });
   },
   exitPickRefImageMode: () => {
-    set({ pickRefImageMode: false, pickTargetTableId: null });
+    set({
+      pickRefImageMode: false,
+      pickTargetTableId: null,
+      pickRefImageTarget: null,
+      onPickRefForGeneration: null,
+    });
   },
 
   enterInpaintMode: (shapeId: string, imageData: string) => {

@@ -196,6 +196,17 @@ export const canvas = {
       daysAgo: "{{count}} 天前",
     },
   },
+  unifiedBar: {
+    backToToolbar: "返回",
+    lockedRef: "已选中（锁定）",
+    addRef: "添加参考图",
+    removeRef: "移除",
+    uploadImage: "上传图片",
+    pickFromCanvas: "从画布选择",
+    mentionCharacter: "角色",
+    mentionImage: "图片",
+    mentionNoResults: "没有匹配结果",
+  },
   pickReference: {
     instruction: "点击画布上的图片以关联为参考图",
     cancel: "取消 (Esc)",
@@ -228,6 +239,7 @@ export const canvas = {
     upscale2x: "2x 放大",
     upscale4x: "4x 放大",
     renamePrompt: "重命名",
+    generateFromThis: "生成",
   },
   settings: {
     resolution: "分辨率",

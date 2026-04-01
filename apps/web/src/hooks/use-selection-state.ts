@@ -175,23 +175,5 @@ export function useSelectionState() {
     return () => dispose();
   }, [editor, updateSelection]);
 
-  // Stable primitive key — only changes when the actual selected shapes change.
-  // Use this (not `selection`) as an effect dependency for "run once per new selection".
-  const selectionKey = getSelectionKey(selection);
-
-  return { selection, selectionKey, boundingBox, screenPosition, isDragging };
-}
-
-function getSelectionKey(selection: SelectionState): string {
-  switch (selection.type) {
-    case "single-image":
-    case "single-placeholder":
-    case "single-video":
-    case "single-storyboard-table":
-      return selection.shapeId;
-    case "multi-image":
-      return selection.images.map((img) => img.id).join(",");
-    default:
-      return "";
-  }
+  return { selection, boundingBox, screenPosition, isDragging };
 }

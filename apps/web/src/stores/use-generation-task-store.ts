@@ -78,16 +78,6 @@ export const selectActiveGenerationCount = (state: GenerationTaskStore) =>
       ACTIVE_STATUSES.has(task.status),
   ).length;
 
-export const selectIsShapeGenerating = (shapeId: string | null) => (state: GenerationTaskStore) => {
-  if (!shapeId) return false;
-  for (const task of state.tasks.values()) {
-    if (ACTIVE_STATUSES.has(task.status) && task.shapeIds.includes(shapeId)) {
-      return true;
-    }
-  }
-  return false;
-};
-
 export const selectActiveGenerationTaskIds = (state: GenerationTaskStore) =>
   [...state.tasks.values()]
     .filter(

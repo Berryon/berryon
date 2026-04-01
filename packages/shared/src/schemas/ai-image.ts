@@ -53,8 +53,6 @@ export const aiModelSchema = z.enum([
   "nano-banana-2",
   "gemini-3-pro-image-preview",
   "seedream-4.5",
-  "seedream-5-lite",
-  "flux-2-pro",
 ]);
 
 export type AIModel = z.infer<typeof aiModelSchema>;

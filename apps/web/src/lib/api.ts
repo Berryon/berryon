@@ -47,10 +47,10 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       // If parsing fails, use default message
     }
 
-    // Paywall errors open the recharge dialog; 401 is silent (normal auth check); others show a toast
+    // Paywall errors open the recharge dialog; other errors show a toast
     if (isPaywallError(errorCode)) {
       openRechargeDialog("insufficient_credits");
-    } else if (response.status !== 401) {
+    } else {
       toast.error(errorMessage);
     }
 

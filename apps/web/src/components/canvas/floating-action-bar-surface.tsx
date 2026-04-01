@@ -1,3 +1,4 @@
+import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { MediaMode } from "@/stores/use-ai-store";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
@@ -5,6 +6,8 @@ import type { AspectRatio, VideoAspectRatio } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { MediaModeSelect } from "./media-mode-select";
 import { ModelSelect } from "./model-select";
+import { PromptEditor } from "./prompt-editor";
+import { type RefImage, ReferenceImageRow } from "./reference-image-row";
 import { SettingsPanel } from "./settings-panel";
 
 interface FloatingActionBarSurfaceProps {
@@ -14,9 +17,8 @@ interface FloatingActionBarSurfaceProps {
   setMediaMode: (mode: MediaMode) => void;
   prompt: string;
   setPrompt: (value: string) => void;
-  handleKeyPress: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  handleSubmit: () => void;
   getPlaceholder: () => string;
-  contextLabel: string;
   settingsSummary: string;
   showSettings: boolean;
   setShowSettings: (value: boolean) => void;
@@ -30,6 +32,12 @@ interface FloatingActionBarSurfaceProps {
   credits: number;
   handleGenerate: () => void;
   handleInpaint: () => void;
+  refImages: RefImage[];
+  onRemoveRef: (id: string) => void;
+  onUploadRef: () => void;
+  onPickFromCanvas: () => void;
+  mentionItems: MentionItem[];
+  onMentionSelect: (item: MentionItem) => void;
 }
 
 export function FloatingActionBarSurface({
@@ -39,9 +47,8 @@ export function FloatingActionBarSurface({
   setMediaMode,
   prompt,
   setPrompt,
-  handleKeyPress,
+  handleSubmit,
   getPlaceholder,
-  contextLabel,
   settingsSummary,
   showSettings,
   setShowSettings,
@@ -55,6 +62,12 @@ export function FloatingActionBarSurface({
   credits,
   handleGenerate,
   handleInpaint,
+  refImages,
+  onRemoveRef,
+  onUploadRef,
+  onPickFromCanvas,
+  mentionItems,
+  onMentionSelect,
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
@@ -64,11 +77,7 @@ export function FloatingActionBarSurface({
   const controlButtonActiveClass = "bg-background/95 text-foreground";
 
   return (
-    <div
-      className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass} ${
-        isInpaintMode ? "" : ""
-      }`}
-    >
+    <div className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass}`}>
       {!isInpaintMode && (
         <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
       )}
@@ -78,67 +87,40 @@ export function FloatingActionBarSurface({
         </div>
       )}
 
-      {(selection.type === "single-image" || selection.type === "multi-image") &&
-        editMode !== "inpaint" && (
-          <div className="relative flex items-center gap-2.5 px-3.5 py-1.5">
-            {(selection.type === "single-image"
-              ? [selection.image]
-              : selection.images.slice(0, 5)
-            ).map((img) => (
-              <div
-                key={img.id}
-                className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-[7px] bg-accent"
-              >
-                <img
-                  src={img.src}
-                  alt=""
-                  draggable={false}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            ))}
-            {selection.type === "multi-image" && selection.images.length > 5 && (
-              <span className="text-xs text-muted-foreground">+{selection.images.length - 5}</span>
-            )}
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-foreground/90">{contextLabel}</div>
-              <div className="text-[11px] text-muted-foreground">
-                {selection.type === "single-image"
-                  ? t("actionBar.referenceImages_one")
-                  : t("actionBar.referenceImages_other", { count: selection.count })}
-              </div>
-            </div>
-          </div>
-        )}
+      {/* Reference images row (locked from selection + manual uploads/picks) */}
+      {editMode !== "inpaint" && (
+        <ReferenceImageRow
+          refs={refImages}
+          onRemove={onRemoveRef}
+          onUpload={onUploadRef}
+          onPickFromCanvas={onPickFromCanvas}
+        />
+      )}
 
+      {/* Placeholder context */}
       {selection.type === "single-placeholder" && editMode !== "inpaint" && (
         <div className="relative px-3.5 py-2">
-          <div className="text-xs font-medium text-foreground/90">{contextLabel}</div>
           <div className="text-[11px] text-muted-foreground">
             {t("actionBar.continuePlaceholder")}
           </div>
         </div>
       )}
 
+      {/* Prompt editor with @mention support */}
       <div className="px-3.5 pt-2 pb-1">
         <div className="rounded-[10px] bg-muted/60 px-3.5 py-2.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)]">
-          <textarea
+          <PromptEditor
             value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={handleKeyPress}
+            onChange={setPrompt}
+            onSubmit={handleSubmit}
             placeholder={getPlaceholder()}
-            className="w-full resize-none border-none bg-transparent text-sm leading-[1.5] text-foreground placeholder-muted-foreground outline-none"
-            rows={3}
-            style={{ minHeight: "56px", maxHeight: "120px" }}
-            onInput={(e) => {
-              const target = e.target as HTMLTextAreaElement;
-              target.style.height = "auto";
-              target.style.height = `${Math.min(target.scrollHeight, 120)}px`;
-            }}
+            mentionItems={mentionItems}
+            onMentionSelect={onMentionSelect}
           />
         </div>
       </div>
 
+      {/* Controls row */}
       <div className="relative flex items-center justify-between whitespace-nowrap px-3 py-1.5">
         <div className="flex items-center gap-2">
           {editMode !== "inpaint" && (

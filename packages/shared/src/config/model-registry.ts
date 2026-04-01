@@ -88,26 +88,6 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportedSizes: ["1K", "2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
   },
-  "seedream-5-lite": {
-    id: "seedream-5-lite",
-    name: "SeedDream 5 Lite",
-    description: "新一代高质量图像生成",
-    provider: "fal",
-    maxImages: 4,
-    supportsN: true,
-    supportedSizes: ["2K"],
-    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
-  },
-  "flux-2-pro": {
-    id: "flux-2-pro",
-    name: "Flux 2 Pro",
-    description: "高质量图像生成",
-    provider: "fal",
-    maxImages: 1,
-    supportsN: false,
-    supportedSizes: ["1K", "2K"],
-    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
-  },
 };
 
 export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
