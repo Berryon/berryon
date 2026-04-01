@@ -6,13 +6,13 @@
 import { fal } from "@fal-ai/client";
 import { validateEnv } from "../env";
 import {
-  FAL_EDIT_MODEL_MAP,
-  FAL_MODEL_MAP,
   FAL_VIDEO_I2V_MAP,
   FAL_VIDEO_T2V_MAP,
   buildFalInput,
   calculateDimensions,
   downloadFalFile,
+  getFalEditEndpoint,
+  getFalEndpoint,
   resolveToUrl,
   withRetry,
 } from "./fal-ai-utils";
@@ -58,10 +58,7 @@ export async function generateFalImages(
 
   const startTime = Date.now();
   const modelId = params.model || "nano-banana-2";
-  const falModelId = FAL_MODEL_MAP[modelId];
-  if (!falModelId) {
-    throw new Error(`Model ${modelId} is not supported by fal.ai provider`);
-  }
+  const falEndpoint = getFalEndpoint(modelId); // throws if unknown model
 
   const aspectRatio = params.aspectRatio || "1:1";
   const imageSize = params.imageSize || "1K";
@@ -70,15 +67,11 @@ export async function generateFalImages(
   const hasReferenceImages = params.referenceImages && params.referenceImages.length > 0;
 
   // Determine endpoint: edit (image-to-image) or text-to-image
-  let endpoint = falModelId;
+  let endpoint = falEndpoint;
   let imageUrls: string[] | undefined;
 
   if (hasReferenceImages) {
-    const editEndpoint = FAL_EDIT_MODEL_MAP[modelId];
-    if (!editEndpoint) {
-      throw new Error(`Model ${modelId} does not support image-to-image on fal.ai`);
-    }
-    endpoint = editEndpoint;
+    endpoint = getFalEditEndpoint(modelId); // throws if no edit endpoint
     imageUrls = await Promise.all(params.referenceImages!.map(resolveToUrl));
   }
 

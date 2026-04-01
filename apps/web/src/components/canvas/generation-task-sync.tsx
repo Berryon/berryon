@@ -126,15 +126,23 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           continue;
         }
 
-        const resultId = task.resultImageId ?? task.resultVideoId ?? "";
-
         if (task.resultImageId) {
-          for (const shapeId of task.shapeIds) {
-            await updatePlaceholderWithImage(editor, shapeId, task.resultUrl, resultId);
+          // Distribute batch results by index when arrays are available
+          const urls = task.resultUrls ?? [task.resultUrl].filter(Boolean);
+          const ids = task.resultImageIds ?? [task.resultImageId].filter(Boolean);
+
+          for (let i = 0; i < task.shapeIds.length; i++) {
+            const shapeId = task.shapeIds[i];
+            if (i < urls.length && i < ids.length) {
+              await updatePlaceholderWithImage(editor, shapeId, urls[i], ids[i]);
+            } else {
+              // More shapes than results — remove extra placeholders
+              removePlaceholderShape(editor, shapeId);
+            }
           }
         } else if (task.resultVideoId) {
           for (const shapeId of task.shapeIds) {
-            updatePlaceholderWithVideo(editor, shapeId, task.resultUrl, resultId);
+            updatePlaceholderWithVideo(editor, shapeId, task.resultUrl!, task.resultVideoId);
           }
         }
 

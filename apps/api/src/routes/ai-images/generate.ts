@@ -55,6 +55,11 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     );
   }
 
+  // Reject batch requests for models that don't support num_images
+  if (!modelConfig.supportsN && imageCount > 1) {
+    return errors.badRequest(c, `Model ${modelConfig.name} does not support batch generation`);
+  }
+
   // Rate limiting
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;

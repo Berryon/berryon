@@ -3,6 +3,7 @@ import type { ImageSize } from "../schemas/ai-image";
 export type PricingProfileId =
   | "image-basic"
   | "image-premium"
+  | "image-flat"
   | "video-basic"
   | "video-premium"
   | "image-edit"
@@ -64,6 +65,12 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       14: 14,
       15: 15,
     },
+  },
+  // Flat-rate image models — no resolution multiplier (e.g., seedream-5-lite $0.035 flat)
+  "image-flat": {
+    id: "image-flat",
+    baseCredits: 5,
+    roundingUnit: 5,
   },
   // inpaint: roughly comparable to image-basic cost
   "image-edit": {

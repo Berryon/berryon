@@ -246,9 +246,11 @@ export const generationTasks = pgTable(
     resultImageId: uuid("result_image_id").references(() => aiImages.id, {
       onDelete: "set null",
     }),
+    resultImageIds: text("result_image_ids").array(),
     resultVideoId: uuid("result_video_id").references(() => aiImages.id, {
       onDelete: "set null",
     }),
+    resultUrls: text("result_urls").array(),
     startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
     finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),
     heartbeatAt: timestamp("heartbeat_at", { mode: "date", withTimezone: true }),

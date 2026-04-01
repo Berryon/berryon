@@ -171,6 +171,10 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     if (!model.supportedSizes.includes(state.imageSize)) {
       updates.imageSize = "1K";
     }
+    // Reset numberOfImages if model doesn't support batch or current value exceeds limit
+    if (!model.supportsN || model.maxImages < state.numberOfImages) {
+      updates.numberOfImages = model.supportsN ? model.maxImages : 1;
+    }
     set(updates);
   },
   setAspectRatio: (ratio: AspectRatio) => set({ aspectRatio: ratio }),

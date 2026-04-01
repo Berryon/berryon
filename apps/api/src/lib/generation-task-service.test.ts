@@ -94,6 +94,14 @@ describe("generation-task-service finalization", () => {
     expect(storedTask?.creditsReservationStatus).toBe("consumed");
     expect(storedTask?.resultImageId).toBe(result.resultImageId);
 
+    // Verify new array fields contain all result image IDs and URLs
+    expect(storedTask?.resultImageIds).toHaveLength(2);
+    expect(storedTask?.resultImageIds?.[0]).toBe(result.resultImageId);
+    expect(storedTask?.resultUrls).toEqual([
+      "https://img.berryon.art/projects/test/image-1.png",
+      "https://img.berryon.art/projects/test/image-2.png",
+    ]);
+
     const storedImages = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
     expect(storedImages).toHaveLength(2);
     expect(storedImages[0]?.prompt).toBe("ship it");

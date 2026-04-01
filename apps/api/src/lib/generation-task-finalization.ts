@@ -104,6 +104,8 @@ export async function finalizeGenerationTaskSuccess(
             ELSE ${generationTasks.creditsReservationStatus}
           END`,
           resultImageId: insertedImages[0]?.id ?? null,
+          resultImageIds: insertedImages.map((img) => img.id),
+          resultUrls: input.images.map((img) => img.r2Url),
           errorCode: null,
           errorMessage: null,
           finishedAt: now,

@@ -17,15 +17,65 @@ export const FAL_VIDEO_I2V_MAP: Record<string, string> = {
   "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
 };
 
-export const FAL_MODEL_MAP: Record<string, string> = {
-  "nano-banana-2": "fal-ai/nano-banana-2",
-  "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/text-to-image",
+// ---------------------------------------------------------------------------
+// Config-driven fal model definitions
+// ---------------------------------------------------------------------------
+
+interface FalModelConfig {
+  endpoint: string; // text-to-image endpoint
+  editEndpoint?: string; // edit/image-to-image endpoint
+  sizeMode: "resolution-string" | "custom-dimensions";
+  supportsNumImages: boolean;
+  defaults?: Record<string, unknown>;
+}
+
+export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
+  "nano-banana-2": {
+    endpoint: "fal-ai/nano-banana-2",
+    editEndpoint: "fal-ai/nano-banana-2/edit",
+    sizeMode: "resolution-string",
+    supportsNumImages: true,
+    defaults: { output_format: "png" },
+  },
+  "seedream-4.5": {
+    endpoint: "fal-ai/bytedance/seedream/v4.5/text-to-image",
+    editEndpoint: "fal-ai/bytedance/seedream/v4.5/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: true,
+  },
+  "seedream-5-lite": {
+    endpoint: "fal-ai/bytedance/seedream/v5/lite/text-to-image",
+    editEndpoint: "fal-ai/bytedance/seedream/v5/lite/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: true,
+  },
+  "flux-2-pro": {
+    endpoint: "fal-ai/flux-2-pro",
+    editEndpoint: "fal-ai/flux-2-pro/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: false,
+    defaults: { output_format: "png" },
+  },
 };
 
-export const FAL_EDIT_MODEL_MAP: Record<string, string> = {
-  "nano-banana-2": "fal-ai/nano-banana-2/edit",
-  "seedream-4.5": "fal-ai/bytedance/seedream/v4.5/edit",
-};
+export function getFalEndpoint(modelId: string): string {
+  const config = FAL_MODEL_CONFIGS[modelId];
+  if (!config) {
+    throw new Error(`Unknown fal model: ${modelId}`);
+  }
+  return config.endpoint;
+}
+
+export function getFalEditEndpoint(modelId: string): string {
+  const config = FAL_MODEL_CONFIGS[modelId];
+  if (!config) {
+    throw new Error(`Unknown fal model: ${modelId}`);
+  }
+  if (!config.editEndpoint) {
+    throw new Error(`Model ${modelId} does not support image-to-image on fal.ai`);
+  }
+  return config.editEndpoint;
+}
 
 export const FAL_ASPECT_RATIO_MAP: Record<string, string> = {
   "1:1": "square",
@@ -143,28 +193,31 @@ export function buildFalInput(
   numberOfImages: number,
   imageUrls?: string[],
 ): Record<string, unknown> {
-  const base: Record<string, unknown> = {};
+  const config = FAL_MODEL_CONFIGS[modelId];
+  if (!config) {
+    throw new Error(`Unknown fal model: ${modelId}`);
+  }
 
-  if (modelId === "nano-banana-2") {
-    Object.assign(base, {
-      prompt,
-      aspect_ratio: aspectRatio,
-      resolution: imageSize,
-      num_images: numberOfImages,
-      output_format: "png",
-    });
-  } else {
-    const falImageSize = FAL_ASPECT_RATIO_MAP[aspectRatio] || "square";
-    Object.assign(base, {
-      prompt,
-      image_size: falImageSize,
-      num_images: numberOfImages,
-    });
+  const input: Record<string, unknown> = { prompt, ...config.defaults };
+
+  // Size parameters depend on the model's sizeMode
+  switch (config.sizeMode) {
+    case "resolution-string":
+      input.resolution = imageSize;
+      input.aspect_ratio = aspectRatio;
+      break;
+    case "custom-dimensions":
+      input.image_size = calculateDimensions(aspectRatio, imageSize);
+      break;
+  }
+
+  if (config.supportsNumImages) {
+    input.num_images = numberOfImages;
   }
 
   if (imageUrls && imageUrls.length > 0) {
-    base.image_urls = imageUrls;
+    input.image_urls = imageUrls;
   }
 
-  return base;
+  return input;
 }

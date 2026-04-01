@@ -65,6 +65,55 @@ describe("quote credits", () => {
     ).toBe(400);
   });
 
+  it("flat-rate model (seedream-5-lite) ignores resolution multiplier", () => {
+    // 1K: 5 credits (no multiplier)
+    expect(
+      quoteImageCredits({
+        modelId: "seedream-5-lite",
+        imageSize: "1K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(5);
+
+    // 2K: still 5 credits — flat pricing, no size multiplier
+    expect(
+      quoteImageCredits({
+        modelId: "seedream-5-lite",
+        imageSize: "2K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(5);
+
+    // 4 images at 1K: 5 × 4 = 20 credits
+    expect(
+      quoteImageCredits({
+        modelId: "seedream-5-lite",
+        imageSize: "1K",
+        numberOfImages: 4,
+      }).finalCredits,
+    ).toBe(20);
+  });
+
+  it("flux-2-pro retains resolution multiplier from image-premium", () => {
+    // 1K: 5 credits (override) × 1.0 multiplier = 5
+    expect(
+      quoteImageCredits({
+        modelId: "flux-2-pro",
+        imageSize: "1K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(5);
+
+    // 2K: 5 credits × 1.5 multiplier = 7.5 → rounds to 10
+    expect(
+      quoteImageCredits({
+        modelId: "flux-2-pro",
+        imageSize: "2K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(10);
+  });
+
   it("quotes fixed operation pricing centrally", () => {
     expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(60);
     expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(30);
