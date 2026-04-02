@@ -195,7 +195,6 @@ export function FloatingActionBar() {
     [editor, selection, setVideoAspectRatio],
   );
 
-
   const isVisible =
     (selection.type === "single-image" ||
       selection.type === "multi-image" ||
@@ -230,7 +229,7 @@ export function FloatingActionBar() {
         top,
         transform: "translateX(-50%)",
         minWidth: 480,
-        width: "min(560px, calc(100vw - 48px))",
+        width: "min(620px, calc(100vw - 48px))",
       }}
       onWheel={(e) => {
         if (Math.abs(e.deltaX) > 0) e.preventDefault();
