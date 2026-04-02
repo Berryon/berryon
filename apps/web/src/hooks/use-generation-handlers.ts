@@ -145,17 +145,19 @@ export function useGenerationHandlers({
     setPrompt("");
 
     try {
-      for (const { shapeId } of placeholders) {
-        const task = await submitImageTask({
-          projectId: projectId ?? "",
-          prompt: enhancePrompt(currentPrompt),
-          model: currentModel.id,
-          aspectRatio: currentAspectRatio,
-          imageSize,
-          numberOfImages: 1,
-          referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-        });
+      // Submit a single batch task with numberOfImages: N
+      const task = await submitImageTask({
+        projectId: projectId ?? "",
+        prompt: enhancePrompt(currentPrompt),
+        model: currentModel.id,
+        aspectRatio: currentAspectRatio,
+        imageSize,
+        numberOfImages: currentNumberOfImages,
+        referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+      });
 
+      // Bind all placeholder shapes to this single task
+      for (const { shapeId } of placeholders) {
         bindTask(task, shapeId);
         submittedShapeIds.add(shapeId);
 
