@@ -49,7 +49,7 @@ function ChatTriggerButton() {
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const { t } = useTranslation("canvas");
   return (
-    <div className="flex items-center gap-1.5 rounded-[10px] bg-muted/65 px-3 py-2 text-xs text-muted-foreground">
+    <div className="flex items-center gap-1.5 rounded-[10px] bg-muted/[0.52] px-3 py-2 text-xs text-muted-foreground">
       {action.status === "pending" && (
         <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
       )}
@@ -104,7 +104,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           return (
             <div
               key={segKey}
-              className="max-w-[85%] rounded-[14px] bg-muted/65 px-4 py-2.5 text-sm leading-relaxed text-foreground"
+              className="max-w-[85%] rounded-[14px] bg-muted/[0.48] px-4 py-2.5 text-sm leading-relaxed text-foreground"
             >
               <Markdown
                 remarkPlugins={[remarkGfm]}
@@ -231,11 +231,13 @@ function SelectionIndicator() {
         });
 
   return (
-    <div className="flex items-center gap-1.5 px-4 py-2 text-xs text-muted-foreground">
-      <CursorIcon className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">
-        {t("chat.selectedLabel")} <span className="font-medium">{display}</span>
-      </span>
+    <div className="px-3 pt-2.5">
+      <div className="flex items-center gap-1.5 rounded-[10px] bg-background/55 px-3 py-2 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
+        <CursorIcon className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">
+          {t("chat.selectedLabel")} <span className="font-medium">{display}</span>
+        </span>
+      </div>
     </div>
   );
 }
@@ -291,8 +293,8 @@ function ChatInput() {
   }, []);
 
   return (
-    <div className="p-3 pt-2.5">
-      <div className="flex items-end gap-2">
+    <div className="px-3 pb-3 pt-2">
+      <div className="flex items-end gap-2 rounded-[12px] bg-muted/55 p-2 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
         <textarea
           ref={textareaRef}
           value={input}
@@ -303,13 +305,13 @@ function ChatInput() {
           }
           rows={1}
           disabled={isWorking || !editorRef}
-          className="flex-1 resize-none rounded-[10px] bg-muted/65 px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-accent disabled:opacity-50"
+          className="flex-1 resize-none rounded-[10px] bg-transparent px-2 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-background/70 focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
         />
         {isWorking ? (
           <button
             type="button"
             onClick={interrupt}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-muted/65 text-foreground transition-colors hover:bg-accent"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-background/90 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             aria-label={t("chat.stopGeneration")}
           >
             <SquareIcon className="h-4 w-4" />
@@ -319,7 +321,7 @@ function ChatInput() {
             type="button"
             onClick={handleSend}
             disabled={!input.trim() || !projectId || !editorRef}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-muted/65 text-foreground transition-colors hover:bg-accent disabled:opacity-40"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-background/90 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
             aria-label={t("chat.sendMessage")}
           >
             <PaperPlaneTiltIcon className="h-4 w-4" />
@@ -400,8 +402,13 @@ function ChatPanelExpanded() {
       <MessageList />
 
       {/* Selection indicator + Input */}
-      <SelectionIndicator />
-      <ChatInput />
+      <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
+        <div className="relative">
+          <SelectionIndicator />
+          <ChatInput />
+        </div>
+      </div>
     </div>
   );
 }
