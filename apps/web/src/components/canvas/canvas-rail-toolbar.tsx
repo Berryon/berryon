@@ -4,22 +4,47 @@ import {
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
 import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  CheckSquareIcon,
+  CircleIcon,
+  CloudIcon,
+  DiamondIcon,
   EraserIcon,
   FolderSimpleIcon,
+  FrameCornersIcon,
+  HeartIcon,
+  HexagonIcon,
   ImageIcon,
+  LineSegmentIcon,
   ListChecksIcon,
   NoteIcon,
+  OctagonIcon,
+  ParallelogramIcon,
   PencilSimpleIcon,
+  PentagonIcon,
   PlusIcon,
+  SquareIcon,
+  StarIcon,
   TextTIcon,
+  TriangleIcon,
   UploadSimpleIcon,
   VectorThreeIcon,
   VideoIcon,
+  XSquareIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DefaultSizeStyle, type TLDefaultSizeStyle, useEditor } from "tldraw";
+import {
+  DefaultSizeStyle,
+  GeoShapeGeoStyle,
+  type TLDefaultSizeStyle,
+  type TLGeoShapeGeoStyle,
+  useEditor,
+} from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 import { GenerationTaskPanel } from "./generation-task-panel";
@@ -92,6 +117,29 @@ function PanelItem({
   );
 }
 
+function PanelToolButton({
+  icon: Icon,
+  title,
+  onClick,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      className="flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-[10px] bg-muted/35 px-2 py-2 text-center transition-colors hover:bg-accent/70"
+    >
+      <Icon className="h-5 w-5 text-foreground" />
+      <span className="text-[11px] font-medium leading-4 text-foreground">{title}</span>
+    </button>
+  );
+}
+
 function PanelPlaceholder({ title, description }: { title: string; description: string }) {
   return (
     <div className="rounded-[10px] bg-muted/40 px-3 py-3">
@@ -134,6 +182,92 @@ export function CanvasRailToolbar() {
     openCanvasUploadPicker(editor);
   };
 
+  const selectTextTool = () => {
+    editor.setStyleForNextShapes(DefaultSizeStyle, getTextSizeForZoom(editor.getZoomLevel()));
+    editor.setCurrentTool("text");
+    setHoveredPanel(null);
+  };
+
+  const selectTool = (tool: Parameters<typeof editor.setCurrentTool>[0]) => {
+    editor.setCurrentTool(tool);
+    setHoveredPanel(null);
+  };
+
+  const selectGeoTool = (geo: TLGeoShapeGeoStyle) => {
+    editor.run(() => {
+      editor.setStyleForNextShapes(GeoShapeGeoStyle, geo);
+      editor.setCurrentTool("geo");
+    });
+    setHoveredPanel(null);
+  };
+
+  const drawingTools = [
+    { key: "text", icon: TextTIcon, title: t("rail.shapeTools.text"), onClick: selectTextTool },
+    {
+      key: "draw",
+      icon: PencilSimpleIcon,
+      title: t("rail.shapeTools.draw"),
+      onClick: () => selectTool("draw"),
+    },
+    {
+      key: "line",
+      icon: LineSegmentIcon,
+      title: t("rail.shapeTools.line"),
+      onClick: () => selectTool("line"),
+    },
+    {
+      key: "arrow",
+      icon: VectorThreeIcon,
+      title: t("rail.shapeTools.arrow"),
+      onClick: () => selectTool("arrow"),
+    },
+    {
+      key: "frame",
+      icon: FrameCornersIcon,
+      title: t("rail.shapeTools.frame"),
+      onClick: () => selectTool("frame"),
+    },
+    {
+      key: "stickyNote",
+      icon: NoteIcon,
+      title: t("rail.shapeTools.stickyNote"),
+      onClick: () => selectTool("sticky-note"),
+    },
+    {
+      key: "eraser",
+      icon: EraserIcon,
+      title: t("rail.shapeTools.eraser"),
+      onClick: () => selectTool("eraser"),
+    },
+  ];
+
+  const geoShapeTools: Array<{
+    key: TLGeoShapeGeoStyle;
+    icon: ComponentType<{ className?: string }>;
+    title: string;
+  }> = [
+    { key: "rectangle", icon: SquareIcon, title: t("rail.shapeTools.rectangle") },
+    { key: "ellipse", icon: CircleIcon, title: t("rail.shapeTools.ellipse") },
+    { key: "triangle", icon: TriangleIcon, title: t("rail.shapeTools.triangle") },
+    { key: "diamond", icon: DiamondIcon, title: t("rail.shapeTools.diamond") },
+    { key: "star", icon: StarIcon, title: t("rail.shapeTools.star") },
+    { key: "pentagon", icon: PentagonIcon, title: t("rail.shapeTools.pentagon") },
+    { key: "hexagon", icon: HexagonIcon, title: t("rail.shapeTools.hexagon") },
+    { key: "octagon", icon: OctagonIcon, title: t("rail.shapeTools.octagon") },
+    { key: "rhombus", icon: DiamondIcon, title: t("rail.shapeTools.rhombus") },
+    { key: "rhombus-2", icon: ParallelogramIcon, title: t("rail.shapeTools.rhombus2") },
+    { key: "oval", icon: CircleIcon, title: t("rail.shapeTools.oval") },
+    { key: "trapezoid", icon: ParallelogramIcon, title: t("rail.shapeTools.trapezoid") },
+    { key: "arrow-left", icon: ArrowLeftIcon, title: t("rail.shapeTools.arrowLeft") },
+    { key: "arrow-up", icon: ArrowUpIcon, title: t("rail.shapeTools.arrowUp") },
+    { key: "arrow-down", icon: ArrowDownIcon, title: t("rail.shapeTools.arrowDown") },
+    { key: "arrow-right", icon: ArrowRightIcon, title: t("rail.shapeTools.arrowRight") },
+    { key: "cloud", icon: CloudIcon, title: t("rail.shapeTools.cloud") },
+    { key: "x-box", icon: XSquareIcon, title: t("rail.shapeTools.xBox") },
+    { key: "check-box", icon: CheckSquareIcon, title: t("rail.shapeTools.checkBox") },
+    { key: "heart", icon: HeartIcon, title: t("rail.shapeTools.heart") },
+  ];
+
   return (
     <>
       <div className="pointer-events-none fixed inset-y-0 left-2 z-[260] hidden items-center md:flex">
@@ -170,7 +304,7 @@ export function CanvasRailToolbar() {
           </div>
 
           {hoveredPanel ? (
-            <div className="w-[292px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
+            <div className="w-[332px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
               {hoveredPanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
@@ -244,38 +378,37 @@ export function CanvasRailToolbar() {
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.shapes")}
                   </div>
-                  <div className="space-y-0.5">
-                    <PanelItem
-                      icon={TextTIcon}
-                      title={t("rail.shapeTools.text")}
-                      onClick={() => {
-                        editor.setStyleForNextShapes(
-                          DefaultSizeStyle,
-                          getTextSizeForZoom(editor.getZoomLevel()),
-                        );
-                        editor.setCurrentTool("text");
-                      }}
-                    />
-                    <PanelItem
-                      icon={PencilSimpleIcon}
-                      title={t("rail.shapeTools.draw")}
-                      onClick={() => editor.setCurrentTool("draw")}
-                    />
-                    <PanelItem
-                      icon={VectorThreeIcon}
-                      title={t("rail.shapeTools.arrow")}
-                      onClick={() => editor.setCurrentTool("arrow")}
-                    />
-                    <PanelItem
-                      icon={EraserIcon}
-                      title={t("rail.shapeTools.eraser")}
-                      onClick={() => editor.setCurrentTool("eraser")}
-                    />
-                    <PanelItem
-                      icon={NoteIcon}
-                      title={t("rail.shapeTools.stickyNote")}
-                      onClick={() => editor.setCurrentTool("sticky-note")}
-                    />
+                  <div className="space-y-3">
+                    <div>
+                      <div className="mb-1.5 px-1 text-[11px] font-semibold text-muted-foreground">
+                        {t("rail.shapeSections.tools")}
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {drawingTools.map((tool) => (
+                          <PanelToolButton
+                            key={tool.key}
+                            icon={tool.icon}
+                            title={tool.title}
+                            onClick={tool.onClick}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mb-1.5 px-1 text-[11px] font-semibold text-muted-foreground">
+                        {t("rail.shapeSections.shapes")}
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {geoShapeTools.map((tool) => (
+                          <PanelToolButton
+                            key={tool.key}
+                            icon={tool.icon}
+                            title={tool.title}
+                            onClick={() => selectGeoTool(tool.key)}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </>
               ) : null}
