@@ -55,7 +55,6 @@ export function FloatingActionBarSurface({
   settingsRef,
   handleImageAspectRatioChange,
   handleVideoAspectRatioChange,
-  generatingCount,
   isSelectedShapeGenerating,
   isVideo,
   isInpainting,
@@ -154,11 +153,6 @@ export function FloatingActionBarSurface({
         <div className="flex items-center gap-2">
           {isInpainting && (
             <p className="text-xs text-muted-foreground">{t("actionBar.inpainting")}</p>
-          )}
-          {!isInpainting && generatingCount > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {t("actionBar.generatingCount", { count: generatingCount })}
-            </p>
           )}
           {editMode !== "inpaint" && (
             <ModelSelect className="min-w-[170px] justify-between border-transparent bg-muted/70" />
