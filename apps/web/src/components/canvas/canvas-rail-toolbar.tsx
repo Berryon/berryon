@@ -132,10 +132,12 @@ function PanelToolButton({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-[10px] bg-muted/35 px-2 py-2 text-center transition-colors hover:bg-accent/70"
+      className="group relative flex h-12 items-center justify-center rounded-[10px] bg-muted/35 px-2 transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       <Icon className="h-5 w-5 text-foreground" />
-      <span className="text-[11px] font-medium leading-4 text-foreground">{title}</span>
+      <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-[8px] border border-border/80 bg-popover/95 px-2 py-1 text-[11px] font-medium leading-none text-foreground opacity-0 shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+        {title}
+      </span>
     </button>
   );
 }

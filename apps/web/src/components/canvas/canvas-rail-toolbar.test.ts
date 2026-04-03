@@ -10,4 +10,6 @@ test("canvas rail toolbar exposes tldraw geo shapes and line tool", () => {
   assert.match(source, /selectTool\("line"\)|setCurrentTool\("line"\)/);
   assert.match(source, /shapeTools\.rectangle/);
   assert.match(source, /shapeTools\.heart/);
+  assert.match(source, /group-hover:opacity-100/);
+  assert.doesNotMatch(source, /min-h-\[68px\]/);
 });
