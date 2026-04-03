@@ -37,15 +37,16 @@ import { CanvasRailToolbar } from "./canvas-rail-toolbar";
 import { CanvasTopBar } from "./canvas-top-bar";
 import { getDefaultCanvasUserPreferences } from "./canvas-user-preferences";
 import { ChatPanel } from "./chat-panel";
+import { FloatingActionBar } from "./floating-action-bar";
+import { FloatingToolbar } from "./floating-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { GenerationTaskSync } from "./generation-task-sync";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
+import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
-import { FloatingActionBar } from "./floating-action-bar";
-import { FloatingToolbar } from "./floating-toolbar";
 import { UploadingOverlay } from "./uploading-overlay";
 
 const AUTO_SAVE_DELAY = 2000;
@@ -124,6 +125,7 @@ function InFrontOfTheCanvas() {
       {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
       <AutoGenerateOnMount />
       <CanvasRailToolbar />
+      <ShapeStyleToolbar />
       <FloatingToolbar />
       <FloatingActionBar />
       <ScriptToolbar />
