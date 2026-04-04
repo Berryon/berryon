@@ -155,10 +155,11 @@ export function ChatPanelComposer() {
             <button
               type="button"
               onClick={interrupt}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-background/90 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-background/90 px-3 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label={t("chat.stopGeneration")}
             >
               <SquareIcon className="h-4 w-4" />
+              <span className="text-xs font-medium">{t("chat.stopGenerationHint")}</span>
             </button>
           ) : (
             <button
@@ -173,8 +174,17 @@ export function ChatPanelComposer() {
           )}
         </div>
         <div className="mt-2 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
-          <span>{t("chat.composerHint")}</span>
-          <span>{t("chat.composerHintNewline")}</span>
+          {isWorking ? (
+            <>
+              <span>{t("chat.workingLabel")}</span>
+              <span>{t("chat.stopGenerationHint")}</span>
+            </>
+          ) : (
+            <>
+              <span>{t("chat.composerHint")}</span>
+              <span>{t("chat.composerHintNewline")}</span>
+            </>
+          )}
         </div>
       </div>
     </div>

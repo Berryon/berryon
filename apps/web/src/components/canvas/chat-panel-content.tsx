@@ -1,5 +1,11 @@
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
-import { CheckCircleIcon, CircleNotchIcon, RobotIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  CircleNotchIcon,
+  RobotIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import type { ActionStatus } from "@repo/shared";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +13,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 function ActionStatusCard({ action }: { action: ActionStatus }) {
+  const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const { t } = useTranslation("canvas");
 
   return (
@@ -29,7 +36,18 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
         )}
       </span>
       {action.status === "error" && action.error && (
-        <span className="ml-auto truncate text-destructive">{action.error}</span>
+        <>
+          <span className="ml-auto truncate text-destructive">
+            {t("chat.errorStateLabel")} {action.error}
+          </span>
+          <button
+            type="button"
+            onClick={() => setComposerDraft(`${t("chat.retryAction")}: ${action.label}`)}
+            className="shrink-0 rounded-full bg-background/80 px-2 py-1 text-[11px] font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
+          >
+            {t("chat.retryAction")}
+          </button>
+        </>
       )}
     </div>
   );
@@ -158,6 +176,7 @@ function StarterPromptButton({
 
 export function ChatPanelContent() {
   const chatHistory = useAgentStore((s) => s.chatHistory);
+  const isWorking = useAgentStore((s) => s.isWorking);
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation("canvas");
@@ -203,6 +222,12 @@ export function ChatPanelContent() {
       {chatHistory.map((msg) => (
         <MessageBubble key={msg.id} message={msg} />
       ))}
+      {isWorking ? (
+        <div className="flex items-center gap-2 rounded-[12px] bg-background/45 px-3 py-2 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
+          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+          <span>{t("chat.workingLabel")}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

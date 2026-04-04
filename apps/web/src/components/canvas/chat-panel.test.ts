@@ -33,3 +33,19 @@ test("chat panel content exposes actionable empty-state prompts and clearer mess
   assert.match(source, /setComposerDraft|onStarterPrompt/);
   assert.match(source, /max-w-\[80%\]|max-w-\[78%\]/);
 });
+
+test("chat panel surfaces clearer working and retry feedback", () => {
+  const composerSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
+  const contentSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-content.tsx"),
+    "utf8",
+  );
+
+  assert.match(composerSource, /chat\.workingLabel/);
+  assert.match(composerSource, /chat\.stopGenerationHint/);
+  assert.match(contentSource, /chat\.retryAction/);
+  assert.match(contentSource, /chat\.errorStateLabel/);
+});
