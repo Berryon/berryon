@@ -6,8 +6,10 @@ import test from "node:test";
 test("chat panel keeps composer visually separated from the message stream", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
 
+  assert.match(source, /import \{ ChatPanelComposer \} from "\.\/chat-panel-composer"/);
+  assert.match(source, /import \{ ChatPanelContent \} from "\.\/chat-panel-content"/);
+  assert.match(source, /<ChatPanelContent \/>/);
+  assert.match(source, /<ChatPanelComposer \/>/);
   assert.match(source, /border-t border-border\/80/);
-  assert.match(source, /focus-visible:ring-1 focus-visible:ring-ring/);
-  assert.match(source, /bg-muted\/\[0\.48\]/);
   assert.match(source, /hsl\(var\(--background\)\/0\.12\)/);
 });
