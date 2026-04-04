@@ -13,3 +13,13 @@ test("chat panel keeps composer visually separated from the message stream", () 
   assert.match(source, /border-t border-border\/80/);
   assert.match(source, /hsl\(var\(--background\)\/0\.12\)/);
 });
+
+test("chat panel composer exposes stronger chat affordances", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+
+  assert.match(source, /localStorage/);
+  assert.match(source, /chat\.composerHint/);
+  assert.match(source, /chat\.composerHintNewline/);
+  assert.match(source, /chat\.selectedContextLabel/);
+  assert.match(source, /autoFocus|focus\(\)/);
+});

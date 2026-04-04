@@ -3,30 +3,40 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { CursorIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-function SelectionIndicator() {
+function getChatDraftStorageKey(projectId: string | null) {
+  return projectId ? `berryon-chat-draft:${projectId}` : null;
+}
+
+function ComposerContextRow() {
   const selectedInfo = useAgentStore((s) => s.selectedShapeInfo);
   const { t } = useTranslation("canvas");
   if (!selectedInfo) return null;
 
-  const display =
-    selectedInfo.labels.length <= 3
-      ? selectedInfo.labels.join(t("chat.selectionSeparator"))
-      : t("chat.selectionMany", {
-          labels: selectedInfo.labels.slice(0, 3).join(t("chat.selectionSeparator")),
-          count: selectedInfo.count,
-        });
+  const visibleLabels = selectedInfo.labels.slice(0, 3);
+  const overflowCount = Math.max(selectedInfo.count - visibleLabels.length, 0);
 
   return (
-    <div className="px-3 pt-2.5">
-      <div className="flex items-center gap-1.5 rounded-[10px] bg-background/55 px-3 py-2 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
+    <div className="flex flex-wrap items-center gap-1.5 border-b border-border/70 px-2 pb-2">
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         <CursorIcon className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">
-          {t("chat.selectedLabel")} <span className="font-medium">{display}</span>
+        {t("chat.selectedContextLabel")}
+      </span>
+      {visibleLabels.map((label) => (
+        <span
+          key={label}
+          className="rounded-full bg-background/80 px-2.5 py-1 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
+        >
+          {label}
         </span>
-      </div>
+      ))}
+      {overflowCount > 0 ? (
+        <span className="rounded-full bg-background/50 px-2.5 py-1 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
+          +{overflowCount}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -40,12 +50,49 @@ export function ChatPanelComposer() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hasSelection = !!selectedShapeInfo;
   const { t } = useTranslation("canvas");
+  const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
+
+  useEffect(() => {
+    if (!textareaRef.current || !editorRef) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [editorRef]);
+
+  useEffect(() => {
+    if (!draftStorageKey) return;
+
+    const savedDraft = window.localStorage.getItem(draftStorageKey);
+    if (!savedDraft) return;
+
+    setInput(savedDraft);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
+    }
+  }, [draftStorageKey]);
+
+  useEffect(() => {
+    if (!draftStorageKey) return;
+    if (!input.trim()) {
+      window.localStorage.removeItem(draftStorageKey);
+      return;
+    }
+
+    window.localStorage.setItem(draftStorageKey, input);
+  }, [draftStorageKey, input]);
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
     if (!trimmed || isWorking || !projectId || !editorRef) return;
 
     setInput("");
+    if (draftStorageKey) {
+      window.localStorage.removeItem(draftStorageKey);
+    }
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
@@ -57,7 +104,7 @@ export function ChatPanelComposer() {
     });
 
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-  }, [editorRef, input, isWorking, projectId, queryClient]);
+  }, [draftStorageKey, editorRef, input, isWorking, projectId, queryClient]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -73,14 +120,14 @@ export function ChatPanelComposer() {
     setInput(e.target.value);
     const textarea = e.target;
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
   }, []);
 
   return (
-    <>
-      <SelectionIndicator />
-      <div className="px-3 pb-3 pt-2">
-        <div className="flex items-end gap-2 rounded-[12px] bg-muted/55 p-2 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
+    <div className="px-3 pb-3 pt-2">
+      <div className="rounded-[14px] bg-muted/55 p-2 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
+        <ComposerContextRow />
+        <div className="mt-2 flex items-end gap-2">
           <textarea
             ref={textareaRef}
             value={input}
@@ -91,13 +138,13 @@ export function ChatPanelComposer() {
             }
             rows={1}
             disabled={isWorking || !editorRef}
-            className="flex-1 resize-none rounded-[10px] bg-transparent px-2 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-background/70 focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+            className="min-h-[72px] flex-1 resize-none rounded-[12px] bg-background/[0.72] px-3 py-3 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-background/90 focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
           />
           {isWorking ? (
             <button
               type="button"
               onClick={interrupt}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-background/90 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-background/90 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label={t("chat.stopGeneration")}
             >
               <SquareIcon className="h-4 w-4" />
@@ -107,14 +154,18 @@ export function ChatPanelComposer() {
               type="button"
               onClick={handleSend}
               disabled={!input.trim() || !projectId || !editorRef}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-background/90 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
               aria-label={t("chat.sendMessage")}
             >
               <PaperPlaneTiltIcon className="h-4 w-4" />
             </button>
           )}
         </div>
+        <div className="mt-2 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
+          <span>{t("chat.composerHint")}</span>
+          <span>{t("chat.composerHintNewline")}</span>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
