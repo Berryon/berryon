@@ -5,10 +5,6 @@ export function getGenerationTaskActionKind(status: GenerationTaskSummary["statu
     return "cancel";
   }
 
-  if (status === "failed") {
-    return "retry";
-  }
-
   return null;
 }
 

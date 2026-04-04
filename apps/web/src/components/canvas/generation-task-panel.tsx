@@ -80,7 +80,6 @@ function TaskStatusIndicator({
 function TaskRow({ task }: { task: CanvasGenerationTask }) {
   const { t } = useTranslation("canvas");
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
-  const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
   const [isMutating, setIsMutating] = useState(false);
   const actionKind = getGenerationTaskActionKind(task.status);
   const recentSummary = getRecentTaskSummary(task, {
@@ -97,11 +96,7 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
     setIsMutating(true);
 
     try {
-      if (actionKind === "cancel") {
-        await cancelTasks([task.id]);
-      } else {
-        await retryTasks([task.id]);
-      }
+      await cancelTasks([task.id]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("rail.taskActions.requestFailed"));
     } finally {

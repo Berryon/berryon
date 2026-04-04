@@ -5,6 +5,7 @@ import {
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -110,6 +111,7 @@ export function useGenerationHandlers({
               modelName: currentModel.name,
               prompt: currentPrompt,
               imageSize,
+              outputIndex: i,
               mediaType: "image",
               source: "generating",
               name: t("actionBar.imageCardName"),
@@ -125,17 +127,26 @@ export function useGenerationHandlers({
         editor.updateShape({
           id: reusableDraft.id,
           type: "image",
-          meta: {
-            ...draftMeta,
-            source: "generating",
-            taskId: pendingTaskId,
-            prompt: currentPrompt,
-            modelId: currentModel.id,
-            modelName: currentModel.name,
-            aspectRatio: currentAspectRatio,
-            imageSize,
-            mediaType: "image",
-          },
+          meta: writeGenerationBinding(
+            {
+              ...draftMeta,
+              source: "generating",
+              taskId: pendingTaskId,
+              prompt: currentPrompt,
+              modelId: currentModel.id,
+              modelName: currentModel.name,
+              aspectRatio: currentAspectRatio,
+              imageSize,
+              mediaType: "image",
+            },
+            {
+              version: 1,
+              taskId: pendingTaskId,
+              outputIndex: i,
+              status: "pending",
+              mediaType: "image",
+            },
+          ),
         });
       }
 
@@ -157,7 +168,7 @@ export function useGenerationHandlers({
       });
 
       // Bind all placeholder shapes to this single task
-      for (const { shapeId } of placeholders) {
+      for (const [index, { shapeId }] of placeholders.entries()) {
         bindTask(task, shapeId);
         submittedShapeIds.add(shapeId);
 
@@ -167,7 +178,16 @@ export function useGenerationHandlers({
           editor.updateShape({
             id: shapeId as TLShapeId,
             type: "image",
-            meta: { ...meta, taskId: task.id },
+            meta: writeGenerationBinding(
+              { ...meta, taskId: task.id },
+              {
+                version: 1,
+                taskId: task.id,
+                outputIndex: index,
+                status: "pending",
+                mediaType: "image",
+              },
+            ),
           });
         }
       }
@@ -208,6 +228,7 @@ export function useGenerationHandlers({
       reusableDraft?.id ??
       createPlaceholderShape(editor, {
         taskId: pendingTaskId,
+        outputIndex: 0,
         aspectRatio: videoAspectRatio,
         modelId: currentVideoModel.id,
         modelName: currentVideoModel.name,
@@ -232,17 +253,26 @@ export function useGenerationHandlers({
       editor.updateShape({
         id: reusableDraft.id,
         type: "image",
-        meta: {
-          ...draftMeta,
-          source: "generating",
-          taskId: pendingTaskId,
-          prompt: currentPrompt,
-          modelId: currentVideoModel.id,
-          modelName: currentVideoModel.name,
-          aspectRatio: videoAspectRatio,
-          imageSize: "1K",
-          mediaType: "video",
-        },
+        meta: writeGenerationBinding(
+          {
+            ...draftMeta,
+            source: "generating",
+            taskId: pendingTaskId,
+            prompt: currentPrompt,
+            modelId: currentVideoModel.id,
+            modelName: currentVideoModel.name,
+            aspectRatio: videoAspectRatio,
+            imageSize: "1K",
+            mediaType: "video",
+          },
+          {
+            version: 1,
+            taskId: pendingTaskId,
+            outputIndex: 0,
+            status: "pending",
+            mediaType: "video",
+          },
+        ),
       });
     }
     setPrompt("");
@@ -270,7 +300,16 @@ export function useGenerationHandlers({
         editor.updateShape({
           id: shapeId as TLShapeId,
           type: "image",
-          meta: { ...meta, taskId: task.id },
+          meta: writeGenerationBinding(
+            { ...meta, taskId: task.id },
+            {
+              version: 1,
+              taskId: task.id,
+              outputIndex: 0,
+              status: "pending",
+              mediaType: "video",
+            },
+          ),
         });
       }
       requestCanvasSave();

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
-import { getGenerationTaskResolutionToasts } from "./generation-task-sync-utils";
+import {
+  collectPendingGenerationBindings,
+  getGenerationTaskResolutionToasts,
+  getResultForBinding,
+} from "./generation-task-sync-utils";
 
 const copy = {
   imageReady: "Image ready on canvas",
@@ -121,4 +125,102 @@ test("getGenerationTaskResolutionToasts falls back to generic failure copy when 
       message: "Video task failed",
     },
   ]);
+});
+
+test("collectPendingGenerationBindings only returns shapes with pending generation bindings", () => {
+  const bindings = collectPendingGenerationBindings([
+    {
+      id: "shape:pending-image",
+      type: "image",
+      meta: {
+        source: "generating",
+        generation: {
+          version: 1,
+          taskId: "task-1",
+          outputIndex: 0,
+          status: "pending",
+          mediaType: "image",
+        },
+      },
+    },
+    {
+      id: "shape:done-image",
+      type: "image",
+      meta: {
+        source: "ai-generated",
+        generation: {
+          version: 1,
+          taskId: "task-2",
+          outputIndex: 0,
+          status: "succeeded",
+          mediaType: "image",
+          mediaId: "image-2",
+        },
+      },
+    },
+    {
+      id: "shape:uploaded",
+      type: "image",
+      meta: {
+        source: "uploaded",
+      },
+    },
+  ]);
+
+  assert.deepEqual(bindings, [
+    {
+      shapeId: "shape:pending-image",
+      taskId: "task-1",
+      outputIndex: 0,
+      mediaType: "image",
+    },
+  ]);
+});
+
+test("getResultForBinding selects the correct batch result by output index", () => {
+  const result = getResultForBinding(
+    createTask("task-batch", {
+      status: "succeeded",
+      resultImageId: "image-0",
+      resultImageIds: ["image-0", "image-1", "image-2"],
+      resultUrl: "https://example.com/0.png",
+      resultUrls: [
+        "https://example.com/0.png",
+        "https://example.com/1.png",
+        "https://example.com/2.png",
+      ],
+    }),
+    {
+      shapeId: "shape:second",
+      taskId: "task-batch",
+      outputIndex: 1,
+      mediaType: "image",
+    },
+  );
+
+  assert.deepEqual(result, {
+    kind: "image",
+    mediaId: "image-1",
+    resultUrl: "https://example.com/1.png",
+  });
+});
+
+test("getResultForBinding returns null when a pending binding points past available results", () => {
+  const result = getResultForBinding(
+    createTask("task-short", {
+      status: "succeeded",
+      resultImageId: "image-0",
+      resultImageIds: ["image-0"],
+      resultUrl: "https://example.com/0.png",
+      resultUrls: ["https://example.com/0.png"],
+    }),
+    {
+      shapeId: "shape:missing",
+      taskId: "task-short",
+      outputIndex: 3,
+      mediaType: "image",
+    },
+  );
+
+  assert.equal(result, null);
 });

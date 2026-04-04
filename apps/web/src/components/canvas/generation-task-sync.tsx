@@ -1,32 +1,32 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
-  type ImageMeta,
   removePlaceholderShape,
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
-import {
-  selectActiveGenerationTaskIds,
-  selectGenerationTasks,
-  useGenerationTaskStore,
-} from "@/stores/use-generation-task-store";
+import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
-import { getGenerationTaskResolutionToasts } from "./generation-task-sync-utils";
+import {
+  collectPendingGenerationBindings,
+  getGenerationTaskResolutionToasts,
+  getResultForBinding,
+} from "./generation-task-sync-utils";
 
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
-  const activeTaskIds = useGenerationTaskStore(useShallow(selectActiveGenerationTaskIds));
   const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
-  const syncBindings = useGenerationTaskStore((state) => state.syncBindings);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
+  const refreshCycleKey = tasks
+    .map((task) => `${task.id}:${task.status}:${task.updatedAt}`)
+    .join("|");
 
   useEffect(() => {
     void browseProjectTasks(projectId).catch((error) => {
@@ -35,24 +35,10 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   }, [projectId, browseProjectTasks]);
 
   useEffect(() => {
-    if (activeTaskIds.length === 0) {
-      return;
-    }
-
-    const bindings = editor.getCurrentPageShapes().flatMap((shape) => {
-      const meta = shape.meta as ImageMeta | undefined;
-      if (meta?.source !== "generating" || !meta.taskId) {
-        return [];
-      }
-
-      return [{ taskId: meta.taskId, shapeId: shape.id }];
-    });
-
-    syncBindings(bindings);
-  }, [activeTaskIds, editor, syncBindings]);
-
-  useEffect(() => {
-    if (activeTaskIds.length === 0) {
+    void refreshCycleKey;
+    const pendingBindings = collectPendingGenerationBindings(editor.getCurrentPageShapes());
+    const pendingTaskIds = [...new Set(pendingBindings.map((binding) => binding.taskId))];
+    if (pendingTaskIds.length === 0) {
       return;
     }
 
@@ -61,7 +47,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     const poll = async () => {
       try {
         if (!isCancelled) {
-          await refreshTasks(activeTaskIds);
+          await refreshTasks(pendingTaskIds);
         }
       } catch (error) {
         console.error("Failed to refresh generation tasks", error);
@@ -77,7 +63,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       isCancelled = true;
       window.clearInterval(timer);
     };
-  }, [activeTaskIds, refreshTasks]);
+  }, [editor, refreshCycleKey, refreshTasks]);
 
   useEffect(() => {
     const toasts = getGenerationTaskResolutionToasts(tasks, previousTaskStatusesRef.current, {
@@ -103,46 +89,54 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   useEffect(() => {
     const resolveTasks = async () => {
       let didUpdateCanvas = false;
+      const pendingBindings = collectPendingGenerationBindings(editor.getCurrentPageShapes());
+      const bindingsByTaskId = new Map<string, typeof pendingBindings>();
+
+      for (const binding of pendingBindings) {
+        const existing = bindingsByTaskId.get(binding.taskId);
+        if (existing) {
+          existing.push(binding);
+        } else {
+          bindingsByTaskId.set(binding.taskId, [binding]);
+        }
+      }
 
       for (const task of tasks) {
-        if (task.shapeIds.length === 0) {
+        const bindings = bindingsByTaskId.get(task.id);
+        if (!bindings || bindings.length === 0) {
           continue;
         }
 
         if (task.status === "failed" || task.status === "cancelled") {
-          for (const shapeId of task.shapeIds) {
-            removePlaceholderShape(editor, shapeId);
+          for (const binding of bindings) {
+            removePlaceholderShape(editor, binding.shapeId);
           }
           clearTaskBindings(task.id);
           didUpdateCanvas = true;
           continue;
         }
 
-        if (
-          task.status !== "succeeded" ||
-          !task.resultUrl ||
-          (!task.resultImageId && !task.resultVideoId)
-        ) {
+        if (task.status !== "succeeded" || (!task.resultImageId && !task.resultVideoId)) {
           continue;
         }
 
-        if (task.resultImageId) {
-          // Distribute batch results by index when arrays are available
-          const urls = task.resultUrls ?? [task.resultUrl].filter(Boolean);
-          const ids = task.resultImageIds ?? [task.resultImageId].filter(Boolean);
-
-          for (let i = 0; i < task.shapeIds.length; i++) {
-            const shapeId = task.shapeIds[i];
-            if (i < urls.length && i < ids.length) {
-              await updatePlaceholderWithImage(editor, shapeId, urls[i], ids[i]);
-            } else {
-              // More shapes than results — remove extra placeholders
-              removePlaceholderShape(editor, shapeId);
-            }
+        for (const binding of bindings) {
+          const result = getResultForBinding(task, binding);
+          if (!result) {
+            removePlaceholderShape(editor, binding.shapeId);
+            didUpdateCanvas = true;
+            continue;
           }
-        } else if (task.resultVideoId) {
-          for (const shapeId of task.shapeIds) {
-            updatePlaceholderWithVideo(editor, shapeId, task.resultUrl!, task.resultVideoId);
+
+          if (result.kind === "image") {
+            await updatePlaceholderWithImage(
+              editor,
+              binding.shapeId,
+              result.resultUrl,
+              result.mediaId,
+            );
+          } else {
+            updatePlaceholderWithVideo(editor, binding.shapeId, result.resultUrl, result.mediaId);
           }
         }
 

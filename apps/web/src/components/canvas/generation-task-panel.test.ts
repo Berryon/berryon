@@ -42,7 +42,7 @@ function createTask(id: string, overrides: Partial<GenerationTaskSummary>): Gene
 
 test("getGenerationTaskActionKind exposes only the phase-2 actions we support", () => {
   assert.equal(getGenerationTaskActionKind("queued"), "cancel");
-  assert.equal(getGenerationTaskActionKind("failed"), "retry");
+  assert.equal(getGenerationTaskActionKind("failed"), null);
   assert.equal(getGenerationTaskActionKind("running"), null);
   assert.equal(getGenerationTaskActionKind("succeeded"), null);
   assert.equal(getGenerationTaskActionKind("cancelled"), null);

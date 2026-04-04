@@ -1,4 +1,5 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
   createPlaceholderShape,
   getPlaceholderDimensions,
@@ -10,7 +11,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useEditor } from "tldraw";
+import { type TLShapeId, useEditor } from "tldraw";
 
 /**
  * Consumes `currentPrompt` from the AI store on mount and triggers
@@ -36,6 +37,7 @@ export function AutoGenerateOnMount() {
   const bindTask = useGenerationTaskStore((s) => s.bindTask);
   const submitImageTask = useGenerationTaskStore((s) => s.submitImageTask);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally consumes the carried-over prompt once on mount
   useEffect(() => {
     if (consumed.current || !currentPrompt.trim() || !projectId) return;
     consumed.current = true;
@@ -82,6 +84,26 @@ export function AutoGenerateOnMount() {
         });
 
         bindTask(task, shapeId);
+        const shape = editor.getShape(shapeId as TLShapeId);
+        if (shape?.type === "image") {
+          editor.updateShape({
+            id: shapeId as TLShapeId,
+            type: "image",
+            meta: writeGenerationBinding(
+              {
+                ...(shape.meta as Record<string, unknown> | undefined),
+                taskId: task.id,
+              },
+              {
+                version: 1,
+                taskId: task.id,
+                outputIndex: 0,
+                status: "pending",
+                mediaType: "image",
+              },
+            ),
+          });
+        }
         requestCanvasSave();
       } catch (err) {
         removePlaceholderShape(editor, shapeId);

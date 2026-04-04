@@ -1,3 +1,4 @@
+import { readGenerationBinding } from "@/lib/generation-binding";
 import type { GenerationTaskSummary } from "@repo/shared";
 
 type ResolutionStatus = Extract<
@@ -5,10 +6,77 @@ type ResolutionStatus = Extract<
   "succeeded" | "failed" | "cancelled"
 >;
 
+export interface PendingGenerationBinding {
+  shapeId: string;
+  taskId: string;
+  outputIndex: number;
+  mediaType: "image" | "video";
+}
+
 export interface GenerationTaskResolutionToast {
   taskId: string;
   status: ResolutionStatus;
   message: string;
+}
+
+export function collectPendingGenerationBindings(
+  shapes: Array<{
+    id: string;
+    type: string;
+    meta: unknown;
+  }>,
+): PendingGenerationBinding[] {
+  return shapes.flatMap((shape) => {
+    if (shape.type !== "image" && shape.type !== "video") {
+      return [];
+    }
+
+    const binding = readGenerationBinding(shape.meta);
+    if (!binding || binding.status !== "pending") {
+      return [];
+    }
+
+    return [
+      {
+        shapeId: shape.id,
+        taskId: binding.taskId,
+        outputIndex: binding.outputIndex,
+        mediaType: binding.mediaType,
+      },
+    ];
+  });
+}
+
+export function getResultForBinding(
+  task: GenerationTaskSummary,
+  binding: PendingGenerationBinding,
+): { kind: "image" | "video"; mediaId: string; resultUrl: string } | null {
+  if (task.status !== "succeeded") {
+    return null;
+  }
+
+  if (task.resultVideoId && task.resultUrl) {
+    return {
+      kind: "video",
+      mediaId: task.resultVideoId,
+      resultUrl: task.resultUrl,
+    };
+  }
+
+  const urls = task.resultUrls ?? (task.resultUrl ? [task.resultUrl] : []);
+  const ids = task.resultImageIds ?? (task.resultImageId ? [task.resultImageId] : []);
+  const resultUrl = urls[binding.outputIndex];
+  const mediaId = ids[binding.outputIndex];
+
+  if (!resultUrl || !mediaId) {
+    return null;
+  }
+
+  return {
+    kind: "image",
+    mediaId,
+    resultUrl,
+  };
 }
 
 export function getGenerationTaskResolutionToasts(
