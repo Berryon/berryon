@@ -26,6 +26,7 @@ interface AgentState {
 
   // Chat
   chatHistory: ChatMessage[];
+  composerDraft: string;
 
   // Executed actions (for UI display)
   lastExecutedActions: AgentAction[];
@@ -43,6 +44,7 @@ interface AgentState {
   togglePanel: () => void;
   openPanel: () => void;
   closePanel: () => void;
+  setComposerDraft: (draft: string) => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
   appendToLastAssistant: (chunk: string) => void;
   startTextSegment: () => void;
@@ -67,6 +69,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   isOpen: false,
   isWorking: false,
   chatHistory: [],
+  composerDraft: "",
   lastExecutedActions: [],
   abortController: null,
   editorRef: null,
@@ -82,6 +85,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     get().interrupt();
     set({ isOpen: false });
   },
+  setComposerDraft: (draft) => set({ composerDraft: draft }),
 
   addMessage: (role, content) => {
     const id = generateId();
@@ -131,7 +135,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   setAbortController: (controller) => set({ abortController: controller }),
 
-  clearHistory: () => set({ chatHistory: [] }),
+  clearHistory: () => set({ chatHistory: [], composerDraft: "" }),
 
   hydrateMessages: (messages) => {
     const hydrated: ChatMessage[] = messages.map((m) => ({

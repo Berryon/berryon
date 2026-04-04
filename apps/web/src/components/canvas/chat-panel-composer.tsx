@@ -3,7 +3,7 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { CursorIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 function getChatDraftStorageKey(projectId: string | null) {
@@ -43,10 +43,10 @@ function ComposerContextRow() {
 
 export function ChatPanelComposer() {
   const editorRef = useAgentStore((s) => s.editorRef);
+  const composerDraft = useAgentStore((s) => s.composerDraft);
   const projectId = useAIStore((s) => s.projectId);
-  const { isWorking, interrupt, selectedShapeInfo } = useAgentStore();
+  const { isWorking, interrupt, selectedShapeInfo, setComposerDraft } = useAgentStore();
   const queryClient = useQueryClient();
-  const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hasSelection = !!selectedShapeInfo;
   const { t } = useTranslation("canvas");
@@ -68,28 +68,28 @@ export function ChatPanelComposer() {
     const savedDraft = window.localStorage.getItem(draftStorageKey);
     if (!savedDraft) return;
 
-    setInput(savedDraft);
+    setComposerDraft(savedDraft);
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
     }
-  }, [draftStorageKey]);
+  }, [draftStorageKey, setComposerDraft]);
 
   useEffect(() => {
     if (!draftStorageKey) return;
-    if (!input.trim()) {
+    if (!composerDraft.trim()) {
       window.localStorage.removeItem(draftStorageKey);
       return;
     }
 
-    window.localStorage.setItem(draftStorageKey, input);
-  }, [draftStorageKey, input]);
+    window.localStorage.setItem(draftStorageKey, composerDraft);
+  }, [composerDraft, draftStorageKey]);
 
   const handleSend = useCallback(async () => {
-    const trimmed = input.trim();
+    const trimmed = composerDraft.trim();
     if (!trimmed || isWorking || !projectId || !editorRef) return;
 
-    setInput("");
+    setComposerDraft("");
     if (draftStorageKey) {
       window.localStorage.removeItem(draftStorageKey);
     }
@@ -104,7 +104,15 @@ export function ChatPanelComposer() {
     });
 
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-  }, [draftStorageKey, editorRef, input, isWorking, projectId, queryClient]);
+  }, [
+    composerDraft,
+    draftStorageKey,
+    editorRef,
+    isWorking,
+    projectId,
+    queryClient,
+    setComposerDraft,
+  ]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -116,12 +124,15 @@ export function ChatPanelComposer() {
     [handleSend],
   );
 
-  const handleInput = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(e.target.value);
-    const textarea = e.target;
-    textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
-  }, []);
+  const handleInput = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setComposerDraft(e.target.value);
+      const textarea = e.target;
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
+    },
+    [setComposerDraft],
+  );
 
   return (
     <div className="px-3 pb-3 pt-2">
@@ -130,7 +141,7 @@ export function ChatPanelComposer() {
         <div className="mt-2 flex items-end gap-2">
           <textarea
             ref={textareaRef}
-            value={input}
+            value={composerDraft}
             onChange={handleInput}
             onKeyDown={handleKeyDown}
             placeholder={
@@ -153,7 +164,7 @@ export function ChatPanelComposer() {
             <button
               type="button"
               onClick={handleSend}
-              disabled={!input.trim() || !projectId || !editorRef}
+              disabled={!composerDraft.trim() || !projectId || !editorRef}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
               aria-label={t("chat.sendMessage")}
             >

@@ -23,3 +23,13 @@ test("chat panel composer exposes stronger chat affordances", () => {
   assert.match(source, /chat\.selectedContextLabel/);
   assert.match(source, /autoFocus|focus\(\)/);
 });
+
+test("chat panel content exposes actionable empty-state prompts and clearer message hierarchy", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
+
+  assert.match(source, /chat\.starterPromptCreate/);
+  assert.match(source, /chat\.starterPromptSelection/);
+  assert.match(source, /chat\.starterPromptIdeas/);
+  assert.match(source, /setComposerDraft|onStarterPrompt/);
+  assert.match(source, /max-w-\[80%\]|max-w-\[78%\]/);
+});

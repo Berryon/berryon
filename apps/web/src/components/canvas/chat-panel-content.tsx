@@ -44,7 +44,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
 
     return (
       <div className="flex flex-col items-end">
-        <div className="max-w-[85%] rounded-[14px] bg-accent px-4 py-2.5 text-sm leading-relaxed text-foreground">
+        <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
           <p className="whitespace-pre-wrap break-words">{content}</p>
         </div>
       </div>
@@ -64,7 +64,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           return (
             <div
               key={segKey}
-              className="max-w-[85%] rounded-[14px] bg-muted/[0.48] px-4 py-2.5 text-sm leading-relaxed text-foreground"
+              className="max-w-[82%] rounded-[14px] bg-muted/[0.48] px-4 py-3 text-sm leading-relaxed text-foreground"
             >
               <Markdown
                 remarkPlugins={[remarkGfm]}
@@ -138,8 +138,27 @@ function MessageBubble({ message }: { message: ChatMessage }) {
   );
 }
 
+function StarterPromptButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full bg-background/80 px-3 py-1.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
+    >
+      {label}
+    </button>
+  );
+}
+
 export function ChatPanelContent() {
   const chatHistory = useAgentStore((s) => s.chatHistory);
+  const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation("canvas");
 
@@ -160,6 +179,20 @@ export function ChatPanelContent() {
         <div>
           <p className="text-sm font-medium text-foreground">{t("chat.assistantName")}</p>
           <p className="mt-1 text-xs">{t("chat.emptyDescription")}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          <StarterPromptButton
+            label={t("chat.starterPromptCreate")}
+            onClick={() => setComposerDraft(t("chat.starterPromptCreate"))}
+          />
+          <StarterPromptButton
+            label={t("chat.starterPromptSelection")}
+            onClick={() => setComposerDraft(t("chat.starterPromptSelection"))}
+          />
+          <StarterPromptButton
+            label={t("chat.starterPromptIdeas")}
+            onClick={() => setComposerDraft(t("chat.starterPromptIdeas"))}
+          />
         </div>
       </div>
     );
