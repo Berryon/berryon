@@ -15,7 +15,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export function FeedbackDialog() {
+interface FeedbackDialogProps {
+  trigger?: React.ReactNode;
+}
+
+export function FeedbackDialog({ trigger }: FeedbackDialogProps) {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<FeedbackType>("general");
@@ -51,15 +55,21 @@ export function FeedbackDialog() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setOpen(true)}
-        className="h-9 w-9"
-        title={t("feedback.send")}
-      >
-        <ChatDots className="h-4 w-4" />
-      </Button>
+      {trigger ? (
+        <span role="button" tabIndex={0} onClick={() => setOpen(true)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setOpen(true); }}>
+          {trigger}
+        </span>
+      ) : (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setOpen(true)}
+          className="h-9 w-9"
+          title={t("feedback.send")}
+        >
+          <ChatDots className="h-4 w-4" />
+        </Button>
+      )}
 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
