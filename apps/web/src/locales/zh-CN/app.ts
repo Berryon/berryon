@@ -11,5 +11,8 @@ export const app = {
     projects: "项目",
     collapse: "收起",
     expand: "展开",
+    navigation: "导航",
+    createProject: "新建项目",
+    credits: "Credits",
   },
 } as const;

@@ -1,10 +1,8 @@
 import { ArrowUp, Sparkle } from "@phosphor-icons/react";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 interface HomePromptPanelProps {
-  language: "zh-CN" | "en";
-  title: string;
-  description: string;
   currentPrompt: string;
   setCurrentPrompt: (value: string) => void;
   isCreating: boolean;
@@ -12,14 +10,13 @@ interface HomePromptPanelProps {
 }
 
 export function HomePromptPanel({
-  language,
-  title,
-  description,
   currentPrompt,
   setCurrentPrompt,
   isCreating,
   onCreate,
 }: HomePromptPanelProps) {
+  const { t } = useTranslation("projects");
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -28,8 +25,8 @@ export function HomePromptPanel({
     >
       {/* Hero */}
       <div className="mb-6 pt-6 text-center sm:pt-10">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("home.title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("home.description")}</p>
       </div>
 
       {/* Prompt input */}
@@ -45,11 +42,7 @@ export function HomePromptPanel({
                   onCreate();
                 }
               }}
-              placeholder={
-                language === "zh-CN"
-                  ? "描述你想创作的画面..."
-                  : "Describe what you want to create..."
-              }
+              placeholder={t("home.promptPlaceholder")}
               rows={3}
               className="w-full resize-none rounded-xl bg-secondary/40 px-4 py-3 pr-12 text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground/70"
             />
@@ -68,11 +61,7 @@ export function HomePromptPanel({
           </div>
         </div>
 
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          {language === "zh-CN"
-            ? "按 Enter 创建项目并开始生成，Shift + Enter 换行"
-            : "Press Enter to create and generate, Shift + Enter for new line"}
-        </p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">{t("home.promptHint")}</p>
       </div>
     </motion.div>
   );

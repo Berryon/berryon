@@ -11,5 +11,8 @@ export const app = {
     projects: "Projects",
     collapse: "Collapse",
     expand: "Expand",
+    navigation: "Navigation",
+    createProject: "Create New Project",
+    credits: "Credits",
   },
 } as const;

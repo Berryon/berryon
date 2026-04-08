@@ -29,10 +29,8 @@ export function HomePage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 10);
   const createProject = useCreateProject();
-  const { t, i18n } = useTranslation("projects");
+  const { t } = useTranslation("projects");
   const { currentPrompt, setCurrentPrompt } = useAIStore();
-  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const updatedLabel = language === "zh-CN" ? "更新于" : "Updated";
 
   const form = useForm<CreateProjectFormData>({
     resolver: zodResolver(createProjectSchema),
@@ -62,7 +60,7 @@ export function HomePage() {
         description: currentPrompt,
         isPublic: false,
       });
-      // Keep the store prompt so the canvas can auto-generate on mount
+      // Keep the store prompt so the canvas can pass it to chat panel on mount
       navigate(getCanvasRoute(project.id));
     } catch {
       // Error is handled by the mutation
@@ -75,9 +73,6 @@ export function HomePage() {
     <div className="flex-1 overflow-auto">
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
         <HomePromptPanel
-          language={language}
-          title={t("home.title")}
-          description={t("home.description")}
           currentPrompt={currentPrompt}
           setCurrentPrompt={setCurrentPrompt}
           isCreating={createProject.isPending}
@@ -85,9 +80,6 @@ export function HomePage() {
         />
 
         <RecentProjectsSection
-          language={language}
-          title={t("home.recentProjects")}
-          updatedLabel={updatedLabel}
           isLoadingProjects={isLoadingProjects}
           recentProjects={recentProjects}
           onCreateBlank={() => setIsCreateDialogOpen(true)}

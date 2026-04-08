@@ -256,6 +256,13 @@ export function TldrawCanvas({
     setGenerationTaskProjectId(projectId);
   }, [projectId, setGenerationTaskProjectId, setProjectId]);
 
+  // Open chat panel by default for new projects (no canvas data yet)
+  useEffect(() => {
+    if (!canvasData) {
+      useAgentStore.getState().openPanel();
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only on mount
+
   useEffect(() => {
     setIsOnboardingVisible(showOnboarding);
   }, [showOnboarding]);

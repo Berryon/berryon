@@ -2,11 +2,18 @@ export const settings = {
   page: {
     title: "Settings",
     description: "Manage your account settings and preferences",
+    subtitle: "Workspace Preferences",
     tabs: {
       account: "Account",
       billing: "Billing",
       usage: "Usage",
       referral: "Referral",
+    },
+    tabDescriptions: {
+      account: "Profile, identity, and security-critical actions.",
+      billing: "Credits, top-ups, and order history.",
+      usage: "Track consumption patterns and spend rhythm.",
+      referral: "Invite collaborators and grow your workspace network.",
     },
   },
   account: {

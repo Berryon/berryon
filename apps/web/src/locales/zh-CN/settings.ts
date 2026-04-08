@@ -2,11 +2,18 @@ export const settings = {
   page: {
     title: "设置",
     description: "管理你的账号设置与偏好",
+    subtitle: "工作区偏好",
     tabs: {
       account: "账号",
       billing: "计费",
       usage: "使用记录",
       referral: "邀请",
+    },
+    tabDescriptions: {
+      account: "个人资料、身份信息与关键账户操作。",
+      billing: "点数余额、充值与订单记录。",
+      usage: "查看使用节奏与消耗趋势。",
+      referral: "邀请协作者，扩展你的工作区网络。",
     },
   },
   account: {

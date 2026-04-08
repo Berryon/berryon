@@ -45,7 +45,6 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const { t, i18n } = useTranslation(["app", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const navigationLabel = language === "zh-CN" ? "导航" : "Navigation";
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
     queryFn: async () => {
@@ -122,14 +121,14 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                 <Link to={ROUTES.HOME} className="block">
                   <Button className="h-11 w-full justify-start gap-2.5 rounded-2xl px-4 text-sm">
                     <Plus className="h-4 w-4" />
-                    {language === "zh-CN" ? "新建项目" : "Create New Project"}
+                    {t("sidebar.createProject")}
                   </Button>
                 </Link>
               </div>
 
               <div className="rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
-                  {language === "zh-CN" ? "Credits" : "Credits"}
+                  {t("sidebar.credits")}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <Lightning className="h-4 w-4 text-yellow-500" />
@@ -155,7 +154,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
         >
           {isExpanded && !mobile ? (
             <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/75">
-              {navigationLabel}
+              {t("sidebar.navigation")}
             </p>
           ) : null}
           {navItems.map((item) => {
