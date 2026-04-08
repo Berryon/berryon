@@ -1,7 +1,8 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
-import { useSettingsModal } from "@/components/settings/settings-context";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { LogoIcon } from "@/components/common/logo";
+import { usePricingModal } from "@/components/pricing/pricing-context";
+import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,8 +20,9 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
-  CreditCard,
+  ChatDots,
   GearSix,
+  Gift,
   House,
   Kanban,
   Lightning,
@@ -79,6 +81,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
       .toUpperCase()
       .slice(0, 2) || "U";
   const { openSettingsModal } = useSettingsModal();
+  const { openPricingModal } = usePricingModal();
   const navItems = [
     {
       title: t("sidebar.home"),
@@ -197,39 +200,49 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
               </Tooltip>
             );
           })}
-          {isExpanded ? (
-            <button
-              type="button"
-              onClick={() => openSettingsModal()}
-              className="flex items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
-            >
-              <GearSix className="h-4 w-4 flex-shrink-0" />
-              <span className="truncate">{t("header.settings")}</span>
-            </button>
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => openSettingsModal()}
-                  className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
-                >
-                  <GearSix className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">{t("header.settings")}</TooltipContent>
-            </Tooltip>
-          )}
         </nav>
 
         {!mobile && (
           <div className="mt-auto border-t border-border/70 p-3">
             {isExpanded ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <LanguageSwitcher />
-                  <FeedbackDialog />
-                </div>
+              <div className="space-y-1.5">
+                {/* Buy Credits CTA */}
+                <button
+                  type="button"
+                  onClick={() => openPricingModal()}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-yellow-500/30 bg-yellow-500/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-yellow-500/[0.08]"
+                >
+                  <Lightning className="h-4 w-4 flex-shrink-0 text-yellow-500" weight="fill" />
+                  <span className="truncate">{t("sidebar.buyCredits")}</span>
+                </button>
+
+                {/* Flat action buttons */}
+                <button
+                  type="button"
+                  onClick={() => openSettingsModal("referral")}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                >
+                  <Gift className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">{t("sidebar.inviteAndEarn")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openSettingsModal()}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                >
+                  <GearSix className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">{t("sidebar.settings")}</span>
+                </button>
+                <FeedbackDialog
+                  trigger={
+                    <span className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground">
+                      <ChatDots className="h-4 w-4 flex-shrink-0" />
+                      <span className="truncate">{t("sidebar.feedback")}</span>
+                    </span>
+                  }
+                />
+
+                {/* User row with simplified dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
@@ -259,14 +272,6 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                       </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => openSettingsModal()}>
-                      <GearSix className="mr-2 h-4 w-4" />
-                      {t("header.settings")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => openSettingsModal("billing")}>
-                      <CreditCard className="mr-2 h-4 w-4" />
-                      {t("header.billing")}
-                    </DropdownMenuItem>
                     {adminData?.isAdmin && (
                       <DropdownMenuItem asChild>
                         <Link to={ROUTES.ADMIN}>
@@ -276,22 +281,25 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuSeparator />
+                    <div className="px-2 py-1.5">
+                      <LanguageSwitcher />
+                    </div>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleSignOut}>
                       <SignOut className="mr-2 h-4 w-4" />
                       {t("header.signOut")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+
+                {/* Collapse toggle */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => setIsExpanded(!isExpanded)}
-                      className={cn(
-                        "mx-auto h-10 w-10 rounded-2xl text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                        isExpanded && "w-full justify-start gap-3 px-3",
-                      )}
+                      className="w-full justify-start gap-3 rounded-2xl px-3 text-muted-foreground hover:bg-accent/70 hover:text-foreground"
                     >
                       <SidebarSimple className="h-4 w-4 flex-shrink-0" />
                       <span className="text-sm">{t("sidebar.collapse")}</span>
@@ -300,19 +308,116 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                 </Tooltip>
               </div>
             ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsExpanded(!isExpanded)}
-                    className="mx-auto h-10 w-10 rounded-2xl text-muted-foreground hover:bg-accent/70 hover:text-foreground"
-                  >
-                    <Sidebar className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="right">{t("sidebar.expand")}</TooltipContent>
-              </Tooltip>
+              <div className="flex flex-col items-center gap-1.5">
+                {/* Buy Credits CTA - collapsed */}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => openPricingModal()}
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/[0.04] text-foreground transition-colors hover:bg-yellow-500/[0.08]"
+                    >
+                      <Lightning className="h-4 w-4 text-yellow-500" weight="fill" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t("sidebar.buyCredits")}</TooltipContent>
+                </Tooltip>
+
+                {/* Flat action buttons - collapsed */}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => openSettingsModal("referral")}
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                    >
+                      <Gift className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t("sidebar.inviteAndEarn")}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => openSettingsModal()}
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                    >
+                      <GearSix className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t("sidebar.settings")}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <FeedbackDialog
+                      trigger={
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground">
+                          <ChatDots className="h-4 w-4" />
+                        </span>
+                      }
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t("sidebar.feedback")}</TooltipContent>
+                </Tooltip>
+
+                {/* User avatar - collapsed */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl transition-colors hover:bg-accent/55"
+                    >
+                      <Avatar className="h-9 w-9 border border-border/80 bg-secondary/70">
+                        <AvatarFallback className="bg-transparent text-sm font-medium text-foreground">
+                          {userInitials}
+                        </AvatarFallback>
+                      </Avatar>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-56">
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium">{session?.user.name}</p>
+                        <p className="text-xs text-muted-foreground">{session?.user.email}</p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {adminData?.isAdmin && (
+                      <DropdownMenuItem asChild>
+                        <Link to={ROUTES.ADMIN}>
+                          <ShieldCheck className="mr-2 h-4 w-4" />
+                          {t("header.admin")}
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <div className="px-2 py-1.5">
+                      <LanguageSwitcher />
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleSignOut}>
+                      <SignOut className="mr-2 h-4 w-4" />
+                      {t("header.signOut")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                {/* Collapse toggle - collapsed */}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setIsExpanded(!isExpanded)}
+                      className="h-10 w-10 rounded-2xl text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+                    >
+                      <Sidebar className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t("sidebar.expand")}</TooltipContent>
+                </Tooltip>
+              </div>
             )}
           </div>
         )}
