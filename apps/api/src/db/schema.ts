@@ -243,6 +243,18 @@ export const generationTasks = pgTable(
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
     attemptCount: integer("attempt_count").notNull().default(0),
+    // Legacy result columns — kept for backward compatibility during migration.
+    // New code reads from `results` JSONB; these are dual-written by finalization
+    // and will be dropped once production is fully migrated.
+    resultImageId: uuid("result_image_id").references(() => aiImages.id, {
+      onDelete: "set null",
+    }),
+    resultImageIds: text("result_image_ids").array(),
+    resultVideoId: uuid("result_video_id").references(() => aiImages.id, {
+      onDelete: "set null",
+    }),
+    resultUrls: text("result_urls").array(),
+    // Canonical result field — single source of truth for new code
     results: jsonb("results").$type<GenerationTaskResult[] | null>(),
     startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
     finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),

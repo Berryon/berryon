@@ -108,6 +108,7 @@ export async function finalizeGenerationTaskSuccess(
               THEN 'consumed'::generation_task_credits_reservation_status
             ELSE ${generationTasks.creditsReservationStatus}
           END`,
+          // Canonical field
           results: input.images.map(
             (img, index): GenerationTaskResult => ({
               mediaId: insertedImages[index]?.id ?? "",
@@ -115,6 +116,10 @@ export async function finalizeGenerationTaskSuccess(
               mediaType: "image",
             }),
           ),
+          // Legacy dual-write (drop after migration)
+          resultImageId: insertedImages[0]?.id ?? null,
+          resultImageIds: insertedImages.map((img) => img.id),
+          resultUrls: input.images.map((img) => img.r2Url),
           errorCode: null,
           errorMessage: null,
           finishedAt: now,
@@ -185,6 +190,7 @@ export async function finalizeGenerationTaskSuccess(
             THEN 'consumed'::generation_task_credits_reservation_status
           ELSE ${generationTasks.creditsReservationStatus}
         END`,
+        // Canonical field
         results: [
           {
             mediaId: insertedVideo.id,
@@ -192,6 +198,8 @@ export async function finalizeGenerationTaskSuccess(
             mediaType: "video",
           } satisfies GenerationTaskResult,
         ],
+        // Legacy dual-write (drop after migration)
+        resultVideoId: insertedVideo.id,
         errorCode: null,
         errorMessage: null,
         finishedAt: now,
