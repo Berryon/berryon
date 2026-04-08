@@ -1,4 +1,5 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
+import { useSettingsModal } from "@/components/settings/settings-context";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
-import { ROUTES, getSettingsRoute } from "@/lib/routes";
+import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { CreditCard, GearSix, Lightning, List, ShieldCheck, SignOut } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -39,6 +40,8 @@ export function AppHeader() {
       return json.data;
     },
   });
+
+  const { openSettingsModal } = useSettingsModal();
 
   const { data: adminData } = useQuery({
     queryKey: ["admin", "check"],
@@ -131,17 +134,13 @@ export function AppHeader() {
               </div>
               <DropdownMenuSeparator className="sm:hidden" />
 
-              <DropdownMenuItem asChild>
-                <Link to={ROUTES.SETTINGS}>
-                  <GearSix className="mr-2 h-4 w-4" />
-                  {t("app:header.settings")}
-                </Link>
+              <DropdownMenuItem onClick={() => openSettingsModal()}>
+                <GearSix className="mr-2 h-4 w-4" />
+                {t("app:header.settings")}
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to={getSettingsRoute("billing")}>
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  {t("app:header.billing")}
-                </Link>
+              <DropdownMenuItem onClick={() => openSettingsModal("billing")}>
+                <CreditCard className="mr-2 h-4 w-4" />
+                {t("app:header.billing")}
               </DropdownMenuItem>
               {adminData?.isAdmin && (
                 <DropdownMenuItem asChild>

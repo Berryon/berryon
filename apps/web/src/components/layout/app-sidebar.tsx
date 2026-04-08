@@ -1,4 +1,5 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
+import { useSettingsModal } from "@/components/settings/settings-context";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { LogoIcon } from "@/components/common/logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
-import { ROUTES, getSettingsRoute } from "@/lib/routes";
+import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   CreditCard,
@@ -77,6 +78,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
+  const { openSettingsModal } = useSettingsModal();
   const navItems = [
     {
       title: t("sidebar.home"),
@@ -87,11 +89,6 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
       title: t("sidebar.projects"),
       href: ROUTES.PROJECTS,
       icon: Kanban,
-    },
-    {
-      title: t("header.settings"),
-      href: ROUTES.SETTINGS,
-      icon: GearSix,
     },
   ];
 
@@ -200,6 +197,29 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
               </Tooltip>
             );
           })}
+          {isExpanded ? (
+            <button
+              type="button"
+              onClick={() => openSettingsModal()}
+              className="flex items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+            >
+              <GearSix className="h-4 w-4 flex-shrink-0" />
+              <span className="truncate">{t("header.settings")}</span>
+            </button>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => openSettingsModal()}
+                  className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                >
+                  <GearSix className="h-4 w-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">{t("header.settings")}</TooltipContent>
+            </Tooltip>
+          )}
         </nav>
 
         {!mobile && (
@@ -239,17 +259,13 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                       </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to={ROUTES.SETTINGS}>
-                        <GearSix className="mr-2 h-4 w-4" />
-                        {t("header.settings")}
-                      </Link>
+                    <DropdownMenuItem onClick={() => openSettingsModal()}>
+                      <GearSix className="mr-2 h-4 w-4" />
+                      {t("header.settings")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={getSettingsRoute("billing")}>
-                        <CreditCard className="mr-2 h-4 w-4" />
-                        {t("header.billing")}
-                      </Link>
+                    <DropdownMenuItem onClick={() => openSettingsModal("billing")}>
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      {t("header.billing")}
                     </DropdownMenuItem>
                     {adminData?.isAdmin && (
                       <DropdownMenuItem asChild>
