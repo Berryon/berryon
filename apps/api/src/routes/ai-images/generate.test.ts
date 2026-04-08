@@ -115,8 +115,7 @@ describe("AI Image Generation Route", () => {
         providerModel: "nano-banana-2",
         creditsReserved: 50,
         creditsReservationStatus: "reserved",
-        resultImageId: null,
-        resultVideoId: null,
+        results: null,
       });
 
       expect(aiService.getGenerateCalls()).toHaveLength(0);

@@ -116,8 +116,7 @@ describe("AI Video Generation Route", () => {
         providerModel: "veo-3.1-fast-generate-preview",
         creditsReserved: 200,
         creditsReservationStatus: "reserved",
-        resultImageId: null,
-        resultVideoId: null,
+        results: null,
       });
 
       expect(aiService.getVideoCalls()).toHaveLength(0);

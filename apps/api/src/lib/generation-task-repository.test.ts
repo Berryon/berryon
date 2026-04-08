@@ -225,7 +225,6 @@ describe("generation-task-repository", () => {
       {
         now: new Date("2026-03-22T00:06:11.000Z"),
         providerTaskId: "provider-stale",
-        resultImageId: null,
       },
     );
     expect(staleWorkerSuccess).toBeNull();
@@ -334,12 +333,11 @@ describe("generation-task-repository", () => {
       {
         now: succeededAt,
         providerTaskId: "provider-finished",
-        resultVideoId: null,
       },
     );
     expect(succeeded?.status).toBe("succeeded");
     expect(succeeded?.providerTaskId).toBe("provider-finished");
-    expect(succeeded?.resultVideoId).toBeNull();
+    expect(succeeded?.results).toBeNull();
     expect(succeeded?.finishedAt?.toISOString()).toBe(succeededAt.toISOString());
 
     const failedTaskId = randomUUID();

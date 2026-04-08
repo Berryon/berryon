@@ -84,20 +84,21 @@ describe("generation-task-service finalization", () => {
       },
     );
 
-    expect(result.resultImageId).toBeTruthy();
-    expect(result.resultVideoId).toBeNull();
+    expect(result.task.results).toBeTruthy();
+    expect(result.task.results).toHaveLength(2);
+    expect(result.task.results![0].mediaType).toBe("image");
+    expect(result.task.results![1].mediaType).toBe("image");
 
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, taskId),
     });
     expect(storedTask?.status).toBe("succeeded");
     expect(storedTask?.creditsReservationStatus).toBe("consumed");
-    expect(storedTask?.resultImageId).toBe(result.resultImageId);
 
-    // Verify new array fields contain all result image IDs and URLs
-    expect(storedTask?.resultImageIds).toHaveLength(2);
-    expect(storedTask?.resultImageIds?.[0]).toBe(result.resultImageId);
-    expect(storedTask?.resultUrls).toEqual([
+    // Verify results contain all result image IDs and URLs
+    expect(storedTask?.results).toHaveLength(2);
+    expect(storedTask?.results?.[0].mediaId).toBe(result.task.results![0].mediaId);
+    expect(storedTask?.results?.map((r) => r.url)).toEqual([
       "https://img.berryon.art/projects/test/image-1.png",
       "https://img.berryon.art/projects/test/image-2.png",
     ]);

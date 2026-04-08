@@ -11,7 +11,6 @@ import {
 } from "@repo/shared";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { db } from "../db";
-import { aiImages } from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";
 import { generationTasks } from "./schema";
 
@@ -119,145 +118,6 @@ describe("generation task schema contract", () => {
     ).rejects.toThrow();
   });
 
-  it("rejects impossible result ids at the database layer", async () => {
-    const testUser = await createTestUser({ credits: 100 });
-    const testProject = await createTestProject(testUser.id);
-    const [image] = await db
-      .insert(aiImages)
-      .values({
-        projectId: testProject.id,
-        userId: testUser.id,
-        source: "ai",
-        mediaType: "image",
-        r2Key: "generation-task-schema-test-image",
-        r2Url: "https://example.com/image.png",
-        width: 1024,
-        height: 1024,
-        fileSize: 1,
-        mimeType: "image/png",
-        status: "completed",
-      })
-      .returning({ id: aiImages.id });
-
-    await expect(
-      db.insert(generationTasks).values({
-        projectId: testProject.id,
-        userId: testUser.id,
-        type: "image_generate",
-        status: "succeeded",
-        priority: 0,
-        requestPayload: { prompt: "cat" },
-        provider: "fal",
-        providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "consumed",
-        errorCode: null,
-        errorMessage: null,
-        attemptCount: 1,
-        resultImageId: null,
-        resultVideoId: image.id,
-      }),
-    ).rejects.toThrow();
-  });
-
-  it("rejects impossible result id combinations", () => {
-    expect(
-      generationTaskSummarySchema.safeParse({
-        id: "00000000-0000-0000-0000-000000000010",
-        projectId: "00000000-0000-0000-0000-000000000011",
-        userId: "test-user-id",
-        type: "image_generate",
-        status: "succeeded",
-        priority: 0,
-        requestPayload: { prompt: "cat" },
-        provider: "fal",
-        providerModel: "nano-banana-2",
-        providerTaskId: null,
-        creditsReserved: 50,
-        creditsReservationStatus: "consumed",
-        errorCode: null,
-        errorMessage: null,
-        attemptCount: 1,
-        queuePosition: null,
-        etaSeconds: null,
-        resultImageId: null,
-        resultImageIds: null,
-        resultVideoId: "00000000-0000-0000-0000-000000000012",
-        resultUrl: null,
-        resultUrls: null,
-        startedAt: null,
-        finishedAt: "2026-03-22T00:00:00.000Z",
-        heartbeatAt: null,
-        createdAt: "2026-03-22T00:00:00.000Z",
-        updatedAt: "2026-03-22T00:00:00.000Z",
-      }).success,
-    ).toBe(false);
-
-    expect(
-      generationTaskSummarySchema.safeParse({
-        id: "00000000-0000-0000-0000-000000000013",
-        projectId: "00000000-0000-0000-0000-000000000014",
-        userId: "test-user-id",
-        type: "video_generate",
-        status: "succeeded",
-        priority: 0,
-        requestPayload: { prompt: "cat" },
-        provider: "fal",
-        providerModel: "veo-3.1-fast-generate-preview",
-        providerTaskId: null,
-        creditsReserved: 50,
-        creditsReservationStatus: "consumed",
-        errorCode: null,
-        errorMessage: null,
-        attemptCount: 1,
-        queuePosition: null,
-        etaSeconds: null,
-        resultImageId: "00000000-0000-0000-0000-000000000015",
-        resultImageIds: null,
-        resultVideoId: null,
-        resultUrl: null,
-        resultUrls: null,
-        startedAt: null,
-        finishedAt: "2026-03-22T00:00:00.000Z",
-        heartbeatAt: null,
-        createdAt: "2026-03-22T00:00:00.000Z",
-        updatedAt: "2026-03-22T00:00:00.000Z",
-      }).success,
-    ).toBe(false);
-
-    expect(
-      generationTaskSummarySchema.safeParse({
-        id: "00000000-0000-0000-0000-000000000016",
-        projectId: "00000000-0000-0000-0000-000000000017",
-        userId: "test-user-id",
-        type: "image_generate",
-        status: "succeeded",
-        priority: 0,
-        requestPayload: { prompt: "cat" },
-        provider: "fal",
-        providerModel: "nano-banana-2",
-        providerTaskId: null,
-        creditsReserved: 50,
-        creditsReservationStatus: "consumed",
-        errorCode: null,
-        errorMessage: null,
-        attemptCount: 1,
-        queuePosition: null,
-        etaSeconds: null,
-        resultImageId: "00000000-0000-0000-0000-000000000018",
-        resultImageIds: null,
-        resultVideoId: "00000000-0000-0000-0000-000000000019",
-        resultUrl: null,
-        resultUrls: null,
-        startedAt: null,
-        finishedAt: "2026-03-22T00:00:00.000Z",
-        heartbeatAt: null,
-        createdAt: "2026-03-22T00:00:00.000Z",
-        updatedAt: "2026-03-22T00:00:00.000Z",
-      }).success,
-    ).toBe(false);
-  });
-
   it("exposes queue metadata to the web app", () => {
     const summary = generationTaskSummarySchema.parse({
       id: "00000000-0000-0000-0000-000000000010",
@@ -277,11 +137,7 @@ describe("generation task schema contract", () => {
       attemptCount: 0,
       queuePosition: 2,
       etaSeconds: 45,
-      resultImageId: null,
-      resultImageIds: null,
-      resultVideoId: null,
-      resultUrl: null,
-      resultUrls: null,
+      results: null,
       startedAt: null,
       finishedAt: null,
       heartbeatAt: null,
@@ -292,8 +148,7 @@ describe("generation task schema contract", () => {
     expect(summary.queuePosition).toBe(2);
     expect(summary.etaSeconds).toBe(45);
     expect(summary.creditsReserved).toBe(50);
-    expect(summary.resultImageId).toBeNull();
-    expect(summary.resultVideoId).toBeNull();
+    expect(summary.results).toBeNull();
   });
 
   it("keeps the database table insert shape aligned with the shared contract", () => {
@@ -320,8 +175,6 @@ describe("generation task schema contract", () => {
       errorCode: string | null;
       errorMessage: string | null;
       attemptCount: number;
-      resultImageId: string | null;
-      resultVideoId: string | null;
       startedAt: Date | null;
       finishedAt: Date | null;
       heartbeatAt: Date | null;

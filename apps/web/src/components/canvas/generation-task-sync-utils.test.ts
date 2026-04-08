@@ -48,11 +48,7 @@ function createTask(
     attemptCount: 0,
     queuePosition: 0,
     etaSeconds: 90,
-    resultImageId: null,
-    resultImageIds: null,
-    resultVideoId: null,
-    resultUrl: null,
-    resultUrls: null,
+    results: null,
     startedAt: null,
     finishedAt: null,
     heartbeatAt: null,
@@ -83,7 +79,7 @@ test("getGenerationTaskResolutionToasts emits success, failure, and cancellation
     createTask(TASK_DONE, {
       status: "succeeded",
       type: "video_generate",
-      resultVideoId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
+      results: [{ mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739", url: "https://example.com/video.mp4", mediaType: "video" }],
     }),
     createTask(TASK_FAILED, {
       status: "failed",
@@ -207,13 +203,10 @@ test("getResultForBinding selects the correct batch result by output index", () 
   const result = getResultForBinding(
     createTask(TASK_BATCH, {
       status: "succeeded",
-      resultImageId: "image-0",
-      resultImageIds: ["image-0", "image-1", "image-2"],
-      resultUrl: "https://example.com/0.png",
-      resultUrls: [
-        "https://example.com/0.png",
-        "https://example.com/1.png",
-        "https://example.com/2.png",
+      results: [
+        { mediaId: "image-0", url: "https://example.com/0.png", mediaType: "image" },
+        { mediaId: "image-1", url: "https://example.com/1.png", mediaType: "image" },
+        { mediaId: "image-2", url: "https://example.com/2.png", mediaType: "image" },
       ],
     }),
     {
@@ -235,10 +228,9 @@ test("getResultForBinding returns null when a pending binding points past availa
   const result = getResultForBinding(
     createTask(TASK_SHORT, {
       status: "succeeded",
-      resultImageId: "image-0",
-      resultImageIds: ["image-0"],
-      resultUrl: "https://example.com/0.png",
-      resultUrls: ["https://example.com/0.png"],
+      results: [
+        { mediaId: "image-0", url: "https://example.com/0.png", mediaType: "image" },
+      ],
     }),
     {
       shapeId: "shape:missing",
