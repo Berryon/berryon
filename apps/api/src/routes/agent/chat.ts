@@ -28,6 +28,18 @@ import { extractMessagePayload, parseMessages } from "./xml-parser";
 const MAX_TURNS = 20;
 const MAX_TOKENS = 8192;
 
+const generationOverridesSchema = z
+  .object({
+    imageModelId: z.string().optional(),
+    videoModelId: z.string().optional(),
+    aspectRatio: z.string().optional(),
+    imageSize: z.string().optional(),
+    numberOfImages: z.number().optional(),
+    videoAspectRatio: z.string().optional(),
+    videoDuration: z.number().optional(),
+  })
+  .optional();
+
 const chatRequestSchema = z.object({
   projectId: z.string().min(1),
   message: z.string().min(1).max(10000),
@@ -51,6 +63,7 @@ const chatRequestSchema = z.object({
       h: z.number(),
     }),
   }),
+  generationOverrides: generationOverridesSchema,
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
@@ -334,6 +347,7 @@ chatRoute.post("/", async (c) => {
         userId: session.user.id,
         projectId: body.projectId,
         extraMessageTexts: [],
+        generationOverrides: body.generationOverrides,
       };
 
       let currentMessages: Array<{

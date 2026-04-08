@@ -31,6 +31,9 @@ export async function sendAgentMessage({
   // Build canvas context from current editor state
   const canvasContext = buildCanvasContext(editor);
 
+  // Get generation overrides from chat composer state
+  const generationOverrides = store.getChatGenerationOverrides();
+
   // Create abort controller for this request
   const abortController = new AbortController();
   store.setAbortController(abortController);
@@ -53,6 +56,7 @@ export async function sendAgentMessage({
         projectId,
         message,
         canvasContext,
+        generationOverrides,
       }),
     });
 

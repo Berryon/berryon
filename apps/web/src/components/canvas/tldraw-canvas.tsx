@@ -101,13 +101,35 @@ function CanvasEventHandler() {
         useAgentStore.getState().setSelectedShapeInfo(null);
         return;
       }
-      const labels: string[] = [];
+      const items: import("@/stores/use-agent-store").SelectedShapeItem[] = [];
       for (const id of ids) {
         const shape = editor.getShape(id);
         if (!shape) continue;
-        labels.push(shape.type);
+        const item: import("@/stores/use-agent-store").SelectedShapeItem = {
+          id: shape.id,
+          type: shape.type,
+          label: shape.type,
+        };
+        // Resolve thumbnail URL based on shape type
+        if (shape.type === "image" || shape.type === "video") {
+          const assetId = (shape.props as { assetId?: string }).assetId;
+          if (assetId) {
+            const asset = editor.getAsset(assetId as any);
+            if (asset && "props" in asset) {
+              item.thumbnailUrl = (asset.props as { src?: string }).src ?? undefined;
+            }
+          }
+          const meta = shape.meta as ImageMeta | undefined;
+          if (meta?.name) {
+            item.label = meta.name;
+          }
+        } else if (shape.type === "storyboard-table") {
+          const props = shape.props as { characters?: Array<{ thumbnailUrl?: string }> };
+          item.thumbnailUrl = props.characters?.[0]?.thumbnailUrl ?? undefined;
+        }
+        items.push(item);
       }
-      useAgentStore.getState().setSelectedShapeInfo({ count: ids.length, labels });
+      useAgentStore.getState().setSelectedShapeInfo({ count: ids.length, items });
     }
     syncSelection();
     const unsub = editor.store.listen(syncSelection, { source: "user", scope: "session" });

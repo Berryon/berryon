@@ -1,12 +1,29 @@
 /**
  * Agent Store
  * Manages AI agent chat state: panel visibility, messages, working state, executed actions
- * Independent from useAIStore (different responsibilities)
+ * Also manages independent model/params state for Chat Panel composer (separate from useAIStore)
  */
 
 import type { ActionStatus, AgentAction } from "@repo/shared";
+import type {
+  AspectRatio,
+  ImageModelConfig,
+  ImageSize,
+  VideoAspectRatio,
+  VideoModelConfig,
+} from "@repo/shared";
 import type { Editor } from "tldraw";
 import { create } from "zustand";
+import {
+  DEFAULT_ASPECT_RATIO,
+  DEFAULT_IMAGE_SIZE,
+  DEFAULT_MODEL,
+  DEFAULT_NUMBER_OF_IMAGES,
+  DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_DURATION,
+  DEFAULT_VIDEO_MODEL,
+  type MediaMode,
+} from "./ai-store-constants";
 
 export type MessageSegment =
   | { type: "text"; content: string }
@@ -17,6 +34,30 @@ export interface ChatMessage {
   role: "user" | "assistant";
   segments: MessageSegment[];
   timestamp: number;
+}
+
+/** Enriched selection item with optional thumbnail for visual preview in composer */
+export interface SelectedShapeItem {
+  id: string;
+  type: string;
+  label: string;
+  thumbnailUrl?: string;
+}
+
+export type SelectedShapeInfo = {
+  count: number;
+  items: SelectedShapeItem[];
+};
+
+/** Generation override fields for agent requests */
+export interface GenerationOverrides {
+  imageModelId?: string;
+  videoModelId?: string;
+  aspectRatio?: string;
+  imageSize?: string;
+  numberOfImages?: number;
+  videoAspectRatio?: string;
+  videoDuration?: number;
 }
 
 interface AgentState {
@@ -36,11 +77,31 @@ interface AgentState {
 
   // Editor ref (set from tldraw onMount)
   editorRef: Editor | null;
-  selectedShapeInfo: { count: number; labels: string[] } | null;
+  selectedShapeInfo: SelectedShapeInfo | null;
+
+  // Chat model/params state (independent from useAIStore)
+  chatMediaMode: MediaMode;
+  chatImageModel: ImageModelConfig;
+  chatVideoModel: VideoModelConfig;
+  chatAspectRatio: AspectRatio;
+  chatVideoAspectRatio: VideoAspectRatio;
+  chatImageSize: ImageSize;
+  chatNumberOfImages: number;
+  chatVideoDuration: number;
+  chatHasExplicitOverrides: boolean;
 
   // Actions
   setEditor: (editor: Editor | null) => void;
-  setSelectedShapeInfo: (info: { count: number; labels: string[] } | null) => void;
+  setSelectedShapeInfo: (info: SelectedShapeInfo | null) => void;
+  setChatMediaMode: (mode: MediaMode) => void;
+  setChatImageModel: (model: ImageModelConfig) => void;
+  setChatVideoModel: (model: VideoModelConfig) => void;
+  setChatAspectRatio: (ratio: AspectRatio) => void;
+  setChatVideoAspectRatio: (ratio: VideoAspectRatio) => void;
+  setChatImageSize: (size: ImageSize) => void;
+  setChatNumberOfImages: (num: number) => void;
+  setChatVideoDuration: (duration: number) => void;
+  getChatGenerationOverrides: () => GenerationOverrides | undefined;
   togglePanel: () => void;
   openPanel: () => void;
   closePanel: () => void;
@@ -75,8 +136,76 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   editorRef: null,
   selectedShapeInfo: null,
 
+  // Chat model/params defaults (independent from useAIStore)
+  chatMediaMode: "image",
+  chatImageModel: DEFAULT_MODEL,
+  chatVideoModel: DEFAULT_VIDEO_MODEL,
+  chatAspectRatio: DEFAULT_ASPECT_RATIO,
+  chatVideoAspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
+  chatImageSize: DEFAULT_IMAGE_SIZE,
+  chatNumberOfImages: DEFAULT_NUMBER_OF_IMAGES,
+  chatVideoDuration: DEFAULT_VIDEO_DURATION,
+  chatHasExplicitOverrides: false,
+
   setEditor: (editor) => set({ editorRef: editor }),
   setSelectedShapeInfo: (info) => set({ selectedShapeInfo: info }),
+
+  setChatMediaMode: (mode) => set({ chatMediaMode: mode, chatHasExplicitOverrides: true }),
+  setChatImageModel: (model) => {
+    const state = get();
+    const updates: Partial<AgentState> = {
+      chatImageModel: model,
+      chatHasExplicitOverrides: true,
+    };
+    if (!model.supportedAspectRatios.includes(state.chatAspectRatio)) {
+      updates.chatAspectRatio = "1:1";
+    }
+    if (!model.supportedSizes.includes(state.chatImageSize)) {
+      updates.chatImageSize = "1K";
+    }
+    if (!model.supportsN || model.maxImages < state.chatNumberOfImages) {
+      updates.chatNumberOfImages = model.supportsN ? model.maxImages : 1;
+    }
+    set(updates);
+  },
+  setChatVideoModel: (model) => {
+    const state = get();
+    const updates: Partial<AgentState> = {
+      chatVideoModel: model,
+      chatHasExplicitOverrides: true,
+    };
+    if (!model.supportedAspectRatios.includes(state.chatVideoAspectRatio)) {
+      updates.chatVideoAspectRatio = model.supportedAspectRatios[0] as VideoAspectRatio;
+    }
+    if (!model.supportedDurations.includes(state.chatVideoDuration)) {
+      updates.chatVideoDuration = model.supportedDurations[0];
+    }
+    set(updates);
+  },
+  setChatAspectRatio: (ratio) => set({ chatAspectRatio: ratio, chatHasExplicitOverrides: true }),
+  setChatVideoAspectRatio: (ratio) =>
+    set({ chatVideoAspectRatio: ratio, chatHasExplicitOverrides: true }),
+  setChatImageSize: (size) => set({ chatImageSize: size, chatHasExplicitOverrides: true }),
+  setChatNumberOfImages: (num) => set({ chatNumberOfImages: num, chatHasExplicitOverrides: true }),
+  setChatVideoDuration: (duration) =>
+    set({ chatVideoDuration: duration, chatHasExplicitOverrides: true }),
+  getChatGenerationOverrides: () => {
+    const state = get();
+    if (!state.chatHasExplicitOverrides) return undefined;
+    if (state.chatMediaMode === "video") {
+      return {
+        videoModelId: state.chatVideoModel.id,
+        videoAspectRatio: state.chatVideoAspectRatio,
+        videoDuration: state.chatVideoDuration,
+      };
+    }
+    return {
+      imageModelId: state.chatImageModel.id,
+      aspectRatio: state.chatAspectRatio,
+      imageSize: state.chatImageSize,
+      numberOfImages: state.chatNumberOfImages,
+    };
+  },
 
   togglePanel: () => set((s) => ({ isOpen: !s.isOpen })),
   openPanel: () => set({ isOpen: true }),

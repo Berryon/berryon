@@ -4,8 +4,10 @@
  */
 
 import {
+  type AIModel,
   type GenerateImageAction,
   type GenerateVideoAction,
+  type VideoModel,
   quoteImageCredits,
   quoteVideoCredits,
 } from "@repo/shared";
@@ -26,6 +28,15 @@ interface ExecuteContext {
   r2Service: IR2Service;
   userId: string;
   projectId: string;
+  generationOverrides?: {
+    imageModelId?: string;
+    videoModelId?: string;
+    aspectRatio?: string;
+    imageSize?: string;
+    numberOfImages?: number;
+    videoAspectRatio?: string;
+    videoDuration?: number;
+  };
 }
 
 type GenerateImageSuccess = {
@@ -45,9 +56,10 @@ export async function executeGenerateImage(
   action: GenerateImageAction,
   ctx: ExecuteContext,
 ): Promise<GenerateImageSuccess | GenerateImageFailure> {
-  const { aiService, r2Service, userId, projectId } = ctx;
-  const model = DEFAULT_MODEL;
-  const aspectRatio = action.aspectRatio || "1:1";
+  const { aiService, r2Service, userId, projectId, generationOverrides } = ctx;
+  const model = (generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
+  const aspectRatio = generationOverrides?.aspectRatio ?? action.aspectRatio ?? "1:1";
+  const imageSize = generationOverrides?.imageSize ?? "1K";
 
   // Check AI service availability
   if (!aiService.isConfigured()) {
@@ -57,7 +69,7 @@ export async function executeGenerateImage(
   // Estimate credits
   const creditsRequired = quoteImageCredits({
     modelId: model,
-    imageSize: "1K",
+    imageSize: imageSize as "1K",
     numberOfImages: 1,
   }).finalCredits;
 
@@ -124,7 +136,7 @@ export async function executeGenerateImage(
   // Deduct credits and save records
   const creditsPerImage = quoteImageCredits({
     modelId: model,
-    imageSize: "1K",
+    imageSize: imageSize as "1K",
     numberOfImages: 1,
   }).finalCredits;
   const durationMs = Date.now() - startTime;
@@ -140,7 +152,7 @@ export async function executeGenerateImage(
         prompt: action.prompt,
         model,
         aspectRatio,
-        imageSize: "1K",
+        imageSize,
         r2Key: imageKey,
         r2Url: uploadUrl,
         width: imageData.width,
@@ -195,9 +207,10 @@ export async function executeGenerateVideo(
   action: GenerateVideoAction,
   ctx: ExecuteContext,
 ): Promise<GenerateVideoSuccess | GenerateVideoFailure> {
-  const { aiService, r2Service, userId, projectId } = ctx;
-  const aspectRatio = action.aspectRatio || "16:9";
-  const duration = action.duration || 8;
+  const { aiService, r2Service, userId, projectId, generationOverrides } = ctx;
+  const videoModel = (generationOverrides?.videoModelId ?? DEFAULT_VIDEO_MODEL) as VideoModel;
+  const aspectRatio = generationOverrides?.videoAspectRatio ?? action.aspectRatio ?? "16:9";
+  const duration = generationOverrides?.videoDuration ?? action.duration ?? 8;
 
   if (!aiService.isConfigured()) {
     return { success: false, error: "AI video generation is not configured" };
@@ -205,7 +218,7 @@ export async function executeGenerateVideo(
 
   // Estimate credits
   const creditsRequired = quoteVideoCredits({
-    modelId: DEFAULT_VIDEO_MODEL,
+    modelId: videoModel,
     duration,
   }).finalCredits;
 
@@ -235,7 +248,7 @@ export async function executeGenerateVideo(
       userId,
       projectId,
       operation: "text-to-video",
-      model: DEFAULT_VIDEO_MODEL,
+      model: videoModel,
       durationMs: Date.now() - startTime,
       errorMessage,
     });
@@ -260,7 +273,7 @@ export async function executeGenerateVideo(
       userId,
       projectId,
       operation: "text-to-video",
-      model: DEFAULT_VIDEO_MODEL,
+      model: videoModel,
       durationMs: Date.now() - startTime,
       errorMessage,
     });
@@ -281,7 +294,7 @@ export async function executeGenerateVideo(
         userId,
         mediaType: "video",
         prompt: action.prompt,
-        model: DEFAULT_VIDEO_MODEL,
+        model: videoModel,
         aspectRatio,
         r2Key: videoKey,
         r2Url: uploadUrl,
@@ -300,7 +313,7 @@ export async function executeGenerateVideo(
       projectId,
       imageId: record.id,
       operation: "text-to-video",
-      model: DEFAULT_VIDEO_MODEL,
+      model: videoModel,
       provider: "vertex",
       creditsCharged: creditsRequired,
       durationMs: videoResult.durationMs,

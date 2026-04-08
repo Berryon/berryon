@@ -1,10 +1,21 @@
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { CursorIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
+import {
+  CaretUpIcon,
+  CursorIcon,
+  FileTextIcon,
+  LightningIcon,
+  PaperPlaneTiltIcon,
+  SquareIcon,
+} from "@phosphor-icons/react";
+import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MediaModeSelect } from "./media-mode-select";
+import { ModelSelect } from "./model-select";
+import { SettingsPanel } from "./settings-panel";
 
 function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
@@ -15,28 +26,143 @@ function ComposerContextRow() {
   const { t } = useTranslation("canvas");
   if (!selectedInfo) return null;
 
-  const visibleLabels = selectedInfo.labels.slice(0, 3);
-  const overflowCount = Math.max(selectedInfo.count - visibleLabels.length, 0);
-
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b border-border/70 px-2 pb-2">
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+    <div className="flex items-center gap-1.5 border-b border-border/70 px-2 pb-2">
+      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         <CursorIcon className="h-3.5 w-3.5 shrink-0" />
         {t("chat.selectedContextLabel")}
       </span>
-      {visibleLabels.map((label) => (
-        <span
-          key={label}
-          className="rounded-full bg-background/80 px-2.5 py-1 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
-        >
-          {label}
+      <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto">
+        {selectedInfo.items.map((item) =>
+          item.thumbnailUrl ? (
+            <img
+              key={item.id}
+              src={item.thumbnailUrl}
+              alt={item.label}
+              title={item.label}
+              className="h-8 w-8 shrink-0 rounded-md object-cover shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
+            />
+          ) : (
+            <span
+              key={item.id}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
+            >
+              {item.type === "script" && <FileTextIcon className="h-3 w-3" />}
+              {item.label}
+            </span>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ComposerControlRow() {
+  const {
+    chatMediaMode,
+    setChatMediaMode,
+    chatImageModel,
+    setChatImageModel,
+    chatVideoModel,
+    setChatVideoModel,
+    chatAspectRatio,
+    setChatAspectRatio,
+    chatVideoAspectRatio,
+    setChatVideoAspectRatio,
+    chatImageSize,
+    setChatImageSize,
+    chatNumberOfImages,
+    setChatNumberOfImages,
+    chatVideoDuration,
+    setChatVideoDuration,
+  } = useAgentStore();
+  const [showSettings, setShowSettings] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setShowSettings(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const isVideo = chatMediaMode === "video";
+  const credits = isVideo
+    ? quoteVideoCredits({ modelId: chatVideoModel.id, duration: chatVideoDuration }).finalCredits
+    : quoteImageCredits({
+        modelId: chatImageModel.id,
+        imageSize: chatImageSize,
+        numberOfImages: chatNumberOfImages,
+      }).finalCredits;
+
+  const settingsSummary = isVideo
+    ? `${chatVideoAspectRatio} \u00B7 ${chatVideoDuration}s`
+    : `${chatImageSize} \u00B7 ${chatAspectRatio}${chatNumberOfImages > 1 ? ` x${chatNumberOfImages}` : ""}`;
+
+  const controlButtonClass =
+    "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
+  const controlButtonActiveClass = "bg-background/95 text-foreground";
+
+  return (
+    <div className="flex items-center justify-between gap-1.5 border-t border-border/60 px-1 pt-2">
+      <div className="flex items-center gap-1.5">
+        <MediaModeSelect
+          mediaMode={chatMediaMode}
+          setMediaMode={setChatMediaMode}
+          className="border-transparent bg-muted/70"
+        />
+        <div className="relative" ref={settingsRef}>
+          <button
+            type="button"
+            onClick={() => setShowSettings(!showSettings)}
+            className={`flex h-7 items-center gap-1 rounded-[8px] px-2 text-[11px] transition-colors ${
+              showSettings ? controlButtonActiveClass : controlButtonClass
+            }`}
+          >
+            <span className="font-medium">{settingsSummary}</span>
+            <CaretUpIcon className="h-3 w-3" />
+          </button>
+          {showSettings && (
+            <SettingsPanel
+              align="left"
+              mediaMode={chatMediaMode}
+              imageSettingsProps={{
+                currentModel: chatImageModel,
+                aspectRatio: chatAspectRatio,
+                setAspectRatio: setChatAspectRatio,
+                imageSize: chatImageSize,
+                setImageSize: setChatImageSize,
+                numberOfImages: chatNumberOfImages,
+                setNumberOfImages: setChatNumberOfImages,
+              }}
+              videoSettingsProps={{
+                currentVideoModel: chatVideoModel,
+                videoAspectRatio: chatVideoAspectRatio,
+                setVideoAspectRatio: setChatVideoAspectRatio,
+                videoDuration: chatVideoDuration,
+                setVideoDuration: setChatVideoDuration,
+              }}
+            />
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <LightningIcon className="h-3 w-3 text-yellow-400" weight="fill" />
+          {credits}
         </span>
-      ))}
-      {overflowCount > 0 ? (
-        <span className="rounded-full bg-background/50 px-2.5 py-1 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
-          +{overflowCount}
-        </span>
-      ) : null}
+        <ModelSelect
+          className="min-w-0 justify-between border-transparent bg-muted/70 text-[11px]"
+          mediaMode={chatMediaMode}
+          currentModel={chatImageModel}
+          currentVideoModel={chatVideoModel}
+          onModelChange={setChatImageModel}
+          onVideoModelChange={setChatVideoModel}
+        />
+      </div>
     </div>
   );
 }
@@ -173,7 +299,8 @@ export function ChatPanelComposer() {
             </button>
           )}
         </div>
-        <div className="mt-2 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
+        <ComposerControlRow />
+        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
           {isWorking ? (
             <>
               <span>{t("chat.workingLabel")}</span>

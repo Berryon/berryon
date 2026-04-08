@@ -1,6 +1,6 @@
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
-import { IMAGE_MODELS, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
+import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import {
   type ImageModelConfig,
@@ -11,12 +11,35 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export function ModelSelect({ className }: { className?: string }) {
+/** Controlled props for external state management (e.g., Chat Panel) */
+interface ModelSelectControlledProps {
+  className?: string;
+  mediaMode?: MediaMode;
+  currentModel?: ImageModelConfig;
+  currentVideoModel?: VideoModelConfig;
+  onModelChange?: (model: ImageModelConfig) => void;
+  onVideoModelChange?: (model: VideoModelConfig) => void;
+}
+
+export function ModelSelect({
+  className,
+  mediaMode: controlledMediaMode,
+  currentModel: controlledModel,
+  currentVideoModel: controlledVideoModel,
+  onModelChange,
+  onVideoModelChange,
+}: ModelSelectControlledProps) {
   const { t } = useTranslation("canvas");
-  const { mediaMode, currentModel, setCurrentModel, currentVideoModel, setCurrentVideoModel } =
-    useAIStore();
+  const storeState = useAIStore();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+
+  // Use controlled props if provided, otherwise fall back to store
+  const mediaMode = controlledMediaMode ?? storeState.mediaMode;
+  const currentModel = controlledModel ?? storeState.currentModel;
+  const currentVideoModel = controlledVideoModel ?? storeState.currentVideoModel;
+  const setCurrentModel = onModelChange ?? storeState.setCurrentModel;
+  const setCurrentVideoModel = onVideoModelChange ?? storeState.setCurrentVideoModel;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

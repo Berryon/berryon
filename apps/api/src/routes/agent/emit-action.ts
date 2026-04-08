@@ -7,12 +7,23 @@
 import type { IAIService, IR2Service } from "../../services/types";
 import { executeGenerateImage, executeGenerateVideo } from "./actions";
 
+export interface GenerationOverrides {
+  imageModelId?: string;
+  videoModelId?: string;
+  aspectRatio?: string;
+  imageSize?: string;
+  numberOfImages?: number;
+  videoAspectRatio?: string;
+  videoDuration?: number;
+}
+
 export interface EmitActionContext {
   aiService: IAIService;
   r2Service: IR2Service;
   userId: string;
   projectId: string;
   extraMessageTexts: string[];
+  generationOverrides?: GenerationOverrides;
 }
 
 type SSEStream = {
@@ -184,6 +195,7 @@ async function handleGenerateImage(
       r2Service: ctx.r2Service,
       userId: ctx.userId,
       projectId: ctx.projectId,
+      generationOverrides: ctx.generationOverrides,
     },
   );
 
@@ -246,6 +258,7 @@ async function handleGenerateVideo(
       r2Service: ctx.r2Service,
       userId: ctx.userId,
       projectId: ctx.projectId,
+      generationOverrides: ctx.generationOverrides,
     },
   );
 
