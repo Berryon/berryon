@@ -97,6 +97,15 @@ test("sanitizeSerializableMeta keeps nested generation objects and strips undefi
   });
 });
 
+test("readGenerationBinding returns null for generating shape without taskId (inpaint)", () => {
+  const result = readGenerationBinding({
+    source: "generating",
+    modelId: "inpaint",
+    prompt: "fix background",
+  });
+  assert.equal(result, null);
+});
+
 test("readGenerationBinding fails closed on malformed generation payloads", () => {
   const binding = readGenerationBinding({
     source: "generating",

@@ -177,6 +177,21 @@ test("collectPendingGenerationBindings only returns shapes with pending generati
   ]);
 });
 
+test("collectPendingGenerationBindings skips inpaint shapes without generation binding", () => {
+  const bindings = collectPendingGenerationBindings([
+    {
+      id: "shape:inpaint",
+      type: "image",
+      meta: {
+        source: "generating",
+        modelId: "inpaint",
+        prompt: "fix background",
+      },
+    },
+  ]);
+  assert.deepEqual(bindings, []);
+});
+
 test("getResultForBinding selects the correct batch result by output index", () => {
   const result = getResultForBinding(
     createTask("task-batch", {
