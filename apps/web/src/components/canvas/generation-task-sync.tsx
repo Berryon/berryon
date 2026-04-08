@@ -16,6 +16,8 @@ import {
   getResultForBinding,
 } from "./generation-task-sync-utils";
 
+const MAX_POLL_FAILURES = 3;
+
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -24,6 +26,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
+  const consecutiveFailuresRef = useRef(0);
   const refreshCycleKey = tasks
     .map((task) => `${task.id}:${task.status}:${task.updatedAt}`)
     .join("|");
@@ -42,15 +45,23 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       return;
     }
 
+    consecutiveFailuresRef.current = 0;
     let isCancelled = false;
 
     const poll = async () => {
+      if (isCancelled) return;
       try {
-        if (!isCancelled) {
-          await refreshTasks(pendingTaskIds);
-        }
+        await refreshTasks(pendingTaskIds);
+        consecutiveFailuresRef.current = 0;
       } catch (error) {
-        console.error("Failed to refresh generation tasks", error);
+        consecutiveFailuresRef.current += 1;
+        console.error(
+          `Failed to refresh generation tasks (${consecutiveFailuresRef.current}/${MAX_POLL_FAILURES})`,
+          error,
+        );
+        if (consecutiveFailuresRef.current >= MAX_POLL_FAILURES) {
+          window.clearInterval(timer);
+        }
       }
     };
 
