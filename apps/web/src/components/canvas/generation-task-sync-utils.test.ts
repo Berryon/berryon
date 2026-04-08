@@ -15,6 +15,17 @@ const copy = {
   videoFailed: "Video task failed",
 };
 
+// Stable UUIDs for test data
+const TASK_QUEUED = "a0000001-0000-4000-8000-000000000001";
+const TASK_DONE = "a0000001-0000-4000-8000-000000000002";
+const TASK_FAILED = "a0000001-0000-4000-8000-000000000003";
+const TASK_CANCELLED = "a0000001-0000-4000-8000-000000000004";
+const TASK_FAILED_VIDEO = "a0000001-0000-4000-8000-000000000005";
+const TASK_PENDING = "b0000001-0000-4000-8000-000000000001";
+const TASK_SUCCEEDED = "b0000001-0000-4000-8000-000000000002";
+const TASK_BATCH = "c0000001-0000-4000-8000-000000000001";
+const TASK_SHORT = "c0000001-0000-4000-8000-000000000002";
+
 function createTask(
   id: string,
   overrides: Partial<GenerationTaskSummary> = {},
@@ -52,9 +63,9 @@ function createTask(
 }
 
 test("getGenerationTaskResolutionToasts ignores first observation and unchanged statuses", () => {
-  const tasks = [createTask("queued-1"), createTask("done-1", { status: "succeeded" })];
+  const tasks = [createTask(TASK_QUEUED), createTask(TASK_DONE, { status: "succeeded" })];
   const previousStatuses = new Map<string, GenerationTaskSummary["status"]>([
-    ["queued-1", "queued"],
+    [TASK_QUEUED, "queued"],
   ]);
 
   const toasts = getGenerationTaskResolutionToasts(tasks, previousStatuses, copy);
@@ -64,21 +75,21 @@ test("getGenerationTaskResolutionToasts ignores first observation and unchanged 
 
 test("getGenerationTaskResolutionToasts emits success, failure, and cancellation messages", () => {
   const previousStatuses = new Map<string, GenerationTaskSummary["status"]>([
-    ["done-1", "running"],
-    ["failed-1", "queued"],
-    ["cancelled-1", "queued"],
+    [TASK_DONE, "running"],
+    [TASK_FAILED, "queued"],
+    [TASK_CANCELLED, "queued"],
   ]);
   const tasks = [
-    createTask("done-1", {
+    createTask(TASK_DONE, {
       status: "succeeded",
       type: "video_generate",
       resultVideoId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
     }),
-    createTask("failed-1", {
+    createTask(TASK_FAILED, {
       status: "failed",
       errorMessage: "provider timeout",
     }),
-    createTask("cancelled-1", {
+    createTask(TASK_CANCELLED, {
       status: "cancelled",
     }),
   ];
@@ -87,17 +98,17 @@ test("getGenerationTaskResolutionToasts emits success, failure, and cancellation
 
   assert.deepEqual(toasts, [
     {
-      taskId: "done-1",
+      taskId: TASK_DONE,
       status: "succeeded",
       message: "Video ready on canvas",
     },
     {
-      taskId: "failed-1",
+      taskId: TASK_FAILED,
       status: "failed",
       message: "provider timeout",
     },
     {
-      taskId: "cancelled-1",
+      taskId: TASK_CANCELLED,
       status: "cancelled",
       message: "Task cancelled",
     },
@@ -106,10 +117,10 @@ test("getGenerationTaskResolutionToasts emits success, failure, and cancellation
 
 test("getGenerationTaskResolutionToasts falls back to generic failure copy when needed", () => {
   const previousStatuses = new Map<string, GenerationTaskSummary["status"]>([
-    ["failed-video", "running"],
+    [TASK_FAILED_VIDEO, "running"],
   ]);
   const tasks = [
-    createTask("failed-video", {
+    createTask(TASK_FAILED_VIDEO, {
       type: "video_generate",
       status: "failed",
       errorMessage: null,
@@ -120,7 +131,7 @@ test("getGenerationTaskResolutionToasts falls back to generic failure copy when 
 
   assert.deepEqual(toasts, [
     {
-      taskId: "failed-video",
+      taskId: TASK_FAILED_VIDEO,
       status: "failed",
       message: "Video task failed",
     },
@@ -136,7 +147,7 @@ test("collectPendingGenerationBindings only returns shapes with pending generati
         source: "generating",
         generation: {
           version: 1,
-          taskId: "task-1",
+          taskId: TASK_PENDING,
           outputIndex: 0,
           status: "pending",
           mediaType: "image",
@@ -150,7 +161,7 @@ test("collectPendingGenerationBindings only returns shapes with pending generati
         source: "ai-generated",
         generation: {
           version: 1,
-          taskId: "task-2",
+          taskId: TASK_SUCCEEDED,
           outputIndex: 0,
           status: "succeeded",
           mediaType: "image",
@@ -170,7 +181,7 @@ test("collectPendingGenerationBindings only returns shapes with pending generati
   assert.deepEqual(bindings, [
     {
       shapeId: "shape:pending-image",
-      taskId: "task-1",
+      taskId: TASK_PENDING,
       outputIndex: 0,
       mediaType: "image",
     },
@@ -194,7 +205,7 @@ test("collectPendingGenerationBindings skips inpaint shapes without generation b
 
 test("getResultForBinding selects the correct batch result by output index", () => {
   const result = getResultForBinding(
-    createTask("task-batch", {
+    createTask(TASK_BATCH, {
       status: "succeeded",
       resultImageId: "image-0",
       resultImageIds: ["image-0", "image-1", "image-2"],
@@ -207,7 +218,7 @@ test("getResultForBinding selects the correct batch result by output index", () 
     }),
     {
       shapeId: "shape:second",
-      taskId: "task-batch",
+      taskId: TASK_BATCH,
       outputIndex: 1,
       mediaType: "image",
     },
@@ -222,7 +233,7 @@ test("getResultForBinding selects the correct batch result by output index", () 
 
 test("getResultForBinding returns null when a pending binding points past available results", () => {
   const result = getResultForBinding(
-    createTask("task-short", {
+    createTask(TASK_SHORT, {
       status: "succeeded",
       resultImageId: "image-0",
       resultImageIds: ["image-0"],
@@ -231,7 +242,7 @@ test("getResultForBinding returns null when a pending binding points past availa
     }),
     {
       shapeId: "shape:missing",
-      taskId: "task-short",
+      taskId: TASK_SHORT,
       outputIndex: 3,
       mediaType: "image",
     },
