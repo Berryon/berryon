@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   getSelectedImageIds,
   getSelectedImageUrls,
@@ -64,9 +65,11 @@ export function useGenerationHandlers({
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
 
   const isVideo = mediaMode === "video";
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleGenerateImage = async () => {
-    if (!prompt.trim() || !projectId) return;
+    if (!prompt.trim() || !projectId || isSubmitting) return;
+    setIsSubmitting(true);
 
     const currentPrompt = prompt.trim();
     const currentAspectRatio = aspectRatio;
@@ -77,11 +80,10 @@ export function useGenerationHandlers({
     const manualUrls = manualRefImages.map((r) => r.src);
     const referenceImages = [...lockedUrls, ...manualUrls];
 
+    // Pre-compute layout before async gap
     const { width: placeholderWidth, height: placeholderHeight } =
       getPlaceholderDimensions(currentAspectRatio);
     const anchorShapeIds = getSelectedImageIds(selection);
-    const placeholders: Array<{ shapeId: string }> = [];
-    const submittedShapeIds = new Set<string>();
     const reusableDraft =
       selection.type === "single-placeholder" && selection.mediaType === "image"
         ? editor.getShape(selection.shapeId as TLShapeId)
@@ -93,70 +95,10 @@ export function useGenerationHandlers({
       placeholderHeight,
     );
 
-    for (let i = 0; i < currentNumberOfImages; i++) {
-      const pendingTaskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${i}`;
-      const position = {
-        x: lastPosition.x + i * (placeholderWidth + 20),
-        y: lastPosition.y + placeholderHeight / 2,
-        anchorLeft: true,
-      };
-
-      const shapeId =
-        reusableDraft && i === 0
-          ? reusableDraft.id
-          : createPlaceholderShape(editor, {
-              taskId: pendingTaskId,
-              aspectRatio: currentAspectRatio,
-              modelId: currentModel.id,
-              modelName: currentModel.name,
-              prompt: currentPrompt,
-              imageSize,
-              outputIndex: i,
-              mediaType: "image",
-              source: "generating",
-              name: t("actionBar.imageCardName"),
-              position,
-            });
-
-      if (reusableDraft && i === 0 && reusableDraft.type === "image") {
-        resizePlaceholderShape(editor, reusableDraft.id, {
-          aspectRatio: currentAspectRatio,
-          mediaType: "image",
-        });
-        const draftMeta = reusableDraft.meta as ImageMeta | undefined;
-        editor.updateShape({
-          id: reusableDraft.id,
-          type: "image",
-          meta: writeGenerationBinding(
-            {
-              ...draftMeta,
-              source: "generating",
-              taskId: pendingTaskId,
-              prompt: currentPrompt,
-              modelId: currentModel.id,
-              modelName: currentModel.name,
-              aspectRatio: currentAspectRatio,
-              imageSize,
-              mediaType: "image",
-            },
-            {
-              version: 1,
-              taskId: pendingTaskId,
-              outputIndex: i,
-              status: "pending",
-              mediaType: "image",
-            },
-          ),
-        });
-      }
-
-      placeholders.push({ shapeId });
-    }
-
     setPrompt("");
 
     try {
-      // Submit a single batch task with numberOfImages: N
+      // Submit first — get real UUID from server
       const task = await submitImageTask({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
@@ -167,41 +109,77 @@ export function useGenerationHandlers({
         referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
       });
 
-      // Bind all placeholder shapes to this single task
-      for (const [index, { shapeId }] of placeholders.entries()) {
-        bindTask(task, shapeId);
-        submittedShapeIds.add(shapeId);
+      // Now create shapes with real task ID
+      for (let i = 0; i < currentNumberOfImages; i++) {
+        const position = {
+          x: lastPosition.x + i * (placeholderWidth + 20),
+          y: lastPosition.y + placeholderHeight / 2,
+          anchorLeft: true,
+        };
 
-        const shape = editor.getShape(shapeId as TLShapeId);
-        if (shape?.type === "image") {
-          const meta = shape.meta as ImageMeta | undefined;
+        // Check if reusable draft still exists (may have been deleted during API call)
+        const draftStillExists =
+          reusableDraft && i === 0 ? editor.getShape(reusableDraft.id) : null;
+
+        let shapeId: string;
+        if (draftStillExists) {
+          shapeId = draftStillExists.id;
+          resizePlaceholderShape(editor, draftStillExists.id, {
+            aspectRatio: currentAspectRatio,
+            mediaType: "image",
+          });
+          const draftMeta = draftStillExists.meta as ImageMeta | undefined;
           editor.updateShape({
-            id: shapeId as TLShapeId,
+            id: draftStillExists.id,
             type: "image",
             meta: writeGenerationBinding(
-              { ...meta, taskId: task.id },
+              {
+                ...draftMeta,
+                source: "generating",
+                taskId: task.id,
+                prompt: currentPrompt,
+                modelId: currentModel.id,
+                modelName: currentModel.name,
+                aspectRatio: currentAspectRatio,
+                imageSize,
+                mediaType: "image",
+              },
               {
                 version: 1,
                 taskId: task.id,
-                outputIndex: index,
+                outputIndex: i,
                 status: "pending",
                 mediaType: "image",
               },
             ),
           });
+        } else {
+          shapeId = createPlaceholderShape(editor, {
+            taskId: task.id,
+            aspectRatio: currentAspectRatio,
+            modelId: currentModel.id,
+            modelName: currentModel.name,
+            prompt: currentPrompt,
+            imageSize,
+            outputIndex: i,
+            mediaType: "image",
+            source: "generating",
+            name: t("actionBar.imageCardName"),
+            position,
+          });
         }
+
+        bindTask(task, shapeId);
       }
       requestCanvasSave();
     } catch (err) {
       console.error("Failed to generate images:", err);
-      for (const { shapeId } of placeholders) {
-        if (submittedShapeIds.has(shapeId)) continue;
-        removePlaceholderShape(editor, shapeId);
-      }
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -397,6 +375,7 @@ export function useGenerationHandlers({
     handleKeyPress,
     isVideo,
     isInpainting,
+    isSubmitting,
     editMode,
     mediaMode,
   };
