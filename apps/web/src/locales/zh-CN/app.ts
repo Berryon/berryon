@@ -14,5 +14,9 @@ export const app = {
     navigation: "导航",
     createProject: "新建项目",
     credits: "Credits",
+    buyCredits: "购买算力",
+    inviteAndEarn: "邀请赚取",
+    settings: "设置",
+    feedback: "反馈",
   },
 } as const;
