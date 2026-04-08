@@ -1,8 +1,8 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { LogoIcon } from "@/components/common/logo";
-import { usePricingModal } from "@/components/pricing/pricing-context";
 import { useSettingsModal } from "@/components/settings/settings-context";
+import { useRechargeStore } from "@/stores/use-recharge-store";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,7 +81,6 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
       .toUpperCase()
       .slice(0, 2) || "U";
   const { openSettingsModal } = useSettingsModal();
-  const { openPricingModal } = usePricingModal();
   const navItems = [
     {
       title: t("sidebar.home"),
@@ -209,7 +208,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                 {/* Buy Credits CTA */}
                 <button
                   type="button"
-                  onClick={() => openPricingModal()}
+                  onClick={() => useRechargeStore.getState().open()}
                   className="flex w-full items-center gap-3 rounded-2xl border border-yellow-500/30 bg-yellow-500/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-yellow-500/[0.08]"
                 >
                   <Lightning className="h-4 w-4 flex-shrink-0 text-yellow-500" weight="fill" />
@@ -314,7 +313,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={() => openPricingModal()}
+                      onClick={() => useRechargeStore.getState().open()}
                       className="flex h-11 w-11 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/[0.04] text-foreground transition-colors hover:bg-yellow-500/[0.08]"
                     >
                       <Lightning className="h-4 w-4 text-yellow-500" weight="fill" />

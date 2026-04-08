@@ -1,17 +1,6 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import {
-  ClockCounterClockwise,
-  CreditCard,
-  Gift,
-  User,
-  X,
-} from "@phosphor-icons/react";
+import { ClockCounterClockwise, CreditCard, Gift, User, X } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { AccountTab } from "./tabs/account-tab";
 import { BillingTab } from "./tabs/billing-tab";
@@ -25,8 +14,6 @@ interface SettingsModalProps {
   onOpenChange: (open: boolean) => void;
   activeTab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
-  onOpenPricingModal?: () => void;
-  zIndex?: number;
 }
 
 export function SettingsModal({
@@ -34,8 +21,6 @@ export function SettingsModal({
   onOpenChange,
   activeTab,
   onTabChange,
-  onOpenPricingModal: _onOpenPricingModal,
-  zIndex,
 }: SettingsModalProps) {
   const { t } = useTranslation("settings");
 
@@ -53,7 +38,6 @@ export function SettingsModal({
       <DialogContent
         hideCloseButton
         className="max-w-3xl gap-0 overflow-hidden p-0"
-        style={zIndex ? { zIndex } : undefined}
       >
         <DialogTitle className="sr-only">{t("page.title")}</DialogTitle>
         <DialogDescription className="sr-only">{t("page.description")}</DialogDescription>

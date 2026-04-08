@@ -5,8 +5,6 @@ import { Toaster } from "sonner";
 import { RechargeDialog } from "./components/common/recharge-dialog";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
-import { ModalBridgeProvider } from "./components/modal-bridge/modal-bridge-context";
-import { PricingProvider } from "./components/pricing/pricing-context";
 import { SettingsProvider } from "./components/settings/settings-context";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { queryClient } from "./lib/query-client";
@@ -42,9 +40,7 @@ function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <ModalBridgeProvider>
-          <PricingProvider>
-            <SettingsProvider>
+        <SettingsProvider>
               <Routes>
                 {/* Demo canvas landing — full screen, no layout chrome */}
                 <Route
@@ -92,9 +88,7 @@ function App() {
               </Routes>
               <Toaster position="top-right" richColors closeButton />
               <RechargeDialog />
-            </SettingsProvider>
-          </PricingProvider>
-        </ModalBridgeProvider>
+        </SettingsProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );
