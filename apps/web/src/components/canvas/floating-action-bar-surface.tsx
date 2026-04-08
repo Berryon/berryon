@@ -26,7 +26,7 @@ interface FloatingActionBarSurfaceProps {
   handleImageAspectRatioChange: (value: AspectRatio) => void;
   handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
   generatingCount: number;
-  isSelectedShapeGenerating: boolean;
+  isSubmitting: boolean;
   isVideo: boolean;
   isInpainting: boolean;
   credits: number;
@@ -55,7 +55,7 @@ export function FloatingActionBarSurface({
   settingsRef,
   handleImageAspectRatioChange,
   handleVideoAspectRatioChange,
-  isSelectedShapeGenerating,
+  isSubmitting,
   isVideo,
   isInpainting,
   credits,
@@ -178,11 +178,11 @@ export function FloatingActionBarSurface({
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={!prompt.trim()}
+              disabled={!prompt.trim() || isSubmitting}
               className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50 disabled:ring-1 disabled:ring-border/60 disabled:ring-inset"
               title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >
-              {isSelectedShapeGenerating ? (
+              {isSubmitting ? (
                 <span className="flex items-center gap-1.5 px-4">
                   <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
                   <span className="text-xs font-medium">{t("actionBar.generate")}</span>

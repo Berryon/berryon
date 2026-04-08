@@ -57,6 +57,7 @@ export function FloatingActionBar() {
     handleInpaint,
     isVideo,
     isInpainting,
+    isSubmitting,
     editMode: currentEditMode,
   } = useGenerationHandlers({ selection, prompt, setPrompt, manualRefImages });
 
@@ -251,7 +252,7 @@ export function FloatingActionBar() {
         handleImageAspectRatioChange={handleImageAspectRatioChange}
         handleVideoAspectRatioChange={handleVideoAspectRatioChange}
         generatingCount={generatingCount}
-        isSelectedShapeGenerating={false}
+        isSubmitting={isSubmitting}
         isVideo={isVideo}
         isInpainting={isInpainting}
         credits={credits}
