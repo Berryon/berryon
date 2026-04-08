@@ -184,7 +184,8 @@ export function useGenerationHandlers({
   };
 
   const handleGenerateVideo = async () => {
-    if (!prompt.trim() || !projectId) return;
+    if (!prompt.trim() || !projectId || isSubmitting) return;
+    setIsSubmitting(true);
 
     const currentPrompt = prompt.trim();
     const { width: placeholderWidth, height: placeholderHeight } =
@@ -201,67 +202,16 @@ export function useGenerationHandlers({
       placeholderHeight,
     );
 
-    const pendingTaskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const shapeId =
-      reusableDraft?.id ??
-      createPlaceholderShape(editor, {
-        taskId: pendingTaskId,
-        outputIndex: 0,
-        aspectRatio: videoAspectRatio,
-        modelId: currentVideoModel.id,
-        modelName: currentVideoModel.name,
-        prompt: currentPrompt,
-        imageSize: "1K",
-        mediaType: "video",
-        source: "generating",
-        name: t("actionBar.videoCardName"),
-        position: {
-          x: lastPosition.x,
-          y: lastPosition.y + placeholderHeight / 2,
-          anchorLeft: true,
-        },
-      });
-
-    if (reusableDraft && reusableDraft.type === "image") {
-      resizePlaceholderShape(editor, reusableDraft.id, {
-        aspectRatio: videoAspectRatio,
-        mediaType: "video",
-      });
-      const draftMeta = reusableDraft.meta as ImageMeta | undefined;
-      editor.updateShape({
-        id: reusableDraft.id,
-        type: "image",
-        meta: writeGenerationBinding(
-          {
-            ...draftMeta,
-            source: "generating",
-            taskId: pendingTaskId,
-            prompt: currentPrompt,
-            modelId: currentVideoModel.id,
-            modelName: currentVideoModel.name,
-            aspectRatio: videoAspectRatio,
-            imageSize: "1K",
-            mediaType: "video",
-          },
-          {
-            version: 1,
-            taskId: pendingTaskId,
-            outputIndex: 0,
-            status: "pending",
-            mediaType: "video",
-          },
-        ),
-      });
-    }
-    setPrompt("");
-
     let referenceImage: string | undefined;
     if (selection.type === "single-image") {
       const urls = getSelectedImageUrls(selection);
       referenceImage = urls[0];
     }
 
+    setPrompt("");
+
     try {
+      // Submit first — get real UUID from server
       const task = await submitVideoTask({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
@@ -270,16 +220,33 @@ export function useGenerationHandlers({
         duration: videoDuration,
         referenceImage,
       });
-      bindTask(task, shapeId);
 
-      const shape = editor.getShape(shapeId as TLShapeId);
-      if (shape?.type === "image") {
-        const meta = shape.meta as ImageMeta | undefined;
+      // Check if reusable draft still exists after async gap
+      const draftStillExists = reusableDraft ? editor.getShape(reusableDraft.id) : null;
+
+      let shapeId: string;
+      if (draftStillExists) {
+        shapeId = draftStillExists.id;
+        resizePlaceholderShape(editor, draftStillExists.id, {
+          aspectRatio: videoAspectRatio,
+          mediaType: "video",
+        });
+        const draftMeta = draftStillExists.meta as ImageMeta | undefined;
         editor.updateShape({
-          id: shapeId as TLShapeId,
+          id: draftStillExists.id,
           type: "image",
           meta: writeGenerationBinding(
-            { ...meta, taskId: task.id },
+            {
+              ...draftMeta,
+              source: "generating",
+              taskId: task.id,
+              prompt: currentPrompt,
+              modelId: currentVideoModel.id,
+              modelName: currentVideoModel.name,
+              aspectRatio: videoAspectRatio,
+              imageSize: "1K",
+              mediaType: "video",
+            },
             {
               version: 1,
               taskId: task.id,
@@ -289,15 +256,36 @@ export function useGenerationHandlers({
             },
           ),
         });
+      } else {
+        shapeId = createPlaceholderShape(editor, {
+          taskId: task.id,
+          outputIndex: 0,
+          aspectRatio: videoAspectRatio,
+          modelId: currentVideoModel.id,
+          modelName: currentVideoModel.name,
+          prompt: currentPrompt,
+          imageSize: "1K",
+          mediaType: "video",
+          source: "generating",
+          name: t("actionBar.videoCardName"),
+          position: {
+            x: lastPosition.x,
+            y: lastPosition.y + placeholderHeight / 2,
+            anchorLeft: true,
+          },
+        });
       }
+
+      bindTask(task, shapeId);
       requestCanvasSave();
     } catch (err) {
       console.error("Failed to generate video:", err);
-      removePlaceholderShape(editor, shapeId);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
