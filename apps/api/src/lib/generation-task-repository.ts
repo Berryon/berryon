@@ -34,8 +34,6 @@ interface ClaimNextQueuedTaskOptions extends TimestampedOptions {
 
 interface MarkSucceededOptions extends TimestampedOptions {
   providerTaskId?: string | null;
-  resultImageId?: string | null;
-  resultVideoId?: string | null;
 }
 
 interface MarkFailedOptions extends TimestampedOptions {
@@ -141,8 +139,6 @@ export class GenerationTaskRepository {
       .set({
         status: "succeeded",
         providerTaskId: options.providerTaskId,
-        resultImageId: options.resultImageId,
-        resultVideoId: options.resultVideoId,
         finishedAt: now,
         updatedAt: now,
       })

@@ -1,4 +1,9 @@
-import type { CreditRecordType, GenerateImage, GenerateVideo } from "@repo/shared";
+import type {
+  CreditRecordType,
+  GenerateImage,
+  GenerateVideo,
+  GenerationTaskResult,
+} from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
@@ -103,9 +108,13 @@ export async function finalizeGenerationTaskSuccess(
               THEN 'consumed'::generation_task_credits_reservation_status
             ELSE ${generationTasks.creditsReservationStatus}
           END`,
-          resultImageId: insertedImages[0]?.id ?? null,
-          resultImageIds: insertedImages.map((img) => img.id),
-          resultUrls: input.images.map((img) => img.r2Url),
+          results: input.images.map(
+            (img, index): GenerationTaskResult => ({
+              mediaId: insertedImages[index]?.id ?? "",
+              url: img.r2Url,
+              mediaType: "image",
+            }),
+          ),
           errorCode: null,
           errorMessage: null,
           finishedAt: now,
@@ -136,11 +145,7 @@ export async function finalizeGenerationTaskSuccess(
         success: true,
       });
 
-      return {
-        task: updatedTask,
-        resultImageId: insertedImages[0]?.id ?? null,
-        resultVideoId: null,
-      };
+      return { task: updatedTask };
     }
 
     if (!("video" in input)) {
@@ -180,7 +185,13 @@ export async function finalizeGenerationTaskSuccess(
             THEN 'consumed'::generation_task_credits_reservation_status
           ELSE ${generationTasks.creditsReservationStatus}
         END`,
-        resultVideoId: insertedVideo.id,
+        results: [
+          {
+            mediaId: insertedVideo.id,
+            url: input.video.r2Url,
+            mediaType: "video",
+          } satisfies GenerationTaskResult,
+        ],
         errorCode: null,
         errorMessage: null,
         finishedAt: now,
@@ -211,11 +222,7 @@ export async function finalizeGenerationTaskSuccess(
       success: true,
     });
 
-    return {
-      task: updatedTask,
-      resultImageId: null,
-      resultVideoId: insertedVideo.id,
-    };
+    return { task: updatedTask };
   });
 }
 

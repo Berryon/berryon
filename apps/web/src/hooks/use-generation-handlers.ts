@@ -317,7 +317,6 @@ export function useGenerationHandlers({
 
     const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const shapeId = createInpaintPlaceholder(editor, {
-      taskId,
       prompt: currentPrompt,
       width: origW,
       height: origH,

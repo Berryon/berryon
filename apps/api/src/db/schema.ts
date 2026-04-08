@@ -1,4 +1,4 @@
-import type { GenerationTaskRequestPayload } from "@repo/shared";
+import type { GenerationTaskRequestPayload, GenerationTaskResult } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
@@ -243,14 +243,7 @@ export const generationTasks = pgTable(
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
     attemptCount: integer("attempt_count").notNull().default(0),
-    resultImageId: uuid("result_image_id").references(() => aiImages.id, {
-      onDelete: "set null",
-    }),
-    resultImageIds: text("result_image_ids").array(),
-    resultVideoId: uuid("result_video_id").references(() => aiImages.id, {
-      onDelete: "set null",
-    }),
-    resultUrls: text("result_urls").array(),
+    results: jsonb("results").$type<GenerationTaskResult[] | null>(),
     startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
     finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),
     heartbeatAt: timestamp("heartbeat_at", { mode: "date", withTimezone: true }),
@@ -266,18 +259,6 @@ export const generationTasks = pgTable(
     check(
       "generation_tasks_request_payload_object_check",
       sql`jsonb_typeof(${t.requestPayload}) = 'object'`,
-    ),
-    check(
-      "generation_tasks_image_result_video_null_check",
-      sql`${t.type} <> 'image_generate' OR ${t.resultVideoId} IS NULL`,
-    ),
-    check(
-      "generation_tasks_video_result_image_null_check",
-      sql`${t.type} <> 'video_generate' OR ${t.resultImageId} IS NULL`,
-    ),
-    check(
-      "generation_tasks_result_ids_not_both_set_check",
-      sql`${t.resultImageId} IS NULL OR ${t.resultVideoId} IS NULL`,
     ),
   ],
 );

@@ -23,8 +23,9 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   const isFailed = task.status === "failed";
   const isVideo = task.type === "video_generate";
 
-  if (task.resultUrl && !isActive && !isFailed) {
-    return <img src={task.resultUrl} alt="" className="h-full w-full rounded-lg object-cover" />;
+  const thumbnailUrl = task.results?.[0]?.url;
+  if (thumbnailUrl && !isActive && !isFailed) {
+    return <img src={thumbnailUrl} alt="" className="h-full w-full rounded-lg object-cover" />;
   }
 
   if (isActive) {

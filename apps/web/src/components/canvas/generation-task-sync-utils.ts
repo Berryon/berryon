@@ -51,31 +51,19 @@ export function getResultForBinding(
   task: GenerationTaskSummary,
   binding: PendingGenerationBinding,
 ): { kind: "image" | "video"; mediaId: string; resultUrl: string } | null {
-  if (task.status !== "succeeded") {
+  if (task.status !== "succeeded" || !task.results) {
     return null;
   }
 
-  if (task.resultVideoId && task.resultUrl) {
-    return {
-      kind: "video",
-      mediaId: task.resultVideoId,
-      resultUrl: task.resultUrl,
-    };
-  }
-
-  const urls = task.resultUrls ?? (task.resultUrl ? [task.resultUrl] : []);
-  const ids = task.resultImageIds ?? (task.resultImageId ? [task.resultImageId] : []);
-  const resultUrl = urls[binding.outputIndex];
-  const mediaId = ids[binding.outputIndex];
-
-  if (!resultUrl || !mediaId) {
+  const result = task.results[binding.outputIndex];
+  if (!result) {
     return null;
   }
 
   return {
-    kind: "image",
-    mediaId,
-    resultUrl,
+    kind: result.mediaType,
+    mediaId: result.mediaId,
+    resultUrl: result.url,
   };
 }
 

@@ -1,7 +1,7 @@
 import { generationTaskSummarySchema } from "@repo/shared";
-import { inArray, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "../db";
-import { aiImages, type generationTasks } from "../db/schema";
+import type { generationTasks } from "../db/schema";
 
 const QUEUE_ETA_SECONDS_BY_TYPE = {
   image_generate: 45,
@@ -14,7 +14,6 @@ export function toSummary(
     queuePosition: number | null;
     etaSeconds: number | null;
   },
-  resultUrl?: string | null,
 ) {
   return generationTaskSummarySchema.parse({
     id: task.id,
@@ -34,11 +33,7 @@ export function toSummary(
     attemptCount: task.attemptCount,
     queuePosition: queueMetadata?.queuePosition ?? null,
     etaSeconds: queueMetadata?.etaSeconds ?? null,
-    resultImageId: task.resultImageId,
-    resultImageIds: task.resultImageIds ?? null,
-    resultVideoId: task.resultVideoId,
-    resultUrl: resultUrl ?? null,
-    resultUrls: task.resultUrls ?? null,
+    results: task.results ?? null,
     startedAt: task.startedAt?.toISOString() ?? null,
     finishedAt: task.finishedAt?.toISOString() ?? null,
     heartbeatAt: task.heartbeatAt?.toISOString() ?? null,
@@ -104,40 +99,15 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
     }
   }
 
-  // Look up result image/video URLs for completed tasks
-  const resultAssetIds = tasks
-    .map((task) => task.resultImageId ?? task.resultVideoId)
-    .filter((id): id is string => id !== null);
-
-  const resultUrlById = new Map<string, string>();
-
-  if (resultAssetIds.length > 0) {
-    const assets = await db
-      .select({ id: aiImages.id, r2Url: aiImages.r2Url })
-      .from(aiImages)
-      .where(inArray(aiImages.id, resultAssetIds));
-
-    for (const asset of assets) {
-      resultUrlById.set(asset.id, asset.r2Url);
-    }
-  }
-
   return tasks.map((task) => {
-    const assetId = task.resultImageId ?? task.resultVideoId;
-    const resultUrl = assetId ? (resultUrlById.get(assetId) ?? null) : null;
-
     if (task.status !== "queued") {
-      return toSummary(task, undefined, resultUrl);
+      return toSummary(task);
     }
 
     const queueMetadata = queueMetadataById.get(task.id);
-    return toSummary(
-      task,
-      {
-        queuePosition: queueMetadata?.queuePosition ?? 0,
-        etaSeconds: queueMetadata?.etaSeconds ?? 0,
-      },
-      resultUrl,
-    );
+    return toSummary(task, {
+      queuePosition: queueMetadata?.queuePosition ?? 0,
+      etaSeconds: queueMetadata?.etaSeconds ?? 0,
+    });
   });
 }
