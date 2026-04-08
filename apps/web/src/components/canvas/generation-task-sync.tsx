@@ -4,7 +4,11 @@ import {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
-import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import {
+  selectActiveGenerationTaskIds,
+  selectGenerationTasks,
+  useGenerationTaskStore,
+} from "@/stores/use-generation-task-store";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -22,14 +26,12 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
+  const activeTaskIds = useGenerationTaskStore(useShallow(selectActiveGenerationTaskIds));
   const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const consecutiveFailuresRef = useRef(0);
-  const refreshCycleKey = tasks
-    .map((task) => `${task.id}:${task.status}:${task.updatedAt}`)
-    .join("|");
 
   useEffect(() => {
     void browseProjectTasks(projectId).catch((error) => {
@@ -38,10 +40,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   }, [projectId, browseProjectTasks]);
 
   useEffect(() => {
-    void refreshCycleKey;
-    const pendingBindings = collectPendingGenerationBindings(editor.getCurrentPageShapes());
-    const pendingTaskIds = [...new Set(pendingBindings.map((binding) => binding.taskId))];
-    if (pendingTaskIds.length === 0) {
+    if (activeTaskIds.length === 0) {
       return;
     }
 
@@ -51,7 +50,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     const poll = async () => {
       if (isCancelled) return;
       try {
-        await refreshTasks(pendingTaskIds);
+        await refreshTasks(activeTaskIds);
         consecutiveFailuresRef.current = 0;
       } catch (error) {
         consecutiveFailuresRef.current += 1;
@@ -74,7 +73,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       isCancelled = true;
       window.clearInterval(timer);
     };
-  }, [editor, refreshCycleKey, refreshTasks]);
+  }, [activeTaskIds, refreshTasks]);
 
   useEffect(() => {
     const toasts = getGenerationTaskResolutionToasts(tasks, previousTaskStatusesRef.current, {
