@@ -150,7 +150,8 @@ export const publicMessages = {
     startCreating: "Start Creating",
     heroTitle: "Berryon",
     heroTagline: "AI-Powered Infinite Creative Canvas",
-    heroDescription: "Turn your creative vision into reality on an infinite canvas with AI. Start with a description — generate images, videos, characters, and storyboards.",
+    heroDescription:
+      "Turn your creative vision into reality on an infinite canvas with AI. Start with a description — generate images, videos, characters, and storyboards.",
     demoSectionTitle: "Try creating something",
     scrollDown: "Scroll down",
     continueExploring: "Continue exploring",

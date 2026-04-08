@@ -1,6 +1,6 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
-import { useSettingsModal } from "@/components/settings/settings-context";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {

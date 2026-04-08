@@ -106,9 +106,7 @@ interface AIStoreCore {
   completeGenerating: (taskId: string) => void;
   failGenerating: (taskId: string) => void;
   enterPickRefImageMode: (tableId: string) => void;
-  enterPickRefImageModeForGeneration: (
-    callback: (shapeId: string, src: string) => void,
-  ) => void;
+  enterPickRefImageModeForGeneration: (callback: (shapeId: string, src: string) => void) => void;
   exitPickRefImageMode: () => void;
   enterInpaintMode: (shapeId: string, imageData: string) => void;
   exitInpaintMode: () => void;

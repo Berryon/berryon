@@ -31,7 +31,9 @@ interface LogoTextProps {
 
 export function LogoText({ className }: LogoTextProps) {
   return (
-    <span className={cn("text-sm font-semibold uppercase tracking-[0.18em] text-foreground", className)}>
+    <span
+      className={cn("text-sm font-semibold uppercase tracking-[0.18em] text-foreground", className)}
+    >
       Berryon
     </span>
   );

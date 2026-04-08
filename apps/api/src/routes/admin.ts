@@ -299,10 +299,7 @@ const adminRoute = new Hono()
     const page = Number(c.req.query("page") || "1");
     const limit = Number(c.req.query("limit") || "20");
 
-    const [list, stats] = await Promise.all([
-      listInviteCodes(page, limit),
-      getInviteCodeStats(),
-    ]);
+    const [list, stats] = await Promise.all([listInviteCodes(page, limit), getInviteCodeStats()]);
 
     return ok(c, {
       codes: list.codes,

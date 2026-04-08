@@ -56,7 +56,14 @@ export function FeedbackDialog({ trigger }: FeedbackDialogProps) {
   return (
     <>
       {trigger ? (
-        <span role="button" tabIndex={0} onClick={() => setOpen(true)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setOpen(true); }}>
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") setOpen(true);
+          }}
+        >
           {trigger}
         </span>
       ) : (

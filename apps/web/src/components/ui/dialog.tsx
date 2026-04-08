@@ -33,11 +33,7 @@ const DialogContent = React.forwardRef<
 >(({ className, children, hideCloseButton, style, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay
-      style={
-        style?.zIndex !== undefined
-          ? { zIndex: (style.zIndex as number) - 1 }
-          : undefined
-      }
+      style={style?.zIndex !== undefined ? { zIndex: (style.zIndex as number) - 1 } : undefined}
     />
     <DialogPrimitive.Content
       ref={ref}

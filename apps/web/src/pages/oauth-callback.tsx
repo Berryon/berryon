@@ -8,10 +8,7 @@ import { useEffect } from "react";
 export function OAuthCallbackPage() {
   useEffect(() => {
     if (window.opener) {
-      window.opener.postMessage(
-        { type: "oauth-callback", success: true },
-        window.location.origin,
-      );
+      window.opener.postMessage({ type: "oauth-callback", success: true }, window.location.origin);
     }
     setTimeout(() => window.close(), 100);
   }, []);

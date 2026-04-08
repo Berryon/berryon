@@ -102,7 +102,9 @@ export function UsersPanel() {
               <thead className="border-b bg-muted/50">
                 <tr>
                   <th className="px-4 py-3 text-left font-medium">{t("admin:users.table.name")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("admin:users.table.email")}</th>
+                  <th className="px-4 py-3 text-left font-medium">
+                    {t("admin:users.table.email")}
+                  </th>
                   <th className="px-4 py-3 text-right font-medium">
                     {t("admin:users.table.credits")}
                   </th>
@@ -165,7 +167,12 @@ export function UsersPanel() {
             })}
           </p>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
               <CaretLeft className="h-4 w-4" />
             </Button>
             <span className="text-sm">

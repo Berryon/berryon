@@ -143,7 +143,12 @@ export function FeedbackPanel() {
             })}
           </p>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
               <CaretLeft className="h-4 w-4" />
             </Button>
             <span className="text-sm">

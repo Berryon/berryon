@@ -142,7 +142,8 @@ export const publicMessages = {
     startCreating: "开始创作",
     heroTitle: "Berryon",
     heroTagline: "AI 驱动的无限创作画布",
-    heroDescription: "在无限画布上，用 AI 将你的创意变为现实。从一句描述开始，生成图像、视频、角色和分镜。",
+    heroDescription:
+      "在无限画布上，用 AI 将你的创意变为现实。从一句描述开始，生成图像、视频、角色和分镜。",
     demoSectionTitle: "开始创作试试吧",
     scrollDown: "向下滑动",
     continueExploring: "继续探索",

@@ -296,9 +296,7 @@ export async function browseGenerationTasks(input: {
 
   const lastTask = pageTasks[pageTasks.length - 1];
   const nextCursor =
-    hasMore && lastTask
-      ? `${lastTask.updatedAt.toISOString()}|${lastTask.id}`
-      : null;
+    hasMore && lastTask ? `${lastTask.updatedAt.toISOString()}|${lastTask.id}` : null;
 
   return { tasks: enriched, nextCursor };
 }

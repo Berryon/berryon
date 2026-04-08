@@ -122,11 +122,17 @@ export function RechargeDialog() {
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
                   <span>
-                    {formatCount(pkg.credits, language)} {t("public:landingPricing.creditsLabel", { count: "" }).trim()}
+                    {formatCount(pkg.credits, language)}{" "}
+                    {t("public:landingPricing.creditsLabel", { count: "" }).trim()}
                   </span>
                   <span>·</span>
                   <span>
-                    {formatCurrency(Math.round(pkg.price / pkg.credits * 100), pkg.currency, language)}/credit
+                    {formatCurrency(
+                      Math.round((pkg.price / pkg.credits) * 100),
+                      pkg.currency,
+                      language,
+                    )}
+                    /credit
                   </span>
                 </div>
               </div>
@@ -135,7 +141,9 @@ export function RechargeDialog() {
                   {formatCurrency(pkg.price, pkg.currency, language)}
                 </div>
                 <span className="text-[11px] text-muted-foreground">
-                  {checkout.isPending ? t("common:actions.processing") : t("common:recharge.buyNow")}
+                  {checkout.isPending
+                    ? t("common:actions.processing")
+                    : t("common:recharge.buyNow")}
                 </span>
               </div>
             </button>
