@@ -4,7 +4,6 @@ import type { MediaMode } from "@/stores/use-ai-store";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import type { AspectRatio, VideoAspectRatio } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { MediaModeSelect } from "./media-mode-select";
 import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
 import { type RefImage, ReferenceImageRow } from "./reference-image-row";
@@ -122,13 +121,6 @@ export function FloatingActionBarSurface({
       {/* Controls row */}
       <div className="relative flex items-center justify-between whitespace-nowrap px-3 py-1.5">
         <div className="flex items-center gap-2">
-          {editMode !== "inpaint" && (
-            <MediaModeSelect
-              mediaMode={mediaMode}
-              setMediaMode={setMediaMode}
-              className="border-transparent bg-muted/70"
-            />
-          )}
           <div className="relative" ref={settingsRef}>
             <button
               type="button"
@@ -143,6 +135,7 @@ export function FloatingActionBarSurface({
             {showSettings && (
               <SettingsPanel
                 align="left"
+                mediaMode={mediaMode}
                 onImageAspectRatioChange={handleImageAspectRatioChange}
                 onVideoAspectRatioChange={handleVideoAspectRatioChange}
               />
@@ -155,7 +148,10 @@ export function FloatingActionBarSurface({
             <p className="text-xs text-muted-foreground">{t("actionBar.inpainting")}</p>
           )}
           {editMode !== "inpaint" && (
-            <ModelSelect className="min-w-[170px] justify-between border-transparent bg-muted/70" />
+            <ModelSelect
+              className="min-w-[170px] justify-between border-transparent bg-muted/70"
+              onMediaModeChange={setMediaMode}
+            />
           )}
 
           {editMode === "inpaint" ? (

@@ -13,7 +13,6 @@ import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MediaModeSelect } from "./media-mode-select";
 import { ModelSelect } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 
@@ -109,11 +108,6 @@ function ComposerControlRow() {
   return (
     <div className="flex items-center justify-between gap-1.5 border-t border-border/60 px-1 pt-2">
       <div className="flex items-center gap-1.5">
-        <MediaModeSelect
-          mediaMode={chatMediaMode}
-          setMediaMode={setChatMediaMode}
-          className="border-transparent bg-muted/70"
-        />
         <div className="relative" ref={settingsRef}>
           <button
             type="button"
@@ -161,6 +155,7 @@ function ComposerControlRow() {
           currentVideoModel={chatVideoModel}
           onModelChange={setChatImageModel}
           onVideoModelChange={setChatVideoModel}
+          onMediaModeChange={setChatMediaMode}
         />
       </div>
     </div>
