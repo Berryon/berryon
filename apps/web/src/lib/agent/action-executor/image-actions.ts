@@ -67,12 +67,14 @@ export function executeGenerationTaskSubmitted(
       position,
     });
 
-    // Register task in the generation task store so GenerationTaskSync starts polling
+    // Register task in the generation task store so GenerationTaskSync starts polling.
+    // projectId must match currentProjectId or selectActiveGenerationTaskIds filters it out.
+    const store = useGenerationTaskStore.getState();
     const now = new Date().toISOString();
-    useGenerationTaskStore.getState().upsertTasks([
+    store.upsertTasks([
       {
         id: action.taskId,
-        projectId: "",
+        projectId: store.currentProjectId || "",
         userId: "",
         type: action.mediaType === "video" ? "video_generate" : "image_generate",
         source: "agent",
