@@ -23,7 +23,7 @@ import type { EmitActionContext } from "./emit-action";
 import { emitToolAction } from "./emit-action";
 import { buildDynamicSystemBlock, buildMessages, buildStaticSystemBlock } from "./prompt";
 import { type ToolUseAction, buildToolResult } from "./tool-result";
-import { AGENT_TOOLS } from "./tools";
+import { buildAgentTools } from "./tools";
 import { extractMessagePayload, parseMessages } from "./xml-parser";
 
 const MAX_TURNS = 20;
@@ -33,11 +33,6 @@ const generationOverridesSchema = z
   .object({
     imageModelId: z.string().optional(),
     videoModelId: z.string().optional(),
-    aspectRatio: z.string().optional(),
-    imageSize: z.string().optional(),
-    numberOfImages: z.number().optional(),
-    videoAspectRatio: z.string().optional(),
-    videoDuration: z.number().optional(),
   })
   .optional();
 
@@ -101,6 +96,7 @@ async function streamAndEmitTurn(
   }>,
   stream: SSEStream,
   ctx: EmitActionContext,
+  tools: Anthropic.Tool[],
 ): Promise<TurnResult> {
   const extraMessageTexts: string[] = [];
   const turnCtx: EmitActionContext = { ...ctx, extraMessageTexts };
@@ -131,7 +127,7 @@ async function streamAndEmitTurn(
     max_tokens: MAX_TOKENS,
     system: systemBlocks,
     messages: turnMessages as Anthropic.MessageParam[],
-    tools: AGENT_TOOLS,
+    tools,
     tool_choice: { type: "auto" },
   });
 
@@ -275,7 +271,7 @@ async function streamAndEmitTurn(
     model: modelName,
     systemPromptChars: systemBlocks.reduce((n, b) => n + b.text.length, 0),
     messageCount: turnMessages.length,
-    toolCount: AGENT_TOOLS.length,
+    toolCount: tools.length,
     rawText: fullText,
     stopReason,
     ttfcMs: llmFirstChunk ? llmFirstChunk - llmStart : null,
@@ -346,6 +342,11 @@ chatRoute.post("/", async (c) => {
   const llm = createLLMProvider(env);
   const { client, model: modelName } = llm;
 
+  const agentTools = buildAgentTools({
+    imageModelPreference: body.generationOverrides?.imageModelId,
+    videoModelPreference: body.generationOverrides?.videoModelId,
+  });
+
   const sessionId = crypto.randomUUID();
   const sessionStart = performance.now();
 
@@ -377,6 +378,7 @@ chatRoute.post("/", async (c) => {
           currentMessages,
           stream,
           emitCtx,
+          agentTools,
         );
         allMessageTexts.push(...turnResult.messageTexts);
         turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
