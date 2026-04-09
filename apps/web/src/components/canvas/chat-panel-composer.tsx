@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -12,7 +13,6 @@ import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ModelSelect } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 
@@ -28,7 +28,7 @@ function formatShapeType(type: string): string {
 
 function ContextChip({ item }: { item: import("@/stores/use-agent-store").SelectedShapeItem }) {
   const chip = (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
+    <span className="inline-flex cursor-pointer shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
       {item.thumbnailUrl ? (
         <img
           src={item.thumbnailUrl}
@@ -52,13 +52,9 @@ function ContextChip({ item }: { item: import("@/stores/use-agent-store").Select
       <TooltipContent
         side="top"
         sideOffset={8}
-        className="overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
+        className="z-[300] overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
       >
-        <img
-          src={item.thumbnailUrl}
-          alt={item.label}
-          className="h-32 w-32 object-cover"
-        />
+        <img src={item.thumbnailUrl} alt={item.label} className="h-32 w-32 object-cover" />
       </TooltipContent>
     </Tooltip>
   );
