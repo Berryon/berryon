@@ -367,6 +367,25 @@ chatRoute.post("/", async (c) => {
         allMessageTexts.push(...turnResult.messageTexts);
         turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
 
+        // Guard: if LLM returned completely empty response (no text, no tools),
+        // emit a fallback message so the user doesn't see a silent void.
+        const isEmpty =
+          turnResult.messageTexts.length === 0 &&
+          turnResult.toolUseBlocks.length === 0 &&
+          !turnResult.rawText.trim();
+        if (isEmpty) {
+          console.warn(`[Agent] Turn ${turn + 1} returned empty response, emitting fallback`);
+          const fallback = "抱歉，我没有生成回复，请再试一次。";
+          await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+          await stream.writeSSE({
+            event: "message_delta",
+            data: JSON.stringify({ text: fallback }),
+          });
+          await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+          allMessageTexts.push(fallback);
+          break;
+        }
+
         console.log(
           `[Agent] === Turn ${turn + 1} end === shouldContinue:`,
           turnResult.shouldContinue,
