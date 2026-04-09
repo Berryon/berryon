@@ -55,6 +55,7 @@ export const canvas = {
     clearHistory: "清空聊天记录",
     closePanel: "关闭面板",
     retryAttempt: "（第 {{count}} 次尝试）",
+    autoModel: "自动",
   },
   shapeMenu: {
     unnamed: "未命名",

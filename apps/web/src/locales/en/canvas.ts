@@ -57,6 +57,7 @@ export const canvas = {
     clearHistory: "Clear chat history",
     closePanel: "Close panel",
     retryAttempt: "(Attempt {{count}})",
+    autoModel: "Auto",
   },
   shapeMenu: {
     unnamed: "Untitled",
