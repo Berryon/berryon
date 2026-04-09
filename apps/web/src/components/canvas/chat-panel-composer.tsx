@@ -2,19 +2,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import {
-  CaretUpIcon,
-  FileTextIcon,
-  LightningIcon,
-  PaperPlaneTiltIcon,
-  SquareIcon,
-} from "@phosphor-icons/react";
-import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
+import { FileTextIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
-import { SettingsPanel } from "./settings-panel";
 
 function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
@@ -83,100 +75,19 @@ function ComposerControlRow() {
     setChatImageModel,
     chatVideoModel,
     setChatVideoModel,
-    chatAspectRatio,
-    setChatAspectRatio,
-    chatVideoAspectRatio,
-    setChatVideoAspectRatio,
-    chatImageSize,
-    setChatImageSize,
-    chatNumberOfImages,
-    setChatNumberOfImages,
-    chatVideoDuration,
-    setChatVideoDuration,
   } = useAgentStore();
-  const [showSettings, setShowSettings] = useState(false);
-  const settingsRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
-        setShowSettings(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const isVideo = chatMediaMode === "video";
-  const credits = isVideo
-    ? quoteVideoCredits({ modelId: chatVideoModel.id, duration: chatVideoDuration }).finalCredits
-    : quoteImageCredits({
-        modelId: chatImageModel.id,
-        imageSize: chatImageSize,
-        numberOfImages: chatNumberOfImages,
-      }).finalCredits;
-
-  const settingsSummary = isVideo
-    ? `${chatVideoAspectRatio} \u00B7 ${chatVideoDuration}s`
-    : `${chatImageSize} \u00B7 ${chatAspectRatio}${chatNumberOfImages > 1 ? ` x${chatNumberOfImages}` : ""}`;
-
-  const controlButtonClass =
-    "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
-  const controlButtonActiveClass = "bg-background/95 text-foreground";
 
   return (
-    <div className="flex items-center justify-between gap-1.5 border-t border-border/60 px-1 pt-2">
-      <div className="flex items-center gap-1.5">
-        <div className="relative" ref={settingsRef}>
-          <button
-            type="button"
-            onClick={() => setShowSettings(!showSettings)}
-            className={`flex h-7 items-center gap-1 rounded-[8px] px-2 text-[11px] transition-colors ${
-              showSettings ? controlButtonActiveClass : controlButtonClass
-            }`}
-          >
-            <span className="font-medium">{settingsSummary}</span>
-            <CaretUpIcon className="h-3 w-3" />
-          </button>
-          {showSettings && (
-            <SettingsPanel
-              align="left"
-              mediaMode={chatMediaMode}
-              imageSettingsProps={{
-                currentModel: chatImageModel,
-                aspectRatio: chatAspectRatio,
-                setAspectRatio: setChatAspectRatio,
-                imageSize: chatImageSize,
-                setImageSize: setChatImageSize,
-                numberOfImages: chatNumberOfImages,
-                setNumberOfImages: setChatNumberOfImages,
-              }}
-              videoSettingsProps={{
-                currentVideoModel: chatVideoModel,
-                videoAspectRatio: chatVideoAspectRatio,
-                setVideoAspectRatio: setChatVideoAspectRatio,
-                videoDuration: chatVideoDuration,
-                setVideoDuration: setChatVideoDuration,
-              }}
-            />
-          )}
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <LightningIcon className="h-3 w-3 text-yellow-400" weight="fill" />
-          {credits}
-        </span>
-        <ModelSelect
-          className="min-w-0 justify-between border-transparent bg-muted/70 text-[11px]"
-          mediaMode={chatMediaMode}
-          currentModel={chatImageModel}
-          currentVideoModel={chatVideoModel}
-          onModelChange={setChatImageModel}
-          onVideoModelChange={setChatVideoModel}
-          onMediaModeChange={setChatMediaMode}
-        />
-      </div>
+    <div className="flex items-center justify-end gap-1.5 border-t border-border/60 px-1 pt-2">
+      <ModelSelect
+        className="min-w-0 justify-between border-transparent bg-muted/70 text-[11px]"
+        mediaMode={chatMediaMode}
+        currentModel={chatImageModel}
+        currentVideoModel={chatVideoModel}
+        onModelChange={setChatImageModel}
+        onVideoModelChange={setChatVideoModel}
+        onMediaModeChange={setChatMediaMode}
+      />
     </div>
   );
 }
