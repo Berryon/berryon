@@ -4,6 +4,7 @@ import {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
+import { useAgentStore } from "@/stores/use-agent-store";
 import {
   selectActiveGenerationTaskIds,
   selectGenerationTasks,
@@ -91,6 +92,23 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       }
 
       toast.success(item.message);
+    }
+
+    // Bridge task completion to agent chat status cards
+    for (const task of tasks) {
+      if (task.source !== "agent") continue;
+
+      const prevStatus = previousTaskStatusesRef.current.get(task.id);
+      if (prevStatus === task.status) continue;
+
+      if (task.status === "succeeded") {
+        useAgentStore.getState().updateActionByTaskId(task.id, { status: "success" });
+      } else if (task.status === "failed") {
+        useAgentStore.getState().updateActionByTaskId(task.id, {
+          status: "error",
+          error: task.errorMessage || "Generation failed",
+        });
+      }
     }
 
     previousTaskStatusesRef.current = new Map(tasks.map((task) => [task.id, task.status]));

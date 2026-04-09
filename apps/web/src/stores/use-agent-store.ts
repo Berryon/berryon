@@ -120,6 +120,7 @@ interface AgentState {
   clearExecutedActions: () => void;
   addActionToLastAssistant: (action: ActionStatus) => void;
   updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => void;
+  updateActionByTaskId: (taskId: string, updates: Partial<ActionStatus>) => void;
 }
 
 function generateId(): string {
@@ -323,6 +324,33 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       }
       history[history.length - 1] = { ...last, segments };
       return { chatHistory: history };
+    });
+  },
+
+  updateActionByTaskId: (taskId, updates) => {
+    set((s) => {
+      const history = [...s.chatHistory];
+      // Scan messages in reverse (most recent first) for efficiency
+      for (let msgIdx = history.length - 1; msgIdx >= 0; msgIdx--) {
+        const msg = history[msgIdx];
+        if (msg.role !== "assistant") continue;
+
+        for (let segIdx = 0; segIdx < msg.segments.length; segIdx++) {
+          const seg = msg.segments[segIdx];
+          if (seg.type === "action" && seg.action.taskId === taskId) {
+            const newSegments = [...msg.segments];
+            newSegments[segIdx] = {
+              type: "action",
+              action: { ...seg.action, ...updates },
+            };
+            const newHistory = [...history];
+            newHistory[msgIdx] = { ...msg, segments: newSegments };
+            return { chatHistory: newHistory };
+          }
+        }
+      }
+      // No matching action found — return unchanged state
+      return s;
     });
   },
 }));
