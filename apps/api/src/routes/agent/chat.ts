@@ -22,6 +22,7 @@ import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
 import type { EmitActionContext } from "./emit-action";
 import { emitToolAction } from "./emit-action";
 import { buildDynamicSystemBlock, buildMessages, buildStaticSystemBlock } from "./prompt";
+import { type ToolUseAction, buildToolResult } from "./tool-result";
 import { AGENT_TOOLS } from "./tools";
 import { extractMessagePayload, parseMessages } from "./xml-parser";
 
@@ -72,12 +73,6 @@ type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
 };
 
-interface ToolUseAction {
-  toolUseId: string;
-  name: string;
-  input: Record<string, unknown>;
-}
-
 interface TurnResult {
   shouldContinue: boolean;
   messageTexts: string[];
@@ -86,6 +81,8 @@ interface TurnResult {
   rawText: string;
   /** Tool use blocks that need tool_result in next turn */
   toolUseBlocks: ToolUseAction[];
+  /** Thinking blocks to round-trip in assistant messages (required by some providers) */
+  thinkingBlocks: string[];
   /** Logging data for this turn */
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
 }
@@ -108,13 +105,18 @@ async function streamAndEmitTurn(
   const extraMessageTexts: string[] = [];
   const turnCtx: EmitActionContext = { ...ctx, extraMessageTexts };
 
-  // Collect text and tool_use blocks from the stream
+  // Collect text, tool_use, and thinking blocks from the stream
   let fullText = "";
   const toolUseBlocks: ToolUseAction[] = [];
   let currentToolName = "";
   let currentToolId = "";
   let currentToolInput = "";
   let stopReason = "";
+
+  // Track thinking blocks for providers that require full content round-trip (e.g. MiniMax)
+  let currentThinkingText = "";
+  let insideThinking = false;
+  const thinkingBlocks: string[] = [];
 
   // Streaming XML filter: only emit text inside <message> tags
   let insideMessage = false;
@@ -143,9 +145,14 @@ async function streamAndEmitTurn(
         currentToolName = event.content_block.name;
         currentToolId = event.content_block.id;
         currentToolInput = "";
+      } else if (event.content_block.type === "thinking") {
+        insideThinking = true;
+        currentThinkingText = "";
       }
     } else if (event.type === "content_block_delta") {
-      if (event.delta.type === "text_delta") {
+      if (event.delta.type === "thinking_delta") {
+        currentThinkingText += (event.delta as { thinking: string }).thinking;
+      } else if (event.delta.type === "text_delta") {
         const chunk = event.delta.text;
         fullText += chunk;
 
@@ -191,7 +198,13 @@ async function streamAndEmitTurn(
         currentToolInput += event.delta.partial_json;
       }
     } else if (event.type === "content_block_stop") {
-      if (currentToolName && currentToolId) {
+      if (insideThinking) {
+        if (currentThinkingText) {
+          thinkingBlocks.push(currentThinkingText);
+        }
+        insideThinking = false;
+        currentThinkingText = "";
+      } else if (currentToolName && currentToolId) {
         try {
           const input = currentToolInput ? JSON.parse(currentToolInput) : {};
           toolUseBlocks.push({
@@ -278,6 +291,7 @@ async function streamAndEmitTurn(
     extraTexts: extraMessageTexts,
     rawText: fullText,
     toolUseBlocks,
+    thinkingBlocks,
     turnLogData,
   };
 }
@@ -394,8 +408,12 @@ chatRoute.post("/", async (c) => {
         if (!turnResult.shouldContinue) break;
 
         // Build next turn messages
-        // Add assistant message (the raw XML text + tool_use blocks)
+        // Add assistant message with ALL content blocks (thinking + text + tool_use).
+        // Providers like MiniMax require complete round-trip of assistant content.
         const assistantContent: Anthropic.ContentBlockParam[] = [];
+        for (const thinking of turnResult.thinkingBlocks) {
+          assistantContent.push({ type: "thinking", thinking } as Anthropic.ContentBlockParam);
+        }
         if (turnResult.rawText) {
           assistantContent.push({ type: "text", text: turnResult.rawText });
         }
@@ -476,18 +494,4 @@ chatRoute.post("/", async (c) => {
   });
 });
 
-/**
- * Build a tool_result content string for the next turn.
- * Generation tools push "[tool_name] taskId=..." into extraTexts; match by prefix.
- */
-function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
-  // Match extra texts by [tool_name] prefix (used by generation handlers)
-  const prefix = `[${tool.name}]`;
-  const relevantTexts = extraTexts.filter((t) => t.startsWith(prefix));
-
-  if (relevantTexts.length > 0) {
-    return relevantTexts.join("\n");
-  }
-  return `Tool ${tool.name} executed successfully.`;
-}
 export default chatRoute;

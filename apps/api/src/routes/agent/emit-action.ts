@@ -11,6 +11,7 @@ import {
 } from "../../lib/generation-task-service";
 import type { IAIService } from "../../services/types";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
+import type { ToolUseAction } from "./tool-result";
 
 export interface GenerationOverrides {
   imageModelId?: string;
@@ -33,12 +34,6 @@ export interface EmitActionContext {
 type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
 };
-
-interface ToolUseAction {
-  toolUseId: string;
-  name: string;
-  input: Record<string, unknown>;
-}
 
 /** Emit a canvas action via SSE (frontend executes immediately) */
 async function emitCanvasAction(stream: SSEStream, action: Record<string, unknown>): Promise<void> {
