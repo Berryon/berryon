@@ -12,6 +12,7 @@ import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ModelSelect } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 
@@ -26,24 +27,8 @@ function formatShapeType(type: string): string {
 }
 
 function ContextChip({ item }: { item: import("@/stores/use-agent-store").SelectedShapeItem }) {
-  const [hovered, setHovered] = useState(false);
-  const chipRef = useRef<HTMLSpanElement>(null);
-  const [previewPos, setPreviewPos] = useState<{ x: number; y: number } | null>(null);
-
-  const handleMouseEnter = useCallback(() => {
-    if (!item.thumbnailUrl || !chipRef.current) return;
-    const rect = chipRef.current.getBoundingClientRect();
-    setPreviewPos({ x: rect.left + rect.width / 2, y: rect.top });
-    setHovered(true);
-  }, [item.thumbnailUrl]);
-
-  return (
-    <span
-      ref={chipRef}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={() => setHovered(false)}
-    >
+  const chip = (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
       {item.thumbnailUrl ? (
         <img
           src={item.thumbnailUrl}
@@ -56,21 +41,26 @@ function ContextChip({ item }: { item: import("@/stores/use-agent-store").Select
         </span>
       )}
       <span className="font-medium">{formatShapeType(item.type)}</span>
-
-      {/* Hover preview — rendered with fixed position to escape overflow clipping */}
-      {hovered && item.thumbnailUrl && previewPos && (
-        <div
-          className="pointer-events-none fixed z-[300]"
-          style={{ left: previewPos.x, top: previewPos.y - 8, transform: "translate(-50%, -100%)" }}
-        >
-          <img
-            src={item.thumbnailUrl}
-            alt={item.label}
-            className="h-32 w-32 rounded-xl border border-border/80 bg-popover object-cover shadow-lg"
-          />
-        </div>
-      )}
     </span>
+  );
+
+  if (!item.thumbnailUrl) return chip;
+
+  return (
+    <Tooltip delayDuration={200}>
+      <TooltipTrigger asChild>{chip}</TooltipTrigger>
+      <TooltipContent
+        side="top"
+        sideOffset={8}
+        className="overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
+      >
+        <img
+          src={item.thumbnailUrl}
+          alt={item.label}
+          className="h-32 w-32 object-cover"
+        />
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -79,11 +69,13 @@ function ComposerContextRow() {
   if (!selectedInfo) return null;
 
   return (
-    <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-2 pb-2">
-      {selectedInfo.items.map((item) => (
-        <ContextChip key={item.id} item={item} />
-      ))}
-    </div>
+    <TooltipProvider>
+      <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-2 pb-2">
+        {selectedInfo.items.map((item) => (
+          <ContextChip key={item.id} item={item} />
+        ))}
+      </div>
+    </TooltipProvider>
   );
 }
 
