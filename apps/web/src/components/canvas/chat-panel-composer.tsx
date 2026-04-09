@@ -25,6 +25,44 @@ function formatShapeType(type: string): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+function ContextChip({ item }: { item: import("@/stores/use-agent-store").SelectedShapeItem }) {
+  const [hovered, setHovered] = useState(false);
+  const chipRef = useRef<HTMLSpanElement>(null);
+
+  return (
+    <span
+      ref={chipRef}
+      className="group relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      {item.thumbnailUrl ? (
+        <img
+          src={item.thumbnailUrl}
+          alt={item.label}
+          className="h-5 w-5 shrink-0 rounded-full object-cover"
+        />
+      ) : (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
+          <FileTextIcon className="h-3 w-3 text-muted-foreground" />
+        </span>
+      )}
+      <span className="font-medium">{formatShapeType(item.type)}</span>
+
+      {/* Hover preview */}
+      {hovered && item.thumbnailUrl && (
+        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2">
+          <img
+            src={item.thumbnailUrl}
+            alt={item.label}
+            className="h-32 w-32 rounded-xl border border-border/80 bg-popover object-cover shadow-lg"
+          />
+        </div>
+      )}
+    </span>
+  );
+}
+
 function ComposerContextRow() {
   const selectedInfo = useAgentStore((s) => s.selectedShapeInfo);
   if (!selectedInfo) return null;
@@ -32,23 +70,7 @@ function ComposerContextRow() {
   return (
     <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-2 pb-2">
       {selectedInfo.items.map((item) => (
-        <span
-          key={item.id}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
-        >
-          {item.thumbnailUrl ? (
-            <img
-              src={item.thumbnailUrl}
-              alt={item.label}
-              className="h-5 w-5 shrink-0 rounded-full object-cover"
-            />
-          ) : (
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
-              <FileTextIcon className="h-3 w-3 text-muted-foreground" />
-            </span>
-          )}
-          <span className="font-medium">{formatShapeType(item.type)}</span>
-        </span>
+        <ContextChip key={item.id} item={item} />
       ))}
     </div>
   );
