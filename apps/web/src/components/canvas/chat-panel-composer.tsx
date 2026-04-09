@@ -3,7 +3,6 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
   CaretUpIcon,
-  CursorIcon,
   FileTextIcon,
   LightningIcon,
   PaperPlaneTiltIcon,
@@ -20,38 +19,37 @@ function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
 }
 
+/** Capitalize first letter of a shape type for display */
+function formatShapeType(type: string): string {
+  if (type === "storyboard-table") return "Storyboard";
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
 function ComposerContextRow() {
   const selectedInfo = useAgentStore((s) => s.selectedShapeInfo);
-  const { t } = useTranslation("canvas");
   if (!selectedInfo) return null;
 
   return (
-    <div className="flex items-center gap-1.5 border-b border-border/70 px-2 pb-2">
-      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-        <CursorIcon className="h-3.5 w-3.5 shrink-0" />
-        {t("chat.selectedContextLabel")}
-      </span>
-      <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto">
-        {selectedInfo.items.map((item) =>
-          item.thumbnailUrl ? (
+    <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-2 pb-2">
+      {selectedInfo.items.map((item) => (
+        <span
+          key={item.id}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
+        >
+          {item.thumbnailUrl ? (
             <img
-              key={item.id}
               src={item.thumbnailUrl}
               alt={item.label}
-              title={item.label}
-              className="h-8 w-8 shrink-0 rounded-md object-cover shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
+              className="h-5 w-5 shrink-0 rounded-full object-cover"
             />
           ) : (
-            <span
-              key={item.id}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
-            >
-              {item.type === "script" && <FileTextIcon className="h-3 w-3" />}
-              {item.label}
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
+              <FileTextIcon className="h-3 w-3 text-muted-foreground" />
             </span>
-          ),
-        )}
-      </div>
+          )}
+          <span className="font-medium">{formatShapeType(item.type)}</span>
+        </span>
+      ))}
     </div>
   );
 }
