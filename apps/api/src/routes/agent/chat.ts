@@ -375,7 +375,7 @@ chatRoute.post("/", async (c) => {
           !turnResult.rawText.trim();
         if (isEmpty) {
           console.warn(`[Agent] Turn ${turn + 1} returned empty response, emitting fallback`);
-          const fallback = "抱歉，我没有生成回复，请再试一次。";
+          const fallback = "Sorry, I didn't generate a response. Please try again.";
           await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
           await stream.writeSSE({
             event: "message_delta",
