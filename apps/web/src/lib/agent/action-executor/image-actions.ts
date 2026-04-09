@@ -2,10 +2,44 @@
  * Generation task agent actions (unified image + video)
  */
 
-import { createPlaceholderShape } from "@/lib/image-assets";
+import {
+  createPlaceholderShape,
+  getPlaceholderDimensions,
+  getVideoPlaceholderDimensions,
+} from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { GenerationTaskSubmittedAction } from "@repo/shared";
 import type { Editor } from "tldraw";
+
+const PLACEHOLDER_GAP = 24;
+
+// Track placeholders created in the current agent turn for grid layout
+let pendingPlaceholderCount = 0;
+let lastPlaceholderTimestamp = 0;
+
+function getNextPlaceholderOffset(
+  editor: Editor,
+  aspectRatio: string,
+  mediaType: "image" | "video",
+): { x: number; y: number } | undefined {
+  const now = Date.now();
+  // Reset counter if >3s since last placeholder (new agent turn)
+  if (now - lastPlaceholderTimestamp > 3000) {
+    pendingPlaceholderCount = 0;
+  }
+  lastPlaceholderTimestamp = now;
+
+  const index = pendingPlaceholderCount++;
+  if (index === 0) return undefined; // First one goes to viewport center
+
+  const { width } =
+    mediaType === "video"
+      ? getVideoPlaceholderDimensions(aspectRatio)
+      : getPlaceholderDimensions(aspectRatio);
+
+  const center = editor.screenToPage(editor.getViewportScreenCenter());
+  return { x: center.x + index * (width + PLACEHOLDER_GAP), y: center.y };
+}
 
 /**
  * Handle the unified `generation_task_submitted` SSE event.
@@ -18,6 +52,7 @@ export function executeGenerationTaskSubmitted(
 ): boolean {
   try {
     const mediaType = action.mediaType === "video" ? "video" : "image";
+    const position = getNextPlaceholderOffset(editor, action.aspectRatio || "1:1", mediaType);
 
     // Create placeholder shape on canvas with the real DB taskId
     createPlaceholderShape(editor, {
@@ -29,6 +64,7 @@ export function executeGenerationTaskSubmitted(
       imageSize: "1K",
       mediaType,
       name: action.name,
+      position,
     });
 
     // Register task in the generation task store so GenerationTaskSync starts polling
