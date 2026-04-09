@@ -170,7 +170,6 @@ async function handleGenerateImage(
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = ctx.generationOverrides?.aspectRatio ?? String(input.aspectRatio || "1:1");
   const imageSize = ctx.generationOverrides?.imageSize ?? "1K";
-  const numberOfImages = ctx.generationOverrides?.numberOfImages ?? 1;
 
   try {
     const task = await submitGenerationTask({
@@ -185,7 +184,7 @@ async function handleGenerateImage(
         aspectRatio: aspectRatio as "1:1",
         imageSize: imageSize as "1K",
         model,
-        numberOfImages,
+        numberOfImages: 1, // Agent generates one image per tool call
       },
     });
 
