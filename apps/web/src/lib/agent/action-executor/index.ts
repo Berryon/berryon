@@ -5,11 +5,7 @@
 
 import type { AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
-import {
-  executeGenerateImageError,
-  executeGenerateImageResult,
-  executeGenerateImageStart,
-} from "./image-actions";
+import { executeGenerationTaskSubmitted } from "./image-actions";
 import { executeCreateScript, executeUpdateScript } from "./script-actions";
 import {
   executeArrangeShapes,
@@ -17,11 +13,6 @@ import {
   executeMoveShape,
   executeSelectShape,
 } from "./shape-actions";
-import {
-  executeGenerateVideoError,
-  executeGenerateVideoResult,
-  executeGenerateVideoStart,
-} from "./video-actions";
 
 interface ExecuteContext {
   editor: Editor;
@@ -53,28 +44,12 @@ export function executeAction(action: AgentAction, { editor }: ExecuteContext): 
     case "arrange_shapes":
       return executeArrangeShapes(action, editor);
 
-    case "generate_image_start":
-      return executeGenerateImageStart(action, editor);
-
-    case "generate_image_result":
-      executeGenerateImageResult(action, editor);
-      return true;
-
-    case "generate_image_error":
-      return executeGenerateImageError(action, editor);
-
     case "generate_video":
       // LLM-only action, should not reach frontend directly
       return true;
 
-    case "generate_video_start":
-      return executeGenerateVideoStart(action, editor);
-
-    case "generate_video_result":
-      return executeGenerateVideoResult(action, editor);
-
-    case "generate_video_error":
-      return executeGenerateVideoError(action, editor);
+    case "generation_task_submitted":
+      return executeGenerationTaskSubmitted(action, editor);
 
     case "create_script":
       return executeCreateScript(action, editor);

@@ -129,6 +129,15 @@ export const generateVideoErrorActionSchema = z.object({
   error: z.string(),
 });
 
+export const generationTaskSubmittedActionSchema = z.object({
+  _type: z.literal("generation_task_submitted"),
+  taskId: z.string(),
+  mediaType: z.enum(["image", "video"]),
+  prompt: z.string(),
+  aspectRatio: z.string(),
+  name: z.string().optional(),
+});
+
 // --- Full action union (includes server-to-client events, for frontend types) ---
 
 export const agentActionSchema = z.discriminatedUnion("_type", [
@@ -146,6 +155,7 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   generateVideoStartActionSchema,
   generateVideoResultActionSchema,
   generateVideoErrorActionSchema,
+  generationTaskSubmittedActionSchema,
   createScriptActionSchema,
   updateScriptActionSchema,
 ]);
@@ -178,5 +188,6 @@ export type GenerateVideoResultAction = z.infer<typeof generateVideoResultAction
 export type GenerateVideoErrorAction = z.infer<typeof generateVideoErrorActionSchema>;
 export type CreateScriptAction = z.infer<typeof createScriptActionSchema>;
 export type UpdateScriptAction = z.infer<typeof updateScriptActionSchema>;
+export type GenerationTaskSubmittedAction = z.infer<typeof generationTaskSubmittedActionSchema>;
 export type AgentAction = z.infer<typeof agentActionSchema>;
 export type ActionStatus = z.infer<typeof actionStatusSchema>;
