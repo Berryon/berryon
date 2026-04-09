@@ -172,8 +172,6 @@ async function handleGenerateImage(
   const imageSize = ctx.generationOverrides?.imageSize ?? "1K";
   const numberOfImages = ctx.generationOverrides?.numberOfImages ?? 1;
 
-  await emitActionStatus(stream, "generate_image", "生成图片", "pending");
-
   try {
     const task = await submitGenerationTask({
       type: "image_generate",
@@ -237,8 +235,6 @@ async function handleGenerateVideo(
     ctx.generationOverrides?.videoAspectRatio ?? String(input.aspectRatio || "16:9");
   const duration = ctx.generationOverrides?.videoDuration ?? Number(input.duration || 5);
 
-  await emitActionStatus(stream, "generate_video", "生成视频", "pending");
-
   try {
     const task = await submitGenerationTask({
       type: "video_generate",
@@ -300,8 +296,6 @@ async function handleCreateCharacter(
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = ctx.generationOverrides?.aspectRatio ?? String(input.aspectRatio || "3:4");
   const imageSize = ctx.generationOverrides?.imageSize ?? "1K";
-
-  await emitActionStatus(stream, "create_character", "创建角色", "pending");
 
   try {
     const task = await submitGenerationTask({
