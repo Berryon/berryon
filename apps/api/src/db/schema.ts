@@ -228,6 +228,7 @@ export const generationTasks = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     type: generationTaskTypeEnum("type").notNull(),
+    source: text("source").notNull().default("ui"),
     status: generationTaskStatusEnum("status").notNull().default("queued"),
     priority: integer("priority").notNull().default(0),
     requestPayload: jsonb("request_payload").$type<GenerationTaskRequestPayload>().notNull(),

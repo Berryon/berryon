@@ -20,6 +20,7 @@ export function toSummary(
     projectId: task.projectId,
     userId: task.userId,
     type: task.type,
+    source: task.source,
     status: task.status,
     priority: task.priority,
     requestPayload: task.requestPayload,

@@ -13,6 +13,7 @@ function createTask(id: string, overrides: Partial<GenerationTaskSummary>): Gene
     projectId: "84ed6214-e383-4b12-93a1-5956bd17b9b5",
     userId: "dev-user-00000000-0000-0000-0000-000000000000",
     type: "image_generate",
+    source: "ui",
     status: "queued",
     priority: 0,
     requestPayload: { prompt: `prompt-${id}` },

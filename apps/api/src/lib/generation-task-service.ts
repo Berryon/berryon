@@ -29,6 +29,7 @@ type SubmitGenerationTaskInput =
       projectId: string;
       aiService: Pick<IAIService, "canExecuteModel">;
       request: GenerateImage;
+      source?: "ui" | "agent";
     }
   | {
       type: "video_generate";
@@ -36,6 +37,7 @@ type SubmitGenerationTaskInput =
       projectId: string;
       aiService: Pick<IAIService, "canExecuteModel">;
       request: GenerateVideo;
+      source?: "ui" | "agent";
     };
 
 interface SubmitGenerationTaskOptions {
@@ -221,6 +223,7 @@ export async function submitGenerationTask(
         projectId: input.projectId,
         userId: input.userId,
         type: input.type,
+        source: input.source ?? "ui",
         status: "queued",
         priority: 0,
         requestPayload: input.request,
