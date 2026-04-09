@@ -28,12 +28,20 @@ function formatShapeType(type: string): string {
 function ContextChip({ item }: { item: import("@/stores/use-agent-store").SelectedShapeItem }) {
   const [hovered, setHovered] = useState(false);
   const chipRef = useRef<HTMLSpanElement>(null);
+  const [previewPos, setPreviewPos] = useState<{ x: number; y: number } | null>(null);
+
+  const handleMouseEnter = useCallback(() => {
+    if (!item.thumbnailUrl || !chipRef.current) return;
+    const rect = chipRef.current.getBoundingClientRect();
+    setPreviewPos({ x: rect.left + rect.width / 2, y: rect.top });
+    setHovered(true);
+  }, [item.thumbnailUrl]);
 
   return (
     <span
       ref={chipRef}
-      className="group relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
-      onMouseEnter={() => setHovered(true)}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]"
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setHovered(false)}
     >
       {item.thumbnailUrl ? (
@@ -49,9 +57,12 @@ function ContextChip({ item }: { item: import("@/stores/use-agent-store").Select
       )}
       <span className="font-medium">{formatShapeType(item.type)}</span>
 
-      {/* Hover preview */}
-      {hovered && item.thumbnailUrl && (
-        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2">
+      {/* Hover preview — rendered with fixed position to escape overflow clipping */}
+      {hovered && item.thumbnailUrl && previewPos && (
+        <div
+          className="pointer-events-none fixed z-[300]"
+          style={{ left: previewPos.x, top: previewPos.y - 8, transform: "translate(-50%, -100%)" }}
+        >
           <img
             src={item.thumbnailUrl}
             alt={item.label}
