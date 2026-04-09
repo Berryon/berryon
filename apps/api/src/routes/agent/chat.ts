@@ -343,7 +343,6 @@ chatRoute.post("/", async (c) => {
     try {
       const emitCtx: EmitActionContext = {
         aiService: c.var.aiService,
-        r2Service: c.var.r2Service,
         userId: session.user.id,
         projectId: body.projectId,
         extraMessageTexts: [],
@@ -460,15 +459,12 @@ chatRoute.post("/", async (c) => {
 
 /**
  * Build a tool_result content string for the next turn.
+ * Generation tools push "[tool_name] taskId=..." into extraTexts; match by prefix.
  */
 function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
-  // Find matching extra text for this tool's result
-  const relevantTexts = extraTexts.filter((t) => {
-    if (tool.name === "generate_image") return t.includes("图片");
-    if (tool.name === "generate_video") return t.includes("视频");
-    if (tool.name === "create_character") return t.includes("角色");
-    return false;
-  });
+  // Match extra texts by [tool_name] prefix (used by generation handlers)
+  const prefix = `[${tool.name}]`;
+  const relevantTexts = extraTexts.filter((t) => t.startsWith(prefix));
 
   if (relevantTexts.length > 0) {
     return relevantTexts.join("\n");
