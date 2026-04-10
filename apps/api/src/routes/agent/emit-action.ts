@@ -16,11 +16,6 @@ import type { ToolUseAction } from "./tool-result";
 export interface GenerationOverrides {
   imageModelId?: string;
   videoModelId?: string;
-  aspectRatio?: string;
-  imageSize?: string;
-  numberOfImages?: number;
-  videoAspectRatio?: string;
-  videoDuration?: number;
 }
 
 export interface EmitActionContext {
@@ -168,8 +163,8 @@ async function handleGenerateImage(
 ): Promise<void> {
   const prompt = String(input.prompt || "");
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
-  const aspectRatio = ctx.generationOverrides?.aspectRatio ?? String(input.aspectRatio || "1:1");
-  const imageSize = ctx.generationOverrides?.imageSize ?? "1K";
+  const aspectRatio = String(input.aspectRatio || "1:1");
+  const imageSize = "1K";
 
   try {
     const task = await submitGenerationTask({
@@ -182,7 +177,7 @@ async function handleGenerateImage(
         projectId: ctx.projectId,
         prompt,
         aspectRatio: aspectRatio as "1:1",
-        imageSize: imageSize as "1K",
+        imageSize,
         model,
         numberOfImages: 1, // Agent generates one image per tool call
       },
@@ -230,9 +225,8 @@ async function handleGenerateVideo(
 ): Promise<void> {
   const prompt = String(input.prompt || "");
   const model = (ctx.generationOverrides?.videoModelId ?? DEFAULT_VIDEO_MODEL) as VideoModel;
-  const aspectRatio =
-    ctx.generationOverrides?.videoAspectRatio ?? String(input.aspectRatio || "16:9");
-  const duration = ctx.generationOverrides?.videoDuration ?? Number(input.duration || 5);
+  const aspectRatio = String(input.aspectRatio || "16:9");
+  const duration = Number(input.duration || 5);
 
   try {
     const task = await submitGenerationTask({
@@ -293,8 +287,8 @@ async function handleCreateCharacter(
   const name = String(input.name || "");
   const imagePrompt = String(input.imagePrompt || "");
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
-  const aspectRatio = ctx.generationOverrides?.aspectRatio ?? String(input.aspectRatio || "3:4");
-  const imageSize = ctx.generationOverrides?.imageSize ?? "1K";
+  const aspectRatio = String(input.aspectRatio || "3:4");
+  const imageSize = "1K";
 
   try {
     const task = await submitGenerationTask({
