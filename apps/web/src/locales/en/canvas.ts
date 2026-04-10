@@ -175,6 +175,7 @@ export const canvas = {
       videoFailed: "Video task failed",
     },
     taskQueuePosition: "{{count}} ahead",
+    taskCredits: "{{count}} credits",
     shapeSections: {
       tools: "Tools",
       shapes: "Shapes",

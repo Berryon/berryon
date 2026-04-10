@@ -172,6 +172,7 @@ export const canvas = {
       videoFailed: "视频任务失败",
     },
     taskQueuePosition: "前方 {{count}} 个",
+    taskCredits: "{{count}} 算力",
     shapeSections: {
       tools: "工具",
       shapes: "形状",

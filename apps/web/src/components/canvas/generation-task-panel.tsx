@@ -3,6 +3,7 @@ import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   ArrowClockwiseIcon,
   ImageIcon,
+  LightningIcon,
   SpinnerGapIcon,
   VideoCameraIcon,
   WarningCircleIcon,
@@ -138,6 +139,15 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
           <span className="truncate">{task.providerModel}</span>
           <TaskStatusIndicator status={task.status} />
+          {task.creditsReservationStatus === "consumed" && task.creditsReserved > 0 ? (
+            <span
+              className="ml-auto flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground"
+              title={t("rail.taskCredits", { count: task.creditsReserved })}
+            >
+              <LightningIcon className="h-3 w-3 text-yellow-500" weight="fill" />
+              {task.creditsReserved}
+            </span>
+          ) : null}
         </div>
 
         {recentSummary && task.status === "failed" ? (
