@@ -194,6 +194,7 @@ async function handleGenerateImage(
       data: JSON.stringify({
         _type: "generation_task_submitted",
         taskId: task.id,
+        projectId: ctx.projectId,
         mediaType: "image",
         prompt,
         aspectRatio,
@@ -255,6 +256,7 @@ async function handleGenerateVideo(
       data: JSON.stringify({
         _type: "generation_task_submitted",
         taskId: task.id,
+        projectId: ctx.projectId,
         mediaType: "video",
         prompt,
         aspectRatio,
@@ -318,6 +320,7 @@ async function handleCreateCharacter(
       data: JSON.stringify({
         _type: "generation_task_submitted",
         taskId: task.id,
+        projectId: ctx.projectId,
         mediaType: "image",
         prompt: imagePrompt,
         aspectRatio,

@@ -132,6 +132,7 @@ export const generateVideoErrorActionSchema = z.object({
 export const generationTaskSubmittedActionSchema = z.object({
   _type: z.literal("generation_task_submitted"),
   taskId: z.string(),
+  projectId: z.string(),
   mediaType: z.enum(["image", "video"]),
   prompt: z.string(),
   aspectRatio: z.string(),
