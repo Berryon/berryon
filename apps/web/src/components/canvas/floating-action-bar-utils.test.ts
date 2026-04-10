@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { SelectionState } from "@/hooks/use-selection-state";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
   DEFAULT_ASPECT_RATIO,
@@ -11,7 +12,6 @@ import {
   DEFAULT_VIDEO_MODEL,
 } from "@/stores/ai-store-constants";
 import { getImageModelConfig } from "@repo/shared";
-import type { SelectionState } from "@/hooks/use-selection-state";
 import { deriveInitialParams, getSelectionKey } from "./floating-action-bar-utils";
 
 // Typed constructors keep scenarios readable while keeping the union tight.
@@ -308,10 +308,7 @@ test("getSelectionKey: multi-image joins sorted asset ids", () => {
 });
 
 test("getSelectionKey: single-storyboard-table", () => {
-  assert.equal(
-    getSelectionKey({ type: "single-storyboard-table", shapeId: "st-1" }),
-    "st:st-1",
-  );
+  assert.equal(getSelectionKey({ type: "single-storyboard-table", shapeId: "st-1" }), "st:st-1");
 });
 
 test("getSelectionKey: mixed uses count", () => {

@@ -2,8 +2,8 @@ import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { type MentionItem, useMentionItems } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
-import { useAIStore } from "@/stores/use-ai-store";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
+import { useAIStore } from "@/stores/use-ai-store";
 import {
   selectActiveGenerationCount,
   useGenerationTaskStore,
@@ -141,14 +141,19 @@ export function FloatingActionBar({
   const mentionItems = useMentionItems();
 
   // Generation handlers (extracted hook)
-  const { handleGenerate, handleInpaint, isVideo, isInpainting, editMode: currentEditMode } =
-    useGenerationHandlers({
-      selection,
-      prompt,
-      setPrompt,
-      manualRefImages,
-      generationParams: params,
-    });
+  const {
+    handleGenerate,
+    handleInpaint,
+    isVideo,
+    isInpainting,
+    editMode: currentEditMode,
+  } = useGenerationHandlers({
+    selection,
+    prompt,
+    setPrompt,
+    manualRefImages,
+    generationParams: params,
+  });
 
   // Submit handler for the prompt editor (Enter key). Fire-and-forget — no
   // await, no local submission state. Clearing the prompt happens inside

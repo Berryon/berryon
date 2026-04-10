@@ -1,5 +1,5 @@
-import type { ImageMeta } from "@/lib/image-assets";
 import type { SelectionState } from "@/hooks/use-selection-state";
+import type { ImageMeta } from "@/lib/image-assets";
 import {
   DEFAULT_ASPECT_RATIO,
   DEFAULT_IMAGE_SIZE,
@@ -146,7 +146,8 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
   }
   const model = getImageModelConfig(modelId);
 
-  const metaAspect = typeof meta.aspectRatio === "string" ? (meta.aspectRatio as AspectRatio) : undefined;
+  const metaAspect =
+    typeof meta.aspectRatio === "string" ? (meta.aspectRatio as AspectRatio) : undefined;
   const aspectRatio =
     metaAspect && model.supportedAspectRatios.includes(metaAspect)
       ? metaAspect
@@ -158,10 +159,9 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
       ? metaSize
       : (model.supportedSizes[0] as ImageSize);
 
-  const rawN = typeof meta.numberOfImages === "number" ? meta.numberOfImages : DEFAULT_NUMBER_OF_IMAGES;
-  const numberOfImages = model.supportsN
-    ? Math.max(1, Math.min(rawN, model.maxImages))
-    : 1;
+  const rawN =
+    typeof meta.numberOfImages === "number" ? meta.numberOfImages : DEFAULT_NUMBER_OF_IMAGES;
+  const numberOfImages = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
 
   return {
     ...HARDCODED_DEFAULTS,
