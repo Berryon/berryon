@@ -1,8 +1,8 @@
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
-import type { MediaMode } from "@/stores/use-ai-store";
+import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import type { AspectRatio, VideoAspectRatio } from "@repo/shared";
+import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
@@ -14,6 +14,21 @@ interface FloatingActionBarSurfaceProps {
   editMode: "normal" | "inpaint";
   mediaMode: MediaMode;
   setMediaMode: (mode: MediaMode) => void;
+  // Per-selection generation params + setters (owned by FloatingActionBar)
+  currentModel: ImageModel;
+  currentVideoModel: VideoModelOption;
+  setCurrentModel: (model: ImageModel) => void;
+  setCurrentVideoModel: (model: VideoModelOption) => void;
+  aspectRatio: AspectRatio;
+  setAspectRatio: (ratio: AspectRatio) => void;
+  imageSize: ImageSize;
+  setImageSize: (size: ImageSize) => void;
+  numberOfImages: number;
+  setNumberOfImages: (num: number) => void;
+  videoAspectRatio: VideoAspectRatio;
+  setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
+  videoDuration: number;
+  setVideoDuration: (duration: number) => void;
   prompt: string;
   setPrompt: (value: string) => void;
   handleSubmit: () => void;
@@ -25,7 +40,6 @@ interface FloatingActionBarSurfaceProps {
   handleImageAspectRatioChange: (value: AspectRatio) => void;
   handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
   generatingCount: number;
-  isSubmitting: boolean;
   isVideo: boolean;
   isInpainting: boolean;
   credits: number;
@@ -44,6 +58,20 @@ export function FloatingActionBarSurface({
   editMode,
   mediaMode,
   setMediaMode,
+  currentModel,
+  currentVideoModel,
+  setCurrentModel,
+  setCurrentVideoModel,
+  aspectRatio,
+  setAspectRatio,
+  imageSize,
+  setImageSize,
+  numberOfImages,
+  setNumberOfImages,
+  videoAspectRatio,
+  setVideoAspectRatio,
+  videoDuration,
+  setVideoDuration,
   prompt,
   setPrompt,
   handleSubmit,
@@ -54,7 +82,6 @@ export function FloatingActionBarSurface({
   settingsRef,
   handleImageAspectRatioChange,
   handleVideoAspectRatioChange,
-  isSubmitting,
   isVideo,
   isInpainting,
   credits,
@@ -138,6 +165,22 @@ export function FloatingActionBarSurface({
                 mediaMode={mediaMode}
                 onImageAspectRatioChange={handleImageAspectRatioChange}
                 onVideoAspectRatioChange={handleVideoAspectRatioChange}
+                imageSettingsProps={{
+                  currentModel,
+                  aspectRatio,
+                  setAspectRatio,
+                  imageSize,
+                  setImageSize,
+                  numberOfImages,
+                  setNumberOfImages,
+                }}
+                videoSettingsProps={{
+                  currentVideoModel,
+                  videoAspectRatio,
+                  setVideoAspectRatio,
+                  videoDuration,
+                  setVideoDuration,
+                }}
               />
             )}
           </div>
@@ -150,7 +193,12 @@ export function FloatingActionBarSurface({
           {editMode !== "inpaint" && (
             <ModelSelect
               className="min-w-[170px] justify-between border-transparent bg-muted/70"
+              mediaMode={mediaMode}
               onMediaModeChange={setMediaMode}
+              currentModel={currentModel}
+              currentVideoModel={currentVideoModel}
+              onModelChange={setCurrentModel}
+              onVideoModelChange={setCurrentVideoModel}
             />
           )}
 
@@ -174,23 +222,16 @@ export function FloatingActionBarSurface({
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={!prompt.trim() || isSubmitting}
+              disabled={!prompt.trim()}
               className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50 disabled:ring-1 disabled:ring-border/60 disabled:ring-inset"
               title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >
-              {isSubmitting ? (
-                <span className="flex items-center gap-1.5 px-4">
-                  <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
-                  <span className="text-xs font-medium">{t("actionBar.generate")}</span>
-                </span>
-              ) : (
-                <span className="flex items-center gap-1.5 px-4">
-                  <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-                  <span className="text-xs font-medium">{credits}</span>
-                  <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" />
-                </span>
-              )}
+              <span className="flex items-center gap-1.5 px-4">
+                <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
+                <span className="text-xs font-medium">{credits}</span>
+                <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </span>
             </button>
           )}
         </div>

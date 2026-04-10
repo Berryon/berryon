@@ -3,19 +3,21 @@ import { type MentionItem, useMentionItems } from "@/hooks/use-mention-items";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import { useAIStore } from "@/stores/use-ai-store";
+import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import {
   selectActiveGenerationCount,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
-import { getImageModelConfig, quoteImageCredits, quoteVideoCredits } from "@repo/shared";
-import type { AIModel, AspectRatio, ImageSize } from "@repo/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
+import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
+  type DerivedParams,
+  deriveInitialParams,
   getFloatingActionBarPlaceholder,
-  getSelectionKey,
 } from "./floating-action-bar-utils";
 import type { RefImage } from "./reference-image-row";
 
@@ -25,25 +27,90 @@ export function FloatingActionBar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { selection, screenPosition, isDragging } = useSelectionState();
-  const selectionKey = useMemo(() => getSelectionKey(selection), [selection]);
+  // Generation lifecycle + inpaint + pick state still lives in useAIStore —
+  // only the per-selection generation params move to local state below.
+  const { editMode, enterPickRefImageModeForGeneration } = useAIStore();
+  const generatingCount = useGenerationTaskStore(selectActiveGenerationCount);
+
+  // All 8 generation params are now component-local state, initialized
+  // once per mount from the current selection. The parent wraps this
+  // component in <FloatingActionBar key={selectionKey} /> (Unit 4) so a
+  // fresh selection produces a fresh instance with freshly-derived params.
+  // Prior cross-selection pollution effects are gone — state is reset by
+  // remount, not by useEffect.
+  const [params, setParams] = useState<DerivedParams>(() => deriveInitialParams(selection));
   const {
     currentModel,
     currentVideoModel,
+    mediaMode,
     aspectRatio,
     videoAspectRatio,
-    numberOfImages,
-    editMode,
-    mediaMode,
-    setMediaMode,
-    videoDuration,
     imageSize,
-    setCurrentModel,
-    setAspectRatio,
-    setImageSize,
-    setVideoAspectRatio,
-    enterPickRefImageModeForGeneration,
-  } = useAIStore();
-  const generatingCount = useGenerationTaskStore(selectActiveGenerationCount);
+    numberOfImages,
+    videoDuration,
+  } = params;
+
+  // Typed local setters that mirror the store's setCurrentModel fallback
+  // logic (see use-ai-store.ts setCurrentModel). Switching image models can
+  // leave the current aspect/size/numberOfImages invalid for the new model;
+  // we clamp to the model's first supported option rather than surface an
+  // illegal combo to the backend.
+  const setCurrentModel = useCallback((model: ImageModel) => {
+    setParams((prev) => {
+      const nextAspect = model.supportedAspectRatios.includes(prev.aspectRatio)
+        ? prev.aspectRatio
+        : (model.supportedAspectRatios[0] as AspectRatio);
+      const nextSize = model.supportedSizes.includes(prev.imageSize)
+        ? prev.imageSize
+        : (model.supportedSizes[0] as ImageSize);
+      const nextN = model.supportsN
+        ? Math.max(1, Math.min(prev.numberOfImages, model.maxImages))
+        : 1;
+      return {
+        ...prev,
+        currentModel: model,
+        aspectRatio: nextAspect,
+        imageSize: nextSize,
+        numberOfImages: nextN,
+      };
+    });
+  }, []);
+
+  const setCurrentVideoModel = useCallback((model: VideoModelOption) => {
+    setParams((prev) => {
+      const nextAspect = model.supportedAspectRatios.includes(prev.videoAspectRatio)
+        ? prev.videoAspectRatio
+        : (model.supportedAspectRatios[0] as VideoAspectRatio);
+      const nextDuration = model.supportedDurations.includes(prev.videoDuration)
+        ? prev.videoDuration
+        : model.supportedDurations[0];
+      return {
+        ...prev,
+        currentVideoModel: model,
+        videoAspectRatio: nextAspect,
+        videoDuration: nextDuration,
+      };
+    });
+  }, []);
+
+  const setMediaMode = useCallback((mode: MediaMode) => {
+    setParams((prev) => ({ ...prev, mediaMode: mode }));
+  }, []);
+  const setAspectRatio = useCallback((ratio: AspectRatio) => {
+    setParams((prev) => ({ ...prev, aspectRatio: ratio }));
+  }, []);
+  const setImageSize = useCallback((size: ImageSize) => {
+    setParams((prev) => ({ ...prev, imageSize: size }));
+  }, []);
+  const setNumberOfImages = useCallback((num: number) => {
+    setParams((prev) => ({ ...prev, numberOfImages: num }));
+  }, []);
+  const setVideoAspectRatio = useCallback((ratio: VideoAspectRatio) => {
+    setParams((prev) => ({ ...prev, videoAspectRatio: ratio }));
+  }, []);
+  const setVideoDuration = useCallback((duration: number) => {
+    setParams((prev) => ({ ...prev, videoDuration: duration }));
+  }, []);
 
   const [prompt, setPrompt] = useState("");
   const [showSettings, setShowSettings] = useState(false);
@@ -54,50 +121,19 @@ export function FloatingActionBar() {
   // Mention items from canvas (characters + named images)
   const mentionItems = useMentionItems();
 
-  // Unit 2 middle state: bar still reads the 8 generation params from the
-  // global store and bundles them into a DerivedParams shape so
-  // useGenerationHandlers can stop reading from the store directly. Unit 3
-  // replaces this with useState + deriveInitialParams(selection).
-  const generationParams = useMemo(
-    () => ({
-      currentModel,
-      currentVideoModel,
-      mediaMode,
-      aspectRatio,
-      videoAspectRatio,
-      imageSize,
-      numberOfImages,
-      videoDuration,
-    }),
-    [
-      currentModel,
-      currentVideoModel,
-      mediaMode,
-      aspectRatio,
-      videoAspectRatio,
-      imageSize,
-      numberOfImages,
-      videoDuration,
-    ],
-  );
-
   // Generation handlers (extracted hook)
-  const {
-    handleGenerate,
-    handleInpaint,
-    isVideo,
-    isInpainting,
-    isSubmitting,
-    editMode: currentEditMode,
-  } = useGenerationHandlers({
-    selection,
-    prompt,
-    setPrompt,
-    manualRefImages,
-    generationParams,
-  });
+  const { handleGenerate, handleInpaint, isVideo, isInpainting, editMode: currentEditMode } =
+    useGenerationHandlers({
+      selection,
+      prompt,
+      setPrompt,
+      manualRefImages,
+      generationParams: params,
+    });
 
-  // Submit handler for the prompt editor (Enter key)
+  // Submit handler for the prompt editor (Enter key). Fire-and-forget — no
+  // await, no local submission state. Clearing the prompt happens inside
+  // handleGenerate/handleInpaint via setPrompt.
   const handleSubmit = useCallback(() => {
     if (currentEditMode === "inpaint") handleInpaint();
     else handleGenerate();
@@ -118,59 +154,6 @@ export function FloatingActionBar() {
       });
     }
   }, []);
-
-  // Clear manual refs on selection change
-  // biome-ignore lint/correctness/useExhaustiveDependencies: selectionKey intentionally triggers reset
-  useEffect(() => {
-    setManualRefImages([]);
-  }, [selectionKey]);
-
-  // TODO(per-selection-refactor): This effect writes selection meta back into
-  // the global useAIStore, causing cross-selection pollution (selecting image A
-  // silently overwrites the bar's params; selecting image B later inherits A's
-  // settings). Should be refactored so the bar derives its params per-selection
-  // without writing to a shared store. Tracked separately — this inherit
-  // behavior is kept for backwards compatibility until then.
-  // Inherit generation params when selected shapes change
-  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally keyed on selectionKey only
-  useEffect(() => {
-    if (!selectionKey) return;
-    const image =
-      selection.type === "single-image"
-        ? selection.image
-        : selection.type === "multi-image"
-          ? selection.images[0]
-          : null;
-    const meta = image?.meta ?? (selection.type === "single-placeholder" ? selection.meta : null);
-    if (!meta || meta.source === "uploaded") return;
-    // Sync UI to the selected image's meta. We sync to the model FIRST, which
-    // may reset unsupported aspectRatio/imageSize via setCurrentModel's fallback
-    // logic. Then we only restore meta values that are actually supported by
-    // the new model — otherwise we'd reintroduce illegal combinations (e.g.
-    // seedream-4.5 + 1K, where 1K isn't in the model's supportedSizes).
-    let activeModel: ReturnType<typeof getImageModelConfig> | null = null;
-    if (meta.modelId) {
-      try {
-        activeModel = getImageModelConfig(meta.modelId as AIModel);
-        if (activeModel) setCurrentModel(activeModel);
-      } catch {
-        // Unknown model, skip
-      }
-    }
-    if (
-      meta.aspectRatio &&
-      (!activeModel || activeModel.supportedAspectRatios.includes(meta.aspectRatio as AspectRatio))
-    ) {
-      setAspectRatio(meta.aspectRatio as AspectRatio);
-    }
-    if (
-      meta.imageSize &&
-      (!activeModel || activeModel.supportedSizes.includes(meta.imageSize as ImageSize))
-    ) {
-      setImageSize(meta.imageSize as ImageSize);
-    }
-    if (selection.type === "single-placeholder") setMediaMode(selection.mediaType);
-  }, [selectionKey]);
 
   // Close settings on outside click
   useEffect(() => {
@@ -230,6 +213,8 @@ export function FloatingActionBar() {
   }, [enterPickRefImageModeForGeneration]);
 
   // --- Aspect ratio change handlers ---
+  // Both handlers update local state AND nudge the selected placeholder
+  // shape on canvas so the preview box resizes to match the new ratio.
   const handleImageAspectRatioChange = useCallback(
     (nextAspectRatio: AspectRatio) => {
       setAspectRatio(nextAspectRatio);
@@ -243,7 +228,7 @@ export function FloatingActionBar() {
   );
 
   const handleVideoAspectRatioChange = useCallback(
-    (nextAspectRatio: "16:9" | "9:16" | "1:1") => {
+    (nextAspectRatio: VideoAspectRatio) => {
       setVideoAspectRatio(nextAspectRatio);
       if (selection.type !== "single-placeholder" || selection.mediaType !== "video") return;
       syncDraftPlaceholderAspectRatio(editor, selection.shapeId, {
@@ -305,6 +290,20 @@ export function FloatingActionBar() {
         editMode={editMode}
         mediaMode={mediaMode}
         setMediaMode={setMediaMode}
+        currentModel={currentModel}
+        currentVideoModel={currentVideoModel}
+        setCurrentModel={setCurrentModel}
+        setCurrentVideoModel={setCurrentVideoModel}
+        aspectRatio={aspectRatio}
+        setAspectRatio={setAspectRatio}
+        imageSize={imageSize}
+        setImageSize={setImageSize}
+        numberOfImages={numberOfImages}
+        setNumberOfImages={setNumberOfImages}
+        videoAspectRatio={videoAspectRatio}
+        setVideoAspectRatio={setVideoAspectRatio}
+        videoDuration={videoDuration}
+        setVideoDuration={setVideoDuration}
         prompt={prompt}
         setPrompt={setPrompt}
         handleSubmit={handleSubmit}
@@ -316,7 +315,6 @@ export function FloatingActionBar() {
         handleImageAspectRatioChange={handleImageAspectRatioChange}
         handleVideoAspectRatioChange={handleVideoAspectRatioChange}
         generatingCount={generatingCount}
-        isSubmitting={isSubmitting}
         isVideo={isVideo}
         isInpainting={isInpainting}
         credits={credits}

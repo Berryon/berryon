@@ -22,7 +22,6 @@ import { resizePlaceholderShape } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
@@ -70,11 +69,9 @@ export function useGenerationHandlers({
     imageSize,
   } = generationParams;
   const isVideo = mediaMode === "video";
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleGenerateImage = async () => {
-    if (!prompt.trim() || !projectId || isSubmitting) return;
-    setIsSubmitting(true);
+    if (!prompt.trim() || !projectId) return;
 
     const currentPrompt = prompt.trim();
     const currentAspectRatio = aspectRatio;
@@ -183,14 +180,11 @@ export function useGenerationHandlers({
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const handleGenerateVideo = async () => {
-    if (!prompt.trim() || !projectId || isSubmitting) return;
-    setIsSubmitting(true);
+    if (!prompt.trim() || !projectId) return;
 
     const currentPrompt = prompt.trim();
     const { width: placeholderWidth, height: placeholderHeight } =
@@ -289,14 +283,18 @@ export function useGenerationHandlers({
       toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
+  // Fire-and-forget: caller does not await. The internal promises still run
+  // to completion, but no component state is touched after submit returns.
+  // Errors surface via toast.error from inside the submit functions.
   const handleGenerate = () => {
-    if (isVideo) handleGenerateVideo();
-    else handleGenerateImage();
+    if (isVideo) {
+      void handleGenerateVideo();
+    } else {
+      void handleGenerateImage();
+    }
   };
 
   const handleInpaint = async () => {
@@ -372,7 +370,6 @@ export function useGenerationHandlers({
     handleKeyPress,
     isVideo,
     isInpainting,
-    isSubmitting,
     editMode,
     mediaMode,
   };
