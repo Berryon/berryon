@@ -69,11 +69,11 @@ export function FloatingActionBar({
     videoDuration,
   } = params;
 
-  // Typed local setters that mirror the store's setCurrentModel fallback
-  // logic (see use-ai-store.ts setCurrentModel). Switching image models can
-  // leave the current aspect/size/numberOfImages invalid for the new model;
-  // we clamp to the model's first supported option rather than surface an
-  // illegal combo to the backend.
+  // Typed local setters. Switching image models can leave the current
+  // aspect/size/numberOfImages invalid for the new model; we clamp to the
+  // model's first supported option rather than surface an illegal combo to
+  // the backend. This mirrors the clamping logic in deriveInitialParams so
+  // initial derivation and runtime switching agree.
   const setCurrentModel = useCallback((model: ImageModel) => {
     setParams((prev) => {
       const nextAspect = model.supportedAspectRatios.includes(prev.aspectRatio)

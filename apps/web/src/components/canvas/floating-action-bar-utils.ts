@@ -133,11 +133,12 @@ function isKnownImageModelId(id: string): id is AIModel {
 }
 
 /**
- * Clamp an ImageMeta to what the given image model supports. Mirrors the
- * fallback policy from `setCurrentModel` in use-ai-store.ts: if meta carries
+ * Clamp an ImageMeta to what the given image model supports. If meta carries
  * a value the model doesn't support (e.g. old seedream-4.5 images persisted
  * with `1K`), fall back to the model's first supported option rather than
- * keep the illegal value.
+ * keep the illegal value. The same clamping policy is applied on the
+ * setter side inside FloatingActionBar's `setCurrentModel`, so model
+ * switches mid-session also land on legal combinations.
  */
 function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
   const modelId = meta.modelId;
