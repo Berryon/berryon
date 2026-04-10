@@ -7,7 +7,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -17,7 +16,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   useCreateProject,
   useDeleteProject,
@@ -26,7 +24,6 @@ import {
 } from "@/hooks/use-projects";
 import { formatDate } from "@/i18n/format";
 import { getCanvasRoute } from "@/lib/routes";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   DotsThreeVertical,
   FolderPlus,
@@ -35,24 +32,18 @@ import {
   Plus,
   Trash,
 } from "@phosphor-icons/react";
-import { createProjectSchema } from "@repo/shared";
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
-import type { z } from "zod";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
   animate: { opacity: 1, y: 0 },
 };
 
-type CreateProjectFormData = z.infer<typeof createProjectSchema>;
-
 export function ProjectsPage() {
   const navigate = useNavigate();
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<{
     id: string;
     name: string;
@@ -65,20 +56,12 @@ export function ProjectsPage() {
   const { t, i18n } = useTranslation("projects");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
-  const form = useForm<CreateProjectFormData>({
-    resolver: zodResolver(createProjectSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-      isPublic: false,
-    },
-  });
-
-  const onSubmit = async (data: CreateProjectFormData) => {
+  const handleCreateBlank = async () => {
     try {
-      const project = await createProject.mutateAsync(data);
-      setIsCreateDialogOpen(false);
-      form.reset();
+      const project = await createProject.mutateAsync({
+        name: t("home.untitled"),
+        isPublic: false,
+      });
       navigate(getCanvasRoute(project.id));
     } catch {
       // Error is handled by the mutation
@@ -130,57 +113,14 @@ export function ProjectsPage() {
             <h1 className="mt-3 text-4xl font-semibold tracking-tight">{t("page.title")}</h1>
           </div>
 
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="h-10 px-4 text-sm">
-                <Plus className="mr-1 h-5 w-5" />
-                {t("page.newProject")}
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <form onSubmit={form.handleSubmit(onSubmit)}>
-                <DialogHeader>
-                  <DialogTitle>{t("page.createTitle")}</DialogTitle>
-                  <DialogDescription>{t("page.createDescription")}</DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="name">{t("page.nameLabel")}</Label>
-                    <Input
-                      id="name"
-                      placeholder={t("page.namePlaceholder")}
-                      {...form.register("name")}
-                    />
-                    {form.formState.errors.name && (
-                      <p className="text-sm text-destructive">
-                        {form.formState.errors.name.message}
-                      </p>
-                    )}
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="description">{t("page.descriptionLabel")}</Label>
-                    <Input
-                      id="description"
-                      placeholder={t("page.descriptionPlaceholder")}
-                      {...form.register("description")}
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsCreateDialogOpen(false)}
-                  >
-                    {t("page.cancel")}
-                  </Button>
-                  <Button type="submit" disabled={createProject.isPending}>
-                    {createProject.isPending ? t("page.creating") : t("page.create")}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+          <Button
+            className="h-10 px-4 text-sm"
+            onClick={handleCreateBlank}
+            disabled={createProject.isPending}
+          >
+            <Plus className="mr-1 h-5 w-5" />
+            {createProject.isPending ? t("page.creating") : t("page.newProject")}
+          </Button>
         </div>
       </motion.div>
 
@@ -212,9 +152,9 @@ export function ProjectsPage() {
             <FolderPlus className="h-12 w-12 text-muted-foreground" />
             <CardTitle className="mt-4 text-xl">{t("page.emptyTitle")}</CardTitle>
             <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
-            <Button className="mt-6" onClick={() => setIsCreateDialogOpen(true)}>
+            <Button className="mt-6" onClick={handleCreateBlank} disabled={createProject.isPending}>
               <Plus className="mr-2 h-5 w-5" />
-              {t("page.create")}
+              {createProject.isPending ? t("page.creating") : t("page.create")}
             </Button>
           </Card>
         ) : (

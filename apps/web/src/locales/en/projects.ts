@@ -3,6 +3,7 @@ export const projects = {
     title: "What are you creating today?",
     description: "Describe your direction, and AI brings it to life on the canvas",
     quickPromptPlaceholder: "A minimal brand hero image...",
+    untitled: "Untitled",
     untitledProject: "Untitled Project",
     creating: "Creating...",
     create: "Create",
