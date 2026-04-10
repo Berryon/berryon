@@ -40,7 +40,7 @@ export type AspectRatio = z.infer<typeof aspectRatioSchema>;
  * - 2K: 2048px - High quality content
  * - 4K: 4096px - Professional design, printing (higher cost)
  */
-export const imageSizeSchema = z.enum(["0.5K", "1K", "2K", "4K"]);
+export const imageSizeSchema = z.enum(["0.5K", "1K", "2K", "3K", "4K"]);
 
 export type ImageSize = z.infer<typeof imageSizeSchema>;
 

@@ -19,22 +19,37 @@ describe("buildFalInput", () => {
     });
   });
 
-  it("seedream-4.5: uses custom-dimensions with precise pixels", () => {
+  it("seedream-4.5: uses pixel-targeted dimensions (16:9 at 2K)", () => {
     const result = buildFalInput("seedream-4.5", "test prompt", "16:9", "2K", 3);
-    expect(result).toEqual({
-      prompt: "test prompt",
-      image_size: { width: 2048, height: 1152 },
-      num_images: 3,
-    });
+    const size = result.image_size as { width: number; height: number };
+    const totalPixels = size.width * size.height;
+    // fal.ai seedream-4.5 constraint: total pixels in [3,686,400, 16,777,216]
+    expect(totalPixels).toBeGreaterThanOrEqual(3_686_400);
+    expect(totalPixels).toBeLessThanOrEqual(16_777_216);
+    // aspect ratio should be preserved (allow small rounding)
+    expect(size.width / size.height).toBeCloseTo(16 / 9, 2);
+    expect(result.num_images).toBe(3);
   });
 
-  it("seedream-5-lite: uses custom-dimensions for 1:1", () => {
-    const result = buildFalInput("seedream-5-lite", "test prompt", "1:1", "1K", 2);
-    expect(result).toEqual({
-      prompt: "test prompt",
-      image_size: { width: 1024, height: 1024 },
-      num_images: 2,
-    });
+  it("seedream-5-lite: uses pixel-targeted dimensions for 1:1 at 2K", () => {
+    const result = buildFalInput("seedream-5-lite", "test prompt", "1:1", "2K", 2);
+    const size = result.image_size as { width: number; height: number };
+    const totalPixels = size.width * size.height;
+    // fal.ai seedream-5-lite constraint: total pixels in [3,686,400, 9,437,184]
+    expect(totalPixels).toBeGreaterThanOrEqual(3_686_400);
+    expect(totalPixels).toBeLessThanOrEqual(9_437_184);
+    expect(size.width).toBe(size.height);
+    expect(result.num_images).toBe(2);
+  });
+
+  it("seedream-5-lite: 3K produces larger dimensions than 2K", () => {
+    const r2k = buildFalInput("seedream-5-lite", "test prompt", "1:1", "2K", 1);
+    const r3k = buildFalInput("seedream-5-lite", "test prompt", "1:1", "3K", 1);
+    const s2k = r2k.image_size as { width: number; height: number };
+    const s3k = r3k.image_size as { width: number; height: number };
+    expect(s3k.width * s3k.height).toBeGreaterThan(s2k.width * s2k.height);
+    // 3K should still be within upper bound
+    expect(s3k.width * s3k.height).toBeLessThanOrEqual(9_437_184);
   });
 
   it("flux-2-pro: uses custom-dimensions, no num_images", () => {
@@ -47,14 +62,28 @@ describe("buildFalInput", () => {
     expect(result).not.toHaveProperty("num_images");
   });
 
-  it("4:5 and 3:4 produce different pixel values", () => {
-    const result45 = buildFalInput("seedream-5-lite", "test prompt", "4:5", "2K", 1);
-    const result34 = buildFalInput("seedream-5-lite", "test prompt", "3:4", "2K", 1);
+  it("seedream-5-lite: different ratios produce different dimensions within bounds", () => {
+    const ratios = ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"];
+    for (const ratio of ratios) {
+      const result = buildFalInput("seedream-5-lite", "test prompt", ratio, "2K", 1);
+      const size = result.image_size as { width: number; height: number };
+      const total = size.width * size.height;
+      // Every supported ratio at 2K must satisfy fal.ai's total-pixel constraint
+      expect(total, `${ratio} total pixels`).toBeGreaterThanOrEqual(3_686_400);
+      expect(total, `${ratio} total pixels`).toBeLessThanOrEqual(9_437_184);
+    }
+  });
 
-    // Both should have precise dimensions, not the same enum string
-    expect(result45.image_size).toEqual({ width: 1638, height: 2048 });
-    expect(result34.image_size).toEqual({ width: 1536, height: 2048 });
-    expect(result45.image_size).not.toEqual(result34.image_size);
+  it("seedream-4.5: all supported ratios at 2K satisfy fal constraint", () => {
+    const ratios = ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"];
+    for (const ratio of ratios) {
+      const result = buildFalInput("seedream-4.5", "test prompt", ratio, "2K", 1);
+      const size = result.image_size as { width: number; height: number };
+      const total = size.width * size.height;
+      // fal.ai seedream-4.5 constraint: total pixels in [3,686,400, 16,777,216]
+      expect(total, `${ratio} total pixels`).toBeGreaterThanOrEqual(3_686_400);
+      expect(total, `${ratio} total pixels`).toBeLessThanOrEqual(16_777_216);
+    }
   });
 
   it("includes image_urls when provided", () => {

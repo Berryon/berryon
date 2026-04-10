@@ -85,7 +85,9 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     provider: "fal",
     maxImages: 4,
     supportsN: true,
-    supportedSizes: ["1K", "2K"],
+    // fal.ai constraint: total pixels 2560x1440 ~ 4096x4096, or each side 1920~4096.
+    // Fixed at 2K — dimensions computed to satisfy total-pixel constraint.
+    supportedSizes: ["2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
   },
   "seedream-5-lite": {
@@ -95,7 +97,9 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     provider: "fal",
     maxImages: 4,
     supportsN: true,
-    supportedSizes: ["1K", "2K"],
+    // fal.ai constraint: total pixels 2560x1440 ~ 3072x3072.
+    // 2K = ~lower bound target, 3K = ~upper bound target.
+    supportedSizes: ["2K", "3K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
   },
   "flux-2-pro": {

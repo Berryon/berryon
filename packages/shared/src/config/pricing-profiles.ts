@@ -27,7 +27,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-basic",
     baseCredits: 10,
     roundingUnit: 5,
-    sizeMultipliers: { "0.5K": 0.75, "1K": 1, "2K": 1.5, "4K": 2 },
+    sizeMultipliers: { "0.5K": 0.75, "1K": 1, "2K": 1.5, "3K": 1.75, "4K": 2 },
   },
   // fal cost: nano-banana-pro $0.15/img (1K), 4K=2x. At 60% margin → $0.375/img → 20 credits
   // seedream-v4 overrides to 5 credits ($0.03 cost → $0.075 → ~5 credits)
@@ -35,7 +35,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-premium",
     baseCredits: 20,
     roundingUnit: 5,
-    sizeMultipliers: { "1K": 1, "2K": 1.5, "4K": 2 },
+    sizeMultipliers: { "1K": 1, "2K": 1.5, "3K": 1.75, "4K": 2 },
   },
   // fal cost: veo3-fast $0.10/s. At 60% margin → $0.25/s → ~15 credits/s
   // durationMultipliers are per-second counts relative to baseCredits of 1s

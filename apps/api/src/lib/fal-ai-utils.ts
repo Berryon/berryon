@@ -5,6 +5,26 @@ const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "0.5K": 512,
   "1K": 1024,
   "2K": 2048,
+  "3K": 3072,
+};
+
+// Seedream models require total pixels within specific ranges. We target a
+// safe interior point per size to ensure any supported aspect ratio lands
+// within bounds after dimension calculation.
+//
+// seedream-4.5: total pixels 2560*1440=3,686,400 ~ 4096*4096=16,777,216
+// seedream-5-lite: total pixels 2560*1440=3,686,400 ~ 3072*3072=9,437,184
+//
+// For a given target total pixels P and aspect ratio w:h, the dimensions are:
+//   height = sqrt(P * h / w), width = height * w / h
+const SEEDREAM_TARGET_PIXELS: Record<string, Record<string, number>> = {
+  "seedream-4.5": {
+    "2K": 5_600_000, // ~ mid-range, safe for all supported ratios
+  },
+  "seedream-5-lite": {
+    "2K": 4_500_000, // ~ low end of allowed range (lower bound 3.7M)
+    "3K": 8_500_000, // ~ high end of allowed range (upper bound 9.4M)
+  },
 };
 
 export const FAL_VIDEO_T2V_MAP: Record<string, string> = {
@@ -118,6 +138,38 @@ export function calculateDimensions(
   return { width: Math.round((baseSize * wRatio) / hRatio), height: baseSize };
 }
 
+/**
+ * Compute seedream dimensions for a target total-pixel count.
+ * Given aspect ratio w:h and target P, solves width*height=P with width/height=w/h:
+ *   height = sqrt(P * h / w), width = height * w / h
+ * Both dimensions are rounded to the nearest even integer (fal.ai prefers even sizes).
+ */
+export function calculateSeedreamDimensions(
+  modelId: string,
+  aspectRatio: string,
+  imageSize: string,
+): { width: number; height: number } {
+  const targetsForModel = SEEDREAM_TARGET_PIXELS[modelId];
+  const targetPixels = targetsForModel?.[imageSize];
+  if (!targetPixels) {
+    throw new Error(`No seedream target pixels for ${modelId} at ${imageSize}`);
+  }
+
+  const [wRatio, hRatio] = aspectRatio.split(":").map(Number);
+  if (!wRatio || !hRatio) {
+    const side = Math.round(Math.sqrt(targetPixels));
+    return { width: roundEven(side), height: roundEven(side) };
+  }
+
+  const height = Math.sqrt((targetPixels * hRatio) / wRatio);
+  const width = (height * wRatio) / hRatio;
+  return { width: roundEven(width), height: roundEven(height) };
+}
+
+function roundEven(n: number): number {
+  return 2 * Math.round(n / 2);
+}
+
 function is429Error(error: unknown): boolean {
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
@@ -207,7 +259,13 @@ export function buildFalInput(
       input.aspect_ratio = aspectRatio;
       break;
     case "custom-dimensions":
-      input.image_size = calculateDimensions(aspectRatio, imageSize);
+      // Seedream models require tight pixel-range constraints. Use a dedicated
+      // calculator that targets safe pixel counts per size. All other models
+      // use the generic baseSize calculator.
+      input.image_size =
+        modelId in SEEDREAM_TARGET_PIXELS
+          ? calculateSeedreamDimensions(modelId, aspectRatio, imageSize)
+          : calculateDimensions(aspectRatio, imageSize);
       break;
   }
 
