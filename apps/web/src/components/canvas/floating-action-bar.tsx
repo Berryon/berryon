@@ -89,6 +89,12 @@ export function FloatingActionBar() {
     setManualRefImages([]);
   }, [selectionKey]);
 
+  // TODO(per-selection-refactor): This effect writes selection meta back into
+  // the global useAIStore, causing cross-selection pollution (selecting image A
+  // silently overwrites the bar's params; selecting image B later inherits A's
+  // settings). Should be refactored so the bar derives its params per-selection
+  // without writing to a shared store. Tracked separately — this inherit
+  // behavior is kept for backwards compatibility until then.
   // Inherit generation params when selected shapes change
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally keyed on selectionKey only
   useEffect(() => {
