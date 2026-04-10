@@ -1,6 +1,6 @@
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { type MentionItem, useMentionItems } from "@/hooks/use-mention-items";
-import { type SelectionState, useSelectionState } from "@/hooks/use-selection-state";
+import { useSelectionState } from "@/hooks/use-selection-state";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
@@ -13,7 +13,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
-import { getFloatingActionBarPlaceholder } from "./floating-action-bar-utils";
+import {
+  getFloatingActionBarPlaceholder,
+  getSelectionKey,
+} from "./floating-action-bar-utils";
 import type { RefImage } from "./reference-image-row";
 
 const POSITION_GAP = 16;
@@ -295,24 +298,4 @@ export function FloatingActionBar() {
       />
     </div>
   );
-}
-
-/** Build a deterministic key for selection identity tracking. */
-function getSelectionKey(selection: SelectionState): string {
-  switch (selection.type) {
-    case "none":
-      return "none";
-    case "single-image":
-      return `si:${selection.shapeId}`;
-    case "single-video":
-      return `sv:${selection.shapeId}`;
-    case "single-placeholder":
-      return `sp:${selection.shapeId}`;
-    case "multi-image":
-      return `mi:${selection.images.map((i) => i.id).join(",")}`;
-    case "single-storyboard-table":
-      return `st:${selection.shapeId}`;
-    case "mixed":
-      return `mx:${selection.count}`;
-  }
 }
