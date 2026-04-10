@@ -217,6 +217,8 @@ export const canvas = {
     aspectRatio: "比例",
     generatedAt: "生成时间",
     prompt: "Prompt",
+    copyPrompt: "复制 Prompt",
+    promptCopied: "Prompt 已复制",
     empty: "暂无信息",
     types: {
       video: "视频",

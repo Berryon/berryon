@@ -220,6 +220,8 @@ export const canvas = {
     aspectRatio: "Aspect ratio",
     generatedAt: "Generated",
     prompt: "Prompt",
+    copyPrompt: "Copy prompt",
+    promptCopied: "Prompt copied",
     empty: "No info yet",
     types: {
       video: "Video",

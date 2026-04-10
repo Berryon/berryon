@@ -15,7 +15,7 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AssetRecordType,
@@ -26,7 +26,6 @@ import {
   useEditor,
 } from "tldraw";
 import { type DropdownOption, ToolbarDropdownButton } from "./toolbar-dropdown-button";
-import { InfoPopover } from "./toolbar-info-popover";
 
 // Shape types that show the floating toolbar
 type ToolbarShape = TLImageShape | TLVideoShape;
@@ -38,8 +37,6 @@ export function FloatingToolbar() {
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [showInfo, setShowInfo] = useState(false);
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Track dragging state using tldraw's pointer state
   useEffect(() => {
@@ -71,7 +68,6 @@ export function FloatingToolbar() {
     } else {
       setSelectedImageId(null);
       setToolbarPosition(null);
-      setShowInfo(false);
     }
   }, [editor]);
 
@@ -406,12 +402,12 @@ export function FloatingToolbar() {
         <span>{t("floatingToolbar.download")}</span>
       </button>
 
-      {/* Divider */}
-      <div className={toolbarDividerClassName} />
-
       {/* Inpaint + Upscale - hidden for video shapes */}
       {!isVideo && (
         <>
+          {/* Divider */}
+          <div className={toolbarDividerClassName} />
+
           <button
             type="button"
             onClick={handleInpaint}
@@ -450,22 +446,8 @@ export function FloatingToolbar() {
                   : t("floatingToolbar.selectUpscale")
             }
           />
-
-          {/* Divider */}
-          <div className={toolbarDividerClassName} />
         </>
       )}
-
-      {/* InfoIcon - hover to show */}
-      <InfoPopover
-        meta={meta}
-        isVideo={isVideo}
-        showInfo={showInfo}
-        hoverTimerRef={hoverTimerRef}
-        onShow={() => setShowInfo(true)}
-        onHide={() => setShowInfo(false)}
-        buttonClassName={toolbarSecondaryButtonClassName}
-      />
     </div>
   );
 }

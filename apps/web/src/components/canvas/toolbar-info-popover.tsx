@@ -1,7 +1,9 @@
 import type { ImageMeta } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
-import { InfoIcon } from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, InfoIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 function formatRelativeTime(
   ts: number,
@@ -17,11 +19,47 @@ function formatRelativeTime(
 }
 
 const InfoRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex items-start justify-between">
+  <div className="flex items-start justify-between gap-3">
     <span className="text-xs text-muted-foreground">{label}</span>
     <span className="text-xs font-medium text-foreground">{children}</span>
   </div>
 );
+
+function PromptSection({ prompt }: { prompt: string }) {
+  const { t } = useTranslation("canvas");
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      toast.success(t("info.promptCopied"));
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard API can fail in insecure contexts; fall back silently
+    }
+  };
+
+  return (
+    <div className="border-t border-border/80 pt-2.5">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{t("info.prompt")}</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={t("info.copyPrompt")}
+          title={t("info.copyPrompt")}
+          className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
+        >
+          {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
+        </button>
+      </div>
+      <p className="max-h-40 overflow-auto whitespace-pre-wrap text-xs leading-relaxed text-foreground">
+        {prompt}
+      </p>
+    </div>
+  );
+}
 
 export function InfoPopover({
   meta,
@@ -30,7 +68,7 @@ export function InfoPopover({
   hoverTimerRef,
   onShow,
   onHide,
-  buttonClassName,
+  placement = "left",
 }: {
   meta: ImageMeta | null | undefined;
   isVideo: boolean;
@@ -38,9 +76,14 @@ export function InfoPopover({
   hoverTimerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
   onShow: () => void;
   onHide: () => void;
-  buttonClassName?: string;
+  placement?: "left" | "below";
 }) {
   const { t } = useTranslation("canvas");
+
+  // "left": popover anchored to the right edge of the button, expanding leftward
+  // "below": popover drops below the button
+  const panelPositionClass =
+    placement === "below" ? "left-0 top-full mt-1.5 w-64" : "right-full top-0 mr-1.5 w-64";
 
   return (
     <div
@@ -50,26 +93,31 @@ export function InfoPopover({
         onShow();
       }}
       onMouseLeave={() => {
-        hoverTimerRef.current = setTimeout(onHide, 150);
+        hoverTimerRef.current = setTimeout(onHide, 300);
       }}
     >
       <button
         type="button"
+        aria-label={t("info.button")}
+        title={t("info.button")}
         className={cn(
-          `flex h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-            showInfo
-              ? "bg-accent text-foreground"
-              : "text-muted-foreground hover:bg-accent/80 hover:text-foreground"
-          }`,
-          buttonClassName,
+          "flex h-8 w-8 items-center justify-center rounded border border-border/80 bg-popover/95 backdrop-blur-md transition-colors",
+          showInfo ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         )}
       >
         <InfoIcon className="h-4 w-4" />
-        <span>{t("info.button")}</span>
       </button>
 
       {showInfo && (
-        <div className="absolute left-full top-1/2 ml-2 w-64 -translate-y-1/2 overflow-hidden rounded-[12px] border border-border/80 bg-popover/75 shadow-[0_14px_30px_rgba(0,0,0,0.35)] backdrop-blur-md animate-in fade-in-0 zoom-in-95">
+        <div
+          className={cn(
+            "absolute overflow-hidden rounded-[12px] border border-border/80 bg-popover/95 shadow-[0_14px_30px_rgba(0,0,0,0.45)] backdrop-blur-md animate-in fade-in-0 zoom-in-95",
+            panelPositionClass,
+          )}
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onWheel={(e) => e.stopPropagation()}
+        >
           <div className="border-b border-border/80 px-3.5 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {isVideo ? t("info.videoInfo") : t("info.imageInfo")}
@@ -101,12 +149,7 @@ export function InfoPopover({
               </InfoRow>
             )}
             {meta?.source === "ai-generated" && meta.prompt && (
-              <div className="border-t border-border/80 pt-2.5">
-                <span className="mb-1 block text-xs text-muted-foreground">{t("info.prompt")}</span>
-                <p className="line-clamp-4 text-xs leading-relaxed text-foreground">
-                  {meta.prompt}
-                </p>
-              </div>
+              <PromptSection prompt={meta.prompt} />
             )}
             {!meta && <p className="text-xs text-muted-foreground">{t("info.empty")}</p>}
           </div>
