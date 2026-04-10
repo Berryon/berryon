@@ -1,6 +1,6 @@
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { type MentionItem, useMentionItems } from "@/hooks/use-mention-items";
-import { useSelectionState } from "@/hooks/use-selection-state";
+import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import { useAIStore } from "@/stores/use-ai-store";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
@@ -23,10 +23,29 @@ import type { RefImage } from "./reference-image-row";
 
 const POSITION_GAP = 16;
 
-export function FloatingActionBar() {
+interface FloatingActionBarProps {
+  /**
+   * Current selection, owned by the parent (InFrontOfTheCanvas). Passing it
+   * as a prop — rather than calling useSelectionState() inside this
+   * component — guarantees the `useState` initializer below sees the *real*
+   * selection on first mount, not the `{ type: "none" }` stub that
+   * useSelectionState yields before its first effect fires. That distinction
+   * matters because the parent wraps this component in
+   * `<FloatingActionBar key={selectionKey} />`, so a new mount must derive
+   * params from the concrete selection immediately or R4/R6 break.
+   */
+  selection: SelectionState;
+  screenPosition: SelectionScreenPosition | null;
+  isDragging: boolean;
+}
+
+export function FloatingActionBar({
+  selection,
+  screenPosition,
+  isDragging,
+}: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { selection, screenPosition, isDragging } = useSelectionState();
   // Generation lifecycle + inpaint + pick state still lives in useAIStore —
   // only the per-selection generation params move to local state below.
   const { editMode, enterPickRefImageModeForGeneration } = useAIStore();

@@ -5,7 +5,12 @@ import {
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
 } from "@/lib/image-assets";
-import { useAIStore } from "@/stores/use-ai-store";
+import {
+  DEFAULT_ASPECT_RATIO,
+  DEFAULT_MODEL,
+  DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_MODEL,
+} from "@/stores/ai-store-constants";
 import type { Editor, TLShapeId, VecLike } from "tldraw";
 
 export function createDraftMediaCard(
@@ -13,18 +18,20 @@ export function createDraftMediaCard(
   mode: "image" | "video",
   options?: { pagePoint?: VecLike },
 ) {
-  const { aspectRatio, currentModel, currentVideoModel, setMediaMode, videoAspectRatio } =
-    useAIStore.getState();
-
+  // The toolbar button that calls this doesn't carry a selection context, so
+  // we fall back to hardcoded defaults. The placeholder shape we create will
+  // immediately become the new selection, and FloatingActionBar (keyed on
+  // selection) will re-derive its own initial params from the new placeholder
+  // meta — so there's no need to "prime" any shared store.
   const isVideo = mode === "video";
-  const currentAspectRatio = isVideo ? videoAspectRatio : aspectRatio;
+  const currentAspectRatio = isVideo ? DEFAULT_VIDEO_ASPECT_RATIO : DEFAULT_ASPECT_RATIO;
   const { width, height } = isVideo
     ? getVideoPlaceholderDimensions(currentAspectRatio)
     : getPlaceholderDimensions(currentAspectRatio);
   const position = options?.pagePoint
     ? { x: options.pagePoint.x, y: options.pagePoint.y }
     : findNonOverlappingPosition(editor, [], width, height);
-  const model = isVideo ? currentVideoModel : currentModel;
+  const model = isVideo ? DEFAULT_VIDEO_MODEL : DEFAULT_MODEL;
 
   const shapeId = createPlaceholderShape(editor, {
     taskId: `draft-${mode}-${Date.now()}`,
@@ -46,7 +53,6 @@ export function createDraftMediaCard(
     },
   });
 
-  setMediaMode(mode);
   editor.select(shapeId as TLShapeId);
   return shapeId;
 }

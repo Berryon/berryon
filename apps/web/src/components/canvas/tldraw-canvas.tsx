@@ -9,6 +9,7 @@ import {
 import "tldraw/tldraw.css";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
+import { useSelectionState } from "@/hooks/use-selection-state";
 import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
 import {
@@ -38,6 +39,7 @@ import { CanvasTopBar } from "./canvas-top-bar";
 import { getDefaultCanvasUserPreferences } from "./canvas-user-preferences";
 import { ChatPanel } from "./chat-panel";
 import { FloatingActionBar } from "./floating-action-bar";
+import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
 import { GeneratingOverlay } from "./generating-overlay";
 import { GenerationTaskSync } from "./generation-task-sync";
@@ -142,6 +144,18 @@ function CanvasEventHandler() {
 
 function InFrontOfTheCanvas() {
   const props = canvasPropsStore;
+  // Drive FloatingActionBar's per-selection state via a React key: whenever
+  // the user selects a different shape (or set of shapes), the key changes
+  // and React remounts the bar with fresh local state derived from the new
+  // selection. This replaces the old inheritance useEffect that leaked
+  // params from one selection to the next.
+  //
+  // We ALSO pass the selection down as a prop (rather than calling
+  // useSelectionState() inside FloatingActionBar) so the fresh instance's
+  // useState initializer sees the real selection on mount instead of the
+  // `{ type: "none" }` stub the hook yields before its first effect fires.
+  const { selection, screenPosition, isDragging } = useSelectionState();
+  const selectionKey = getSelectionKey(selection);
 
   return (
     <>
@@ -151,7 +165,12 @@ function InFrontOfTheCanvas() {
       <ShapeStyleToolbar />
       <FloatingToolbar />
       <ShapeInfoButton />
-      <FloatingActionBar />
+      <FloatingActionBar
+        key={selectionKey}
+        selection={selection}
+        screenPosition={screenPosition}
+        isDragging={isDragging}
+      />
       <ScriptToolbar />
       <StickyNoteToolbar />
       <StoryboardTableFloatingBar />
