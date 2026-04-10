@@ -101,16 +101,32 @@ export function FloatingActionBar() {
           : null;
     const meta = image?.meta ?? (selection.type === "single-placeholder" ? selection.meta : null);
     if (!meta || meta.source === "uploaded") return;
+    // Sync UI to the selected image's meta. We sync to the model FIRST, which
+    // may reset unsupported aspectRatio/imageSize via setCurrentModel's fallback
+    // logic. Then we only restore meta values that are actually supported by
+    // the new model — otherwise we'd reintroduce illegal combinations (e.g.
+    // seedream-4.5 + 1K, where 1K isn't in the model's supportedSizes).
+    let activeModel: ReturnType<typeof getImageModelConfig> | null = null;
     if (meta.modelId) {
       try {
-        const config = getImageModelConfig(meta.modelId as AIModel);
-        if (config) setCurrentModel(config);
+        activeModel = getImageModelConfig(meta.modelId as AIModel);
+        if (activeModel) setCurrentModel(activeModel);
       } catch {
         // Unknown model, skip
       }
     }
-    if (meta.aspectRatio) setAspectRatio(meta.aspectRatio as AspectRatio);
-    if (meta.imageSize) setImageSize(meta.imageSize as ImageSize);
+    if (
+      meta.aspectRatio &&
+      (!activeModel || activeModel.supportedAspectRatios.includes(meta.aspectRatio as AspectRatio))
+    ) {
+      setAspectRatio(meta.aspectRatio as AspectRatio);
+    }
+    if (
+      meta.imageSize &&
+      (!activeModel || activeModel.supportedSizes.includes(meta.imageSize as ImageSize))
+    ) {
+      setImageSize(meta.imageSize as ImageSize);
+    }
     if (selection.type === "single-placeholder") setMediaMode(selection.mediaType);
   }, [selectionKey]);
 
