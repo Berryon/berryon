@@ -161,13 +161,14 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   setCurrentModel: (model: ImageModel) => {
     const state = get();
     const updates: Partial<typeof state> = { currentModel: model };
-    // Reset aspect ratio if current selection is not supported by the new model
+    // Reset aspect ratio to the model's first supported option when current isn't supported
     if (!model.supportedAspectRatios.includes(state.aspectRatio)) {
-      updates.aspectRatio = "1:1";
+      updates.aspectRatio = model.supportedAspectRatios[0] as AspectRatio;
     }
-    // Reset image size if current selection is not supported by the new model
+    // Reset image size to the model's first supported option when current isn't supported
+    // (Don't hardcode "1K" — seedream models don't support 1K at all)
     if (!model.supportedSizes.includes(state.imageSize)) {
-      updates.imageSize = "1K";
+      updates.imageSize = model.supportedSizes[0] as ImageSize;
     }
     // Reset numberOfImages if model doesn't support batch or current value exceeds limit
     if (!model.supportsN || model.maxImages < state.numberOfImages) {
