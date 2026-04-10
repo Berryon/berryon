@@ -2,7 +2,7 @@ export const admin = {
   page: {
     checkingAccess: "检查访问权限中...",
     title: "管理后台",
-    description: "管理用户、点数和反馈",
+    description: "管理用户、算力和反馈",
     tabs: {
       users: "用户",
       feedback: "反馈",
@@ -13,15 +13,15 @@ export const admin = {
     table: {
       name: "名称",
       email: "邮箱",
-      credits: "点数",
+      credits: "算力",
       tier: "方案",
       joined: "加入时间",
     },
     loading: "加载中...",
     empty: "没有找到用户",
     totalUsers: "共 {{count}} 位用户",
-    grantTitle: "发放点数",
-    grantDescription: "手动给用户发放点数",
+    grantTitle: "发放算力",
+    grantDescription: "手动给用户发放算力",
     userId: "用户 ID",
     amount: "数量",
     reason: "原因",
@@ -33,9 +33,9 @@ export const admin = {
     granting: "发放中...",
     grant: "发放",
     fetchFailed: "获取用户失败",
-    grantFailed: "发放点数失败",
+    grantFailed: "发放算力失败",
     grantDefaultReason: "管理员发放",
-    grantSuccess: "点数发放成功",
+    grantSuccess: "算力发放成功",
   },
   feedback: {
     filters: {

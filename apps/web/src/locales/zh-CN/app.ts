@@ -1,6 +1,6 @@
 export const app = {
   header: {
-    credits: "{{count}} 点数",
+    credits: "{{count}} 算力",
     settings: "设置",
     billing: "计费",
     admin: "管理后台",
@@ -13,7 +13,7 @@ export const app = {
     expand: "展开",
     navigation: "导航",
     createProject: "新建项目",
-    credits: "Credits",
+    credits: "算力",
     buyCredits: "购买算力",
     inviteAndEarn: "邀请赚取",
     settings: "设置",

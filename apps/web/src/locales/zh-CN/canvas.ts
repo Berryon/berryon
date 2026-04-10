@@ -275,7 +275,7 @@ export const canvas = {
     upscaleFailed: "放大失败",
     upscaleDisabledReason: "输出 {{megapixels}}MP，超过 {{limit}}MP 限制",
     upscaleDescription: "{{width}}×{{height}} -> {{outWidth}}×{{outHeight}}",
-    upscaleCost: "{{count}} 积分",
+    upscaleCost: "{{count}} 算力",
     upscale2x: "2x 放大",
     upscale4x: "4x 放大",
     renamePrompt: "重命名",
@@ -321,7 +321,7 @@ export const canvas = {
     aspectRatio: "比例",
     imageCount: "生成数量",
     duration: "时长",
-    creditsSuffix: "积分",
+    creditsSuffix: "算力",
   },
   mediaMode: {
     image: "图像",
