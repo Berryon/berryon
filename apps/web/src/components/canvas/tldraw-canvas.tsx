@@ -273,10 +273,15 @@ export function TldrawCanvas({
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isOnboardingVisible, setIsOnboardingVisible] = useState(showOnboarding);
 
+  // Set generation task store's projectId synchronously during render so it
+  // runs before GenerationTaskSync's child effects fire (child effects run
+  // before parent effects on mount). The store's setProjectId is a no-op
+  // when the id hasn't changed, so this is safe to call on every render.
+  setGenerationTaskProjectId(projectId);
+
   useEffect(() => {
     setProjectId(projectId);
-    setGenerationTaskProjectId(projectId);
-  }, [projectId, setGenerationTaskProjectId, setProjectId]);
+  }, [projectId, setProjectId]);
 
   // Open chat panel by default for new projects (no canvas data yet)
   useEffect(() => {

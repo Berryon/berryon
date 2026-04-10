@@ -57,34 +57,27 @@ function mergeTask(
   };
 }
 
+// The store's `tasks` Map only holds the current project's tasks by invariant
+// (setProjectId clears on switch + upsertTasks has a write guard). Selectors
+// do not need to filter by projectId.
 export const selectGenerationTasks = (state: GenerationTaskStore) =>
-  [...state.tasks.values()]
-    .filter((task) => !state.currentProjectId || task.projectId === state.currentProjectId)
-    .sort((left, right) => {
-      const leftActive = ACTIVE_STATUSES.has(left.status);
-      const rightActive = ACTIVE_STATUSES.has(right.status);
+  [...state.tasks.values()].sort((left, right) => {
+    const leftActive = ACTIVE_STATUSES.has(left.status);
+    const rightActive = ACTIVE_STATUSES.has(right.status);
 
-      if (leftActive !== rightActive) {
-        return leftActive ? -1 : 1;
-      }
+    if (leftActive !== rightActive) {
+      return leftActive ? -1 : 1;
+    }
 
-      return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime();
-    });
+    return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime();
+  });
 
 export const selectActiveGenerationCount = (state: GenerationTaskStore) =>
-  [...state.tasks.values()].filter(
-    (task) =>
-      (!state.currentProjectId || task.projectId === state.currentProjectId) &&
-      ACTIVE_STATUSES.has(task.status),
-  ).length;
+  [...state.tasks.values()].filter((task) => ACTIVE_STATUSES.has(task.status)).length;
 
 export const selectActiveGenerationTaskIds = (state: GenerationTaskStore) =>
   [...state.tasks.values()]
-    .filter(
-      (task) =>
-        (!state.currentProjectId || task.projectId === state.currentProjectId) &&
-        ACTIVE_STATUSES.has(task.status),
-    )
+    .filter((task) => ACTIVE_STATUSES.has(task.status))
     .map((task) => task.id);
 
 export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) => ({
@@ -92,7 +85,14 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
   tasks: new Map(),
 
   setProjectId: (projectId) => {
-    set({ currentProjectId: projectId });
+    set((state) => {
+      // No-op when the project doesn't actually change (prevents clearing on re-renders)
+      if (state.currentProjectId === projectId) {
+        return state;
+      }
+      // Atomically clear tasks so the store never holds stale data from the previous project
+      return { currentProjectId: projectId, tasks: new Map() };
+    });
   },
 
   bindTask: (task, shapeId) => {
@@ -166,6 +166,18 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       const next = new Map(state.tasks);
 
       for (const task of tasks) {
+        // Write guard: drop tasks that belong to a different project. This
+        // protects against stale network responses that resolve after the
+        // user has switched projects. When currentProjectId is null (initial
+        // load before setProjectId fires) we allow all tasks through.
+        if (state.currentProjectId && task.projectId !== state.currentProjectId) {
+          console.warn("[generation-task-store] dropped task for non-current project", {
+            taskId: task.id,
+            taskProjectId: task.projectId,
+            currentProjectId: state.currentProjectId,
+          });
+          continue;
+        }
         next.set(task.id, mergeTask(next.get(task.id), task));
       }
 
