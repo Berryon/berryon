@@ -39,7 +39,6 @@ interface FloatingActionBarSurfaceProps {
   settingsRef: React.RefObject<HTMLDivElement>;
   handleImageAspectRatioChange: (value: AspectRatio) => void;
   handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
-  generatingCount: number;
   isVideo: boolean;
   isInpainting: boolean;
   credits: number;

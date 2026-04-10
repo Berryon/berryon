@@ -4,18 +4,15 @@ import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-select
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
-import {
-  selectActiveGenerationCount,
-  useGenerationTaskStore,
-} from "@/stores/use-generation-task-store";
 import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
   type DerivedParams,
+  clampImageParamsForModel,
   deriveInitialParams,
   getFloatingActionBarPlaceholder,
 } from "./floating-action-bar-utils";
@@ -49,7 +46,6 @@ export function FloatingActionBar({
   // Generation lifecycle + inpaint + pick state still lives in useAIStore —
   // only the per-selection generation params move to local state below.
   const { editMode, enterPickRefImageModeForGeneration } = useAIStore();
-  const generatingCount = useGenerationTaskStore(selectActiveGenerationCount);
 
   // All 8 generation params are now component-local state, initialized
   // once per mount from the current selection. The parent wraps this
@@ -70,28 +66,17 @@ export function FloatingActionBar({
   } = params;
 
   // Typed local setters. Switching image models can leave the current
-  // aspect/size/numberOfImages invalid for the new model; we clamp to the
-  // model's first supported option rather than surface an illegal combo to
-  // the backend. This mirrors the clamping logic in deriveInitialParams so
-  // initial derivation and runtime switching agree.
+  // aspect/size/numberOfImages invalid for the new model; `clampImageParamsForModel`
+  // is the single source of truth for that policy and is shared with
+  // `deriveInitialParams` so initial derivation and runtime switching agree.
   const setCurrentModel = useCallback((model: ImageModel) => {
     setParams((prev) => {
-      const nextAspect = model.supportedAspectRatios.includes(prev.aspectRatio)
-        ? prev.aspectRatio
-        : (model.supportedAspectRatios[0] as AspectRatio);
-      const nextSize = model.supportedSizes.includes(prev.imageSize)
-        ? prev.imageSize
-        : (model.supportedSizes[0] as ImageSize);
-      const nextN = model.supportsN
-        ? Math.max(1, Math.min(prev.numberOfImages, model.maxImages))
-        : 1;
-      return {
-        ...prev,
-        currentModel: model,
-        aspectRatio: nextAspect,
-        imageSize: nextSize,
-        numberOfImages: nextN,
-      };
+      const clamped = clampImageParamsForModel(model, {
+        aspectRatio: prev.aspectRatio,
+        imageSize: prev.imageSize,
+        numberOfImages: prev.numberOfImages,
+      });
+      return { ...prev, currentModel: model, ...clamped };
     });
   }, []);
 
@@ -191,7 +176,7 @@ export function FloatingActionBar({
   }, []);
 
   // --- Build ref images list ---
-  const buildRefImages = useCallback((): RefImage[] => {
+  const refImages = useMemo<RefImage[]>(() => {
     const locked: RefImage[] = [];
     if (selection.type === "single-image") {
       locked.push({ id: selection.shapeId, src: selection.image.src, locked: true });
@@ -338,13 +323,12 @@ export function FloatingActionBar({
         settingsRef={settingsRef}
         handleImageAspectRatioChange={handleImageAspectRatioChange}
         handleVideoAspectRatioChange={handleVideoAspectRatioChange}
-        generatingCount={generatingCount}
         isVideo={isVideo}
         isInpainting={isInpainting}
         credits={credits}
         handleGenerate={handleGenerate}
         handleInpaint={handleInpaint}
-        refImages={buildRefImages()}
+        refImages={refImages}
         onRemoveRef={handleRemoveRef}
         onUploadRef={handleUploadRef}
         onPickFromCanvas={handlePickFromCanvas}

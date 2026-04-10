@@ -12,7 +12,11 @@ import {
   DEFAULT_VIDEO_MODEL,
 } from "@/stores/ai-store-constants";
 import { getImageModelConfig } from "@repo/shared";
-import { deriveInitialParams, getSelectionKey } from "./floating-action-bar-utils";
+import {
+  clampImageParamsForModel,
+  deriveInitialParams,
+  getSelectionKey,
+} from "./floating-action-bar-utils";
 
 // Typed constructors keep scenarios readable while keeping the union tight.
 const makeSingleImage = (shapeId: string, meta?: ImageMeta): SelectionState => ({
@@ -297,14 +301,20 @@ test("getSelectionKey: single-video uses shapeId", () => {
   assert.equal(getSelectionKey({ type: "single-video", shapeId: "v1" }), "sv:v1");
 });
 
-test("getSelectionKey: multi-image joins sorted asset ids", () => {
-  // Key must be deterministic across re-selection of the same set regardless
-  // of editor.getSelectedShapes() order.
+test("getSelectionKey: multi-image joins asset ids in deterministic order", () => {
   const key = getSelectionKey(makeMultiImage(["a", "b", "c"]));
-  assert.equal(key.startsWith("mi:"), true);
-  assert.ok(key.includes("a-asset"));
-  assert.ok(key.includes("b-asset"));
-  assert.ok(key.includes("c-asset"));
+  assert.equal(key, "mi:a-asset,b-asset,c-asset");
+});
+
+test("getSelectionKey: multi-image is order-independent across re-selection", () => {
+  // Key must be deterministic across re-selection of the same set regardless
+  // of editor.getSelectedShapes() order — tldraw does not guarantee stable
+  // ordering on re-selection, so the key must sort ids before joining.
+  const forward = getSelectionKey(makeMultiImage(["a", "b", "c"]));
+  const reverse = getSelectionKey(makeMultiImage(["c", "b", "a"]));
+  const shuffled = getSelectionKey(makeMultiImage(["b", "a", "c"]));
+  assert.equal(forward, reverse);
+  assert.equal(forward, shuffled);
 });
 
 test("getSelectionKey: single-storyboard-table", () => {
@@ -313,4 +323,65 @@ test("getSelectionKey: single-storyboard-table", () => {
 
 test("getSelectionKey: mixed uses count", () => {
   assert.equal(getSelectionKey({ type: "mixed", count: 7 }), "mx:7");
+});
+
+// ---------------------------------------------------------------------------
+// clampImageParamsForModel — shared fallback policy used by both
+// deriveInitialParams and FloatingActionBar.setCurrentModel
+// ---------------------------------------------------------------------------
+
+test("clampImageParamsForModel: preserves supported wish values verbatim", () => {
+  const nano = getImageModelConfig("nano-banana-2");
+  const clamped = clampImageParamsForModel(nano, {
+    aspectRatio: "16:9",
+    imageSize: "2K",
+    numberOfImages: 3,
+  });
+  assert.equal(clamped.aspectRatio, "16:9");
+  assert.equal(clamped.imageSize, "2K");
+  assert.equal(clamped.numberOfImages, 3);
+});
+
+test("clampImageParamsForModel: falls back to model.supportedSizes[0] for unsupported size", () => {
+  const seedream = getImageModelConfig("seedream-4.5");
+  const clamped = clampImageParamsForModel(seedream, {
+    aspectRatio: "1:1",
+    imageSize: "1K", // seedream-4.5 only supports "2K"
+  });
+  assert.equal(clamped.imageSize, "2K");
+});
+
+test("clampImageParamsForModel: falls back to model.supportedAspectRatios[0] for unsupported ratio", () => {
+  const seedream = getImageModelConfig("seedream-4.5");
+  const clamped = clampImageParamsForModel(seedream, {
+    aspectRatio: "auto", // seedream-4.5 does not include "auto"
+    imageSize: "2K",
+  });
+  assert.equal(clamped.aspectRatio, seedream.supportedAspectRatios[0]);
+});
+
+test("clampImageParamsForModel: numberOfImages clamps to 1 for supportsN=false", () => {
+  const flux = getImageModelConfig("flux-2-pro");
+  const clamped = clampImageParamsForModel(flux, { numberOfImages: 10 });
+  assert.equal(clamped.numberOfImages, 1);
+});
+
+test("clampImageParamsForModel: numberOfImages clamps to model.maxImages for supportsN=true", () => {
+  const nano = getImageModelConfig("nano-banana-2"); // maxImages = 4
+  const clamped = clampImageParamsForModel(nano, { numberOfImages: 99 });
+  assert.equal(clamped.numberOfImages, 4);
+});
+
+test("clampImageParamsForModel: numberOfImages floors to 1 for non-positive wish", () => {
+  const nano = getImageModelConfig("nano-banana-2");
+  assert.equal(clampImageParamsForModel(nano, { numberOfImages: 0 }).numberOfImages, 1);
+  assert.equal(clampImageParamsForModel(nano, { numberOfImages: -5 }).numberOfImages, 1);
+});
+
+test("clampImageParamsForModel: missing wish fields use model's first supported options", () => {
+  const seedream = getImageModelConfig("seedream-5-lite");
+  const clamped = clampImageParamsForModel(seedream, {});
+  assert.equal(clamped.aspectRatio, seedream.supportedAspectRatios[0]);
+  assert.equal(clamped.imageSize, seedream.supportedSizes[0]);
+  assert.equal(clamped.numberOfImages, DEFAULT_NUMBER_OF_IMAGES);
 });

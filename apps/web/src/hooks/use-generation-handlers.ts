@@ -77,29 +77,33 @@ export function useGenerationHandlers({
     const currentAspectRatio = aspectRatio;
     const currentNumberOfImages = numberOfImages;
 
-    // Collect reference images: locked (from selection) + manual
-    const lockedUrls = getSelectedImageUrls(selection);
-    const manualUrls = manualRefImages.map((r) => r.src);
-    const referenceImages = [...lockedUrls, ...manualUrls];
-
-    // Pre-compute layout before async gap
-    const { width: placeholderWidth, height: placeholderHeight } =
-      getPlaceholderDimensions(currentAspectRatio);
-    const anchorShapeIds = getSelectedImageIds(selection);
-    const reusableDraft =
-      selection.type === "single-placeholder" && selection.mediaType === "image"
-        ? editor.getShape(selection.shapeId as TLShapeId)
-        : null;
-    const lastPosition = findNonOverlappingPosition(
-      editor,
-      anchorShapeIds,
-      placeholderWidth,
-      placeholderHeight,
-    );
-
+    // Clear synchronously so the button disables immediately (re-click
+    // defense per R13). Runs BEFORE the try block because it's the spec'd
+    // UX contract — a throw inside the try shouldn't resurrect the old
+    // prompt, we want the user to have to re-type intentionally.
     setPrompt("");
 
     try {
+      // Collect reference images: locked (from selection) + manual
+      const lockedUrls = getSelectedImageUrls(selection);
+      const manualUrls = manualRefImages.map((r) => r.src);
+      const referenceImages = [...lockedUrls, ...manualUrls];
+
+      // Pre-compute layout before async gap
+      const { width: placeholderWidth, height: placeholderHeight } =
+        getPlaceholderDimensions(currentAspectRatio);
+      const anchorShapeIds = getSelectedImageIds(selection);
+      const reusableDraft =
+        selection.type === "single-placeholder" && selection.mediaType === "image"
+          ? editor.getShape(selection.shapeId as TLShapeId)
+          : null;
+      const lastPosition = findNonOverlappingPosition(
+        editor,
+        anchorShapeIds,
+        placeholderWidth,
+        placeholderHeight,
+      );
+
       // Submit first — get real UUID from server
       const task = await submitImageTask({
         projectId: projectId ?? "",
@@ -187,29 +191,31 @@ export function useGenerationHandlers({
     if (!prompt.trim() || !projectId) return;
 
     const currentPrompt = prompt.trim();
-    const { width: placeholderWidth, height: placeholderHeight } =
-      getVideoPlaceholderDimensions(videoAspectRatio);
-    const anchorShapeIds = getSelectedImageIds(selection);
-    const reusableDraft =
-      selection.type === "single-placeholder" && selection.mediaType === "video"
-        ? editor.getShape(selection.shapeId as TLShapeId)
-        : null;
-    const lastPosition = findNonOverlappingPosition(
-      editor,
-      anchorShapeIds,
-      placeholderWidth,
-      placeholderHeight,
-    );
 
-    let referenceImage: string | undefined;
-    if (selection.type === "single-image") {
-      const urls = getSelectedImageUrls(selection);
-      referenceImage = urls[0];
-    }
-
+    // Clear synchronously before any work — re-click defense per R13.
     setPrompt("");
 
     try {
+      const { width: placeholderWidth, height: placeholderHeight } =
+        getVideoPlaceholderDimensions(videoAspectRatio);
+      const anchorShapeIds = getSelectedImageIds(selection);
+      const reusableDraft =
+        selection.type === "single-placeholder" && selection.mediaType === "video"
+          ? editor.getShape(selection.shapeId as TLShapeId)
+          : null;
+      const lastPosition = findNonOverlappingPosition(
+        editor,
+        anchorShapeIds,
+        placeholderWidth,
+        placeholderHeight,
+      );
+
+      let referenceImage: string | undefined;
+      if (selection.type === "single-image") {
+        const urls = getSelectedImageUrls(selection);
+        referenceImage = urls[0];
+      }
+
       // Submit first — get real UUID from server
       const task = await submitVideoTask({
         projectId: projectId ?? "",
@@ -297,45 +303,72 @@ export function useGenerationHandlers({
     }
   };
 
-  const handleInpaint = async () => {
+  // Same fire-and-forget wrapper for inpaint so callers (FloatingActionBar
+  // handleSubmit, the inpaint button's onClick) don't have to `void` it
+  // themselves and don't trip biome's no-floating-promises rule.
+  const handleInpaint = () => {
+    void handleInpaintAsync();
+  };
+
+  const handleInpaintAsync = async () => {
     if (!prompt.trim() || !inpaintTarget || isInpainting) return;
 
     const currentPrompt = prompt.trim();
-    const exportMask = (window as unknown as { __exportInpaintMask?: () => string })
-      .__exportInpaintMask;
-    if (!exportMask) return;
 
-    const maskData = exportMask();
-    if (!maskData) {
-      alert(t("actionBar.missingMask"));
+    // Phase 1: synchronous setup. Any throw here (exportMask is user code on
+    // window, createInpaintPlaceholder touches tldraw internals) becomes a
+    // toast and bails — no placeholder is created, no task is registered,
+    // so there's nothing to roll back.
+    let taskId: string;
+    let shapeId: string;
+    let currentImageData: string;
+    let maskData: string;
+    try {
+      const exportMask = (window as unknown as { __exportInpaintMask?: () => string })
+        .__exportInpaintMask;
+      if (!exportMask) return;
+
+      maskData = exportMask();
+      if (!maskData) {
+        alert(t("actionBar.missingMask"));
+        return;
+      }
+
+      currentImageData = inpaintTarget.imageData;
+      const originalShapeId = inpaintTarget.shapeId;
+      const originalShape = editor.getShape(originalShapeId as TLShapeId);
+      const origProps = originalShape?.props as { w: number; h: number } | undefined;
+      const origW = origProps?.w || DEFAULT_MAX_IMAGE_SIZE;
+      const origH = origProps?.h || DEFAULT_MAX_IMAGE_SIZE;
+
+      taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      shapeId = createInpaintPlaceholder(editor, {
+        prompt: currentPrompt,
+        width: origW,
+        height: origH,
+        x: (originalShape?.x || 0) + origW + 20,
+        y: originalShape?.y || 0,
+      });
+
+      startGenerating(taskId, shapeId, currentPrompt, {
+        modelId: currentModel.id,
+        modelName: currentModel.name,
+        aspectRatio,
+        imageSize,
+      });
+      setPrompt("");
+      exitInpaintMode();
+    } catch (err) {
+      console.error("Failed to set up inpaint:", err);
+      toast.dismiss();
+      toast.error(err instanceof Error ? err.message : t("actionBar.inpaintFailed"), {
+        duration: Number.POSITIVE_INFINITY,
+      });
       return;
     }
 
-    const currentImageData = inpaintTarget.imageData;
-    const originalShapeId = inpaintTarget.shapeId;
-    const originalShape = editor.getShape(originalShapeId as TLShapeId);
-    const origProps = originalShape?.props as { w: number; h: number } | undefined;
-    const origW = origProps?.w || DEFAULT_MAX_IMAGE_SIZE;
-    const origH = origProps?.h || DEFAULT_MAX_IMAGE_SIZE;
-
-    const taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const shapeId = createInpaintPlaceholder(editor, {
-      prompt: currentPrompt,
-      width: origW,
-      height: origH,
-      x: (originalShape?.x || 0) + origW + 20,
-      y: originalShape?.y || 0,
-    });
-
-    startGenerating(taskId, shapeId, currentPrompt, {
-      modelId: currentModel.id,
-      modelName: currentModel.name,
-      aspectRatio,
-      imageSize,
-    });
-    setPrompt("");
-    exitInpaintMode();
-
+    // Phase 2: the actual async inpaint call. Failure here rolls back the
+    // placeholder and task that Phase 1 created.
     try {
       const { imageUrl, imageId } = await inpaintImage(
         currentImageData,
@@ -356,21 +389,11 @@ export function useGenerationHandlers({
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      if (editMode === "inpaint") handleInpaint();
-      else handleGenerate();
-    }
-  };
-
   return {
     handleGenerate,
     handleInpaint,
-    handleKeyPress,
     isVideo,
     isInpainting,
     editMode,
-    mediaMode,
   };
 }

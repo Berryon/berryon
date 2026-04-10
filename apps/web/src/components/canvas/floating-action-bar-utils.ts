@@ -86,7 +86,16 @@ export function getSelectionKey(selection: SelectionState): string {
     case "single-placeholder":
       return `sp:${selection.shapeId}`;
     case "multi-image":
-      return `mi:${selection.images.map((i) => i.id).join(",")}`;
+      // Sort ids so the key is order-independent. tldraw's getSelectedShapes()
+      // does not guarantee stable ordering across re-selection of the same
+      // set (marquee-select vs. shift-click produces different orders), so
+      // joining unsorted ids would make the same logical selection produce
+      // different keys, triggering spurious remounts that silently reset the
+      // user's in-progress generation params.
+      return `mi:${selection.images
+        .map((i) => i.id)
+        .sort()
+        .join(",")}`;
     case "single-storyboard-table":
       return `st:${selection.shapeId}`;
     case "mixed":
@@ -133,12 +142,55 @@ function isKnownImageModelId(id: string): id is AIModel {
 }
 
 /**
- * Clamp an ImageMeta to what the given image model supports. If meta carries
- * a value the model doesn't support (e.g. old seedream-4.5 images persisted
- * with `1K`), fall back to the model's first supported option rather than
- * keep the illegal value. The same clamping policy is applied on the
- * setter side inside FloatingActionBar's `setCurrentModel`, so model
- * switches mid-session also land on legal combinations.
+ * Desired image-side params the caller would like if the model allowed it.
+ * Every field is optional — missing fields fall back to the model's first
+ * supported option.
+ */
+export interface ImageParamsWish {
+  aspectRatio?: AspectRatio;
+  imageSize?: ImageSize;
+  numberOfImages?: number;
+}
+
+/**
+ * Clamp a set of desired image params to what the given model supports.
+ *
+ * This is the single source of truth for "what's a legal combo for this
+ * model" — it's used by `deriveImageParamsFromMeta` when deriving initial
+ * state from a shape's `meta`, and by FloatingActionBar's `setCurrentModel`
+ * when the user switches models mid-session. Both paths must agree, so both
+ * go through this helper.
+ *
+ * Policy: if the wish is unsupported, fall back to the model's first
+ * supported option for aspectRatio/imageSize, and clamp numberOfImages to
+ * `[1, model.maxImages]` for supportsN=true models or force 1 otherwise.
+ * This mirrors what the old `useAIStore.setCurrentModel` used to do before
+ * the fields moved to component-local state.
+ */
+export function clampImageParamsForModel(
+  model: ImageModel,
+  wish: ImageParamsWish,
+): { aspectRatio: AspectRatio; imageSize: ImageSize; numberOfImages: number } {
+  const aspectRatio =
+    wish.aspectRatio && model.supportedAspectRatios.includes(wish.aspectRatio)
+      ? wish.aspectRatio
+      : (model.supportedAspectRatios[0] as AspectRatio);
+
+  const imageSize =
+    wish.imageSize && model.supportedSizes.includes(wish.imageSize)
+      ? wish.imageSize
+      : (model.supportedSizes[0] as ImageSize);
+
+  const rawN = wish.numberOfImages ?? DEFAULT_NUMBER_OF_IMAGES;
+  const numberOfImages = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
+
+  return { aspectRatio, imageSize, numberOfImages };
+}
+
+/**
+ * Clamp an ImageMeta to what the given image model supports. Delegates to
+ * `clampImageParamsForModel` so there's exactly one fallback policy in the
+ * codebase.
  */
 function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
   const modelId = meta.modelId;
@@ -147,30 +199,18 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
   }
   const model = getImageModelConfig(modelId);
 
-  const metaAspect =
-    typeof meta.aspectRatio === "string" ? (meta.aspectRatio as AspectRatio) : undefined;
-  const aspectRatio =
-    metaAspect && model.supportedAspectRatios.includes(metaAspect)
-      ? metaAspect
-      : (model.supportedAspectRatios[0] as AspectRatio);
-
-  const metaSize = typeof meta.imageSize === "string" ? (meta.imageSize as ImageSize) : undefined;
-  const imageSize =
-    metaSize && model.supportedSizes.includes(metaSize)
-      ? metaSize
-      : (model.supportedSizes[0] as ImageSize);
-
-  const rawN =
-    typeof meta.numberOfImages === "number" ? meta.numberOfImages : DEFAULT_NUMBER_OF_IMAGES;
-  const numberOfImages = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
+  const clamped = clampImageParamsForModel(model, {
+    aspectRatio:
+      typeof meta.aspectRatio === "string" ? (meta.aspectRatio as AspectRatio) : undefined,
+    imageSize: typeof meta.imageSize === "string" ? (meta.imageSize as ImageSize) : undefined,
+    numberOfImages: typeof meta.numberOfImages === "number" ? meta.numberOfImages : undefined,
+  });
 
   return {
     ...HARDCODED_DEFAULTS,
     currentModel: model,
     mediaMode: "image",
-    aspectRatio,
-    imageSize,
-    numberOfImages,
+    ...clamped,
   };
 }
 
