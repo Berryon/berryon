@@ -217,9 +217,15 @@ export function FloatingActionBar() {
         numberOfImages,
       }).finalCredits;
 
+  // Only show fields the user can actually change. Hide fixed values to avoid
+  // confusing users (e.g. "2K" shown for seedream-4.5 which has only one size).
   const settingsSummary = isVideo
-    ? `${videoAspectRatio} \u00B7 ${videoDuration}s`
-    : `${imageSize} \u00B7 ${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
+    ? currentVideoModel.supportedDurations.length > 1
+      ? `${videoAspectRatio} \u00B7 ${videoDuration}s`
+      : videoAspectRatio
+    : `${
+        currentModel.supportedSizes.length > 1 ? `${imageSize} \u00B7 ` : ""
+      }${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
 
   return (
     <div
