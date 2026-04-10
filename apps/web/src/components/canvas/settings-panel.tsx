@@ -1,9 +1,4 @@
-import {
-  ASPECT_RATIOS,
-  type MediaMode,
-  VIDEO_ASPECT_RATIOS,
-  useAIStore,
-} from "@/stores/use-ai-store";
+import { ASPECT_RATIOS, type MediaMode, VIDEO_ASPECT_RATIOS } from "@/stores/ai-store-constants";
 import type {
   AspectRatio,
   ImageModelConfig,
@@ -54,39 +49,29 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Controlled props for ImageSettings (external state) */
-interface ImageSettingsControlledProps {
+/** Fully controlled props for ImageSettings — caller owns all state. */
+interface ImageSettingsProps {
   onAspectRatioChange?: (value: AspectRatio) => void;
-  currentModel?: ImageModelConfig;
-  aspectRatio?: AspectRatio;
-  setAspectRatio?: (ratio: AspectRatio) => void;
-  imageSize?: ImageSize;
-  setImageSize?: (size: ImageSize) => void;
-  numberOfImages?: number;
-  setNumberOfImages?: (num: number) => void;
+  currentModel: ImageModelConfig;
+  aspectRatio: AspectRatio;
+  setAspectRatio: (ratio: AspectRatio) => void;
+  imageSize: ImageSize;
+  setImageSize: (size: ImageSize) => void;
+  numberOfImages: number;
+  setNumberOfImages: (num: number) => void;
 }
 
 function ImageSettings({
   onAspectRatioChange,
-  currentModel: controlledModel,
-  aspectRatio: controlledAspectRatio,
-  setAspectRatio: controlledSetAspectRatio,
-  imageSize: controlledImageSize,
-  setImageSize: controlledSetImageSize,
-  numberOfImages: controlledNumberOfImages,
-  setNumberOfImages: controlledSetNumberOfImages,
-}: ImageSettingsControlledProps) {
+  currentModel,
+  aspectRatio,
+  setAspectRatio,
+  imageSize,
+  setImageSize,
+  numberOfImages,
+  setNumberOfImages,
+}: ImageSettingsProps) {
   const { t } = useTranslation("canvas");
-  const storeState = useAIStore();
-
-  // Use controlled props if provided, otherwise fall back to store
-  const currentModel = controlledModel ?? storeState.currentModel;
-  const aspectRatio = controlledAspectRatio ?? storeState.aspectRatio;
-  const setAspectRatio = controlledSetAspectRatio ?? storeState.setAspectRatio;
-  const imageSize = controlledImageSize ?? storeState.imageSize;
-  const setImageSize = controlledSetImageSize ?? storeState.setImageSize;
-  const numberOfImages = controlledNumberOfImages ?? storeState.numberOfImages;
-  const setNumberOfImages = controlledSetNumberOfImages ?? storeState.setNumberOfImages;
 
   const supportedSizes = currentModel.supportedSizes;
   const showResolution = supportedSizes.length > 1;
@@ -155,32 +140,25 @@ function ImageSettings({
   );
 }
 
-/** Controlled props for VideoSettings (external state) */
-interface VideoSettingsControlledProps {
+/** Fully controlled props for VideoSettings — caller owns all state. */
+interface VideoSettingsProps {
   onAspectRatioChange?: (value: VideoAspectRatio) => void;
-  currentVideoModel?: VideoModelConfig;
-  videoAspectRatio?: VideoAspectRatio;
-  setVideoAspectRatio?: (ratio: VideoAspectRatio) => void;
-  videoDuration?: number;
-  setVideoDuration?: (duration: number) => void;
+  currentVideoModel: VideoModelConfig;
+  videoAspectRatio: VideoAspectRatio;
+  setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
+  videoDuration: number;
+  setVideoDuration: (duration: number) => void;
 }
 
 function VideoSettings({
   onAspectRatioChange,
-  currentVideoModel: controlledModel,
-  videoAspectRatio: controlledAspectRatio,
-  setVideoAspectRatio: controlledSetAspectRatio,
-  videoDuration: controlledDuration,
-  setVideoDuration: controlledSetDuration,
-}: VideoSettingsControlledProps) {
+  currentVideoModel,
+  videoAspectRatio,
+  setVideoAspectRatio,
+  videoDuration,
+  setVideoDuration,
+}: VideoSettingsProps) {
   const { t } = useTranslation("canvas");
-  const storeState = useAIStore();
-
-  const currentVideoModel = controlledModel ?? storeState.currentVideoModel;
-  const videoAspectRatio = controlledAspectRatio ?? storeState.videoAspectRatio;
-  const setVideoAspectRatio = controlledSetAspectRatio ?? storeState.setVideoAspectRatio;
-  const videoDuration = controlledDuration ?? storeState.videoDuration;
-  const setVideoDuration = controlledSetDuration ?? storeState.setVideoDuration;
 
   const availableAspectRatios = VIDEO_ASPECT_RATIOS.filter((opt) =>
     currentVideoModel.supportedAspectRatios.includes(opt.value),
@@ -237,28 +215,24 @@ function VideoSettings({
   );
 }
 
-/** Controlled props for SettingsPanel (external state) */
-export interface SettingsPanelControlledProps {
+/** Fully controlled props for SettingsPanel — caller owns all state. */
+export interface SettingsPanelProps {
   align?: "left" | "right";
   onImageAspectRatioChange?: (value: AspectRatio) => void;
   onVideoAspectRatioChange?: (value: VideoAspectRatio) => void;
-  // Controlled mode props
-  mediaMode?: MediaMode;
-  imageSettingsProps?: Omit<ImageSettingsControlledProps, "onAspectRatioChange">;
-  videoSettingsProps?: Omit<VideoSettingsControlledProps, "onAspectRatioChange">;
+  mediaMode: MediaMode;
+  imageSettingsProps: Omit<ImageSettingsProps, "onAspectRatioChange">;
+  videoSettingsProps: Omit<VideoSettingsProps, "onAspectRatioChange">;
 }
 
 export function SettingsPanel({
   align = "left",
   onImageAspectRatioChange,
   onVideoAspectRatioChange,
-  mediaMode: controlledMediaMode,
+  mediaMode,
   imageSettingsProps,
   videoSettingsProps,
-}: SettingsPanelControlledProps) {
-  const storeMediaMode = useAIStore((s) => s.mediaMode);
-  const mediaMode = controlledMediaMode ?? storeMediaMode;
-
+}: SettingsPanelProps) {
   return (
     <div
       className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-border/80 bg-popover/95 backdrop-blur-xl ${

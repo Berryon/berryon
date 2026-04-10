@@ -1,20 +1,7 @@
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
-import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
 import { create } from "zustand";
-import {
-  DEFAULT_ASPECT_RATIO,
-  DEFAULT_IMAGE_SIZE,
-  DEFAULT_MODEL,
-  DEFAULT_NUMBER_OF_IMAGES,
-  DEFAULT_VIDEO_ASPECT_RATIO,
-  DEFAULT_VIDEO_DURATION,
-  DEFAULT_VIDEO_MODEL,
-  type EditMode,
-  type ImageModel,
-  type MediaMode,
-  type VideoModelOption,
-} from "./ai-store-constants";
+import type { EditMode } from "./ai-store-constants";
 import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
 
 // Re-export upload types and selectors
@@ -66,10 +53,6 @@ interface AIStoreCore {
   // State
   generatingTasks: Map<string, GeneratingTask>;
   currentPrompt: string;
-  currentModel: ImageModel;
-  aspectRatio: AspectRatio;
-  imageSize: ImageSize;
-  numberOfImages: number;
   projectId: string | null;
   editMode: EditMode;
   inpaintTarget: InpaintTarget | null;
@@ -80,11 +63,6 @@ interface AIStoreCore {
   pickRefImageTarget: "storyboard" | "generation" | null;
   onPickRefForGeneration: ((shapeId: string, src: string) => void) | null;
   assetStyleId: string;
-  // Video state
-  mediaMode: MediaMode;
-  currentVideoModel: VideoModelOption;
-  videoAspectRatio: VideoAspectRatio;
-  videoDuration: number;
 
   // Computed
   isGenerating: boolean;
@@ -93,14 +71,6 @@ interface AIStoreCore {
   // Actions
   setProjectId: (projectId: string) => void;
   setCurrentPrompt: (prompt: string) => void;
-  setCurrentModel: (model: ImageModel) => void;
-  setAspectRatio: (ratio: AspectRatio) => void;
-  setImageSize: (size: ImageSize) => void;
-  setNumberOfImages: (num: number) => void;
-  setMediaMode: (mode: MediaMode) => void;
-  setCurrentVideoModel: (model: VideoModelOption) => void;
-  setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
-  setVideoDuration: (duration: number) => void;
   setAssetStyleId: (id: string) => void;
   startGenerating: (
     taskId: string,
@@ -132,10 +102,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   // Core state
   generatingTasks: new Map(),
   currentPrompt: "",
-  currentModel: DEFAULT_MODEL,
-  aspectRatio: DEFAULT_ASPECT_RATIO,
-  imageSize: DEFAULT_IMAGE_SIZE,
-  numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
   projectId: null,
   editMode: "normal",
   inpaintTarget: null,
@@ -146,11 +112,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   pickRefImageTarget: null,
   onPickRefForGeneration: null,
   assetStyleId: "cinematic",
-  // Video state
-  mediaMode: "image",
-  currentVideoModel: DEFAULT_VIDEO_MODEL,
-  videoAspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
-  videoDuration: DEFAULT_VIDEO_DURATION,
 
   // Computed
   get isGenerating() {
@@ -163,43 +124,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   // Actions
   setProjectId: (projectId: string) => set({ projectId }),
   setCurrentPrompt: (prompt: string) => set({ currentPrompt: prompt }),
-  setCurrentModel: (model: ImageModel) => {
-    const state = get();
-    const updates: Partial<typeof state> = { currentModel: model };
-    // Reset aspect ratio to the model's first supported option when current isn't supported
-    if (!model.supportedAspectRatios.includes(state.aspectRatio)) {
-      updates.aspectRatio = model.supportedAspectRatios[0] as AspectRatio;
-    }
-    // Reset image size to the model's first supported option when current isn't supported
-    // (Don't hardcode "1K" — seedream models don't support 1K at all)
-    if (!model.supportedSizes.includes(state.imageSize)) {
-      updates.imageSize = model.supportedSizes[0] as ImageSize;
-    }
-    // Reset numberOfImages if model doesn't support batch or current value exceeds limit
-    if (!model.supportsN || model.maxImages < state.numberOfImages) {
-      updates.numberOfImages = model.supportsN ? model.maxImages : 1;
-    }
-    set(updates);
-  },
-  setAspectRatio: (ratio: AspectRatio) => set({ aspectRatio: ratio }),
-  setImageSize: (size: ImageSize) => set({ imageSize: size }),
-  setNumberOfImages: (num: number) => set({ numberOfImages: num }),
-  setMediaMode: (mode: MediaMode) => set({ mediaMode: mode }),
-  setCurrentVideoModel: (model: VideoModelOption) => {
-    const state = get();
-    const updates: Partial<typeof state> = { currentVideoModel: model };
-    // Reset aspect ratio if not supported by new model
-    if (!model.supportedAspectRatios.includes(state.videoAspectRatio)) {
-      updates.videoAspectRatio = model.supportedAspectRatios[0] as VideoAspectRatio;
-    }
-    // Reset duration if not supported by new model
-    if (!model.supportedDurations.includes(state.videoDuration)) {
-      updates.videoDuration = model.supportedDurations[0];
-    }
-    set(updates);
-  },
-  setVideoAspectRatio: (ratio: VideoAspectRatio) => set({ videoAspectRatio: ratio }),
-  setVideoDuration: (duration: number) => set({ videoDuration: duration }),
   setAssetStyleId: (id: string) => set({ assetStyleId: id }),
   startGenerating: (
     taskId: string,

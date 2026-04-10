@@ -1,6 +1,6 @@
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
-import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS, useAIStore } from "@/stores/use-ai-store";
+import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
 import { CaretDownIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import {
   type ImageModelConfig,
@@ -11,38 +11,33 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Controlled props for external state management (e.g., Chat Panel) */
-interface ModelSelectControlledProps {
+/**
+ * Fully controlled component. All state is owned by the parent — there is
+ * no more store fallback. Callers (FloatingActionBar, ChatPanelComposer)
+ * are the single sources of truth for the selected model and media mode.
+ */
+interface ModelSelectProps {
   className?: string;
-  mediaMode?: MediaMode;
-  currentModel?: ImageModelConfig;
-  currentVideoModel?: VideoModelConfig;
-  onModelChange?: (model: ImageModelConfig) => void;
-  onVideoModelChange?: (model: VideoModelConfig) => void;
-  onMediaModeChange?: (mode: MediaMode) => void;
+  mediaMode: MediaMode;
+  currentModel: ImageModelConfig;
+  currentVideoModel: VideoModelConfig;
+  onModelChange: (model: ImageModelConfig) => void;
+  onVideoModelChange: (model: VideoModelConfig) => void;
+  onMediaModeChange: (mode: MediaMode) => void;
 }
 
 export function ModelSelect({
   className,
-  mediaMode: controlledMediaMode,
-  currentModel: controlledModel,
-  currentVideoModel: controlledVideoModel,
-  onModelChange,
-  onVideoModelChange,
-  onMediaModeChange,
-}: ModelSelectControlledProps) {
+  mediaMode,
+  currentModel,
+  currentVideoModel,
+  onModelChange: setCurrentModel,
+  onVideoModelChange: setCurrentVideoModel,
+  onMediaModeChange: setMediaMode,
+}: ModelSelectProps) {
   const { t } = useTranslation("canvas");
-  const storeState = useAIStore();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-
-  // Use controlled props if provided, otherwise fall back to store
-  const mediaMode = controlledMediaMode ?? storeState.mediaMode;
-  const currentModel = controlledModel ?? storeState.currentModel;
-  const currentVideoModel = controlledVideoModel ?? storeState.currentVideoModel;
-  const setCurrentModel = onModelChange ?? storeState.setCurrentModel;
-  const setCurrentVideoModel = onVideoModelChange ?? storeState.setCurrentVideoModel;
-  const setMediaMode = onMediaModeChange ?? storeState.setMediaMode;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
