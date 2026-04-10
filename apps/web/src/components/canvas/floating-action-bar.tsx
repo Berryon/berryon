@@ -54,6 +54,33 @@ export function FloatingActionBar() {
   // Mention items from canvas (characters + named images)
   const mentionItems = useMentionItems();
 
+  // Unit 2 middle state: bar still reads the 8 generation params from the
+  // global store and bundles them into a DerivedParams shape so
+  // useGenerationHandlers can stop reading from the store directly. Unit 3
+  // replaces this with useState + deriveInitialParams(selection).
+  const generationParams = useMemo(
+    () => ({
+      currentModel,
+      currentVideoModel,
+      mediaMode,
+      aspectRatio,
+      videoAspectRatio,
+      imageSize,
+      numberOfImages,
+      videoDuration,
+    }),
+    [
+      currentModel,
+      currentVideoModel,
+      mediaMode,
+      aspectRatio,
+      videoAspectRatio,
+      imageSize,
+      numberOfImages,
+      videoDuration,
+    ],
+  );
+
   // Generation handlers (extracted hook)
   const {
     handleGenerate,
@@ -62,7 +89,13 @@ export function FloatingActionBar() {
     isInpainting,
     isSubmitting,
     editMode: currentEditMode,
-  } = useGenerationHandlers({ selection, prompt, setPrompt, manualRefImages });
+  } = useGenerationHandlers({
+    selection,
+    prompt,
+    setPrompt,
+    manualRefImages,
+    generationParams,
+  });
 
   // Submit handler for the prompt editor (Enter key)
   const handleSubmit = useCallback(() => {

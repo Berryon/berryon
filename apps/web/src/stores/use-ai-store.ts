@@ -102,7 +102,12 @@ interface AIStoreCore {
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
   setVideoDuration: (duration: number) => void;
   setAssetStyleId: (id: string) => void;
-  startGenerating: (taskId: string, shapeId: string, prompt: string) => void;
+  startGenerating: (
+    taskId: string,
+    shapeId: string,
+    prompt: string,
+    info: { modelId: string; modelName: string; aspectRatio: string; imageSize: string },
+  ) => void;
   completeGenerating: (taskId: string) => void;
   failGenerating: (taskId: string) => void;
   enterPickRefImageMode: (tableId: string) => void;
@@ -196,16 +201,20 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   setVideoAspectRatio: (ratio: VideoAspectRatio) => set({ videoAspectRatio: ratio }),
   setVideoDuration: (duration: number) => set({ videoDuration: duration }),
   setAssetStyleId: (id: string) => set({ assetStyleId: id }),
-  startGenerating: (taskId: string, shapeId: string, prompt: string) => {
-    const { currentModel, aspectRatio, imageSize } = get();
+  startGenerating: (
+    taskId: string,
+    shapeId: string,
+    prompt: string,
+    info: { modelId: string; modelName: string; aspectRatio: string; imageSize: string },
+  ) => {
     const task: GeneratingTask = {
       id: taskId,
       shapeId,
       prompt,
-      modelId: currentModel.id,
-      modelName: currentModel.name,
-      aspectRatio,
-      imageSize,
+      modelId: info.modelId,
+      modelName: info.modelName,
+      aspectRatio: info.aspectRatio,
+      imageSize: info.imageSize,
       startedAt: Date.now(),
     };
 

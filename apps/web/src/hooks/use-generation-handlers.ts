@@ -1,4 +1,5 @@
 import {
+  type DerivedParams,
   getSelectedImageIds,
   getSelectedImageUrls,
 } from "@/components/canvas/floating-action-bar-utils";
@@ -31,6 +32,7 @@ interface UseGenerationHandlersArgs {
   prompt: string;
   setPrompt: (value: string) => void;
   manualRefImages: RefImage[];
+  generationParams: DerivedParams;
 }
 
 export function useGenerationHandlers({
@@ -38,6 +40,7 @@ export function useGenerationHandlers({
   prompt,
   setPrompt,
   manualRefImages,
+  generationParams,
 }: UseGenerationHandlersArgs) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -45,25 +48,27 @@ export function useGenerationHandlers({
     startGenerating,
     completeGenerating,
     failGenerating,
-    currentModel,
-    currentVideoModel,
-    aspectRatio,
     projectId,
-    videoAspectRatio,
-    numberOfImages,
     editMode,
     inpaintTarget,
     exitInpaintMode,
     inpaintImage,
     isInpainting,
-    mediaMode,
-    videoDuration,
-    imageSize,
   } = useAIStore();
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
 
+  const {
+    currentModel,
+    currentVideoModel,
+    aspectRatio,
+    videoAspectRatio,
+    numberOfImages,
+    mediaMode,
+    videoDuration,
+    imageSize,
+  } = generationParams;
   const isVideo = mediaMode === "video";
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -324,7 +329,12 @@ export function useGenerationHandlers({
       y: originalShape?.y || 0,
     });
 
-    startGenerating(taskId, shapeId, currentPrompt);
+    startGenerating(taskId, shapeId, currentPrompt, {
+      modelId: currentModel.id,
+      modelName: currentModel.name,
+      aspectRatio,
+      imageSize,
+    });
     setPrompt("");
     exitInpaintMode();
 
