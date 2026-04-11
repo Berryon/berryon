@@ -80,7 +80,13 @@ test("getGenerationTaskResolutionToasts emits success, failure, and cancellation
     createTask(TASK_DONE, {
       status: "succeeded",
       type: "video_generate",
-      results: [{ mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739", url: "https://example.com/video.mp4", mediaType: "video" }],
+      results: [
+        {
+          mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
+          url: "https://example.com/video.mp4",
+          mediaType: "video",
+        },
+      ],
     }),
     createTask(TASK_FAILED, {
       status: "failed",
@@ -229,9 +235,7 @@ test("getResultForBinding returns null when a pending binding points past availa
   const result = getResultForBinding(
     createTask(TASK_SHORT, {
       status: "succeeded",
-      results: [
-        { mediaId: "image-0", url: "https://example.com/0.png", mediaType: "image" },
-      ],
+      results: [{ mediaId: "image-0", url: "https://example.com/0.png", mediaType: "image" }],
     }),
     {
       shapeId: "shape:missing",

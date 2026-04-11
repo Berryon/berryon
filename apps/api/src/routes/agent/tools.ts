@@ -176,8 +176,7 @@ export function buildAgentTools(options?: BuildAgentToolsOptions): Anthropic.Too
           aspectRatio: {
             type: "string",
             enum: imageAspectRatios,
-            description:
-              "Aspect ratio for the reference image. Use 3:4 for character sheets.",
+            description: "Aspect ratio for the reference image. Use 3:4 for character sheets.",
           },
         },
         required: ["name", "description", "imagePrompt", "aspectRatio"],

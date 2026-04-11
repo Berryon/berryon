@@ -16,12 +16,7 @@ interface SettingsModalProps {
   onTabChange: (tab: SettingsTab) => void;
 }
 
-export function SettingsModal({
-  open,
-  onOpenChange,
-  activeTab,
-  onTabChange,
-}: SettingsModalProps) {
+export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: SettingsModalProps) {
   const { t } = useTranslation("settings");
 
   const tabConfig = [
@@ -35,10 +30,7 @@ export function SettingsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        hideCloseButton
-        className="max-w-3xl gap-0 overflow-hidden p-0"
-      >
+      <DialogContent hideCloseButton className="max-w-3xl gap-0 overflow-hidden p-0">
         <DialogTitle className="sr-only">{t("page.title")}</DialogTitle>
         <DialogDescription className="sr-only">{t("page.description")}</DialogDescription>
 

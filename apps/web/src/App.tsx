@@ -41,53 +41,53 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <SettingsProvider>
-              <Routes>
-                {/* Demo canvas landing — full screen, no layout chrome */}
-                <Route
-                  path={ROUTES.LANDING}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <LandingPage />
-                    </Suspense>
-                  }
-                />
-                <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
+          <Routes>
+            {/* Demo canvas landing — full screen, no layout chrome */}
+            <Route
+              path={ROUTES.LANDING}
+              element={
+                <Suspense fallback={<LoadingScreen />}>
+                  <LandingPage />
+                </Suspense>
+              }
+            />
+            <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
 
-                {/* OAuth popup callback — standalone, no layout */}
-                <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
+            {/* OAuth popup callback — standalone, no layout */}
+            <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
 
-                {/* Public routes (marketing / auth) */}
-                <Route element={<PublicLayout />}>
-                  <Route path={ROUTES.PRICING} element={<PricingPage />} />
-                  <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-                  <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
-                </Route>
+            {/* Public routes (marketing / auth) */}
+            <Route element={<PublicLayout />}>
+              <Route path={ROUTES.PRICING} element={<PricingPage />} />
+              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+              <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
+            </Route>
 
-                {/* Protected routes - App */}
-                <Route element={<AppLayout />}>
-                  <Route path={ROUTES.HOME} element={<HomePage />} />
-                  <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
-                  <Route path={ROUTES.ADMIN} element={<AdminPage />} />
-                </Route>
-                <Route path="/settings" element={<Navigate to={ROUTES.HOME} replace />} />
+            {/* Protected routes - App */}
+            <Route element={<AppLayout />}>
+              <Route path={ROUTES.HOME} element={<HomePage />} />
+              <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
+              <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+            </Route>
+            <Route path="/settings" element={<Navigate to={ROUTES.HOME} replace />} />
 
-                {/* Protected routes - Canvas (full screen) */}
-                <Route element={<CanvasLayout />}>
-                  <Route
-                    path={ROUTES.CANVAS}
-                    element={
-                      <Suspense fallback={<LoadingScreen />}>
-                        <CanvasPage />
-                      </Suspense>
-                    }
-                  />
-                </Route>
+            {/* Protected routes - Canvas (full screen) */}
+            <Route element={<CanvasLayout />}>
+              <Route
+                path={ROUTES.CANVAS}
+                element={
+                  <Suspense fallback={<LoadingScreen />}>
+                    <CanvasPage />
+                  </Suspense>
+                }
+              />
+            </Route>
 
-                {/* 404 */}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-              <Toaster position="top-right" richColors closeButton />
-              <RechargeDialog />
+            {/* 404 */}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+          <Toaster position="top-right" richColors closeButton />
+          <RechargeDialog />
         </SettingsProvider>
       </QueryClientProvider>
     </ErrorBoundary>
