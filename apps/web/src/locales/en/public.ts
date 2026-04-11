@@ -12,6 +12,9 @@ export const publicMessages = {
     legal: "Legal",
     copyright: "© {{year}} Berryon. All rights reserved.",
   },
+  landing: {
+    cta: "Get Started",
+  },
   hero: {
     title: "One canvas, every AI model.",
     titleAccent: "Create without limits",

@@ -11,6 +11,9 @@ export const publicMessages = {
     legal: "法律",
     copyright: "© {{year}} Berryon。保留所有权利。",
   },
+  landing: {
+    cta: "开始创作",
+  },
   hero: {
     title: "一块画布，所有 AI 模型。",
     titleAccent: "创作不设限",
