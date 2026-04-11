@@ -24,8 +24,8 @@ import { HomePage } from "./pages/home/index";
 const CanvasPage = lazy(() =>
   import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage })),
 );
-const DemoCanvas = lazy(() =>
-  import("./pages/demo-canvas").then((m) => ({ default: m.DemoCanvas })),
+const LandingPage = lazy(() =>
+  import("./pages/landing-page").then((m) => ({ default: m.LandingPage })),
 );
 
 // Public Pages
@@ -47,7 +47,7 @@ function App() {
                   path={ROUTES.LANDING}
                   element={
                     <Suspense fallback={<LoadingScreen />}>
-                      <DemoCanvas />
+                      <LandingPage />
                     </Suspense>
                   }
                 />
