@@ -1,0 +1,268 @@
+/**
+ * Stream Turn Executor
+ * Executes a single LLM turn: streams response, parses messages + tool_use,
+ * emits SSE events, executes server-side tool actions.
+ */
+
+import type Anthropic from "@anthropic-ai/sdk";
+import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
+import type { TurnLog } from "./agent-logger";
+import type { EmitActionContext } from "./emit-action";
+import { emitToolAction } from "./emit-action";
+import type { ToolUseAction } from "./tool-result";
+import { extractMessagePayload, parseMessages } from "./xml-parser";
+
+const MAX_TOKENS = 8192;
+
+export type SSEStream = {
+  writeSSE: (event: { event: string; data: string }) => Promise<void>;
+  /** True if client has disconnected */
+  aborted: boolean;
+};
+
+export interface TurnResult {
+  shouldContinue: boolean;
+  messageTexts: string[];
+  extraTexts: string[];
+  /** Collected text from text blocks (contains XML) */
+  rawText: string;
+  /** Tool use blocks that need tool_result in next turn */
+  toolUseBlocks: ToolUseAction[];
+  /** Thinking blocks to round-trip in assistant messages (required by some providers) */
+  thinkingBlocks: string[];
+  /** Logging data for this turn */
+  turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
+}
+
+/**
+ * Execute a single LLM turn: stream response, parse messages + tool_use,
+ * emit SSE events, execute server-side tool actions.
+ *
+ * @param abortSignal - Signal to abort LLM stream when client disconnects
+ */
+export async function streamAndEmitTurn(
+  client: Anthropic,
+  modelName: string,
+  systemBlocks: TextBlockParam[],
+  turnMessages: Array<{
+    role: "user" | "assistant";
+    content: string | Anthropic.ContentBlockParam[];
+  }>,
+  stream: SSEStream,
+  ctx: EmitActionContext,
+  tools: Anthropic.Tool[],
+  abortSignal?: AbortSignal,
+): Promise<TurnResult> {
+  const extraMessageTexts: string[] = [];
+  const turnCtx: EmitActionContext = { ...ctx, extraMessageTexts };
+
+  // Collect text, tool_use, and thinking blocks from the stream
+  let fullText = "";
+  const toolUseBlocks: ToolUseAction[] = [];
+  let currentToolName = "";
+  let currentToolId = "";
+  let currentToolInput = "";
+  let stopReason = "";
+
+  // Track thinking blocks for providers that require full content round-trip (e.g. MiniMax)
+  let currentThinkingText = "";
+  let insideThinking = false;
+  const thinkingBlocks: string[] = [];
+
+  // Streaming XML filter: only emit text inside <message> tags
+  let insideMessage = false;
+  let everEnteredMessage = false;
+  let tagBuffer = "";
+
+  const llmStart = performance.now();
+  let llmFirstChunk: number | null = null;
+
+  const messageStream = client.messages.stream({
+    model: modelName,
+    max_tokens: MAX_TOKENS,
+    system: systemBlocks,
+    messages: turnMessages as Anthropic.MessageParam[],
+    tools,
+    tool_choice: { type: "auto" },
+  });
+
+  // Wire up client disconnect to abort LLM stream
+  if (abortSignal) {
+    const abortHandler = () => {
+      console.log("[Agent] Client disconnected, aborting LLM stream");
+      messageStream.abort();
+    };
+    if (abortSignal.aborted) {
+      // Already aborted before we started
+      messageStream.abort();
+    } else {
+      abortSignal.addEventListener("abort", abortHandler, { once: true });
+    }
+  }
+
+  for await (const event of messageStream) {
+    // Check if aborted mid-stream (defensive, stream should already be aborted)
+    if (abortSignal?.aborted || stream.aborted) {
+      console.log("[Agent] Detected abort during stream iteration, breaking");
+      break;
+    }
+
+    if (!llmFirstChunk) {
+      llmFirstChunk = performance.now();
+      console.log(`[Agent] LLM first chunk: ${(llmFirstChunk - llmStart).toFixed(0)}ms`);
+    }
+    if (event.type === "content_block_start") {
+      if (event.content_block.type === "tool_use") {
+        currentToolName = event.content_block.name;
+        currentToolId = event.content_block.id;
+        currentToolInput = "";
+      } else if (event.content_block.type === "thinking") {
+        insideThinking = true;
+        currentThinkingText = "";
+      }
+    } else if (event.type === "content_block_delta") {
+      if (event.delta.type === "thinking_delta") {
+        currentThinkingText += (event.delta as { thinking: string }).thinking;
+      } else if (event.delta.type === "text_delta") {
+        const chunk = event.delta.text;
+        fullText += chunk;
+
+        // Stream only content inside <message>...</message> to the client.
+        // Process char-by-char to handle tags split across chunks, batch output.
+        let pendingText = "";
+        for (const ch of chunk) {
+          if (ch === "<") {
+            // Flush pending text before entering a tag
+            if (pendingText && insideMessage) {
+              await stream.writeSSE({
+                event: "message_delta",
+                data: JSON.stringify({ text: pendingText }),
+              });
+              pendingText = "";
+            }
+            tagBuffer = "<";
+          } else if (tagBuffer) {
+            tagBuffer += ch;
+            if (ch === ">") {
+              if (tagBuffer === "<message>") {
+                insideMessage = true;
+                everEnteredMessage = true;
+                await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+              } else if (tagBuffer === "</message>") {
+                insideMessage = false;
+                await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+              }
+              tagBuffer = "";
+            }
+          } else if (insideMessage) {
+            pendingText += ch;
+          }
+        }
+        // Flush remaining text from this chunk
+        if (pendingText) {
+          await stream.writeSSE({
+            event: "message_delta",
+            data: JSON.stringify({ text: pendingText }),
+          });
+        }
+      } else if (event.delta.type === "input_json_delta") {
+        currentToolInput += event.delta.partial_json;
+      }
+    } else if (event.type === "content_block_stop") {
+      if (insideThinking) {
+        if (currentThinkingText) {
+          thinkingBlocks.push(currentThinkingText);
+        }
+        insideThinking = false;
+        currentThinkingText = "";
+      } else if (currentToolName && currentToolId) {
+        try {
+          const input = currentToolInput ? JSON.parse(currentToolInput) : {};
+          toolUseBlocks.push({
+            toolUseId: currentToolId,
+            name: currentToolName,
+            input,
+          });
+        } catch {
+          console.warn("[Agent] Failed to parse tool input:", currentToolInput.slice(0, 200));
+        }
+        currentToolName = "";
+        currentToolId = "";
+        currentToolInput = "";
+      }
+    } else if (event.type === "message_delta") {
+      stopReason = (event as { delta: { stop_reason?: string } }).delta.stop_reason || "";
+    }
+  }
+
+  const llmEnd = performance.now();
+
+  // Parse messages from text (only <message> tags)
+  const messages = parseMessages(fullText);
+  const messageTexts = messages.map((m) => m.text);
+  const outsideMessageText = extractMessagePayload(fullText).outsideText;
+
+  // Fallback: if LLM didn't use <message> tags, emit raw text as message
+  // Strip any residual XML-like tags to avoid leaking markup
+  if (!everEnteredMessage && fullText.trim()) {
+    const cleanText = fullText.replace(/<\/?[a-z_]+[^>]*>/gi, "").trim();
+    if (cleanText) {
+      await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+      await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: cleanText }) });
+      await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+      messageTexts.push(cleanText);
+    }
+  }
+
+  // Provider responses are not always well-formed: some models put only the first sentence
+  // inside <message> and continue the actual answer outside the tag. Do not silently drop it.
+  if (everEnteredMessage && outsideMessageText) {
+    await stream.writeSSE({
+      event: "message_delta",
+      data: JSON.stringify({ text: outsideMessageText }),
+    });
+    messageTexts.push(outsideMessageText);
+  }
+
+  // All tool_use blocks are real actions — emit each one
+  for (const tool of toolUseBlocks) {
+    await emitToolAction(tool, stream, turnCtx);
+  }
+
+  // Flow control: continue only if LLM requested tool_use and there are tools to process
+  const shouldContinue = stopReason === "tool_use" && toolUseBlocks.length > 0;
+
+  console.log(
+    `[Agent] LLM timing: total=${(llmEnd - llmStart).toFixed(0)}ms, TTFC=${llmFirstChunk ? (llmFirstChunk - llmStart).toFixed(0) : "N/A"}ms`,
+  );
+  console.log("[Agent] Raw text:", fullText.slice(0, 500));
+  console.log(
+    "[Agent] Tool use blocks:",
+    toolUseBlocks.map((t) => t.name),
+  );
+  console.log("[Agent] Stop reason:", stopReason, "shouldContinue:", shouldContinue);
+
+  const turnLogData: TurnResult["turnLogData"] = {
+    model: modelName,
+    systemPromptChars: systemBlocks.reduce((n, b) => n + b.text.length, 0),
+    messageCount: turnMessages.length,
+    toolCount: tools.length,
+    rawText: fullText,
+    stopReason,
+    ttfcMs: llmFirstChunk ? llmFirstChunk - llmStart : null,
+    totalMs: llmEnd - llmStart,
+    hasMessageTag: everEnteredMessage,
+    toolUseBlocks: toolUseBlocks.map((t) => ({ name: t.name, inputKeys: Object.keys(t.input) })),
+    shouldContinue,
+  };
+
+  return {
+    shouldContinue,
+    messageTexts,
+    extraTexts: extraMessageTexts,
+    rawText: fullText,
+    toolUseBlocks,
+    thinkingBlocks,
+    turnLogData,
+  };
+}
