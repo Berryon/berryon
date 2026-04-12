@@ -109,16 +109,29 @@ export const FAL_ASPECT_RATIO_MAP: Record<string, string> = {
   "16:9": "landscape_16_9",
 };
 
-const hasProxyEnv = Boolean(
-  process.env.HTTPS_PROXY ||
-    process.env.https_proxy ||
-    process.env.HTTP_PROXY ||
-    process.env.http_proxy ||
-    process.env.ALL_PROXY ||
-    process.env.all_proxy,
-);
+// Lazy proxy detection — env vars may not be loaded when this module is first imported
+function getProxyEnv(): boolean {
+  return Boolean(
+    process.env.HTTPS_PROXY ||
+      process.env.https_proxy ||
+      process.env.HTTP_PROXY ||
+      process.env.http_proxy ||
+      process.env.ALL_PROXY ||
+      process.env.all_proxy,
+  );
+}
 
-const proxyDispatcher = hasProxyEnv ? new EnvHttpProxyAgent() : undefined;
+// Cache dispatcher after first use (created lazily to respect env load order)
+let _proxyDispatcher: EnvHttpProxyAgent | undefined;
+let _proxyDispatcherInitialized = false;
+
+function getProxyDispatcher(): EnvHttpProxyAgent | undefined {
+  if (!_proxyDispatcherInitialized) {
+    _proxyDispatcherInitialized = true;
+    _proxyDispatcher = getProxyEnv() ? new EnvHttpProxyAgent() : undefined;
+  }
+  return _proxyDispatcher;
+}
 
 const MAX_RETRIES = 3;
 const INITIAL_BACKOFF_MS = 2_000;
@@ -199,14 +212,15 @@ export async function withRetry<T>(fn: () => Promise<T>, label: string): Promise
 }
 
 export async function downloadFalFile(url: string, label: string) {
+  const hasProxy = getProxyEnv();
   console.log("[fal.ai] Download request", {
     label,
     url,
-    viaProxy: hasProxyEnv,
+    viaProxy: hasProxy,
   });
 
   return await undiciFetch(url, {
-    dispatcher: proxyDispatcher,
+    dispatcher: getProxyDispatcher(),
     headers: {
       "User-Agent": "Berryon/1.0 (+fal-download)",
       Accept: "*/*",
