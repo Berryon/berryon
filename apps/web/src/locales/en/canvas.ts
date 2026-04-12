@@ -7,12 +7,15 @@ export const canvas = {
     manualSave: "Save",
     script: "Script",
     storyboard: "Storyboard",
+    clickToRename: "Click to rename",
   },
   page: {
     loadingProject: "Loading project...",
     loadProjectFailed: "Failed to load project",
     backToProjects: "Back to projects",
     saveSuccess: "Saved successfully",
+    renameSuccess: "Renamed successfully",
+    renameFailed: "Failed to rename",
   },
   onboarding: {
     stepLabel: "Step {{current}} / {{total}}",

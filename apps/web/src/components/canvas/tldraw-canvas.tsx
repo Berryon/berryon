@@ -59,6 +59,7 @@ interface TldrawCanvasProps {
   projectName: string;
   canvasData?: unknown;
   onSave: (data: { document: unknown; session: unknown }) => Promise<void>;
+  onRename?: (newName: string) => void;
   isSaving: boolean;
   showOnboarding?: boolean;
 }
@@ -69,6 +70,7 @@ let canvasPropsStore: {
   projectId: string;
   projectName: string;
   onSave: () => void;
+  onRename?: (newName: string) => void;
   isSaving: boolean;
   saveStatus: SaveStatus;
   showOnboarding: boolean;
@@ -180,6 +182,7 @@ function InFrontOfTheCanvas() {
       <UploadingOverlay />
       <CanvasTopBar
         projectName={props?.projectName ?? ""}
+        onRename={props?.onRename}
         onSave={props?.onSave}
         isSaving={props?.isSaving ?? false}
         saveStatus={props?.saveStatus ?? "idle"}
@@ -270,6 +273,7 @@ export function TldrawCanvas({
   projectName,
   canvasData,
   onSave,
+  onRename,
   isSaving,
   showOnboarding = false,
 }: TldrawCanvasProps) {
@@ -423,6 +427,7 @@ export function TldrawCanvas({
     projectId,
     projectName,
     onSave: handleSave,
+    onRename,
     isSaving,
     saveStatus,
     showOnboarding: isOnboardingVisible,

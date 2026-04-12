@@ -12,7 +12,7 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -20,6 +20,7 @@ type SaveStatus = "idle" | "saving" | "saved";
 
 interface CanvasTopBarProps {
   projectName: string;
+  onRename?: (newName: string) => void;
   onSave?: () => void;
   isSaving: boolean;
   saveStatus: SaveStatus;
@@ -83,6 +84,84 @@ function SaveStateChip({
   );
 }
 
+function EditableProjectName({
+  name,
+  onRename,
+}: {
+  name: string;
+  onRename?: (newName: string) => void;
+}) {
+  const { t } = useTranslation("canvas");
+  const [isEditing, setIsEditing] = useState(false);
+  const [editValue, setEditValue] = useState(name);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Sync editValue when name prop changes (e.g., after save)
+  useEffect(() => {
+    if (!isEditing) {
+      setEditValue(name);
+    }
+  }, [name, isEditing]);
+
+  // Focus input when entering edit mode
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [isEditing]);
+
+  const handleSubmit = useCallback(() => {
+    const trimmed = editValue.trim();
+    if (trimmed && trimmed !== name) {
+      onRename?.(trimmed);
+    } else {
+      // Reset to original if empty or unchanged
+      setEditValue(name);
+    }
+    setIsEditing(false);
+  }, [editValue, name, onRename]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSubmit();
+      } else if (e.key === "Escape") {
+        setEditValue(name);
+        setIsEditing(false);
+      }
+    },
+    [handleSubmit, name],
+  );
+
+  if (isEditing) {
+    return (
+      <input
+        ref={inputRef}
+        type="text"
+        value={editValue}
+        onChange={(e) => setEditValue(e.target.value)}
+        onBlur={handleSubmit}
+        onKeyDown={handleKeyDown}
+        className="h-8 w-32 rounded-md border border-border bg-background px-2 text-sm font-medium text-foreground outline-none focus:ring-1 focus:ring-ring"
+        maxLength={50}
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setIsEditing(true)}
+      className="px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground/80"
+      title={t("topBar.clickToRename")}
+    >
+      {name}
+    </button>
+  );
+}
+
 function CreditsBadge() {
   const { i18n } = useTranslation("canvas");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
@@ -113,7 +192,13 @@ function CreditsBadge() {
   );
 }
 
-export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: CanvasTopBarProps) {
+export function CanvasTopBar({
+  projectName,
+  onRename,
+  onSave,
+  isSaving,
+  saveStatus,
+}: CanvasTopBarProps) {
   const { t } = useTranslation("canvas");
 
   return (
@@ -126,8 +211,8 @@ export function CanvasTopBar({ projectName, onSave, isSaving, saveStatus }: Canv
               {t("topBar.back")}
             </Link>
           </SurfaceButton>
-          <div className="flex items-center rounded-full border border-border/80 bg-popover/75 backdrop-blur-md pr-1">
-            <div className="px-4 py-2 text-sm font-medium text-foreground">{projectName}</div>
+          <div className="flex items-center rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md">
+            <EditableProjectName name={projectName} onRename={onRename} />
             <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
           </div>
         </div>

@@ -55,7 +55,25 @@ export function CanvasPage() {
         data: { canvasData: data },
       });
     },
-    [updateProject],
+    [id, updateProject],
+  );
+
+  // Rename project
+  const handleRename = useCallback(
+    (newName: string) => {
+      updateProject.mutate(
+        { id: id || "", data: { name: newName } },
+        {
+          onSuccess: () => {
+            toast.success(t("page.renameSuccess"));
+          },
+          onError: () => {
+            toast.error(t("page.renameFailed"));
+          },
+        },
+      );
+    },
+    [id, updateProject, t],
   );
 
   if (isLoading) {
@@ -86,6 +104,7 @@ export function CanvasPage() {
       projectName={project.name}
       canvasData={project.canvasData}
       onSave={handleSave}
+      onRename={handleRename}
       isSaving={updateProject.isPending}
       showOnboarding={shouldShowOnboarding}
     />

@@ -7,12 +7,15 @@ export const canvas = {
     manualSave: "手动保存",
     script: "脚本",
     storyboard: "分镜表",
+    clickToRename: "点击重命名",
   },
   page: {
     loadingProject: "加载项目中...",
     loadProjectFailed: "加载项目失败",
     backToProjects: "返回项目列表",
     saveSuccess: "保存成功",
+    renameSuccess: "重命名成功",
+    renameFailed: "重命名失败",
   },
   onboarding: {
     stepLabel: "步骤 {{current}} / {{total}}",
