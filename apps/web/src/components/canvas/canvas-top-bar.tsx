@@ -211,7 +211,7 @@ export function CanvasTopBar({
               {t("topBar.back")}
             </Link>
           </SurfaceButton>
-          <div className="flex items-center rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md">
+          <div className="flex items-center gap-2 rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md">
             <EditableProjectName name={projectName} onRename={onRename} />
             <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
           </div>
