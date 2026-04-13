@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -26,7 +27,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
 
   const thumbnailUrl = task.results?.[0]?.url;
   if (thumbnailUrl && !isActive && !isFailed) {
-    return <img src={thumbnailUrl} alt="" className="h-full w-full rounded-lg object-cover" />;
+    return <CdnImage src={thumbnailUrl} alt="" className="h-full w-full rounded-lg object-cover" />;
   }
 
   if (isActive) {

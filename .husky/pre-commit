@@ -1,6 +1,9 @@
 # Run file line limit check
 pnpm check:lines
 
+# Guard CDN-facing images: must use <CdnImage> / loadCdnImage()
+pnpm check:cdn-image
+
 # Type check API (catches schema/type errors before deploy)
 pnpm --filter @repo/shared exec tsc --noEmit
 pnpm --filter @repo/api exec tsc --noEmit

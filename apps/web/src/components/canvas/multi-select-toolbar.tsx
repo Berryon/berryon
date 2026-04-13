@@ -51,7 +51,8 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
 
         // Generate unique file name
         const ext = isVid ? ".mp4" : ".png";
-        let baseName = meta?.originalFileName || meta?.name || `${isVid ? "video" : "image"}-${i + 1}`;
+        let baseName =
+          meta?.originalFileName || meta?.name || `${isVid ? "video" : "image"}-${i + 1}`;
         // Remove extension if present, we'll add it back
         baseName = baseName.replace(/\.[^.]+$/, "");
         let fileName = `${baseName}${ext}`;

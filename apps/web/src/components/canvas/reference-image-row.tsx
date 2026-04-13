@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import {
   CursorClickIcon,
   LockSimpleIcon,
@@ -48,7 +49,12 @@ export function ReferenceImageRow({
       {refs.map((ref) => (
         <div key={ref.id} className="group relative h-10 w-10 flex-shrink-0">
           <div className="h-full w-full overflow-hidden rounded-[7px] bg-accent">
-            <img src={ref.src} alt="" draggable={false} className="h-full w-full object-cover" />
+            <CdnImage
+              src={ref.src}
+              alt=""
+              draggable={false}
+              className="h-full w-full object-cover"
+            />
           </div>
           {ref.locked ? (
             <span

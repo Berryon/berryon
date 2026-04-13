@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import { Image, UserCircle } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
@@ -83,7 +84,7 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
           >
             {/* Thumbnail */}
             {item.thumbnailUrl ? (
-              <img
+              <CdnImage
                 src={item.thumbnailUrl}
                 alt={item.name}
                 className="h-6 w-6 shrink-0 rounded object-cover"

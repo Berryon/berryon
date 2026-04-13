@@ -13,6 +13,7 @@
     "format": "biome format --write .",
     "check": "biome check --write .",
     "check:lines": "npx tsx scripts/check-file-lines.ts",
+    "check:cdn-image": "npx tsx scripts/check-cdn-image.ts",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
     "db:push": "turbo run db:push",

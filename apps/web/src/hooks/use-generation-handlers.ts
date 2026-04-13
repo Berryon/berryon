@@ -6,8 +6,8 @@ import {
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { writeGenerationBinding } from "@/lib/generation-binding";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
+import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,

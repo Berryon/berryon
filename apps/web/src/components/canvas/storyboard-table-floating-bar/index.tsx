@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
@@ -101,7 +102,12 @@ function FloatingBarContent({
               title={t("storyboardBar.removeReferenceImage")}
               className="group relative h-7 w-7 overflow-hidden rounded-[7px] bg-muted/65"
             >
-              <img src={img.src} alt="" className="h-full w-full object-cover" draggable={false} />
+              <CdnImage
+                src={img.src}
+                alt=""
+                className="h-full w-full object-cover"
+                draggable={false}
+              />
               <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
                 <XIcon className="h-3 w-3 text-foreground" />
               </div>

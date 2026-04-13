@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import {
@@ -164,7 +165,7 @@ export function ProjectsPage() {
                 <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
                   <div className="relative aspect-[16/10] bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
-                      <img
+                      <CdnImage
                         src={project.images[0].r2Url}
                         alt={project.name}
                         className="h-full w-full object-cover transition-transform group-hover:scale-105"
