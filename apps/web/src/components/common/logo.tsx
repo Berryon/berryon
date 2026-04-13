@@ -36,11 +36,7 @@ const textSizes = {
 export function LogoText({ className, size = "sm" }: LogoTextProps) {
   return (
     <span
-      className={cn(
-        "font-semibold uppercase tracking-[0.18em] text-foreground",
-        textSizes[size],
-        className,
-      )}
+      className={cn("font-semibold tracking-tight text-foreground", textSizes[size], className)}
     >
       Berryon
     </span>

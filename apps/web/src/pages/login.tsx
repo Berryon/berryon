@@ -206,7 +206,7 @@ export function LoginPage() {
     <div className="container mx-auto flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16 sm:px-6">
       <Card className="w-full max-w-md border-white/10 bg-card/70 backdrop-blur-xl">
         <CardHeader className="space-y-1 text-center">
-          <Logo textOnly className="text-[11px] tracking-[0.2em] text-muted-foreground" />
+          <Logo textOnly className="text-xs text-muted-foreground" />
           <CardTitle className="text-2xl font-bold">{t("auth:title")}</CardTitle>
           <CardDescription>{t("auth:description")}</CardDescription>
         </CardHeader>
