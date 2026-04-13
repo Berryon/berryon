@@ -1,4 +1,4 @@
-import { downloadFile } from "@/lib/download-utils";
+import { type FileToDownload, downloadFilesAsZip } from "@/lib/download-utils";
 import type { ImageMeta } from "@/lib/image-assets";
 import { DownloadIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -25,6 +25,10 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
 
     setIsDownloading(true);
     try {
+      // Collect all files to download
+      const files: FileToDownload[] = [];
+      const usedNames = new Set<string>();
+
       for (let i = 0; i < shapes.length; i++) {
         const shape = shapes[i];
         const meta = (shape.meta as unknown as ImageMeta) || {};
@@ -45,15 +49,27 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
 
         if (!downloadUrl) continue;
 
-        const defaultName = isVid ? `video-${i + 1}.mp4` : `image-${i + 1}.png`;
-        const fileName = meta?.originalFileName || meta?.name || defaultName;
+        // Generate unique file name
+        const ext = isVid ? ".mp4" : ".png";
+        let baseName = meta?.originalFileName || meta?.name || `${isVid ? "video" : "image"}-${i + 1}`;
+        // Remove extension if present, we'll add it back
+        baseName = baseName.replace(/\.[^.]+$/, "");
+        let fileName = `${baseName}${ext}`;
 
-        await downloadFile(downloadUrl, fileName);
-
-        // Small delay between downloads to prevent browser issues
-        if (i < shapes.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 300));
+        // Ensure unique names
+        let counter = 1;
+        while (usedNames.has(fileName)) {
+          fileName = `${baseName}-${counter}${ext}`;
+          counter++;
         }
+        usedNames.add(fileName);
+
+        files.push({ url: downloadUrl, fileName });
+      }
+
+      if (files.length > 0) {
+        const zipName = `berryon-${new Date().toISOString().slice(0, 10)}.zip`;
+        await downloadFilesAsZip(files, zipName);
       }
     } finally {
       setIsDownloading(false);
