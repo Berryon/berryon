@@ -170,7 +170,6 @@ export function useGenerationHandlers({
             outputIndex: i,
             mediaType: "image",
             source: "generating",
-            name: t("actionBar.imageCardName"),
             position,
           });
         }
@@ -272,7 +271,6 @@ export function useGenerationHandlers({
           imageSize: "1K",
           mediaType: "video",
           source: "generating",
-          name: t("actionBar.videoCardName"),
           position: {
             x: lastPosition.x,
             y: lastPosition.y + placeholderHeight / 2,
