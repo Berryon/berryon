@@ -125,8 +125,8 @@ export function FloatingToolbar() {
     editor.select(newShapeId);
   };
 
-  // DownloadIcon image or video
-  const handleDownload = () => {
+  // Download image or video - triggers actual browser download
+  const handleDownload = async () => {
     const shape = getSelectedShape();
     const meta = getSelectedImageMeta();
     const isVid = shape?.type === "video";
@@ -141,17 +141,37 @@ export function FloatingToolbar() {
     }
     if (!downloadUrl) return;
 
+    const defaultName = isVid ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
+    const fileName = meta?.originalFileName || meta?.name || defaultName;
+
+    // For data URLs, create a direct download link
     if (downloadUrl.startsWith("data:")) {
       const link = document.createElement("a");
       link.href = downloadUrl;
-      const defaultName = isVid ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
-      link.download = meta?.originalFileName || defaultName;
+      link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       return;
     }
-    window.open(downloadUrl, "_blank");
+
+    // For remote URLs, fetch as blob and trigger download
+    try {
+      const response = await fetch(downloadUrl);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Download failed:", error);
+      // Fallback: open in new tab if fetch fails (e.g., CORS issues)
+      window.open(downloadUrl, "_blank");
+    }
   };
 
   // Handle inpaint button click
