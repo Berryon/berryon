@@ -283,6 +283,9 @@ export const canvas = {
     upscale4x: "4x 放大",
     renamePrompt: "重命名",
     generateFromThis: "生成",
+    selectedCount: "已选 {{count}} 个",
+    batchDownload: "批量下载",
+    downloading: "下载中...",
   },
   shapeStyleToolbar: {
     controls: {

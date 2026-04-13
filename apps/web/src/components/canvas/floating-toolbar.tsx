@@ -1,4 +1,5 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { downloadFileWithFallback } from "@/lib/download-utils";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -25,6 +26,7 @@ import {
   createShapeId,
   useEditor,
 } from "tldraw";
+import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { type DropdownOption, ToolbarDropdownButton } from "./toolbar-dropdown-button";
 
 // Shape types that show the floating toolbar
@@ -35,6 +37,7 @@ export function FloatingToolbar() {
   const { t } = useTranslation("canvas");
   const { editMode, enterInpaintMode, upscaleImage, isUpscaling } = useAIStore();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+  const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -52,14 +55,35 @@ export function FloatingToolbar() {
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
 
-    // CheckIcon if exactly one image or video is selected
-    const shape = selectedShapes[0];
-    if (selectedShapes.length === 1 && (shape.type === "image" || shape.type === "video")) {
+    // Filter only image and video shapes
+    const mediaShapes = selectedShapes.filter(
+      (s) => s.type === "image" || s.type === "video",
+    ) as ToolbarShape[];
+
+    setSelectedMediaShapes(mediaShapes);
+
+    if (mediaShapes.length === 1) {
+      // Single selection: position above the shape
+      const shape = mediaShapes[0];
       setSelectedImageId(shape.id);
 
       const bounds = editor.getShapePageBounds(shape.id);
       if (bounds) {
         const screenPoint = editor.pageToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y });
+        setToolbarPosition({
+          x: screenPoint.x,
+          y: screenPoint.y - 60,
+        });
+      }
+    } else if (mediaShapes.length > 1) {
+      // Multi-selection: position above the selection bounds
+      setSelectedImageId(null);
+      const selectionBounds = editor.getSelectionPageBounds();
+      if (selectionBounds) {
+        const screenPoint = editor.pageToScreen({
+          x: selectionBounds.x + selectionBounds.w / 2,
+          y: selectionBounds.y,
+        });
         setToolbarPosition({
           x: screenPoint.x,
           y: screenPoint.y - 60,
@@ -144,34 +168,7 @@ export function FloatingToolbar() {
     const defaultName = isVid ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
     const fileName = meta?.originalFileName || meta?.name || defaultName;
 
-    // For data URLs, create a direct download link
-    if (downloadUrl.startsWith("data:")) {
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      return;
-    }
-
-    // For remote URLs, fetch as blob and trigger download
-    try {
-      const response = await fetch(downloadUrl);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
-    } catch (error) {
-      console.error("Download failed:", error);
-      // Fallback: open in new tab if fetch fails (e.g., CORS issues)
-      window.open(downloadUrl, "_blank");
-    }
+    await downloadFileWithFallback(downloadUrl, fileName);
   };
 
   // Handle inpaint button click
@@ -357,32 +354,51 @@ export function FloatingToolbar() {
     }
   };
 
-  // CheckIcon shape state
+  // Check shape state
+  const isMultiSelect = selectedMediaShapes.length > 1;
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
   const isVideo = getSelectedShape()?.type === "video";
 
-  // Hide toolbar when no shape selected, no position, during drag, or in edit mode
-  if (!selectedImageId || !toolbarPosition || isDragging || editMode !== "normal") {
+  // Hide toolbar when no media selected, no position, during drag, or in edit mode
+  if (selectedMediaShapes.length === 0 || !toolbarPosition || isDragging || editMode !== "normal") {
     return null;
   }
 
+  // For single selection, check if it's a placeholder
   const meta = currentMeta;
   const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
+
+  // For multi-selection, check if all are placeholders
+  const allPlaceholders =
+    isMultiSelect &&
+    selectedMediaShapes.every((s) => {
+      const m = s.meta as ImageMeta;
+      return m?.source === "draft" || m?.source === "generating";
+    });
+
   const toolbarSecondaryButtonClassName =
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
   const toolbarPrimaryButtonClassName =
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
-  const toolbarDividerClassName = "h-5 w-px bg-border/80";
 
   // pointer-events-auto needed because tldraw's InFrontOfTheCanvas has pointer-events: none
-  if (isPlaceholder) {
+  // Hide for placeholders
+  if (isMultiSelect ? allPlaceholders : isPlaceholder) {
     return null;
   }
 
+  // Multi-selection toolbar: simplified with batch operations
+  if (isMultiSelect) {
+    return (
+      <MultiSelectToolbar editor={editor} shapes={selectedMediaShapes} position={toolbarPosition} />
+    );
+  }
+
+  // Single selection toolbar
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-2 py-2"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/75 px-2 py-2 backdrop-blur-md"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,
@@ -426,7 +442,7 @@ export function FloatingToolbar() {
       {!isVideo && (
         <>
           {/* Divider */}
-          <div className={toolbarDividerClassName} />
+          <div className="h-5 w-px bg-border/80" />
 
           <button
             type="button"

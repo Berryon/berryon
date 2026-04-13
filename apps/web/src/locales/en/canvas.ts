@@ -286,6 +286,9 @@ export const canvas = {
     upscale4x: "Upscale 4x",
     renamePrompt: "Rename",
     generateFromThis: "Generate",
+    selectedCount: "{{count}} selected",
+    batchDownload: "Download all",
+    downloading: "Downloading...",
   },
   shapeStyleToolbar: {
     controls: {
