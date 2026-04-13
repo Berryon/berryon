@@ -13,6 +13,8 @@ export const publicMessages = {
   },
   landing: {
     cta: "开始创作",
+    taglinePrefix: "一块画布，",
+    rotatingTexts: ["生成图片", "对比模型", "打磨细节", "整理素材"],
   },
   hero: {
     title: "一块画布，所有 AI 模型。",

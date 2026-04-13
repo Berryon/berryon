@@ -14,6 +14,13 @@ export const publicMessages = {
   },
   landing: {
     cta: "Get Started",
+    taglinePrefix: "A canvas to ",
+    rotatingTexts: [
+      "generate images",
+      "compare AI models",
+      "refine every detail",
+      "organize your assets",
+    ],
   },
   hero: {
     title: "One canvas, every AI model.",
