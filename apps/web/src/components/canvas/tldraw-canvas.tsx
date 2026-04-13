@@ -1,5 +1,6 @@
 import {
   type Editor,
+  type TLAssetId,
   type TLUiComponents,
   Tldraw,
   getSnapshot,
@@ -12,6 +13,7 @@ import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
+import { generateNameFromFileName } from "@/lib/card-name-utils";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -368,10 +370,35 @@ export function TldrawCanvas({
 
       const unsubscribeResize = editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
         if (shape.type !== "image" && shape.type !== "video") return;
-        const { w, h } = (shape as { props: { w: number; h: number } }).props;
+
+        const meta = shape.meta as ImageMeta | undefined;
+        const props = shape.props as { w: number; h: number; assetId?: string };
+        const { w, h, assetId } = props;
+
+        // Tag drag-drop / paste uploads with a name derived from the file name.
+        // Our own create paths (AI generation, drafts) always set meta.source up
+        // front, so absence of source identifies tldraw's default upload flow.
+        if (!meta?.source && assetId) {
+          const asset = editor.getAsset(assetId as TLAssetId);
+          const fileName =
+            asset && "name" in asset.props ? (asset.props.name as string | undefined) : undefined;
+          const fallback =
+            shape.type === "video" ? t("actionBar.videoCardName") : t("actionBar.imageCardName");
+          editor.updateShape({
+            id: shape.id,
+            type: shape.type,
+            meta: {
+              source: "uploaded",
+              name: generateNameFromFileName(fileName, fallback),
+              originalFileName: fileName,
+            },
+          });
+        }
+
+        // Resize oversized shapes to fit the max size
         const maxEdge = Math.max(w, h);
         if (maxEdge <= DEFAULT_MAX_IMAGE_SIZE) return;
-        if ((shape.meta as ImageMeta | undefined)?.source === "generating") return;
+        if (meta?.source === "generating") return;
         const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
         editor.updateShape({
           id: shape.id,
@@ -386,7 +413,7 @@ export function TldrawCanvas({
         useAgentStore.getState().setEditor(null);
       };
     },
-    [scheduleAutoSave, resolvedTheme],
+    [scheduleAutoSave, resolvedTheme, t],
   );
 
   useEffect(() => {

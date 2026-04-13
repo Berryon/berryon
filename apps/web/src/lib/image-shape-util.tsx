@@ -7,7 +7,7 @@
 import { MediaLabel } from "@/components/canvas/media-label";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import type { TLImageShape } from "tldraw";
-import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
+import { HTMLContainer, ImageShapeUtil, useEditor, useImageOrVideoAsset } from "tldraw";
 import type { ImageMeta } from "./image-assets";
 
 export class BerryonImageShapeUtil extends ImageShapeUtil {
@@ -37,11 +37,16 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
   const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
   const mediaType = meta?.mediaType ?? "image";
 
-  // Resolve asset URL
-  const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null;
-  const src = asset?.props.src || "";
+  // Resolve asset URL via tldraw's hook so we also get the temporary blob preview
+  // while the upload is still in flight (asset.props.src is not set yet).
+  const { url } = useImageOrVideoAsset({
+    shapeId: shape.id,
+    assetId: shape.props.assetId ?? null,
+    width: shape.props.w,
+  });
+  const src = url ?? "";
   // Placeholder is a 1x1 transparent PNG — don't render it as an image
-  const hasRealImage = src && !isPlaceholder;
+  const hasRealImage = !!src && !isPlaceholder;
 
   const handleRename = (newName: string) => {
     editor.updateShape({
