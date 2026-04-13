@@ -1,5 +1,6 @@
 import {
   type Editor,
+  type TLAssetId,
   type TLUiComponents,
   Tldraw,
   getSnapshot,
@@ -12,6 +13,7 @@ import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
+import { generateNameFromFileName } from "@/lib/card-name-utils";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -368,10 +370,39 @@ export function TldrawCanvas({
 
       const unsubscribeResize = editor.sideEffects.registerAfterCreateHandler("shape", (shape) => {
         if (shape.type !== "image" && shape.type !== "video") return;
-        const { w, h } = (shape as { props: { w: number; h: number } }).props;
+
+        const meta = shape.meta as ImageMeta | undefined;
+        const props = shape.props as { w: number; h: number; assetId?: string };
+        const { w, h, assetId } = props;
+
+        // Set default name for uploaded shapes without a name
+        // This handles tldraw's built-in file drop/paste which doesn't set our custom meta
+        if (!meta?.name && !meta?.source && assetId) {
+          const asset = editor.getAsset(assetId as TLAssetId);
+          if (asset && "name" in asset.props) {
+            const assetName = asset.props.name as string;
+            const defaultFallback =
+              shape.type === "video"
+                ? t("actionBar.videoCardName")
+                : t("actionBar.imageCardName");
+            const displayName = generateNameFromFileName(assetName, defaultFallback);
+            editor.updateShape({
+              id: shape.id,
+              type: shape.type,
+              meta: {
+                ...meta,
+                source: "uploaded",
+                name: displayName,
+                originalFileName: assetName,
+              },
+            });
+          }
+        }
+
+        // Resize large shapes to fit the max size
         const maxEdge = Math.max(w, h);
         if (maxEdge <= DEFAULT_MAX_IMAGE_SIZE) return;
-        if ((shape.meta as ImageMeta | undefined)?.source === "generating") return;
+        if (meta?.source === "generating") return;
         const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
         editor.updateShape({
           id: shape.id,
