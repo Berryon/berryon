@@ -7,6 +7,7 @@ import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { writeGenerationBinding } from "@/lib/generation-binding";
+import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -149,6 +150,7 @@ export function useGenerationHandlers({
                 aspectRatio: currentAspectRatio,
                 imageSize,
                 mediaType: "image",
+                name: generateNameFromPrompt(currentPrompt, t("actionBar.imageCardName")),
               },
               {
                 version: 1,
@@ -250,6 +252,7 @@ export function useGenerationHandlers({
               aspectRatio: videoAspectRatio,
               imageSize: "1K",
               mediaType: "video",
+              name: generateNameFromPrompt(currentPrompt, t("actionBar.videoCardName")),
             },
             {
               version: 1,
