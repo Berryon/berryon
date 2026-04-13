@@ -6,22 +6,19 @@ interface LogoIconProps {
 }
 
 const iconSizes = {
-  sm: "h-7 w-7 text-xs rounded-md",
-  md: "h-8 w-8 text-sm rounded-xl",
-  lg: "h-10 w-10 text-sm rounded-2xl",
+  sm: "h-7 w-7",
+  md: "h-8 w-8",
+  lg: "h-10 w-10",
 };
 
 export function LogoIcon({ className, size = "sm" }: LogoIconProps) {
   return (
-    <span
-      className={cn(
-        "grid place-items-center border border-border/80 bg-secondary/60 font-semibold text-foreground",
-        iconSizes[size],
-        className,
-      )}
-    >
-      B
-    </span>
+    <img
+      src="/assets/logo.png"
+      alt="Berryon"
+      className={cn("shrink-0 object-contain", iconSizes[size], className)}
+      draggable={false}
+    />
   );
 }
 
