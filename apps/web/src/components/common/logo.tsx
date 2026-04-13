@@ -24,12 +24,23 @@ export function LogoIcon({ className, size = "sm" }: LogoIconProps) {
 
 interface LogoTextProps {
   className?: string;
+  size?: "sm" | "md" | "lg";
 }
 
-export function LogoText({ className }: LogoTextProps) {
+const textSizes = {
+  sm: "text-sm",
+  md: "text-base",
+  lg: "text-lg",
+};
+
+export function LogoText({ className, size = "sm" }: LogoTextProps) {
   return (
     <span
-      className={cn("text-sm font-semibold uppercase tracking-[0.18em] text-foreground", className)}
+      className={cn(
+        "font-semibold uppercase tracking-[0.18em] text-foreground",
+        textSizes[size],
+        className,
+      )}
     >
       Berryon
     </span>
@@ -45,7 +56,7 @@ interface LogoProps {
 
 export function Logo({ className, iconOnly, textOnly, size = "sm" }: LogoProps) {
   if (textOnly) {
-    return <LogoText className={className} />;
+    return <LogoText className={className} size={size} />;
   }
 
   if (iconOnly) {
@@ -55,7 +66,7 @@ export function Logo({ className, iconOnly, textOnly, size = "sm" }: LogoProps) 
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoIcon size={size} />
-      <LogoText />
+      <LogoText size={size} />
     </span>
   );
 }

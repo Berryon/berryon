@@ -1,8 +1,7 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
-import { LogoIcon } from "@/components/common/logo";
+import { Logo, LogoIcon } from "@/components/common/logo";
 import { useSettingsModal } from "@/components/settings/settings-context";
-import { useRechargeStore } from "@/stores/use-recharge-store";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +18,7 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { useRechargeStore } from "@/stores/use-recharge-store";
 import {
   ChatDots,
   GearSix,
@@ -113,9 +113,9 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
           {isExpanded ? (
             <div className="w-full space-y-4 px-1">
               <div className="space-y-3">
-                <div className="px-2">
-                  <LogoIcon size="lg" />
-                </div>
+                <Link to={ROUTES.HOME} className="block px-2">
+                  <Logo size="lg" />
+                </Link>
 
                 <Link to={ROUTES.HOME} className="block">
                   <Button className="h-11 w-full justify-start gap-2.5 rounded-2xl px-4 text-sm">
