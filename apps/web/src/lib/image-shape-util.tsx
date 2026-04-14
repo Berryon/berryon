@@ -38,7 +38,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
   const meta = shape.meta as ImageMeta;
   const mediaType = meta?.mediaType ?? "image";
 
-  const { url, showPlaceholder, onLoad } = useMediaLoadState({
+  const { url, showPlaceholder, onLoad, imgRef } = useMediaLoadState({
     shapeId: shape.id,
     assetId: shape.props.assetId ?? null,
     width: shape.props.w,
@@ -73,6 +73,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
         {/* Image is always in DOM for preloading, hidden until loaded */}
         {url && (
           <CdnImage
+            ref={imgRef}
             src={url}
             alt=""
             onLoad={onLoad}
