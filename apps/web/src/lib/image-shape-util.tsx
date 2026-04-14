@@ -8,8 +8,9 @@ import { MediaLabel } from "@/components/canvas/media-label";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
 import type { TLImageShape } from "tldraw";
-import { HTMLContainer, ImageShapeUtil, useEditor, useImageOrVideoAsset } from "tldraw";
+import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
 import type { ImageMeta } from "./image-assets";
+import { useMediaLoadState } from "./use-media-load-state";
 
 export class BerryonImageShapeUtil extends ImageShapeUtil {
   static override type = "image" as const;
@@ -35,19 +36,14 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
 function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: string }) {
   const editor = useEditor();
   const meta = shape.meta as ImageMeta;
-  const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
   const mediaType = meta?.mediaType ?? "image";
 
-  // Resolve asset URL via tldraw's hook so we also get the temporary blob preview
-  // while the upload is still in flight (asset.props.src is not set yet).
-  const { url } = useImageOrVideoAsset({
+  const { url, showPlaceholder, onLoad } = useMediaLoadState({
     shapeId: shape.id,
     assetId: shape.props.assetId ?? null,
     width: shape.props.w,
+    source: meta?.source,
   });
-  const src = url ?? "";
-  // Placeholder is a 1x1 transparent PNG — don't render it as an image
-  const hasRealImage = !!src && !isPlaceholder;
 
   const handleRename = (newName: string) => {
     editor.updateShape({
@@ -71,22 +67,36 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
           borderRadius: "0.75rem",
           overflow: "hidden",
           background: "#1a1a1a",
+          position: "relative",
         }}
       >
-        {hasRealImage ? (
+        {/* Image is always in DOM for preloading, hidden until loaded */}
+        {url && (
           <CdnImage
-            src={src}
+            src={url}
             alt=""
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            onLoad={onLoad}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              display: "block",
+              opacity: showPlaceholder ? 0 : 1,
+              transition: "opacity 0.15s ease-out",
+            }}
             draggable={false}
           />
-        ) : (
-          <MediaPlaceholder
-            mediaType={mediaType}
-            status={meta?.source === "draft" ? "draft" : "generating"}
-            width={shape.props.w}
-            height={shape.props.h}
-          />
+        )}
+        {/* Placeholder overlay until image is loaded */}
+        {showPlaceholder && (
+          <div style={{ position: "absolute", inset: 0 }}>
+            <MediaPlaceholder
+              mediaType={mediaType}
+              status={meta?.source === "draft" ? "draft" : "generating"}
+              width={shape.props.w}
+              height={shape.props.h}
+            />
+          </div>
         )}
       </div>
     </div>

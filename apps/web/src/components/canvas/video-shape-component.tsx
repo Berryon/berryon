@@ -1,7 +1,9 @@
 import type { ImageMeta } from "@/lib/image-assets";
+import { useMediaLoadState } from "@/lib/use-media-load-state";
 import { PlayIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { type TLVideoShape, useImageOrVideoAsset, useIsEditing } from "tldraw";
+import { type TLVideoShape, useIsEditing } from "tldraw";
+import { MediaPlaceholder } from "./media-placeholder";
 
 interface BerryonVideoComponentProps {
   shape: TLVideoShape;
@@ -19,16 +21,21 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
   const isEditing = useIsEditing(shape.id);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const meta = shape.meta as ImageMeta | undefined;
 
-  const { url } = useImageOrVideoAsset({
+  const { url, showPlaceholder, onLoad } = useMediaLoadState({
     shapeId: shape.id,
-    assetId: shape.props.assetId,
+    assetId: shape.props.assetId ?? null,
     width: shape.props.w,
+    source: meta?.source,
   });
 
   // Extract first frame as poster image
   useEffect(() => {
-    if (!url) return;
+    if (!url) {
+      setPosterUrl(null);
+      return;
+    }
 
     const video = document.createElement("video");
     video.crossOrigin = "anonymous";
@@ -44,6 +51,8 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           setPosterUrl(canvas.toDataURL("image/jpeg", 0.8));
+          // Signal that media is "loaded" once we have the poster
+          onLoad();
         }
       } catch {
         // CORS or other error — use fallback
@@ -66,7 +75,7 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
       video.removeEventListener("seeked", handleSeeked);
       video.remove();
     };
-  }, [url]);
+  }, [url, onLoad]);
 
   // Pause the actual video element when exiting editing mode
   useEffect(() => {
@@ -75,24 +84,26 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
     }
   }, [isEditing]);
 
-  const meta = shape.meta as ImageMeta | undefined;
-  const isGenerating = meta?.source === "generating";
+  // Show placeholder when generating or URL not ready or poster not extracted
+  const showVideoPlaceholder = showPlaceholder || (!isEditing && !posterUrl);
 
-  // Don't render video UI for generating placeholders
-  if (isGenerating || !url) {
+  if (showVideoPlaceholder) {
     return (
       <div
         style={{
           width: shape.props.w,
           height: shape.props.h,
-          background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          pointerEvents: "all",
           borderRadius: "0.75rem",
+          overflow: "hidden",
         }}
-      />
+      >
+        <MediaPlaceholder
+          mediaType="video"
+          status={meta?.source === "draft" ? "draft" : "generating"}
+          width={shape.props.w}
+          height={shape.props.h}
+        />
+      </div>
     );
   }
 
@@ -112,7 +123,7 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
         {/* biome-ignore lint/a11y/useMediaCaption: AI-generated videos have no captions */}
         <video
           ref={videoRef}
-          src={url}
+          src={url ?? undefined}
           controls
           autoPlay
           loop
@@ -141,28 +152,18 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
         borderRadius: "0.75rem",
       }}
     >
-      {/* Poster image or fallback gradient */}
-      {posterUrl ? (
-        <img
-          src={posterUrl}
-          alt=""
-          draggable={false}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "contain",
-            display: "block",
-          }}
-        />
-      ) : (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)",
-          }}
-        />
-      )}
+      {/* Poster image */}
+      <img
+        src={posterUrl ?? undefined}
+        alt=""
+        draggable={false}
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "contain",
+          display: "block",
+        }}
+      />
 
       {/* PlayIcon button overlay — visual hint only, double-click enters editing/playback */}
       <div
