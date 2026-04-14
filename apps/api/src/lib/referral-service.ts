@@ -50,6 +50,13 @@ export async function setReferralCode(userId: string): Promise<string> {
  * Apply a referral: awards credits to both referrer and referred user.
  */
 export async function applyReferral(referredUserId: string, referralCode: string): Promise<void> {
+  // Idempotency: if this user has already been bound to a referrer, silently return.
+  const [existing] = await db
+    .select({ referredBy: user.referredBy })
+    .from(user)
+    .where(eq(user.id, referredUserId));
+  if (existing?.referredBy) return;
+
   // Find referrer by code
   const [referrer] = await db
     .select({ id: user.id })
