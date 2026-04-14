@@ -8,7 +8,27 @@ const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8;
 const ZOOM_PRESETS = [25, 50, 75, 100, 150, 200];
 
+const MINIMAP_STORAGE_KEY = "berryon:minimap-open";
+
 type OpenPanel = "minimap" | "zoom" | null;
+
+function getInitialMinimapState(): OpenPanel {
+  try {
+    const stored = localStorage.getItem(MINIMAP_STORAGE_KEY);
+    if (stored === "false") return null;
+    return "minimap"; // Default to open
+  } catch {
+    return "minimap";
+  }
+}
+
+function persistMinimapState(isOpen: boolean) {
+  try {
+    localStorage.setItem(MINIMAP_STORAGE_KEY, isOpen ? "true" : "false");
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function NavButton({
   title,
@@ -43,7 +63,7 @@ export function CanvasNavigationPanel() {
   const { t } = useTranslation("canvas");
   const currentTool = useValue("currentTool", () => editor.getCurrentToolId(), [editor]);
   const zoom = useValue("zoom", () => editor.getZoomLevel(), [editor]);
-  const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
+  const [openPanel, setOpenPanel] = useState<OpenPanel>(getInitialMinimapState);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const isHandMode = currentTool === "hand";
@@ -165,7 +185,13 @@ export function CanvasNavigationPanel() {
         <NavButton
           title={openPanel === "minimap" ? t("nav.closeMap") : t("nav.openMap")}
           active={openPanel === "minimap"}
-          onClick={() => setOpenPanel((value) => (value === "minimap" ? null : "minimap"))}
+          onClick={() => {
+            setOpenPanel((value) => {
+              const next = value === "minimap" ? null : "minimap";
+              persistMinimapState(next === "minimap");
+              return next;
+            });
+          }}
         >
           <MapTrifoldIcon size={18} weight="regular" />
         </NavButton>
