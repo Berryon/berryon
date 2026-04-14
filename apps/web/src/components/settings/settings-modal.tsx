@@ -88,12 +88,24 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
               </button>
             </div>
 
-            {/* Scrollable content */}
-            <div className="flex-1 overflow-y-auto px-6 py-6">
-              {activeTab === "account" && <AccountTab />}
-              {activeTab === "billing" && <BillingTab />}
+            {/* Tab content — each tab controls its own scroll */}
+            <div className="flex-1 min-h-0 overflow-hidden">
+              {activeTab === "account" && (
+                <div className="h-full overflow-y-auto px-6 py-6">
+                  <AccountTab />
+                </div>
+              )}
+              {activeTab === "billing" && (
+                <div className="h-full overflow-y-auto px-6 py-6">
+                  <BillingTab />
+                </div>
+              )}
               {activeTab === "usage" && <UsageTab />}
-              {activeTab === "referral" && <ReferralTab />}
+              {activeTab === "referral" && (
+                <div className="h-full overflow-y-auto px-6 py-6">
+                  <ReferralTab />
+                </div>
+              )}
             </div>
           </div>
         </div>
