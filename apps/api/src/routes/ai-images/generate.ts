@@ -47,7 +47,6 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     );
   }
 
-  // Validate numberOfImages against model limit
   if (imageCount > modelConfig.maxImages) {
     return errors.badRequest(
       c,
@@ -55,12 +54,18 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     );
   }
 
-  // Reject batch requests for models that don't support num_images
   if (!modelConfig.supportsN && imageCount > 1) {
     return errors.badRequest(c, `Model ${modelConfig.name} does not support batch generation`);
   }
 
-  // Rate limiting
+  // Quality: required when the model declares supportsQuality; silently
+  // dropped for models that don't support it (so the field doesn't reach
+  // the fal adapter for other models that would reject it).
+  if (modelConfig.supportsQuality && !data.quality) {
+    return errors.badRequest(c, `Model ${modelConfig.name} requires quality`);
+  }
+  const quality = modelConfig.supportsQuality ? data.quality : undefined;
+
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;
 
@@ -79,6 +84,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
         model,
         numberOfImages: imageCount,
         referenceImages: data.referenceImages,
+        quality,
       },
     });
 

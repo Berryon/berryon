@@ -93,6 +93,7 @@ export async function generateFalImages(
     imageSize,
     numberOfImages,
     imageUrls,
+    params.quality,
   );
 
   const result = await withRetry(

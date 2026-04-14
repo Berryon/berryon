@@ -316,4 +316,90 @@ describe("AI Image Generation Route", () => {
       expect(json.success).toBe(false);
     });
   });
+
+  describe("POST /generate — gpt-image-1.5", () => {
+    it("rejects missing quality for gpt-image-1.5", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "gpt-image-1.5",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          numberOfImages: 1,
+          // no quality
+        }),
+      });
+
+      expect(res.status).toBe(400);
+    });
+
+    it("rejects unsupported aspect ratio for gpt-image-1.5", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "gpt-image-1.5",
+          aspectRatio: "16:9", // not in supportedAspectRatios
+          imageSize: "1K",
+          numberOfImages: 1,
+          quality: "medium",
+        }),
+      });
+
+      expect(res.status).toBe(400);
+    });
+
+    it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 50", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "gpt-image-1.5",
+          aspectRatio: "3:2",
+          imageSize: "1K",
+          numberOfImages: 2,
+          quality: "high",
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      const json: any = await res.json();
+      expect(json.success).toBe(true);
+      expect(json.data.task.creditsReserved).toBe(50); // 25 × 2
+      expect(json.data.task.providerModel).toBe("gpt-image-1.5");
+    });
+
+    it("silently ignores quality on non-supportsQuality models", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "nano-banana-2",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          numberOfImages: 1,
+          quality: "high", // must be ignored, not forwarded
+        }),
+      });
+
+      expect(res.status).toBe(201);
+    });
+  });
 });
