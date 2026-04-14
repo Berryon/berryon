@@ -119,3 +119,135 @@ describe("quote credits", () => {
     expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(30);
   });
 });
+
+describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
+  it("low @ 1:1 → 5 credits per image", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "low",
+        aspectRatio: "1:1",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(5);
+  });
+
+  it("low @ 3:2 → 5 credits per image", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "low",
+        aspectRatio: "3:2",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(5);
+  });
+
+  it("medium @ 1:1 → 5 credits per image", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "medium",
+        aspectRatio: "1:1",
+      }).finalCredits,
+    ).toBe(5);
+  });
+
+  it("medium @ 3:2 → 10 credits per image", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "medium",
+        aspectRatio: "3:2",
+      }).finalCredits,
+    ).toBe(10);
+  });
+
+  it("medium @ 2:3 → 10 credits per image", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "medium",
+        aspectRatio: "2:3",
+      }).finalCredits,
+    ).toBe(10);
+  });
+
+  it("high @ 1:1 → 20 credits per image", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "high",
+        aspectRatio: "1:1",
+      }).finalCredits,
+    ).toBe(20);
+  });
+
+  it("high @ 3:2 → 25 credits per image", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "high",
+        aspectRatio: "3:2",
+      }).finalCredits,
+    ).toBe(25);
+  });
+
+  it("multiplies by numberOfImages", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "high",
+        aspectRatio: "3:2",
+        numberOfImages: 3,
+      }).finalCredits,
+    ).toBe(75); // 25 × 3
+  });
+
+  it("missing quality defaults to medium", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        aspectRatio: "1:1",
+      }).finalCredits,
+    ).toBe(5);
+  });
+
+  it("missing aspectRatio defaults to 1:1", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "high",
+      }).finalCredits,
+    ).toBe(20);
+  });
+
+  it("falls back to 5 credits for an undefined matrix cell", () => {
+    // Belt-and-suspenders: if somehow a non-supported aspect ratio reached
+    // here (e.g., via retry of a stored task with out-of-date payload), the
+    // matrix lookup must not bill 0. 5 is the minimum charge (roundingUnit).
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "high",
+        aspectRatio: "21:9",
+      }).finalCredits,
+    ).toBe(5);
+  });
+
+  it("non-matrix model ignores quality and aspectRatio args", () => {
+    const a = quoteImageCredits({
+      modelId: "nano-banana-2",
+      imageSize: "1K",
+      numberOfImages: 1,
+      quality: "high",
+      aspectRatio: "16:9",
+    }).finalCredits;
+    const b = quoteImageCredits({
+      modelId: "nano-banana-2",
+      imageSize: "1K",
+      numberOfImages: 1,
+    }).finalCredits;
+    expect(a).toBe(b);
+  });
+});

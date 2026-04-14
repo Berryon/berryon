@@ -1,6 +1,6 @@
 import { IMAGE_MODEL_PRICING_MAP, VIDEO_MODEL_PRICING_MAP } from "../config/model-pricing-map";
 import { type PricingProfileId, getPricingProfile } from "../config/pricing-profiles";
-import type { AIModel, ImageSize, VideoModel } from "../schemas/ai-image";
+import type { AIModel, AspectRatio, ImageQuality, ImageSize, VideoModel } from "../schemas/ai-image";
 
 export type FixedOperationPricingId = "image-edit" | "image-upscale";
 
@@ -52,11 +52,33 @@ export function quoteImageCredits(input: {
   modelId: AIModel;
   imageSize?: ImageSize;
   numberOfImages?: number;
+  quality?: ImageQuality;
+  aspectRatio?: AspectRatio;
 }): CreditQuote {
   const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
-  const imageSize = input.imageSize ?? "1K";
   const numberOfImages = input.numberOfImages ?? 1;
+
+  // Matrix branch: per-image credits come from a (quality, aspectRatio)
+  // lookup. Used by gpt-image-1.5 where cost depends on both. Falls back
+  // to 5 credits (the profile roundingUnit floor) if the combination is
+  // unexpectedly missing — protects against billing at 0 when stored
+  // payloads drift.
+  if (profile.qualityAspectMatrix) {
+    const quality = input.quality ?? "medium";
+    const ratio = input.aspectRatio ?? "1:1";
+    const perImageCredits = profile.qualityAspectMatrix[quality]?.[ratio] ?? 5;
+    return buildQuote({
+      profileId: binding.profileId,
+      baseCredits: perImageCredits,
+      multiplier: 1,
+      quantity: numberOfImages,
+      creditsOverride: binding.creditsOverride,
+    });
+  }
+
+  // Existing size-multiplier path — unchanged.
+  const imageSize = input.imageSize ?? "1K";
   const multiplier = profile.sizeMultipliers?.[imageSize] ?? 1;
 
   return buildQuote({
