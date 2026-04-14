@@ -23,6 +23,12 @@ export interface ImageModelConfig {
   supportsN: boolean;
   supportedSizes: ImageSize[];
   supportedAspectRatios: AspectRatio[];
+  /**
+   * When true, the UI surfaces a quality selector (low/medium/high) and the
+   * route requires the `quality` field. Used by models with quality-tier
+   * pricing (currently only gpt-image-1.5).
+   */
+  supportsQuality?: boolean;
 }
 
 export interface VideoModelConfig {
@@ -115,12 +121,18 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "gpt-image-1.5": {
     id: "gpt-image-1.5",
     name: "GPT Image 1.5",
-    description: "OpenAI GPT image generation with quality tiers",
+    description: "OpenAI 高精度图像生成",
     provider: "fal",
-    maxImages: 1,
-    supportsN: false,
-    supportedSizes: ["1K", "2K", "4K"],
-    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
+    // fal supports 1–4 per request; we mirror that.
+    maxImages: 4,
+    supportsN: true,
+    // gpt-image only has one resolution tier (1024px); the 3 fal "image_size"
+    // values are modeled as aspect ratios below. The single-entry array hides
+    // the resolution picker in the UI (settings-panel checks length > 1).
+    supportedSizes: ["1K"],
+    // gpt-image's 3 fal sizes: 1024x1024 / 1536x1024 / 1024x1536.
+    supportedAspectRatios: ["1:1", "3:2", "2:3"],
+    supportsQuality: true,
   },
 };
 

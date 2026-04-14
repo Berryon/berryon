@@ -1,9 +1,10 @@
-import type { ImageSize } from "../schemas/ai-image";
+import type { AspectRatio, ImageQuality, ImageSize } from "../schemas/ai-image";
 
 export type PricingProfileId =
   | "image-basic"
   | "image-premium"
   | "image-flat"
+  | "image-matrix"
   | "video-basic"
   | "video-premium"
   | "image-edit"
@@ -15,6 +16,12 @@ export interface PricingProfile {
   roundingUnit?: number;
   sizeMultipliers?: Partial<Record<ImageSize, number>>;
   durationMultipliers?: Partial<Record<number, number>>;
+  /**
+   * Precomputed (quality, aspectRatio) → per-image credits matrix. When
+   * present, quoteImageCredits uses this directly and ignores baseCredits +
+   * sizeMultipliers. Values are already rounded to roundingUnit.
+   */
+  qualityAspectMatrix?: Partial<Record<ImageQuality, Partial<Record<AspectRatio, number>>>>;
 }
 
 // Credit rate: $0.02079/credit (Starter baseline, 1 credit ≈ $0.021)
@@ -64,6 +71,22 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       13: 13,
       14: 14,
       15: 15,
+    },
+  },
+  // gpt-image-1.5: cost depends on (quality, image_size). We flatten to a 2D
+  // (quality, aspectRatio) matrix since gpt-image has a fixed 1K resolution.
+  // fal per-image cost → × 2.5 (60% margin) → / 0.021 /credit → round to 5.
+  // Token costs (~$0.005–0.010 per 1K tokens) are ignored: negligible vs.
+  // per-image cost in high tier, and fal does not report usage.
+  // Source: https://fal.ai/models/fal-ai/gpt-image-1.5/llms.txt
+  "image-matrix": {
+    id: "image-matrix",
+    baseCredits: 0, // unused — matrix is authoritative
+    roundingUnit: 5,
+    qualityAspectMatrix: {
+      low: { "1:1": 5, "3:2": 5, "2:3": 5 },
+      medium: { "1:1": 5, "3:2": 10, "2:3": 10 },
+      high: { "1:1": 20, "3:2": 25, "2:3": 25 },
     },
   },
   // Flat-rate image models — no resolution multiplier (e.g., seedream-5-lite $0.035 flat)
