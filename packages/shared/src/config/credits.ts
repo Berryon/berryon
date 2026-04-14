@@ -24,7 +24,7 @@ export const CREDIT_RECORD_TYPES = [
   "upscale_refund",
   "video",
   "video_refund",
-  "admin_grant",
+  "manual_grant",
   "referral",
   "daily_grant",
 ] as const;
@@ -43,7 +43,7 @@ export const CREDIT_RECORD_LABELS: Record<CreditRecordType, string> = {
   upscale_refund: "Upscaling (Refund)",
   video: "Video Generation",
   video_refund: "Video Generation (Refund)",
-  admin_grant: "Admin Grant",
+  manual_grant: "Credit Grant",
   referral: "Referral Reward",
   daily_grant: "Daily Grant",
 };

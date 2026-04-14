@@ -312,7 +312,7 @@ export const creditRecords = pgTable("credit_records", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  // Record type: signup_bonus, purchase, generation, inpaint, upscale, video, admin_grant, referral
+  // Record type: signup_bonus, purchase, generation, inpaint, upscale, video, manual_grant, referral, daily_grant
   type: text("type").notNull(),
   // Positive for additions, negative for deductions
   amount: integer("amount").notNull(),

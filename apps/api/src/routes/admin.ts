@@ -76,7 +76,7 @@ export async function grantCredits(userId: string, amount: number, reason: strin
     throw new Error("User not found");
   }
 
-  await addCredits(userId, amount, "admin_grant", { reason });
+  await addCredits(userId, amount, "manual_grant", { reason });
 }
 
 /**
