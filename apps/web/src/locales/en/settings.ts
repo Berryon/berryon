@@ -90,7 +90,7 @@ export const settings = {
       upscale_refund: "Upscaling (Refund)",
       video: "Video Generation",
       video_refund: "Video Generation (Refund)",
-      admin_grant: "Admin Grant",
+      manual_grant: "Credit Grant",
       referral: "Referral Reward",
     },
   },

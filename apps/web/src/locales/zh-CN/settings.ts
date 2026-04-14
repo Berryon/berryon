@@ -89,7 +89,7 @@ export const settings = {
       upscale_refund: "放大（退还）",
       video: "视频生成",
       video_refund: "视频生成（退还）",
-      admin_grant: "管理员发放",
+      manual_grant: "算力赠送",
       referral: "邀请奖励",
     },
   },
