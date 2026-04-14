@@ -1,6 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatCount, formatDateTime } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { CaretLeft, CaretRight, ClockCounterClockwise } from "@phosphor-icons/react";
@@ -34,109 +41,113 @@ export function UsageTab() {
   const totalPages = data ? Math.ceil(data.pagination.total / PAGE_SIZE) : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold">{t("usage.title")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {data
-              ? t("usage.totalRecords", { count: formatCount(data.pagination.total, language) })
-              : t("common:status.loading")}
-          </p>
-        </div>
+    <div className="flex h-full flex-col">
+      {/* Header */}
+      <div className="shrink-0 border-b border-border/70 px-6 py-5">
+        <h3 className="text-lg font-semibold">{t("usage.title")}</h3>
+        <p className="text-sm text-muted-foreground">
+          {data
+            ? t("usage.totalRecords", { count: formatCount(data.pagination.total, language) })
+            : t("common:status.loading")}
+        </p>
       </div>
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {SKELETON_KEYS.map((key) => (
-            <Card
-              key={key}
-              className="rounded-none border-x-0 border-y border-border/70 bg-transparent"
-            >
-              <CardContent className="py-4">
-                <div className="h-5 w-full animate-pulse rounded bg-muted" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : data?.records.length === 0 ? (
-        <Card className="rounded-none border-x-0 border-y border-border/70 bg-transparent">
-          <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-            <ClockCounterClockwise className="h-10 w-10 text-muted-foreground" />
-            <div>
-              <p className="font-medium">{t("usage.emptyTitle")}</p>
-              <p className="text-sm text-muted-foreground">{t("usage.emptyDescription")}</p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <div className="space-y-2">
-            {data?.records.map((record) => {
-              const isPositive = record.amount > 0;
-              const recordType = record.type as CreditRecordType;
-              const label = t(`usage.recordTypes.${recordType}`, { defaultValue: record.type });
+      {/* Table (scroll area) */}
+      <div className="flex-1 min-h-0 overflow-auto px-6">
+        <Table>
+          <TableHeader className="sticky top-0 z-10 bg-background">
+            <TableRow>
+              <TableHead className="w-[140px]">{t("usage.columns.type")}</TableHead>
+              <TableHead>{t("usage.columns.project")}</TableHead>
+              <TableHead className="w-[100px] text-right">
+                {t("usage.columns.amount")}
+              </TableHead>
+              <TableHead className="w-[180px]">{t("usage.columns.time")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              SKELETON_KEYS.map((key) => (
+                <TableRow key={key}>
+                  <TableCell colSpan={4}>
+                    <div className="h-5 w-full animate-pulse rounded bg-muted" />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : data?.records.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4}>
+                  <div className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
+                    <ClockCounterClockwise className="h-10 w-10" />
+                    <div>
+                      <p className="font-medium text-foreground">{t("usage.emptyTitle")}</p>
+                      <p className="text-sm">{t("usage.emptyDescription")}</p>
+                    </div>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              data?.records.map((record) => {
+                const isPositive = record.amount > 0;
+                const recordType = record.type as CreditRecordType;
+                const label = t(`usage.recordTypes.${recordType}`, {
+                  defaultValue: record.type,
+                });
+                const projectName = (record as typeof record & { projectName?: string | null })
+                  .projectName;
 
-              const projectName = (record as typeof record & { projectName?: string | null })
-                .projectName;
-
-              return (
-                <Card
-                  key={record.id}
-                  className="rounded-none border-x-0 border-y border-border/70 bg-transparent"
-                >
-                  <CardContent className="flex items-center justify-between py-3">
-                    <div className="flex items-center gap-3">
+                return (
+                  <TableRow key={record.id}>
+                    <TableCell>
                       <Badge variant={isPositive ? "default" : "secondary"} className="text-xs">
                         {label}
                       </Badge>
-                      {projectName && (
-                        <span className="max-w-[160px] truncate text-xs text-muted-foreground">
-                          {t("usage.project")}: {projectName}
-                        </span>
-                      )}
-                      <span className="text-sm text-muted-foreground">
-                        {formatDateTime(record.createdAt, language)}
-                      </span>
-                    </div>
-                    <span
-                      className={`font-mono text-sm font-medium ${
+                    </TableCell>
+                    <TableCell className="max-w-[240px] truncate text-sm text-muted-foreground">
+                      {projectName || "—"}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right font-mono text-sm font-medium ${
                         isPositive ? "text-[#22C55E]" : "text-foreground"
                       }`}
                     >
                       {isPositive ? "+" : ""}
                       {record.amount}
-                    </span>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {formatDateTime(record.createdAt, language)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <CaretLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                {t("usage.pagination", { page, totalPages })}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                <CaretRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </>
+      {/* Pagination (fixed at bottom) */}
+      {totalPages > 1 && (
+        <div className="shrink-0 flex items-center justify-center gap-2 border-t border-border/70 px-6 py-3">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            <CaretLeft className="h-4 w-4" />
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {t("usage.pagination", { page, totalPages })}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            <CaretRight className="h-4 w-4" />
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -68,6 +68,12 @@ export const settings = {
     fetchFailed: "Failed to fetch credit history",
     pagination: "Page {{page}} of {{totalPages}}",
     project: "Project",
+    columns: {
+      type: "Type",
+      project: "Project",
+      amount: "Amount",
+      time: "Time",
+    },
     recordTypes: {
       signup_bonus: "Registration Bonus",
       purchase: "Credit Purchase",

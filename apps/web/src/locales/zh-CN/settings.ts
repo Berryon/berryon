@@ -68,6 +68,12 @@ export const settings = {
     fetchFailed: "获取算力记录失败",
     pagination: "第 {{page}} / {{totalPages}} 页",
     project: "项目",
+    columns: {
+      type: "类型",
+      project: "项目",
+      amount: "数量",
+      time: "时间",
+    },
     recordTypes: {
       signup_bonus: "注册奖励",
       purchase: "购买算力",
