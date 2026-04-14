@@ -28,17 +28,6 @@ export const settings = {
     saveSuccess: "Saved successfully",
     saveError: "Failed to save",
     updateFailed: "Failed to update profile",
-    dangerTitle: "Danger Zone",
-    dangerDescription: "Irreversible and destructive actions",
-    deleteTitle: "Delete Account",
-    deleteDescription: "Permanently delete your account and all associated data",
-    deleting: "Deleting...",
-    deleteAction: "Delete Account",
-    deleteFailed: "Failed to delete account",
-    confirmTitle: "Are you absolutely sure?",
-    confirmDescription:
-      "This action cannot be undone. This will permanently delete your account, all your projects, images, and credit history.",
-    cancel: "Cancel",
   },
   billing: {
     plan: "Access",
