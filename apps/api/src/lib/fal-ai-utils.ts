@@ -44,10 +44,18 @@ export const FAL_VIDEO_I2V_MAP: Record<string, string> = {
 interface FalModelConfig {
   endpoint: string; // text-to-image endpoint
   editEndpoint?: string; // edit/image-to-image endpoint
-  sizeMode: "resolution-string" | "custom-dimensions";
+  sizeMode: "resolution-string" | "custom-dimensions" | "gpt-image-enum";
   supportsNumImages: boolean;
   defaults?: Record<string, unknown>;
 }
+
+// gpt-image-1.5 uses a fixed enum for image_size. Our data model treats these
+// 3 fal sizes as aspect ratios (see spec), so we map at the adapter boundary.
+const GPT_IMAGE_RATIO_TO_SIZE: Record<string, string> = {
+  "1:1": "1024x1024",
+  "3:2": "1536x1024",
+  "2:3": "1024x1536",
+};
 
 export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
   "nano-banana-2": {
@@ -74,6 +82,13 @@ export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
     editEndpoint: "fal-ai/flux-2-pro/edit",
     sizeMode: "custom-dimensions",
     supportsNumImages: false,
+    defaults: { output_format: "png" },
+  },
+  "gpt-image-1.5": {
+    endpoint: "fal-ai/gpt-image-1.5",
+    editEndpoint: "fal-ai/gpt-image-1.5/edit",
+    sizeMode: "gpt-image-enum",
+    supportsNumImages: true,
     defaults: { output_format: "png" },
   },
 };
@@ -258,6 +273,7 @@ export function buildFalInput(
   imageSize: string,
   numberOfImages: number,
   imageUrls?: string[],
+  quality?: string,
 ): Record<string, unknown> {
   const config = FAL_MODEL_CONFIGS[modelId];
   if (!config) {
@@ -280,6 +296,10 @@ export function buildFalInput(
         modelId in SEEDREAM_TARGET_PIXELS
           ? calculateSeedreamDimensions(modelId, aspectRatio, imageSize)
           : calculateDimensions(aspectRatio, imageSize);
+      break;
+    case "gpt-image-enum":
+      input.image_size = GPT_IMAGE_RATIO_TO_SIZE[aspectRatio] ?? "1024x1024";
+      if (quality) input.quality = quality;
       break;
   }
 
