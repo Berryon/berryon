@@ -15,6 +15,11 @@ import { agentMessages } from "../../db/schema";
 import { validateEnv } from "../../env";
 import { createLLMProvider } from "../../lib/llm-provider";
 import { getSessionOrMock } from "../../lib/mock-session";
+import {
+  AGENT_CHAT_LIMIT,
+  checkRateLimit,
+  getAgentChatRateLimitKey,
+} from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
@@ -66,6 +71,14 @@ const chatRoute = new Hono();
 chatRoute.post("/", async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
+
+  // Each turn can trigger tool_use that burns credits + AI spend,
+  // so cap per-user chat throughput before any DB/LLM work.
+  const limit = checkRateLimit(getAgentChatRateLimitKey(session.user.id), AGENT_CHAT_LIMIT);
+  if (limit.limited) {
+    c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
+    return errors.tooManyRequests(c);
+  }
 
   let body: ChatRequest;
   try {

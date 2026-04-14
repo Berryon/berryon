@@ -7,7 +7,7 @@ interface RateLimitEntry {
   timestamps: number[];
 }
 
-interface RateLimitConfig {
+export interface RateLimitConfig {
   windowMs: number; // Time window in milliseconds
   maxRequests: number; // Max requests per window
 }
@@ -125,6 +125,25 @@ export const AI_GENERATION_LIMIT: RateLimitConfig = {
   maxRequests: 10,
 };
 
+/**
+ * Agent chat rate limit per user.
+ * Each chat turn can trigger tool_use calls that burn credits + AI API spend,
+ * so this must be stricter than plain API calls.
+ */
+export const AGENT_CHAT_LIMIT: RateLimitConfig = {
+  windowMs: 60 * 60 * 1000, // 1 hour
+  maxRequests: 30,
+};
+
+/**
+ * Auth endpoint rate limit per IP.
+ * Stops credential stuffing / sign-up spam against Better Auth handlers.
+ */
+export const AUTH_IP_LIMIT: RateLimitConfig = {
+  windowMs: 60 * 1000, // 1 minute
+  maxRequests: 10,
+};
+
 // =============================================================================
 // Rate Limit Key Generators
 // =============================================================================
@@ -162,6 +181,13 @@ export function getWebhookRateLimitKey(ip: string): string {
  */
 export function getAIGenerationRateLimitKey(userId: string): string {
   return `ai-gen:${userId}`;
+}
+
+/**
+ * Generate rate limit key for agent chat
+ */
+export function getAgentChatRateLimitKey(userId: string): string {
+  return `agent-chat:${userId}`;
 }
 
 // =============================================================================

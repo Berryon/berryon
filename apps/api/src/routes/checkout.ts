@@ -6,6 +6,11 @@ import { db } from "../db";
 import { user } from "../db/schema";
 import { validateEnv } from "../env";
 import { getSessionOrMock } from "../lib/mock-session";
+import {
+  CHECKOUT_LIMIT,
+  checkRateLimit,
+  getCheckoutRateLimitKey,
+} from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 
@@ -30,6 +35,14 @@ const checkoutRoute = new Hono()
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);
+    }
+
+    // Cap per-user checkout session creation to deter abuse of Stripe's
+    // free-tier session API and to throttle card testing via our endpoint.
+    const limit = checkRateLimit(getCheckoutRateLimitKey(session.user.id), CHECKOUT_LIMIT);
+    if (limit.limited) {
+      c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
+      return errors.tooManyRequests(c);
     }
 
     const { packageId, returnPath } = c.req.valid("json");

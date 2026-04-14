@@ -41,6 +41,8 @@ import { logger } from "hono/logger";
 import { auth } from "./auth";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { validateEnv } from "./env";
+import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
+import { ipRateLimit } from "./middleware/rate-limit";
 import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import agentRoute from "./routes/agent/index";
@@ -97,6 +99,11 @@ baseApp.onError((err, c) => {
 });
 
 baseApp.use("*", logger());
+
+// Global IP rate limit — first line of defense against floods on any path.
+// Unauthenticated and authenticated traffic both pass through this.
+baseApp.use("*", ipRateLimit("global", GLOBAL_IP_LIMIT));
+
 baseApp.use(
   "*",
   cors({
@@ -113,6 +120,11 @@ baseApp.use(
     credentials: true,
   }),
 );
+
+// Strict per-IP rate limit on all auth endpoints.
+// Must be applied before auth.handler, otherwise Better Auth processes the
+// request (and may hit the DB) before we get a chance to reject it.
+baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
 
 // Mount Better Auth routes (doesn't need RPC type inference)
 // Using wildcard pattern per Better Auth docs: https://www.better-auth.com/docs/integrations/hono
@@ -131,19 +143,21 @@ baseApp.use("*", servicesMiddleware());
 let isShuttingDown = false;
 
 const app = baseApp
-  .get("/", (c) => {
-    return c.json({
-      message: "Berryon API",
-      version: "1.0.0",
-    });
+  .get("/", (c) => c.notFound())
+  // New unguessable health path. Zeabur/monitoring should point here.
+  // Legacy /health is kept below for zero-downtime migration; remove it once
+  // Zeabur's probe URL has been flipped to /__health.
+  .get("/__health", async (c) => {
+    if (isShuttingDown) {
+      return c.json({ status: "shutting_down" }, 503);
+    }
+    const dbHealth = await checkDatabaseHealth();
+    return c.json({ status: dbHealth.healthy ? "ok" : "degraded" }, dbHealth.healthy ? 200 : 503);
   })
-  // Health check endpoint for Zeabur and monitoring
-  // Minimal info exposed - just status for load balancer decisions
   .get("/health", async (c) => {
     if (isShuttingDown) {
       return c.json({ status: "shutting_down" }, 503);
     }
-
     const dbHealth = await checkDatabaseHealth();
     return c.json({ status: dbHealth.healthy ? "ok" : "degraded" }, dbHealth.healthy ? 200 : 503);
   })
