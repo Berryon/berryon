@@ -45,9 +45,21 @@ export const imageSizeSchema = z.enum(["0.5K", "1K", "2K", "3K", "4K"]);
 export type ImageSize = z.infer<typeof imageSizeSchema>;
 
 /**
+ * Image generation quality tier. Currently used only by gpt-image-1.5.
+ * Each tier maps to a different fal.ai per-image cost.
+ */
+export const imageQualitySchema = z.enum(["low", "medium", "high"]);
+
+export type ImageQuality = z.infer<typeof imageQualitySchema>;
+
+/**
  * Supported AI models for image generation
  * - nano-banana-2: Fast image generation via fal.ai (Nanobanana)
  * - gemini-3-pro-image-preview: High quality image generation (Nanobanana Pro)
+ * - seedream-4.5: Image generation via fal.ai
+ * - seedream-5-lite: Image generation via fal.ai (lite version)
+ * - flux-2-pro: Image generation via fal.ai (Flux 2 Pro)
+ * - gpt-image-1.5: OpenAI GPT image generation via fal.ai with quality tiers
  */
 export const aiModelSchema = z.enum([
   "nano-banana-2",
@@ -55,6 +67,7 @@ export const aiModelSchema = z.enum([
   "seedream-4.5",
   "seedream-5-lite",
   "flux-2-pro",
+  "gpt-image-1.5",
 ]);
 
 export type AIModel = z.infer<typeof aiModelSchema>;
@@ -76,6 +89,8 @@ export const generateImageSchema = z.object({
     .array(z.string().min(1))
     .max(14, "Maximum 14 reference images allowed")
     .optional(),
+  // Quality tier (only used by models with supportsQuality; ignored otherwise)
+  quality: imageQualitySchema.optional(),
 });
 
 export type GenerateImage = z.infer<typeof generateImageSchema>;

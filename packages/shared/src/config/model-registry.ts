@@ -112,6 +112,16 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportedSizes: ["1K", "2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
   },
+  "gpt-image-1.5": {
+    id: "gpt-image-1.5",
+    name: "GPT Image 1.5",
+    description: "OpenAI GPT image generation with quality tiers",
+    provider: "fal",
+    maxImages: 1,
+    supportsN: false,
+    supportedSizes: ["1K", "2K", "4K"],
+    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
+  },
 };
 
 export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {

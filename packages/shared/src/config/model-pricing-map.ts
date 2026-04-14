@@ -20,6 +20,8 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // fal.ai: fal-ai/flux-2-pro — $0.03 first MP + $0.015/extra MP
   // 1K (~1MP) = $0.03, At 60% margin → $0.075 → ~3.6 credits → round to 5
   "flux-2-pro": { profileId: "image-premium", creditsOverride: 5 },
+  // fal.ai: gpt-image-1.5 — quality-based matrix pricing (placeholder; Task 3 will replace with image-matrix profile)
+  "gpt-image-1.5": { profileId: "image-premium", creditsOverride: 15 },
 };
 
 export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = {
