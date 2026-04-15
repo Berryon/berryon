@@ -1,6 +1,6 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import type { MentionItem } from "@/hooks/use-mention-items";
-import { Image, UserCircle } from "@phosphor-icons/react";
+import { Image } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +18,6 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
     const { t } = useTranslation("canvas");
     const [selectedIndex, setSelectedIndex] = useState(0);
 
-    // Reset selection index whenever the suggestion list changes
     // biome-ignore lint/correctness/useExhaustiveDependencies: items triggers intentional reset
     useEffect(() => {
       setSelectedIndex(0);
@@ -66,7 +65,6 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
         className="max-h-[200px] overflow-y-auto rounded-lg border border-border/80 bg-popover/95 shadow-lg backdrop-blur-md"
         style={{ overscrollBehavior: "contain", minWidth: 200 }}
         onWheel={(e) => {
-          // Prevent macOS swipe-back navigation
           if (Math.abs(e.deltaX) > 0) e.preventDefault();
         }}
       >
@@ -82,7 +80,6 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
             onClick={() => selectItem(index)}
             onMouseEnter={() => setSelectedIndex(index)}
           >
-            {/* Thumbnail */}
             {item.thumbnailUrl ? (
               <CdnImage
                 src={item.thumbnailUrl}
@@ -91,23 +88,10 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
               />
             ) : (
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted">
-                {item.type === "character" ? (
-                  <UserCircle className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <Image className="h-4 w-4 text-muted-foreground" />
-                )}
+                <Image className="h-4 w-4 text-muted-foreground" />
               </div>
             )}
-
-            {/* Name */}
             <span className="min-w-0 flex-1 truncate">{item.name}</span>
-
-            {/* Type badge */}
-            <span className="shrink-0 text-[10px] text-muted-foreground">
-              {item.type === "character"
-                ? t("unifiedBar.mentionCharacter")
-                : t("unifiedBar.mentionImage")}
-            </span>
           </button>
         ))}
       </div>
