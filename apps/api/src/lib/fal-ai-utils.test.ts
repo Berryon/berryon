@@ -184,15 +184,7 @@ describe("FAL_MODEL_CONFIGS", () => {
 
 describe("buildFalInput — gpt-image-1.5", () => {
   it("maps 1:1 → 1024x1024 and includes quality", () => {
-    const input = buildFalInput(
-      "gpt-image-1.5",
-      "a cat",
-      "1:1",
-      "1K",
-      2,
-      undefined,
-      "high",
-    );
+    const input = buildFalInput("gpt-image-1.5", "a cat", "1:1", "1K", 2, undefined, "high");
     expect(input.image_size).toBe("1024x1024");
     expect(input.quality).toBe("high");
     expect(input.num_images).toBe(2);
@@ -202,42 +194,18 @@ describe("buildFalInput — gpt-image-1.5", () => {
   });
 
   it("maps 3:2 → 1536x1024", () => {
-    const input = buildFalInput(
-      "gpt-image-1.5",
-      "x",
-      "3:2",
-      "1K",
-      1,
-      undefined,
-      "medium",
-    );
+    const input = buildFalInput("gpt-image-1.5", "x", "3:2", "1K", 1, undefined, "medium");
     expect(input.image_size).toBe("1536x1024");
     expect(input.quality).toBe("medium");
   });
 
   it("maps 2:3 → 1024x1536", () => {
-    const input = buildFalInput(
-      "gpt-image-1.5",
-      "x",
-      "2:3",
-      "1K",
-      1,
-      undefined,
-      "low",
-    );
+    const input = buildFalInput("gpt-image-1.5", "x", "2:3", "1K", 1, undefined, "low");
     expect(input.image_size).toBe("1024x1536");
   });
 
   it("falls back to 1024x1024 for unknown aspect ratios", () => {
-    const input = buildFalInput(
-      "gpt-image-1.5",
-      "x",
-      "16:9",
-      "1K",
-      1,
-      undefined,
-      "high",
-    );
+    const input = buildFalInput("gpt-image-1.5", "x", "16:9", "1K", 1, undefined, "high");
     expect(input.image_size).toBe("1024x1024");
   });
 
@@ -263,15 +231,7 @@ describe("buildFalInput — gpt-image-1.5", () => {
   it("does not leak quality to non-gpt-image models", () => {
     // Passing quality to a non-gpt model is a no-op — the adapter must not
     // forward it, because other fal models don't accept it.
-    const input = buildFalInput(
-      "nano-banana-2",
-      "x",
-      "1:1",
-      "1K",
-      1,
-      undefined,
-      "high",
-    );
+    const input = buildFalInput("nano-banana-2", "x", "1:1", "1K", 1, undefined, "high");
     expect(input.quality).toBeUndefined();
   });
 });

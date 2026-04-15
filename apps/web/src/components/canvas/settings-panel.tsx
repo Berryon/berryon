@@ -107,9 +107,7 @@ function ImageSettings({
 
       {/* Resolution (only for models with multiple sizes) */}
       {showResolution && (
-        <div
-          className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}
-        >
+        <div className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}>
           <SectionLabel>{t("settings.resolution")}</SectionLabel>
           <PillGroup
             options={supportedSizes as readonly ImageSize[]}
