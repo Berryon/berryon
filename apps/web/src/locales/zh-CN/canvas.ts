@@ -328,6 +328,12 @@ export const canvas = {
     imageCount: "生成数量",
     duration: "时长",
     creditsSuffix: "算力",
+    quality: "质量",
+    qualityOption: {
+      low: "低",
+      medium: "中",
+      high: "高",
+    },
   },
   mediaMode: {
     image: "图像",

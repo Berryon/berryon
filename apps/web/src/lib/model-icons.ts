@@ -10,6 +10,7 @@ import Flux from "@lobehub/icons/es/Flux";
 import Google from "@lobehub/icons/es/Google";
 import Kling from "@lobehub/icons/es/Kling";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
+import OpenAI from "@lobehub/icons/es/OpenAI";
 import Volcengine from "@lobehub/icons/es/Volcengine";
 
 interface IconSet {
@@ -29,6 +30,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "seedream-4.5": { Mono: Volcengine, Color: Volcengine.Color },
   "seedream-5-lite": { Mono: Volcengine, Color: Volcengine.Color },
   "flux-2-pro": { Mono: Flux, Color: Flux },
+  "gpt-image-1.5": { Mono: OpenAI, Color: OpenAI },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
 };
 

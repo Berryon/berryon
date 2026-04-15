@@ -331,6 +331,12 @@ export const canvas = {
     imageCount: "Images",
     duration: "Duration",
     creditsSuffix: "credits",
+    quality: "Quality",
+    qualityOption: {
+      low: "Low",
+      medium: "Medium",
+      high: "High",
+    },
   },
   mediaMode: {
     image: "Image",
