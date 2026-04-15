@@ -59,9 +59,7 @@ export function UsageTab() {
             <TableRow>
               <TableHead className="w-[140px]">{t("usage.columns.type")}</TableHead>
               <TableHead>{t("usage.columns.project")}</TableHead>
-              <TableHead className="w-[100px] text-right">
-                {t("usage.columns.amount")}
-              </TableHead>
+              <TableHead className="w-[100px] text-right">{t("usage.columns.amount")}</TableHead>
               <TableHead className="w-[180px]">{t("usage.columns.time")}</TableHead>
             </TableRow>
           </TableHeader>

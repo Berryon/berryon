@@ -25,9 +25,7 @@ export function ReferralTab() {
     },
   });
 
-  const shareUrl = data?.referralCode
-    ? `${window.location.origin}/?ref=${data.referralCode}`
-    : "";
+  const shareUrl = data?.referralCode ? `${window.location.origin}/?ref=${data.referralCode}` : "";
 
   const handleCopyLink = () => {
     if (!shareUrl) return;
