@@ -5,7 +5,7 @@ import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
-import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
+import type { AspectRatio, ImageQuality, ImageSize, VideoAspectRatio } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
@@ -63,6 +63,7 @@ export function FloatingActionBar({
     imageSize,
     numberOfImages,
     videoDuration,
+    quality,
   } = params;
 
   // Typed local setters. Switching image models can leave the current
@@ -75,6 +76,7 @@ export function FloatingActionBar({
         aspectRatio: prev.aspectRatio,
         imageSize: prev.imageSize,
         numberOfImages: prev.numberOfImages,
+        quality: prev.quality,
       });
       return { ...prev, currentModel: model, ...clamped };
     });
@@ -108,6 +110,9 @@ export function FloatingActionBar({
   }, []);
   const setNumberOfImages = useCallback((num: number) => {
     setParams((prev) => ({ ...prev, numberOfImages: num }));
+  }, []);
+  const setQuality = useCallback((q: ImageQuality | undefined) => {
+    setParams((prev) => ({ ...prev, quality: q }));
   }, []);
   const setVideoAspectRatio = useCallback((ratio: VideoAspectRatio) => {
     setParams((prev) => ({ ...prev, videoAspectRatio: ratio }));
@@ -267,6 +272,8 @@ export function FloatingActionBar({
         modelId: currentModel.id,
         imageSize,
         numberOfImages,
+        quality,
+        aspectRatio,
       }).finalCredits;
 
   // Only show fields the user can actually change. Hide fixed values to avoid
@@ -309,6 +316,8 @@ export function FloatingActionBar({
         setImageSize={setImageSize}
         numberOfImages={numberOfImages}
         setNumberOfImages={setNumberOfImages}
+        quality={quality}
+        setQuality={setQuality}
         videoAspectRatio={videoAspectRatio}
         setVideoAspectRatio={setVideoAspectRatio}
         videoDuration={videoDuration}

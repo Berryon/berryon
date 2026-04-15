@@ -2,6 +2,7 @@ import { ASPECT_RATIOS, type MediaMode, VIDEO_ASPECT_RATIOS } from "@/stores/ai-
 import type {
   AspectRatio,
   ImageModelConfig,
+  ImageQuality,
   ImageSize,
   VideoAspectRatio,
   VideoModelConfig,
@@ -59,6 +60,8 @@ interface ImageSettingsProps {
   setImageSize: (size: ImageSize) => void;
   numberOfImages: number;
   setNumberOfImages: (num: number) => void;
+  quality: ImageQuality | undefined;
+  setQuality: (q: ImageQuality | undefined) => void;
 }
 
 function ImageSettings({
@@ -70,12 +73,17 @@ function ImageSettings({
   setImageSize,
   numberOfImages,
   setNumberOfImages,
+  quality,
+  setQuality,
 }: ImageSettingsProps) {
   const { t } = useTranslation("canvas");
 
   const supportedSizes = currentModel.supportedSizes;
   const showResolution = supportedSizes.length > 1;
   const showImageCount = currentModel.maxImages > 1;
+  const showQuality = currentModel.supportsQuality === true;
+  const qualityValue: ImageQuality = quality ?? "medium";
+  const qualityOptions = ["low", "medium", "high"] as const;
 
   const imageCountOptions = useMemo(
     () => Array.from({ length: currentModel.maxImages }, (_, i) => i + 1),
@@ -84,9 +92,24 @@ function ImageSettings({
 
   return (
     <>
+      {/* Quality (only for models with supportsQuality) */}
+      {showQuality && (
+        <div className="px-3.5 py-3.5">
+          <SectionLabel>{t("settings.quality")}</SectionLabel>
+          <PillGroup
+            options={qualityOptions}
+            value={qualityValue}
+            onChange={setQuality}
+            renderLabel={(q) => t(`settings.qualityOption.${q}`)}
+          />
+        </div>
+      )}
+
       {/* Resolution (only for models with multiple sizes) */}
       {showResolution && (
-        <div className="px-3.5 py-3.5">
+        <div
+          className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}
+        >
           <SectionLabel>{t("settings.resolution")}</SectionLabel>
           <PillGroup
             options={supportedSizes as readonly ImageSize[]}
@@ -97,7 +120,9 @@ function ImageSettings({
       )}
 
       {/* Aspect Ratio Grid */}
-      <div className={`${showResolution ? "border-t border-border/80" : ""} px-3.5 py-3`}>
+      <div
+        className={`${showQuality || showResolution ? "border-t border-border/80" : ""} px-3.5 py-3`}
+      >
         <SectionLabel>{t("settings.aspectRatio")}</SectionLabel>
         <div className="grid grid-cols-5 gap-1.5">
           {ASPECT_RATIOS.filter((opt) =>
