@@ -1,19 +1,24 @@
 import type { ImageMeta } from "@/lib/image-assets";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useAIStore } from "@/stores/use-ai-store";
+import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor } from "tldraw";
 import { InfoPopover } from "./toolbar-info-popover";
 
 type InfoShape = TLImageShape | TLVideoShape;
 
 // Info button anchored to the top-left corner of the currently selected
-// image/video shape. Hovering it opens the InfoPopover.
+// image/video shape. Clicking it opens a view-mode info panel that broadcasts
+// `infoShapeId` on the AI store; the floating toolbar and action bar watch
+// that flag and hide so the info panel owns the screen.
 export function ShapeInfoButton() {
   const editor = useEditor();
+  const infoShapeId = useAIStore((s) => s.infoShapeId);
+  const openInfoPanel = useAIStore((s) => s.openInfoPanel);
+  const closeInfoPanel = useAIStore((s) => s.closeInfoPanel);
+
   const [shapeId, setShapeId] = useState<string | null>(null);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [showInfo, setShowInfo] = useState(false);
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -28,7 +33,6 @@ export function ShapeInfoButton() {
     if (selected.length !== 1 || (shape.type !== "image" && shape.type !== "video")) {
       setShapeId(null);
       setPosition(null);
-      setShowInfo(false);
       return;
     }
     setShapeId(shape.id);
@@ -43,6 +47,24 @@ export function ShapeInfoButton() {
     const dispose = editor.store.listen(() => updatePosition());
     return () => dispose();
   }, [editor, updatePosition]);
+
+  // When the selected shape changes (including deselect), close any open info
+  // panel — otherwise the panel would float over nothing.
+  useEffect(() => {
+    if (infoShapeId && shapeId !== infoShapeId) {
+      closeInfoPanel();
+    }
+  }, [shapeId, infoShapeId, closeInfoPanel]);
+
+  // Esc closes view mode.
+  useEffect(() => {
+    if (!infoShapeId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeInfoPanel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [infoShapeId, closeInfoPanel]);
 
   const getShape = (): InfoShape | null => {
     if (!shapeId) return null;
@@ -59,26 +81,31 @@ export function ShapeInfoButton() {
   if (meta?.source === "draft" || meta?.source === "generating") return null;
 
   const isVideo = shape.type === "video";
+  const showInfo = infoShapeId === shapeId;
 
   return (
     <div
       className="pointer-events-auto fixed"
       style={{
-        left: position.x + 8,
-        top: position.y + 8,
-        // Low z-index so any popover (model select, settings, reference menu
-        // — all at z-50 inside their own fixed z-[200] container) covers it.
-        // Using inline to bypass any tailwind purge/cache drift during dev.
-        zIndex: 40,
+        // Anchored to the top-left corner of the shape, offset OUTSIDE the
+        // shape so the button doesn't occlude image content.
+        left: position.x - 40,
+        top: position.y,
+        // Low by default; bumped up when the info panel is open so it sits
+        // above the canvas chrome (toolbars/action bar are hidden in that mode
+        // anyway, but a high z protects against overlap with anything else).
+        zIndex: showInfo ? 300 : 40,
       }}
     >
       <InfoPopover
         meta={meta}
         isVideo={isVideo}
         showInfo={showInfo}
-        hoverTimerRef={hoverTimerRef}
-        onShow={() => setShowInfo(true)}
-        onHide={() => setShowInfo(false)}
+        onToggle={() => {
+          if (showInfo) closeInfoPanel();
+          else openInfoPanel(shape.id);
+        }}
+        onClose={closeInfoPanel}
         placement="left"
       />
     </div>

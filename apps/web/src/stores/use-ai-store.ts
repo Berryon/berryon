@@ -63,6 +63,9 @@ interface AIStoreCore {
   pickRefImageTarget: "storyboard" | "generation" | null;
   onPickRefForGeneration: ((shapeId: string, src: string) => void) | null;
   assetStyleId: string;
+  // Shape id whose info panel is currently open in view-mode. When set, the
+  // floating toolbar and action bar hide so the info panel owns the screen.
+  infoShapeId: string | null;
 
   // Computed
   isGenerating: boolean;
@@ -94,6 +97,8 @@ interface AIStoreCore {
     imageData: string,
     upscaleFactor?: "x2" | "x4",
   ) => Promise<{ imageUrl: string; imageId: string }>;
+  openInfoPanel: (shapeId: string) => void;
+  closeInfoPanel: () => void;
 }
 
 type AIStore = AIStoreCore & UploadSlice;
@@ -112,6 +117,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   pickRefImageTarget: null,
   onPickRefForGeneration: null,
   assetStyleId: "cinematic",
+  infoShapeId: null,
 
   // Computed
   get isGenerating() {
@@ -197,6 +203,9 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   exitInpaintMode: () => {
     set({ editMode: "normal", inpaintTarget: null });
   },
+
+  openInfoPanel: (shapeId: string) => set({ infoShapeId: shapeId }),
+  closeInfoPanel: () => set({ infoShapeId: null }),
 
   inpaintImage: async (imageData: string, maskData: string, prompt: string) => {
     const { projectId } = get();

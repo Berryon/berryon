@@ -1,6 +1,6 @@
 import type { ImageMeta } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
-import { CheckIcon, CopyIcon, InfoIcon } from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, InfoIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -65,17 +65,15 @@ export function InfoPopover({
   meta,
   isVideo,
   showInfo,
-  hoverTimerRef,
-  onShow,
-  onHide,
+  onToggle,
+  onClose,
   placement = "left",
 }: {
   meta: ImageMeta | null | undefined;
   isVideo: boolean;
   showInfo: boolean;
-  hoverTimerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
-  onShow: () => void;
-  onHide: () => void;
+  onToggle: () => void;
+  onClose: () => void;
   placement?: "left" | "below";
 }) {
   const { t } = useTranslation("canvas");
@@ -86,23 +84,17 @@ export function InfoPopover({
     placement === "below" ? "left-0 top-full mt-1.5 w-64" : "right-full top-0 mr-1.5 w-64";
 
   return (
-    <div
-      className="relative"
-      onMouseEnter={() => {
-        if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-        onShow();
-      }}
-      onMouseLeave={() => {
-        hoverTimerRef.current = setTimeout(onHide, 300);
-      }}
-    >
+    <div className="relative">
       <button
         type="button"
+        onClick={onToggle}
         aria-label={t("info.button")}
         title={t("info.button")}
         className={cn(
           "flex h-8 w-8 items-center justify-center rounded border border-border/80 bg-popover/95 backdrop-blur-md transition-colors",
-          showInfo ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+          showInfo
+            ? "text-foreground shadow-[0_0_0_1px_hsl(var(--border))]"
+            : "text-muted-foreground hover:text-foreground",
         )}
       >
         <InfoIcon className="h-4 w-4" />
@@ -118,10 +110,19 @@ export function InfoPopover({
           onMouseDown={(e) => e.stopPropagation()}
           onWheel={(e) => e.stopPropagation()}
         >
-          <div className="border-b border-border/80 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-border/80 px-3.5 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {isVideo ? t("info.videoInfo") : t("info.imageInfo")}
             </p>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("info.close")}
+              title={t("info.close")}
+              className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
+            >
+              <XIcon className="h-3.5 w-3.5" />
+            </button>
           </div>
           <div className="space-y-2 px-3.5 py-2.5">
             <InfoRow label={t("info.type")}>

@@ -36,6 +36,7 @@ export function FloatingToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { editMode, enterInpaintMode, upscaleImage, isUpscaling } = useAIStore();
+  const infoShapeId = useAIStore((s) => s.infoShapeId);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
@@ -362,6 +363,10 @@ export function FloatingToolbar() {
 
   // Hide toolbar when no media selected, no position, during drag, or in edit mode
   if (selectedMediaShapes.length === 0 || !toolbarPosition || isDragging || editMode !== "normal") {
+    return null;
+  }
+  // Hide when user has opened the info view-mode panel — it owns the screen.
+  if (infoShapeId) {
     return null;
   }
 

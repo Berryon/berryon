@@ -215,6 +215,7 @@ export const canvas = {
   },
   info: {
     button: "Info",
+    close: "Close",
     videoInfo: "Video info",
     imageInfo: "Image info",
     type: "Type",

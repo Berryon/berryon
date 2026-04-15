@@ -46,6 +46,7 @@ export function FloatingActionBar({
   // Generation lifecycle + inpaint + pick state still lives in useAIStore —
   // only the per-selection generation params move to local state below.
   const { editMode, enterPickRefImageModeForGeneration } = useAIStore();
+  const infoShapeId = useAIStore((s) => s.infoShapeId);
 
   // All 8 generation params are now component-local state, initialized
   // once per mount from the current selection. The parent wraps this
@@ -260,6 +261,8 @@ export function FloatingActionBar({
     !isDragging &&
     (editMode === "normal" || editMode === "inpaint");
   if (!isVisible || !screenPosition) return null;
+  // Info view-mode owns the screen — hide the composer while it's open.
+  if (infoShapeId) return null;
 
   const top = screenPosition.bottomY + POSITION_GAP;
 

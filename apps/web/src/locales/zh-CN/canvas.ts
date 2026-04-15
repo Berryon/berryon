@@ -212,6 +212,7 @@ export const canvas = {
   },
   info: {
     button: "信息",
+    close: "关闭",
     videoInfo: "视频信息",
     imageInfo: "图片信息",
     type: "类型",
