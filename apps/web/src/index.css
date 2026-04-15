@@ -331,20 +331,40 @@
   animation: berryon-placeholder-shine 1.8s linear infinite;
 }
 
-/* Mention tag in prompt editor */
+/* Mention tag in prompt editor — rendered as an inline chip with a leading
+ * image glyph. Uses a CSS mask so the icon inherits `currentColor`, keeping
+ * it theme-token friendly. */
 .mention-tag {
   display: inline-flex;
   align-items: center;
-  padding: 0 0.35em;
+  gap: 0.3em;
+  padding: 0.05em 0.5em 0.05em 0.4em;
   margin: 0 0.1em;
-  border-radius: 0.375rem;
-  background: hsl(var(--accent) / 0.5);
-  color: hsl(var(--foreground));
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
   font-weight: 500;
   white-space: nowrap;
   vertical-align: baseline;
+}
+
+.mention-tag::before {
+  content: "";
+  width: 0.95em;
+  height: 0.95em;
+  background-color: currentColor;
+  /* Phosphor "Image" glyph, regular weight, converted to a mask. */
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><path d='M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z'/></svg>");
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><path d='M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z'/></svg>");
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  flex-shrink: 0;
 }
 
 /* Prompt editor wrapper: reset Tiptap's default styles */
