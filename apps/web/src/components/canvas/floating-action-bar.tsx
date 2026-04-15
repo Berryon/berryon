@@ -1,5 +1,5 @@
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
-import { type MentionItem, useMentionItems } from "@/hooks/use-mention-items";
+import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
@@ -128,9 +128,6 @@ export function FloatingActionBar({
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
-  // Mention items from canvas (characters + named images)
-  const mentionItems = useMentionItems();
-
   // Generation handlers (extracted hook)
   const {
     handleGenerate,
@@ -153,22 +150,6 @@ export function FloatingActionBar({
     if (currentEditMode === "inpaint") handleInpaint();
     else handleGenerate();
   }, [currentEditMode, handleInpaint, handleGenerate]);
-
-  // When a character mention is selected, add its reference images
-  const handleMentionSelect = useCallback((item: MentionItem) => {
-    if (item.type === "character" && item.referenceUrls?.length) {
-      setManualRefImages((prev) => {
-        const newRefs: RefImage[] = [];
-        for (const url of item.referenceUrls ?? []) {
-          const refId = `mention-${item.id}-${url}`;
-          if (!prev.some((r) => r.id === refId)) {
-            newRefs.push({ id: refId, src: url, locked: false });
-          }
-        }
-        return newRefs.length > 0 ? [...prev, ...newRefs] : prev;
-      });
-    }
-  }, []);
 
   // Close settings on outside click
   useEffect(() => {
@@ -193,6 +174,11 @@ export function FloatingActionBar({
     }
     return [...locked, ...manualRefImages];
   }, [selection, manualRefImages]);
+
+  const mentionItems = useMemo(
+    () => deriveMentionItemsFromRefs(refImages, t),
+    [refImages, t],
+  );
 
   const handleRemoveRef = useCallback((id: string) => {
     setManualRefImages((prev) => prev.filter((r) => r.id !== id));
@@ -345,7 +331,6 @@ export function FloatingActionBar({
         onUploadRef={handleUploadRef}
         onPickFromCanvas={handlePickFromCanvas}
         mentionItems={mentionItems}
-        onMentionSelect={handleMentionSelect}
       />
     </div>
   );
