@@ -36,9 +36,10 @@ function createTestApp() {
 
 async function insertMessage(projectId: string, userId: string, role: string, content: string) {
   const db = getDb();
+  const segments = JSON.stringify([{ type: "text", content }]);
   await db.execute(sql`
     INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
-    VALUES (${projectId}, ${userId}, ${role}, ${content}, NOW())
+    VALUES (${projectId}, ${userId}, ${role}, ${segments}::jsonb, NOW())
   `);
 }
 
@@ -74,13 +75,15 @@ describe("Agent Messages Route", () => {
 
       const json = (await res.json()) as {
         success: boolean;
-        data: { messages: Array<{ role: string; content: string }> };
+        data: {
+          messages: Array<{ role: string; content: Array<{ type: string; content: string }> }>;
+        };
       };
       expect(json.data.messages).toHaveLength(3);
       expect(json.data.messages[0].role).toBe("user");
-      expect(json.data.messages[0].content).toBe("Hello");
+      expect(json.data.messages[0].content).toEqual([{ type: "text", content: "Hello" }]);
       expect(json.data.messages[1].role).toBe("assistant");
-      expect(json.data.messages[2].content).toBe("Help me");
+      expect(json.data.messages[2].content).toEqual([{ type: "text", content: "Help me" }]);
     });
 
     it("should return 401 when not authenticated", async () => {

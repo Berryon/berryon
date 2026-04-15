@@ -211,11 +211,12 @@ describe("Agent Chat - Multi-Turn Loop", () => {
       SELECT role, content FROM "agent_messages"
       WHERE project_id = ${testProject.id} AND role = 'assistant'
       ORDER BY created_at ASC
-    `)) as unknown as Array<{ role: string; content: string }>;
+    `)) as unknown as Array<{ role: string; content: Array<{ type: string; content: string }> }>;
 
     expect(rows).toHaveLength(1);
-    expect(rows[0].content).toContain("Turn 1");
-    expect(rows[0].content).toContain("Turn 2");
+    const combined = rows[0].content.map((s) => s.content).join("");
+    expect(combined).toContain("Turn 1");
+    expect(combined).toContain("Turn 2");
   });
 
   it("should pass tool_result to next turn", async () => {

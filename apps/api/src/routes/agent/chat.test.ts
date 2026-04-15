@@ -248,11 +248,12 @@ describe("Agent Chat Route", () => {
         SELECT role, content FROM "agent_messages"
         WHERE project_id = ${testProject.id} AND role = 'assistant'
         ORDER BY created_at ASC
-      `)) as unknown as Array<{ role: string; content: string }>;
+      `)) as unknown as Array<{ role: string; content: Array<{ type: string; content: string }> }>;
 
       expect(rows).toHaveLength(1);
-      expect(rows[0].content).toContain("第一句。");
-      expect(rows[0].content).toContain("后面还有完整正文。");
+      const combined = rows[0].content.map((s) => s.content).join("");
+      expect(combined).toContain("第一句。");
+      expect(combined).toContain("后面还有完整正文。");
     });
 
     it("should stream action events for tool_use canvas actions", async () => {
@@ -379,11 +380,15 @@ describe("Agent Chat Route", () => {
 
     it("should load chat history from DB and include in messages", async () => {
       const database = getDb();
+      const userContent = JSON.stringify([{ type: "text", content: "Hi" }]);
+      const assistantContent = JSON.stringify([
+        { type: "text", content: "Hello! How can I help?" },
+      ]);
       await database.execute(sql`
         INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
         VALUES
-          (${testProject.id}, ${testUser.id}, 'user', 'Hi', NOW() - interval '2 minutes'),
-          (${testProject.id}, ${testUser.id}, 'assistant', 'Hello! How can I help?', NOW() - interval '1 minute')
+          (${testProject.id}, ${testUser.id}, 'user', ${userContent}::jsonb, NOW() - interval '2 minutes'),
+          (${testProject.id}, ${testUser.id}, 'assistant', ${assistantContent}::jsonb, NOW() - interval '1 minute')
       `);
 
       const app = createTestApp();
@@ -414,13 +419,16 @@ describe("Agent Chat Route", () => {
         SELECT role, content FROM "agent_messages"
         WHERE project_id = ${testProject.id}
         ORDER BY created_at ASC
-      `)) as unknown as Array<{ role: string; content: string }>;
+      `)) as unknown as Array<{ role: string; content: Array<{ type: string; content: string }> }>;
 
       expect(rows).toHaveLength(2);
       expect(rows[0].role).toBe("user");
-      expect(rows[0].content).toBe("What do you see on my canvas?");
+      expect(rows[0].content).toEqual([
+        { type: "text", content: "What do you see on my canvas?" },
+      ]);
       expect(rows[1].role).toBe("assistant");
-      expect(rows[1].content).toContain("I can see your canvas!");
+      const assistantText = rows[1].content.map((s) => s.content).join("");
+      expect(assistantText).toContain("I can see your canvas!");
     });
   });
 });

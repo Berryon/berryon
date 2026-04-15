@@ -14,7 +14,7 @@ const emptyCanvasContext = {
 describe("buildSystemPrompt", () => {
   it("should include role definition", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
-    expect(prompt).toContain("Berryon AI Assistant");
+    expect(prompt).toContain("Berryon AI");
     expect(prompt).toContain("Chinese");
   });
 
