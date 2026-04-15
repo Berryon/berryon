@@ -87,10 +87,9 @@ export function ShapeInfoButton() {
     <div
       className="pointer-events-auto fixed"
       style={{
-        // Anchored to the top-left corner of the shape, offset OUTSIDE the
-        // shape so the button doesn't occlude image content.
-        left: position.x - 40,
-        top: position.y,
+        // Anchored inside the shape's top-left corner (original position).
+        left: position.x + 8,
+        top: position.y + 8,
         // Low by default; bumped up when the info panel is open so it sits
         // above the canvas chrome (toolbars/action bar are hidden in that mode
         // anyway, but a high z protects against overlap with anything else).
