@@ -5,7 +5,9 @@ import { useEffect } from "react";
  * Reads `?ref=CODE` from the current URL, persists it to localStorage with TTL,
  * and strips the param from the URL so it doesn't leak into later navigation.
  *
- * Mount once at the app root. Runs on every location change.
+ * Mount once at the app root. Runs once per full page load — invite links are
+ * opened fresh from outside the app, so router-driven navigation doesn't need
+ * re-capture. If this assumption changes, add a `useLocation()` dependency.
  */
 export function useCaptureInviteCode() {
   useEffect(() => {
