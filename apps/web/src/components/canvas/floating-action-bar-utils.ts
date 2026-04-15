@@ -13,7 +13,7 @@ import {
   type MediaMode,
   type VideoModelOption,
 } from "@/stores/ai-store-constants";
-import type { AIModel, AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
+import type { AIModel, AspectRatio, ImageQuality, ImageSize, VideoAspectRatio } from "@repo/shared";
 import { IMAGE_MODEL_REGISTRY, getImageModelConfig } from "@repo/shared";
 import type { TFunction } from "i18next";
 
@@ -123,6 +123,12 @@ export interface DerivedParams {
   imageSize: ImageSize;
   numberOfImages: number;
   videoDuration: number;
+  /**
+   * Quality tier, populated only when currentModel has supportsQuality.
+   * Undefined otherwise — do NOT default to a value for non-supporting
+   * models, so useGenerationHandlers can safely spread it into the request.
+   */
+  quality?: ImageQuality;
 }
 
 const HARDCODED_DEFAULTS: DerivedParams = {
@@ -134,6 +140,7 @@ const HARDCODED_DEFAULTS: DerivedParams = {
   imageSize: DEFAULT_IMAGE_SIZE,
   numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
   videoDuration: DEFAULT_VIDEO_DURATION,
+  quality: undefined,
 };
 
 /** True when `id` is a real entry in IMAGE_MODEL_REGISTRY. */
@@ -150,6 +157,7 @@ export interface ImageParamsWish {
   aspectRatio?: AspectRatio;
   imageSize?: ImageSize;
   numberOfImages?: number;
+  quality?: ImageQuality;
 }
 
 /**
@@ -170,7 +178,12 @@ export interface ImageParamsWish {
 export function clampImageParamsForModel(
   model: ImageModel,
   wish: ImageParamsWish,
-): { aspectRatio: AspectRatio; imageSize: ImageSize; numberOfImages: number } {
+): {
+  aspectRatio: AspectRatio;
+  imageSize: ImageSize;
+  numberOfImages: number;
+  quality: ImageQuality | undefined;
+} {
   const aspectRatio =
     wish.aspectRatio && model.supportedAspectRatios.includes(wish.aspectRatio)
       ? wish.aspectRatio
@@ -184,7 +197,14 @@ export function clampImageParamsForModel(
   const rawN = wish.numberOfImages ?? DEFAULT_NUMBER_OF_IMAGES;
   const numberOfImages = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
 
-  return { aspectRatio, imageSize, numberOfImages };
+  // Quality: only set when the model declares supportsQuality. Default
+  // "medium" when the model supports it but the caller didn't supply one.
+  // Otherwise undefined, regardless of what the caller passed.
+  const quality: ImageQuality | undefined = model.supportsQuality
+    ? (wish.quality ?? "medium")
+    : undefined;
+
+  return { aspectRatio, imageSize, numberOfImages, quality };
 }
 
 /**
@@ -199,11 +219,17 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
   }
   const model = getImageModelConfig(modelId);
 
+  const metaQuality =
+    typeof meta.quality === "string" && ["low", "medium", "high"].includes(meta.quality)
+      ? (meta.quality as ImageQuality)
+      : undefined;
+
   const clamped = clampImageParamsForModel(model, {
     aspectRatio:
       typeof meta.aspectRatio === "string" ? (meta.aspectRatio as AspectRatio) : undefined,
     imageSize: typeof meta.imageSize === "string" ? (meta.imageSize as ImageSize) : undefined,
     numberOfImages: typeof meta.numberOfImages === "number" ? meta.numberOfImages : undefined,
+    quality: metaQuality,
   });
 
   return {

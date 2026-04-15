@@ -385,3 +385,84 @@ test("clampImageParamsForModel: missing wish fields use model's first supported 
   assert.equal(clamped.imageSize, seedream.supportedSizes[0]);
   assert.equal(clamped.numberOfImages, DEFAULT_NUMBER_OF_IMAGES);
 });
+
+// ---------------------------------------------------------------------------
+// gpt-image-1.5 — quality support
+// ---------------------------------------------------------------------------
+
+test("deriveInitialParams: gpt-image-1.5 with quality meta preserves quality", () => {
+  const meta: ImageMeta = {
+    source: "ai-generated",
+    modelId: "gpt-image-1.5",
+    aspectRatio: "3:2",
+    imageSize: "1K",
+    quality: "high",
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.currentModel.id, "gpt-image-1.5");
+  assert.equal(params.aspectRatio, "3:2");
+  assert.equal(params.quality, "high");
+});
+
+test("deriveInitialParams: gpt-image-1.5 without quality meta defaults to medium", () => {
+  const meta: ImageMeta = {
+    source: "ai-generated",
+    modelId: "gpt-image-1.5",
+    aspectRatio: "1:1",
+    imageSize: "1K",
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.quality, "medium");
+});
+
+test("deriveInitialParams: gpt-image-1.5 with unsupported aspect ratio falls back to 1:1", () => {
+  const meta: ImageMeta = {
+    source: "ai-generated",
+    modelId: "gpt-image-1.5",
+    aspectRatio: "16:9",
+    imageSize: "1K",
+    quality: "medium",
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.aspectRatio, "1:1");
+});
+
+test("deriveInitialParams: non-gpt model returns undefined quality", () => {
+  const meta: ImageMeta = {
+    source: "ai-generated",
+    modelId: "nano-banana-2",
+    aspectRatio: "1:1",
+    imageSize: "1K",
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.quality, undefined);
+});
+
+test("clampImageParamsForModel: gpt-image-1.5 keeps supported quality", () => {
+  const gpt = getImageModelConfig("gpt-image-1.5");
+  const clamped = clampImageParamsForModel(gpt, {
+    aspectRatio: "1:1",
+    imageSize: "1K",
+    quality: "high",
+  });
+  assert.equal(clamped.quality, "high");
+});
+
+test("clampImageParamsForModel: gpt-image-1.5 defaults missing quality to medium", () => {
+  const gpt = getImageModelConfig("gpt-image-1.5");
+  const clamped = clampImageParamsForModel(gpt, {
+    aspectRatio: "1:1",
+    imageSize: "1K",
+  });
+  assert.equal(clamped.quality, "medium");
+});
+
+test("clampImageParamsForModel: non-gpt model returns undefined quality", () => {
+  const nano = getImageModelConfig("nano-banana-2");
+  const clamped = clampImageParamsForModel(nano, {
+    aspectRatio: "1:1",
+    imageSize: "1K",
+    quality: "high",
+  });
+  assert.equal(clamped.quality, undefined);
+});
