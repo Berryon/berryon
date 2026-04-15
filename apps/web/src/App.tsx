@@ -36,14 +36,19 @@ import { NotFoundPage } from "./pages/not-found";
 import { OAuthCallbackPage } from "./pages/oauth-callback";
 import { PricingPage } from "./pages/pricing";
 
+function InviteCodeReconciler() {
+  useApplyPendingInviteCode();
+  return null;
+}
+
 function App() {
   useCanvasGestureGuard();
   useCaptureInviteCode();
-  useApplyPendingInviteCode();
 
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
+        <InviteCodeReconciler />
         <SettingsProvider>
           <Routes>
             {/* Demo canvas landing — full screen, no layout chrome */}
