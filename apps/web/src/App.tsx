@@ -6,7 +6,9 @@ import { RechargeDialog } from "./components/common/recharge-dialog";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
 import { SettingsProvider } from "./components/settings/settings-context";
+import { useApplyPendingInviteCode } from "./hooks/use-apply-pending-invite-code";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
+import { useCaptureInviteCode } from "./hooks/use-capture-invite-code";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
 
@@ -36,6 +38,8 @@ import { PricingPage } from "./pages/pricing";
 
 function App() {
   useCanvasGestureGuard();
+  useCaptureInviteCode();
+  useApplyPendingInviteCode();
 
   return (
     <ErrorBoundary>
