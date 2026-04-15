@@ -14,7 +14,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 type SaveStatus = "idle" | "saving" | "saved";
 
@@ -200,16 +200,26 @@ export function CanvasTopBar({
   saveStatus,
 }: CanvasTopBarProps) {
   const { t } = useTranslation("canvas");
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleBack = useCallback(() => {
+    // location.key === "default" means this is the initial history entry
+    // (user landed here directly), so there's no previous page to go back to.
+    if (location.key === "default") {
+      navigate(ROUTES.PROJECTS);
+    } else {
+      navigate(-1);
+    }
+  }, [location.key, navigate]);
 
   return (
     <div className="pointer-events-none fixed left-6 right-6 top-6 z-[300]">
       <div className="flex items-center justify-between gap-4">
         <div className="pointer-events-auto flex items-center gap-2">
-          <SurfaceButton asChild className="pl-3.5 pr-4">
-            <Link to={ROUTES.PROJECTS}>
-              <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
-              {t("topBar.back")}
-            </Link>
+          <SurfaceButton className="pl-3.5 pr-4" onClick={handleBack}>
+            <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
+            {t("topBar.back")}
           </SurfaceButton>
           <div className="flex items-center gap-2 rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md">
             <EditableProjectName name={projectName} onRename={onRename} />
