@@ -175,10 +175,7 @@ export function FloatingActionBar({
     return [...locked, ...manualRefImages];
   }, [selection, manualRefImages]);
 
-  const mentionItems = useMemo(
-    () => deriveMentionItemsFromRefs(refImages, t),
-    [refImages, t],
-  );
+  const mentionItems = useMemo(() => deriveMentionItemsFromRefs(refImages, t), [refImages, t]);
 
   const handleRemoveRef = useCallback((id: string) => {
     setManualRefImages((prev) => prev.filter((r) => r.id !== id));
