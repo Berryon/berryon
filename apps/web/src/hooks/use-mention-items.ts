@@ -1,82 +1,40 @@
-import { useMemo } from "react";
-import { useEditor } from "tldraw";
+import type { TFunction } from "i18next";
 
 export interface MentionItem {
   id: string;
   name: string;
-  type: "character" | "image";
+  type: "image";
   thumbnailUrl: string;
-  referenceUrls?: string[];
 }
 
 /**
- * Scans the tldraw canvas for mentionable items:
- * - Characters from storyboard table shapes
- * - Named image shapes
- *
- * Returns items filtered by an optional query string.
+ * Source shape for deriving mention items. Kept structural so this module
+ * stays decoupled from `RefImage` in the composer.
  */
-export function useMentionItems(): MentionItem[] {
-  const editor = useEditor();
-
-  return useMemo(() => {
-    const items: MentionItem[] = [];
-    const shapes = editor.getCurrentPageShapes();
-
-    for (const shape of shapes) {
-      // Characters from storyboard tables
-      if (shape.type === "storyboard-table") {
-        const props = shape.props as {
-          characters?: Array<{
-            shapeId: string;
-            name: string;
-            thumbnailUrl: string;
-            referenceUrls: string[];
-          }>;
-        };
-        if (props.characters) {
-          for (const char of props.characters) {
-            if (!char.name) continue;
-            items.push({
-              id: `char-${char.shapeId}`,
-              name: char.name,
-              type: "character",
-              thumbnailUrl: char.thumbnailUrl,
-              referenceUrls: char.referenceUrls,
-            });
-          }
-        }
-      }
-
-      // Named image shapes
-      if (shape.type === "image") {
-        const meta = shape.meta as { name?: string; source?: string } | undefined;
-        if (!meta?.name) continue;
-
-        const assetId = (shape.props as { assetId?: string }).assetId;
-        let thumbnailUrl = "";
-        if (assetId) {
-          const asset = editor.getAsset(assetId as any);
-          if (asset && "props" in asset) {
-            thumbnailUrl = (asset.props as { src?: string }).src ?? "";
-          }
-        }
-
-        items.push({
-          id: `img-${shape.id}`,
-          name: meta.name,
-          type: "image",
-          thumbnailUrl,
-        });
-      }
-    }
-
-    return items;
-  }, [editor]);
+export interface RefImageLike {
+  id: string;
+  src: string;
 }
 
 /**
- * Filter mention items by a query string (case-insensitive prefix/substring match).
+ * Derive mention candidates from the current reference-image row. Ordering
+ * is preserved from the caller (locked refs first, then manual refs), and
+ * each item is numbered 1..N for display.
+ */
+export function deriveMentionItemsFromRefs(
+  refImages: RefImageLike[],
+  t: TFunction<"canvas">,
+): MentionItem[] {
+  return refImages.map((ref, index) => ({
+    id: ref.id,
+    name: t("unifiedBar.mentionImageLabel", { n: index + 1 }),
+    type: "image",
+    thumbnailUrl: ref.src,
+  }));
+}
+
+/**
+ * Filter mention items by a query string (case-insensitive substring match).
  */
 export function filterMentionItems(items: MentionItem[], query: string): MentionItem[] {
   if (!query) return items;
