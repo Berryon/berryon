@@ -62,10 +62,14 @@ export function ShapeInfoButton() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-40"
+      className="pointer-events-auto fixed"
       style={{
         left: position.x + 8,
         top: position.y + 8,
+        // Low z-index so any popover (model select, settings, reference menu
+        // — all at z-50 inside their own fixed z-[200] container) covers it.
+        // Using inline to bypass any tailwind purge/cache drift during dev.
+        zIndex: 40,
       }}
     >
       <InfoPopover
