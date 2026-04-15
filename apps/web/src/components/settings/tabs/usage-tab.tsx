@@ -55,12 +55,20 @@ export function UsageTab() {
       {/* Table (scroll area) */}
       <div className="flex-1 min-h-0 overflow-auto px-6">
         <Table>
-          <TableHeader className="sticky top-0 z-10 bg-background">
+          <TableHeader>
             <TableRow>
-              <TableHead className="w-[140px]">{t("usage.columns.type")}</TableHead>
-              <TableHead>{t("usage.columns.project")}</TableHead>
-              <TableHead className="w-[100px] text-right">{t("usage.columns.amount")}</TableHead>
-              <TableHead className="w-[180px]">{t("usage.columns.time")}</TableHead>
+              <TableHead className="sticky top-0 z-10 w-[140px] bg-background">
+                {t("usage.columns.type")}
+              </TableHead>
+              <TableHead className="sticky top-0 z-10 bg-background">
+                {t("usage.columns.project")}
+              </TableHead>
+              <TableHead className="sticky top-0 z-10 w-[100px] bg-background text-right">
+                {t("usage.columns.amount")}
+              </TableHead>
+              <TableHead className="sticky top-0 z-10 w-[180px] bg-background">
+                {t("usage.columns.time")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
