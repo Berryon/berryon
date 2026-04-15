@@ -144,17 +144,9 @@ let isShuttingDown = false;
 
 const app = baseApp
   .get("/", (c) => c.notFound())
-  // New unguessable health path. Zeabur/monitoring should point here.
-  // Legacy /health is kept below for zero-downtime migration; remove it once
-  // Zeabur's probe URL has been flipped to /__health.
+  // Unguessable health path. Zeabur probes TCP, not HTTP, so this is reserved
+  // for external monitoring (UptimeRobot / Better Stack) we may add later.
   .get("/__health", async (c) => {
-    if (isShuttingDown) {
-      return c.json({ status: "shutting_down" }, 503);
-    }
-    const dbHealth = await checkDatabaseHealth();
-    return c.json({ status: dbHealth.healthy ? "ok" : "degraded" }, dbHealth.healthy ? 200 : 503);
-  })
-  .get("/health", async (c) => {
     if (isShuttingDown) {
       return c.json({ status: "shutting_down" }, 503);
     }
