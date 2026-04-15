@@ -13,7 +13,6 @@ export interface SuggestionState {
  * Create the Mention extension configured with suggestion rendering.
  *
  * `getItems` is called by the suggestion plugin to fetch filtered items.
- * `onSelect` is called when a mention is selected (for injecting character refs).
  * `suggestionState` is a shared mutable object used by the prompt editor to
  * decide whether Enter should submit or be handled by the suggestion list.
  *
@@ -21,11 +20,9 @@ export interface SuggestionState {
  */
 export function createMentionExtension({
   getItems,
-  onSelect,
   suggestionState,
 }: {
   getItems: () => MentionItem[];
-  onSelect?: (item: MentionItem) => void;
   suggestionState: SuggestionState;
 }) {
   const suggestion: Partial<SuggestionOptions<MentionItem>> = {
@@ -59,7 +56,6 @@ export function createMentionExtension({
               ...props,
               command: (item: MentionItem) => {
                 props.command({ id: item.id, label: item.name });
-                onSelect?.(item);
               },
             },
             editor: props.editor,
@@ -81,7 +77,6 @@ export function createMentionExtension({
             ...props,
             command: (item: MentionItem) => {
               props.command({ id: item.id, label: item.name });
-              onSelect?.(item);
             },
           });
 

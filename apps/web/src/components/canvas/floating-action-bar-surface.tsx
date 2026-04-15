@@ -51,7 +51,6 @@ interface FloatingActionBarSurfaceProps {
   onUploadRef: () => void;
   onPickFromCanvas: () => void;
   mentionItems: MentionItem[];
-  onMentionSelect: (item: MentionItem) => void;
 }
 
 export function FloatingActionBarSurface({
@@ -95,7 +94,6 @@ export function FloatingActionBarSurface({
   onUploadRef,
   onPickFromCanvas,
   mentionItems,
-  onMentionSelect,
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
@@ -143,7 +141,6 @@ export function FloatingActionBarSurface({
             onSubmit={handleSubmit}
             placeholder={getPlaceholder()}
             mentionItems={mentionItems}
-            onMentionSelect={onMentionSelect}
           />
         </div>
       </div>

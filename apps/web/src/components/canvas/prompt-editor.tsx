@@ -10,7 +10,6 @@ interface PromptEditorProps {
   onSubmit: () => void;
   placeholder: string;
   mentionItems: MentionItem[];
-  onMentionSelect?: (item: MentionItem) => void;
 }
 
 /**
@@ -28,7 +27,6 @@ export function PromptEditor({
   onSubmit,
   placeholder,
   mentionItems,
-  onMentionSelect,
 }: PromptEditorProps) {
   const isInternalUpdate = useRef(false);
   const onSubmitRef = useRef(onSubmit);
@@ -40,9 +38,6 @@ export function PromptEditor({
   const mentionItemsRef = useRef(mentionItems);
   mentionItemsRef.current = mentionItems;
 
-  const onMentionSelectRef = useRef(onMentionSelect);
-  onMentionSelectRef.current = onMentionSelect;
-
   // Shared mutable state to track whether the suggestion popup is open.
   // When open, Enter should select a suggestion rather than submit the prompt.
   const suggestionStateRef = useRef<SuggestionState>({ isOpen: false });
@@ -50,7 +45,6 @@ export function PromptEditor({
   const mentionExtension = useRef(
     createMentionExtension({
       getItems: () => mentionItemsRef.current,
-      onSelect: (item) => onMentionSelectRef.current?.(item),
       suggestionState: suggestionStateRef.current,
     }),
   ).current;
