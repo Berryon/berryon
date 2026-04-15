@@ -3,66 +3,72 @@ import { describe, expect, it } from "vitest";
 
 describe("quote credits", () => {
   it("quotes default image-basic pricing from the shared profile", () => {
+    // nano-banana-2 → image-basic baseCredits=10, sizeMultipliers[1K]=1
     expect(
       quoteImageCredits({
         modelId: "nano-banana-2",
         imageSize: "1K",
         numberOfImages: 1,
       }).finalCredits,
-    ).toBe(50);
+    ).toBe(10);
   });
 
   it("applies size multiplier and image count for image pricing", () => {
+    // 10 × 1.5 (2K) × 2 = 30
     expect(
       quoteImageCredits({
         modelId: "nano-banana-2",
         imageSize: "2K",
         numberOfImages: 2,
       }).finalCredits,
-    ).toBe(150);
+    ).toBe(30);
   });
 
   it("uses model overrides when present", () => {
+    // seedream-4.5 override=5 × 1 (1K) × 1 = 5
     expect(
       quoteImageCredits({
         modelId: "seedream-4.5",
         imageSize: "1K",
         numberOfImages: 1,
       }).finalCredits,
-    ).toBe(80);
+    ).toBe(5);
   });
 
   it("applies overrides as the model base price, not as a full final-price shortcut", () => {
+    // seedream-4.5 override=5 × 1.5 (2K) × 4 = 30
     expect(
       quoteImageCredits({
         modelId: "seedream-4.5",
         imageSize: "2K",
         numberOfImages: 4,
       }).finalCredits,
-    ).toBe(320);
+    ).toBe(30);
   });
 
   it("quotes video credits with overrides and profile defaults", () => {
+    // veo-3.1-fast → video-basic baseCredits=15, duration multiplier = duration
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-fast-generate-preview",
         duration: 6,
       }).finalCredits,
-    ).toBe(300);
+    ).toBe(90); // 15 × 6
 
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-fast-generate-preview",
         duration: 8,
       }).finalCredits,
-    ).toBe(400);
+    ).toBe(120); // 15 × 8
 
+    // veo-3.1 override=25/s (per-second) × 8s = 200
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-generate-preview",
         duration: 8,
       }).finalCredits,
-    ).toBe(400);
+    ).toBe(200);
   });
 
   it("flat-rate model (seedream-5-lite) ignores resolution multiplier", () => {
@@ -115,8 +121,9 @@ describe("quote credits", () => {
   });
 
   it("quotes fixed operation pricing centrally", () => {
-    expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(60);
-    expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(30);
+    // image-edit profile baseCredits=10, image-upscale baseCredits=5
+    expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(10);
+    expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(5);
   });
 });
 

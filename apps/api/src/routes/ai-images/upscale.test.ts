@@ -83,8 +83,8 @@ describe("AI Image Upscale Route", () => {
       const json: AnyJson = await res.json();
       expect(json.success).toBe(true);
       expect(json.data.image).toBeDefined();
-      expect(json.data.creditsUsed).toBe(30);
-      expect(json.data.creditsRemaining).toBe(970);
+      expect(json.data.creditsUsed).toBe(5);
+      expect(json.data.creditsRemaining).toBe(995);
 
       // Verify upscale was called
       expect(aiService.getUpscaleCalls()).toHaveLength(1);
@@ -105,7 +105,7 @@ describe("AI Image Upscale Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(970); // 1000 - 30
+      expect(updatedUser.credits).toBe(995); // 1000 - 5
     });
 
     it("should save image record and usage history to database", async () => {
@@ -140,12 +140,13 @@ describe("AI Image Upscale Route", () => {
       expect(history).toHaveLength(1);
       expect(history[0].operation).toBe("upscale");
       expect(history[0].success).toBe(true);
-      expect(history[0].creditsCharged).toBe(30);
+      expect(history[0].creditsCharged).toBe(5);
     });
 
     it("should reject when insufficient credits", async () => {
       await cleanupDatabase();
-      const poorUser = await createTestUser({ id: "test-user-id", credits: 10 });
+      // upscale costs 5 credits — give 1 so reservation fails.
+      const poorUser = await createTestUser({ id: "test-user-id", credits: 1 });
       const project = await createTestProject(poorUser.id);
 
       const { app } = createTestApp();

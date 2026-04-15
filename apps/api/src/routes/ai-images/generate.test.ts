@@ -113,7 +113,7 @@ describe("AI Image Generation Route", () => {
         status: "queued",
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
+        creditsReserved: 10,
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -148,14 +148,14 @@ describe("AI Image Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(950);
+      expect(updatedUser.credits).toBe(990);
 
       const records = await db
         .select()
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-50);
+      expect(records[0].amount).toBe(-10);
       expect(records[0].type).toBe("generation");
 
       const json: any = await res.json();
@@ -168,7 +168,8 @@ describe("AI Image Generation Route", () => {
     it("maps insufficient credits to a rejected submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `generate-test-user-${randomUUID()}`;
-      testUser = await createTestUser({ id: currentSessionUserId, credits: 10 });
+      // nano-banana-2 @ 1K costs 10 credits — give user 5 so reservation fails.
+      testUser = await createTestUser({ id: currentSessionUserId, credits: 5 });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
 
