@@ -68,6 +68,7 @@ export function useGenerationHandlers({
     mediaMode,
     videoDuration,
     imageSize,
+    quality,
   } = generationParams;
   const isVideo = mediaMode === "video";
 
@@ -77,6 +78,7 @@ export function useGenerationHandlers({
     const currentPrompt = prompt.trim();
     const currentAspectRatio = aspectRatio;
     const currentNumberOfImages = numberOfImages;
+    const currentQuality = quality;
 
     // Clear synchronously so the button disables immediately (re-click
     // defense per R13). Runs BEFORE the try block because it's the spec'd
@@ -114,6 +116,7 @@ export function useGenerationHandlers({
         imageSize,
         numberOfImages: currentNumberOfImages,
         referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+        quality: currentQuality,
       });
 
       // Now create shapes with real task ID
@@ -149,6 +152,7 @@ export function useGenerationHandlers({
                 modelName: currentModel.name,
                 aspectRatio: currentAspectRatio,
                 imageSize,
+                quality: currentQuality,
                 mediaType: "image",
                 name: generateNameFromPrompt(currentPrompt, t("actionBar.imageCardName")),
               },
