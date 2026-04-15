@@ -62,7 +62,7 @@ export function ShapeInfoButton() {
 
   return (
     <div
-      className="pointer-events-auto fixed z-[300]"
+      className="pointer-events-auto fixed z-40"
       style={{
         left: position.x + 8,
         top: position.y + 8,
