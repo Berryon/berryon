@@ -250,8 +250,8 @@ export const canvas = {
     removeRef: "Remove",
     uploadImage: "Upload image",
     pickFromCanvas: "Pick from canvas",
-    mentionCharacter: "Character",
     mentionImage: "Image",
+    mentionImageLabel: "Image {{n}}",
     mentionNoResults: "No matches found",
   },
   pickReference: {

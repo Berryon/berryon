@@ -247,8 +247,8 @@ export const canvas = {
     removeRef: "移除",
     uploadImage: "上传图片",
     pickFromCanvas: "从画布选择",
-    mentionCharacter: "角色",
     mentionImage: "图片",
+    mentionImageLabel: "图 {{n}}",
     mentionNoResults: "没有匹配结果",
   },
   pickReference: {
