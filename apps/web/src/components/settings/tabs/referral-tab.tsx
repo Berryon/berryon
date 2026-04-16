@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
-import { CheckCircle, Copy, Gift, LinkSimple, Users } from "@phosphor-icons/react";
+import { CheckCircle, Gift, LinkSimple, Users } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -33,12 +33,6 @@ export function ReferralTab() {
     toast.success(t("referral.copyLinkSuccess"));
   };
 
-  const handleCopyCode = () => {
-    if (!data?.referralCode) return;
-    navigator.clipboard.writeText(data.referralCode);
-    toast.success(t("referral.copySuccess"));
-  };
-
   return (
     <div className="space-y-6">
       <section className="space-y-5 border-b border-border/70 pb-8">
@@ -63,16 +57,6 @@ export function ReferralTab() {
                   {t("referral.copyLink")}
                 </Button>
               </div>
-            </div>
-
-            <div className="flex items-center gap-3 pt-1">
-              <code className="border-b border-border/70 px-3 py-1 font-mono text-sm tracking-widest">
-                {data?.referralCode}
-              </code>
-              <Button variant="ghost" size="sm" onClick={handleCopyCode}>
-                <Copy className="mr-2 h-4 w-4" />
-                {t("referral.copyCode")}
-              </Button>
             </div>
           </div>
         )}
