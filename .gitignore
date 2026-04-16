@@ -51,3 +51,4 @@ i18n-profile.json
 baryon-*.json
 .gstack/
 .wrangler/
+.superpowers/
