@@ -1,0 +1,180 @@
+/**
+ * Pure data helpers for the Layers panel.
+ *
+ * No React, no tldraw runtime imports — only types. All functions are
+ * deterministic given their inputs. Consumers (the React hook) own
+ * subscription lifecycles and re-render scheduling.
+ */
+
+import type { ImageMeta } from "@/lib/image-assets";
+import type { TFunction } from "i18next";
+import type { Editor, TLAsset, TLAssetId, TLImageShape, TLShape, TLVideoShape } from "tldraw";
+
+/** Shape types the layers panel surfaces. Everything else is filtered out. */
+export type LayerType = "image" | "video" | "text";
+
+/** Normalized row data rendered by the panel. */
+export interface LayerItem {
+  id: TLShape["id"];
+  type: LayerType;
+  /** Non-empty after fallback. Always safe to render. */
+  name: string;
+  /** Resolved thumbnail URL for image/video; null for text or when asset is missing. */
+  thumbnailUrl: string | null;
+}
+
+/** Truncate long names so rows stay single-line without relying on CSS ellipsis alone. */
+const NAME_MAX_LENGTH = 40;
+
+/** Minimal tldraw rich-text node shape — covers the TipTap JSON tree we receive. */
+interface RichTextNode {
+  type?: string;
+  text?: string;
+  content?: RichTextNode[];
+}
+
+/**
+ * Detect which `LayerType` a shape belongs to, or null if it's not one we list.
+ * Driven purely by `shape.type`; no prop inspection required.
+ */
+export function getLayerType(shape: Pick<TLShape, "type">): LayerType | null {
+  if (shape.type === "image") return "image";
+  if (shape.type === "video") return "video";
+  if (shape.type === "text") return "text";
+  return null;
+}
+
+/**
+ * Build an asset lookup Map from the editor's current asset list.
+ *
+ * Exposed so callers can build the map once per update cycle, not per shape.
+ */
+export function buildAssetMap(assets: readonly TLAsset[]): Map<TLAssetId, TLAsset> {
+  const map = new Map<TLAssetId, TLAsset>();
+  for (const asset of assets) {
+    map.set(asset.id, asset);
+  }
+  return map;
+}
+
+/**
+ * Resolve the thumbnail URL for a shape.
+ *
+ * - image/video: look up the attached asset and return its `src` (null if the
+ *   asset is absent — e.g. migrated canvases with a dangling assetId).
+ * - text: always null (the UI draws a type glyph).
+ */
+export function getLayerThumbnailUrl(
+  shape: TLShape,
+  type: LayerType,
+  assets: Map<TLAssetId, TLAsset>,
+): string | null {
+  if (type === "text") return null;
+
+  const assetId = (shape as TLImageShape | TLVideoShape).props.assetId;
+  if (!assetId) return null;
+
+  const asset = assets.get(assetId);
+  if (!asset) return null;
+
+  const src = (asset.props as { src?: string | null }).src;
+  return src ?? null;
+}
+
+/**
+ * Extract plain text from a tldraw rich-text tree.
+ *
+ * tldraw ships `renderPlaintextFromRichText` but it requires an `Editor`
+ * instance. For a pure helper we walk the TipTap JSON ourselves: collect every
+ * `text` leaf and join top-level blocks with newlines (matching tldraw's own
+ * `blockSeparator: "\n"`).
+ */
+function extractPlainTextFromRichText(richText: unknown): string {
+  if (!richText || typeof richText !== "object") return "";
+  const root = richText as RichTextNode;
+  if (!Array.isArray(root.content)) return "";
+
+  const blockTexts: string[] = [];
+  for (const block of root.content) {
+    blockTexts.push(collectNodeText(block));
+  }
+  return blockTexts.join("\n");
+}
+
+function collectNodeText(node: RichTextNode | undefined): string {
+  if (!node) return "";
+  if (typeof node.text === "string") return node.text;
+  if (!Array.isArray(node.content)) return "";
+
+  let out = "";
+  for (const child of node.content) {
+    out += collectNodeText(child);
+  }
+  return out;
+}
+
+/** Trim and truncate a display string; returns empty when nothing visible remains. */
+function normalizeDisplayName(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return "";
+  if (trimmed.length <= NAME_MAX_LENGTH) return trimmed;
+  return `${trimmed.slice(0, NAME_MAX_LENGTH)}...`;
+}
+
+/**
+ * Resolve a display name for a shape, falling back to a type-specific i18n
+ * key when the raw source is empty or whitespace-only.
+ *
+ * - image/video: prefer `shape.meta.name` (set via `ImageMeta`).
+ * - text: extract plain text from `shape.props.richText`.
+ */
+export function getLayerDisplayName(shape: TLShape, type: LayerType, t: TFunction): string {
+  let raw = "";
+
+  if (type === "image" || type === "video") {
+    const meta = (shape.meta ?? {}) as ImageMeta;
+    raw = typeof meta.name === "string" ? meta.name : "";
+  } else {
+    // type === "text"
+    const richText = (shape.props as { richText?: unknown }).richText;
+    raw = extractPlainTextFromRichText(richText);
+  }
+
+  const normalized = normalizeDisplayName(raw);
+  if (normalized.length > 0) return normalized;
+
+  // Fallback keys — defined in apps/web/src/locales/{lang}/canvas.ts by Task 2.
+  return t(`layers.untitled.${type}`);
+}
+
+/**
+ * Build the full `LayerItem[]` for the current page in topmost-first order.
+ *
+ * Non-supported shape types are filtered out. Asset lookup is built once here
+ * rather than per-shape so the cost stays O(n + m) not O(n * m).
+ */
+export function buildLayerItems(
+  editor: Pick<Editor, "getCurrentPageShapesSorted" | "getAssets">,
+  t: TFunction,
+): LayerItem[] {
+  const shapes = editor.getCurrentPageShapesSorted();
+  const assets = buildAssetMap(editor.getAssets());
+
+  const items: LayerItem[] = [];
+  // `getCurrentPageShapesSorted` is bottom-to-top; walk it in reverse so the
+  // topmost shape on the canvas appears at index 0 (Figma/PS convention).
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const shape = shapes[i];
+    const type = getLayerType(shape);
+    if (!type) continue;
+
+    items.push({
+      id: shape.id,
+      type,
+      name: getLayerDisplayName(shape, type, t),
+      thumbnailUrl: getLayerThumbnailUrl(shape, type, assets),
+    });
+  }
+
+  return items;
+}
