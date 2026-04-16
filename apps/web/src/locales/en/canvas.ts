@@ -133,6 +133,7 @@ export const canvas = {
     assets: "Assets",
     tasks: "Tasks",
     shapes: "Shapes",
+    layers: "Layers",
     copy: {
       title: "Add cards",
       text: "Text",
@@ -145,6 +146,8 @@ export const canvas = {
       todo: "Coming soon",
       assets: "This panel will hold your asset library, favorites, and generated assets.",
       tasks: "This panel will hold task queues, execution states, and history.",
+      layers: "Canvas is empty",
+      layersDesc: "Add shapes to see them listed here.",
     },
     taskKinds: {
       image: "Image task",
@@ -432,6 +435,13 @@ export const canvas = {
   },
   scriptShape: {
     untitled: "Untitled script",
+  },
+  layers: {
+    untitled: {
+      image: "Untitled image",
+      video: "Untitled video",
+      text: "Empty text",
+    },
   },
   defaults: {
     storyboard: "Storyboard",

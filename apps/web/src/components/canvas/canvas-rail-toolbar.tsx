@@ -27,6 +27,7 @@ import {
   PentagonIcon,
   PlusIcon,
   SquareIcon,
+  StackSimpleIcon,
   StarIcon,
   TextTIcon,
   TriangleIcon,
@@ -48,8 +49,9 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 import { GenerationTaskPanel } from "./generation-task-panel";
+import { LayersPanel } from "./layers-panel/layers-panel";
 
-type PanelKey = "add" | "assets" | "tasks" | "shapes" | null;
+type PanelKey = "add" | "assets" | "tasks" | "shapes" | "layers" | null;
 
 function getTextSizeForZoom(zoom: number): TLDefaultSizeStyle {
   if (zoom < 0.45) return "xl";
@@ -166,6 +168,7 @@ export function CanvasRailToolbar() {
         { key: "assets", label: t("rail.assets"), icon: FolderSimpleIcon },
         { key: "tasks", label: t("rail.tasks"), icon: ListChecksIcon },
         { key: "shapes", label: t("rail.shapes"), icon: PencilSimpleIcon },
+        { key: "layers", label: t("rail.layers"), icon: StackSimpleIcon },
       ] satisfies Array<{
         key: Exclude<PanelKey, null>;
         label: string;
@@ -279,33 +282,48 @@ export function CanvasRailToolbar() {
         >
           <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/75 backdrop-blur-md p-2">
             <div className="flex flex-col items-center gap-2">
-              {navItems.map(({ key, label, icon: Icon }) => (
-                <div
-                  key={key}
-                  className="relative"
-                  onMouseEnter={() => {
-                    setHoveredPanel(key);
-                    setActivePanel(key);
-                  }}
-                >
-                  <RailButton
-                    label={label}
-                    active={activePanel === key}
-                    onClick={() => setActivePanel(key)}
+              {navItems.map(({ key, label, icon: Icon }) => {
+                // `layers` is click-only: hovering it must not expand the card,
+                // and clicking toggles it. Other panels keep hover-to-expand.
+                const isClickOnly = key === "layers";
+                return (
+                  <div
+                    key={key}
+                    className="relative"
+                    onMouseEnter={
+                      isClickOnly
+                        ? undefined
+                        : () => {
+                            setHoveredPanel(key);
+                            setActivePanel(key);
+                          }
+                    }
                   >
-                    <Icon className="h-[18px] w-[18px]" />
-                  </RailButton>
-                  {key === "tasks" && activeGenerationCount > 0 && (
-                    <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
-                      {activeGenerationCount}
-                    </span>
-                  )}
-                </div>
-              ))}
+                    <RailButton
+                      label={label}
+                      active={activePanel === key}
+                      onClick={() => {
+                        if (isClickOnly) {
+                          setActivePanel((prev) => (prev === key ? null : key));
+                        } else {
+                          setActivePanel(key);
+                        }
+                      }}
+                    >
+                      <Icon className="h-[18px] w-[18px]" />
+                    </RailButton>
+                    {key === "tasks" && activeGenerationCount > 0 && (
+                      <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                        {activeGenerationCount}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {hoveredPanel ? (
+          {hoveredPanel || activePanel === "layers" ? (
             <div className="w-[332px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
               {hoveredPanel === "add" ? (
                 <>
@@ -414,6 +432,8 @@ export function CanvasRailToolbar() {
                   </div>
                 </>
               ) : null}
+
+              {activePanel === "layers" && !hoveredPanel ? <LayersPanel /> : null}
             </div>
           ) : null}
         </div>

@@ -130,6 +130,7 @@ export const canvas = {
     assets: "资产",
     tasks: "任务",
     shapes: "图形",
+    layers: "图层",
     copy: {
       title: "添加卡片",
       text: "文本",
@@ -142,6 +143,8 @@ export const canvas = {
       todo: "待做",
       assets: "这里后面放素材库、收藏和已生成资产。",
       tasks: "这里后面放任务列表、执行状态和历史记录。",
+      layers: "画布上还没有内容",
+      layersDesc: "添加形状后会出现在这里。",
     },
     taskKinds: {
       image: "图片任务",
@@ -429,6 +432,13 @@ export const canvas = {
   },
   scriptShape: {
     untitled: "未命名脚本",
+  },
+  layers: {
+    untitled: {
+      image: "未命名图片",
+      video: "未命名视频",
+      text: "空文本",
+    },
   },
   defaults: {
     storyboard: "分镜表",
