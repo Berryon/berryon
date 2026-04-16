@@ -30,7 +30,8 @@ export const publicMessages = {
       "kinda amazing 🔥",
       "lovely ♥️",
     ],
-    subtitle: "An infinite canvas with every major AIGC model\nGenerate, compare, refine — from idea to final output",
+    subtitle:
+      "An infinite canvas with every major AIGC model\nGenerate, compare, refine — from idea to final output",
   },
   hero: {
     title: "One canvas, every AI model.",

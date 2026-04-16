@@ -6,11 +6,7 @@ import { db } from "../db";
 import { user } from "../db/schema";
 import { validateEnv } from "../env";
 import { getSessionOrMock } from "../lib/mock-session";
-import {
-  CHECKOUT_LIMIT,
-  checkRateLimit,
-  getCheckoutRateLimitKey,
-} from "../lib/rate-limit";
+import { CHECKOUT_LIMIT, checkRateLimit, getCheckoutRateLimitKey } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 
