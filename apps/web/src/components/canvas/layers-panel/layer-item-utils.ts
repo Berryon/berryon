@@ -88,6 +88,13 @@ export function getLayerThumbnailUrl(
  * instance. For a pure helper we walk the TipTap JSON ourselves: collect every
  * `text` leaf and join top-level blocks with newlines (matching tldraw's own
  * `blockSeparator: "\n"`).
+ *
+ * Scope: only top-level block boundaries produce separators. Inline
+ * `hardBreak` / non-paragraph block nodes nested deeper do not emit a visual
+ * break. Canvas-authored text shapes cannot produce those (tldraw rewires
+ * Shift-Enter to Enter), so the simplification is safe for the display-name
+ * use case. Programmatically imported richText with hardBreaks will
+ * concatenate without a newline.
  */
 function extractPlainTextFromRichText(richText: unknown): string {
   if (!richText || typeof richText !== "object") return "";
@@ -118,7 +125,7 @@ function normalizeDisplayName(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed.length === 0) return "";
   if (trimmed.length <= NAME_MAX_LENGTH) return trimmed;
-  return `${trimmed.slice(0, NAME_MAX_LENGTH)}...`;
+  return `${trimmed.slice(0, NAME_MAX_LENGTH)}…`;
 }
 
 /**

@@ -152,11 +152,11 @@ test("getLayerDisplayName: image name longer than 40 chars is truncated with ell
   const meta: ImageMeta = { source: "uploaded", name: longName };
   const shape = makeShape({ id: "shape:7", type: "image", meta });
   const out = getLayerDisplayName(shape, "image", mockT);
-  assert.equal(out, `${"a".repeat(40)}...`);
+  assert.equal(out, `${"a".repeat(40)}…`);
   // Sanity: truncated form keeps the ellipsis, so it's strictly longer than 40
   // characters but the visible prefix is exactly 40.
   assert.ok(out.startsWith("a".repeat(40)));
-  assert.ok(out.endsWith("..."));
+  assert.ok(out.endsWith("…"));
 });
 
 test("getLayerDisplayName: image name exactly 40 chars is returned unchanged", () => {
@@ -231,7 +231,25 @@ test("getLayerDisplayName: text longer than 40 chars is truncated", () => {
     props: { richText: richTextOf(long) },
   });
   const out = getLayerDisplayName(shape, "text", mockT);
-  assert.equal(out, `${long.slice(0, 40)}...`);
+  assert.equal(out, `${long.slice(0, 40)}…`);
+});
+
+test("getLayerDisplayName: text with hardBreak concatenates without a newline", () => {
+  // Guards the documented walker scope: nested hardBreak nodes don't emit a
+  // visual separator. Canvas-authored text can't produce these today, but we
+  // lock in the current behavior so a future refactor makes it a conscious choice.
+  const richText = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: "A" }, { type: "hardBreak" }, { type: "text", text: "B" }],
+      },
+    ],
+  };
+  const shape = makeShape({ id: "shape:hb", type: "text", props: { richText } });
+  const out = getLayerDisplayName(shape, "text", mockT);
+  assert.equal(out, "AB");
 });
 
 // ---------------------------------------------------------------------------
