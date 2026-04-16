@@ -183,6 +183,9 @@ export function useGenerationHandlers({
         bindTask(task, shapeId);
       }
       requestCanvasSave();
+
+      // Clear selection so floating bars disappear after generation starts
+      editor.selectNone();
     } catch (err) {
       console.error("Failed to generate images:", err);
       toast.dismiss();
@@ -288,6 +291,9 @@ export function useGenerationHandlers({
 
       bindTask(task, shapeId);
       requestCanvasSave();
+
+      // Clear selection so floating bars disappear after generation starts
+      editor.selectNone();
     } catch (err) {
       console.error("Failed to generate video:", err);
       toast.dismiss();
@@ -363,6 +369,9 @@ export function useGenerationHandlers({
       });
       setPrompt("");
       exitInpaintMode();
+
+      // Clear selection so floating bars disappear after generation starts
+      editor.selectNone();
     } catch (err) {
       console.error("Failed to set up inpaint:", err);
       toast.dismiss();
