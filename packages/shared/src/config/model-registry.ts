@@ -63,11 +63,11 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
       "21:9",
     ],
   },
-  "gemini-3-pro-image-preview": {
-    id: "gemini-3-pro-image-preview",
+  "nano-banana-pro": {
+    id: "nano-banana-pro",
     name: "Nanobanana Pro",
     description: "高质量图像生成",
-    provider: "vertex",
+    provider: "fal",
     maxImages: 1,
     supportsN: false,
     supportedSizes: ["1K", "2K", "4K"],

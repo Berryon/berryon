@@ -59,8 +59,10 @@ Three models:
 | Model | Provider | Base Credits | Max Images |
 |-------|----------|-------------|------------|
 | Nano Banana 2 | fal.ai | 50 | 4 |
-| Nanobanana Pro | Google Vertex AI | 100 | 1 |
+| Nanobanana Pro | fal.ai | 100 | 1 |
 | SeedDream 4.5 | fal.ai | 80 | 4 |
+
+> Google Vertex AI is **deprecated and currently disabled**. All image models run on fal.ai.
 
 - Text-to-image and image-to-image (up to 14 reference images)
 - Aspect ratios: auto, 1:1, 3:2, 2:3, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
@@ -77,7 +79,9 @@ Three models:
 
 #### AI Image Upscaling
 
-- Model: Imagen 4.0 (Google Vertex AI)
+> **⚠️ Deprecated / currently unavailable.** The upscale path depends on Imagen 4.0 via Google Vertex AI, which is disabled across all environments. Calls return `MODEL_PROVIDER_UNAVAILABLE` until Vertex is re-enabled or replaced.
+
+- Model: Imagen 4.0 (Google Vertex AI — disabled)
 - 2x or 4x factor, max 17MP output
 - 30 credits per upscale
 
@@ -87,8 +91,10 @@ Two models:
 
 | Model | Provider | Credits |
 |-------|----------|---------|
-| Veo Fast | Google Vertex AI | 200 |
-| Veo | Google Vertex AI | 400 |
+| Veo Fast | Google Vertex AI _(deprecated, disabled)_ | 200 |
+| Veo | Google Vertex AI _(deprecated, disabled)_ | 400 |
+
+> Google Veo runs on Vertex AI, which is **currently disabled**. Active video models live on fal.ai (`kling-v3-pro`, `seedance-v1.5-pro`); the Veo entries above are retained for historical reference only.
 
 - Text-to-video and image-to-video (one reference image)
 - Duration: 4s, 6s, 8s

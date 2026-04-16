@@ -65,6 +65,13 @@ export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
     supportsNumImages: true,
     defaults: { output_format: "png" },
   },
+  "nano-banana-pro": {
+    endpoint: "fal-ai/nano-banana-pro",
+    editEndpoint: "fal-ai/nano-banana-pro/edit",
+    sizeMode: "resolution-string",
+    supportsNumImages: true,
+    defaults: { output_format: "png" },
+  },
   "seedream-4.5": {
     endpoint: "fal-ai/bytedance/seedream/v4.5/text-to-image",
     editEndpoint: "fal-ai/bytedance/seedream/v4.5/edit",

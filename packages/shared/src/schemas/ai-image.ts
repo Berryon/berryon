@@ -55,7 +55,7 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
 /**
  * Supported AI models for image generation
  * - nano-banana-2: Fast image generation via fal.ai (Nanobanana)
- * - gemini-3-pro-image-preview: High quality image generation (Nanobanana Pro)
+ * - nano-banana-pro: High quality image generation (Nanobanana Pro)
  * - seedream-4.5: Image generation via fal.ai
  * - seedream-5-lite: Image generation via fal.ai (lite version)
  * - flux-2-pro: Image generation via fal.ai (Flux 2 Pro)
@@ -63,7 +63,7 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
  */
 export const aiModelSchema = z.enum([
   "nano-banana-2",
-  "gemini-3-pro-image-preview",
+  "nano-banana-pro",
   "seedream-4.5",
   "seedream-5-lite",
   "flux-2-pro",

@@ -1,5 +1,10 @@
 # Berryon Architecture
 
+> **⚠️ Deprecated provider: Google Vertex AI.** Vertex is currently disabled in all environments
+> (no credentials provisioned). fal.ai is the sole active AI provider. Any mention of Vertex,
+> Imagen, or Veo below describes legacy code paths that remain in the tree but are not wired
+> up end-to-end and should not be targeted by new work.
+
 ## System Overview
 
 ```
@@ -16,9 +21,9 @@
 │ R2 Storage   │                           │  │
 └─────────────┘                            │  │
                                            │  │
-┌─────────────┐   Vertex AI / fal   ◄─────┘  │
-│ AI Providers │   (image/video/inpaint)      │
-│ Google, fal  │                              │
+┌─────────────┐   fal.ai             ◄─────┘  │
+│ AI Providers │   (image / video / inpaint)  │
+│ fal          │   Vertex: deprecated, off    │
 └─────────────┘                               │
                                               │
 ┌─────────────┐   Direct API         ◄───────┘
@@ -112,16 +117,16 @@ Services are defined as interfaces for testability:
 ```
 apps/api/src/services/
 ├── types.ts           # IAIService, IR2Service interfaces
-├── gemini-ai.ts       # GeminiAIService (Google Vertex AI)
+├── gemini-ai.ts       # GeminiAIService (Google Vertex AI — DEPRECATED, disabled)
 ├── fal-ai.ts          # FalAIService (fal.ai)
 ├── composite-ai.ts    # CompositeAIService — routes by model ID
 └── r2.ts              # R2Service (Cloudflare R2 via AWS SDK v3)
 ```
 
 **CompositeAIService** routes models to providers:
-- fal.ai models (`nano-banana-2`, `seedream-4.5`) → `FalAIService`
-- Vertex AI models (`gemini-3-pro-image-preview`) → `GeminiAIService`
-- Inpaint and upscale always use Vertex
+- fal.ai models (`nano-banana-2`, `nano-banana-pro`, `seedream-4.5`, `seedream-5-lite`, `flux-2-pro`, `gpt-image-1.5`, `kling-v3-pro`, `seedance-v1.5-pro`) → `FalAIService`
+- ~~Vertex AI models (`veo-3.1-*`) → `GeminiAIService`~~ — **DEPRECATED**; Vertex is disabled, so these models currently return `MODEL_PROVIDER_UNAVAILABLE`.
+- ~~Inpaint and upscale always use Vertex~~ — **DEPRECATED** for the same reason; inpaint falls through to fal.ai (`nano-banana-2/edit`) when Vertex is unconfigured, and upscale is currently unavailable.
 
 **Injection via middleware** (`middleware/services.ts`):
 ```typescript
@@ -189,7 +194,7 @@ Frontend: useAIStore.generateImages()
   → verifyProjectAccess (ownership + soft-delete check)
   → checkUserCredits (402 INSUFFICIENT_CREDITS if short)
   → aiService.generateImages(params)
-      CompositeAIService routes by model → Vertex or fal
+      CompositeAIService routes by model → fal.ai (Vertex path deprecated)
       Retry on 429 with exponential backoff (max 3, starting 2s)
       120s timeout per call
   → r2Service.upload(imageBuffer, key)
@@ -203,7 +208,7 @@ Frontend: createPlaceholderShape → updatePlaceholderWithImage → requestCanva
 
 **Video:** Same pattern but uses `experimental_generateVideo`. 10-minute timeout. Uploads `.mp4`. Replaces image placeholder with video shape.
 
-**Inpainting:** Sends source image + mask as buffers. Vertex only. 60 credits hardcoded.
+**Inpainting:** Sends source image + mask as buffers. 60 credits hardcoded. _Originally Vertex-only; Vertex is deprecated and disabled, so `CompositeAIService` now falls through to fal.ai (`nano-banana-2/edit`) when `this.fal.isConfigured()`._
 
 **Upload (user images):**
 1. `POST /api/ai-images/presign` → generates R2 key, returns `{ uploadUrl, key }`

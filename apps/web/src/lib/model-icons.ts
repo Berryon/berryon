@@ -26,7 +26,7 @@ const PROVIDER_ICONS: Record<string, IconSet> = {
 // Model-specific overrides (when a model's icon differs from its provider)
 const MODEL_ICONS: Record<string, IconSet> = {
   "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },
-  "gemini-3-pro-image-preview": { Mono: NanoBanana, Color: NanoBanana.Color },
+  "nano-banana-pro": { Mono: NanoBanana, Color: NanoBanana.Color },
   "seedream-4.5": { Mono: Volcengine, Color: Volcengine.Color },
   "seedream-5-lite": { Mono: Volcengine, Color: Volcengine.Color },
   "flux-2-pro": { Mono: Flux, Color: Flux },

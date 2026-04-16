@@ -9,8 +9,8 @@ export interface ModelPricingBinding {
 export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // fal.ai: fal-ai/nano-banana-2 — $0.08/image (1K), 2x for 4K, 1.5x for 2K, 0.75x for 0.5K
   "nano-banana-2": { profileId: "image-basic" },
-  // fal.ai: fal-ai/nano-banana-pro — $0.15/image (1K), 2x for 4K. Internal alias: gemini-3-pro-image-preview
-  "gemini-3-pro-image-preview": { profileId: "image-premium" },
+  // fal.ai: fal-ai/nano-banana-pro — $0.15/image (1K), 2x for 4K. Internal alias: nano-banana-pro
+  "nano-banana-pro": { profileId: "image-premium" },
   // fal.ai: fal-ai/bytedance/seedream/v4/text-to-image — $0.03/image (flat, no resolution multiplier documented)
   // At 60% margin → $0.075/img → 5 credits (override from image-premium base of 20)
   "seedream-4.5": { profileId: "image-premium", creditsOverride: 5 },

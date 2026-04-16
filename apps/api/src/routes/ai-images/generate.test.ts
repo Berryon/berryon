@@ -279,7 +279,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "unsupported size",
-          model: "gemini-3-pro-image-preview",
+          model: "nano-banana-pro",
           imageSize: "0.5K",
         }),
       });
@@ -306,7 +306,7 @@ describe("AI Image Generation Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "unsupported ratio",
-          model: "gemini-3-pro-image-preview",
+          model: "nano-banana-pro",
           aspectRatio: "auto",
         }),
       });
