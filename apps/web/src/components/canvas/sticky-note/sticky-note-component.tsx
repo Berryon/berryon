@@ -87,7 +87,9 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
         backgroundColor: colorDef.bg,
         color: colorDef.text,
         pointerEvents: "all",
-        boxShadow: "0 4px 16px rgba(0,0,0,0.18), 0 1px 4px rgba(0,0,0,0.10)",
+        borderRadius: "4px",
+        boxShadow:
+          "0 22px 36px -18px rgba(0,0,0,0.55), 0 4px 10px rgba(0,0,0,0.25), 0 1px 0 rgba(255,255,255,0.35) inset",
       }}
       className="tl-shape-content flex flex-col overflow-hidden"
     >

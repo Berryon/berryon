@@ -1,5 +1,4 @@
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
-import { ScrollIcon } from "@phosphor-icons/react";
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -105,69 +104,71 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     }
   }, [isSelected, tiptapEditor]);
 
+  const displayTitle = title?.trim() || t("scriptShape.untitled");
+
   return (
-    <div style={{ position: "relative", width: w, height: h }}>
+    <div
+      style={{
+        width: w,
+        height: h,
+        pointerEvents: "all",
+        background: "rgba(20, 20, 24, 0.88)",
+        boxShadow: "0 24px 48px -20px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255,255,255,0.03) inset",
+      }}
+      className="tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border backdrop-blur-xl"
+    >
+      {/* Scene header — in-card, screenplay style */}
       <div
-        className="absolute left-0 bottom-full w-full pb-1"
+        className="shrink-0 border-b border-border/60 px-5 pb-2 pt-3"
         style={{ pointerEvents: "all" }}
         onPointerDown={(e) => e.stopPropagation()}
       >
         {editingTitle ? (
-          <div className="flex items-center gap-1 px-0.5 py-0.5">
-            <ScrollIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
-            <input
-              ref={titleInputRef}
-              type="text"
-              value={titleValue}
-              onChange={(e) => setTitleValue(e.target.value)}
-              onBlur={commitTitle}
-              onKeyDown={(e) => {
-                e.stopPropagation();
-                if (e.key === "Enter") commitTitle();
-                if (e.key === "Escape") {
-                  setTitleValue(title);
-                  setEditingTitle(false);
-                }
-              }}
-              className="min-w-0 flex-1 border-none bg-transparent p-0 text-[11px] leading-tight text-muted-foreground outline-none"
-            />
-          </div>
+          <input
+            ref={titleInputRef}
+            type="text"
+            value={titleValue}
+            onChange={(e) => setTitleValue(e.target.value)}
+            onBlur={commitTitle}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") commitTitle();
+              if (e.key === "Escape") {
+                setTitleValue(title);
+                setEditingTitle(false);
+              }
+            }}
+            className="w-full border-none bg-transparent p-0 text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground outline-none"
+          />
         ) : (
           <div
-            className="flex items-center gap-1 px-0.5 py-0.5"
+            className="truncate text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground"
             onDoubleClick={() => setEditingTitle(true)}
           >
-            <ScrollIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
-            <span className="truncate text-[11px] leading-tight text-muted-foreground">
-              {title || t("scriptShape.untitled")}
-            </span>
+            {displayTitle}
           </div>
         )}
       </div>
 
-      <div
-        style={{ width: w, height: h, pointerEvents: "all" }}
-        className="tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+      {/* Content */}
+      <InteractiveZone
+        enabled={isSelected}
+        className="script-editor min-h-0 flex-1 overflow-hidden"
       >
-        <InteractiveZone
-          enabled={isSelected}
-          className="script-editor min-h-0 flex-1 overflow-hidden"
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: content area only focuses the editor when clicking empty space */}
+        <div
+          ref={contentRef}
+          className="h-full overflow-y-auto px-5 py-4"
+          onClick={(e) => {
+            // Click on empty area (not on tiptap content) → focus editor at end
+            if (isSelected && tiptapEditor && e.target === e.currentTarget) {
+              tiptapEditor.commands.focus("end");
+            }
+          }}
         >
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents: content area only focuses the editor when clicking empty space */}
-          <div
-            ref={contentRef}
-            className="h-full overflow-y-auto px-3 py-2"
-            onClick={(e) => {
-              // Click on empty area (not on tiptap content) → focus editor at end
-              if (isSelected && tiptapEditor && e.target === e.currentTarget) {
-                tiptapEditor.commands.focus("end");
-              }
-            }}
-          >
-            <EditorContent editor={tiptapEditor} />
-          </div>
-        </InteractiveZone>
-      </div>
+          <EditorContent editor={tiptapEditor} />
+        </div>
+      </InteractiveZone>
     </div>
   );
 }
