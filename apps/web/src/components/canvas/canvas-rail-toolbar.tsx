@@ -37,7 +37,7 @@ import {
   XSquareIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType, ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   DefaultSizeStyle,
@@ -52,6 +52,23 @@ import { GenerationTaskPanel } from "./generation-task-panel";
 import { LayersPanel } from "./layers-panel/layers-panel";
 
 type PanelKey = "add" | "assets" | "tasks" | "shapes" | "layers" | null;
+
+/**
+ * Hover-type panels open when the pointer enters the rail button and close
+ * when it leaves the rail + card area. Menu items inside them dismiss the
+ * panel after selection. These are "quick tool" panels where the user
+ * picks one thing and leaves.
+ *
+ * Everything else (assets, tasks, layers) is click-type: it opens on click,
+ * stays open until the user clicks the same button again, clicks outside the
+ * rail + card, or presses Escape. These are "persistent workspace" panels
+ * where the user needs to interact with content inside the panel.
+ */
+const HOVER_PANELS: ReadonlySet<Exclude<PanelKey, null>> = new Set(["add", "shapes"]);
+
+function isHoverPanel(key: Exclude<PanelKey, null>): boolean {
+  return HOVER_PANELS.has(key);
+}
 
 function getTextSizeForZoom(zoom: number): TLDefaultSizeStyle {
   if (zoom < 0.45) return "xl";
@@ -158,44 +175,75 @@ export function CanvasRailToolbar() {
   const { t } = useTranslation("canvas");
   const generationTasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const activeGenerationCount = useGenerationTaskStore(selectActiveGenerationCount);
-  const [activePanel, setActivePanel] = useState<PanelKey>("add");
-  const [hoveredPanel, setHoveredPanel] = useState<PanelKey>(null);
+  // Single source of truth: which panel is currently visible. Null means no
+  // panel is open. Hover-type panels write here on enter and clear on leave;
+  // click-type panels toggle here on click and clear on click-outside / Esc.
+  const [activePanel, setActivePanel] = useState<PanelKey>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   const navItems = useMemo(
     () =>
       [
-        { key: "add", label: t("rail.addCard"), icon: PlusIcon },
-        { key: "assets", label: t("rail.assets"), icon: FolderSimpleIcon },
-        { key: "tasks", label: t("rail.tasks"), icon: ListChecksIcon },
-        { key: "shapes", label: t("rail.shapes"), icon: PencilSimpleIcon },
-        { key: "layers", label: t("rail.layers"), icon: StackSimpleIcon },
+        { key: "add", label: t("rail.addCard"), icon: PlusIcon, groupEnd: false },
+        { key: "shapes", label: t("rail.shapes"), icon: PencilSimpleIcon, groupEnd: true },
+        { key: "assets", label: t("rail.assets"), icon: FolderSimpleIcon, groupEnd: false },
+        { key: "tasks", label: t("rail.tasks"), icon: ListChecksIcon, groupEnd: false },
+        { key: "layers", label: t("rail.layers"), icon: StackSimpleIcon, groupEnd: false },
       ] satisfies Array<{
         key: Exclude<PanelKey, null>;
         label: string;
         icon: ComponentType<{ className?: string }>;
+        groupEnd: boolean;
       }>,
     [t],
   );
 
+  // Click-outside + Escape close click-type panels only. Hover panels close
+  // via `onMouseLeave` on the rail root, so this listener leaves them alone.
+  useEffect(() => {
+    if (!activePanel || isHoverPanel(activePanel)) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const root = rootRef.current;
+      if (root && event.target instanceof Node && root.contains(event.target)) return;
+      setActivePanel(null);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActivePanel(null);
+    };
+
+    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activePanel]);
+
+  const dismissPanel = useCallback(() => {
+    setActivePanel(null);
+  }, []);
+
   const openPromptForMode = (mode: "image" | "video") => {
     createDraftMediaCard(editor, mode);
-    setHoveredPanel(null);
+    dismissPanel();
   };
 
   const handleUploadClick = () => {
-    setHoveredPanel(null);
+    dismissPanel();
     openCanvasUploadPicker(editor);
   };
 
   const selectTextTool = () => {
     editor.setStyleForNextShapes(DefaultSizeStyle, getTextSizeForZoom(editor.getZoomLevel()));
     editor.setCurrentTool("text");
-    setHoveredPanel(null);
+    dismissPanel();
   };
 
   const selectTool = (tool: Parameters<typeof editor.setCurrentTool>[0]) => {
     editor.setCurrentTool(tool);
-    setHoveredPanel(null);
+    dismissPanel();
   };
 
   const selectGeoTool = (geo: TLGeoShapeGeoStyle) => {
@@ -203,7 +251,7 @@ export function CanvasRailToolbar() {
       editor.setStyleForNextShapes(GeoShapeGeoStyle, geo);
       editor.setCurrentTool("geo");
     });
-    setHoveredPanel(null);
+    dismissPanel();
   };
 
   const drawingTools = [
@@ -277,55 +325,56 @@ export function CanvasRailToolbar() {
     <>
       <div className="pointer-events-none fixed inset-y-0 left-2 z-[260] hidden items-center md:flex">
         <div
+          ref={rootRef}
           className="pointer-events-auto flex items-center gap-4"
-          onMouseLeave={() => setHoveredPanel(null)}
+          // Hover-type panels auto-dismiss when the pointer leaves the rail +
+          // card area entirely. Click-type panels ignore this — they're
+          // dismissed via the click-outside listener instead.
+          onMouseLeave={() => {
+            setActivePanel((prev) => (prev && isHoverPanel(prev) ? null : prev));
+          }}
         >
           <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/75 backdrop-blur-md p-2">
             <div className="flex flex-col items-center gap-2">
-              {navItems.map(({ key, label, icon: Icon }) => {
-                // `layers` is click-only: hovering it must not expand the card,
-                // and clicking toggles it. Other panels keep hover-to-expand.
-                const isClickOnly = key === "layers";
+              {navItems.map(({ key, label, icon: Icon, groupEnd }, index) => {
+                const hoverPanel = isHoverPanel(key);
                 return (
-                  <div
-                    key={key}
-                    className="relative"
-                    onMouseEnter={
-                      isClickOnly
-                        ? undefined
-                        : () => {
-                            setHoveredPanel(key);
-                            setActivePanel(key);
-                          }
-                    }
-                  >
-                    <RailButton
-                      label={label}
-                      active={activePanel === key}
-                      onClick={() => {
-                        if (isClickOnly) {
-                          setActivePanel((prev) => (prev === key ? null : key));
-                        } else {
-                          setActivePanel(key);
-                        }
-                      }}
+                  <div key={key} className="contents">
+                    <div
+                      className="relative"
+                      onMouseEnter={hoverPanel ? () => setActivePanel(key) : undefined}
                     >
-                      <Icon className="h-[18px] w-[18px]" />
-                    </RailButton>
-                    {key === "tasks" && activeGenerationCount > 0 && (
-                      <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
-                        {activeGenerationCount}
-                      </span>
-                    )}
+                      <RailButton
+                        label={label}
+                        active={activePanel === key}
+                        onClick={() => {
+                          if (hoverPanel) {
+                            setActivePanel(key);
+                          } else {
+                            setActivePanel((prev) => (prev === key ? null : key));
+                          }
+                        }}
+                      >
+                        <Icon className="h-[18px] w-[18px]" />
+                      </RailButton>
+                      {key === "tasks" && activeGenerationCount > 0 && (
+                        <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                          {activeGenerationCount}
+                        </span>
+                      )}
+                    </div>
+                    {groupEnd && index < navItems.length - 1 ? (
+                      <span aria-hidden="true" className="my-1 h-px w-5 bg-border/70" />
+                    ) : null}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {hoveredPanel || activePanel === "layers" ? (
+          {activePanel ? (
             <div className="w-[332px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
-              {hoveredPanel === "add" ? (
+              {activePanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.copy.title")}
@@ -340,7 +389,7 @@ export function CanvasRailToolbar() {
                           getTextSizeForZoom(editor.getZoomLevel()),
                         );
                         editor.setCurrentTool("text");
-                        setHoveredPanel(null);
+                        dismissPanel();
                       }}
                     />
                     <PanelItem
@@ -365,7 +414,7 @@ export function CanvasRailToolbar() {
                 </>
               ) : null}
 
-              {hoveredPanel === "assets" ? (
+              {activePanel === "assets" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.assets")}
@@ -377,7 +426,7 @@ export function CanvasRailToolbar() {
                 </>
               ) : null}
 
-              {hoveredPanel === "tasks" ? (
+              {activePanel === "tasks" ? (
                 <>
                   <div className="mb-2 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.tasks")}
@@ -393,7 +442,7 @@ export function CanvasRailToolbar() {
                 </>
               ) : null}
 
-              {hoveredPanel === "shapes" ? (
+              {activePanel === "shapes" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
                     {t("rail.shapes")}
@@ -433,7 +482,7 @@ export function CanvasRailToolbar() {
                 </>
               ) : null}
 
-              {activePanel === "layers" && !hoveredPanel ? <LayersPanel /> : null}
+              {activePanel === "layers" ? <LayersPanel /> : null}
             </div>
           ) : null}
         </div>
