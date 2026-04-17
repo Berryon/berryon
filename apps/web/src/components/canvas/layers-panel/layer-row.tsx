@@ -38,10 +38,16 @@ function LayerRowImpl({
   onToggleLocked,
   rowRef,
 }: LayerRowProps) {
-  const activeClass = isActive ? "bg-accent/65" : "hover:bg-accent/65";
+  // Two distinct states: hover is a light dwell indicator, active is the
+  // current canvas selection and gets heavier treatment — both a deeper bg
+  // and a left-side accent bar rendered as a pseudo-element inside the row.
+  const stateClass = isActive
+    ? "bg-accent/65 before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-r-full before:bg-foreground"
+    : "hover:bg-accent/55";
   // Hidden shapes dim only the name; thumbnail + icons stay at full contrast
   // so users can still scan the list visually and tell which row is which.
   const nameToneClass = item.isHidden ? "text-muted-foreground" : "text-foreground";
+  const nameWeightClass = isActive ? "font-medium" : "";
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -62,11 +68,13 @@ function LayerRowImpl({
       onDoubleClick={() => onFocus(item.id)}
       onKeyDown={handleKeyDown}
       title={item.name}
-      className={`group flex w-full cursor-default items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors ${activeClass}`}
+      className={`group relative flex w-full cursor-default items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors ${stateClass}`}
       style={ROW_STYLE}
     >
       <LayerThumbnail item={item} />
-      <span className={`min-w-0 flex-1 truncate text-[13px] leading-[18px] ${nameToneClass}`}>
+      <span
+        className={`min-w-0 flex-1 truncate text-[13px] leading-[18px] ${nameToneClass} ${nameWeightClass}`}
+      >
         {item.name}
       </span>
       <LayerActions
