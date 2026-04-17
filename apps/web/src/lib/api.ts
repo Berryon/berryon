@@ -47,10 +47,13 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       // If parsing fails, use default message
     }
 
-    // Paywall errors open the recharge dialog; other errors show a toast
+    // Paywall errors open the recharge dialog.
+    // 401/UNAUTHORIZED is silently thrown — route guards (AppLayout/CanvasLayout)
+    // detect the missing session and redirect to /login, so a toast would be redundant.
+    // Other errors show a toast.
     if (isPaywallError(errorCode)) {
       openRechargeDialog("insufficient_credits");
-    } else {
+    } else if (response.status !== 401 && errorCode !== "UNAUTHORIZED") {
       toast.error(errorMessage);
     }
 
