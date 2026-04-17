@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
 import { LayerRow } from "./layer-row";
 import { useLayersList } from "./use-layers-list";
 
@@ -20,18 +21,11 @@ const FOCUS_ZOOM_MIN = 0.5;
 const FOCUS_ZOOM_MAX = 1.5;
 const FOCUS_ANIMATION_MS = 220;
 
-function EmptyState({ title, description }: { title: string; description: string }) {
-  // Inlined variant of the rail-toolbar PanelPlaceholder — kept local on
-  // purpose to avoid touching canvas-rail-toolbar.tsx in this task.
-  return (
-    <div className="rounded-[10px] bg-muted/40 px-3 py-3">
-      <div className="text-[14px] font-semibold text-foreground">{title}</div>
-      <div className="mt-1 text-[11px] leading-4 text-muted-foreground">{description}</div>
-    </div>
-  );
+interface LayersPanelProps {
+  onClose?: () => void;
 }
 
-export function LayersPanel() {
+export function LayersPanel({ onClose }: LayersPanelProps = {}) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { items, selectedIds } = useLayersList();
@@ -145,9 +139,15 @@ export function LayersPanel() {
       style={{ overscrollBehavior: "contain" }}
       className="flex max-h-[60vh] flex-col"
     >
-      <div className="mb-2 px-1 text-[13px] font-semibold text-foreground">{t("rail.layers")}</div>
+      {onClose ? (
+        <PanelHeader title={t("rail.layers")} onClose={onClose} />
+      ) : (
+        <div className="mb-2 px-1 text-[13px] font-semibold text-foreground">
+          {t("rail.layers")}
+        </div>
+      )}
       {isEmpty ? (
-        <EmptyState
+        <PanelPlaceholder
           title={t("rail.placeholders.layers")}
           description={t("rail.placeholders.layersDesc")}
         />

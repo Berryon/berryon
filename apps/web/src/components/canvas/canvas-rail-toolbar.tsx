@@ -50,6 +50,7 @@ import { useShallow } from "zustand/react/shallow";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 import { GenerationTaskPanel } from "./generation-task-panel";
 import { LayersPanel } from "./layers-panel/layers-panel";
+import { PanelHeader, PanelPlaceholder } from "./rail-panel-chrome";
 
 type PanelKey = "add" | "assets" | "tasks" | "shapes" | "layers" | null;
 
@@ -158,15 +159,6 @@ function PanelToolButton({
         {title}
       </span>
     </button>
-  );
-}
-
-function PanelPlaceholder({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="rounded-[10px] bg-muted/40 px-3 py-3">
-      <div className="text-[14px] font-semibold text-foreground">{title}</div>
-      <div className="mt-1 text-[11px] leading-4 text-muted-foreground">{description}</div>
-    </div>
   );
 }
 
@@ -416,9 +408,7 @@ export function CanvasRailToolbar() {
 
               {activePanel === "assets" ? (
                 <>
-                  <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
-                    {t("rail.assets")}
-                  </div>
+                  <PanelHeader title={t("rail.assets")} onClose={dismissPanel} />
                   <PanelPlaceholder
                     title={t("rail.placeholders.todo")}
                     description={t("rail.placeholders.assets")}
@@ -428,9 +418,7 @@ export function CanvasRailToolbar() {
 
               {activePanel === "tasks" ? (
                 <>
-                  <div className="mb-2 px-1 text-[13px] font-semibold text-foreground">
-                    {t("rail.tasks")}
-                  </div>
+                  <PanelHeader title={t("rail.tasks")} onClose={dismissPanel} />
                   {generationTasks.length === 0 ? (
                     <PanelPlaceholder
                       title={t("rail.placeholders.todo")}
@@ -482,7 +470,7 @@ export function CanvasRailToolbar() {
                 </>
               ) : null}
 
-              {activePanel === "layers" ? <LayersPanel /> : null}
+              {activePanel === "layers" ? <LayersPanel onClose={dismissPanel} /> : null}
             </div>
           ) : null}
         </div>
