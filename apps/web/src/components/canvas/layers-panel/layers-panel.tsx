@@ -38,21 +38,19 @@ export function LayersPanel() {
 
   // Stable registry of row DOM nodes for auto-scroll-into-view. A ref map,
   // not state — registering a row must never trigger a re-render.
-  const rowElementsRef = useRef<Map<TLShapeId, HTMLButtonElement>>(new Map());
+  const rowElementsRef = useRef<Map<TLShapeId, HTMLDivElement>>(new Map());
 
   // Cache per-id ref callbacks so each `LayerRow` keeps receiving the same
   // function reference across renders. This is load-bearing: `React.memo` on
   // `LayerRow` compares `rowRef` by identity, so a fresh closure per render
   // would defeat the memoization.
-  const rowRefCallbacksRef = useRef<Map<TLShapeId, (el: HTMLButtonElement | null) => void>>(
-    new Map(),
-  );
+  const rowRefCallbacksRef = useRef<Map<TLShapeId, (el: HTMLDivElement | null) => void>>(new Map());
 
   const getRegisterRow = useCallback((id: TLShapeId) => {
     const cache = rowRefCallbacksRef.current;
     const existing = cache.get(id);
     if (existing) return existing;
-    const cb = (el: HTMLButtonElement | null) => {
+    const cb = (el: HTMLDivElement | null) => {
       const map = rowElementsRef.current;
       if (el) {
         map.set(id, el);
@@ -85,6 +83,35 @@ export function LayersPanel() {
           targetZoom,
           animation: { duration: FOCUS_ANIMATION_MS },
         });
+      });
+    },
+    [editor],
+  );
+
+  // Toggle shape.opacity between 0 (hidden) and 1 (visible). Read-modify-write
+  // from the authoritative editor state, not the panel's cached LayerItem, so
+  // we can't get out of sync with a stale value.
+  const handleToggleHidden = useCallback(
+    (id: TLShapeId) => {
+      const shape = editor.getShape(id);
+      if (!shape) return;
+      editor.updateShape({
+        id,
+        type: shape.type,
+        opacity: shape.opacity === 0 ? 1 : 0,
+      });
+    },
+    [editor],
+  );
+
+  const handleToggleLocked = useCallback(
+    (id: TLShapeId) => {
+      const shape = editor.getShape(id);
+      if (!shape) return;
+      editor.updateShape({
+        id,
+        type: shape.type,
+        isLocked: !shape.isLocked,
       });
     },
     [editor],
@@ -133,6 +160,8 @@ export function LayersPanel() {
               isActive={selectedIds.has(item.id)}
               onSelect={handleSelect}
               onFocus={handleFocus}
+              onToggleHidden={handleToggleHidden}
+              onToggleLocked={handleToggleLocked}
               rowRef={getRegisterRow(item.id)}
             />
           ))}

@@ -27,6 +27,8 @@ type ShapeFactoryInput = {
   type: string;
   meta?: Record<string, unknown>;
   props?: Record<string, unknown>;
+  opacity?: number;
+  isLocked?: boolean;
 };
 
 function makeShape(input: ShapeFactoryInput): TLShape {
@@ -35,7 +37,9 @@ function makeShape(input: ShapeFactoryInput): TLShape {
     type: input.type,
     meta: input.meta ?? {},
     props: input.props ?? {},
-    // The helpers only read id/type/meta/props — cast to satisfy TLShape.
+    opacity: input.opacity ?? 1,
+    isLocked: input.isLocked ?? false,
+    // The helpers only read a small subset of TLShape — cast to satisfy.
   } as unknown as TLShape;
 }
 

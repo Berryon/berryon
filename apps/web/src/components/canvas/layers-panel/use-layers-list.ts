@@ -25,7 +25,12 @@ interface UseLayersListResult {
 /** Shallow per-field equality on `LayerItem` — all fields are primitives or null. */
 function isSameItem(a: LayerItem, b: LayerItem): boolean {
   return (
-    a.id === b.id && a.type === b.type && a.name === b.name && a.thumbnailUrl === b.thumbnailUrl
+    a.id === b.id &&
+    a.type === b.type &&
+    a.name === b.name &&
+    a.thumbnailUrl === b.thumbnailUrl &&
+    a.isHidden === b.isHidden &&
+    a.isLocked === b.isLocked
   );
 }
 

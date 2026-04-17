@@ -5,8 +5,9 @@
  */
 
 import { CdnImage } from "@/components/common/cdn-image";
-import { PlayIcon } from "@phosphor-icons/react";
+import { EyeIcon, EyeSlashIcon, LockIcon, LockOpenIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import type { TLShapeId } from "tldraw";
 import type { LayerItem } from "./layer-item-utils";
 
@@ -15,7 +16,9 @@ export interface LayerRowProps {
   isActive: boolean;
   onSelect: (id: TLShapeId) => void;
   onFocus: (id: TLShapeId) => void;
-  rowRef: (el: HTMLButtonElement | null) => void;
+  onToggleHidden: (id: TLShapeId) => void;
+  onToggleLocked: (id: TLShapeId) => void;
+  rowRef: (el: HTMLDivElement | null) => void;
 }
 
 // `content-visibility: auto` lets off-screen rows skip paint work without
@@ -26,23 +29,130 @@ const ROW_STYLE = {
   containIntrinsicSize: "48px auto",
 } as const;
 
-function LayerRowImpl({ item, isActive, onSelect, onFocus, rowRef }: LayerRowProps) {
-  const activeClass = isActive
-    ? "bg-accent/65 text-foreground"
-    : "text-foreground hover:bg-accent/65";
+function LayerRowImpl({
+  item,
+  isActive,
+  onSelect,
+  onFocus,
+  onToggleHidden,
+  onToggleLocked,
+  rowRef,
+}: LayerRowProps) {
+  const activeClass = isActive ? "bg-accent/65" : "hover:bg-accent/65";
+  // Hidden shapes dim only the name; thumbnail + icons stay at full contrast
+  // so users can still scan the list visually and tell which row is which.
+  const nameToneClass = item.isHidden ? "text-muted-foreground" : "text-foreground";
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onSelect(item.id);
+    }
+  };
 
   return (
-    <button
-      type="button"
+    <div
       ref={rowRef}
+      // The row needs nested <button>s for the eye/lock toggles. Nesting
+      // real buttons is invalid HTML, so the row itself is a role=button div.
+      // biome-ignore lint/a11y/useSemanticElements: see comment above
+      role="button"
+      tabIndex={0}
       onClick={() => onSelect(item.id)}
       onDoubleClick={() => onFocus(item.id)}
+      onKeyDown={handleKeyDown}
       title={item.name}
-      className={`flex w-full items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors ${activeClass}`}
+      className={`group flex w-full cursor-default items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors ${activeClass}`}
       style={ROW_STYLE}
     >
       <LayerThumbnail item={item} />
-      <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px]">{item.name}</span>
+      <span className={`min-w-0 flex-1 truncate text-[13px] leading-[18px] ${nameToneClass}`}>
+        {item.name}
+      </span>
+      <LayerActions
+        id={item.id}
+        isHidden={item.isHidden}
+        isLocked={item.isLocked}
+        onToggleHidden={onToggleHidden}
+        onToggleLocked={onToggleLocked}
+      />
+    </div>
+  );
+}
+
+interface LayerActionsProps {
+  id: TLShapeId;
+  isHidden: boolean;
+  isLocked: boolean;
+  onToggleHidden: (id: TLShapeId) => void;
+  onToggleLocked: (id: TLShapeId) => void;
+}
+
+function LayerActions({
+  id,
+  isHidden,
+  isLocked,
+  onToggleHidden,
+  onToggleLocked,
+}: LayerActionsProps) {
+  // Active state shows permanently; inactive state only appears on row hover.
+  // `group-hover` is driven by the row wrapper's `group` class.
+  const hiddenVisibility = isHidden ? "opacity-100" : "opacity-0 group-hover:opacity-100";
+  const lockedVisibility = isLocked ? "opacity-100" : "opacity-0 group-hover:opacity-100";
+
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      <IconButton
+        label={isHidden ? "Show" : "Hide"}
+        visibility={hiddenVisibility}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggleHidden(id);
+        }}
+      >
+        {isHidden ? (
+          <EyeSlashIcon className="h-3.5 w-3.5" weight="regular" />
+        ) : (
+          <EyeIcon className="h-3.5 w-3.5" weight="regular" />
+        )}
+      </IconButton>
+      <IconButton
+        label={isLocked ? "Unlock" : "Lock"}
+        visibility={lockedVisibility}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggleLocked(id);
+        }}
+      >
+        {isLocked ? (
+          <LockIcon className="h-3.5 w-3.5" weight="regular" />
+        ) : (
+          <LockOpenIcon className="h-3.5 w-3.5" weight="regular" />
+        )}
+      </IconButton>
+    </div>
+  );
+}
+
+interface IconButtonProps {
+  label: string;
+  visibility: string;
+  onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  children: React.ReactNode;
+}
+
+function IconButton({ label, visibility, onClick, children }: IconButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={onClick}
+      onDoubleClick={(event) => event.stopPropagation()}
+      className={`flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${visibility}`}
+    >
+      {children}
     </button>
   );
 }

@@ -21,6 +21,17 @@ export interface LayerItem {
   name: string;
   /** Resolved thumbnail URL for image/video; null for text or when asset is missing. */
   thumbnailUrl: string | null;
+  /**
+   * True when the shape is visually hidden on the canvas. Mapped from
+   * `shape.opacity === 0`. Orthogonal to `isLocked`.
+   */
+  isHidden: boolean;
+  /**
+   * True when the shape is locked on the canvas (cannot be selected/dragged
+   * on the canvas itself). Mapped from `shape.isLocked`. Orthogonal to
+   * `isHidden` — the two toggles never affect each other.
+   */
+  isLocked: boolean;
 }
 
 /** Truncate long names so rows stay single-line without relying on CSS ellipsis alone. */
@@ -180,6 +191,8 @@ export function buildLayerItems(
       type,
       name: getLayerDisplayName(shape, type, t),
       thumbnailUrl: getLayerThumbnailUrl(shape, type, assets),
+      isHidden: shape.opacity === 0,
+      isLocked: shape.isLocked === true,
     });
   }
 
