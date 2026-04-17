@@ -18,6 +18,7 @@ export function ShapeInfoButton() {
 
   const [shapeId, setShapeId] = useState<string | null>(null);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const [scale, setScale] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
@@ -38,8 +39,28 @@ export function ShapeInfoButton() {
     setShapeId(shape.id);
     const bounds = editor.getShapePageBounds(shape.id);
     if (!bounds) return;
-    const screenPoint = editor.pageToScreen({ x: bounds.x, y: bounds.y });
-    setPosition({ x: screenPoint.x, y: screenPoint.y });
+    const topLeft = editor.pageToScreen({ x: bounds.x, y: bounds.y });
+    const topRight = editor.pageToScreen({ x: bounds.x + bounds.w, y: bounds.y });
+    setPosition({ x: topLeft.x, y: topLeft.y });
+
+    // Scale the info button so its footprint on the shape stays roughly
+    // constant across zoom levels. Below the hide threshold we signal with
+    // scale=0 and the render path bails.
+    const shapeScreenWidth = topRight.x - topLeft.x;
+    const HIDE_BELOW = 80;
+    const FULL_ABOVE = 200;
+    const BUTTON_SIZE = 32;
+    const MIN_SCALE = 20 / BUTTON_SIZE;
+    let nextScale: number;
+    if (shapeScreenWidth < HIDE_BELOW) {
+      nextScale = 0;
+    } else if (shapeScreenWidth >= FULL_ABOVE) {
+      nextScale = 1;
+    } else {
+      const targetPx = shapeScreenWidth * 0.16;
+      nextScale = Math.max(MIN_SCALE, Math.min(1, targetPx / BUTTON_SIZE));
+    }
+    setScale(nextScale);
   }, [editor]);
 
   useEffect(() => {
@@ -83,6 +104,12 @@ export function ShapeInfoButton() {
   const isVideo = shape.type === "video";
   const showInfo = infoShapeId === shapeId;
 
+  // When the panel is open, force full size — the user explicitly engaged with
+  // it, and a readable panel matters more than preserving the shape's surface.
+  // Otherwise, honor the computed scale; scale=0 means "shape too small, hide".
+  const effectiveScale = showInfo ? 1 : scale;
+  if (effectiveScale === 0) return null;
+
   return (
     <div
       className="pointer-events-auto fixed"
@@ -90,6 +117,8 @@ export function ShapeInfoButton() {
         // Anchored inside the shape's top-left corner (original position).
         left: position.x + 8,
         top: position.y + 8,
+        transform: `scale(${effectiveScale})`,
+        transformOrigin: "top left",
         // Low by default; bumped up when the info panel is open so it sits
         // above the canvas chrome (toolbars/action bar are hidden in that mode
         // anyway, but a high z protects against overlap with anything else).
