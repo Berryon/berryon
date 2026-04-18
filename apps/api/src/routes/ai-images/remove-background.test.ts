@@ -62,7 +62,7 @@ describe("AI Image Background Removal Route", () => {
 
   describe("POST /remove-background", () => {
     it("should remove background successfully and charge 2 credits", async () => {
-      const { app, aiService } = createTestApp();
+      const { app, aiService, r2Service } = createTestApp();
 
       const res = await app.request("/remove-background", {
         method: "POST",
@@ -85,6 +85,11 @@ describe("AI Image Background Removal Route", () => {
       expect(aiService.getRemoveBackgroundCalls()[0].imageData).toBe(
         "https://example.com/cat.png",
       );
+
+      // R2 upload preserves PNG — protects alpha channel from WebP/JPEG re-encoding regressions
+      const uploadCalls = r2Service.getUploadCalls();
+      expect(uploadCalls).toHaveLength(1);
+      expect(uploadCalls[0].contentType).toBe("image/png");
 
       // DB rows exist
       const db = getDb();
@@ -181,6 +186,27 @@ describe("AI Image Background Removal Route", () => {
       });
 
       expect(res.status).toBe(403);
+    });
+
+    it("should return 503 when AI service is not configured", async () => {
+      const { aiService, r2Service } = createMockServices();
+      aiService.setConfigured(false);
+      const { app } = createTestApp({ aiService, r2Service });
+
+      const res = await app.request("/remove-background", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          imageData: "https://example.com/cat.png",
+        }),
+      });
+
+      expect(res.status).toBe(503);
+
+      const db = getDb();
+      const [u] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(u.credits).toBe(1000); // untouched
     });
   });
 });
