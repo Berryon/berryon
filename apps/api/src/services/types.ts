@@ -10,6 +10,8 @@ import type {
   GenerateVideoParams,
   GenerateVideoResult,
   InpaintImageParams,
+  RemoveBackgroundParams,
+  RemoveBackgroundResult,
 } from "../lib/gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
@@ -22,9 +24,11 @@ export interface IAIService {
   generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult>;
   inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult>;
   upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult>;
+  removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult>;
   estimateCredits(params: GenerateImageParams): number;
   estimateInpaintCredits(): number;
   estimateUpscaleCredits(): number;
+  estimateRemoveBackgroundCredits(): number;
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
   estimateVideoCredits(params: GenerateVideoParams): number;
   isConfigured(): boolean;
