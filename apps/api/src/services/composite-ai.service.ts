@@ -11,6 +11,8 @@ import type {
   GenerateVideoParams,
   GenerateVideoResult,
   InpaintImageParams,
+  RemoveBackgroundParams,
+  RemoveBackgroundResult,
 } from "../lib/gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { IAIService } from "./types";
@@ -63,6 +65,21 @@ export class CompositeAIService implements IAIService {
 
   estimateUpscaleCredits(): number {
     return this.vertex.estimateUpscaleCredits();
+  }
+
+  async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
+    // Background removal is fal-only (Vertex has no equivalent).
+    if (!this.fal?.isConfigured()) {
+      throw new Error("Background removal requires fal.ai; provider not configured");
+    }
+    return this.fal.removeBackground(params);
+  }
+
+  estimateRemoveBackgroundCredits(): number {
+    if (!this.fal?.isConfigured()) {
+      throw new Error("Background removal requires fal.ai; provider not configured");
+    }
+    return this.fal.estimateRemoveBackgroundCredits();
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
