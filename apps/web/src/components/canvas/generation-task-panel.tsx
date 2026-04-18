@@ -26,8 +26,23 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   const isVideo = task.type === "video_generate";
 
   const thumbnailUrl = task.results?.[0]?.url;
+  const extraResultCount = Math.max(0, (task.results?.length ?? 0) - 1);
+
   if (thumbnailUrl && !isActive && !isFailed) {
-    return <CdnImage src={thumbnailUrl} alt="" className="h-full w-full rounded-lg object-cover" />;
+    return (
+      <div className="relative h-full w-full">
+        <CdnImage
+          src={thumbnailUrl}
+          alt=""
+          className="h-full w-full rounded-lg object-cover"
+        />
+        {extraResultCount > 0 ? (
+          <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
+            +{extraResultCount}
+          </span>
+        ) : null}
+      </div>
+    );
   }
 
   if (isActive) {
