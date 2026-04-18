@@ -1,9 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import {
-  assetConfirmSchema,
-  assetPresignSchema,
   MAX_ASSET_IMAGE_SIZE,
   MAX_ASSET_VIDEO_SIZE,
+  assetConfirmSchema,
+  assetPresignSchema,
 } from "@repo/shared";
 import { Hono } from "hono";
 import { getDb } from "../../db";
@@ -102,10 +102,14 @@ export const presignRoute = new Hono()
 
     await incrementStorageUsage(session.user.id, assetType, fileSize);
 
-    return ok(c, {
-      id: asset.id,
-      r2Url: asset.r2Url,
-      type: asset.type,
-      title: asset.title,
-    }, 201);
+    return ok(
+      c,
+      {
+        id: asset.id,
+        r2Url: asset.r2Url,
+        type: asset.type,
+        title: asset.title,
+      },
+      201,
+    );
   });

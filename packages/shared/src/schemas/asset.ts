@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { ALLOWED_IMAGE_TYPES } from "./ai-image";
-
-export const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
-export type AllowedVideoType = (typeof ALLOWED_VIDEO_TYPES)[number];
+import { ALLOWED_VIDEO_TYPES } from "./ai-video";
 
 export const ALLOWED_ASSET_MEDIA_TYPES = [...ALLOWED_IMAGE_TYPES, ...ALLOWED_VIDEO_TYPES] as const;
 export type AllowedAssetMediaType = (typeof ALLOWED_ASSET_MEDIA_TYPES)[number];
