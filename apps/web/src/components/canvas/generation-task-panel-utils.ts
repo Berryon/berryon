@@ -45,3 +45,34 @@ export function getRecentTaskSummary(
 
   return null;
 }
+
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+export function canApplyTaskToCanvas(
+  task: GenerationTaskSummary,
+  existingTaskIds: Set<string>,
+  nowMs: number,
+): boolean {
+  if (task.status !== "succeeded") {
+    return false;
+  }
+  if (!task.results || task.results.length === 0) {
+    return false;
+  }
+  if (existingTaskIds.has(task.id)) {
+    return false;
+  }
+
+  const completedRaw = task.finishedAt ?? task.updatedAt;
+  if (!completedRaw) {
+    return false;
+  }
+  const completedMs = new Date(completedRaw).getTime();
+  if (!Number.isFinite(completedMs)) {
+    return false;
+  }
+  if (nowMs - completedMs >= TWENTY_FOUR_HOURS_MS) {
+    return false;
+  }
+  return true;
+}

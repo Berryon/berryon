@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
+  canApplyTaskToCanvas,
   getGenerationTaskActionKind,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
@@ -83,4 +84,76 @@ test("status labels stay presentation-safe for the panel", () => {
   assert.equal(getGenerationTaskStatusLabel("succeeded"), "Done");
   assert.equal(getGenerationTaskStatusLabel("failed"), "Failed");
   assert.equal(getGenerationTaskStatusLabel("cancelled"), "Cancelled");
+});
+
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+const NOW = new Date("2026-04-18T12:00:00.000Z").getTime();
+
+test("canApplyTaskToCanvas returns false when status is not succeeded", () => {
+  for (const status of ["queued", "running", "failed", "cancelled"] as const) {
+    const task = createTask("t1", {
+      status,
+      results: [
+        { url: "https://cdn/x.png", mediaType: "image", mediaId: "m1" },
+      ],
+      finishedAt: new Date(NOW - 1000).toISOString(),
+    });
+    assert.equal(
+      canApplyTaskToCanvas(task, new Set(), NOW),
+      false,
+      `status=${status}`,
+    );
+  }
+});
+
+test("canApplyTaskToCanvas returns false when results are null or empty", () => {
+  const base = createTask("t1", {
+    status: "succeeded",
+    finishedAt: new Date(NOW - 1000).toISOString(),
+  });
+  assert.equal(
+    canApplyTaskToCanvas({ ...base, results: null }, new Set(), NOW),
+    false,
+  );
+  assert.equal(
+    canApplyTaskToCanvas({ ...base, results: [] }, new Set(), NOW),
+    false,
+  );
+});
+
+test("canApplyTaskToCanvas returns false when finishedAt is older than 24h", () => {
+  const task = createTask("t1", {
+    status: "succeeded",
+    results: [{ url: "https://cdn/x.png", mediaType: "image", mediaId: "m1" }],
+    finishedAt: new Date(NOW - TWENTY_FOUR_HOURS_MS - 1).toISOString(),
+  });
+  assert.equal(canApplyTaskToCanvas(task, new Set(), NOW), false);
+});
+
+test("canApplyTaskToCanvas returns false when canvas already has a shape for the task", () => {
+  const task = createTask("t1", {
+    status: "succeeded",
+    results: [{ url: "https://cdn/x.png", mediaType: "image", mediaId: "m1" }],
+    finishedAt: new Date(NOW - 1000).toISOString(),
+  });
+  assert.equal(canApplyTaskToCanvas(task, new Set(["t1"]), NOW), false);
+});
+
+test("canApplyTaskToCanvas returns true when all conditions are satisfied", () => {
+  const task = createTask("t1", {
+    status: "succeeded",
+    results: [{ url: "https://cdn/x.png", mediaType: "image", mediaId: "m1" }],
+    finishedAt: new Date(NOW - 1000).toISOString(),
+  });
+  assert.equal(canApplyTaskToCanvas(task, new Set(), NOW), true);
+});
+
+test("canApplyTaskToCanvas falls back to updatedAt when finishedAt is null", () => {
+  const task = createTask("t1", {
+    status: "succeeded",
+    results: [{ url: "https://cdn/x.png", mediaType: "image", mediaId: "m1" }],
+    finishedAt: null,
+    updatedAt: new Date(NOW - 1000).toISOString(),
+  });
+  assert.equal(canApplyTaskToCanvas(task, new Set(), NOW), true);
 });
