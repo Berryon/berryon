@@ -9,7 +9,7 @@ export {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "./update-placeholder";
-export { addImageFromUrl } from "./add-from-url";
+export { addImageFromUrl, addVideoFromUrl, placeTaskResultsAtViewport } from "./add-from-url";
 // Preserve pre-existing re-exports from the old single-file:
 export {
   createImageAssetStore,
