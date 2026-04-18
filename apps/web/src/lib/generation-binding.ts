@@ -10,7 +10,12 @@ export type SerializableMetaObject = {
   [key: string]: SerializableMetaValue | undefined;
 };
 
-export type GenerationBindingStatus = "pending" | "succeeded" | "failed" | "cancelled";
+export type GenerationBindingStatus =
+  | "pending"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "applied";
 export type GenerationBindingMediaType = "image" | "video";
 
 export interface GenerationBinding extends SerializableMetaObject {
@@ -28,7 +33,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isGenerationStatus(value: unknown): value is GenerationBindingStatus {
   return (
-    value === "pending" || value === "succeeded" || value === "failed" || value === "cancelled"
+    value === "pending" ||
+    value === "succeeded" ||
+    value === "failed" ||
+    value === "cancelled" ||
+    value === "applied"
   );
 }
 
