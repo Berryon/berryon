@@ -23,6 +23,8 @@ import type {
   GenerateVideoParams,
   GenerateVideoResult,
   InpaintImageParams,
+  RemoveBackgroundParams,
+  RemoveBackgroundResult,
 } from "./gemini-ai";
 
 // Map our video model IDs to fal.ai video endpoint IDs
@@ -232,6 +234,68 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
     width: img.width || 1024,
     height: img.height || 1024,
     mimeType: img.content_type || "image/png",
+    durationMs,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Background Removal (fal-ai/bria/background/remove)
+// Docs: https://fal.ai/models/fal-ai/bria/background/remove/api
+// Cost: $0.018/call, returns PNG with alpha channel preserved.
+// ---------------------------------------------------------------------------
+
+const FAL_REMOVE_BG_MODEL = "fal-ai/bria/background/remove";
+const REMOVE_BG_TIMEOUT_MS = 60_000;
+
+export async function removeFalBackground(
+  params: RemoveBackgroundParams,
+): Promise<RemoveBackgroundResult> {
+  ensureFalInitialized();
+
+  const startTime = Date.now();
+  const imageUrl = await resolveToUrl(params.imageData);
+
+  console.log("[fal.ai] Starting background removal", {
+    model: FAL_REMOVE_BG_MODEL,
+    imageUrl: imageUrl.slice(0, 80),
+  });
+
+  const result = await withRetry(
+    () =>
+      fal.subscribe(FAL_REMOVE_BG_MODEL, {
+        input: { image_url: imageUrl },
+        timeout: REMOVE_BG_TIMEOUT_MS,
+      }),
+    "removeBackground",
+  );
+
+  const data = result.data as {
+    image?: { url: string; width?: number; height?: number; content_type?: string };
+  };
+
+  if (!data.image?.url) {
+    throw new Error("No image returned from fal.ai background removal");
+  }
+
+  const response = await downloadFalFile(data.image.url, "remove-bg");
+  if (!response.ok) {
+    throw new Error(
+      `Failed to download fal.ai background-removed image: ${response.status}`,
+    );
+  }
+  const buffer = Buffer.from(await response.arrayBuffer());
+
+  const durationMs = Date.now() - startTime;
+  console.log("[fal.ai] Background removal complete", {
+    durationMs,
+    imageSizeBytes: buffer.length,
+  });
+
+  return {
+    imageData: buffer,
+    mimeType: "image/png",
+    width: data.image.width ?? 0,
+    height: data.image.height ?? 0,
     durationMs,
   };
 }
