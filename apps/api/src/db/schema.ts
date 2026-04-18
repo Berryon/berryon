@@ -1,6 +1,7 @@
 import type { GenerationTaskRequestPayload, GenerationTaskResult } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -14,6 +15,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+// Asset library tables — defined in schema-assets.ts to keep this file under 500 lines
+export * from "./schema-assets";
+import { assets, assetFolders } from "./schema-assets";
 
 /**
  * Users table
@@ -27,6 +31,7 @@ export const user = pgTable("user", {
   image: text("image"),
   credits: integer("credits").notNull().default(0),
   stripeCustomerId: text("stripe_customer_id"),
+  storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" }),
   // Referral fields
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
@@ -388,6 +393,8 @@ export const userRelations = relations(user, ({ many }) => ({
   creditRecords: many(creditRecords),
   feedback: many(feedback),
   agentMessages: many(agentMessages),
+  assets: many(assets),
+  assetFolders: many(assetFolders),
 }));
 
 export const postsRelations = relations(posts, ({ one }) => ({
@@ -484,3 +491,4 @@ export const aiUsageHistoryRelations = relations(aiUsageHistory, ({ one }) => ({
     references: [aiImages.id],
   }),
 }));
+
