@@ -5,16 +5,22 @@ import {
   ArrowClockwiseIcon,
   ImageIcon,
   LightningIcon,
+  PushPinIcon,
   SpinnerGapIcon,
   VideoCameraIcon,
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type { GenerationTaskSummary } from "@repo/shared";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useEditor } from "tldraw";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import { placeTaskResultsAtViewport } from "@/lib/image-assets";
 import {
+  canApplyTaskToCanvas,
   getGenerationTaskActionKind,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
@@ -95,16 +101,26 @@ function TaskStatusIndicator({
   );
 }
 
-function TaskRow({ task }: { task: CanvasGenerationTask }) {
+function TaskRow({
+  task,
+  existingTaskIds,
+}: {
+  task: CanvasGenerationTask;
+  existingTaskIds: Set<string>;
+}) {
   const { t } = useTranslation("canvas");
+  const editor = useEditor();
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
   const [isMutating, setIsMutating] = useState(false);
+  const [isPinning, setIsPinning] = useState(false);
   const actionKind = getGenerationTaskActionKind(task.status);
   const recentSummary = getRecentTaskSummary(task, {
     imageReady: t("rail.taskResults.imageReady"),
     videoReady: t("rail.taskResults.videoReady"),
     cancelled: t("rail.taskResults.cancelled"),
   });
+  const canPin =
+    !actionKind && canApplyTaskToCanvas(task, existingTaskIds, Date.now());
 
   const handleAction = async () => {
     if (!actionKind || isMutating) {
@@ -119,6 +135,21 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
       toast.error(error instanceof Error ? error.message : t("rail.taskActions.requestFailed"));
     } finally {
       setIsMutating(false);
+    }
+  };
+
+  const handlePin = async () => {
+    if (isPinning) return;
+    setIsPinning(true);
+    try {
+      await placeTaskResultsAtViewport(editor, task);
+      requestCanvasSave();
+      toast.success(t("rail.taskActions.applySuccess"));
+    } catch (error) {
+      console.error("Failed to place task results on canvas", error);
+      toast.error(t("rail.taskActions.applyFailed"));
+    } finally {
+      setIsPinning(false);
     }
   };
 
@@ -149,6 +180,17 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
                 <ArrowClockwiseIcon className="h-3.5 w-3.5" />
               )}
             </button>
+          ) : canPin ? (
+            <button
+              type="button"
+              onClick={handlePin}
+              disabled={isPinning}
+              aria-label={t("rail.taskActions.applyToCanvas")}
+              title={t("rail.taskActions.applyToCanvas")}
+              className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <PushPinIcon className="h-3.5 w-3.5" />
+            </button>
           ) : null}
         </div>
 
@@ -175,10 +217,28 @@ function TaskRow({ task }: { task: CanvasGenerationTask }) {
 }
 
 export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }) {
+  const editor = useEditor();
+
+  const existingTaskIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const shape of editor.getCurrentPageShapes()) {
+      if (shape.type !== "image" && shape.type !== "video") continue;
+      const binding = readGenerationBinding(shape.meta);
+      if (binding) {
+        ids.add(binding.taskId);
+      }
+    }
+    return ids;
+    // Recompute when the tasks list changes or the editor reference changes.
+    // Running on every render of the panel is acceptable — the cost is a
+    // single pass over the current page's shapes, and the panel only mounts
+    // while the Tasks rail tab is open.
+  }, [editor, tasks]);
+
   return (
     <div className="max-h-[calc(100vh-200px)] space-y-1.5 overflow-y-auto">
       {tasks.map((task) => (
-        <TaskRow key={task.id} task={task} />
+        <TaskRow key={task.id} task={task} existingTaskIds={existingTaskIds} />
       ))}
     </div>
   );
