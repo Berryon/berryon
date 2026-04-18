@@ -292,7 +292,6 @@ export const canvas = {
     removeBackgroundTitle: "移除背景",
     removeBackgroundCost: "{{count}} 算力",
     removeBackgroundFailed: "背景移除失败",
-    removeBackgroundMultiSelectDisabled: "请选择单张图片再移除背景",
     removeBackgroundUnavailableGenerating: "请等待图片生成完成",
     removeBackgroundUnavailableUploading: "请等待图片上传完成",
     renamePrompt: "重命名",

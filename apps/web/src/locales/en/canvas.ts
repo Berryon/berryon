@@ -295,7 +295,6 @@ export const canvas = {
     removeBackgroundTitle: "Remove Background",
     removeBackgroundCost: "{{count}} credits",
     removeBackgroundFailed: "Failed to remove background",
-    removeBackgroundMultiSelectDisabled: "Select a single image to remove background",
     removeBackgroundUnavailableGenerating: "Please wait for the image to finish generating",
     removeBackgroundUnavailableUploading: "Please wait for the image to finish uploading",
     renamePrompt: "Rename",

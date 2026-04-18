@@ -38,7 +38,7 @@ type ToolbarShape = TLImageShape | TLVideoShape;
 export function FloatingToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, enterInpaintMode, removeBackground } = useAIStore();
+  const { editMode, enterInpaintMode, removeBackground, isRemovingBackground } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
@@ -438,9 +438,9 @@ export function FloatingToolbar() {
           <button
             type="button"
             onClick={handleRemoveBackground}
-            disabled={isUploading}
+            disabled={isUploading || isRemovingBackground}
             className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
-              isUploading
+              isUploading || isRemovingBackground
                 ? "cursor-not-allowed text-muted-foreground"
                 : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
             }`}
@@ -451,7 +451,11 @@ export function FloatingToolbar() {
               },
             )}`}
           >
-            <ScissorsIcon className="h-4 w-4" />
+            {isRemovingBackground ? (
+              <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+            ) : (
+              <ScissorsIcon className="h-4 w-4" />
+            )}
             <span>{t("floatingToolbar.removeBackground")}</span>
           </button>
 
