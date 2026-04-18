@@ -1,6 +1,6 @@
+import { i18n } from "@/i18n";
 import type { GenerationTaskSummary } from "@repo/shared";
 import { AssetRecordType, type Editor } from "tldraw";
-import { i18n } from "@/i18n";
 import { generateNameFromFileName } from "../card-name-utils";
 import type { GenerationBinding } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";

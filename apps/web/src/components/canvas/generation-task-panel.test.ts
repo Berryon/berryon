@@ -93,16 +93,10 @@ test("canApplyTaskToCanvas returns false when status is not succeeded", () => {
   for (const status of ["queued", "running", "failed", "cancelled"] as const) {
     const task = createTask("t1", {
       status,
-      results: [
-        { url: "https://cdn/x.png", mediaType: "image", mediaId: "m1" },
-      ],
+      results: [{ url: "https://cdn/x.png", mediaType: "image", mediaId: "m1" }],
       finishedAt: new Date(NOW - 1000).toISOString(),
     });
-    assert.equal(
-      canApplyTaskToCanvas(task, new Set(), NOW),
-      false,
-      `status=${status}`,
-    );
+    assert.equal(canApplyTaskToCanvas(task, new Set(), NOW), false, `status=${status}`);
   }
 });
 
@@ -111,14 +105,8 @@ test("canApplyTaskToCanvas returns false when results are null or empty", () => 
     status: "succeeded",
     finishedAt: new Date(NOW - 1000).toISOString(),
   });
-  assert.equal(
-    canApplyTaskToCanvas({ ...base, results: null }, new Set(), NOW),
-    false,
-  );
-  assert.equal(
-    canApplyTaskToCanvas({ ...base, results: [] }, new Set(), NOW),
-    false,
-  );
+  assert.equal(canApplyTaskToCanvas({ ...base, results: null }, new Set(), NOW), false);
+  assert.equal(canApplyTaskToCanvas({ ...base, results: [] }, new Set(), NOW), false);
 });
 
 test("canApplyTaskToCanvas returns false when finishedAt is older than 24h", () => {

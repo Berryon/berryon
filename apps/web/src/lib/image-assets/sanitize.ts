@@ -1,7 +1,4 @@
-import {
-  type SerializableMetaValue,
-  sanitizeSerializableMeta,
-} from "../generation-binding";
+import { type SerializableMetaValue, sanitizeSerializableMeta } from "../generation-binding";
 import type { GenerationBinding } from "../generation-binding";
 
 /**

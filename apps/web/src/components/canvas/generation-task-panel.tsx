@@ -1,4 +1,7 @@
 import { CdnImage } from "@/components/common/cdn-image";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import { placeTaskResultsAtViewport } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -16,9 +19,6 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { readGenerationBinding } from "@/lib/generation-binding";
-import { placeTaskResultsAtViewport } from "@/lib/image-assets";
 import {
   canApplyTaskToCanvas,
   getGenerationTaskActionKind,
@@ -37,11 +37,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   if (thumbnailUrl && !isActive && !isFailed) {
     return (
       <div className="relative h-full w-full">
-        <CdnImage
-          src={thumbnailUrl}
-          alt=""
-          className="h-full w-full rounded-lg object-cover"
-        />
+        <CdnImage src={thumbnailUrl} alt="" className="h-full w-full rounded-lg object-cover" />
         {extraResultCount > 0 ? (
           <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
             +{extraResultCount}
@@ -119,8 +115,7 @@ function TaskRow({
     videoReady: t("rail.taskResults.videoReady"),
     cancelled: t("rail.taskResults.cancelled"),
   });
-  const canPin =
-    !actionKind && canApplyTaskToCanvas(task, existingTaskIds, Date.now());
+  const canPin = !actionKind && canApplyTaskToCanvas(task, existingTaskIds, Date.now());
 
   const handleAction = async () => {
     if (!actionKind || isMutating) {
@@ -219,6 +214,12 @@ function TaskRow({
 export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }) {
   const editor = useEditor();
 
+  // Recompute whenever the tasks list changes — a newly-resolved task means
+  // a binding probably just landed on canvas. The computation reads shapes
+  // from `editor`, but re-running it only on task changes is sufficient
+  // because that's the only moment the set's contents can change.
+  const taskStatusSignal = tasks.map((task) => `${task.id}:${task.status}`).join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: taskStatusSignal is the invalidation signal; editor is read inside
   const existingTaskIds = useMemo(() => {
     const ids = new Set<string>();
     for (const shape of editor.getCurrentPageShapes()) {
@@ -229,11 +230,7 @@ export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }
       }
     }
     return ids;
-    // Recompute when the tasks list changes or the editor reference changes.
-    // Running on every render of the panel is acceptable — the cost is a
-    // single pass over the current page's shapes, and the panel only mounts
-    // while the Tasks rail tab is open.
-  }, [editor, tasks]);
+  }, [editor, taskStatusSignal]);
 
   return (
     <div className="max-h-[calc(100vh-200px)] space-y-1.5 overflow-y-auto">

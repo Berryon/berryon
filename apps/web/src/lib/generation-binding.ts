@@ -10,12 +10,7 @@ export type SerializableMetaObject = {
   [key: string]: SerializableMetaValue | undefined;
 };
 
-export type GenerationBindingStatus =
-  | "pending"
-  | "succeeded"
-  | "failed"
-  | "cancelled"
-  | "applied";
+export type GenerationBindingStatus = "pending" | "succeeded" | "failed" | "cancelled" | "applied";
 export type GenerationBindingMediaType = "image" | "video";
 
 export interface GenerationBinding extends SerializableMetaObject {
