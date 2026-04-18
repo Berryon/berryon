@@ -208,5 +208,34 @@ describe("AI Image Background Removal Route", () => {
       const [u] = await db.select().from(user).where(eq(user.id, testUser.id));
       expect(u.credits).toBe(1000); // untouched
     });
+
+    it("should return 500 and NOT charge credits when R2 upload fails", async () => {
+      const { aiService, r2Service } = createMockServices();
+      r2Service.setFailure(true, "R2 connection failed");
+      const { app } = createTestApp({ aiService, r2Service });
+
+      const res = await app.request("/remove-background", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          imageData: "https://example.com/cat.png",
+        }),
+      });
+
+      expect(res.status).toBe(500);
+
+      const db = getDb();
+      const [u] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(u.credits).toBe(1000); // untouched — R2 failed before credit deduction
+
+      const history = await db
+        .select()
+        .from(aiUsageHistory)
+        .where(eq(aiUsageHistory.userId, testUser.id));
+      expect(history).toHaveLength(1);
+      expect(history[0].success).toBe(false);
+      expect(history[0].operation).toBe("remove-background");
+    });
   });
 });
