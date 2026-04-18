@@ -162,6 +162,9 @@ export const canvas = {
       cancelFailed: "取消任务失败",
       retryFailed: "重试任务失败",
       requestFailed: "任务操作失败",
+      applyToCanvas: "放到画布",
+      applySuccess: "已放到画布",
+      applyFailed: "放到画布失败",
     },
     taskStatuses: {
       queued: "排队中",

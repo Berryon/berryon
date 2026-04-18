@@ -165,6 +165,9 @@ export const canvas = {
       cancelFailed: "Failed to cancel task",
       retryFailed: "Failed to retry task",
       requestFailed: "Task action failed",
+      applyToCanvas: "Place on canvas",
+      applySuccess: "Added to canvas",
+      applyFailed: "Failed to place on canvas",
     },
     taskStatuses: {
       queued: "Queued",
