@@ -142,6 +142,7 @@ export const canvas = {
   rail: {
     addCard: "Add cards",
     assets: "Assets",
+    openAssetLibrary: "Open Asset Library",
     tasks: "Tasks",
     shapes: "Shapes",
     layers: "Layers",
@@ -325,6 +326,8 @@ export const canvas = {
     selectedCount: "{{count}} selected",
     batchDownload: "Download all",
     downloading: "Downloading...",
+    saveToAssets: "Save to Assets",
+    savedToAssets: "Saved to assets",
   },
   shapeStyleToolbar: {
     controls: {

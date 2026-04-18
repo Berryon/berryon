@@ -1,0 +1,56 @@
+export const assets = {
+  dialog: {
+    title: "我的资产",
+    upload: "上传",
+    insertToCanvas: "插入到画布",
+    insertCount: "插入到画布 ({{count}})",
+    search: "搜索资产...",
+    newFolder: "新建目录",
+    emptyState: "还没有资产",
+    emptyTrash: "回收站为空",
+    dropFiles: "拖放文件到此处上传",
+  },
+  filters: {
+    all: "全部",
+    images: "图片",
+    videos: "视频",
+    prompts: "Prompt",
+  },
+  folders: {
+    all: "全部",
+    trash: "回收站",
+    unfiled: "未分类",
+    newFolderPlaceholder: "目录名称",
+  },
+  card: {
+    rename: "重命名",
+    moveTo: "移动到...",
+    delete: "删除",
+    deletedAgo: "{{days}} 天前删除",
+  },
+  trash: {
+    restore: "恢复",
+    deletePermanently: "永久删除",
+    confirmDelete: "永久删除 {{count}} 个资产？此操作无法撤销。",
+  },
+  prompt: {
+    newPrompt: "新建 Prompt",
+    titlePlaceholder: "Prompt 标题",
+    contentPlaceholder: "写下你的 prompt...",
+    save: "保存",
+    cancel: "取消",
+  },
+  storage: {
+    used: "已使用 {{used}} / {{limit}}",
+    limitExceeded: "存储空间已满",
+  },
+  toast: {
+    savedToAssets: "已保存到资产库",
+    uploaded: "上传成功",
+    deleted: "已移入回收站",
+    restored: "已从回收站恢复",
+    deletedPermanently: "已永久删除",
+    folderCreated: "目录已创建",
+    folderDeleted: "目录已删除",
+  },
+} as const;

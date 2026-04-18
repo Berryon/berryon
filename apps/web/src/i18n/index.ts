@@ -1,5 +1,6 @@
 import { admin as adminEn } from "@/locales/en/admin";
 import { app as appEn } from "@/locales/en/app";
+import { assets as assetsEn } from "@/locales/en/assets";
 import { auth as authEn } from "@/locales/en/auth";
 import { canvas as canvasEn } from "@/locales/en/canvas";
 import { changelog as changelogEn } from "@/locales/en/changelog";
@@ -9,6 +10,7 @@ import { publicMessages as publicEn } from "@/locales/en/public";
 import { settings as settingsEn } from "@/locales/en/settings";
 import { admin as adminZh } from "@/locales/zh-CN/admin";
 import { app as appZh } from "@/locales/zh-CN/app";
+import { assets as assetsZh } from "@/locales/zh-CN/assets";
 import { auth as authZh } from "@/locales/zh-CN/auth";
 import { canvas as canvasZh } from "@/locales/zh-CN/canvas";
 import { changelog as changelogZh } from "@/locales/zh-CN/changelog";
@@ -29,6 +31,7 @@ const resources = {
     canvas: canvasEn,
     app: appEn,
     admin: adminEn,
+    assets: assetsEn,
     settings: settingsEn,
     projects: projectsEn,
     changelog: changelogEn,
@@ -40,6 +43,7 @@ const resources = {
     canvas: canvasZh,
     app: appZh,
     admin: adminZh,
+    assets: assetsZh,
     settings: settingsZh,
     projects: projectsZh,
     changelog: changelogZh,
@@ -60,7 +64,18 @@ void i18n.use(initReactI18next).init({
   fallbackLng: FALLBACK_LANGUAGE,
   supportedLngs: [DEFAULT_LANGUAGE, "zh-CN"],
   defaultNS: "common",
-  ns: ["common", "public", "auth", "app", "settings", "projects", "admin", "canvas", "changelog"],
+  ns: [
+    "common",
+    "public",
+    "auth",
+    "app",
+    "settings",
+    "projects",
+    "admin",
+    "canvas",
+    "changelog",
+    "assets",
+  ],
   interpolation: {
     escapeValue: false,
   },

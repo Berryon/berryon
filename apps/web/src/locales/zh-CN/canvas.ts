@@ -139,6 +139,7 @@ export const canvas = {
   rail: {
     addCard: "添加卡片",
     assets: "资产",
+    openAssetLibrary: "打开资产库",
     tasks: "任务",
     shapes: "图形",
     layers: "图层",
@@ -322,6 +323,8 @@ export const canvas = {
     selectedCount: "已选 {{count}} 个",
     batchDownload: "批量下载",
     downloading: "下载中...",
+    saveToAssets: "保存到资产",
+    savedToAssets: "已保存到资产库",
   },
   shapeStyleToolbar: {
     controls: {

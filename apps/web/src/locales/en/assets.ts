@@ -1,0 +1,56 @@
+export const assets = {
+  dialog: {
+    title: "My Assets",
+    upload: "Upload",
+    insertToCanvas: "Insert to Canvas",
+    insertCount: "Insert to Canvas ({{count}})",
+    search: "Search assets...",
+    newFolder: "New Folder",
+    emptyState: "No assets yet",
+    emptyTrash: "Trash is empty",
+    dropFiles: "Drop files here to upload",
+  },
+  filters: {
+    all: "All",
+    images: "Images",
+    videos: "Videos",
+    prompts: "Prompts",
+  },
+  folders: {
+    all: "All",
+    trash: "Trash",
+    unfiled: "Unfiled",
+    newFolderPlaceholder: "Folder name",
+  },
+  card: {
+    rename: "Rename",
+    moveTo: "Move to...",
+    delete: "Delete",
+    deletedAgo: "Deleted {{days}} days ago",
+  },
+  trash: {
+    restore: "Restore",
+    deletePermanently: "Delete Permanently",
+    confirmDelete: "Permanently delete {{count}} asset(s)? This cannot be undone.",
+  },
+  prompt: {
+    newPrompt: "New Prompt",
+    titlePlaceholder: "Prompt title",
+    contentPlaceholder: "Write your prompt...",
+    save: "Save",
+    cancel: "Cancel",
+  },
+  storage: {
+    used: "{{used}} / {{limit}} used",
+    limitExceeded: "Storage limit exceeded",
+  },
+  toast: {
+    savedToAssets: "Saved to assets",
+    uploaded: "Uploaded successfully",
+    deleted: "Moved to trash",
+    restored: "Restored from trash",
+    deletedPermanently: "Permanently deleted",
+    folderCreated: "Folder created",
+    folderDeleted: "Folder deleted",
+  },
+} as const;
