@@ -46,6 +46,9 @@ export * from "./config/referrals";
 // Agent schemas
 export * from "./schemas/agent";
 
+// Asset schemas
+export * from "./schemas/asset";
+
 // Shared pricing helpers
 export * from "./lib/quote-credits";
 

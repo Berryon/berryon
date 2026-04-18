@@ -51,6 +51,8 @@ export interface IR2Service {
     contentType: string,
     expiresIn?: number,
   ): Promise<PresignedUploadResult>;
+  copyObject(sourceKey: string, destinationKey: string): Promise<string>;
+  generateAssetKey(userId: string, ext: string): string;
   isConfigured(): boolean;
 }
 

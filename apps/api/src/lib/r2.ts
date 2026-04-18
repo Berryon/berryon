@@ -4,6 +4,7 @@
  */
 
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -125,6 +126,24 @@ export async function deleteFromR2(key: string): Promise<void> {
 }
 
 /**
+ * Copy an object within R2 (server-side, no data transfer through backend)
+ */
+export async function copyR2Object(sourceKey: string, destinationKey: string): Promise<string> {
+  const client = getR2Client();
+  const config = getR2Config();
+
+  const command = new CopyObjectCommand({
+    Bucket: config.bucketName,
+    CopySource: `${config.bucketName}/${sourceKey}`,
+    Key: destinationKey,
+  });
+
+  await client.send(command);
+
+  return `https://${config.cdnDomain}/${destinationKey}`;
+}
+
+/**
  * Generate a signed URL for private access (GET)
  */
 export async function getR2SignedUrl(key: string, expiresIn = PRESIGN_EXPIRATION): Promise<string> {
@@ -229,4 +248,13 @@ export function generateUploadedVideoKey(
           ? "mov"
           : "mp4";
   return `projects/${projectId}/videos/${timestamp}-${random}.${ext}`;
+}
+
+/**
+ * Generate a unique key for an asset
+ */
+export function generateAssetKey(userId: string, ext: string): string {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(2, 8);
+  return `assets/${userId}/${timestamp}-${random}.${ext}`;
 }

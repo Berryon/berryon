@@ -7,7 +7,9 @@ import {
   type PresignedUploadResult,
   type UploadOptions,
   type UploadResult,
+  copyR2Object,
   deleteFromR2,
+  generateAssetKey,
   generateImageKey,
   generateUploadUrl,
   generateUploadedVideoKey,
@@ -42,6 +44,14 @@ export class R2Service implements IR2Service {
     expiresIn?: number,
   ): Promise<PresignedUploadResult> {
     return generateUploadUrl(key, contentType, expiresIn);
+  }
+
+  async copyObject(sourceKey: string, destinationKey: string): Promise<string> {
+    return copyR2Object(sourceKey, destinationKey);
+  }
+
+  generateAssetKey(userId: string, ext: string): string {
+    return generateAssetKey(userId, ext);
   }
 
   isConfigured(): boolean {

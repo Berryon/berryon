@@ -305,6 +305,19 @@ export class MockR2Service implements IR2Service {
     };
   }
 
+  async copyObject(sourceKey: string, destinationKey: string): Promise<string> {
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+    return `https://img.berryon.art/${destinationKey}`;
+  }
+
+  generateAssetKey(userId: string, ext: string): string {
+    const timestamp = Date.now();
+    const random = Math.random().toString(36).substring(2, 8);
+    return `assets/${userId}/${timestamp}-${random}.${ext}`;
+  }
+
   isConfigured(): boolean {
     return this._isConfigured;
   }
