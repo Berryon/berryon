@@ -1,0 +1,160 @@
+import { i18n } from "@/i18n";
+import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { writeGenerationBinding } from "../generation-binding";
+import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
+import { resizePlaceholderShape } from "../placeholder-shape";
+import { type ImageMeta, sanitizeMeta } from "./sanitize";
+
+// Update placeholder shape with real image (from URL)
+export const updatePlaceholderWithImage = async (
+  editor: Editor,
+  shapeId: string,
+  imageUrl: string,
+  imageId?: string,
+): Promise<void> => {
+  const shape = editor.getShape(shapeId as TLShapeId);
+  if (!shape || shape.type !== "image") return;
+
+  // Get image dimensions
+  const dimensions = await getImageDimensions(imageUrl);
+
+  // Create new asset with real image
+  const newAssetId = AssetRecordType.createId();
+  editor.createAssets([
+    {
+      id: newAssetId,
+      type: "image",
+      typeName: "asset",
+      props: {
+        name: "generated-image.png",
+        src: imageUrl,
+        w: dimensions.width,
+        h: dimensions.height,
+        mimeType: "image/png",
+        isAnimated: false,
+      },
+      meta: {},
+    },
+  ]);
+
+  // Get current meta and update it
+  const currentMeta = shape.meta as ImageMeta;
+  if (currentMeta.aspectRatio) {
+    resizePlaceholderShape(editor, shapeId, {
+      aspectRatio: currentMeta.aspectRatio,
+      mediaType: currentMeta.mediaType ?? "image",
+    });
+  }
+
+  const resizedShape = editor.getShape(shapeId as TLShapeId);
+  if (!resizedShape || resizedShape.type !== "image") return;
+
+  const newMeta = sanitizeMeta({
+    source: "ai-generated",
+    name: currentMeta.name,
+    mediaType: currentMeta.mediaType ?? "image",
+    modelId: currentMeta.modelId,
+    modelName: currentMeta.modelName,
+    prompt: currentMeta.prompt,
+    aspectRatio: currentMeta.aspectRatio,
+    imageSize: currentMeta.imageSize,
+    generatedAt: Date.now(),
+    imageId,
+    originalWidth: dimensions.width,
+    originalHeight: dimensions.height,
+  });
+
+  const currentBinding =
+    currentMeta.generation?.status === "pending" ? currentMeta.generation : undefined;
+  const resolvedMeta = currentBinding
+    ? writeGenerationBinding(newMeta, {
+        ...currentBinding,
+        status: "succeeded",
+        mediaId: imageId,
+      })
+    : newMeta;
+
+  // Update shape with new asset and meta
+  editor.updateShape({
+    id: shapeId as TLShapeId,
+    type: "image",
+    props: {
+      assetId: newAssetId,
+    },
+    meta: resolvedMeta,
+  });
+};
+
+// Update placeholder shape with video result.
+// Replaces the image placeholder with a proper video shape for inline playback.
+export const updatePlaceholderWithVideo = (
+  editor: Editor,
+  shapeId: string,
+  videoUrl: string,
+  videoId: string,
+): void => {
+  const shape = editor.getShape(shapeId as TLShapeId);
+  if (!shape || shape.type !== "image") return;
+
+  const currentMeta = shape.meta as ImageMeta;
+  const w = (shape.props as { w: number }).w || DEFAULT_MAX_IMAGE_SIZE;
+  const h = (shape.props as { h: number }).h || DEFAULT_MAX_IMAGE_SIZE;
+  const { x, y } = shape;
+
+  // Create video asset
+  const newAssetId = AssetRecordType.createId();
+  editor.createAssets([
+    {
+      id: newAssetId,
+      type: "video",
+      typeName: "asset",
+      props: {
+        name: "generated-video.mp4",
+        src: videoUrl,
+        w,
+        h,
+        mimeType: "video/mp4",
+        isAnimated: true,
+      },
+      meta: {},
+    },
+  ]);
+
+  const newMeta = sanitizeMeta({
+    source: "ai-generated",
+    name: currentMeta.name || i18n.t("canvas:actionBar.videoCardName"),
+    mediaType: "video",
+    modelId: currentMeta.modelId,
+    modelName: currentMeta.modelName,
+    prompt: currentMeta.prompt,
+    aspectRatio: currentMeta.aspectRatio,
+    generatedAt: Date.now(),
+    imageId: videoId,
+    videoUrl,
+  });
+  const currentBinding =
+    currentMeta.generation?.status === "pending" ? currentMeta.generation : undefined;
+  const resolvedMeta = currentBinding
+    ? writeGenerationBinding(newMeta, {
+        ...currentBinding,
+        status: "succeeded",
+        mediaId: videoId,
+      })
+    : newMeta;
+
+  // Replace placeholder image shape with video shape
+  const newShapeId = createShapeId();
+  editor.deleteShape(shapeId as TLShapeId);
+  editor.createShape({
+    id: newShapeId,
+    type: "video",
+    x,
+    y,
+    props: {
+      assetId: newAssetId,
+      w,
+      h,
+    },
+    meta: resolvedMeta,
+  });
+};

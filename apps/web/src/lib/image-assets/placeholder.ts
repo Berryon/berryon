@@ -1,0 +1,173 @@
+import { i18n } from "@/i18n";
+import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { generateNameFromPrompt } from "../card-name-utils";
+import {
+  PLACEHOLDER_IMAGE,
+  getPlaceholderDimensions,
+  getVideoPlaceholderDimensions,
+} from "../image-assets-helpers";
+import { type ImageMeta, sanitizeMeta } from "./sanitize";
+
+// Options for creating placeholder shape
+export interface PlaceholderOptions {
+  taskId: string;
+  outputIndex?: number;
+  aspectRatio: string;
+  modelId: string;
+  modelName: string;
+  prompt: string;
+  imageSize: string;
+  mediaType?: "image" | "video";
+  source?: "draft" | "generating";
+  name?: string;
+  position?: { x: number; y: number; anchorLeft?: boolean };
+}
+
+// Create a placeholder shape for generating image
+export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptions): string => {
+  const {
+    taskId,
+    aspectRatio,
+    modelId,
+    modelName,
+    prompt,
+    imageSize,
+    mediaType = "image",
+    source = "generating",
+    name,
+    position,
+  } = options;
+
+  // Calculate dimensions based on aspect ratio
+  const { width, height } =
+    mediaType === "video"
+      ? getVideoPlaceholderDimensions(aspectRatio)
+      : getPlaceholderDimensions(aspectRatio);
+
+  // Get position in page coordinates: custom or center of viewport
+  const { x, y } = position ?? editor.screenToPage(editor.getViewportScreenCenter());
+  const anchorLeft = position?.anchorLeft ?? false;
+  const finalX = anchorLeft ? x : x - width / 2;
+  const finalY = y - height / 2;
+
+  // Create asset for placeholder
+  const assetId = AssetRecordType.createId();
+  editor.createAssets([
+    {
+      id: assetId,
+      type: "image",
+      typeName: "asset",
+      props: {
+        name: "placeholder",
+        src: PLACEHOLDER_IMAGE,
+        w: 1,
+        h: 1,
+        mimeType: "image/png",
+        isAnimated: false,
+      },
+      meta: {},
+    },
+  ]);
+
+  // Create placeholder shape
+  const shapeId = createShapeId();
+  const generation =
+    source === "generating"
+      ? {
+          version: 1 as const,
+          taskId,
+          outputIndex: options.outputIndex ?? 0,
+          status: "pending" as const,
+          mediaType,
+        }
+      : undefined;
+
+  editor.createShape({
+    id: shapeId,
+    type: "image",
+    x: finalX,
+    y: finalY,
+    props: {
+      assetId,
+      w: width,
+      h: height,
+    },
+    meta: sanitizeMeta({
+      source,
+      name:
+        name ??
+        generateNameFromPrompt(
+          prompt,
+          mediaType === "video"
+            ? i18n.t("canvas:actionBar.videoCardName")
+            : i18n.t("canvas:actionBar.imageCardName"),
+        ),
+      mediaType,
+      taskId,
+      modelId,
+      modelName,
+      prompt,
+      aspectRatio,
+      imageSize,
+      createdAt: Date.now(),
+      generation,
+    }) as ImageMeta,
+  });
+
+  return shapeId;
+};
+
+// Create a placeholder for inpainting, using the original shape's exact dimensions
+export const createInpaintPlaceholder = (
+  editor: Editor,
+  options: {
+    prompt: string;
+    width: number;
+    height: number;
+    x: number;
+    y: number;
+  },
+): string => {
+  const { prompt, width, height, x, y } = options;
+
+  const assetId = AssetRecordType.createId();
+  editor.createAssets([
+    {
+      id: assetId,
+      type: "image",
+      typeName: "asset",
+      props: {
+        name: "placeholder",
+        src: PLACEHOLDER_IMAGE,
+        w: 1,
+        h: 1,
+        mimeType: "image/png",
+        isAnimated: false,
+      },
+      meta: {},
+    },
+  ]);
+
+  const shapeId = createShapeId();
+  editor.createShape({
+    id: shapeId,
+    type: "image",
+    x,
+    y,
+    props: { assetId, w: width, h: height },
+    meta: sanitizeMeta({
+      source: "generating",
+      name: i18n.t("canvas:defaults.inpaint"),
+      modelId: "inpaint",
+      modelName: i18n.t("canvas:defaults.inpaint"),
+      prompt,
+    }) as ImageMeta,
+  });
+
+  return shapeId;
+};
+
+// Remove placeholder shape (on error)
+export const removePlaceholderShape = (editor: Editor, shapeId: string): void => {
+  editor.deleteShape(shapeId as TLShapeId);
+};
