@@ -7,11 +7,13 @@ import {
   getImageDimensions,
   removePlaceholderShape,
 } from "@/lib/image-assets";
+import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
   CopyIcon,
   CornersOutIcon,
   DownloadIcon,
+  FloppyDisk,
   PaintBrushIcon,
   SelectionForegroundIcon,
   SpinnerGapIcon,
@@ -39,6 +41,7 @@ export function FloatingToolbar() {
   const { t } = useTranslation("canvas");
   const { editMode, enterInpaintMode, removeBackground, isRemovingBackground } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
+  const saveFromCanvas = useSaveFromCanvas();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
@@ -295,6 +298,13 @@ export function FloatingToolbar() {
     }
   };
 
+  // Save selected image to asset library
+  const handleSaveToAssets = () => {
+    const meta = getSelectedImageMeta();
+    if (!meta?.imageId) return;
+    saveFromCanvas.mutate({ aiImageId: meta.imageId });
+  };
+
   // Upscale dropdown options + async handler + loading state
   const { handleUpscale, getUpscaleOptions, isUpscaling } = useToolbarUpscale({
     editor,
@@ -385,6 +395,18 @@ export function FloatingToolbar() {
       >
         <DownloadIcon className="h-4 w-4" />
         <span>{t("floatingToolbar.download")}</span>
+      </button>
+
+      {/* Save to Assets */}
+      <button
+        type="button"
+        onClick={handleSaveToAssets}
+        disabled={isUploading || saveFromCanvas.isPending}
+        className={toolbarSecondaryButtonClassName}
+        title={t("floatingToolbar.saveToAssets")}
+      >
+        <FloppyDisk className="h-4 w-4" />
+        <span>{t("floatingToolbar.saveToAssets")}</span>
       </button>
 
       {/* Inpaint + Upscale - hidden for video shapes */}

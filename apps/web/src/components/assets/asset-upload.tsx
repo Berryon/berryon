@@ -63,7 +63,9 @@ export function AssetUpload() {
               filename: file.name,
             },
           });
-          const presignData = (await presignRes.json()).data;
+          const presignJson = await presignRes.json();
+          if (!presignJson.success) throw new Error("Presign failed");
+          const presignData = presignJson.data;
 
           await fetch(presignData.uploadUrl, {
             method: "PUT",

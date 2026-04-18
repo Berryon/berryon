@@ -26,6 +26,7 @@ export function useAssetList(params: {
         },
       });
       const json = await res.json();
+      if (!json.success) throw new Error("Failed to list assets");
       return json.data;
     },
   });
@@ -37,6 +38,7 @@ export function useAssetFolders() {
     queryFn: async () => {
       const res = await api.api.assets.folders.list.$post();
       const json = await res.json();
+      if (!json.success) throw new Error("Failed to list folders");
       return json.data;
     },
   });
@@ -48,6 +50,7 @@ export function useStorageUsage() {
     queryFn: async () => {
       const res = await api.api.assets.usage.$post();
       const json = await res.json();
+      if (!json.success) throw new Error("Failed to get storage usage");
       return json.data;
     },
   });
@@ -169,6 +172,7 @@ export function useInsertToCanvas() {
     mutationFn: async (params: { assetIds: string[]; projectId: string }) => {
       const res = await api.api.assets["insert-to-canvas"].$post({ json: params });
       const json = await res.json();
+      if (!json.success) throw new Error("Failed to insert to canvas");
       return json.data;
     },
   });

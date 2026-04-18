@@ -3,6 +3,7 @@ import {
   selectGenerationTasks,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
+import { useAssetStore } from "@/stores/use-asset-store";
 import {
   ArrowFatDownIcon,
   ArrowFatLeftIcon,
@@ -409,10 +410,16 @@ export function CanvasRailToolbar() {
               {activePanel === "assets" ? (
                 <>
                   <PanelHeader title={t("rail.assets")} onClose={dismissPanel} />
-                  <PanelPlaceholder
-                    title={t("rail.placeholders.todo")}
-                    description={t("rail.placeholders.assets")}
-                  />
+                  <button
+                    type="button"
+                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+                    onClick={() => {
+                      useAssetStore.getState().openDialog();
+                      dismissPanel();
+                    }}
+                  >
+                    {t("rail.openAssetLibrary")}
+                  </button>
                 </>
               ) : null}
 

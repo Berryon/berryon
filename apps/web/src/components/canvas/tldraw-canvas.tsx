@@ -30,6 +30,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { AssetDialog } from "@/components/assets/asset-dialog";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
@@ -485,6 +486,7 @@ export function TldrawCanvas({
         <CanvasInner canvasData={canvasData} onSave={onSave} />
       </Tldraw>
       <ChatPanel />
+      <AssetDialog />
     </div>
   );
 }

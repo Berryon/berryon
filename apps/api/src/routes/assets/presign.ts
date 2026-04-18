@@ -36,7 +36,7 @@ export const presignRoute = new Hono()
       return errors.serviceUnavailable(c, "Storage is not configured");
     }
 
-    const { contentType, fileSize, filename } = c.req.valid("json");
+    const { contentType, fileSize } = c.req.valid("json");
 
     const isVideo = contentType.startsWith("video/");
     const maxSize = isVideo ? MAX_ASSET_VIDEO_SIZE : MAX_ASSET_IMAGE_SIZE;

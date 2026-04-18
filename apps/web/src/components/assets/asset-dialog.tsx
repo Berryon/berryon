@@ -5,7 +5,7 @@ import { useAssetStore } from "@/stores/use-asset-store";
 import type { AssetType } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { useParams } from "react-router-dom";
 import { AssetFoldersSidebar } from "./asset-folders-sidebar";
 import { AssetGrid } from "./asset-grid";
 import { AssetUpload } from "./asset-upload";
