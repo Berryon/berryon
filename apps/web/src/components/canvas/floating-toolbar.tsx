@@ -1,6 +1,12 @@
+import { requestCanvasSave } from "@/lib/canvas-events";
 import { downloadFileWithFallback } from "@/lib/download-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
-import type { ImageMeta } from "@/lib/image-assets";
+import {
+  DEFAULT_MAX_IMAGE_SIZE,
+  type ImageMeta,
+  getImageDimensions,
+  removePlaceholderShape,
+} from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
   CopyIcon,
@@ -8,11 +14,14 @@ import {
   DownloadIcon,
   PaintBrushIcon,
   PenIcon,
+  ScissorsIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
+import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AssetRecordType,
   type TLImageShape,
   type TLShapeId,
   type TLVideoShape,
@@ -29,7 +38,7 @@ type ToolbarShape = TLImageShape | TLVideoShape;
 export function FloatingToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, enterInpaintMode } = useAIStore();
+  const { editMode, enterInpaintMode, removeBackground } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
@@ -183,6 +192,110 @@ export function FloatingToolbar() {
     enterInpaintMode(selectedImageId, imageData);
   };
 
+  // Handle remove-background click
+  const handleRemoveBackground = async () => {
+    const imageData = getSelectedAssetUrl();
+    if (!imageData || !selectedImageId) return;
+
+    const meta = getSelectedImageMeta();
+    if (meta?.source === "generating") {
+      alert(t("floatingToolbar.removeBackgroundUnavailableGenerating"));
+      return;
+    }
+    if (meta?.source === "uploading") {
+      alert(t("floatingToolbar.removeBackgroundUnavailableUploading"));
+      return;
+    }
+
+    const shape = getSelectedShape();
+    if (!shape || shape.type !== "image") return;
+
+    // Create placeholder to the right of the source
+    const placeholderAssetId = AssetRecordType.createId();
+    editor.createAssets([
+      {
+        id: placeholderAssetId,
+        type: "image",
+        typeName: "asset",
+        props: {
+          name: "placeholder",
+          src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          w: 1,
+          h: 1,
+          mimeType: "image/png",
+          isAnimated: false,
+        },
+        meta: {},
+      },
+    ]);
+    const placeholderId = createShapeId();
+    editor.createShape({
+      id: placeholderId,
+      type: "image",
+      x: shape.x + shape.props.w + 20,
+      y: shape.y,
+      props: { assetId: placeholderAssetId, w: shape.props.w, h: shape.props.h },
+      meta: sanitizeSerializableMeta({
+        source: "generating",
+        modelName: "Remove Background",
+      }),
+    });
+    editor.select(placeholderId);
+
+    try {
+      const { imageUrl } = await removeBackground(imageData);
+
+      const dimensions = await getImageDimensions(imageUrl);
+      let displayW = dimensions.width;
+      let displayH = dimensions.height;
+      const maxEdge = Math.max(displayW, displayH);
+      if (maxEdge > DEFAULT_MAX_IMAGE_SIZE) {
+        const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
+        displayW = Math.round(displayW * scale);
+        displayH = Math.round(displayH * scale);
+      }
+
+      const newAssetId = AssetRecordType.createId();
+      editor.createAssets([
+        {
+          id: newAssetId,
+          type: "image",
+          typeName: "asset",
+          props: {
+            name: "background-removed.png",
+            src: imageUrl,
+            w: dimensions.width,
+            h: dimensions.height,
+            mimeType: "image/png",
+            isAnimated: false,
+          },
+          meta: {},
+        },
+      ]);
+
+      editor.updateShape({
+        id: placeholderId,
+        type: "image",
+        props: { assetId: newAssetId, w: displayW, h: displayH },
+        meta: sanitizeSerializableMeta({
+          source: "ai-generated",
+          modelId: "bria-rmbg-2.0",
+          modelName: "Remove Background",
+          generatedAt: Date.now(),
+          originalWidth: dimensions.width,
+          originalHeight: dimensions.height,
+        }),
+      });
+      editor.select(placeholderId);
+      requestCanvasSave();
+    } catch (error) {
+      removePlaceholderShape(editor, placeholderId);
+      const message =
+        error instanceof Error ? error.message : t("floatingToolbar.removeBackgroundFailed");
+      alert(message);
+    }
+  };
+
   // Rename shape
   const handleRename = useCallback(() => {
     if (!selectedImageId) return;
@@ -320,6 +433,26 @@ export function FloatingToolbar() {
           >
             <PaintBrushIcon className="h-4 w-4" />
             <span>{t("floatingToolbar.inpaint")}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRemoveBackground}
+            disabled={isUploading}
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+              isUploading
+                ? "cursor-not-allowed text-muted-foreground"
+                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
+            }`}
+            title={`${t("floatingToolbar.removeBackgroundTitle")} · ${t(
+              "floatingToolbar.removeBackgroundCost",
+              {
+                count: quoteFixedOperationCredits("background-remove").finalCredits,
+              },
+            )}`}
+          >
+            <ScissorsIcon className="h-4 w-4" />
+            <span>{t("floatingToolbar.removeBackground")}</span>
           </button>
 
           {/* Upscale */}
