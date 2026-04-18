@@ -15,6 +15,7 @@ import {
   generateFalVideo,
   inpaintFalImage,
   isFalConfigured,
+  removeFalBackground,
 } from "../lib/fal-ai";
 import type {
   GenerateImageParams,
@@ -23,6 +24,8 @@ import type {
   GenerateVideoParams,
   GenerateVideoResult,
   InpaintImageParams,
+  RemoveBackgroundParams,
+  RemoveBackgroundResult,
 } from "../lib/gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { IAIService } from "./types";
@@ -66,6 +69,14 @@ export class FalAIService implements IAIService {
 
   estimateUpscaleCredits(): number {
     throw new Error("Upscaling is not supported by fal.ai provider");
+  }
+
+  async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
+    return removeFalBackground(params);
+  }
+
+  estimateRemoveBackgroundCredits(): number {
+    return quoteFixedOperationCredits("background-remove").finalCredits;
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
