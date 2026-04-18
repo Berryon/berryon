@@ -312,3 +312,15 @@ export const upscaleImageSchema = z.object({
 });
 
 export type UpscaleImage = z.infer<typeof upscaleImageSchema>;
+
+/**
+ * Schema for removing background from an image.
+ * Uses fal.ai Bria RMBG 2.0 to produce a transparent-background PNG.
+ */
+export const removeBackgroundSchema = z.object({
+  projectId: z.string().uuid(),
+  // Source image as URL or base64 data URL (same contract as inpaint/upscale).
+  imageData: z.string().min(1, "Image data is required"),
+});
+
+export type RemoveBackgroundImage = z.infer<typeof removeBackgroundSchema>;
