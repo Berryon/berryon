@@ -11,6 +11,8 @@ import type {
   GenerateVideoParams,
   GenerateVideoResult,
   InpaintImageParams,
+  RemoveBackgroundParams,
+  RemoveBackgroundResult,
 } from "../lib/gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
@@ -31,6 +33,7 @@ export class MockGeminiAIService implements IAIService {
   private _generateCalls: GenerateImageParams[] = [];
   private _inpaintCalls: InpaintImageParams[] = [];
   private _upscaleCalls: UpscaleImageParams[] = [];
+  private _removeBgCalls: RemoveBackgroundParams[] = [];
   private _videoCalls: GenerateVideoParams[] = [];
 
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
@@ -105,6 +108,26 @@ export class MockGeminiAIService implements IAIService {
     };
   }
 
+  async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
+    this._removeBgCalls.push(params);
+
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+
+    return {
+      imageData: Buffer.from("mock-background-removed-image-data"),
+      mimeType: "image/png",
+      width: 1024,
+      height: 1024,
+      durationMs: 800,
+    };
+  }
+
+  estimateRemoveBackgroundCredits(): number {
+    return 2;
+  }
+
   estimateInpaintCredits(): number {
     return 120;
   }
@@ -177,6 +200,10 @@ export class MockGeminiAIService implements IAIService {
     return this._upscaleCalls;
   }
 
+  getRemoveBackgroundCalls(): RemoveBackgroundParams[] {
+    return this._removeBgCalls;
+  }
+
   getVideoCalls(): GenerateVideoParams[] {
     return this._videoCalls;
   }
@@ -192,6 +219,7 @@ export class MockGeminiAIService implements IAIService {
     this._generateCalls = [];
     this._inpaintCalls = [];
     this._upscaleCalls = [];
+    this._removeBgCalls = [];
     this._videoCalls = [];
   }
 
