@@ -8,7 +8,8 @@ export type PricingProfileId =
   | "video-basic"
   | "video-premium"
   | "image-edit"
-  | "image-upscale";
+  | "image-upscale"
+  | "background-remove";
 
 export interface PricingProfile {
   id: PricingProfileId;
@@ -106,6 +107,16 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-upscale",
     baseCredits: 5,
     roundingUnit: 5,
+  },
+  // background removal (fal Bria RMBG 2.0): $0.018/call. At $0.02079/credit
+  // and 60% target margin: 0.018 * 2.5 / 0.02079 ≈ 2.16 → 2 credits.
+  // roundingUnit:1 is deliberately lower than the default 5 so low-cost
+  // micro-operations can land on a 1-3 credit price point. Pricing
+  // heuristic: use roundingUnit:1 when intended user price <= 3 credits.
+  "background-remove": {
+    id: "background-remove",
+    baseCredits: 2,
+    roundingUnit: 1,
   },
 };
 

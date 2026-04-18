@@ -8,7 +8,7 @@ import type {
   VideoModel,
 } from "../schemas/ai-image";
 
-export type FixedOperationPricingId = "image-edit" | "image-upscale";
+export type FixedOperationPricingId = "image-edit" | "image-upscale" | "background-remove";
 
 export interface CreditQuote {
   finalCredits: number;

@@ -125,6 +125,13 @@ describe("quote credits", () => {
     expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(10);
     expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(5);
   });
+
+  it("quotes background-remove as 2 credits", () => {
+    const quote = quoteFixedOperationCredits("background-remove");
+    expect(quote.finalCredits).toBe(2);
+    expect(quote.breakdown.baseCredits).toBe(2);
+    expect(quote.breakdown.roundingUnit).toBe(1);
+  });
 });
 
 describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
