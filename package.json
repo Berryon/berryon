@@ -6,7 +6,7 @@
     "dev": "turbo run dev",
     "dev:web": "pnpm --filter @repo/web dev",
     "dev:api": "pnpm --filter @repo/api dev",
-    "dev:worker": "pnpm --filter @repo/worker dev",
+    "dev:worker": "pnpm --filter @repo/worker start",
     "build": "turbo run build",
     "worker": "pnpm --filter @repo/worker start",
     "lint": "turbo run lint",
