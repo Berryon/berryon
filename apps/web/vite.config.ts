@@ -8,11 +8,35 @@ import { defineConfig } from "vite";
  *
  * Priority:
  *   1. Explicit VITE_API_URL in .env / environment
- *   2. `portless get api.berryon` (auto-detects worktree prefix)
- *   3. Fallback to http://localhost:3060
+ *   2. Derive from PORTLESS_URL (injected by portless run) - handles worktrees correctly
+ *   3. `portless get api.berryon` (only works for main worktree)
+ *   4. Fallback to http://localhost:3060
  */
 function resolveApiUrl(): string {
   if (process.env.VITE_API_URL) return process.env.VITE_API_URL;
+
+  // When running under portless, derive API URL from the web's PORTLESS_URL
+  // e.g. "http://berryon.localhost:1355" -> "http://api.berryon.localhost:1355"
+  // e.g. "http://fix-ui.berryon.localhost:1355" -> "http://fix-ui.api.berryon.localhost:1355"
+  const portlessUrl = process.env.PORTLESS_URL;
+  if (portlessUrl) {
+    try {
+      const url = new URL(portlessUrl);
+      const parts = url.hostname.split(".");
+      // berryon.localhost -> api.berryon.localhost
+      // fix-ui.berryon.localhost -> fix-ui.api.berryon.localhost
+      if (parts[0] === "berryon") {
+        parts.unshift("api");
+      } else {
+        // worktree prefix exists, insert "api" after it
+        parts.splice(1, 0, "api");
+      }
+      url.hostname = parts.join(".");
+      return url.origin;
+    } catch {
+      // Invalid URL, fall through
+    }
+  }
 
   try {
     const url = execFileSync("portless", ["get", "api.berryon"], {
