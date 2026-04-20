@@ -319,6 +319,11 @@ export function FloatingToolbar() {
   if (infoShapeId) {
     return null;
   }
+  // Hide the entire toolbar while the shape is uploading — the user should
+  // not be able to trigger any action until the R2 src swap completes.
+  if (!isMultiSelect && isUploading) {
+    return null;
+  }
 
   // For single selection, check if it's a placeholder
   const meta = currentMeta;
@@ -391,17 +396,8 @@ export function FloatingToolbar() {
           <button
             type="button"
             onClick={handleInpaint}
-            disabled={isUploading}
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
-              isUploading
-                ? "cursor-not-allowed text-muted-foreground"
-                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            }`}
-            title={
-              isUploading
-                ? t("floatingToolbar.inpaintUnavailableUploading")
-                : t("floatingToolbar.inpaint")
-            }
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
+            title={t("floatingToolbar.inpaint")}
           >
             <PaintBrushIcon className="h-4 w-4" />
             <span>{t("floatingToolbar.inpaint")}</span>
@@ -410,9 +406,9 @@ export function FloatingToolbar() {
           <button
             type="button"
             onClick={handleRemoveBackground}
-            disabled={isUploading || isRemovingBackground}
+            disabled={isRemovingBackground}
             className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
-              isUploading || isRemovingBackground
+              isRemovingBackground
                 ? "cursor-not-allowed text-muted-foreground"
                 : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
             }`}
@@ -437,18 +433,11 @@ export function FloatingToolbar() {
             label={t("floatingToolbar.upscale")}
             options={getUpscaleOptions()}
             onSelect={handleUpscale}
-            disabled={isUploading}
             loading={isUpscaling}
             loadingIcon={<SpinnerGapIcon className="h-4 w-4 animate-spin" />}
             loadingLabel={t("floatingToolbar.upscaling")}
             buttonClassName={toolbarPrimaryButtonClassName}
-            title={
-              isUpscaling
-                ? t("floatingToolbar.upscaling")
-                : isUploading
-                  ? t("floatingToolbar.inpaintUnavailableUploading")
-                  : t("floatingToolbar.selectUpscale")
-            }
+            title={isUpscaling ? t("floatingToolbar.upscaling") : t("floatingToolbar.selectUpscale")}
           />
         </>
       )}
