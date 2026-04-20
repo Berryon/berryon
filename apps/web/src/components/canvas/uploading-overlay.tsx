@@ -1,5 +1,6 @@
 import type { ImageMeta } from "@/lib/image-assets";
 import { type UploadTask, useAIStore } from "@/stores/use-ai-store";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
@@ -100,12 +101,11 @@ export function UploadingOverlay() {
         const task = shape.task;
         const isUploading = task?.status === "uploading";
         const isFailed = task?.status === "failed";
-        const progress = task?.progress ?? 0;
 
         return (
           <div
             key={shape.id}
-            className="pointer-events-none fixed z-40 overflow-hidden rounded-lg"
+            className="pointer-events-none fixed z-40 overflow-hidden rounded-xl"
             style={{
               left: shape.screenX,
               top: shape.screenY,
@@ -113,22 +113,16 @@ export function UploadingOverlay() {
               height: shape.screenHeight,
             }}
           >
-            {/* Semi-transparent overlay */}
-            <div className="absolute inset-0 bg-black/30" />
+            {/* Frosted-glass overlay */}
+            <div className="absolute inset-0 backdrop-blur-sm bg-background/40" />
 
-            {/* Upload status */}
+            {/* Status */}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
               {isUploading && (
                 <>
-                  {/* Progress bar */}
-                  <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted/70">
-                    <div
-                      className="h-full bg-foreground transition-all duration-300"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
+                  <CircleNotchIcon className="h-6 w-6 animate-spin text-foreground" />
                   <span className="text-xs font-medium text-foreground">
-                    {t("uploadOverlay.uploading", { progress })}
+                    {t("uploadOverlay.uploading")}
                   </span>
                 </>
               )}
