@@ -83,6 +83,7 @@ export const canvas = {
     uploadStorageFailed: "上传到存储失败 ({{status}})",
     confirmUploadFailed: "确认上传失败",
     uploadFailed: "上传失败，请重试",
+    uploadUnsupportedType: "不支持的文件类型",
     generateStoryboardFailed: "生成分镜表失败",
   },
   actionBar: {

@@ -85,6 +85,7 @@ export const canvas = {
     uploadStorageFailed: "Upload to storage failed ({{status}})",
     confirmUploadFailed: "Failed to confirm upload",
     uploadFailed: "Upload failed, please try again",
+    uploadUnsupportedType: "Unsupported file type",
     generateStoryboardFailed: "Failed to generate storyboard table",
   },
   actionBar: {

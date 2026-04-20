@@ -1,0 +1,276 @@
+/**
+ * Takes over image file drops/pastes on the tldraw canvas so the user sees the
+ * image instantly (via a local objectURL) while the R2 upload runs in the
+ * background. When the upload completes, the asset's src is swapped from the
+ * objectURL to the CDN URL and the shape's `source: "uploading"` marker is
+ * cleared, re-enabling the selection toolbars.
+ */
+
+import { useAIStore } from "@/stores/use-ai-store";
+import type { UploadTask } from "@/stores/upload-slice";
+import { sanitizeMeta, type ImageMeta } from "@/lib/image-assets";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { toast } from "sonner";
+import { i18n } from "@/i18n";
+import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
+import { AssetRecordType, createShapeId } from "tldraw";
+
+const ALLOWED_IMAGE_MIME = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+]);
+
+// Default max dimension for a newly dropped image on canvas.
+const MAX_PLACED_DIMENSION = 1024;
+
+interface Dimensions {
+  width: number;
+  height: number;
+}
+
+function readDimensions(file: File): Promise<Dimensions> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image(); // cdn-image-ok: src is always a local blob: objectURL
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(i18n.t("canvas:errors.readImageDimensionsFailed")));
+    };
+    img.src = url;
+  });
+}
+
+function fitPlacedSize({ width, height }: Dimensions): Dimensions {
+  const largest = Math.max(width, height);
+  if (largest <= MAX_PLACED_DIMENSION) return { width, height };
+  const scale = MAX_PLACED_DIMENSION / largest;
+  return {
+    width: Math.round(width * scale),
+    height: Math.round(height * scale),
+  };
+}
+
+/**
+ * Handles a single image file dropped onto the canvas. Returns after the shape
+ * is created — the R2 upload continues in the background.
+ */
+export async function handleCanvasImageUpload(
+  editor: Editor,
+  file: File,
+  point: VecLike,
+): Promise<void> {
+  if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+    throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+  }
+
+  const store = useAIStore.getState();
+  if (!store.projectId) {
+    throw new Error(i18n.t("canvas:errors.projectIdMissing"));
+  }
+
+  const dimensions = await readDimensions(file);
+  const placed = fitPlacedSize(dimensions);
+
+  const objectUrl = URL.createObjectURL(file);
+  const assetId: TLAssetId = AssetRecordType.createId();
+  editor.createAssets([
+    {
+      id: assetId,
+      type: "image",
+      typeName: "asset",
+      props: {
+        name: file.name,
+        src: objectUrl,
+        w: dimensions.width,
+        h: dimensions.height,
+        mimeType: file.type,
+        isAnimated: false,
+      },
+      meta: {},
+    },
+  ]);
+
+  const shapeId: TLShapeId = createShapeId();
+  editor.createShape({
+    id: shapeId,
+    type: "image",
+    x: point.x - placed.width / 2,
+    y: point.y - placed.height / 2,
+    props: {
+      assetId,
+      w: placed.width,
+      h: placed.height,
+    },
+    meta: sanitizeMeta({
+      source: "uploading",
+      mediaType: "image",
+      localPreviewUrl: objectUrl,
+      originalFileName: file.name,
+      originalWidth: dimensions.width,
+      originalHeight: dimensions.height,
+    } satisfies Partial<ImageMeta>),
+  });
+
+  // Kick off the upload. We don't await — the subscription below handles the
+  // result so the drop flow can finish synchronously and the user sees the
+  // shape immediately.
+  store
+    .uploadImage(file, shapeId)
+    .catch(() => {
+      // Errors are surfaced via the failed task state + UploadingOverlay's
+      // retry/cancel UI. Nothing to do here.
+    });
+
+  // The taskId is assigned synchronously inside uploadImage → startUpload; we
+  // need to read it back from the store. Find by shapeId.
+  const tasks = useAIStore.getState().uploadTasks;
+  let taskId: string | undefined;
+  for (const t of tasks.values()) {
+    if (t.shapeId === shapeId && t.status === "uploading") {
+      taskId = t.id;
+      break;
+    }
+  }
+  if (!taskId) {
+    // Upload was rejected before a task record was created (e.g. projectId
+    // missing). Clean up the shape so we don't leave a dangling placeholder.
+    editor.deleteShape(shapeId);
+    editor.deleteAssets([assetId]);
+    URL.revokeObjectURL(objectUrl);
+    return;
+  }
+
+  // Write the taskId back onto the shape meta so UploadingOverlay can find it.
+  editor.updateShape({
+    id: shapeId,
+    type: "image",
+    meta: sanitizeMeta({
+      source: "uploading",
+      mediaType: "image",
+      uploadTaskId: taskId,
+      localPreviewUrl: objectUrl,
+      originalFileName: file.name,
+      originalWidth: dimensions.width,
+      originalHeight: dimensions.height,
+    } satisfies Partial<ImageMeta>),
+  });
+
+  subscribeToTaskCompletion(editor, assetId, shapeId, objectUrl, taskId);
+}
+
+/**
+ * Subscribes to the store until the task either completes (swap src) or is
+ * removed from the tasks map (user cancelled). Unsubscribes itself in both
+ * cases. On "failed" status, does nothing — UploadingOverlay owns retry/cancel.
+ */
+function subscribeToTaskCompletion(
+  editor: Editor,
+  assetId: TLAssetId,
+  shapeId: TLShapeId,
+  objectUrl: string,
+  taskId: string,
+): void {
+  const unsubscribe = useAIStore.subscribe((state, prevState) => {
+    const task = state.uploadTasks.get(taskId);
+    const prevTask = prevState.uploadTasks.get(taskId);
+    if (prevTask && !task) {
+      // Task was cancelled/deleted. Shape removal (if user cancelled) is
+      // handled elsewhere; here we just stop listening.
+      unsubscribe();
+      return;
+    }
+    if (!task) return;
+    if (task.status === "completed" && task.r2Url && task.imageId) {
+      swapAssetSrc(editor, assetId, shapeId, objectUrl, task);
+      unsubscribe();
+    }
+  });
+}
+
+function swapAssetSrc(
+  editor: Editor,
+  assetId: TLAssetId,
+  shapeId: TLShapeId,
+  objectUrl: string,
+  task: UploadTask,
+): void {
+  const asset = editor.getAsset(assetId);
+  if (!asset || asset.type !== "image") {
+    // Shape may have been deleted; bail.
+    URL.revokeObjectURL(objectUrl);
+    return;
+  }
+  editor.updateAssets([
+    {
+      id: assetId,
+      type: "image",
+      props: {
+        ...asset.props,
+        src: task.r2Url!,
+      },
+    },
+  ]);
+
+  const shape = editor.getShape(shapeId);
+  if (shape) {
+    const prevMeta = shape.meta as ImageMeta | undefined;
+    editor.updateShape({
+      id: shapeId,
+      type: "image",
+      meta: sanitizeMeta({
+        source: "uploaded",
+        mediaType: "image",
+        imageId: task.imageId,
+        originalFileName: prevMeta?.originalFileName,
+        originalWidth: prevMeta?.originalWidth,
+        originalHeight: prevMeta?.originalHeight,
+      } satisfies Partial<ImageMeta>),
+    });
+  }
+
+  URL.revokeObjectURL(objectUrl);
+  requestCanvasSave();
+}
+
+/**
+ * Entry point wired to `editor.registerExternalContentHandler('files', …)`.
+ * Routes image files through our upload flow; delegates everything else to
+ * tldraw's default external-content handler.
+ */
+export async function handleExternalFiles(
+  editor: Editor,
+  files: File[],
+  point: VecLike | undefined,
+  nonImageFallback: (nonImageFiles: File[]) => Promise<void>,
+): Promise<void> {
+  const images: File[] = [];
+  const others: File[] = [];
+  for (const f of files) {
+    if (ALLOWED_IMAGE_MIME.has(f.type)) images.push(f);
+    else others.push(f);
+  }
+
+  const basePoint = point ?? editor.getViewportPageBounds().center;
+  const stride = 32; // stagger multiple images so they don't stack exactly
+
+  for (let i = 0; i < images.length; i++) {
+    const offset = { x: basePoint.x + i * stride, y: basePoint.y + i * stride };
+    try {
+      await handleCanvasImageUpload(editor, images[i], offset);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : i18n.t("canvas:errors.uploadFailed");
+      toast.error(msg);
+    }
+  }
+
+  if (others.length > 0) {
+    await nonImageFallback(others);
+  }
+}
