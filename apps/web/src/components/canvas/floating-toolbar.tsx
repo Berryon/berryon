@@ -1,5 +1,6 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { downloadFileWithFallback } from "@/lib/download-utils";
+import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -200,7 +201,7 @@ export function FloatingToolbar() {
       editor.updateShape({
         id: shape.id,
         type: shape.type,
-        meta: { ...shape.meta, name: newName },
+        meta: sanitizeSerializableMeta({ ...shape.meta, name: newName }),
       });
     }
   }, [editor, selectedImageId, t]);
@@ -297,7 +298,10 @@ export function FloatingToolbar() {
       x: shape.x + shape.props.w + 20,
       y: shape.y,
       props: { assetId: placeholderAssetId, w: shape.props.w, h: shape.props.h },
-      meta: { source: "generating", modelName: `Imagen Upscale (${factor})` } as ImageMeta,
+      meta: sanitizeSerializableMeta({
+        source: "generating",
+        modelName: `Imagen Upscale (${factor})`,
+      }),
     });
     editor.select(placeholderId);
 
@@ -337,14 +341,14 @@ export function FloatingToolbar() {
         id: placeholderId,
         type: "image",
         props: { assetId: newAssetId, w: displayW, h: displayH },
-        meta: {
+        meta: sanitizeSerializableMeta({
           source: "ai-generated",
           modelId: "imagen-4.0-upscale-preview",
           modelName: `Imagen Upscale (${factor})`,
           generatedAt: Date.now(),
           originalWidth: dimensions.width,
           originalHeight: dimensions.height,
-        } as ImageMeta,
+        }),
       });
       editor.select(placeholderId);
       requestCanvasSave();

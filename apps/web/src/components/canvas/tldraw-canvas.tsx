@@ -14,6 +14,7 @@ import { useSelectionState } from "@/hooks/use-selection-state";
 import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
+import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -387,11 +388,11 @@ export function TldrawCanvas({
           editor.updateShape({
             id: shape.id,
             type: shape.type,
-            meta: {
+            meta: sanitizeSerializableMeta({
               source: "uploaded",
               name: generateNameFromFileName(fileName, fallback),
               originalFileName: fileName,
-            },
+            }),
           });
         }
 

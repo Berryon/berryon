@@ -3,6 +3,7 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import { AssetRecordType, type Editor } from "tldraw";
 import { generateNameFromFileName } from "../card-name-utils";
 import type { GenerationBinding } from "../generation-binding";
+import { sanitizeSerializableMeta } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
 import type { ImageMeta } from "./sanitize";
 
@@ -66,13 +67,13 @@ export const addImageFromUrl = async (
         w: width,
         h: height,
       },
-      meta: {
+      meta: sanitizeSerializableMeta({
         source: "uploaded",
         name: generateNameFromFileName(meta?.originalFileName, i18n.t("canvas:defaults.image")),
         originalWidth: dimensions.width,
         originalHeight: dimensions.height,
         ...meta,
-      } as ImageMeta,
+      }),
     });
 
     // Reset zoom to 100% at current position
@@ -127,12 +128,12 @@ export const addVideoFromUrl = async (
         w: width,
         h: height,
       },
-      meta: {
+      meta: sanitizeSerializableMeta({
         source: "ai-generated",
         mediaType: "video",
         videoUrl,
         ...meta,
-      } as ImageMeta,
+      }),
     });
   } catch (error) {
     console.error("Failed to add video:", error);

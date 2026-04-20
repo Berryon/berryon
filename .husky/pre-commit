@@ -4,6 +4,9 @@ pnpm check:lines
 # Guard CDN-facing images: must use <CdnImage> / loadCdnImage()
 pnpm check:cdn-image
 
+# Guard shape meta: must sanitize before passing to tldraw
+pnpm check:shape-meta
+
 # Type check API (catches schema/type errors before deploy)
 pnpm --filter @repo/shared exec tsc --noEmit
 pnpm --filter @repo/api exec tsc --noEmit

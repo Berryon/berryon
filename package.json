@@ -14,6 +14,7 @@
     "check": "biome check --write .",
     "check:lines": "npx tsx scripts/check-file-lines.ts",
     "check:cdn-image": "npx tsx scripts/check-cdn-image.ts",
+    "check:shape-meta": "npx tsx scripts/check-shape-meta.ts",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
     "db:push": "turbo run db:push",
