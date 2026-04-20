@@ -104,7 +104,7 @@ async function runUploadPipeline(
 ): Promise<ConfirmUploadResponse> {
   const task = get().uploadTasks.get(taskId);
   if (!task) {
-    throw new Error(i18n.t("canvas:errors.retryUploadUnavailable"));
+    throw new Error(i18n.t("canvas:errors.uploadFailed"));
   }
   const { projectId } = get();
   if (!projectId) {
