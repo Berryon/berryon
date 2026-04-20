@@ -103,10 +103,13 @@ export function writeGenerationBinding(
   meta: SerializableMetaObject | undefined,
   binding: GenerationBinding,
 ): SerializableMetaObject {
-  return {
+  // Sanitize to strip undefined values — tldraw validates that all meta values
+  // are JSON-serializable. The caller may spread shape.meta which can contain
+  // undefined fields (e.g., from older shapes).
+  return sanitizeSerializableMeta({
     ...(meta ?? {}),
     generation: { ...binding },
-  };
+  });
 }
 
 export function sanitizeSerializableMeta(value: Record<string, unknown>): SerializableMetaObject {
