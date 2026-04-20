@@ -268,8 +268,6 @@ export const canvas = {
     cancel: "取消 (Esc)",
   },
   floatingToolbar: {
-    rename: "编辑",
-    renameTitle: "编辑名称",
     duplicate: "复制",
     duplicateVideo: "复制视频",
     duplicateImage: "复制图片",
@@ -294,7 +292,6 @@ export const canvas = {
     removeBackgroundFailed: "背景移除失败",
     removeBackgroundUnavailableGenerating: "请等待图片生成完成",
     removeBackgroundUnavailableUploading: "请等待图片上传完成",
-    renamePrompt: "重命名",
     generateFromThis: "生成",
     selectedCount: "已选 {{count}} 个",
     batchDownload: "批量下载",

@@ -13,7 +13,6 @@ import {
   CornersOutIcon,
   DownloadIcon,
   PaintBrushIcon,
-  PenIcon,
   SelectionForegroundIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
@@ -296,22 +295,6 @@ export function FloatingToolbar() {
     }
   };
 
-  // Rename shape
-  const handleRename = useCallback(() => {
-    if (!selectedImageId) return;
-    const shape = editor.getShape(selectedImageId as TLShapeId);
-    if (!shape) return;
-    const currentName = (shape.meta as Record<string, string>)?.name || "";
-    const newName = window.prompt(t("floatingToolbar.renamePrompt"), currentName);
-    if (newName !== null) {
-      editor.updateShape({
-        id: shape.id,
-        type: shape.type,
-        meta: sanitizeSerializableMeta({ ...shape.meta, name: newName }),
-      });
-    }
-  }, [editor, selectedImageId, t]);
-
   // Upscale dropdown options + async handler + loading state
   const { handleUpscale, getUpscaleOptions, isUpscaling } = useToolbarUpscale({
     editor,
@@ -377,17 +360,6 @@ export function FloatingToolbar() {
         transform: "translateX(-50%)",
       }}
     >
-      {/* Rename */}
-      <button
-        type="button"
-        onClick={handleRename}
-        className={toolbarSecondaryButtonClassName}
-        title={t("floatingToolbar.renameTitle")}
-      >
-        <PenIcon className="h-4 w-4" />
-        <span>{t("floatingToolbar.rename")}</span>
-      </button>
-
       {/* CopyIcon */}
       <button
         type="button"

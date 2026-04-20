@@ -271,8 +271,6 @@ export const canvas = {
     cancel: "Cancel (Esc)",
   },
   floatingToolbar: {
-    rename: "Rename",
-    renameTitle: "Edit name",
     duplicate: "Duplicate",
     duplicateVideo: "Duplicate video",
     duplicateImage: "Duplicate image",
@@ -297,7 +295,6 @@ export const canvas = {
     removeBackgroundFailed: "Failed to remove background",
     removeBackgroundUnavailableGenerating: "Please wait for the image to finish generating",
     removeBackgroundUnavailableUploading: "Please wait for the image to finish uploading",
-    renamePrompt: "Rename",
     generateFromThis: "Generate",
     selectedCount: "{{count}} selected",
     batchDownload: "Download all",
