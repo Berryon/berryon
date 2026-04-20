@@ -126,12 +126,12 @@ test("deriveInitialParams: numberOfImages clamps to 1 for supportsN=false models
 });
 
 test("deriveInitialParams: numberOfImages clamps to model.maxImages for supportsN=true", () => {
-  // nano-banana-2 has maxImages = 4; meta asks for 10.
+  // seedream-4.5 has maxImages = 4; meta asks for 10.
   const meta: ImageMeta = {
     source: "ai-generated",
-    modelId: "nano-banana-2",
+    modelId: "seedream-4.5",
     aspectRatio: "1:1",
-    imageSize: "1K",
+    imageSize: "2K",
     numberOfImages: 10,
   };
   const params = deriveInitialParams(makeSingleImage("shape-1", meta));
@@ -331,8 +331,8 @@ test("getSelectionKey: mixed uses count", () => {
 // ---------------------------------------------------------------------------
 
 test("clampImageParamsForModel: preserves supported wish values verbatim", () => {
-  const nano = getImageModelConfig("nano-banana-2");
-  const clamped = clampImageParamsForModel(nano, {
+  const seedream = getImageModelConfig("seedream-4.5");
+  const clamped = clampImageParamsForModel(seedream, {
     aspectRatio: "16:9",
     imageSize: "2K",
     numberOfImages: 3,
@@ -367,15 +367,15 @@ test("clampImageParamsForModel: numberOfImages clamps to 1 for supportsN=false",
 });
 
 test("clampImageParamsForModel: numberOfImages clamps to model.maxImages for supportsN=true", () => {
-  const nano = getImageModelConfig("nano-banana-2"); // maxImages = 4
-  const clamped = clampImageParamsForModel(nano, { numberOfImages: 99 });
+  const seedream = getImageModelConfig("seedream-4.5"); // maxImages = 4
+  const clamped = clampImageParamsForModel(seedream, { numberOfImages: 99 });
   assert.equal(clamped.numberOfImages, 4);
 });
 
 test("clampImageParamsForModel: numberOfImages floors to 1 for non-positive wish", () => {
-  const nano = getImageModelConfig("nano-banana-2");
-  assert.equal(clampImageParamsForModel(nano, { numberOfImages: 0 }).numberOfImages, 1);
-  assert.equal(clampImageParamsForModel(nano, { numberOfImages: -5 }).numberOfImages, 1);
+  const seedream = getImageModelConfig("seedream-4.5");
+  assert.equal(clampImageParamsForModel(seedream, { numberOfImages: 0 }).numberOfImages, 1);
+  assert.equal(clampImageParamsForModel(seedream, { numberOfImages: -5 }).numberOfImages, 1);
 });
 
 test("clampImageParamsForModel: missing wish fields use model's first supported options", () => {

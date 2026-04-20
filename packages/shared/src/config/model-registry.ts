@@ -46,8 +46,8 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     name: "Nano Banana 2",
     description: "快速生成，适合快速迭代",
     provider: "fal",
-    maxImages: 4,
-    supportsN: true,
+    maxImages: 1,
+    supportsN: false,
     supportedSizes: ["0.5K", "1K", "2K", "4K"],
     supportedAspectRatios: [
       "auto",
