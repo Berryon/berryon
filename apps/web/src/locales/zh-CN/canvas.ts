@@ -388,7 +388,7 @@ export const canvas = {
     uploadMedia: "上传素材",
   },
   uploadOverlay: {
-    uploading: "上传中 {{progress}}%",
+    uploading: "上传中…",
     uploadFailed: "上传失败",
     retry: "重试",
     delete: "删除",

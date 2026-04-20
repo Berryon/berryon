@@ -391,7 +391,7 @@ export const canvas = {
     uploadMedia: "Upload media",
   },
   uploadOverlay: {
-    uploading: "Uploading {{progress}}%",
+    uploading: "Uploading…",
     uploadFailed: "Upload failed",
     retry: "Retry",
     delete: "Delete",
