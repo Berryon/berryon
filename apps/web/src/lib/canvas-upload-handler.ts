@@ -8,6 +8,7 @@
 
 import { useAIStore } from "@/stores/use-ai-store";
 import type { UploadTask } from "@/stores/upload-slice";
+import { MAX_CONCURRENT_UPLOADS } from "@/stores/upload-slice";
 import { sanitizeMeta, type ImageMeta } from "@/lib/image-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { toast } from "sonner";
@@ -139,12 +140,14 @@ export async function handleCanvasImageUpload(
     }
   }
   if (!taskId) {
-    // Upload was rejected before a task record was created (e.g. projectId
-    // missing). Clean up the shape so we don't leave a dangling placeholder.
+    // Upload was rejected before a task record was created (e.g. concurrent cap
+    // reached). Clean up the shape so we don't leave a dangling placeholder.
     editor.deleteShape(shapeId);
     editor.deleteAssets([assetId]);
     URL.revokeObjectURL(objectUrl);
-    return;
+    throw new Error(
+      i18n.t("canvas:errors.maxConcurrentUploads", { count: MAX_CONCURRENT_UPLOADS }),
+    );
   }
 
   // Write the taskId back onto the shape meta so UploadingOverlay can find it.
