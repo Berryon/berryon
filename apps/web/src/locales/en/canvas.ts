@@ -174,6 +174,10 @@ export const canvas = {
     preview: {
       placeOnCanvas: "Place on canvas",
       download: "Download",
+      downloadAll: "Download all ({{count}})",
+      downloadAllSuccess: "Downloaded as ZIP",
+      downloadAllFailed: "Failed to download",
+      downloadAllPartial: "Downloaded ZIP ({{failedCount}} failed)",
       close: "Close preview",
       previous: "Previous result",
       next: "Next result",

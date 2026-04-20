@@ -171,6 +171,10 @@ export const canvas = {
     preview: {
       placeOnCanvas: "放到画布",
       download: "下载",
+      downloadAll: "下载全部 ({{count}})",
+      downloadAllSuccess: "已打包下载",
+      downloadAllFailed: "下载失败",
+      downloadAllPartial: "已打包下载（{{failedCount}} 个失败）",
       close: "关闭预览",
       previous: "上一张",
       next: "下一张",
