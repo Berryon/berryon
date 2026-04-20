@@ -194,7 +194,7 @@ export function FloatingActionBarSurface({
           )}
           {editMode !== "inpaint" && (
             <ModelSelect
-              className="min-w-[170px] justify-between border-transparent bg-muted/70"
+              className="justify-between border-transparent bg-muted/70"
               mediaMode={mediaMode}
               onMediaModeChange={setMediaMode}
               currentModel={currentModel}
