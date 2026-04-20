@@ -185,7 +185,9 @@ function subscribeToTaskCompletion(
     const prevTask = prevState.uploadTasks.get(taskId);
     if (prevTask && !task) {
       // Task was cancelled/deleted. Shape removal (if user cancelled) is
-      // handled elsewhere; here we just stop listening.
+      // handled elsewhere; here we just stop listening and release the
+      // local preview URL so the blob can be GC'd.
+      URL.revokeObjectURL(objectUrl);
       unsubscribe();
       return;
     }
