@@ -14,7 +14,7 @@ import {
   DownloadIcon,
   PaintBrushIcon,
   PenIcon,
-  ScissorsIcon,
+  SelectionForegroundIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
@@ -454,7 +454,7 @@ export function FloatingToolbar() {
             {isRemovingBackground ? (
               <SpinnerGapIcon className="h-4 w-4 animate-spin" />
             ) : (
-              <ScissorsIcon className="h-4 w-4" />
+              <SelectionForegroundIcon className="h-4 w-4" />
             )}
             <span>{t("floatingToolbar.removeBackground")}</span>
           </button>
