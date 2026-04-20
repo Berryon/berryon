@@ -237,12 +237,29 @@ export function FloatingActionBar({
     [editor, selection, setVideoAspectRatio],
   );
 
+  // Hide the action bar while any part of the selection is still uploading.
+  // `selection` is guaranteed to reflect the current shapes (parent remounts
+  // via `key={selectionKey}`).
+  const selectionIsUploading = (() => {
+    if (selection.type === "single-placeholder") {
+      return selection.meta?.source === "uploading";
+    }
+    if (selection.type === "single-image") {
+      return selection.image.meta?.source === "uploading";
+    }
+    if (selection.type === "multi-image") {
+      return selection.images.some((img) => img.meta?.source === "uploading");
+    }
+    return false;
+  })();
+
   const isVisible =
     (selection.type === "single-image" ||
       selection.type === "multi-image" ||
       selection.type === "single-placeholder") &&
     !isDragging &&
     (editMode === "normal" || editMode === "inpaint");
+  if (selectionIsUploading) return null;
   if (!isVisible || !screenPosition) return null;
   // Info view-mode owns the screen — hide the composer while it's open.
   if (infoShapeId) return null;
