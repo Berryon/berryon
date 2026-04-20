@@ -2,6 +2,7 @@ import { MediaLabel } from "@/components/canvas/media-label";
 import { BerryonVideoComponent } from "@/components/canvas/video-shape-component";
 import type { TLVideoShape } from "tldraw";
 import { HTMLContainer, VideoShapeUtil, useEditor } from "tldraw";
+import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
 
 /**
@@ -35,7 +36,7 @@ function BerryonVideoWithLabel({ shape }: { shape: TLVideoShape }) {
     editor.updateShape({
       id: shape.id,
       type: shape.type,
-      meta: { ...shape.meta, name: newName },
+      meta: sanitizeSerializableMeta({ ...shape.meta, name: newName }),
     });
   };
 

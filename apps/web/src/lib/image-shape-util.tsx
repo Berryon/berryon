@@ -9,6 +9,7 @@ import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
 import type { TLImageShape } from "tldraw";
 import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
+import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
 import { useMediaLoadState } from "./use-media-load-state";
 
@@ -49,7 +50,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
     editor.updateShape({
       id: shape.id,
       type: shape.type,
-      meta: { ...shape.meta, name: newName },
+      meta: sanitizeSerializableMeta({ ...shape.meta, name: newName }),
     });
   };
 
