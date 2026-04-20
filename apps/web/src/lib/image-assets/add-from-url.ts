@@ -1,8 +1,6 @@
 import { i18n } from "@/i18n";
-import type { GenerationTaskSummary } from "@repo/shared";
 import { AssetRecordType, type Editor } from "tldraw";
 import { generateNameFromFileName } from "../card-name-utils";
-import type { GenerationBinding } from "../generation-binding";
 import { sanitizeSerializableMeta } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
 import type { ImageMeta } from "./sanitize";
@@ -140,44 +138,3 @@ export const addVideoFromUrl = async (
     throw error;
   }
 };
-
-const MULTI_RESULT_GAP_PX = 24;
-
-export async function placeTaskResultsAtViewport(
-  editor: Editor,
-  task: GenerationTaskSummary,
-): Promise<void> {
-  const results = task.results ?? [];
-  if (results.length === 0) {
-    return;
-  }
-
-  let cumulativeX = 0;
-
-  for (let i = 0; i < results.length; i += 1) {
-    const result = results[i];
-    const binding: GenerationBinding = {
-      version: 1,
-      taskId: task.id,
-      outputIndex: i,
-      status: "applied",
-      mediaType: result.mediaType,
-      mediaId: result.mediaId,
-    };
-    const meta: Partial<ImageMeta> = {
-      generation: binding,
-      mediaType: result.mediaType,
-      imageId: result.mediaId,
-    };
-    const offset = { x: cumulativeX, y: 0 };
-
-    if (result.mediaType === "image") {
-      await addImageFromUrl(editor, result.url, meta, offset);
-    } else {
-      await addVideoFromUrl(editor, result.url, meta, offset);
-    }
-
-    // Advance for the next result. Fixed step; acceptable overlap with prior shape — user can re-arrange.
-    cumulativeX += 320 + MULTI_RESULT_GAP_PX;
-  }
-}
