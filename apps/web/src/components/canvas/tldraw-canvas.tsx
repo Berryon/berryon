@@ -11,15 +11,12 @@ import "tldraw/tldraw.css";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { useSelectionState } from "@/hooks/use-selection-state";
-import { onCanvasSaveRequest, requestCanvasSave } from "@/lib/canvas-events";
+import { onCanvasSaveRequest } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
+import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
-import {
-  DEFAULT_MAX_IMAGE_SIZE,
-  type ImageMeta,
-  createImageAssetStoreWithUpload,
-} from "@/lib/image-assets";
+import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
 import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
@@ -30,7 +27,7 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
@@ -280,21 +277,12 @@ export function TldrawCanvas({
   isSaving,
   showOnboarding = false,
 }: TldrawCanvasProps) {
-  const { setProjectId, uploadImage } = useAIStore();
+  const { setProjectId } = useAIStore();
   const setGenerationTaskProjectId = useGenerationTaskStore((state) => state.setProjectId);
   const { resolvedTheme } = useTheme();
   const { t } = useTranslation("canvas");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
-  const assetStore = useMemo(
-    () =>
-      createImageAssetStoreWithUpload(async (file) => {
-        const result = await uploadImage(file, "");
-        requestCanvasSave();
-        return { r2Url: result.r2Url, id: result.id };
-      }),
-    [uploadImage],
-  );
   const editorRef = useRef<Editor | null>(null);
   const hasUnsavedChangesRef = useRef(false);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -312,11 +300,12 @@ export function TldrawCanvas({
   }, [projectId, setProjectId]);
 
   // Open chat panel by default for new projects (no canvas data yet)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount only
   useEffect(() => {
     if (!canvasData) {
       useAgentStore.getState().openPanel();
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only on mount
+  }, []);
 
   useEffect(() => {
     setIsOnboardingVisible(showOnboarding);
@@ -408,6 +397,25 @@ export function TldrawCanvas({
         });
       });
 
+      // Capture the default 'files' handler before overriding it so we can
+      // delegate non-image files (SVG, video, etc.) without re-entering our
+      // own handler (putExternalContent calls externalContentHandlers[type]
+      // directly, so overriding 'files' would cause infinite recursion if we
+      // called putExternalContent({ type: 'files', ... }) inside our handler).
+      const defaultFilesHandler = (
+        editor as unknown as {
+          externalContentHandlers: Record<string, ((info: unknown) => Promise<void>) | undefined>;
+        }
+      ).externalContentHandlers.files;
+
+      editor.registerExternalContentHandler("files", async (info) => {
+        await handleExternalFiles(editor, info.files, info.point, async (nonImageFiles) => {
+          if (nonImageFiles.length > 0 && defaultFilesHandler) {
+            await defaultFilesHandler({ ...info, files: nonImageFiles });
+          }
+        });
+      });
+
       return () => {
         unsubscribeChanges();
         unsubscribeResize();
@@ -470,7 +478,6 @@ export function TldrawCanvas({
       <Tldraw
         shapeUtils={customShapeUtils}
         tools={customTools}
-        assets={assetStore}
         options={{ createTextOnCanvasDoubleClick: false }}
         components={{ InFrontOfTheCanvas, ...uiComponents }}
         onMount={handleMount}
