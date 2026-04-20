@@ -93,6 +93,111 @@ export const selectHasFailedUploads = (state: { uploadTasks: Map<string, UploadT
 export const selectCanStartNewUpload = (state: { uploadTasks: Map<string, UploadTask> }) =>
   computeCanStartNewUpload(state.uploadTasks);
 
+/**
+ * Runs the presign → PUT R2 → confirm pipeline for an existing task.
+ * The task must already be registered in the store (status "uploading").
+ * Returns the confirmed upload data or throws with a human-readable message.
+ */
+async function runUploadPipeline(
+  get: () => UploadSlice & UploadSliceDeps,
+  taskId: string,
+): Promise<ConfirmUploadResponse> {
+  const task = get().uploadTasks.get(taskId);
+  if (!task) {
+    throw new Error(i18n.t("canvas:errors.retryUploadUnavailable"));
+  }
+  const { projectId } = get();
+  if (!projectId) {
+    throw new Error(i18n.t("canvas:errors.projectIdMissing"));
+  }
+  const { file } = task;
+
+  try {
+    const dimensions = await getImageDimensions(file);
+    get().updateUploadProgress(taskId, 10);
+
+    const presignRes = await api.api["ai-images"].presign.$post({
+      json: {
+        projectId,
+        filename: file.name,
+        contentType: file.type as
+          | "image/png"
+          | "image/jpeg"
+          | "image/jpg"
+          | "image/webp"
+          | "image/gif",
+        fileSize: file.size,
+        width: dimensions.width,
+        height: dimensions.height,
+      },
+    });
+
+    const presignJson = await presignRes.json();
+    if (!presignJson.success) {
+      throw new Error(
+        (presignJson as { error?: { message?: string } }).error?.message ||
+          i18n.t("canvas:errors.presignUploadFailed"),
+      );
+    }
+    const presignData = presignJson.data as PresignUploadResponse;
+
+    get().updateUploadProgress(taskId, 30);
+
+    const uploadRes = await fetch(presignData.uploadUrl, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type },
+    });
+
+    if (!uploadRes.ok) {
+      throw new Error(
+        i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }),
+      );
+    }
+
+    get().updateUploadProgress(taskId, 80);
+
+    const confirmRes = await api.api["ai-images"].presign.confirm.$post({
+      json: {
+        projectId,
+        key: presignData.key,
+        filename: file.name,
+        contentType: file.type as
+          | "image/png"
+          | "image/jpeg"
+          | "image/jpg"
+          | "image/webp"
+          | "image/gif",
+        fileSize: file.size,
+        width: dimensions.width,
+        height: dimensions.height,
+      },
+    });
+
+    const confirmJson = await confirmRes.json();
+    if (!confirmJson.success) {
+      throw new Error(
+        (confirmJson as { error?: { message?: string } }).error?.message ||
+          i18n.t("canvas:errors.confirmUploadFailed"),
+      );
+    }
+    const data = confirmJson.data as ConfirmUploadResponse;
+
+    get().completeUpload(taskId, data.r2Url, data.id);
+    return data;
+  } catch (error) {
+    const errorMessage =
+      error instanceof ApiError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : i18n.t("canvas:errors.uploadFailed");
+
+    get().failUpload(taskId, errorMessage);
+    throw new Error(errorMessage);
+  }
+}
+
 export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], [], UploadSlice> = (
   set,
   get,
@@ -169,7 +274,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
       throw new Error(i18n.t("canvas:errors.retryUploadUnavailable"));
     }
 
-    // Reset task status
+    // Reset task status in place (same taskId — the shape's meta.uploadTaskId still points here)
     set((state) => {
       const newTasks = new Map(state.uploadTasks);
       newTasks.set(taskId, {
@@ -181,8 +286,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
       return { uploadTasks: newTasks };
     });
 
-    // Re-upload using the stored file
-    return get().uploadImage(task.file, task.shapeId);
+    return runUploadPipeline(get, taskId);
   },
 
   cancelUpload: (taskId: string) => {
@@ -207,103 +311,9 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
     }
 
     const taskId = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-    // Start tracking the upload
     get().startUpload(taskId, shapeId, file);
 
-    try {
-      // Read image dimensions from file
-      const dimensions = await getImageDimensions(file);
-
-      // Step 1: Get presigned upload URL from backend (10%)
-      get().updateUploadProgress(taskId, 10);
-
-      const presignRes = await api.api["ai-images"].presign.$post({
-        json: {
-          projectId,
-          filename: file.name,
-          contentType: file.type as
-            | "image/png"
-            | "image/jpeg"
-            | "image/jpg"
-            | "image/webp"
-            | "image/gif",
-          fileSize: file.size,
-          width: dimensions.width,
-          height: dimensions.height,
-        },
-      });
-
-      const presignJson = await presignRes.json();
-      if (!presignJson.success) {
-        throw new Error(
-          (presignJson as { error?: { message?: string } }).error?.message ||
-            i18n.t("canvas:errors.presignUploadFailed"),
-        );
-      }
-
-      const presignData = presignJson.data as PresignUploadResponse;
-
-      // Step 2: Upload directly to R2 using presigned URL (10% -> 80%)
-      get().updateUploadProgress(taskId, 30);
-
-      const uploadRes = await fetch(presignData.uploadUrl, {
-        method: "PUT",
-        body: file,
-        headers: {
-          "Content-Type": file.type,
-        },
-      });
-
-      if (!uploadRes.ok) {
-        throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));
-      }
-
-      get().updateUploadProgress(taskId, 80);
-
-      // Step 3: Confirm upload completion to backend (80% -> 100%)
-      const confirmRes = await api.api["ai-images"].presign.confirm.$post({
-        json: {
-          projectId,
-          key: presignData.key,
-          filename: file.name,
-          contentType: file.type as
-            | "image/png"
-            | "image/jpeg"
-            | "image/jpg"
-            | "image/webp"
-            | "image/gif",
-          fileSize: file.size,
-          width: dimensions.width,
-          height: dimensions.height,
-        },
-      });
-
-      const confirmJson = await confirmRes.json();
-      if (!confirmJson.success) {
-        throw new Error(
-          (confirmJson as { error?: { message?: string } }).error?.message ||
-            i18n.t("canvas:errors.confirmUploadFailed"),
-        );
-      }
-
-      const data = confirmJson.data as ConfirmUploadResponse;
-
-      // Complete the upload
-      get().completeUpload(taskId, data.r2Url, data.id);
-
-      return data;
-    } catch (error) {
-      const errorMessage =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : i18n.t("canvas:errors.uploadFailed");
-
-      get().failUpload(taskId, errorMessage);
-      throw new Error(errorMessage);
-    }
+    return runUploadPipeline(get, taskId);
   },
 
   getUploadTask: (taskId: string) => {
