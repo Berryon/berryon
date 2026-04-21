@@ -10,6 +10,9 @@ export const assets = {
     emptyTrash: "回收站为空",
     dropFiles: "拖放文件到此处上传",
     newPrompt: "+ 新建 Prompt",
+    newButton: "+ 新建",
+    uploadFiles: "上传文件",
+    newPromptMenuItem: "新建 Prompt",
   },
   filters: {
     all: "全部",
@@ -30,12 +33,20 @@ export const assets = {
     moveTo: "移动到...",
     delete: "删除",
     deletedAgo: "{{days}} 天前删除",
+    addToCanvas: "添加到画布",
+    preview: "预览",
+    more: "更多",
     actions: {
       rename: "重命名",
       moveTo: "移动到目录...",
       download: "下载",
       delete: "删除",
     },
+  },
+  selection: {
+    enter: "选择",
+    done: "完成",
+    count: "已选择 {{count}} 个",
   },
   trash: {
     restore: "恢复",
@@ -48,6 +59,12 @@ export const assets = {
     contentPlaceholder: "写下你的 prompt...",
     save: "保存",
     cancel: "取消",
+  },
+  promptDialog: {
+    title: "新建 Prompt",
+  },
+  preview: {
+    close: "关闭",
   },
   storage: {
     used: "已使用 {{used}} / {{limit}}",

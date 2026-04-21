@@ -1,0 +1,282 @@
+import { CdnImage } from "@/components/common/cdn-image";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useDeleteAssets, useInsertToCanvas, useUpdateAsset } from "@/hooks/use-assets";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import {
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  FolderSimpleIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TextAaIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { MoveToFolderDialog } from "./move-to-folder-dialog";
+import { useState } from "react";
+
+interface PreviewAsset {
+  id: string;
+  type: string;
+  title: string;
+  r2Url?: string | null;
+  content?: string | null;
+  width?: number | null;
+  height?: number | null;
+  fileSize?: number | null;
+  createdAt?: string | null;
+}
+
+interface AssetPreviewModalProps {
+  asset: PreviewAsset | null;
+  onClose: () => void;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return `${(bytes / 1024 ** i).toFixed(i > 1 ? 1 : 0)} ${units[i]}`;
+}
+
+function formatRelativeDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return "today";
+  if (diffDays === 1) return "yesterday";
+  if (diffDays < 30) return `${diffDays} days ago`;
+  if (diffDays < 365) {
+    const months = Math.floor(diffDays / 30);
+    return `${months} month${months > 1 ? "s" : ""} ago`;
+  }
+  const years = Math.floor(diffDays / 365);
+  return `${years} year${years > 1 ? "s" : ""} ago`;
+}
+
+function downloadFile(url: string, filename: string) {
+  fetch(url)
+    .then((res) => res.blob())
+    .then((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    })
+    .catch(() => {
+      window.open(url, "_blank");
+    });
+}
+
+export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
+  const { t } = useTranslation("assets");
+  const params = useParams<{ projectId: string }>();
+
+  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+
+  const deleteAssets = useDeleteAssets();
+  const updateAsset = useUpdateAsset();
+  const insertToCanvas = useInsertToCanvas();
+
+  const handleRename = () => {
+    if (!asset) return;
+    const newTitle = window.prompt(t("card.actions.rename"), asset.title);
+    if (newTitle?.trim() && newTitle.trim() !== asset.title) {
+      updateAsset.mutate({ assetId: asset.id, title: newTitle.trim() });
+    }
+  };
+
+  const handleDelete = () => {
+    if (!asset) return;
+    deleteAssets.mutate([asset.id], { onSuccess: onClose });
+  };
+
+  const handleDownload = () => {
+    if (!asset?.r2Url) return;
+    downloadFile(asset.r2Url, asset.title);
+  };
+
+  const handleAddToCanvas = useCallback(async () => {
+    if (!asset || !params.projectId) return;
+    try {
+      await insertToCanvas.mutateAsync({
+        assetIds: [asset.id],
+        projectId: params.projectId,
+      });
+      onClose();
+    } catch {
+      toast.error("Failed to add to canvas");
+    }
+  }, [asset, params.projectId, insertToCanvas, onClose]);
+
+  // Keyboard: Esc closes, Enter adds to canvas
+  useEffect(() => {
+    if (!asset) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === "Enter" && asset.type !== "prompt") {
+        e.preventDefault();
+        void handleAddToCanvas();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [asset, onClose, handleAddToCanvas]);
+
+  const isPrompt = asset?.type === "prompt";
+  const hasFile = asset?.type === "image" || asset?.type === "video";
+
+  // Build meta string
+  const metaParts: string[] = [];
+  if (asset?.width && asset?.height) {
+    metaParts.push(`${asset.width} × ${asset.height}`);
+  }
+  if (asset?.fileSize) {
+    metaParts.push(formatBytes(asset.fileSize));
+  }
+  if (asset?.createdAt) {
+    metaParts.push(formatRelativeDate(asset.createdAt));
+  }
+  const metaString = metaParts.join(" · ");
+
+  return (
+    <>
+      <Dialog
+        open={asset !== null}
+        onOpenChange={(next) => {
+          if (!next) onClose();
+        }}
+      >
+        <DialogContent
+          hideCloseButton
+          style={{ zIndex: 450 }}
+          className="flex h-[min(86vh,900px)] w-[min(92vw,1120px)] flex-col gap-0 overflow-hidden border border-border bg-[rgba(17,17,20,0.92)] p-0 backdrop-blur-xl sm:max-w-none"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
+              {asset?.title}
+            </span>
+            <div className="flex items-center gap-1">
+              {/* More menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+                    aria-label={t("card.more")}
+                  >
+                    <DotsThreeIcon className="h-4 w-4" weight="bold" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" side="bottom">
+                  <DropdownMenuItem onClick={handleRename}>
+                    <PencilSimpleIcon className="h-4 w-4" />
+                    {t("card.actions.rename")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setMoveDialogOpen(true)}>
+                    <FolderSimpleIcon className="h-4 w-4" />
+                    {t("card.actions.moveTo")}
+                  </DropdownMenuItem>
+                  {hasFile && asset?.r2Url ? (
+                    <DropdownMenuItem onClick={handleDownload}>
+                      <DownloadSimpleIcon className="h-4 w-4" />
+                      {t("card.actions.download")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleDelete}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                    {t("card.actions.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Close button */}
+              <button
+                type="button"
+                aria-label={t("preview.close")}
+                onClick={onClose}
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+              >
+                <XIcon className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Stage */}
+          <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-background p-6">
+            {asset?.type === "image" && asset.r2Url ? (
+              <CdnImage
+                src={asset.r2Url}
+                alt={asset.title}
+                className="max-h-full max-w-full rounded-lg object-contain"
+              />
+            ) : asset?.type === "video" && asset.r2Url ? (
+              // biome-ignore lint/a11y/useMediaCaption: user-uploaded asset has no caption track
+              <video
+                src={asset.r2Url}
+                controls
+                className="max-h-full max-w-full rounded-lg"
+                crossOrigin="anonymous"
+              />
+            ) : asset?.type === "prompt" ? (
+              <div className="flex max-w-2xl flex-col items-center gap-4 overflow-y-auto">
+                <TextAaIcon className="h-8 w-8 text-muted-foreground" />
+                <p className="text-center text-lg leading-relaxed text-foreground">
+                  {asset.content}
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+            <div className="text-[11px] text-muted-foreground">{metaString}</div>
+            <div className="flex items-center gap-2">
+              {hasFile ? (
+                <Button variant="ghost" size="sm" onClick={handleDownload}>
+                  <DownloadSimpleIcon className="mr-1.5 h-3.5 w-3.5" />
+                  {t("card.actions.download")}
+                </Button>
+              ) : null}
+              {!isPrompt ? (
+                <Button size="sm" onClick={handleAddToCanvas} disabled={insertToCanvas.isPending}>
+                  <PlusIcon className="mr-1.5 h-3.5 w-3.5" />
+                  {t("card.addToCanvas")}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {asset ? (
+        <MoveToFolderDialog
+          open={moveDialogOpen}
+          onClose={() => setMoveDialogOpen(false)}
+          assetIds={[asset.id]}
+        />
+      ) : null}
+    </>
+  );
+}

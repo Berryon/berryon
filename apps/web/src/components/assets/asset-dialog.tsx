@@ -1,8 +1,14 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAssetList, useInsertToCanvas } from "@/hooks/use-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { TextAa, UploadSimple, X } from "@phosphor-icons/react";
+import { CaretDownIcon, TextAaIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import type { AssetType } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +18,7 @@ import { AssetBulkBar } from "./asset-bulk-bar";
 import { AssetFoldersSidebar } from "./asset-folders-sidebar";
 import { AssetGrid } from "./asset-grid";
 import { AssetUploadInput, useAssetUpload } from "./asset-upload";
-import { PromptEditor } from "./prompt-editor";
+import { PromptEditorDialog } from "./prompt-editor-dialog";
 import { StorageBar } from "./storage-bar";
 
 export function AssetDialog() {
@@ -28,9 +34,11 @@ export function AssetDialog() {
   const selectedAssetIds = useAssetStore((s) => s.selectedAssetIds);
   const showTrash = useAssetStore((s) => s.showTrash);
   const setSearch = useAssetStore((s) => s.setSearch);
+  const selectionMode = useAssetStore((s) => s.selectionMode);
+  const enterSelectionMode = useAssetStore((s) => s.enterSelectionMode);
+  const exitSelectionMode = useAssetStore((s) => s.exitSelectionMode);
 
   // For the insertable count (image/video only, not prompts) we need to query the selected items' types.
-  // We pass a derived count to AssetBulkBar based on the current list data.
   const {
     selectedFolder,
     typeFilter: tf,
@@ -56,8 +64,8 @@ export function AssetDialog() {
   // Upload hook
   const { handleFiles, openFilePicker, inputRef } = useAssetUpload();
 
-  // Prompt editor state
-  const [isCreatingPrompt, setIsCreatingPrompt] = useState(false);
+  // Prompt editor dialog state
+  const [promptDialogOpen, setPromptDialogOpen] = useState(false);
 
   // Debounced search: local state + timer
   const [searchInput, setSearchInput] = useState("");
@@ -74,10 +82,20 @@ export function AssetDialog() {
     return () => clearTimeout(debounceRef.current);
   }, []);
 
-  // Reset prompt editor when dialog closes
+  // Esc key: exit selection mode if active; otherwise let Dialog handle close
   useEffect(() => {
-    if (!open) setIsCreatingPrompt(false);
-  }, [open]);
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && selectionMode) {
+        e.preventDefault();
+        e.stopPropagation();
+        exitSelectionMode();
+      }
+    };
+    // Use capture so we intercept before Dialog's own Esc handler
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [open, selectionMode, exitSelectionMode]);
 
   const handleInsert = async () => {
     if (!params.projectId || selectedAssetIds.size === 0) return;
@@ -95,124 +113,156 @@ export function AssetDialog() {
     { key: "prompt", label: t("filters.prompts") },
   ];
 
+  const selectedCount = selectedAssetIds.size;
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (!v) closeDialog();
-      }}
-    >
-      <DialogContent
-        hideCloseButton
-        className="flex h-[80vh] w-[80vw] max-w-none flex-col gap-0 overflow-hidden p-0"
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) closeDialog();
+        }}
       >
-        {/* Hidden file input for upload */}
-        <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} />
+        <DialogContent
+          hideCloseButton
+          className="flex h-[80vh] w-[80vw] max-w-none flex-col gap-0 overflow-hidden p-0"
+        >
+          {/* Hidden file input for upload */}
+          <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} />
 
-        {/* Accessible title */}
-        <DialogTitle className="sr-only">{t("dialog.title")}</DialogTitle>
-        <DialogDescription className="sr-only">{t("dialog.title")}</DialogDescription>
+          {/* Accessible title */}
+          <DialogTitle className="sr-only">{t("dialog.title")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("dialog.title")}</DialogDescription>
 
-        {/* Dialog header */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-          <span className="text-[15px] font-semibold text-foreground">{t("dialog.title")}</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              onClick={openFilePicker}
-            >
-              <UploadSimple className="h-4 w-4" />
-              {t("dialog.upload")}
-            </button>
-            <button
-              type="button"
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
-                isCreatingPrompt
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/50",
-              )}
-              onClick={() => setIsCreatingPrompt((v) => !v)}
-            >
-              <TextAa className="h-4 w-4" />
-              {t("dialog.newPrompt")}
-            </button>
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              onClick={closeDialog}
-              aria-label="Close"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+          {/* Dialog header */}
+          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+            {selectionMode ? (
+              // Selection mode header
+              <>
+                <span className="text-[15px] font-semibold text-foreground">
+                  {t("selection.count", { count: selectedCount })}
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                  onClick={exitSelectionMode}
+                >
+                  {t("selection.done")}
+                </button>
+              </>
+            ) : (
+              // Default header
+              <>
+                <span className="text-[15px] font-semibold text-foreground">
+                  {t("dialog.title")}
+                </span>
+                <div className="flex items-center gap-2">
+                  {/* "+ 新建 ▾" dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                      >
+                        {t("dialog.newButton")}
+                        <CaretDownIcon className="h-3.5 w-3.5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" side="bottom">
+                      <DropdownMenuItem onClick={openFilePicker}>
+                        <UploadSimpleIcon className="h-4 w-4" />
+                        {t("dialog.uploadFiles")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setPromptDialogOpen(true)}>
+                        <TextAaIcon className="h-4 w-4" />
+                        {t("dialog.newPromptMenuItem")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
 
-        <div className="flex min-h-0 flex-1">
-          {/* Left sidebar */}
-          <div className="w-48 shrink-0 overflow-y-auto border-r border-border/70 bg-muted/20 p-3">
-            <AssetFoldersSidebar />
-          </div>
-
-          {/* Main content */}
-          <div className="flex min-w-0 flex-1 flex-col">
-            {/* Prompt editor inline panel */}
-            {isCreatingPrompt ? (
-              <div className="border-b border-border p-4">
-                <PromptEditor onClose={() => setIsCreatingPrompt(false)} />
-              </div>
-            ) : null}
-
-            {/* Top bar: search + type filters */}
-            <div className="flex items-center gap-3 border-b border-border/70 px-4 py-2.5">
-              <input
-                className="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground"
-                placeholder={t("dialog.search")}
-                value={searchInput}
-                onChange={(e) => handleSearchChange(e.target.value)}
-              />
-              <div className="flex items-center rounded-lg bg-muted/55 p-0.5">
-                {filterTabs.map((tab) => (
+                  {/* Select button */}
                   <button
-                    key={tab.key ?? "all"}
                     type="button"
-                    className={cn(
-                      "rounded-md px-3 py-1 text-xs font-medium transition-colors",
-                      typeFilter === tab.key
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    onClick={() => setTypeFilter(tab.key)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                    onClick={enterSelectionMode}
                   >
-                    {tab.label}
+                    {t("selection.enter")}
                   </button>
-                ))}
+
+                  {/* Close */}
+                  <button
+                    type="button"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    onClick={closeDialog}
+                    aria-label="Close"
+                  >
+                    <XIcon className="h-4 w-4" />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="flex min-h-0 flex-1">
+            {/* Left sidebar */}
+            <div className="w-48 shrink-0 overflow-y-auto border-r border-border/70 bg-muted/20 p-3">
+              <AssetFoldersSidebar />
+            </div>
+
+            {/* Main content */}
+            <div className="flex min-w-0 flex-1 flex-col">
+              {/* Top bar: search + type filters */}
+              <div className="flex items-center gap-3 border-b border-border/70 px-4 py-2.5">
+                <input
+                  className="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground"
+                  placeholder={t("dialog.search")}
+                  value={searchInput}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                />
+                <div className="flex items-center rounded-lg bg-muted/55 p-0.5">
+                  {filterTabs.map((tab) => (
+                    <button
+                      key={tab.key ?? "all"}
+                      type="button"
+                      className={cn(
+                        "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                        typeFilter === tab.key
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                      onClick={() => setTypeFilter(tab.key)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Grid */}
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                <AssetGrid onUploadClick={openFilePicker} />
               </div>
             </div>
-
-            {/* Grid — relative container so bulk bar can be absolutely positioned */}
-            <div className="relative min-h-0 flex-1 overflow-y-auto p-4">
-              <AssetGrid onUploadClick={openFilePicker} />
-              {/* Bulk action bar — floats at the bottom of the grid area */}
-              {selectedAssetIds.size > 0 ? (
-                <AssetBulkBar insertableCount={insertableCount} onInsert={handleInsert} />
-              ) : null}
-            </div>
           </div>
-        </div>
 
-        {/* Bottom bar */}
-        <div className="flex items-center justify-between border-t border-border/70 px-4 py-2.5">
-          <StorageBar />
-          {/* Keep a subtle selection count in the bottom bar too when not in trash view */}
-          {!showTrash && selectedAssetIds.size > 0 ? (
-            <span className="text-xs text-muted-foreground">
-              {t("bulk.selectedCount", { count: selectedAssetIds.size })}
-            </span>
-          ) : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+          {/* Bottom bar: either bulk bar (selection mode) or storage bar */}
+          <div className="border-t border-border/70">
+            {selectionMode ? (
+              <AssetBulkBar insertableCount={insertableCount} onInsert={handleInsert} />
+            ) : (
+              <div className="px-4 py-2.5">
+                <StorageBar />
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Prompt editor — stacked dialog on top of asset dialog */}
+      <PromptEditorDialog
+        open={promptDialogOpen}
+        onClose={() => setPromptDialogOpen(false)}
+      />
+    </>
   );
 }

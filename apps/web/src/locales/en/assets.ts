@@ -10,6 +10,9 @@ export const assets = {
     emptyTrash: "Trash is empty",
     dropFiles: "Drop files here to upload",
     newPrompt: "+ New Prompt",
+    newButton: "+ New",
+    uploadFiles: "Upload files",
+    newPromptMenuItem: "New Prompt",
   },
   filters: {
     all: "All",
@@ -30,12 +33,20 @@ export const assets = {
     moveTo: "Move to...",
     delete: "Delete",
     deletedAgo: "Deleted {{days}} days ago",
+    addToCanvas: "Add to canvas",
+    preview: "Preview",
+    more: "More",
     actions: {
       rename: "Rename",
       moveTo: "Move to folder...",
       download: "Download",
       delete: "Delete",
     },
+  },
+  selection: {
+    enter: "Select",
+    done: "Done",
+    count: "{{count}} selected",
   },
   trash: {
     restore: "Restore",
@@ -48,6 +59,12 @@ export const assets = {
     contentPlaceholder: "Write your prompt...",
     save: "Save",
     cancel: "Cancel",
+  },
+  promptDialog: {
+    title: "New Prompt",
+  },
+  preview: {
+    close: "Close",
   },
   storage: {
     used: "{{used}} / {{limit}} used",
