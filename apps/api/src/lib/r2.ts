@@ -232,6 +232,12 @@ export function generateImageKey(_userId: string, projectId: string): string {
  * (AI-generated video downloads use routes/ai-images/helpers.generateVideoKey,
  * which always produces .mp4.)
  */
+const VIDEO_EXT_BY_MIME: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
+
 export function generateUploadedVideoKey(
   _userId: string,
   projectId: string,
@@ -239,14 +245,7 @@ export function generateUploadedVideoKey(
 ): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);
-  const ext =
-    contentType === "video/mp4"
-      ? "mp4"
-      : contentType === "video/webm"
-        ? "webm"
-        : contentType === "video/quicktime"
-          ? "mov"
-          : "mp4";
+  const ext = VIDEO_EXT_BY_MIME[contentType] ?? "mp4";
   return `projects/${projectId}/videos/${timestamp}-${random}.${ext}`;
 }
 

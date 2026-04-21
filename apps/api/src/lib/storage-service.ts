@@ -69,33 +69,27 @@ export async function checkStorageQuota(
   };
 }
 
+// Drizzle's set builder silently drops computed property keys, so we build
+// the conflict set per asset type with explicit column names.
+function buildIncrementSet(assetType: AssetType, fileSize: number) {
+  const totalBytes = sql`${userStorageUsage.totalBytes} + ${fileSize}`;
+  const updatedAt = new Date();
+  switch (assetType) {
+    case "image":
+      return { totalBytes, imageCount: sql`${userStorageUsage.imageCount} + 1`, updatedAt };
+    case "video":
+      return { totalBytes, videoCount: sql`${userStorageUsage.videoCount} + 1`, updatedAt };
+    case "prompt":
+      return { totalBytes, promptCount: sql`${userStorageUsage.promptCount} + 1`, updatedAt };
+  }
+}
+
 export async function incrementStorageUsage(
   userId: string,
   assetType: AssetType,
   fileSize: number,
 ): Promise<void> {
   const db = getDb();
-
-  // Build conflict update set — each count column is explicit to satisfy Drizzle's type system.
-  // Computed property keys are silently dropped by Drizzle's set builder, so we use ternaries.
-  const conflictSet =
-    assetType === "image"
-      ? {
-          totalBytes: sql`${userStorageUsage.totalBytes} + ${fileSize}`,
-          imageCount: sql`${userStorageUsage.imageCount} + 1`,
-          updatedAt: new Date(),
-        }
-      : assetType === "video"
-        ? {
-            totalBytes: sql`${userStorageUsage.totalBytes} + ${fileSize}`,
-            videoCount: sql`${userStorageUsage.videoCount} + 1`,
-            updatedAt: new Date(),
-          }
-        : {
-            totalBytes: sql`${userStorageUsage.totalBytes} + ${fileSize}`,
-            promptCount: sql`${userStorageUsage.promptCount} + 1`,
-            updatedAt: new Date(),
-          };
 
   await db
     .insert(userStorageUsage)
@@ -108,8 +102,33 @@ export async function incrementStorageUsage(
     })
     .onConflictDoUpdate({
       target: userStorageUsage.userId,
-      set: conflictSet,
+      set: buildIncrementSet(assetType, fileSize),
     });
+}
+
+function buildDecrementSet(assetType: AssetType, fileSize: number) {
+  const totalBytes = sql`GREATEST(${userStorageUsage.totalBytes} - ${fileSize}, 0)`;
+  const updatedAt = new Date();
+  switch (assetType) {
+    case "image":
+      return {
+        totalBytes,
+        imageCount: sql`GREATEST(${userStorageUsage.imageCount} - 1, 0)`,
+        updatedAt,
+      };
+    case "video":
+      return {
+        totalBytes,
+        videoCount: sql`GREATEST(${userStorageUsage.videoCount} - 1, 0)`,
+        updatedAt,
+      };
+    case "prompt":
+      return {
+        totalBytes,
+        promptCount: sql`GREATEST(${userStorageUsage.promptCount} - 1, 0)`,
+        updatedAt,
+      };
+  }
 }
 
 export async function decrementStorageUsage(
@@ -119,28 +138,8 @@ export async function decrementStorageUsage(
 ): Promise<void> {
   const db = getDb();
 
-  // Same pattern: explicit columns per type to avoid Drizzle dropping computed keys.
-  const updateSet =
-    assetType === "image"
-      ? {
-          totalBytes: sql`GREATEST(${userStorageUsage.totalBytes} - ${fileSize}, 0)`,
-          imageCount: sql`GREATEST(${userStorageUsage.imageCount} - 1, 0)`,
-          updatedAt: new Date(),
-        }
-      : assetType === "video"
-        ? {
-            totalBytes: sql`GREATEST(${userStorageUsage.totalBytes} - ${fileSize}, 0)`,
-            videoCount: sql`GREATEST(${userStorageUsage.videoCount} - 1, 0)`,
-            updatedAt: new Date(),
-          }
-        : {
-            totalBytes: sql`GREATEST(${userStorageUsage.totalBytes} - ${fileSize}, 0)`,
-            promptCount: sql`GREATEST(${userStorageUsage.promptCount} - 1, 0)`,
-            updatedAt: new Date(),
-          };
-
   await db
     .update(userStorageUsage)
-    .set(updateSet)
+    .set(buildDecrementSet(assetType, fileSize))
     .where(eq(userStorageUsage.userId, userId));
 }
