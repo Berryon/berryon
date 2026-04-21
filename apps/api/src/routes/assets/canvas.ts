@@ -1,9 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
-import { insertToCanvasSchema, saveFromCanvasSchema } from "@repo/shared";
-import { and, eq, inArray } from "drizzle-orm";
+import { saveFromCanvasSchema } from "@repo/shared";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { getDb } from "../../db";
-import { aiImages, assets, projects } from "../../db/schema";
+import { aiImages, assets } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { checkStorageQuota, incrementStorageUsage } from "../../lib/storage-service";
@@ -14,8 +14,10 @@ function extFromKey(key: string): string {
   return parts.length > 1 ? parts[parts.length - 1] : "png";
 }
 
-export const canvasRoute = new Hono()
-  .post("/save-from-canvas", zValidator("json", saveFromCanvasSchema), async (c) => {
+export const canvasRoute = new Hono().post(
+  "/save-from-canvas",
+  zValidator("json", saveFromCanvasSchema),
+  async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
@@ -68,75 +70,5 @@ export const canvasRoute = new Hono()
     await incrementStorageUsage(session.user.id, assetType, source.fileSize);
 
     return ok(c, asset, 201);
-  })
-
-  .post("/insert-to-canvas", zValidator("json", insertToCanvasSchema), async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) return errors.unauthorized(c);
-
-    const r2Service = c.var.r2Service;
-    if (!r2Service.isConfigured()) {
-      return errors.serviceUnavailable(c, "Storage is not configured");
-    }
-
-    const { assetIds, projectId } = c.req.valid("json");
-    const db = getDb();
-
-    const [project] = await db
-      .select()
-      .from(projects)
-      .where(and(eq(projects.id, projectId), eq(projects.userId, session.user.id)))
-      .limit(1);
-
-    if (!project) return errors.notFound(c, "Project not found");
-
-    const sourceAssets = await db
-      .select()
-      .from(assets)
-      .where(and(inArray(assets.id, assetIds), eq(assets.userId, session.user.id)));
-
-    const mediaAssets = sourceAssets.filter((a) => a.type !== "prompt");
-    if (mediaAssets.length === 0) {
-      return errors.badRequest(c, "No media assets to insert");
-    }
-
-    const inserted = [];
-    for (const asset of mediaAssets) {
-      if (!asset.r2Key) continue;
-
-      const ext = extFromKey(asset.r2Key);
-      const projectKey = r2Service.generateImageKey(session.user.id, projectId);
-      const finalKey = projectKey.replace(/\.png$/, `.${ext}`);
-      const cdnUrl = await r2Service.copyObject(asset.r2Key, finalKey);
-
-      const [newImage] = await db
-        .insert(aiImages)
-        .values({
-          projectId,
-          userId: session.user.id,
-          source: "upload",
-          mediaType: asset.type === "video" ? "video" : "image",
-          originalFileName: asset.title,
-          r2Key: finalKey,
-          r2Url: cdnUrl,
-          width: asset.width ?? 512,
-          height: asset.height ?? 512,
-          fileSize: asset.fileSize,
-          mimeType: asset.mimeType ?? "image/png",
-          duration: asset.duration,
-          creditsUsed: 0,
-        })
-        .returning();
-
-      inserted.push({
-        aiImageId: newImage.id,
-        assetId: asset.id,
-        r2Url: newImage.r2Url,
-        width: newImage.width,
-        height: newImage.height,
-        mediaType: newImage.mediaType,
-      });
-    }
-
-    return ok(c, { inserted });
-  });
+  },
+);

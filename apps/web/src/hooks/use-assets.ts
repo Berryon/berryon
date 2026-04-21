@@ -167,17 +167,6 @@ export function useSaveFromCanvas() {
   });
 }
 
-export function useInsertToCanvas() {
-  return useMutation({
-    mutationFn: async (params: { assetIds: string[]; projectId: string }) => {
-      const res = await api.api.assets["insert-to-canvas"].$post({ json: params });
-      const json = await res.json();
-      if (!json.success) throw new Error("Failed to insert to canvas");
-      return json.data;
-    },
-  });
-}
-
 export function useDeleteFolder() {
   const qc = useQueryClient();
   const { t } = useTranslation("assets");

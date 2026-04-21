@@ -70,12 +70,6 @@ export const assetIdsSchema = z.object({
 });
 export type AssetIds = z.infer<typeof assetIdsSchema>;
 
-export const insertToCanvasSchema = z.object({
-  assetIds: z.array(z.string().uuid()).min(1).max(20),
-  projectId: z.string().uuid(),
-});
-export type InsertToCanvas = z.infer<typeof insertToCanvasSchema>;
-
 export const createFolderSchema = z.object({
   name: z.string().min(1).max(100),
 });
