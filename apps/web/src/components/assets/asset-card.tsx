@@ -59,7 +59,8 @@ function downloadFile(url: string, filename: string) {
 
 export function AssetCard({ asset }: AssetCardProps) {
   const { t } = useTranslation("assets");
-  const params = useParams<{ projectId: string }>();
+  const params = useParams<{ id: string }>();
+  const projectId = params.id;
 
   // Per-card selection state — only re-renders this card
   const isSelected = useAssetStore((s) => s.selectedAssetIds.has(asset.id));
@@ -98,11 +99,11 @@ export function AssetCard({ asset }: AssetCardProps) {
 
   const handleAddToCanvas = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!params.projectId) return;
+    if (!projectId) return;
     try {
       await insertToCanvas.mutateAsync({
         assetIds: [asset.id],
-        projectId: params.projectId,
+        projectId,
       });
     } catch {
       toast.error("Failed to add to canvas");

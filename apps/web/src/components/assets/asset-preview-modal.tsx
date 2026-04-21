@@ -15,7 +15,6 @@ import {
   FolderSimpleIcon,
   PencilSimpleIcon,
   PlusIcon,
-  TextAaIcon,
   TrashIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -84,7 +83,8 @@ function downloadFile(url: string, filename: string) {
 
 export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
   const { t } = useTranslation("assets");
-  const params = useParams<{ projectId: string }>();
+  const params = useParams<{ id: string }>();
+  const projectId = params.id;
 
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
 
@@ -111,17 +111,17 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
   };
 
   const handleAddToCanvas = useCallback(async () => {
-    if (!asset || !params.projectId) return;
+    if (!asset || !projectId) return;
     try {
       await insertToCanvas.mutateAsync({
         assetIds: [asset.id],
-        projectId: params.projectId,
+        projectId,
       });
       onClose();
     } catch {
       toast.error("Failed to add to canvas");
     }
-  }, [asset, params.projectId, insertToCanvas, onClose]);
+  }, [asset, projectId, insertToCanvas, onClose]);
 
   // Keyboard: Esc closes, Enter adds to canvas
   useEffect(() => {
@@ -241,7 +241,6 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
               />
             ) : asset?.type === "prompt" ? (
               <div className="flex max-w-2xl flex-col items-center gap-4 overflow-y-auto">
-                <TextAaIcon className="h-8 w-8 text-muted-foreground" />
                 <p className="text-center text-lg leading-relaxed text-foreground">
                   {asset.content}
                 </p>

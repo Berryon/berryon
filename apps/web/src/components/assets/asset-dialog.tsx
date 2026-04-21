@@ -23,7 +23,8 @@ import { StorageBar } from "./storage-bar";
 
 export function AssetDialog() {
   const { t } = useTranslation("assets");
-  const params = useParams<{ projectId: string }>();
+  const params = useParams<{ id: string }>();
+  const projectId = params.id;
   const insertToCanvas = useInsertToCanvas();
 
   // Subscribe to individual fields
@@ -98,10 +99,10 @@ export function AssetDialog() {
   }, [open, selectionMode, exitSelectionMode]);
 
   const handleInsert = async () => {
-    if (!params.projectId || selectedAssetIds.size === 0) return;
+    if (!projectId || selectedAssetIds.size === 0) return;
     await insertToCanvas.mutateAsync({
       assetIds: Array.from(selectedAssetIds),
-      projectId: params.projectId,
+      projectId,
     });
     closeDialog();
   };
@@ -210,7 +211,7 @@ export function AssetDialog() {
             </div>
 
             {/* Main content */}
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="relative flex min-w-0 flex-1 flex-col">
               {/* Top bar: search + type filters */}
               <div className="flex items-center gap-3 border-b border-border/70 px-4 py-2.5">
                 <input
@@ -242,18 +243,21 @@ export function AssetDialog() {
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <AssetGrid onUploadClick={openFilePicker} />
               </div>
+
+              {/* Floating bulk bar — only in selection mode, hovering above grid bottom */}
+              {selectionMode ? (
+                <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+                  <div className="pointer-events-auto rounded-full border border-border bg-popover/95 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-md">
+                    <AssetBulkBar insertableCount={insertableCount} onInsert={handleInsert} />
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
 
-          {/* Bottom bar: either bulk bar (selection mode) or storage bar */}
-          <div className="border-t border-border/70">
-            {selectionMode ? (
-              <AssetBulkBar insertableCount={insertableCount} onInsert={handleInsert} />
-            ) : (
-              <div className="px-4 py-2.5">
-                <StorageBar />
-              </div>
-            )}
+          {/* Bottom bar: storage is always shown */}
+          <div className="border-t border-border/70 px-4 py-2.5">
+            <StorageBar />
           </div>
         </DialogContent>
       </Dialog>
