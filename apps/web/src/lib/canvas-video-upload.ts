@@ -3,11 +3,14 @@
  *
  * Drop/paste of .mp4 / .webm / .mov files on the tldraw canvas:
  *   1. Read video metadata (width, height, duration) via hidden <video>
- *   2. Create a placeholder tldraw video asset + shape with a blob: objectURL
- *      (browsers render the first frame automatically for preload="metadata")
+ *   2. Create a tldraw video asset with `src: null` and register a blob: URL
+ *      via editor.createTemporaryAssetPreview(assetId, file). tldraw's
+ *      useImageOrVideoAsset hook renders the preview when asset.props.src is
+ *      empty. This bypasses the asset schema's URL validator (which only
+ *      allows http/https/data/asset protocols — blob: would throw).
  *   3. Kick off the R2 upload in the background via useAIStore.uploadVideo
- *   4. When the upload task completes, swap asset.src from blob: to the CDN URL
- *      and flip meta.source from "uploading" to "uploaded"
+ *   4. When the upload task completes, set asset.props.src to the CDN URL and
+ *      flip meta.source from "uploading" to "uploaded"
  *
  * The "source: uploading" marker in meta hides FloatingActionBar and
  * FloatingToolbar while the upload is in flight — same contract as images.
@@ -93,8 +96,12 @@ export async function handleCanvasVideoUpload(
   const meta = await readVideoMetadata(file);
   const placed = fitPlacedSize({ width: meta.width, height: meta.height });
 
-  const objectUrl = URL.createObjectURL(file);
   const assetId: TLAssetId = AssetRecordType.createId();
+  // Register the file as a temporary preview BEFORE creating the asset record.
+  // tldraw returns the blob: objectURL and manages its lifetime (3 min TTL),
+  // revoking it automatically. We keep our own handle too so the subscribe
+  // cleanup path can release it early on cancel/completion.
+  const objectUrl = editor.createTemporaryAssetPreview(assetId, file);
   editor.createAssets([
     {
       id: assetId,
@@ -102,7 +109,11 @@ export async function handleCanvasVideoUpload(
       typeName: "asset",
       props: {
         name: file.name,
-        src: objectUrl,
+        // src MUST stay null during placeholder phase — tldraw's asset schema
+        // rejects blob: URLs. useImageOrVideoAsset falls back to
+        // getTemporaryAssetPreview(assetId) when src is null, which is how the
+        // placeholder frame actually renders.
+        src: null,
         w: meta.width,
         h: meta.height,
         mimeType: file.type,
@@ -153,9 +164,9 @@ export async function handleCanvasVideoUpload(
   if (!taskId) {
     // Upload was rejected before a task record was created (concurrent cap).
     // Clean up the shape + asset so we don't leave a dangling placeholder.
+    // tldraw revokes the temporary preview URL on its own 3-min timer.
     editor.deleteShape(shapeId);
     editor.deleteAssets([assetId]);
-    URL.revokeObjectURL(objectUrl);
     throw new Error(
       i18n.t("canvas:errors.maxConcurrentUploads", { count: MAX_CONCURRENT_UPLOADS }),
     );
@@ -177,19 +188,19 @@ export async function handleCanvasVideoUpload(
     } satisfies Partial<ImageMeta>),
   });
 
-  subscribeToVideoTaskCompletion(editor, assetId, shapeId, objectUrl, taskId);
+  subscribeToVideoTaskCompletion(editor, assetId, shapeId, taskId);
 }
 
 /**
- * Subscribes to the store until the task either completes (swap src) or is
+ * Subscribes to the store until the task either completes (set CDN URL) or is
  * removed from the tasks map (user cancelled). Unsubscribes itself in both
  * cases. On "failed" status, does nothing — UploadingOverlay owns retry/cancel.
+ * tldraw owns the blob: preview URL lifecycle (3-min TTL with auto-revoke).
  */
 function subscribeToVideoTaskCompletion(
   editor: Editor,
   assetId: TLAssetId,
   shapeId: TLShapeId,
-  objectUrl: string,
   taskId: string,
 ): void {
   const unsubscribe = useAIStore.subscribe((state, prevState) => {
@@ -197,13 +208,12 @@ function subscribeToVideoTaskCompletion(
     const prevTask = prevState.uploadTasks.get(taskId);
     if (prevTask && !task) {
       // Task was cancelled/deleted.
-      URL.revokeObjectURL(objectUrl);
       unsubscribe();
       return;
     }
     if (!task) return;
     if (task.status === "completed" && task.r2Url && task.videoId) {
-      swapVideoAssetSrc(editor, assetId, shapeId, objectUrl, task);
+      swapVideoAssetSrc(editor, assetId, shapeId, task);
       unsubscribe();
     }
   });
@@ -213,13 +223,11 @@ function swapVideoAssetSrc(
   editor: Editor,
   assetId: TLAssetId,
   shapeId: TLShapeId,
-  objectUrl: string,
   task: UploadTask,
 ): void {
   const asset = editor.getAsset(assetId);
   if (!asset || asset.type !== "video") {
     // Shape/asset may have been deleted; bail.
-    URL.revokeObjectURL(objectUrl);
     return;
   }
   editor.updateAssets([
@@ -251,6 +259,5 @@ function swapVideoAssetSrc(
     });
   }
 
-  URL.revokeObjectURL(objectUrl);
   requestCanvasSave();
 }

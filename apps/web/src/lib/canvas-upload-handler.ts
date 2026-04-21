@@ -1,9 +1,16 @@
 /**
  * Takes over image file drops/pastes on the tldraw canvas so the user sees the
- * image instantly (via a local objectURL) while the R2 upload runs in the
- * background. When the upload completes, the asset's src is swapped from the
- * objectURL to the CDN URL and the shape's `source: "uploading"` marker is
- * cleared, re-enabling the selection toolbars.
+ * image instantly while the R2 upload runs in the background.
+ *
+ * Placeholder mechanism: the tldraw asset is created with `src: null` and a
+ * blob: URL is registered via editor.createTemporaryAssetPreview(assetId,
+ * file). tldraw's useImageOrVideoAsset hook renders the preview when
+ * asset.props.src is empty. This bypasses the asset schema's URL validator
+ * (which only allows http/https/data/asset — blob: would throw).
+ *
+ * When the upload completes, asset.props.src is set to the CDN URL and the
+ * shape's `source: "uploading"` marker flips to "uploaded", re-enabling the
+ * selection toolbars.
  */
 
 import { i18n } from "@/i18n";
@@ -80,8 +87,11 @@ export async function handleCanvasImageUpload(
   const dimensions = await readDimensions(file);
   const placed = fitPlacedSize(dimensions);
 
-  const objectUrl = URL.createObjectURL(file);
   const assetId: TLAssetId = AssetRecordType.createId();
+  // Register a temporary blob: preview against this asset id. tldraw returns
+  // the objectURL and auto-revokes it after 3 minutes. We keep our own handle
+  // so the subscribe cleanup path can release it early on cancel/completion.
+  const objectUrl = editor.createTemporaryAssetPreview(assetId, file);
   editor.createAssets([
     {
       id: assetId,
@@ -89,7 +99,10 @@ export async function handleCanvasImageUpload(
       typeName: "asset",
       props: {
         name: file.name,
-        src: objectUrl,
+        // src MUST stay null during placeholder phase — tldraw's asset schema
+        // rejects blob: URLs. useImageOrVideoAsset falls back to
+        // getTemporaryAssetPreview(assetId) when src is null.
+        src: null,
         w: dimensions.width,
         h: dimensions.height,
         mimeType: file.type,
@@ -141,9 +154,9 @@ export async function handleCanvasImageUpload(
   if (!taskId) {
     // Upload was rejected before a task record was created (e.g. concurrent cap
     // reached). Clean up the shape so we don't leave a dangling placeholder.
+    // tldraw revokes the temporary preview URL on its own 3-min timer.
     editor.deleteShape(shapeId);
     editor.deleteAssets([assetId]);
-    URL.revokeObjectURL(objectUrl);
     throw new Error(
       i18n.t("canvas:errors.maxConcurrentUploads", { count: MAX_CONCURRENT_UPLOADS }),
     );
@@ -164,7 +177,7 @@ export async function handleCanvasImageUpload(
     } satisfies Partial<ImageMeta>),
   });
 
-  subscribeToTaskCompletion(editor, assetId, shapeId, objectUrl, taskId);
+  subscribeToTaskCompletion(editor, assetId, shapeId, taskId);
 }
 
 /**
@@ -176,7 +189,6 @@ function subscribeToTaskCompletion(
   editor: Editor,
   assetId: TLAssetId,
   shapeId: TLShapeId,
-  objectUrl: string,
   taskId: string,
 ): void {
   const unsubscribe = useAIStore.subscribe((state, prevState) => {
@@ -184,15 +196,14 @@ function subscribeToTaskCompletion(
     const prevTask = prevState.uploadTasks.get(taskId);
     if (prevTask && !task) {
       // Task was cancelled/deleted. Shape removal (if user cancelled) is
-      // handled elsewhere; here we just stop listening and release the
-      // local preview URL so the blob can be GC'd.
-      URL.revokeObjectURL(objectUrl);
+      // handled elsewhere; here we just stop listening. tldraw revokes the
+      // temporary preview URL on its own 3-min timer.
       unsubscribe();
       return;
     }
     if (!task) return;
     if (task.status === "completed" && task.r2Url && task.imageId) {
-      swapAssetSrc(editor, assetId, shapeId, objectUrl, task);
+      swapAssetSrc(editor, assetId, shapeId, task);
       unsubscribe();
     }
   });
@@ -202,13 +213,11 @@ function swapAssetSrc(
   editor: Editor,
   assetId: TLAssetId,
   shapeId: TLShapeId,
-  objectUrl: string,
   task: UploadTask,
 ): void {
   const asset = editor.getAsset(assetId);
   if (!asset || asset.type !== "image") {
     // Shape may have been deleted; bail.
-    URL.revokeObjectURL(objectUrl);
     return;
   }
   editor.updateAssets([
@@ -239,7 +248,6 @@ function swapAssetSrc(
     });
   }
 
-  URL.revokeObjectURL(objectUrl);
   requestCanvasSave();
 }
 
