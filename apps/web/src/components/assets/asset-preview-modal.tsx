@@ -6,9 +6,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useDeleteAssets, useInsertToCanvas, useUpdateAsset } from "@/hooks/use-assets";
+import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
+import { useAssetStore } from "@/stores/use-asset-store";
 import {
   DotsThreeIcon,
   DownloadSimpleIcon,
@@ -18,12 +21,11 @@ import {
   TrashIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { useEditor } from "tldraw";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
-import { useState } from "react";
 
 interface PreviewAsset {
   id: string;
@@ -83,14 +85,14 @@ function downloadFile(url: string, filename: string) {
 
 export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
   const { t } = useTranslation("assets");
-  const params = useParams<{ id: string }>();
-  const projectId = params.id;
+  const editor = useEditor();
+  const closeAssetDialog = useAssetStore((s) => s.closeDialog);
 
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
 
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
-  const insertToCanvas = useInsertToCanvas();
 
   const handleRename = () => {
     if (!asset) return;
@@ -111,17 +113,25 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
   };
 
   const handleAddToCanvas = useCallback(async () => {
-    if (!asset || !projectId) return;
+    if (!asset?.r2Url || isAdding) return;
+    setIsAdding(true);
     try {
-      await insertToCanvas.mutateAsync({
-        assetIds: [asset.id],
-        projectId,
-      });
+      const meta = { name: asset.title };
+      if (asset.type === "video") {
+        await addVideoFromUrl(editor, asset.r2Url, meta);
+      } else {
+        await addImageFromUrl(editor, asset.r2Url, meta);
+      }
+      requestCanvasSave();
       onClose();
-    } catch {
-      toast.error("Failed to add to canvas");
+      closeAssetDialog();
+    } catch (error) {
+      console.error("Failed to add asset to canvas", error);
+      toast.error(t("toast.addToCanvasFailed"));
+    } finally {
+      setIsAdding(false);
     }
-  }, [asset, projectId, insertToCanvas, onClose]);
+  }, [asset, editor, isAdding, onClose, closeAssetDialog, t]);
 
   // Keyboard: Esc closes, Enter adds to canvas
   useEffect(() => {
@@ -259,7 +269,7 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
                 </Button>
               ) : null}
               {!isPrompt ? (
-                <Button size="sm" onClick={handleAddToCanvas} disabled={insertToCanvas.isPending}>
+                <Button size="sm" onClick={handleAddToCanvas} disabled={isAdding}>
                   <PlusIcon className="mr-1.5 h-3.5 w-3.5" />
                   {t("card.addToCanvas")}
                 </Button>

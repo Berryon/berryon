@@ -6,7 +6,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useDeleteAssets, useInsertToCanvas, useUpdateAsset } from "@/hooks/use-assets";
+import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
@@ -23,8 +25,8 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { useEditor } from "tldraw";
 import { AssetPreviewModal } from "./asset-preview-modal";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
 
@@ -59,17 +61,17 @@ function downloadFile(url: string, filename: string) {
 
 export function AssetCard({ asset }: AssetCardProps) {
   const { t } = useTranslation("assets");
-  const params = useParams<{ id: string }>();
-  const projectId = params.id;
+  const editor = useEditor();
 
   // Per-card selection state — only re-renders this card
   const isSelected = useAssetStore((s) => s.selectedAssetIds.has(asset.id));
   const selectionMode = useAssetStore((s) => s.selectionMode);
   const toggleAssetSelection = useAssetStore((s) => s.toggleAssetSelection);
+  const closeDialog = useAssetStore((s) => s.closeDialog);
 
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
-  const insertToCanvas = useInsertToCanvas();
+  const [isAdding, setIsAdding] = useState(false);
 
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -99,14 +101,22 @@ export function AssetCard({ asset }: AssetCardProps) {
 
   const handleAddToCanvas = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!projectId) return;
+    if (!asset.r2Url || isAdding) return;
+    setIsAdding(true);
     try {
-      await insertToCanvas.mutateAsync({
-        assetIds: [asset.id],
-        projectId,
-      });
-    } catch {
-      toast.error("Failed to add to canvas");
+      const meta = { name: asset.title };
+      if (asset.type === "video") {
+        await addVideoFromUrl(editor, asset.r2Url, meta);
+      } else {
+        await addImageFromUrl(editor, asset.r2Url, meta);
+      }
+      requestCanvasSave();
+      closeDialog();
+    } catch (error) {
+      console.error("Failed to add asset to canvas", error);
+      toast.error(t("toast.addToCanvasFailed"));
+    } finally {
+      setIsAdding(false);
     }
   };
 
@@ -202,7 +212,7 @@ export function AssetCard({ asset }: AssetCardProps) {
                     "bg-primary text-primary-foreground hover:bg-primary/90",
                   )}
                   onClick={handleAddToCanvas}
-                  disabled={insertToCanvas.isPending}
+                  disabled={isAdding}
                 >
                   <PlusIcon className="h-4 w-4" weight="bold" />
                 </button>

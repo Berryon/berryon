@@ -5,14 +5,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAssetList, useInsertToCanvas } from "@/hooks/use-assets";
+import { useAssetList } from "@/hooks/use-assets";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { CaretDownIcon, TextAaIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import type { AssetType } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { AssetBulkBar } from "./asset-bulk-bar";
 import { AssetFoldersSidebar } from "./asset-folders-sidebar";
@@ -23,9 +26,7 @@ import { StorageBar } from "./storage-bar";
 
 export function AssetDialog() {
   const { t } = useTranslation("assets");
-  const params = useParams<{ id: string }>();
-  const projectId = params.id;
-  const insertToCanvas = useInsertToCanvas();
+  const editor = useEditor();
 
   // Subscribe to individual fields
   const open = useAssetStore((s) => s.open);
@@ -99,12 +100,30 @@ export function AssetDialog() {
   }, [open, selectionMode, exitSelectionMode]);
 
   const handleInsert = async () => {
-    if (!projectId || selectedAssetIds.size === 0) return;
-    await insertToCanvas.mutateAsync({
-      assetIds: Array.from(selectedAssetIds),
-      projectId,
-    });
-    closeDialog();
+    if (selectedAssetIds.size === 0) return;
+    const toInsert = items.filter(
+      (item) =>
+        selectedAssetIds.has(item.id) &&
+        (item.type === "image" || item.type === "video") &&
+        item.r2Url,
+    );
+    if (toInsert.length === 0) return;
+    try {
+      for (const asset of toInsert) {
+        if (!asset.r2Url) continue;
+        const meta = { name: asset.title };
+        if (asset.type === "video") {
+          await addVideoFromUrl(editor, asset.r2Url, meta);
+        } else {
+          await addImageFromUrl(editor, asset.r2Url, meta);
+        }
+      }
+      requestCanvasSave();
+      closeDialog();
+    } catch (error) {
+      console.error("Failed to batch insert to canvas", error);
+      toast.error(t("toast.addToCanvasFailed"));
+    }
   };
 
   const filterTabs: Array<{ key: AssetType | null; label: string }> = [

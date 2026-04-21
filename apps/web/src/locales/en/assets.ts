@@ -74,6 +74,7 @@ export const assets = {
   toast: {
     savedToAssets: "Saved to assets",
     uploaded: "Uploaded successfully",
+    addToCanvasFailed: "Failed to add to canvas",
     deleted: "Moved to trash",
     restored: "Restored from trash",
     deletedPermanently: "Permanently deleted",

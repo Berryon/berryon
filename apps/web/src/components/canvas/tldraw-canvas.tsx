@@ -181,6 +181,7 @@ function InFrontOfTheCanvas() {
       <InpaintingOverlay />
       <PickRefImageOverlay />
       <UploadingOverlay />
+      <AssetDialog />
       <CanvasTopBar
         projectName={props?.projectName ?? ""}
         onRename={props?.onRename}
@@ -486,7 +487,6 @@ export function TldrawCanvas({
         <CanvasInner canvasData={canvasData} onSave={onSave} />
       </Tldraw>
       <ChatPanel />
-      <AssetDialog />
     </div>
   );
 }

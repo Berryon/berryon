@@ -74,6 +74,7 @@ export const assets = {
   toast: {
     savedToAssets: "已保存到资产库",
     uploaded: "上传成功",
+    addToCanvasFailed: "添加到画布失败",
     deleted: "已移入回收站",
     restored: "已从回收站恢复",
     deletedPermanently: "已永久删除",
