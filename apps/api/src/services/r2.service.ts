@@ -10,6 +10,7 @@ import {
   deleteFromR2,
   generateImageKey,
   generateUploadUrl,
+  generateUploadedVideoKey,
   isR2Configured,
   uploadToR2,
 } from "../lib/r2";
@@ -29,6 +30,10 @@ export class R2Service implements IR2Service {
 
   generateImageKey(userId: string, projectId: string): string {
     return generateImageKey(userId, projectId);
+  }
+
+  generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string {
+    return generateUploadedVideoKey(userId, projectId, contentType);
   }
 
   async generatePresignedUploadUrl(

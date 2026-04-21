@@ -45,6 +45,7 @@ export interface IR2Service {
   upload(options: UploadOptions): Promise<UploadResult>;
   delete(key: string): Promise<void>;
   generateImageKey(userId: string, projectId: string): string;
+  generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string;
   generatePresignedUploadUrl(
     key: string,
     contentType: string,

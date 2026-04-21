@@ -274,6 +274,20 @@ export class MockR2Service implements IR2Service {
     return `projects/${projectId}/images/${timestamp}-${random}.png`;
   }
 
+  generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string {
+    const timestamp = Date.now();
+    const random = Math.random().toString(36).substring(2, 8);
+    const ext =
+      contentType === "video/mp4"
+        ? "mp4"
+        : contentType === "video/webm"
+          ? "webm"
+          : contentType === "video/quicktime"
+            ? "mov"
+            : "mp4";
+    return `projects/${projectId}/videos/${timestamp}-${random}.${ext}`;
+  }
+
   async generatePresignedUploadUrl(
     key: string,
     contentType: string,

@@ -206,3 +206,27 @@ export function generateImageKey(_userId: string, projectId: string): string {
   const random = Math.random().toString(36).substring(2, 8);
   return `projects/${projectId}/images/${timestamp}-${random}.png`;
 }
+
+/**
+ * Generate a unique R2 key for a user-uploaded video.
+ * Extension is derived from contentType so clients can upload mp4/webm/mov.
+ * (AI-generated video downloads use routes/ai-images/helpers.generateVideoKey,
+ * which always produces .mp4.)
+ */
+export function generateUploadedVideoKey(
+  _userId: string,
+  projectId: string,
+  contentType: string,
+): string {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(2, 8);
+  const ext =
+    contentType === "video/mp4"
+      ? "mp4"
+      : contentType === "video/webm"
+        ? "webm"
+        : contentType === "video/quicktime"
+          ? "mov"
+          : "mp4";
+  return `projects/${projectId}/videos/${timestamp}-${random}.${ext}`;
+}

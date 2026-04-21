@@ -47,6 +47,7 @@ import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import agentRoute from "./routes/agent/index";
 import aiImagesRoute from "./routes/ai-images/index";
+import aiVideosRoute from "./routes/ai-videos/index";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
@@ -156,6 +157,7 @@ const app = baseApp
   .route("/api/posts", postsRoute)
   .route("/api/projects", projectsRoute)
   .route("/api/ai-images", aiImagesRoute)
+  .route("/api/ai-videos", aiVideosRoute)
   .route("/api/generation-tasks", generationTasksRoute)
   .route("/api/checkout", checkoutRoute)
   .route("/api/orders", ordersRoute)
