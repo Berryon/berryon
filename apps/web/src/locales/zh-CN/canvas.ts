@@ -78,6 +78,8 @@ export const canvas = {
     maxConcurrentTasks: "最多同时运行 {{count}} 个任务",
     maxConcurrentUploads: "最多同时上传 {{count}} 个文件",
     readImageDimensionsFailed: "无法读取图片尺寸",
+    readVideoMetadataFailed: "无法读取视频信息",
+    videoTooLarge: "视频过大（最大 {{maxMb}} MB）",
     retryUploadUnavailable: "无法重试该上传任务",
     presignUploadFailed: "获取上传 URL 失败",
     uploadStorageFailed: "上传到存储失败 ({{status}})",

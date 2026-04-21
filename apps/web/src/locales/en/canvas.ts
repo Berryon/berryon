@@ -80,6 +80,8 @@ export const canvas = {
     maxConcurrentTasks: "You can run up to {{count}} tasks at the same time",
     maxConcurrentUploads: "You can upload up to {{count}} files at the same time",
     readImageDimensionsFailed: "Failed to read image dimensions",
+    readVideoMetadataFailed: "Failed to read video info",
+    videoTooLarge: "Video is too large (max {{maxMb}} MB)",
     retryUploadUnavailable: "This upload task cannot be retried",
     presignUploadFailed: "Failed to get upload URL",
     uploadStorageFailed: "Upload to storage failed ({{status}})",
