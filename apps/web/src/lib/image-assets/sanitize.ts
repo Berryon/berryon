@@ -36,6 +36,8 @@ export interface ImageMeta {
   imageId?: string;
   // Video URL (for video placeholders, opens in new tab on click)
   videoUrl?: string;
+  // Video duration in seconds (for video shapes)
+  duration?: number;
   // Image dimensions (for all images)
   originalWidth?: number;
   originalHeight?: number;

@@ -6,13 +6,14 @@
  * cleared, re-enabling the selection toolbars.
  */
 
-import { useAIStore } from "@/stores/use-ai-store";
+import { i18n } from "@/i18n";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { ALLOWED_VIDEO_MIME, handleCanvasVideoUpload } from "@/lib/canvas-video-upload";
+import { type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
 import type { UploadTask } from "@/stores/upload-slice";
 import { MAX_CONCURRENT_UPLOADS } from "@/stores/upload-slice";
-import { sanitizeMeta, type ImageMeta } from "@/lib/image-assets";
-import { requestCanvasSave } from "@/lib/canvas-events";
+import { useAIStore } from "@/stores/use-ai-store";
 import { toast } from "sonner";
-import { i18n } from "@/i18n";
 import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
 import { AssetRecordType, createShapeId } from "tldraw";
 
@@ -24,10 +25,10 @@ const ALLOWED_IMAGE_MIME = new Set([
   "image/gif",
 ]);
 
-// Default max dimension for a newly dropped image on canvas.
-const MAX_PLACED_DIMENSION = 1024;
+// Default max dimension for a newly dropped media on canvas.
+export const MAX_PLACED_DIMENSION = 1024;
 
-interface Dimensions {
+export interface Dimensions {
   width: number;
   height: number;
 }
@@ -48,7 +49,7 @@ function readDimensions(file: File): Promise<Dimensions> {
   });
 }
 
-function fitPlacedSize({ width, height }: Dimensions): Dimensions {
+export function fitPlacedSize({ width, height }: Dimensions): Dimensions {
   const largest = Math.max(width, height);
   if (largest <= MAX_PLACED_DIMENSION) return { width, height };
   const scale = MAX_PLACED_DIMENSION / largest;
@@ -122,12 +123,10 @@ export async function handleCanvasImageUpload(
   // Kick off the upload. We don't await — the subscription below handles the
   // result so the drop flow can finish synchronously and the user sees the
   // shape immediately.
-  store
-    .uploadImage(file, shapeId)
-    .catch(() => {
-      // Errors are surfaced via the failed task state + UploadingOverlay's
-      // retry/cancel UI. Nothing to do here.
-    });
+  store.uploadImage(file, shapeId).catch(() => {
+    // Errors are surfaced via the failed task state + UploadingOverlay's
+    // retry/cancel UI. Nothing to do here.
+  });
 
   // The taskId is assigned synchronously inside uploadImage → startUpload; we
   // need to read it back from the store. Find by shapeId.
@@ -246,24 +245,26 @@ function swapAssetSrc(
 
 /**
  * Entry point wired to `editor.registerExternalContentHandler('files', …)`.
- * Routes image files through our upload flow; delegates everything else to
- * tldraw's default external-content handler.
+ * Routes image and video files through our upload flow; delegates anything
+ * else (pdf, zip, etc.) to tldraw's default external-content handler.
  */
 export async function handleExternalFiles(
   editor: Editor,
   files: File[],
   point: VecLike | undefined,
-  nonImageFallback: (nonImageFiles: File[]) => Promise<void>,
+  nonMediaFallback: (nonMediaFiles: File[]) => Promise<void>,
 ): Promise<void> {
   const images: File[] = [];
+  const videos: File[] = [];
   const others: File[] = [];
   for (const f of files) {
     if (ALLOWED_IMAGE_MIME.has(f.type)) images.push(f);
+    else if (ALLOWED_VIDEO_MIME.has(f.type)) videos.push(f);
     else others.push(f);
   }
 
   const basePoint = point ?? editor.getViewportPageBounds().center;
-  const stride = 32; // stagger multiple images so they don't stack exactly
+  const stride = 32; // stagger multiple items so they don't stack exactly
 
   for (let i = 0; i < images.length; i++) {
     const offset = { x: basePoint.x + i * stride, y: basePoint.y + i * stride };
@@ -275,7 +276,20 @@ export async function handleExternalFiles(
     }
   }
 
+  for (let i = 0; i < videos.length; i++) {
+    const offset = {
+      x: basePoint.x + (images.length + i) * stride,
+      y: basePoint.y + (images.length + i) * stride,
+    };
+    try {
+      await handleCanvasVideoUpload(editor, videos[i], offset);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : i18n.t("canvas:errors.uploadFailed");
+      toast.error(msg);
+    }
+  }
+
   if (others.length > 0) {
-    await nonImageFallback(others);
+    await nonMediaFallback(others);
   }
 }

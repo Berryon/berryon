@@ -398,7 +398,7 @@ export function TldrawCanvas({
       });
 
       // Capture the default 'files' handler before overriding it so we can
-      // delegate non-image files (SVG, video, etc.) without re-entering our
+      // delegate non-media files (SVG, pdf, etc.) without re-entering our
       // own handler (putExternalContent calls externalContentHandlers[type]
       // directly, so overriding 'files' would cause infinite recursion if we
       // called putExternalContent({ type: 'files', ... }) inside our handler).
@@ -409,9 +409,9 @@ export function TldrawCanvas({
       ).externalContentHandlers.files;
 
       editor.registerExternalContentHandler("files", async (info) => {
-        await handleExternalFiles(editor, info.files, info.point, async (nonImageFiles) => {
-          if (nonImageFiles.length > 0 && defaultFilesHandler) {
-            await defaultFilesHandler({ ...info, files: nonImageFiles });
+        await handleExternalFiles(editor, info.files, info.point, async (nonMediaFiles) => {
+          if (nonMediaFiles.length > 0 && defaultFilesHandler) {
+            await defaultFilesHandler({ ...info, files: nonMediaFiles });
           }
         });
       });
