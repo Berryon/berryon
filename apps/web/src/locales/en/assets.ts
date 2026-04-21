@@ -9,6 +9,7 @@ export const assets = {
     emptyState: "No assets yet",
     emptyTrash: "Trash is empty",
     dropFiles: "Drop files here to upload",
+    newPrompt: "+ New Prompt",
   },
   filters: {
     all: "All",
@@ -21,12 +22,20 @@ export const assets = {
     trash: "Trash",
     unfiled: "Unfiled",
     newFolderPlaceholder: "Folder name",
+    title: "My Folders",
+    allAssets: "All Assets",
   },
   card: {
     rename: "Rename",
     moveTo: "Move to...",
     delete: "Delete",
     deletedAgo: "Deleted {{days}} days ago",
+    actions: {
+      rename: "Rename",
+      moveTo: "Move to folder...",
+      download: "Download",
+      delete: "Delete",
+    },
   },
   trash: {
     restore: "Restore",
@@ -42,6 +51,7 @@ export const assets = {
   },
   storage: {
     used: "{{used}} / {{limit}} used",
+    withCount: "{{used}} / {{limit}} · {{count}} assets",
     limitExceeded: "Storage limit exceeded",
   },
   toast: {
@@ -52,5 +62,29 @@ export const assets = {
     deletedPermanently: "Permanently deleted",
     folderCreated: "Folder created",
     folderDeleted: "Folder deleted",
+  },
+  move: {
+    title: "Move {{count}} asset(s) to...",
+    subtitle: "Select a folder, or create a new one.",
+    removeFromFolder: "Remove from folder",
+    newFolderAndMove: "+ New folder and move...",
+    current: "Current",
+    move: "Move",
+    cancel: "Cancel",
+  },
+  bulk: {
+    selectedCount: "{{count}} selected",
+    insertToCanvas: "Insert to Canvas ({{count}})",
+    restore: "Restore",
+    deletePermanently: "Delete Permanently",
+    moveToFolder: "Move to Folder",
+    download: "Download",
+    delete: "Delete",
+  },
+  empty: {
+    dropTitle: "Drop files here",
+    dropDesc: "PNG / JPEG / WebP / GIF images (≤10 MB) and MP4 / WebM videos (≤200 MB)",
+    orClickToUpload: "Or click to upload",
+    noMatches: "No matching assets",
   },
 } as const;

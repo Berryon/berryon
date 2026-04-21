@@ -1,7 +1,7 @@
 import { useAssetFolders, useCreateFolder } from "@/hooks/use-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { Folder, FolderPlus, Trash } from "@phosphor-icons/react";
+import { Folder, FolderOpen, Plus, Trash } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -30,12 +30,18 @@ export function AssetFoldersSidebar() {
 
   const itemClass = (active: boolean) =>
     cn(
-      "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",
-      active ? "bg-background text-foreground" : "text-muted-foreground hover:text-foreground",
+      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+      active
+        ? "bg-background text-foreground font-medium"
+        : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
     );
 
+  const sectionLabelClass =
+    "text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground px-2 pb-1.5";
+
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-0.5">
+      {/* Zone 1: All Assets — top, no label */}
       <button
         type="button"
         className={itemClass(!showTrash && selectedFolder === null)}
@@ -44,10 +50,18 @@ export function AssetFoldersSidebar() {
           setShowTrash(false);
         }}
       >
-        <Folder className="h-4 w-4" />
-        {t("folders.all")}
+        <FolderOpen className="h-4 w-4 shrink-0" />
+        <span className="flex-1 truncate text-left">{t("folders.allAssets")}</span>
       </button>
 
+      {/* Small gap before folders section */}
+      <div className="h-2" />
+
+      {/* Zone 2: My Folders — section label + folder list + new folder button */}
+      <div className={sectionLabelClass}>{t("folders.title")}</div>
+
+      {/* TODO: folder counts would be a future enhancement — the current /assets/folders/list
+          endpoint does not return per-folder asset counts. */}
       {folders?.map((folder) => (
         <button
           key={folder.id}
@@ -58,17 +72,10 @@ export function AssetFoldersSidebar() {
             setShowTrash(false);
           }}
         >
-          <Folder className="h-4 w-4" />
-          <span className="truncate">{folder.name}</span>
+          <Folder className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate text-left">{folder.name}</span>
         </button>
       ))}
-
-      <div className="my-1.5 h-px bg-border/70" />
-
-      <button type="button" className={itemClass(showTrash)} onClick={() => setShowTrash(true)}>
-        <Trash className="h-4 w-4" />
-        {t("folders.trash")}
-      </button>
 
       {isCreating ? (
         <div className="px-1 pt-1">
@@ -91,13 +98,21 @@ export function AssetFoldersSidebar() {
       ) : (
         <button
           type="button"
-          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+          className="mt-1 flex w-full items-center gap-1.5 rounded-md border border-dashed border-border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
           onClick={() => setIsCreating(true)}
         >
-          <FolderPlus className="h-4 w-4" />
+          <Plus className="h-3 w-3" />
           {t("dialog.newFolder")}
         </button>
       )}
+
+      {/* Zone 3: Divider + Trash at the bottom */}
+      <div className="my-2 h-px bg-border/70" />
+
+      <button type="button" className={itemClass(showTrash)} onClick={() => setShowTrash(true)}>
+        <Trash className="h-4 w-4 shrink-0" />
+        <span className="flex-1 truncate text-left">{t("folders.trash")}</span>
+      </button>
     </div>
   );
 }

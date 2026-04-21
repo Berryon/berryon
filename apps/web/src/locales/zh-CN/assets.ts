@@ -9,6 +9,7 @@ export const assets = {
     emptyState: "还没有资产",
     emptyTrash: "回收站为空",
     dropFiles: "拖放文件到此处上传",
+    newPrompt: "+ 新建 Prompt",
   },
   filters: {
     all: "全部",
@@ -21,12 +22,20 @@ export const assets = {
     trash: "回收站",
     unfiled: "未分类",
     newFolderPlaceholder: "目录名称",
+    title: "我的目录",
+    allAssets: "全部资产",
   },
   card: {
     rename: "重命名",
     moveTo: "移动到...",
     delete: "删除",
     deletedAgo: "{{days}} 天前删除",
+    actions: {
+      rename: "重命名",
+      moveTo: "移动到目录...",
+      download: "下载",
+      delete: "删除",
+    },
   },
   trash: {
     restore: "恢复",
@@ -42,6 +51,7 @@ export const assets = {
   },
   storage: {
     used: "已使用 {{used}} / {{limit}}",
+    withCount: "{{used}} / {{limit}} · {{count}} 个资产",
     limitExceeded: "存储空间已满",
   },
   toast: {
@@ -52,5 +62,29 @@ export const assets = {
     deletedPermanently: "已永久删除",
     folderCreated: "目录已创建",
     folderDeleted: "目录已删除",
+  },
+  move: {
+    title: "移动 {{count}} 个资产到...",
+    subtitle: "选择一个目录，或新建一个。",
+    removeFromFolder: "从目录移出",
+    newFolderAndMove: "+ 新建目录并移入",
+    current: "当前",
+    move: "移动",
+    cancel: "取消",
+  },
+  bulk: {
+    selectedCount: "已选择 {{count}}",
+    insertToCanvas: "插入到画布 ({{count}})",
+    restore: "恢复",
+    deletePermanently: "永久删除",
+    moveToFolder: "移动到目录",
+    download: "下载",
+    delete: "删除",
+  },
+  empty: {
+    dropTitle: "拖放文件到此处",
+    dropDesc: "支持 PNG/JPEG/WebP/GIF 图片 (≤10MB) 和 MP4/WebM 视频 (≤200MB)",
+    orClickToUpload: "或 点击上传",
+    noMatches: "没有匹配的资产",
   },
 } as const;

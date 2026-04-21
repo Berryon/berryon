@@ -15,16 +15,18 @@ export function StorageBar() {
   if (!data) return null;
 
   const percent = Math.min((data.totalBytes / data.limitBytes) * 100, 100);
+  const totalCount = (data.imageCount ?? 0) + (data.videoCount ?? 0) + (data.promptCount ?? 0);
 
   return (
     <div className="flex items-center gap-3">
       <div className="h-1.5 w-24 rounded-full bg-muted">
         <div className="h-full rounded-full bg-foreground/60" style={{ width: `${percent}%` }} />
       </div>
-      <span className="text-xs text-muted-foreground">
-        {t("storage.used", {
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {t("storage.withCount", {
           used: formatBytes(data.totalBytes),
           limit: formatBytes(data.limitBytes),
+          count: totalCount,
         })}
       </span>
     </div>

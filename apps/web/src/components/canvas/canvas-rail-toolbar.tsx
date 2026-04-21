@@ -1,9 +1,9 @@
+import { useAssetStore } from "@/stores/use-asset-store";
 import {
   selectActiveGenerationCount,
   selectGenerationTasks,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
-import { useAssetStore } from "@/stores/use-asset-store";
 import {
   ArrowFatDownIcon,
   ArrowFatLeftIcon,
@@ -53,7 +53,7 @@ import { GenerationTaskPanel } from "./generation-task-panel";
 import { LayersPanel } from "./layers-panel/layers-panel";
 import { PanelHeader, PanelPlaceholder } from "./rail-panel-chrome";
 
-type PanelKey = "add" | "assets" | "tasks" | "shapes" | "layers" | null;
+type PanelKey = "add" | "tasks" | "shapes" | "layers" | null;
 
 /**
  * Hover-type panels open when the pointer enters the rail button and close
@@ -179,7 +179,6 @@ export function CanvasRailToolbar() {
       [
         { key: "add", label: t("rail.addCard"), icon: PlusIcon, groupEnd: false },
         { key: "shapes", label: t("rail.shapes"), icon: PencilSimpleIcon, groupEnd: true },
-        { key: "assets", label: t("rail.assets"), icon: FolderSimpleIcon, groupEnd: false },
         { key: "tasks", label: t("rail.tasks"), icon: ListChecksIcon, groupEnd: false },
         { key: "layers", label: t("rail.layers"), icon: StackSimpleIcon, groupEnd: false },
       ] satisfies Array<{
@@ -356,8 +355,21 @@ export function CanvasRailToolbar() {
                         </span>
                       )}
                     </div>
+                    {/* Insert the assets direct-action button after the shapes separator */}
                     {groupEnd && index < navItems.length - 1 ? (
-                      <span aria-hidden="true" className="my-1 h-px w-5 bg-border/70" />
+                      <>
+                        <span aria-hidden="true" className="my-1 h-px w-5 bg-border/70" />
+                        <RailButton
+                          label={t("rail.assets")}
+                          active={false}
+                          onClick={() => {
+                            useAssetStore.getState().openDialog();
+                            setActivePanel(null);
+                          }}
+                        >
+                          <FolderSimpleIcon className="h-[18px] w-[18px]" />
+                        </RailButton>
+                      </>
                     ) : null}
                   </div>
                 );
@@ -404,22 +416,6 @@ export function CanvasRailToolbar() {
                       onClick={handleUploadClick}
                     />
                   </div>
-                </>
-              ) : null}
-
-              {activePanel === "assets" ? (
-                <>
-                  <PanelHeader title={t("rail.assets")} onClose={dismissPanel} />
-                  <button
-                    type="button"
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-                    onClick={() => {
-                      useAssetStore.getState().openDialog();
-                      dismissPanel();
-                    }}
-                  >
-                    {t("rail.openAssetLibrary")}
-                  </button>
                 </>
               ) : null}
 

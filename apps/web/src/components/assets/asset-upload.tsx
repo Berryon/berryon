@@ -1,5 +1,4 @@
 import { api } from "@/lib/api";
-import { UploadSimple } from "@phosphor-icons/react";
 import {
   ALLOWED_ASSET_MEDIA_TYPES,
   MAX_ASSET_IMAGE_SIZE,
@@ -39,7 +38,11 @@ function getVideoMeta(file: File): Promise<{ width: number; height: number; dura
   });
 }
 
-export function AssetUpload() {
+/**
+ * Hook that provides upload logic + a hidden input element ref.
+ * Renders nothing — call `openFilePicker()` to trigger the file chooser.
+ */
+export function useAssetUpload() {
   const { t } = useTranslation("assets");
   const inputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
@@ -112,6 +115,48 @@ export function AssetUpload() {
     [qc, t],
   );
 
+  const openFilePicker = useCallback(() => {
+    inputRef.current?.click();
+  }, []);
+
+  return { handleFiles, openFilePicker, inputRef };
+}
+
+/**
+ * Invisible file input that wires up to the useAssetUpload hook's inputRef.
+ * Render once inside the dialog tree.
+ */
+export function AssetUploadInput({
+  inputRef,
+  handleFiles,
+}: {
+  inputRef: React.RefObject<HTMLInputElement> | React.MutableRefObject<HTMLInputElement | null>;
+  handleFiles: (files: FileList) => void;
+}) {
+  const accept = ALLOWED_ASSET_MEDIA_TYPES.join(",");
+
+  return (
+    <input
+      ref={inputRef}
+      type="file"
+      className="hidden"
+      accept={accept}
+      multiple
+      onChange={(e) => {
+        if (e.target.files) handleFiles(e.target.files);
+        e.target.value = "";
+      }}
+    />
+  );
+}
+
+/**
+ * @deprecated Use useAssetUpload() + AssetUploadInput instead.
+ * Kept for backward-compat during migration.
+ */
+export function AssetUpload() {
+  const { t } = useTranslation("assets");
+  const { handleFiles, openFilePicker, inputRef } = useAssetUpload();
   const accept = ALLOWED_ASSET_MEDIA_TYPES.join(",");
 
   return (
@@ -130,9 +175,8 @@ export function AssetUpload() {
       <button
         type="button"
         className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
-        onClick={() => inputRef.current?.click()}
+        onClick={openFilePicker}
       >
-        <UploadSimple className="h-4 w-4" />
         {t("dialog.upload")}
       </button>
     </>
