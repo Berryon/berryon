@@ -6,9 +6,8 @@ import { sanitizeSerializableMeta } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
 import type { ImageMeta } from "./sanitize";
 
-// Add image to canvas from URL. Shape is placed at the next non-overlapping
-// page-coordinate slot relative to the viewport center — so calling this
-// twice in a row won't stack images.
+// Add an image to the canvas from a URL. Placement uses findNonOverlappingPosition
+// to avoid stacking when called repeatedly.
 export const addImageFromUrl = async (
   editor: Editor,
   imageUrl: string,
@@ -66,8 +65,7 @@ export const addImageFromUrl = async (
   }
 };
 
-// Add video to canvas from URL. Shape is placed at the next non-overlapping
-// page-coordinate slot relative to the viewport center.
+// Add a video to the canvas from a URL. Same placement strategy as addImageFromUrl.
 export const addVideoFromUrl = async (
   editor: Editor,
   videoUrl: string,
