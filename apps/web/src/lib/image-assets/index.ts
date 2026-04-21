@@ -10,12 +10,6 @@ export {
   updatePlaceholderWithVideo,
 } from "./update-placeholder";
 export { addImageFromUrl, addVideoFromUrl, type PlacedBox } from "./add-from-url";
-// Preserve pre-existing re-exports from the old single-file:
-export {
-  createImageAssetStore,
-  createImageAssetStoreWithUpload,
-  type UploadToR2Fn,
-} from "../image-asset-store";
 export { findNonOverlappingPosition } from "../canvas-position";
 export {
   DEFAULT_MAX_IMAGE_SIZE,
