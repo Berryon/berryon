@@ -6,13 +6,26 @@ import { sanitizeSerializableMeta } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
 import type { ImageMeta } from "./sanitize";
 
-// Add an image to the canvas from a URL. Placement uses findNonOverlappingPosition
-// to avoid stacking when called repeatedly.
+export interface PlacedBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface AddFromUrlOptions {
+  position?: { x: number; y: number };
+}
+
+// Add an image to the canvas from a URL. If `options.position` is supplied,
+// the shape is placed exactly there; otherwise findNonOverlappingPosition
+// picks a spot. Returns the final placed box so callers can chain placements.
 export const addImageFromUrl = async (
   editor: Editor,
   imageUrl: string,
   meta?: Partial<ImageMeta>,
-) => {
+  options?: AddFromUrlOptions,
+): Promise<PlacedBox> => {
   try {
     const dimensions = await getImageDimensions(imageUrl);
 
@@ -44,7 +57,7 @@ export const addImageFromUrl = async (
       height = Math.round(height * scale);
     }
 
-    const { x, y } = findNonOverlappingPosition(editor, [], width, height);
+    const { x, y } = options?.position ?? findNonOverlappingPosition(editor, [], width, height);
 
     editor.createShape({
       type: "image",
@@ -53,24 +66,29 @@ export const addImageFromUrl = async (
       props: { assetId, w: width, h: height },
       meta: sanitizeSerializableMeta({
         source: "uploaded",
-        name: generateNameFromFileName(meta?.originalFileName, i18n.t("canvas:defaults.image")),
+        name:
+          meta?.name ??
+          generateNameFromFileName(meta?.originalFileName, i18n.t("canvas:defaults.image")),
         originalWidth: dimensions.width,
         originalHeight: dimensions.height,
         ...meta,
       }),
     });
+
+    return { x, y, width, height };
   } catch (error) {
     console.error("Failed to add image:", error);
     throw error;
   }
 };
 
-// Add a video to the canvas from a URL. Same placement strategy as addImageFromUrl.
+// Add a video to the canvas from a URL. Same placement semantics as addImageFromUrl.
 export const addVideoFromUrl = async (
   editor: Editor,
   videoUrl: string,
   meta?: Partial<ImageMeta>,
-) => {
+  options?: AddFromUrlOptions,
+): Promise<PlacedBox> => {
   try {
     const width = 512;
     const height = 512;
@@ -93,7 +111,7 @@ export const addVideoFromUrl = async (
       },
     ]);
 
-    const { x, y } = findNonOverlappingPosition(editor, [], width, height);
+    const { x, y } = options?.position ?? findNonOverlappingPosition(editor, [], width, height);
 
     editor.createShape({
       type: "video",
@@ -107,6 +125,8 @@ export const addVideoFromUrl = async (
         ...meta,
       }),
     });
+
+    return { x, y, width, height };
   } catch (error) {
     console.error("Failed to add video:", error);
     throw error;
