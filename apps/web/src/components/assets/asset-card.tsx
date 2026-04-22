@@ -279,54 +279,50 @@ export function AssetCard({ asset }: AssetCardProps) {
               ) : null}
 
               {/* Top-right: More menu.
-                  Stays visible while menu is open — otherwise moving the pointer
-                  onto the portal-rendered menu kills group-hover and the trigger
-                  (plus the menu) blinks away. `data-[state=open]:opacity-100`
-                  pins the trigger visible while Radix sets data-state="open". */}
-              <div
-                className="absolute right-1.5 top-1.5 z-10"
-                onClick={(e) => e.stopPropagation()}
-                onKeyDown={(e) => e.stopPropagation()}
-              >
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={t("card.more")}
-                      className={cn(
-                        overlayBtnClass,
-                        "opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100",
-                      )}
-                    >
-                      <DotsThreeIcon className="h-4 w-4" weight="bold" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" side="bottom">
-                    <DropdownMenuItem onClick={handleRename}>
-                      <PencilSimpleIcon className="h-4 w-4" />
-                      {t("card.actions.rename")}
+                  - data-[state=open]:opacity-100 pins the trigger visible while
+                    the menu is open (otherwise moving onto the portal-rendered
+                    menu drops group-hover and the trigger blinks away).
+                  - sideOffset keeps the menu away from the trigger so they
+                    don't overlap when Radix flips side on collision. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t("card.more")}
+                    className={cn(
+                      overlayBtnClass,
+                      "absolute right-1.5 top-1.5 z-10",
+                      "opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100",
+                    )}
+                  >
+                    <DotsThreeIcon className="h-4 w-4" weight="bold" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" side="bottom" sideOffset={4}>
+                  <DropdownMenuItem onClick={handleRename}>
+                    <PencilSimpleIcon className="h-4 w-4" />
+                    {t("card.actions.rename")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setMoveDialogOpen(true)}>
+                    <FolderSimpleIcon className="h-4 w-4" />
+                    {t("card.actions.moveTo")}
+                  </DropdownMenuItem>
+                  {hasFile && asset.r2Url ? (
+                    <DropdownMenuItem onClick={handleDownload}>
+                      <DownloadSimpleIcon className="h-4 w-4" />
+                      {t("card.actions.download")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setMoveDialogOpen(true)}>
-                      <FolderSimpleIcon className="h-4 w-4" />
-                      {t("card.actions.moveTo")}
-                    </DropdownMenuItem>
-                    {hasFile && asset.r2Url ? (
-                      <DropdownMenuItem onClick={handleDownload}>
-                        <DownloadSimpleIcon className="h-4 w-4" />
-                        {t("card.actions.download")}
-                      </DropdownMenuItem>
-                    ) : null}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={handleDelete}
-                      className="text-destructive focus:text-destructive"
-                    >
-                      <TrashIcon className="h-4 w-4" />
-                      {t("card.actions.delete")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+                  ) : null}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleDelete}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                    {t("card.actions.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               {/* Bottom-right: Preview */}
               <button
