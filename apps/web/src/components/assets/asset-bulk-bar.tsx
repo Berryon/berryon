@@ -1,15 +1,6 @@
-import {
-  useDeleteAssets,
-  usePermanentDeleteAssets,
-  useRestoreAssets,
-} from "@/hooks/use-assets";
+import { useDeleteAssets } from "@/hooks/use-assets";
 import { useAssetStore } from "@/stores/use-asset-store";
-import {
-  ArrowCounterClockwiseIcon,
-  FolderSimpleIcon,
-  TrashIcon,
-  TrashSimpleIcon,
-} from "@phosphor-icons/react";
+import { FolderSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
@@ -23,66 +14,23 @@ interface AssetBulkBarProps {
 export function AssetBulkBar({ insertableCount, onInsert }: AssetBulkBarProps) {
   const { t } = useTranslation("assets");
   const selectedAssetIds = useAssetStore((s) => s.selectedAssetIds);
-  const showTrash = useAssetStore((s) => s.showTrash);
   const clearSelection = useAssetStore((s) => s.clearSelection);
 
   const deleteAssets = useDeleteAssets();
-  const restoreAssets = useRestoreAssets();
-  const permanentDelete = usePermanentDeleteAssets();
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
 
   const count = selectedAssetIds.size;
   const selectedIds = Array.from(selectedAssetIds);
 
   const handleDelete = () => {
-    deleteAssets.mutate(selectedIds, { onSuccess: clearSelection });
-  };
-
-  const handleRestore = () => {
-    restoreAssets.mutate(selectedIds, { onSuccess: clearSelection });
-  };
-
-  const handlePermanentDelete = () => {
-    const confirmed = window.confirm(t("trash.confirmDelete", { count }));
+    const confirmed = window.confirm(t("bulk.confirmDelete", { count }));
     if (!confirmed) return;
-    permanentDelete.mutate(selectedIds, { onSuccess: clearSelection });
+    deleteAssets.mutate(selectedIds, { onSuccess: clearSelection });
   };
 
   const iconBtnClass =
     "flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:opacity-40";
 
-  if (showTrash) {
-    // Trash view: restore + permanent delete
-    return (
-      <div className="flex items-center gap-1 px-4 py-2.5">
-        <span className="mr-2 text-xs text-muted-foreground">
-          {t("selection.count", { count })}
-        </span>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            className={iconBtnClass}
-            title={t("bulk.restore")}
-            onClick={handleRestore}
-            disabled={restoreAssets.isPending}
-          >
-            <ArrowCounterClockwiseIcon className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            className={`${iconBtnClass} hover:text-destructive`}
-            title={t("bulk.deletePermanently")}
-            onClick={handlePermanentDelete}
-            disabled={permanentDelete.isPending}
-          >
-            <TrashSimpleIcon className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Normal selection view
   return (
     <>
       <div className="flex items-center gap-1 px-4 py-2.5">

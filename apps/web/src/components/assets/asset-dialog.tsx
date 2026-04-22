@@ -34,7 +34,6 @@ export function AssetDialog() {
   const typeFilter = useAssetStore((s) => s.typeFilter);
   const setTypeFilter = useAssetStore((s) => s.setTypeFilter);
   const selectedAssetIds = useAssetStore((s) => s.selectedAssetIds);
-  const showTrash = useAssetStore((s) => s.showTrash);
   const setSearch = useAssetStore((s) => s.setSearch);
   const selectionMode = useAssetStore((s) => s.selectionMode);
   const enterSelectionMode = useAssetStore((s) => s.enterSelectionMode);
@@ -56,7 +55,6 @@ export function AssetDialog() {
     folderId: selectedFolder,
     type: tf,
     search,
-    trash: showTrash,
   });
   const items = listData?.items ?? [];
   const insertableCount = items.filter(

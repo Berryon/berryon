@@ -104,6 +104,8 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
 
   const handleDelete = () => {
     if (!asset) return;
+    const confirmed = window.confirm(t("card.confirmDelete"));
+    if (!confirmed) return;
     deleteAssets.mutate([asset.id], { onSuccess: onClose });
   };
 

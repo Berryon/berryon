@@ -5,7 +5,7 @@ import {
   listAssetsSchema,
   updateAssetSchema,
 } from "@repo/shared";
-import { and, desc, eq, ilike, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, ilike, lt } from "drizzle-orm";
 import { Hono } from "hono";
 import { getDb } from "../../db";
 import { assets } from "../../db/schema";
@@ -23,16 +23,10 @@ export const crudRoute = new Hono()
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const { folderId, type, search, cursor, limit, trash } = c.req.valid("json");
+    const { folderId, type, search, cursor, limit } = c.req.valid("json");
     const db = getDb();
 
     const conditions = [eq(assets.userId, session.user.id)];
-
-    if (trash) {
-      conditions.push(isNotNull(assets.deletedAt));
-    } else {
-      conditions.push(isNull(assets.deletedAt));
-    }
 
     if (type) conditions.push(eq(assets.type, type));
     if (folderId) conditions.push(eq(assets.folderId, folderId));
@@ -103,40 +97,6 @@ export const crudRoute = new Hono()
   })
 
   .post("/delete", zValidator("json", assetIdsSchema), async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) return errors.unauthorized(c);
-
-    const { assetIds } = c.req.valid("json");
-    const db = getDb();
-
-    for (const id of assetIds) {
-      await db
-        .update(assets)
-        .set({ deletedAt: new Date(), updatedAt: new Date() })
-        .where(and(eq(assets.id, id), eq(assets.userId, session.user.id)));
-    }
-
-    return ok(c, { deleted: assetIds.length });
-  })
-
-  .post("/restore", zValidator("json", assetIdsSchema), async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) return errors.unauthorized(c);
-
-    const { assetIds } = c.req.valid("json");
-    const db = getDb();
-
-    for (const id of assetIds) {
-      await db
-        .update(assets)
-        .set({ deletedAt: null, updatedAt: new Date() })
-        .where(and(eq(assets.id, id), eq(assets.userId, session.user.id)));
-    }
-
-    return ok(c, { restored: assetIds.length });
-  })
-
-  .post("/delete-permanent", zValidator("json", assetIdsSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 

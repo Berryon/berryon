@@ -62,7 +62,6 @@ export const assets = pgTable(
     // Source tracing (optional)
     sourceAiImageId: uuid("source_ai_image_id"),
     // Lifecycle
-    deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },

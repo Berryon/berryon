@@ -7,7 +7,6 @@ interface AssetDialogState {
   typeFilter: AssetType | null;
   search: string;
   selectedAssetIds: Set<string>;
-  showTrash: boolean;
   selectionMode: boolean;
 
   openDialog: () => void;
@@ -18,7 +17,6 @@ interface AssetDialogState {
   toggleAssetSelection: (assetId: string) => void;
   setAssetSelection: (assetId: string) => void;
   clearSelection: () => void;
-  setShowTrash: (show: boolean) => void;
   enterSelectionMode: () => void;
   exitSelectionMode: () => void;
 }
@@ -29,7 +27,6 @@ export const useAssetStore = create<AssetDialogState>((set) => ({
   typeFilter: null,
   search: "",
   selectedAssetIds: new Set(),
-  showTrash: false,
   selectionMode: false,
 
   openDialog: () => set({ open: true }),
@@ -38,7 +35,6 @@ export const useAssetStore = create<AssetDialogState>((set) => ({
       open: false,
       selectedAssetIds: new Set(),
       search: "",
-      showTrash: false,
       selectionMode: false,
     }),
   setSelectedFolder: (folderId) => set({ selectedFolder: folderId, selectedAssetIds: new Set() }),
@@ -56,7 +52,6 @@ export const useAssetStore = create<AssetDialogState>((set) => ({
     }),
   setAssetSelection: (assetId) => set({ selectedAssetIds: new Set([assetId]) }),
   clearSelection: () => set({ selectedAssetIds: new Set() }),
-  setShowTrash: (show) => set({ showTrash: show, selectedAssetIds: new Set() }),
   enterSelectionMode: () => set({ selectionMode: true }),
   exitSelectionMode: () => set({ selectionMode: false, selectedAssetIds: new Set() }),
 }));

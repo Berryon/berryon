@@ -12,7 +12,6 @@ export function useAssetList(params: {
   folderId?: string | null;
   type?: AssetType | null;
   search?: string;
-  trash?: boolean;
 }) {
   return useQuery({
     queryKey: [ASSETS_KEY, params],
@@ -22,7 +21,6 @@ export function useAssetList(params: {
           folderId: params.folderId ?? undefined,
           type: params.type ?? undefined,
           search: params.search || undefined,
-          trash: params.trash ?? false,
         },
       });
       const json = await res.json();
@@ -67,40 +65,8 @@ export function useDeleteAssets() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [ASSETS_KEY] });
-      toast.success(t("toast.deleted"));
-    },
-  });
-}
-
-export function useRestoreAssets() {
-  const qc = useQueryClient();
-  const { t } = useTranslation("assets");
-
-  return useMutation({
-    mutationFn: async (assetIds: string[]) => {
-      const res = await api.api.assets.restore.$post({ json: { assetIds } });
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [ASSETS_KEY] });
-      toast.success(t("toast.restored"));
-    },
-  });
-}
-
-export function usePermanentDeleteAssets() {
-  const qc = useQueryClient();
-  const { t } = useTranslation("assets");
-
-  return useMutation({
-    mutationFn: async (assetIds: string[]) => {
-      const res = await api.api.assets["delete-permanent"].$post({ json: { assetIds } });
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [ASSETS_KEY] });
       qc.invalidateQueries({ queryKey: [USAGE_KEY] });
-      toast.success(t("toast.deletedPermanently"));
+      toast.success(t("toast.deleted"));
     },
   });
 }

@@ -15,12 +15,11 @@ export function AssetGrid({ onUploadClick }: AssetGridProps) {
 
   // Subscribe to only the fields used for the query — useShallow prevents re-renders
   // when other store fields change
-  const { selectedFolder, typeFilter, search, showTrash } = useAssetStore(
+  const { selectedFolder, typeFilter, search } = useAssetStore(
     useShallow((s) => ({
       selectedFolder: s.selectedFolder,
       typeFilter: s.typeFilter,
       search: s.search,
-      showTrash: s.showTrash,
     })),
   );
 
@@ -28,7 +27,6 @@ export function AssetGrid({ onUploadClick }: AssetGridProps) {
     folderId: selectedFolder,
     type: typeFilter,
     search,
-    trash: showTrash,
   });
 
   const items = data?.items ?? [];
@@ -38,14 +36,6 @@ export function AssetGrid({ onUploadClick }: AssetGridProps) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         Loading...
-      </div>
-    );
-  }
-
-  if (items.length === 0 && showTrash) {
-    return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        {t("dialog.emptyTrash")}
       </div>
     );
   }

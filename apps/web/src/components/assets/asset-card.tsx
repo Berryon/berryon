@@ -6,18 +6,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  useDeleteAssets,
-  usePermanentDeleteAssets,
-  useRestoreAssets,
-  useUpdateAsset,
-} from "@/hooks/use-assets";
+import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
-  ArrowCounterClockwiseIcon,
   ArrowsOutIcon,
   CheckIcon,
   DotsThreeIcon,
@@ -28,7 +22,6 @@ import {
   PlusIcon,
   TextAaIcon,
   TrashIcon,
-  TrashSimpleIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -73,13 +66,10 @@ export function AssetCard({ asset }: AssetCardProps) {
   // Per-card selection state — only re-renders this card
   const isSelected = useAssetStore((s) => s.selectedAssetIds.has(asset.id));
   const selectionMode = useAssetStore((s) => s.selectionMode);
-  const showTrash = useAssetStore((s) => s.showTrash);
   const toggleAssetSelection = useAssetStore((s) => s.toggleAssetSelection);
   const closeDialog = useAssetStore((s) => s.closeDialog);
 
   const deleteAssets = useDeleteAssets();
-  const restoreAssets = useRestoreAssets();
-  const permanentDelete = usePermanentDeleteAssets();
   const updateAsset = useUpdateAsset();
   const [isAdding, setIsAdding] = useState(false);
 
@@ -106,17 +96,9 @@ export function AssetCard({ asset }: AssetCardProps) {
   };
 
   const handleDelete = () => {
-    deleteAssets.mutate([asset.id]);
-  };
-
-  const handleRestore = () => {
-    restoreAssets.mutate([asset.id]);
-  };
-
-  const handlePermanentDelete = () => {
-    const confirmed = window.confirm(t("trash.confirmDelete", { count: 1 }));
+    const confirmed = window.confirm(t("card.confirmDelete"));
     if (!confirmed) return;
-    permanentDelete.mutate([asset.id]);
+    deleteAssets.mutate([asset.id]);
   };
 
   const handleAddToCanvas = async (e: React.MouseEvent) => {
@@ -218,40 +200,7 @@ export function AssetCard({ asset }: AssetCardProps) {
             <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20" />
           ) : null}
 
-          {!selectionMode && showTrash ? (
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={t("card.more")}
-                  className={cn(
-                    overlayBtnClass,
-                    "absolute right-1.5 top-1.5 z-10",
-                    "opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100",
-                  )}
-                >
-                  <DotsThreeIcon className="h-4 w-4" weight="bold" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" side="bottom" sideOffset={4}>
-                <DropdownMenuItem onClick={handleRestore} disabled={restoreAssets.isPending}>
-                  <ArrowCounterClockwiseIcon className="h-4 w-4" />
-                  {t("bulk.restore")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handlePermanentDelete}
-                  disabled={permanentDelete.isPending}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <TrashSimpleIcon className="h-4 w-4" />
-                  {t("bulk.deletePermanently")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-
-          {!selectionMode && !showTrash ? (
+          {!selectionMode ? (
             <>
               {/* Top-left: Add to canvas (hidden for prompts) */}
               {!isPrompt ? (

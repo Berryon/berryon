@@ -1,7 +1,7 @@
 import { useAssetFolders, useCreateFolder } from "@/hooks/use-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { Folder, FolderOpen, Plus, Trash } from "@phosphor-icons/react";
+import { Folder, FolderOpen, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,9 +14,7 @@ export function AssetFoldersSidebar() {
 
   // Subscribe to individual fields with selectors — NOT destructuring
   const selectedFolder = useAssetStore((s) => s.selectedFolder);
-  const showTrash = useAssetStore((s) => s.showTrash);
   const setSelectedFolder = useAssetStore((s) => s.setSelectedFolder);
-  const setShowTrash = useAssetStore((s) => s.setShowTrash);
 
   const handleCreate = () => {
     if (!newName.trim()) return;
@@ -44,11 +42,8 @@ export function AssetFoldersSidebar() {
       {/* Zone 1: All Assets — top, no label */}
       <button
         type="button"
-        className={itemClass(!showTrash && selectedFolder === null)}
-        onClick={() => {
-          setSelectedFolder(null);
-          setShowTrash(false);
-        }}
+        className={itemClass(selectedFolder === null)}
+        onClick={() => setSelectedFolder(null)}
       >
         <FolderOpen className="h-4 w-4 shrink-0" />
         <span className="flex-1 truncate text-left">{t("folders.allAssets")}</span>
@@ -66,11 +61,8 @@ export function AssetFoldersSidebar() {
         <button
           key={folder.id}
           type="button"
-          className={itemClass(!showTrash && selectedFolder === folder.id)}
-          onClick={() => {
-            setSelectedFolder(folder.id);
-            setShowTrash(false);
-          }}
+          className={itemClass(selectedFolder === folder.id)}
+          onClick={() => setSelectedFolder(folder.id)}
         >
           <Folder className="h-4 w-4 shrink-0" />
           <span className="flex-1 truncate text-left">{folder.name}</span>
@@ -106,13 +98,6 @@ export function AssetFoldersSidebar() {
         </button>
       )}
 
-      {/* Zone 3: Divider + Trash at the bottom */}
-      <div className="my-2 h-px bg-border/70" />
-
-      <button type="button" className={itemClass(showTrash)} onClick={() => setShowTrash(true)}>
-        <Trash className="h-4 w-4 shrink-0" />
-        <span className="flex-1 truncate text-left">{t("folders.trash")}</span>
-      </button>
     </div>
   );
 }

@@ -54,7 +54,6 @@ export const listAssetsSchema = z.object({
   search: z.string().max(255).optional(),
   cursor: z.string().uuid().optional(),
   limit: z.number().int().min(1).max(100).optional().default(50),
-  trash: z.boolean().optional().default(false),
 });
 export type ListAssets = z.infer<typeof listAssetsSchema>;
 
