@@ -96,6 +96,8 @@ export async function generateFalImages(
     numberOfImages,
     imageUrls,
     params.quality,
+    params.width,
+    params.height,
   );
 
   const result = await withRetry(
@@ -279,9 +281,7 @@ export async function removeFalBackground(
 
   const response = await downloadFalFile(data.image.url, "remove-bg");
   if (!response.ok) {
-    throw new Error(
-      `Failed to download fal.ai background-removed image: ${response.status}`,
-    );
+    throw new Error(`Failed to download fal.ai background-removed image: ${response.status}`);
   }
   const buffer = Buffer.from(await response.arrayBuffer());
 
