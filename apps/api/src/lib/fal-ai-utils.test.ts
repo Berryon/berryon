@@ -175,7 +175,7 @@ describe("FAL_MODEL_CONFIGS", () => {
 
   it("every model has a valid sizeMode", () => {
     for (const [, config] of Object.entries(FAL_MODEL_CONFIGS)) {
-      expect(["resolution-string", "custom-dimensions", "gpt-image-enum"]).toContain(
+      expect(["resolution-string", "custom-dimensions", "gpt-image-enum", "custom-wh"]).toContain(
         config.sizeMode,
       );
     }
@@ -233,5 +233,72 @@ describe("buildFalInput — gpt-image-1.5", () => {
     // forward it, because other fal models don't accept it.
     const input = buildFalInput("nano-banana-2", "x", "1:1", "1K", 1, undefined, "high");
     expect(input.quality).toBeUndefined();
+  });
+});
+
+describe("buildFalInput — gpt-image-2", () => {
+  it("emits image_size as {width,height} object and quality", () => {
+    const input = buildFalInput(
+      "gpt-image-2",
+      "a cat",
+      "1:1",
+      "1K",
+      2,
+      undefined,
+      "high",
+      1536,
+      1024,
+    );
+    expect(input.image_size).toEqual({ width: 1536, height: 1024 });
+    expect(input.quality).toBe("high");
+    expect(input.num_images).toBe(2);
+    expect(input.prompt).toBe("a cat");
+    expect(input.output_format).toBe("png");
+  });
+
+  it("falls back to 1024x1024 when width/height omitted (defensive)", () => {
+    const input = buildFalInput("gpt-image-2", "a cat", "1:1", "1K", 1, undefined, "medium");
+    expect(input.image_size).toEqual({ width: 1024, height: 1024 });
+  });
+
+  it("does not emit quality when omitted", () => {
+    const input = buildFalInput(
+      "gpt-image-2",
+      "a cat",
+      "1:1",
+      "1K",
+      1,
+      undefined,
+      undefined,
+      1024,
+      1024,
+    );
+    expect(input.quality).toBeUndefined();
+  });
+
+  it("image_urls appended when provided", () => {
+    const input = buildFalInput(
+      "gpt-image-2",
+      "edit me",
+      "1:1",
+      "1K",
+      1,
+      ["https://example.com/a.png"],
+      "medium",
+      1024,
+      1024,
+    );
+    expect(input.image_urls).toEqual(["https://example.com/a.png"]);
+    expect(input.image_size).toEqual({ width: 1024, height: 1024 });
+  });
+});
+
+describe("getFalEndpoint / getFalEditEndpoint — gpt-image-2", () => {
+  it("text-to-image endpoint is openai/gpt-image-2", () => {
+    expect(getFalEndpoint("gpt-image-2")).toBe("openai/gpt-image-2");
+  });
+
+  it("edit endpoint is openai/gpt-image-2/edit", () => {
+    expect(getFalEditEndpoint("gpt-image-2")).toBe("openai/gpt-image-2/edit");
   });
 });

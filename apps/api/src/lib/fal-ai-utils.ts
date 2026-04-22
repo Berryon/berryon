@@ -44,7 +44,7 @@ export const FAL_VIDEO_I2V_MAP: Record<string, string> = {
 interface FalModelConfig {
   endpoint: string; // text-to-image endpoint
   editEndpoint?: string; // edit/image-to-image endpoint
-  sizeMode: "resolution-string" | "custom-dimensions" | "gpt-image-enum";
+  sizeMode: "resolution-string" | "custom-dimensions" | "gpt-image-enum" | "custom-wh";
   supportsNumImages: boolean;
   defaults?: Record<string, unknown>;
 }
@@ -95,6 +95,13 @@ export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
     endpoint: "fal-ai/gpt-image-1.5",
     editEndpoint: "fal-ai/gpt-image-1.5/edit",
     sizeMode: "gpt-image-enum",
+    supportsNumImages: true,
+    defaults: { output_format: "png" },
+  },
+  "gpt-image-2": {
+    endpoint: "openai/gpt-image-2",
+    editEndpoint: "openai/gpt-image-2/edit",
+    sizeMode: "custom-wh",
     supportsNumImages: true,
     defaults: { output_format: "png" },
   },
@@ -281,6 +288,8 @@ export function buildFalInput(
   numberOfImages: number,
   imageUrls?: string[],
   quality?: string,
+  width?: number,
+  height?: number,
 ): Record<string, unknown> {
   const config = FAL_MODEL_CONFIGS[modelId];
   if (!config) {
@@ -306,6 +315,10 @@ export function buildFalInput(
       break;
     case "gpt-image-enum":
       input.image_size = GPT_IMAGE_RATIO_TO_SIZE[aspectRatio] ?? "1024x1024";
+      if (quality) input.quality = quality;
+      break;
+    case "custom-wh":
+      input.image_size = { width: width ?? 1024, height: height ?? 1024 };
       if (quality) input.quality = quality;
       break;
   }
