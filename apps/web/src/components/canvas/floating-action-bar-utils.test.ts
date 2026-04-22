@@ -466,3 +466,5 @@ test("clampImageParamsForModel: non-gpt model returns undefined quality", () => 
   });
   assert.equal(clamped.quality, undefined);
 });
+
+// gpt-image-2 tests live in floating-action-bar-utils.gpt2.test.ts (file-line limit split).

@@ -14,7 +14,11 @@ import {
   type VideoModelOption,
 } from "@/stores/ai-store-constants";
 import type { AIModel, AspectRatio, ImageQuality, ImageSize, VideoAspectRatio } from "@repo/shared";
-import { IMAGE_MODEL_REGISTRY, getImageModelConfig } from "@repo/shared";
+import {
+  IMAGE_MODEL_REGISTRY,
+  getImageModelConfig,
+  validateGptImage2Dimensions,
+} from "@repo/shared";
 import type { TFunction } from "i18next";
 
 export function getSelectedImageIds(selection: SelectionState): string[] {
@@ -129,6 +133,9 @@ export interface DerivedParams {
    * models, so useGenerationHandlers can safely spread it into the request.
    */
   quality?: ImageQuality;
+  /** Custom dimensions, populated only for gpt-image-2 (supportsCustomDimensions). */
+  width?: number;
+  height?: number;
 }
 
 const HARDCODED_DEFAULTS: DerivedParams = {
@@ -141,6 +148,8 @@ const HARDCODED_DEFAULTS: DerivedParams = {
   numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
   videoDuration: DEFAULT_VIDEO_DURATION,
   quality: undefined,
+  width: undefined,
+  height: undefined,
 };
 
 /** True when `id` is a real entry in IMAGE_MODEL_REGISTRY. */
@@ -158,6 +167,8 @@ export interface ImageParamsWish {
   imageSize?: ImageSize;
   numberOfImages?: number;
   quality?: ImageQuality;
+  width?: number;
+  height?: number;
 }
 
 /**
@@ -183,6 +194,8 @@ export function clampImageParamsForModel(
   imageSize: ImageSize;
   numberOfImages: number;
   quality: ImageQuality | undefined;
+  width: number | undefined;
+  height: number | undefined;
 } {
   const aspectRatio =
     wish.aspectRatio && model.supportedAspectRatios.includes(wish.aspectRatio)
@@ -204,7 +217,19 @@ export function clampImageParamsForModel(
     ? (wish.quality ?? "medium")
     : undefined;
 
-  return { aspectRatio, imageSize, numberOfImages, quality };
+  // Width/height: only for supportsCustomDimensions models. Run the shared
+  // validator; reset to 1024×1024 on any violation or missing value.
+  let width: number | undefined;
+  let height: number | undefined;
+  if (model.supportsCustomDimensions) {
+    const wishW = wish.width ?? 1024;
+    const wishH = wish.height ?? 1024;
+    const ok = validateGptImage2Dimensions(wishW, wishH) === null;
+    width = ok ? wishW : 1024;
+    height = ok ? wishH : 1024;
+  }
+
+  return { aspectRatio, imageSize, numberOfImages, quality, width, height };
 }
 
 /**
@@ -224,12 +249,17 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
       ? (meta.quality as ImageQuality)
       : undefined;
 
+  const metaWidth = typeof meta.requestedWidth === "number" ? meta.requestedWidth : undefined;
+  const metaHeight = typeof meta.requestedHeight === "number" ? meta.requestedHeight : undefined;
+
   const clamped = clampImageParamsForModel(model, {
     aspectRatio:
       typeof meta.aspectRatio === "string" ? (meta.aspectRatio as AspectRatio) : undefined,
     imageSize: typeof meta.imageSize === "string" ? (meta.imageSize as ImageSize) : undefined,
     numberOfImages: typeof meta.numberOfImages === "number" ? meta.numberOfImages : undefined,
     quality: metaQuality,
+    width: metaWidth,
+    height: metaHeight,
   });
 
   return {
