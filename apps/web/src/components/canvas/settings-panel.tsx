@@ -10,6 +10,7 @@ import type {
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
+import { GptImageSizeInput } from "./gpt-image-size-input";
 
 function PillGroup<T extends string | number>({
   options,
@@ -63,10 +64,10 @@ interface ImageSettingsProps {
   quality: ImageQuality | undefined;
   setQuality: (q: ImageQuality | undefined) => void;
   /** Custom dimensions for models with supportsCustomDimensions (e.g. gpt-image-2). */
-  width?: number;
-  height?: number;
-  setWidth?: (w: number) => void;
-  setHeight?: (h: number) => void;
+  width: number | undefined;
+  height: number | undefined;
+  setWidth: (w: number) => void;
+  setHeight: (h: number) => void;
 }
 
 function ImageSettings({
@@ -80,6 +81,10 @@ function ImageSettings({
   setNumberOfImages,
   quality,
   setQuality,
+  width,
+  height,
+  setWidth,
+  setHeight,
 }: ImageSettingsProps) {
   const { t } = useTranslation("canvas");
 
@@ -110,48 +115,67 @@ function ImageSettings({
         </div>
       )}
 
-      {/* Resolution (only for models with multiple sizes) */}
-      {showResolution && (
+      {/* Custom dimensions (gpt-image-2) OR Resolution + Aspect Ratio */}
+      {currentModel.supportsCustomDimensions ? (
         <div className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}>
-          <SectionLabel>{t("settings.resolution")}</SectionLabel>
-          <PillGroup
-            options={supportedSizes as readonly ImageSize[]}
-            value={imageSize}
-            onChange={setImageSize}
+          <SectionLabel>{t("settings.size")}</SectionLabel>
+          <GptImageSizeInput
+            width={width ?? 1024}
+            height={height ?? 1024}
+            onChange={(w, h) => {
+              setWidth(w);
+              setHeight(h);
+            }}
           />
         </div>
-      )}
+      ) : (
+        <>
+          {/* Resolution (only for models with multiple sizes) */}
+          {showResolution && (
+            <div className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}>
+              <SectionLabel>{t("settings.resolution")}</SectionLabel>
+              <PillGroup
+                options={supportedSizes as readonly ImageSize[]}
+                value={imageSize}
+                onChange={setImageSize}
+              />
+            </div>
+          )}
 
-      {/* Aspect Ratio Grid */}
-      <div
-        className={`${showQuality || showResolution ? "border-t border-border/80" : ""} px-3.5 py-3`}
-      >
-        <SectionLabel>{t("settings.aspectRatio")}</SectionLabel>
-        <div className="grid grid-cols-5 gap-1.5">
-          {ASPECT_RATIOS.filter((opt) =>
-            currentModel.supportedAspectRatios.includes(opt.value),
-          ).map((opt) => {
-            const isActive = aspectRatio === opt.value;
-            return (
-              <button
-                type="button"
-                key={opt.value}
-                onClick={() =>
-                  onAspectRatioChange ? onAspectRatioChange(opt.value) : setAspectRatio(opt.value)
-                }
-                className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
-                  isActive
-                    ? "border-border bg-background/95 text-foreground"
-                    : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/85 hover:text-foreground"
-                }`}
-              >
-                <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />
-                <span className="text-[10px] font-medium leading-none">{opt.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+          {/* Aspect Ratio Grid */}
+          <div
+            className={`${showQuality || showResolution ? "border-t border-border/80" : ""} px-3.5 py-3`}
+          >
+            <SectionLabel>{t("settings.aspectRatio")}</SectionLabel>
+            <div className="grid grid-cols-5 gap-1.5">
+              {ASPECT_RATIOS.filter((opt) =>
+                currentModel.supportedAspectRatios.includes(opt.value),
+              ).map((opt) => {
+                const isActive = aspectRatio === opt.value;
+                return (
+                  <button
+                    type="button"
+                    key={opt.value}
+                    onClick={() =>
+                      onAspectRatioChange
+                        ? onAspectRatioChange(opt.value)
+                        : setAspectRatio(opt.value)
+                    }
+                    className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
+                      isActive
+                        ? "border-border bg-background/95 text-foreground"
+                        : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/85 hover:text-foreground"
+                    }`}
+                  >
+                    <AspectRatioIcon ratio={opt.value} size={24} active={isActive} />
+                    <span className="text-[10px] font-medium leading-none">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Number of Images (hidden when model only supports 1) */}
       {showImageCount && (

@@ -89,6 +89,14 @@ export const canvas = {
     uploadFailed: "Upload failed, please try again",
     uploadUnsupportedType: "Unsupported file type",
     generateStoryboardFailed: "Failed to generate storyboard table",
+    gptImage2: {
+      integer: "Width and height must be integers",
+      multipleOf16: "Width and height must be multiples of 16",
+      maxEdge: "Longest edge cannot exceed 3840",
+      minPixels: "Total pixels must be at least 655,360",
+      maxPixels: "Total pixels cannot exceed 8,294,400",
+      maxRatio: "Aspect ratio cannot exceed 3:1",
+    },
   },
   actionBar: {
     inpaintModeHint:
@@ -365,6 +373,10 @@ export const canvas = {
       medium: "Medium",
       high: "High",
     },
+    size: "Size",
+    width: "W",
+    height: "H",
+    lockRatio: "Lock ratio",
   },
   mediaMode: {
     image: "Image",

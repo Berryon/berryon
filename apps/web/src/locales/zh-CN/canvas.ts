@@ -87,6 +87,14 @@ export const canvas = {
     uploadFailed: "上传失败，请重试",
     uploadUnsupportedType: "不支持的文件类型",
     generateStoryboardFailed: "生成分镜表失败",
+    gptImage2: {
+      integer: "宽高必须为整数",
+      multipleOf16: "宽度和高度必须是 16 的倍数",
+      maxEdge: "最长边不能超过 3840",
+      minPixels: "总像素不能低于 655,360",
+      maxPixels: "总像素不能超过 8,294,400",
+      maxRatio: "宽高比不能超过 3:1",
+    },
   },
   actionBar: {
     inpaintModeHint: "局部重绘模式：在图片上绘制要重绘的区域，然后输入描述。",
@@ -362,6 +370,10 @@ export const canvas = {
       medium: "中",
       high: "高",
     },
+    size: "尺寸",
+    width: "宽",
+    height: "高",
+    lockRatio: "锁定比例",
   },
   mediaMode: {
     image: "图像",
