@@ -1,6 +1,6 @@
 /**
  * Layers panel — read-only list of canvas shapes in z-order. Click a row to
- * select the shape; double-click to pan to it. Selection on the canvas
+ * select the shape and pan the canvas to frame it. Selection on the canvas
  * highlights the matching row and scrolls it into view.
  *
  * The panel is rendered inside the rail-toolbar's existing card shell (Task 3
@@ -56,16 +56,11 @@ export function LayersPanel({ onClose }: LayersPanelProps = {}) {
     return cb;
   }, []);
 
-  const handleSelect = useCallback(
-    (id: TLShapeId) => {
-      const current = editor.getSelectedShapeIds();
-      if (current.length === 1 && current[0] === id) return;
-      editor.select(id);
-    },
-    [editor],
-  );
-
-  const handleFocus = useCallback(
+  // Single-click selects the shape AND pans the canvas to frame it.
+  // Runs unconditionally — clicking the same row twice re-centers the
+  // viewport, which is the point of the gesture after the user has
+  // dragged the canvas away.
+  const handleSelectAndFocus = useCallback(
     (id: TLShapeId) => {
       editor.run(() => {
         editor.select(id);
@@ -158,8 +153,7 @@ export function LayersPanel({ onClose }: LayersPanelProps = {}) {
               key={item.id}
               item={item}
               isActive={selectedIds.has(item.id)}
-              onSelect={handleSelect}
-              onFocus={handleFocus}
+              onSelect={handleSelectAndFocus}
               onToggleHidden={handleToggleHidden}
               onToggleLocked={handleToggleLocked}
               rowRef={getRegisterRow(item.id)}
