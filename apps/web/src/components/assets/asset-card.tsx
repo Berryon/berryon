@@ -219,43 +219,36 @@ export function AssetCard({ asset }: AssetCardProps) {
           ) : null}
 
           {!selectionMode && showTrash ? (
-            <>
-              {/* Trash mode: restore + permanent delete */}
-              <button
-                type="button"
-                title={t("bulk.restore")}
-                aria-label={t("bulk.restore")}
-                className={cn(
-                  overlayBtnClass,
-                  "absolute left-1.5 top-1.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
-                )}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRestore();
-                }}
-                disabled={restoreAssets.isPending}
-              >
-                <ArrowCounterClockwiseIcon className="h-4 w-4" weight="bold" />
-              </button>
-
-              <button
-                type="button"
-                title={t("bulk.deletePermanently")}
-                aria-label={t("bulk.deletePermanently")}
-                className={cn(
-                  overlayBtnClass,
-                  "absolute right-1.5 top-1.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
-                  "hover:bg-destructive/90 hover:text-destructive-foreground",
-                )}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePermanentDelete();
-                }}
-                disabled={permanentDelete.isPending}
-              >
-                <TrashSimpleIcon className="h-4 w-4" weight="bold" />
-              </button>
-            </>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t("card.more")}
+                  className={cn(
+                    overlayBtnClass,
+                    "absolute right-1.5 top-1.5 z-10",
+                    "opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100",
+                  )}
+                >
+                  <DotsThreeIcon className="h-4 w-4" weight="bold" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="bottom" sideOffset={4}>
+                <DropdownMenuItem onClick={handleRestore} disabled={restoreAssets.isPending}>
+                  <ArrowCounterClockwiseIcon className="h-4 w-4" />
+                  {t("bulk.restore")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handlePermanentDelete}
+                  disabled={permanentDelete.isPending}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <TrashSimpleIcon className="h-4 w-4" />
+                  {t("bulk.deletePermanently")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
 
           {!selectionMode && !showTrash ? (

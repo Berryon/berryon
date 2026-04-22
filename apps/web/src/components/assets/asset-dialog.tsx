@@ -84,6 +84,13 @@ export function AssetDialog() {
     return () => clearTimeout(debounceRef.current);
   }, []);
 
+  // Reset dialog state on mount. The Zustand store is a module-level singleton
+  // that survives route transitions, so a previous session's `open: true`
+  // would make the dialog appear automatically on the next canvas entry.
+  useEffect(() => {
+    useAssetStore.getState().closeDialog();
+  }, []);
+
   // Esc key: exit selection mode if active; otherwise let Dialog handle close
   useEffect(() => {
     if (!open) return;
