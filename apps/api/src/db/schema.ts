@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 // Asset library tables — defined in schema-assets.ts to keep this file under 500 lines
 export * from "./schema-assets";
-import { assets, assetFolders } from "./schema-assets";
+import { assetFolders, assets } from "./schema-assets";
 
 /**
  * Users table
@@ -491,4 +491,3 @@ export const aiUsageHistoryRelations = relations(aiUsageHistory, ({ one }) => ({
     references: [aiImages.id],
   }),
 }));
-

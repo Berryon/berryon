@@ -74,9 +74,7 @@ describe("storage-service", () => {
     it("should respect per-user storage override", async () => {
       const db = getDb();
       const user = await createTestUser();
-      await db.execute(
-        sql`UPDATE "user" SET storage_limit_bytes = 500 WHERE id = ${user.id}`,
-      );
+      await db.execute(sql`UPDATE "user" SET storage_limit_bytes = 500 WHERE id = ${user.id}`);
 
       const result = await checkStorageQuota(user.id, 1024);
       expect(result.allowed).toBe(false);
