@@ -284,7 +284,7 @@ export function AssetCard({ asset }: AssetCardProps) {
                     menu drops group-hover and the trigger blinks away).
                   - sideOffset keeps the menu away from the trigger so they
                     don't overlap when Radix flips side on collision. */}
-              <DropdownMenu>
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
