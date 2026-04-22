@@ -119,12 +119,38 @@ export function FloatingActionBar({
   const setQuality = useCallback((q: ImageQuality | undefined) => {
     setParams((prev) => ({ ...prev, quality: q }));
   }, []);
-  const setWidth = useCallback((w: number) => {
-    setParams((prev) => ({ ...prev, width: w }));
-  }, []);
-  const setHeight = useCallback((h: number) => {
-    setParams((prev) => ({ ...prev, height: h }));
-  }, []);
+  const setWidth = useCallback(
+    (w: number) => {
+      setParams((prev) => {
+        // Mirror handleImageAspectRatioChange: live-resize a selected empty
+        // placeholder so the preview box follows the new dimensions.
+        if (selection.type === "single-placeholder" && selection.mediaType === "image") {
+          const h = prev.height ?? 1024;
+          syncDraftPlaceholderAspectRatio(editor, selection.shapeId, {
+            aspectRatio: `${w}:${h}`,
+            mediaType: "image",
+          });
+        }
+        return { ...prev, width: w };
+      });
+    },
+    [editor, selection],
+  );
+  const setHeight = useCallback(
+    (h: number) => {
+      setParams((prev) => {
+        if (selection.type === "single-placeholder" && selection.mediaType === "image") {
+          const w = prev.width ?? 1024;
+          syncDraftPlaceholderAspectRatio(editor, selection.shapeId, {
+            aspectRatio: `${w}:${h}`,
+            mediaType: "image",
+          });
+        }
+        return { ...prev, height: h };
+      });
+    },
+    [editor, selection],
+  );
   const setVideoAspectRatio = useCallback((ratio: VideoAspectRatio) => {
     setParams((prev) => ({ ...prev, videoAspectRatio: ratio }));
   }, []);
