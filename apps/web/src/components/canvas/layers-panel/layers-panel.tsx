@@ -15,8 +15,8 @@ import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
 import { LayerRow } from "./layer-row";
 import { useLayersList } from "./use-layers-list";
 
-// Clamp the double-click target zoom around the user's current zoom so the
-// gesture pans but does not feel like a reset. Matches the spec.
+// Clamp target zoom around the user's current zoom so click-to-focus feels
+// like a pan with minor zoom correction, not a viewport reset.
 const FOCUS_ZOOM_MIN = 0.5;
 const FOCUS_ZOOM_MAX = 1.5;
 const FOCUS_ANIMATION_MS = 220;
