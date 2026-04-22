@@ -83,7 +83,7 @@ export const generateImageSchema = z.object({
   negativePrompt: z.string().optional(),
   aspectRatio: aspectRatioSchema.default("1:1"),
   imageSize: imageSizeSchema.default("1K"),
-  model: aiModelSchema.default("nano-banana-2"),
+  model: aiModelSchema.default("gpt-image-2"),
   // Number of images to generate (1-4, default 1). Per-model limit enforced in route.
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
   // Reference images for image-to-image generation (base64 strings, max 14 for pro)

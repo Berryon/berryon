@@ -48,6 +48,22 @@ export interface VideoModelConfig {
 }
 
 export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
+  "gpt-image-2": {
+    id: "gpt-image-2",
+    name: "GPT Image 2",
+    description: "OpenAI 新一代高精度图像生成",
+    provider: "fal",
+    maxImages: 4,
+    supportsN: true,
+    // supportedSizes / supportedAspectRatios are vestigial for this model —
+    // the settings panel swaps to <GptImageSizeInput> when
+    // supportsCustomDimensions is true. Single-entry arrays keep legacy UI
+    // code paths from rendering anything for this model.
+    supportedSizes: ["1K"],
+    supportedAspectRatios: ["1:1"],
+    supportsQuality: true,
+    supportsCustomDimensions: true,
+  },
   "nano-banana-2": {
     id: "nano-banana-2",
     name: "Nano Banana 2",
@@ -140,22 +156,6 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     // gpt-image's 3 fal sizes: 1024x1024 / 1536x1024 / 1024x1536.
     supportedAspectRatios: ["1:1", "3:2", "2:3"],
     supportsQuality: true,
-  },
-  "gpt-image-2": {
-    id: "gpt-image-2",
-    name: "GPT Image 2",
-    description: "OpenAI 新一代高精度图像生成",
-    provider: "fal",
-    maxImages: 4,
-    supportsN: true,
-    // supportedSizes / supportedAspectRatios are vestigial for this model —
-    // the settings panel swaps to <GptImageSizeInput> when
-    // supportsCustomDimensions is true. Single-entry arrays keep legacy UI
-    // code paths from rendering anything for this model.
-    supportedSizes: ["1K"],
-    supportedAspectRatios: ["1:1"],
-    supportsQuality: true,
-    supportsCustomDimensions: true,
   },
 };
 
