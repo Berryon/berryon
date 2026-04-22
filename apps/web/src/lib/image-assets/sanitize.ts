@@ -31,6 +31,12 @@ export interface ImageMeta {
   // re-opening a shape restores the user's quality choice via
   // `deriveInitialParams`.
   quality?: string;
+  // Requested dimensions — populated for gpt-image-2 generations only. These
+  // are the W/H the user picked as input (NOT the output image dimensions;
+  // see originalWidth/originalHeight for those). Preserved for
+  // deriveInitialParams so re-opening a shape restores the sizing choice.
+  requestedWidth?: number;
+  requestedHeight?: number;
   generatedAt?: number;
   // Database image ID (for berryon backend)
   imageId?: string;

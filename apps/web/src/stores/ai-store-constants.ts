@@ -41,6 +41,11 @@ export const IMAGE_SIZES: readonly { value: ImageSize; label: string; descriptio
 export const DEFAULT_IMAGE_SIZE: ImageSize = "1K";
 export const DEFAULT_NUMBER_OF_IMAGES = 1;
 
+/** Default width for gpt-image-2 (a multiple of 16, satisfies all constraints). */
+export const DEFAULT_GPT2_WIDTH = 1024;
+/** Default height for gpt-image-2. */
+export const DEFAULT_GPT2_HEIGHT = 1024;
+
 export type MediaMode = "image" | "video";
 
 export const VIDEO_ASPECT_RATIOS: readonly {
