@@ -48,3 +48,6 @@ export * from "./schemas/agent";
 
 // Shared pricing helpers
 export * from "./lib/quote-credits";
+
+// GPT Image 2 validation
+export * from "./lib/gpt-image-2-validation";
