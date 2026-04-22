@@ -83,6 +83,9 @@ export async function generateFalImages(
     mode: hasReferenceImages ? "image-to-image" : "text-to-image",
     aspectRatio,
     imageSize,
+    width: params.width,
+    height: params.height,
+    quality: params.quality,
     numberOfImages,
     referenceImageCount: imageUrls?.length ?? 0,
   });

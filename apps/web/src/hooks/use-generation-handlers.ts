@@ -83,6 +83,15 @@ export function useGenerationHandlers({
     const currentQuality = quality;
     const currentWidth = width;
     const currentHeight = height;
+    // For supportsCustomDimensions models (gpt-image-2), shape geometry
+    // follows the actual W/H the user picked, NOT the vestigial enum
+    // aspectRatio (which stays "1:1" regardless). `geomAspectRatio` drives
+    // placeholder sizing + stored shape meta; `currentAspectRatio` remains
+    // the schema-valid enum value sent to the backend.
+    const geomAspectRatio =
+      currentModel.supportsCustomDimensions && currentWidth && currentHeight
+        ? `${currentWidth}:${currentHeight}`
+        : currentAspectRatio;
 
     // Clear synchronously so the button disables immediately (re-click
     // defense per R13). Runs BEFORE the try block because it's the spec'd
@@ -98,7 +107,7 @@ export function useGenerationHandlers({
 
       // Pre-compute layout before async gap
       const { width: placeholderWidth, height: placeholderHeight } =
-        getPlaceholderDimensions(currentAspectRatio);
+        getPlaceholderDimensions(geomAspectRatio);
       const anchorShapeIds = getSelectedImageIds(selection);
       const reusableDraft =
         selection.type === "single-placeholder" && selection.mediaType === "image"
@@ -141,7 +150,7 @@ export function useGenerationHandlers({
         if (draftStillExists) {
           shapeId = draftStillExists.id;
           resizePlaceholderShape(editor, draftStillExists.id, {
-            aspectRatio: currentAspectRatio,
+            aspectRatio: geomAspectRatio,
             mediaType: "image",
           });
           const draftMeta = draftStillExists.meta as ImageMeta | undefined;
@@ -156,7 +165,7 @@ export function useGenerationHandlers({
                 prompt: currentPrompt,
                 modelId: currentModel.id,
                 modelName: currentModel.name,
-                aspectRatio: currentAspectRatio,
+                aspectRatio: geomAspectRatio,
                 imageSize,
                 quality: currentQuality,
                 requestedWidth: currentWidth,
@@ -176,7 +185,7 @@ export function useGenerationHandlers({
         } else {
           shapeId = createPlaceholderShape(editor, {
             taskId: task.id,
-            aspectRatio: currentAspectRatio,
+            aspectRatio: geomAspectRatio,
             modelId: currentModel.id,
             modelName: currentModel.name,
             prompt: currentPrompt,
