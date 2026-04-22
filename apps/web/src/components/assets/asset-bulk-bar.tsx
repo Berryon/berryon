@@ -1,4 +1,4 @@
-import { useConfirm } from "@/components/common/confirm-dialog";
+import { useConfirm } from "@/components/common/dialogs";
 import { useDeleteAssets } from "@/hooks/use-assets";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { FolderSimpleIcon, TrashIcon } from "@phosphor-icons/react";

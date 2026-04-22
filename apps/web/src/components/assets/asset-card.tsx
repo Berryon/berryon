@@ -1,5 +1,5 @@
 import { CdnImage } from "@/components/common/cdn-image";
-import { useConfirm } from "@/components/common/confirm-dialog";
+import { useConfirm, usePrompt } from "@/components/common/dialogs";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,6 +71,7 @@ export function AssetCard({ asset }: AssetCardProps) {
   const closeDialog = useAssetStore((s) => s.closeDialog);
 
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
   const [isAdding, setIsAdding] = useState(false);
@@ -85,11 +86,14 @@ export function AssetCard({ asset }: AssetCardProps) {
     // In default mode, card body click does nothing
   };
 
-  const handleRename = () => {
-    const newTitle = window.prompt(t("card.actions.rename"), asset.title);
-    if (newTitle?.trim() && newTitle.trim() !== asset.title) {
-      updateAsset.mutate({ assetId: asset.id, title: newTitle.trim() });
-    }
+  const handleRename = async () => {
+    const newTitle = await prompt({
+      title: t("card.rename.title"),
+      defaultValue: asset.title,
+    });
+    if (newTitle === null) return;
+    if (newTitle === asset.title) return;
+    updateAsset.mutate({ assetId: asset.id, title: newTitle });
   };
 
   const handleDownload = () => {

@@ -61,6 +61,7 @@ export const common = {
     },
   },
   confirm: "确认",
+  save: "保存",
   cancel: "取消",
   legal: {
     privacy: "隐私政策",

@@ -27,7 +27,9 @@ export const assets = {
     allAssets: "All Assets",
   },
   card: {
-    rename: "Rename",
+    rename: {
+      title: "Rename asset",
+    },
     moveTo: "Move to...",
     delete: "Delete",
     confirmDelete: {

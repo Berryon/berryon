@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { usePrompt } from "@/components/common/dialogs";
 import { useAssetFolders, useCreateFolder, useUpdateAsset } from "@/hooks/use-assets";
 import { Folder, FolderMinus, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -13,6 +14,7 @@ interface MoveToFolderDialogProps {
 
 export function MoveToFolderDialog({ open, onClose, assetIds }: MoveToFolderDialogProps) {
   const { t } = useTranslation("assets");
+  const prompt = usePrompt();
   const { data: folders } = useAssetFolders();
   const updateAsset = useUpdateAsset();
   const createFolder = useCreateFolder();
@@ -36,11 +38,14 @@ export function MoveToFolderDialog({ open, onClose, assetIds }: MoveToFolderDial
   };
 
   const handleNewFolderAndMove = async () => {
-    const name = window.prompt(t("folders.newFolderPlaceholder"));
-    if (!name?.trim()) return;
+    const name = await prompt({
+      title: t("folders.newFolder"),
+      placeholder: t("folders.newFolderPlaceholder"),
+    });
+    if (name === null) return;
     setIsMoving(true);
     try {
-      const res = await createFolder.mutateAsync(name.trim());
+      const res = await createFolder.mutateAsync(name);
       // @ts-expect-error -- mutation result shape varies; access data.id if available
       const newFolderId: string | undefined = res?.data?.id ?? res?.id;
       if (newFolderId) {

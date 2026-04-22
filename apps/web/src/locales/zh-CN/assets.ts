@@ -27,7 +27,9 @@ export const assets = {
     allAssets: "全部资产",
   },
   card: {
-    rename: "重命名",
+    rename: {
+      title: "重命名资产",
+    },
     moveTo: "移动到...",
     delete: "删除",
     confirmDelete: {

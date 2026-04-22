@@ -62,6 +62,7 @@ export const common = {
     },
   },
   confirm: "Confirm",
+  save: "Save",
   cancel: "Cancel",
   legal: {
     privacy: "Privacy",
