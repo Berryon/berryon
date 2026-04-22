@@ -36,7 +36,7 @@ export const user = pgTable("user", {
   permanentBalance: integer("permanent_balance").notNull().default(0),
   timezone: text("timezone").notNull().default("UTC"),
   // Stored as YYYY-MM-DD in the user's local timezone; null = never granted.
-  dailyGrantedAt: date("daily_granted_at"),
+  dailyGrantedAt: date("daily_granted_at", { mode: "string" }),
   stripeCustomerId: text("stripe_customer_id"),
   storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" }),
   // Referral fields
