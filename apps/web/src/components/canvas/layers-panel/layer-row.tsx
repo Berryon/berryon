@@ -15,7 +15,6 @@ export interface LayerRowProps {
   item: LayerItem;
   isActive: boolean;
   onSelect: (id: TLShapeId) => void;
-  onFocus: (id: TLShapeId) => void;
   onToggleHidden: (id: TLShapeId) => void;
   onToggleLocked: (id: TLShapeId) => void;
   rowRef: (el: HTMLDivElement | null) => void;
@@ -33,7 +32,6 @@ function LayerRowImpl({
   item,
   isActive,
   onSelect,
-  onFocus,
   onToggleHidden,
   onToggleLocked,
   rowRef,
@@ -65,7 +63,6 @@ function LayerRowImpl({
       role="button"
       tabIndex={0}
       onClick={() => onSelect(item.id)}
-      onDoubleClick={() => onFocus(item.id)}
       onKeyDown={handleKeyDown}
       title={item.name}
       className={`group relative flex w-full cursor-default items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors ${stateClass}`}
@@ -157,7 +154,6 @@ function IconButton({ label, visibility, onClick, children }: IconButtonProps) {
       title={label}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={onClick}
-      onDoubleClick={(event) => event.stopPropagation()}
       className={`flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${visibility}`}
     >
       {children}
