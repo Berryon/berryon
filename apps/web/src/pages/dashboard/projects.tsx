@@ -1,4 +1,5 @@
 import { CdnImage } from "@/components/common/cdn-image";
+import { useConfirm } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import {
@@ -56,6 +57,7 @@ export function ProjectsPage() {
   const updateProject = useUpdateProject();
   const { t, i18n } = useTranslation("projects");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const confirm = useConfirm();
 
   const handleCreateBlank = async () => {
     try {
@@ -70,12 +72,16 @@ export function ProjectsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm(t("page.deleteConfirm"))) {
-      try {
-        await deleteProject.mutateAsync(id);
-      } catch {
-        // Error is handled by the mutation
-      }
+    const ok = await confirm({
+      title: t("page.deleteConfirm.title"),
+      description: t("page.deleteConfirm.description"),
+      tone: "destructive",
+    });
+    if (!ok) return;
+    try {
+      await deleteProject.mutateAsync(id);
+    } catch {
+      // Error is handled by the mutation
     }
   };
 

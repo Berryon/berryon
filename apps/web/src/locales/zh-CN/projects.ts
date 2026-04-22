@@ -44,6 +44,9 @@ export const projects = {
     emptyDescription: "创建你的第一个项目，开始生成 AI 图片",
     rename: "重命名",
     delete: "删除",
-    deleteConfirm: "确定要删除这个项目吗？",
+    deleteConfirm: {
+      title: "删除项目？",
+      description: "此操作无法撤销。",
+    },
   },
 } as const;

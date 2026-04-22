@@ -30,7 +30,10 @@ export const assets = {
     rename: "Rename",
     moveTo: "Move to...",
     delete: "Delete",
-    confirmDelete: "Permanently delete this asset? This cannot be undone.",
+    confirmDelete: {
+      title: "Delete asset?",
+      description: "This action cannot be undone.",
+    },
     addToCanvas: "Add to canvas",
     preview: "Preview",
     more: "More",
@@ -87,7 +90,10 @@ export const assets = {
     moveToFolder: "Move to Folder",
     download: "Download",
     delete: "Delete",
-    confirmDelete: "Permanently delete {{count}} asset(s)? This cannot be undone.",
+    confirmDelete: {
+      title: "Delete {{count}} asset(s)?",
+      description: "This action cannot be undone.",
+    },
   },
   empty: {
     dropTitle: "Drop files here",

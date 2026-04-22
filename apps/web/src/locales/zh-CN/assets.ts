@@ -30,7 +30,10 @@ export const assets = {
     rename: "重命名",
     moveTo: "移动到...",
     delete: "删除",
-    confirmDelete: "永久删除这个资产？此操作无法撤销。",
+    confirmDelete: {
+      title: "删除资产？",
+      description: "此操作无法撤销。",
+    },
     addToCanvas: "添加到画布",
     preview: "预览",
     more: "更多",
@@ -87,7 +90,10 @@ export const assets = {
     moveToFolder: "移动到目录",
     download: "下载",
     delete: "删除",
-    confirmDelete: "永久删除 {{count}} 个资产？此操作无法撤销。",
+    confirmDelete: {
+      title: "删除 {{count}} 个资产？",
+      description: "此操作无法撤销。",
+    },
   },
   empty: {
     dropTitle: "拖放文件到此处",

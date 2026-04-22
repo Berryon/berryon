@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/common/confirm-dialog";
 import { useDeleteAssets } from "@/hooks/use-assets";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { FolderSimpleIcon, TrashIcon } from "@phosphor-icons/react";
@@ -16,15 +17,20 @@ export function AssetBulkBar({ insertableCount, onInsert }: AssetBulkBarProps) {
   const selectedAssetIds = useAssetStore((s) => s.selectedAssetIds);
   const clearSelection = useAssetStore((s) => s.clearSelection);
 
+  const confirm = useConfirm();
   const deleteAssets = useDeleteAssets();
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
 
   const count = selectedAssetIds.size;
   const selectedIds = Array.from(selectedAssetIds);
 
-  const handleDelete = () => {
-    const confirmed = window.confirm(t("bulk.confirmDelete", { count }));
-    if (!confirmed) return;
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: t("bulk.confirmDelete.title", { count }),
+      description: t("bulk.confirmDelete.description"),
+      tone: "destructive",
+    });
+    if (!ok) return;
     deleteAssets.mutate(selectedIds, { onSuccess: clearSelection });
   };
 

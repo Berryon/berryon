@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
+import { ConfirmProvider } from "./components/common/confirm-dialog";
 import { RechargeDialog } from "./components/common/recharge-dialog";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
@@ -53,6 +54,7 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <InviteCodeReconciler />
         <SettingsProvider>
+          <ConfirmProvider>
           <Routes>
             {/* Demo canvas landing — full screen, no layout chrome */}
             <Route
@@ -108,6 +110,7 @@ function App() {
           </Routes>
           <Toaster position="top-right" richColors closeButton />
           <RechargeDialog />
+          </ConfirmProvider>
         </SettingsProvider>
       </QueryClientProvider>
     </ErrorBoundary>

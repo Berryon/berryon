@@ -1,4 +1,5 @@
 import { CdnImage } from "@/components/common/cdn-image";
+import { useConfirm } from "@/components/common/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,6 +70,7 @@ export function AssetCard({ asset }: AssetCardProps) {
   const toggleAssetSelection = useAssetStore((s) => s.toggleAssetSelection);
   const closeDialog = useAssetStore((s) => s.closeDialog);
 
+  const confirm = useConfirm();
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
   const [isAdding, setIsAdding] = useState(false);
@@ -95,9 +97,13 @@ export function AssetCard({ asset }: AssetCardProps) {
     downloadFile(asset.r2Url, asset.title);
   };
 
-  const handleDelete = () => {
-    const confirmed = window.confirm(t("card.confirmDelete"));
-    if (!confirmed) return;
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: t("card.confirmDelete.title"),
+      description: t("card.confirmDelete.description"),
+      tone: "destructive",
+    });
+    if (!ok) return;
     deleteAssets.mutate([asset.id]);
   };
 

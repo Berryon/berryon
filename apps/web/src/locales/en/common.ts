@@ -61,6 +61,8 @@ export const common = {
       general: "General Feedback",
     },
   },
+  confirm: "Confirm",
+  cancel: "Cancel",
   legal: {
     privacy: "Privacy",
     terms: "Terms",

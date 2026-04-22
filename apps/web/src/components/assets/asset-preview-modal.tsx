@@ -1,4 +1,5 @@
 import { CdnImage } from "@/components/common/cdn-image";
+import { useConfirm } from "@/components/common/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -88,6 +89,7 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
   const editor = useEditor();
   const closeAssetDialog = useAssetStore((s) => s.closeDialog);
 
+  const confirm = useConfirm();
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
 
@@ -102,10 +104,14 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!asset) return;
-    const confirmed = window.confirm(t("card.confirmDelete"));
-    if (!confirmed) return;
+    const ok = await confirm({
+      title: t("card.confirmDelete.title"),
+      description: t("card.confirmDelete.description"),
+      tone: "destructive",
+    });
+    if (!ok) return;
     deleteAssets.mutate([asset.id], { onSuccess: onClose });
   };
 

@@ -44,6 +44,9 @@ export const projects = {
     emptyDescription: "Create your first project to start generating AI images",
     rename: "Rename",
     delete: "Delete",
-    deleteConfirm: "Are you sure you want to delete this project?",
+    deleteConfirm: {
+      title: "Delete project?",
+      description: "This action cannot be undone.",
+    },
   },
 } as const;

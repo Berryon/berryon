@@ -60,6 +60,8 @@ export const common = {
       general: "一般反馈",
     },
   },
+  confirm: "确认",
+  cancel: "取消",
   legal: {
     privacy: "隐私政策",
     terms: "服务条款",
