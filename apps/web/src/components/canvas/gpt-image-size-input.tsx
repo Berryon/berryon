@@ -2,6 +2,7 @@ import { Link, LinkBreak } from "@phosphor-icons/react";
 import { validateGptImage2Dimensions } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AspectRatioIcon } from "./aspect-ratio-icon";
 import { GPT2_PRESETS, scaleLockedHeight, scaleLockedWidth } from "./gpt-image-size-input-utils";
 
 export interface GptImageSizeInputProps {
@@ -40,7 +41,7 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3.5">
       <div className="flex items-center gap-2">
         <label className="flex-1 text-xs">
           <span className="sr-only">{t("settings.width")}</span>
@@ -89,13 +90,14 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
               type="button"
               key={p.label}
               onClick={() => onChange(p.width, p.height)}
-              className={`rounded-[6px] border px-2 py-1.5 text-[11px] transition-colors ${
+              className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
                 active
                   ? "border-border bg-background/95 text-foreground"
                   : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/85 hover:text-foreground"
               }`}
             >
-              {p.label}
+              <AspectRatioIcon ratio={p.label} size={24} active={active} />
+              <span className="text-[10px] font-medium leading-none">{p.label}</span>
             </button>
           );
         })}
