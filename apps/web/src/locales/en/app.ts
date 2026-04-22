@@ -9,6 +9,7 @@ export const app = {
   sidebar: {
     home: "Home",
     projects: "Projects",
+    changelog: "What's new",
     collapse: "Collapse",
     expand: "Expand",
     navigation: "Navigation",
@@ -18,5 +19,8 @@ export const app = {
     inviteAndEarn: "Invite & Earn",
     settings: "Settings",
     feedback: "Feedback",
+  },
+  announcement: {
+    dismiss: "Dismiss",
   },
 } as const;

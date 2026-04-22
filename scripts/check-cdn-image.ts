@@ -32,6 +32,7 @@ const WHITELIST = new Set([
   "components/canvas/canvas-context-menu.tsx", // blob: URL from fetch()
   "stores/upload-slice.ts", // blob: URL from File
   "components/canvas/video-shape-component.tsx", // poster is data: URL; video element already sets crossOrigin
+  "components/common/markdown.tsx", // renders user-provided markdown; sets crossOrigin="anonymous" on every img
 ]);
 
 const IMG_PATTERN = /<img[\s>]/;

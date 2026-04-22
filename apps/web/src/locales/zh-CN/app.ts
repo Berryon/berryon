@@ -9,6 +9,7 @@ export const app = {
   sidebar: {
     home: "首页",
     projects: "项目",
+    changelog: "更新日志",
     collapse: "收起",
     expand: "展开",
     navigation: "导航",
@@ -18,5 +19,8 @@ export const app = {
     inviteAndEarn: "邀请赚取",
     settings: "设置",
     feedback: "反馈",
+  },
+  announcement: {
+    dismiss: "关闭",
   },
 } as const;

@@ -1,3 +1,4 @@
+import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { useSession } from "@/lib/auth-client";
@@ -26,8 +27,18 @@ export function AppLayout() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
-      <div className="relative flex min-h-screen">
-        <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:block lg:w-[272px]">
+      <AnnouncementBar />
+      <div
+        className="relative flex min-h-screen"
+        style={{ paddingTop: "var(--announcement-height, 0px)" }}
+      >
+        <div
+          className="hidden lg:fixed lg:left-0 lg:block lg:w-[272px]"
+          style={{
+            top: "var(--announcement-height, 0px)",
+            bottom: 0,
+          }}
+        >
           <AppSidebar />
         </div>
 

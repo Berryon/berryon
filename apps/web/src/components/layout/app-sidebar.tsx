@@ -26,6 +26,7 @@ import {
   House,
   Kanban,
   Lightning,
+  Megaphone,
   Plus,
   ShieldCheck,
   Sidebar,
@@ -91,6 +92,11 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
       title: t("sidebar.projects"),
       href: ROUTES.PROJECTS,
       icon: Kanban,
+    },
+    {
+      title: t("sidebar.changelog"),
+      href: ROUTES.CHANGELOG,
+      icon: Megaphone,
     },
   ];
 

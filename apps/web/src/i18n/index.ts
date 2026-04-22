@@ -2,6 +2,7 @@ import { admin as adminEn } from "@/locales/en/admin";
 import { app as appEn } from "@/locales/en/app";
 import { auth as authEn } from "@/locales/en/auth";
 import { canvas as canvasEn } from "@/locales/en/canvas";
+import { changelog as changelogEn } from "@/locales/en/changelog";
 import { common as commonEn } from "@/locales/en/common";
 import { projects as projectsEn } from "@/locales/en/projects";
 import { publicMessages as publicEn } from "@/locales/en/public";
@@ -10,6 +11,7 @@ import { admin as adminZh } from "@/locales/zh-CN/admin";
 import { app as appZh } from "@/locales/zh-CN/app";
 import { auth as authZh } from "@/locales/zh-CN/auth";
 import { canvas as canvasZh } from "@/locales/zh-CN/canvas";
+import { changelog as changelogZh } from "@/locales/zh-CN/changelog";
 import { common as commonZh } from "@/locales/zh-CN/common";
 import { projects as projectsZh } from "@/locales/zh-CN/projects";
 import { publicMessages as publicZh } from "@/locales/zh-CN/public";
@@ -29,6 +31,7 @@ const resources = {
     admin: adminEn,
     settings: settingsEn,
     projects: projectsEn,
+    changelog: changelogEn,
   },
   "zh-CN": {
     common: commonZh,
@@ -39,6 +42,7 @@ const resources = {
     admin: adminZh,
     settings: settingsZh,
     projects: projectsZh,
+    changelog: changelogZh,
   },
 } as const;
 
@@ -56,7 +60,7 @@ void i18n.use(initReactI18next).init({
   fallbackLng: FALLBACK_LANGUAGE,
   supportedLngs: [DEFAULT_LANGUAGE, "zh-CN"],
   defaultNS: "common",
-  ns: ["common", "public", "auth", "app", "settings", "projects", "admin", "canvas"],
+  ns: ["common", "public", "auth", "app", "settings", "projects", "admin", "canvas", "changelog"],
   interpolation: {
     escapeValue: false,
   },

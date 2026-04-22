@@ -29,6 +29,9 @@ const CanvasPage = lazy(() =>
 const LandingPage = lazy(() =>
   import("./pages/landing-page").then((m) => ({ default: m.LandingPage })),
 );
+const ChangelogPage = lazy(() =>
+  import("./pages/changelog/index").then((m) => ({ default: m.ChangelogPage })),
+);
 
 // Public Pages
 import { LoginPage } from "./pages/login";
@@ -70,6 +73,14 @@ function App() {
               <Route path={ROUTES.PRICING} element={<PricingPage />} />
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />
               <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
+              <Route
+                path={ROUTES.CHANGELOG}
+                element={
+                  <Suspense fallback={<LoadingScreen />}>
+                    <ChangelogPage />
+                  </Suspense>
+                }
+              />
             </Route>
 
             {/* Protected routes - App */}
