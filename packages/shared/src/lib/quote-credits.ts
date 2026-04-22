@@ -60,10 +60,32 @@ export function quoteImageCredits(input: {
   numberOfImages?: number;
   quality?: ImageQuality;
   aspectRatio?: AspectRatio;
+  width?: number;
+  height?: number;
 }): CreditQuote {
   const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
   const numberOfImages = input.numberOfImages ?? 1;
+
+  // Pixel-bucket branch: per-image credits = ceil(qualityBase × bucketMult).
+  // Used by gpt-image-2. Safe fallback to 1024×1024 if caller omits dims.
+  if (profile.pixelBucketPricing) {
+    const quality = input.quality ?? "medium";
+    const width = input.width ?? 1024;
+    const height = input.height ?? 1024;
+    const base = profile.pixelBucketPricing.qualityBase[quality];
+    const bucket =
+      profile.pixelBucketPricing.buckets.find((b) => width * height <= b.maxPixels) ??
+      profile.pixelBucketPricing.buckets[profile.pixelBucketPricing.buckets.length - 1];
+    const perImageCredits = Math.ceil(base * bucket.multiplier);
+    return buildQuote({
+      profileId: binding.profileId,
+      baseCredits: perImageCredits,
+      multiplier: 1,
+      quantity: numberOfImages,
+      creditsOverride: binding.creditsOverride,
+    });
+  }
 
   // Matrix branch: per-image credits come from a (quality, aspectRatio)
   // lookup. Used by gpt-image-1.5 where cost depends on both. Falls back

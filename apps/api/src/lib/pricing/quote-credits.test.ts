@@ -265,3 +265,105 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
     expect(a).toBe(b);
   });
 });
+
+describe("quoteImageCredits — gpt-image-2 (pixel-bucket)", () => {
+  it("1:1 1024x1024 low → 5 credits", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "low",
+      width: 1024,
+      height: 1024,
+      numberOfImages: 1,
+    });
+    expect(quote.finalCredits).toBe(5);
+  });
+
+  it("1:1 1024x1024 high → 20 credits", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "high",
+      width: 1024,
+      height: 1024,
+    });
+    expect(quote.finalCredits).toBe(20);
+  });
+
+  it("3:2 1536x1024 high → 30 credits (bucket 1.5x)", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "high",
+      width: 1536,
+      height: 1024,
+    });
+    expect(quote.finalCredits).toBe(30);
+  });
+
+  it("16:9 1536x864 medium → 8 credits (bucket 1.5x, ceil(5*1.5))", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "medium",
+      width: 1536,
+      height: 864,
+    });
+    expect(quote.finalCredits).toBe(8);
+  });
+
+  it("4:3 1280x960 low → 5 credits (bucket 1.0x, 1.23M pixels)", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "low",
+      width: 1280,
+      height: 960,
+    });
+    expect(quote.finalCredits).toBe(5);
+  });
+
+  it("numberOfImages multiplies: 3:2 high × 2 → 60", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "high",
+      width: 1536,
+      height: 1024,
+      numberOfImages: 2,
+    });
+    expect(quote.finalCredits).toBe(60);
+  });
+
+  it("bucket boundary: 1241x1014 = 1,258,374 → 1.5x bucket", () => {
+    // 1241 * 1014 = 1,258,374 — just over the 1,258,291 boundary of bucket 0
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "high",
+      width: 1241,
+      height: 1014,
+    });
+    expect(quote.finalCredits).toBe(30); // 20 * 1.5
+  });
+
+  it("2048x2048 (4.19M) high → 40 credits (2.0x bucket)", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "high",
+      width: 2048,
+      height: 2048,
+    });
+    expect(quote.finalCredits).toBe(40);
+  });
+
+  it("missing width/height defaults to 1024x1024 (safe fallback)", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      quality: "high",
+    });
+    expect(quote.finalCredits).toBe(20);
+  });
+
+  it("missing quality defaults to medium", () => {
+    const quote = quoteImageCredits({
+      modelId: "gpt-image-2",
+      width: 1024,
+      height: 1024,
+    });
+    expect(quote.finalCredits).toBe(5);
+  });
+});
