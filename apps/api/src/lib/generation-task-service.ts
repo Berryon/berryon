@@ -82,6 +82,8 @@ function getCreditsToReserve(input: SubmitGenerationTaskInput): number {
       numberOfImages: input.request.numberOfImages,
       quality: input.request.quality,
       aspectRatio: input.request.aspectRatio,
+      width: input.request.width,
+      height: input.request.height,
     }).finalCredits;
   }
 
@@ -423,6 +425,8 @@ export async function retryGenerationTasks(input: {
               numberOfImages: (task.requestPayload as GenerateImage).numberOfImages,
               quality: (task.requestPayload as GenerateImage).quality,
               aspectRatio: (task.requestPayload as GenerateImage).aspectRatio,
+              width: (task.requestPayload as GenerateImage).width,
+              height: (task.requestPayload as GenerateImage).height,
             }).finalCredits
           : quoteVideoCredits({
               modelId: (task.requestPayload as GenerateVideo).model,

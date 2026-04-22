@@ -403,4 +403,89 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(201);
     });
   });
+
+  describe("POST /generate — gpt-image-2", () => {
+    it("rejects request without width/height", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "gpt-image-2",
+          quality: "medium",
+          // no width/height
+        }),
+      });
+
+      expect(res.status).toBe(400);
+    });
+
+    it("rejects non-multiple-of-16 width", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "gpt-image-2",
+          quality: "medium",
+          width: 1000,
+          height: 1024,
+        }),
+      });
+
+      expect(res.status).toBe(400);
+      const json: any = await res.json();
+      expect(json.error.message).toBe("errors.gptImage2.multipleOf16");
+    });
+
+    it("rejects aspect ratio > 3:1", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "gpt-image-2",
+          quality: "medium",
+          width: 3072,
+          height: 960,
+        }),
+      });
+
+      expect(res.status).toBe(400);
+      const json: any = await res.json();
+      expect(json.error.message).toBe("errors.gptImage2.maxRatio");
+    });
+
+    it("reserves pixel-bucket credits for gpt-image-2 high@1536x1024 = 30", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "a cat",
+          model: "gpt-image-2",
+          quality: "high",
+          width: 1536,
+          height: 1024,
+          numberOfImages: 1,
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      const json: any = await res.json();
+      expect(json.data.task.creditsReserved).toBe(30);
+      expect(json.data.task.providerModel).toBe("gpt-image-2");
+    });
+  });
 });

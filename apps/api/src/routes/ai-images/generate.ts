@@ -4,7 +4,12 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { type AIModel, generateImageSchema, getImageModelConfig } from "@repo/shared";
+import {
+  type AIModel,
+  generateImageSchema,
+  getImageModelConfig,
+  validateGptImage2Dimensions,
+} from "@repo/shared";
 import { Hono } from "hono";
 import {
   GenerationTaskSubmissionError,
@@ -66,6 +71,18 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   }
   const quality = modelConfig.supportsQuality ? data.quality : undefined;
 
+  // Custom dimensions: required for supportsCustomDimensions models; run the
+  // shared validator (same rules as the frontend component).
+  if (modelConfig.supportsCustomDimensions) {
+    if (!data.width || !data.height) {
+      return errors.badRequest(c, "width and height are required for this model");
+    }
+    const dimErr = validateGptImage2Dimensions(data.width, data.height);
+    if (dimErr) {
+      return errors.badRequest(c, dimErr);
+    }
+  }
+
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;
 
@@ -85,6 +102,8 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
         numberOfImages: imageCount,
         referenceImages: data.referenceImages,
         quality,
+        width: data.width,
+        height: data.height,
       },
     });
 
