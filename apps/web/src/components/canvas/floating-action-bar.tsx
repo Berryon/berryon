@@ -4,7 +4,7 @@ import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-select
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
-import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
+import { quoteImageCredits, quoteVideoCredits, validateGptImage2Dimensions } from "@repo/shared";
 import type { AspectRatio, ImageQuality, ImageSize, VideoAspectRatio } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -65,6 +65,8 @@ export function FloatingActionBar({
     numberOfImages,
     videoDuration,
     quality,
+    width,
+    height,
   } = params;
 
   // Typed local setters. Switching image models can leave the current
@@ -78,6 +80,8 @@ export function FloatingActionBar({
         imageSize: prev.imageSize,
         numberOfImages: prev.numberOfImages,
         quality: prev.quality,
+        width: prev.width,
+        height: prev.height,
       });
       return { ...prev, currentModel: model, ...clamped };
     });
@@ -114,6 +118,12 @@ export function FloatingActionBar({
   }, []);
   const setQuality = useCallback((q: ImageQuality | undefined) => {
     setParams((prev) => ({ ...prev, quality: q }));
+  }, []);
+  const setWidth = useCallback((w: number) => {
+    setParams((prev) => ({ ...prev, width: w }));
+  }, []);
+  const setHeight = useCallback((h: number) => {
+    setParams((prev) => ({ ...prev, height: h }));
   }, []);
   const setVideoAspectRatio = useCallback((ratio: VideoAspectRatio) => {
     setParams((prev) => ({ ...prev, videoAspectRatio: ratio }));
@@ -277,7 +287,13 @@ export function FloatingActionBar({
         numberOfImages,
         quality,
         aspectRatio,
+        width,
+        height,
       }).finalCredits;
+
+  const dimsInvalid =
+    currentModel.supportsCustomDimensions === true &&
+    (!width || !height || validateGptImage2Dimensions(width, height) !== null);
 
   // Only show fields the user can actually change. Hide fixed values to avoid
   // confusing users (e.g. "2K" shown for seedream-4.5 which has only one size).
@@ -321,6 +337,11 @@ export function FloatingActionBar({
         setNumberOfImages={setNumberOfImages}
         quality={quality}
         setQuality={setQuality}
+        width={width}
+        height={height}
+        setWidth={setWidth}
+        setHeight={setHeight}
+        dimsInvalid={dimsInvalid}
         videoAspectRatio={videoAspectRatio}
         setVideoAspectRatio={setVideoAspectRatio}
         videoDuration={videoDuration}

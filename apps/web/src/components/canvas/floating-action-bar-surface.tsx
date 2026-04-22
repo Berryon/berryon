@@ -27,6 +27,11 @@ interface FloatingActionBarSurfaceProps {
   setNumberOfImages: (num: number) => void;
   quality: ImageQuality | undefined;
   setQuality: (q: ImageQuality | undefined) => void;
+  width: number | undefined;
+  height: number | undefined;
+  setWidth: (w: number) => void;
+  setHeight: (h: number) => void;
+  dimsInvalid: boolean;
   videoAspectRatio: VideoAspectRatio;
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
   videoDuration: number;
@@ -70,6 +75,11 @@ export function FloatingActionBarSurface({
   setNumberOfImages,
   quality,
   setQuality,
+  width,
+  height,
+  setWidth,
+  setHeight,
+  dimsInvalid,
   videoAspectRatio,
   setVideoAspectRatio,
   videoDuration,
@@ -175,6 +185,10 @@ export function FloatingActionBarSurface({
                   setNumberOfImages,
                   quality,
                   setQuality,
+                  width,
+                  height,
+                  setWidth,
+                  setHeight,
                 }}
                 videoSettingsProps={{
                   currentVideoModel,
@@ -224,7 +238,7 @@ export function FloatingActionBarSurface({
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={!prompt.trim()}
+              disabled={!prompt.trim() || dimsInvalid}
               className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50 disabled:ring-1 disabled:ring-border/60 disabled:ring-inset"
               title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
             >

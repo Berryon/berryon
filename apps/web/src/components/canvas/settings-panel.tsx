@@ -62,6 +62,11 @@ interface ImageSettingsProps {
   setNumberOfImages: (num: number) => void;
   quality: ImageQuality | undefined;
   setQuality: (q: ImageQuality | undefined) => void;
+  /** Custom dimensions for models with supportsCustomDimensions (e.g. gpt-image-2). */
+  width?: number;
+  height?: number;
+  setWidth?: (w: number) => void;
+  setHeight?: (h: number) => void;
 }
 
 function ImageSettings({
