@@ -4,6 +4,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   json,
@@ -30,6 +31,12 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   credits: integer("credits").notNull().default(0),
+  // New pool-separation fields
+  dailyBalance: integer("daily_balance").notNull().default(0),
+  permanentBalance: integer("permanent_balance").notNull().default(0),
+  timezone: text("timezone").notNull().default("UTC"),
+  // Stored as YYYY-MM-DD in the user's local timezone; null = never granted.
+  dailyGrantedAt: date("daily_granted_at"),
   stripeCustomerId: text("stripe_customer_id"),
   storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" }),
   // Referral fields
@@ -240,6 +247,8 @@ export const generationTasks = pgTable(
     provider: text("provider").notNull(),
     providerModel: text("provider_model").notNull(),
     creditsReserved: integer("credits_reserved").notNull().default(0),
+    creditsFromDaily: integer("credits_from_daily").notNull().default(0),
+    creditsFromPermanent: integer("credits_from_permanent").notNull().default(0),
     creditsReservationStatus: generationTaskCreditsReservationStatusEnum(
       "credits_reservation_status",
     )
