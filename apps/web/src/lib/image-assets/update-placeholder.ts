@@ -58,6 +58,11 @@ export const updatePlaceholderWithImage = async (
     prompt: currentMeta.prompt,
     aspectRatio: currentMeta.aspectRatio,
     imageSize: currentMeta.imageSize,
+    // Preserve generation-time choices so re-opening the shape restores
+    // them in the action bar (quality for gpt-image-1.5, W/H for gpt-image-2).
+    quality: currentMeta.quality,
+    requestedWidth: currentMeta.requestedWidth,
+    requestedHeight: currentMeta.requestedHeight,
     generatedAt: Date.now(),
     imageId,
     originalWidth: dimensions.width,
