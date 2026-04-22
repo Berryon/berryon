@@ -6,12 +6,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
+import {
+  useDeleteAssets,
+  usePermanentDeleteAssets,
+  useRestoreAssets,
+  useUpdateAsset,
+} from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
+  ArrowCounterClockwiseIcon,
   ArrowsOutIcon,
   CheckIcon,
   DotsThreeIcon,
@@ -22,6 +28,7 @@ import {
   PlusIcon,
   TextAaIcon,
   TrashIcon,
+  TrashSimpleIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -66,10 +73,13 @@ export function AssetCard({ asset }: AssetCardProps) {
   // Per-card selection state — only re-renders this card
   const isSelected = useAssetStore((s) => s.selectedAssetIds.has(asset.id));
   const selectionMode = useAssetStore((s) => s.selectionMode);
+  const showTrash = useAssetStore((s) => s.showTrash);
   const toggleAssetSelection = useAssetStore((s) => s.toggleAssetSelection);
   const closeDialog = useAssetStore((s) => s.closeDialog);
 
   const deleteAssets = useDeleteAssets();
+  const restoreAssets = useRestoreAssets();
+  const permanentDelete = usePermanentDeleteAssets();
   const updateAsset = useUpdateAsset();
   const [isAdding, setIsAdding] = useState(false);
 
@@ -97,6 +107,16 @@ export function AssetCard({ asset }: AssetCardProps) {
 
   const handleDelete = () => {
     deleteAssets.mutate([asset.id]);
+  };
+
+  const handleRestore = () => {
+    restoreAssets.mutate([asset.id]);
+  };
+
+  const handlePermanentDelete = () => {
+    const confirmed = window.confirm(t("trash.confirmDelete", { count: 1 }));
+    if (!confirmed) return;
+    permanentDelete.mutate([asset.id]);
   };
 
   const handleAddToCanvas = async (e: React.MouseEvent) => {
@@ -198,7 +218,47 @@ export function AssetCard({ asset }: AssetCardProps) {
             <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20" />
           ) : null}
 
-          {!selectionMode ? (
+          {!selectionMode && showTrash ? (
+            <>
+              {/* Trash mode: restore + permanent delete */}
+              <button
+                type="button"
+                title={t("bulk.restore")}
+                aria-label={t("bulk.restore")}
+                className={cn(
+                  overlayBtnClass,
+                  "absolute left-1.5 top-1.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
+                )}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRestore();
+                }}
+                disabled={restoreAssets.isPending}
+              >
+                <ArrowCounterClockwiseIcon className="h-4 w-4" weight="bold" />
+              </button>
+
+              <button
+                type="button"
+                title={t("bulk.deletePermanently")}
+                aria-label={t("bulk.deletePermanently")}
+                className={cn(
+                  overlayBtnClass,
+                  "absolute right-1.5 top-1.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
+                  "hover:bg-destructive/90 hover:text-destructive-foreground",
+                )}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePermanentDelete();
+                }}
+                disabled={permanentDelete.isPending}
+              >
+                <TrashSimpleIcon className="h-4 w-4" weight="bold" />
+              </button>
+            </>
+          ) : null}
+
+          {!selectionMode && !showTrash ? (
             <>
               {/* Top-left: Add to canvas (hidden for prompts) */}
               {!isPrompt ? (
@@ -218,9 +278,13 @@ export function AssetCard({ asset }: AssetCardProps) {
                 </button>
               ) : null}
 
-              {/* Top-right: More menu */}
+              {/* Top-right: More menu.
+                  Stays visible while menu is open — otherwise moving the pointer
+                  onto the portal-rendered menu kills group-hover and the trigger
+                  (plus the menu) blinks away. `data-[state=open]:opacity-100`
+                  pins the trigger visible while Radix sets data-state="open". */}
               <div
-                className="absolute right-1.5 top-1.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute right-1.5 top-1.5 z-10"
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => e.stopPropagation()}
               >
@@ -229,7 +293,10 @@ export function AssetCard({ asset }: AssetCardProps) {
                     <button
                       type="button"
                       aria-label={t("card.more")}
-                      className={overlayBtnClass}
+                      className={cn(
+                        overlayBtnClass,
+                        "opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100",
+                      )}
                     >
                       <DotsThreeIcon className="h-4 w-4" weight="bold" />
                     </button>
