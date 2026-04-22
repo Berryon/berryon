@@ -2,212 +2,213 @@ import { quoteFixedOperationCredits, quoteImageCredits, quoteVideoCredits } from
 import { describe, expect, it } from "vitest";
 
 describe("quote credits", () => {
-  it("quotes default image-basic pricing from the shared profile", () => {
-    // nano-banana-2 → image-basic baseCredits=10, sizeMultipliers[1K]=1
+  it("nano-banana-2 @ 1K = 8 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "nano-banana-2",
         imageSize: "1K",
         numberOfImages: 1,
       }).finalCredits,
-    ).toBe(10);
+    ).toBe(8);
   });
 
-  it("applies size multiplier and image count for image pricing", () => {
-    // 10 × 1.5 (2K) × 2 = 30
+  it("nano-banana-2 @ 2K × 2 = 20 credits (10 × 2)", () => {
     expect(
       quoteImageCredits({
         modelId: "nano-banana-2",
         imageSize: "2K",
         numberOfImages: 2,
       }).finalCredits,
-    ).toBe(30);
+    ).toBe(20);
   });
 
-  it("uses model overrides when present", () => {
-    // seedream-4.5 override=5 × 1 (1K) × 1 = 5
+  it("nano-banana-2 @ 4K = 14 credits", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "nano-banana-2",
+        imageSize: "4K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(14);
+  });
+
+  it("nano-banana-pro @ 1K = 12 credits", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "nano-banana-pro",
+        imageSize: "1K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(12);
+  });
+
+  it("nano-banana-pro @ 4K × 2 = 48 credits (24 × 2)", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "nano-banana-pro",
+        imageSize: "4K",
+        numberOfImages: 2,
+      }).finalCredits,
+    ).toBe(48);
+  });
+
+  it("seedream-4.5 (flat) = 4 credits regardless of size/count", () => {
     expect(
       quoteImageCredits({
         modelId: "seedream-4.5",
         imageSize: "1K",
         numberOfImages: 1,
       }).finalCredits,
-    ).toBe(5);
-  });
-
-  it("applies overrides as the model base price, not as a full final-price shortcut", () => {
-    // seedream-4.5 override=5 × 1.5 (2K) × 4 = 30
+    ).toBe(4);
     expect(
       quoteImageCredits({
         modelId: "seedream-4.5",
         imageSize: "2K",
         numberOfImages: 4,
       }).finalCredits,
-    ).toBe(30);
+    ).toBe(16); // 4 × 4
   });
 
-  it("quotes video credits with overrides and profile defaults", () => {
-    // veo-3.1-fast → video-basic baseCredits=15, duration multiplier = duration
+  it("seedream-5-lite (flat) = 4 credits", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "seedream-5-lite",
+        imageSize: "2K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(4);
+  });
+
+  it("flux-2-pro (flat) = 4 credits regardless of size", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "flux-2-pro",
+        imageSize: "1K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(4);
+    expect(
+      quoteImageCredits({
+        modelId: "flux-2-pro",
+        imageSize: "2K",
+        numberOfImages: 1,
+      }).finalCredits,
+    ).toBe(4);
+  });
+
+  it("veo-3.1-fast: 5s=40, 8s=62", () => {
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-fast-generate-preview",
-        duration: 6,
+        duration: 5,
       }).finalCredits,
-    ).toBe(90); // 15 × 6
-
+    ).toBe(40);
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-fast-generate-preview",
         duration: 8,
       }).finalCredits,
-    ).toBe(120); // 15 × 8
+    ).toBe(62);
+  });
 
-    // veo-3.1 override=25/s (per-second) × 8s = 200
+  it("veo-3.1 full: 5s=78, 8s=124", () => {
+    expect(
+      quoteVideoCredits({
+        modelId: "veo-3.1-generate-preview",
+        duration: 5,
+      }).finalCredits,
+    ).toBe(78);
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-generate-preview",
         duration: 8,
       }).finalCredits,
-    ).toBe(200);
+    ).toBe(124);
   });
 
-  it("flat-rate model (seedream-5-lite) ignores resolution multiplier", () => {
-    // 1K: 5 credits (no multiplier)
+  it("kling-v3-pro: 5s=44, 10s=88", () => {
     expect(
-      quoteImageCredits({
-        modelId: "seedream-5-lite",
-        imageSize: "1K",
-        numberOfImages: 1,
+      quoteVideoCredits({
+        modelId: "kling-v3-pro",
+        duration: 5,
       }).finalCredits,
-    ).toBe(5);
-
-    // 2K: still 5 credits — flat pricing, no size multiplier
+    ).toBe(44);
     expect(
-      quoteImageCredits({
-        modelId: "seedream-5-lite",
-        imageSize: "2K",
-        numberOfImages: 1,
+      quoteVideoCredits({
+        modelId: "kling-v3-pro",
+        duration: 10,
       }).finalCredits,
-    ).toBe(5);
-
-    // 4 images at 1K: 5 × 4 = 20 credits
-    expect(
-      quoteImageCredits({
-        modelId: "seedream-5-lite",
-        imageSize: "1K",
-        numberOfImages: 4,
-      }).finalCredits,
-    ).toBe(20);
+    ).toBe(88);
   });
 
-  it("flux-2-pro retains resolution multiplier from image-premium", () => {
-    // 1K: 5 credits (override) × 1.0 multiplier = 5
+  it("seedance: 5s=22", () => {
     expect(
-      quoteImageCredits({
-        modelId: "flux-2-pro",
-        imageSize: "1K",
-        numberOfImages: 1,
+      quoteVideoCredits({
+        modelId: "seedance-v1.5-pro",
+        duration: 5,
       }).finalCredits,
-    ).toBe(5);
-
-    // 2K: 5 credits × 1.5 multiplier = 7.5 → rounds to 10
-    expect(
-      quoteImageCredits({
-        modelId: "flux-2-pro",
-        imageSize: "2K",
-        numberOfImages: 1,
-      }).finalCredits,
-    ).toBe(10);
+    ).toBe(22);
   });
 
-  it("quotes fixed operation pricing centrally", () => {
-    // image-edit profile baseCredits=10, image-upscale baseCredits=5
-    expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(10);
+  it("fixed operations: image-edit=8, image-upscale=5, background-remove=2", () => {
+    expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(8);
     expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(5);
-  });
-
-  it("quotes background-remove as 2 credits", () => {
-    const quote = quoteFixedOperationCredits("background-remove");
-    expect(quote.finalCredits).toBe(2);
-    expect(quote.breakdown.baseCredits).toBe(2);
-    expect(quote.breakdown.roundingUnit).toBe(1);
+    expect(quoteFixedOperationCredits("background-remove").finalCredits).toBe(2);
   });
 });
 
 describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
-  it("low @ 1:1 → 5 credits per image", () => {
+  it("low @ 1:1 = 2 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "low",
         aspectRatio: "1:1",
-        numberOfImages: 1,
       }).finalCredits,
-    ).toBe(5);
+    ).toBe(2);
   });
 
-  it("low @ 3:2 → 5 credits per image", () => {
-    expect(
-      quoteImageCredits({
-        modelId: "gpt-image-1.5",
-        quality: "low",
-        aspectRatio: "3:2",
-        numberOfImages: 1,
-      }).finalCredits,
-    ).toBe(5);
-  });
-
-  it("medium @ 1:1 → 5 credits per image", () => {
+  it("medium @ 1:1 = 4 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "medium",
         aspectRatio: "1:1",
       }).finalCredits,
-    ).toBe(5);
+    ).toBe(4);
   });
 
-  it("medium @ 3:2 → 10 credits per image", () => {
+  it("medium @ 3:2 = 4 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "medium",
         aspectRatio: "3:2",
       }).finalCredits,
-    ).toBe(10);
+    ).toBe(4);
   });
 
-  it("medium @ 2:3 → 10 credits per image", () => {
-    expect(
-      quoteImageCredits({
-        modelId: "gpt-image-1.5",
-        quality: "medium",
-        aspectRatio: "2:3",
-      }).finalCredits,
-    ).toBe(10);
-  });
-
-  it("high @ 1:1 → 20 credits per image", () => {
+  it("high @ 1:1 = 12 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "high",
         aspectRatio: "1:1",
       }).finalCredits,
-    ).toBe(20);
+    ).toBe(12);
   });
 
-  it("high @ 3:2 → 25 credits per image", () => {
+  it("high @ 3:2 = 16 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "high",
         aspectRatio: "3:2",
       }).finalCredits,
-    ).toBe(25);
+    ).toBe(16);
   });
 
-  it("multiplies by numberOfImages", () => {
+  it("high @ 3:2 × 3 = 48 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
@@ -215,7 +216,7 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
         aspectRatio: "3:2",
         numberOfImages: 3,
       }).finalCredits,
-    ).toBe(75); // 25 × 3
+    ).toBe(48);
   });
 
   it("missing quality defaults to medium", () => {
@@ -224,7 +225,7 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
         modelId: "gpt-image-1.5",
         aspectRatio: "1:1",
       }).finalCredits,
-    ).toBe(5);
+    ).toBe(4);
   });
 
   it("missing aspectRatio defaults to 1:1", () => {
@@ -233,20 +234,17 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
         modelId: "gpt-image-1.5",
         quality: "high",
       }).finalCredits,
-    ).toBe(20);
+    ).toBe(12);
   });
 
-  it("falls back to 5 credits for an undefined matrix cell", () => {
-    // Belt-and-suspenders: if somehow a non-supported aspect ratio reached
-    // here (e.g., via retry of a stored task with out-of-date payload), the
-    // matrix lookup must not bill 0. 5 is the minimum charge (roundingUnit).
+  it("undefined matrix cell falls back to roundingUnit (2)", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "high",
         aspectRatio: "21:9",
       }).finalCredits,
-    ).toBe(5);
+    ).toBe(2);
   });
 
   it("non-matrix model ignores quality and aspectRatio args", () => {
@@ -266,104 +264,148 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
   });
 });
 
-describe("quoteImageCredits — gpt-image-2 (pixel-bucket)", () => {
-  it("1:1 1024x1024 low → 5 credits", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "low",
-      width: 1024,
-      height: 1024,
-      numberOfImages: 1,
-    });
-    expect(quote.finalCredits).toBe(5);
+describe("quoteImageCredits — gpt-image-2 (size × quality matrix)", () => {
+  it("1024×768 low = 2", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "low",
+        width: 1024,
+        height: 768,
+      }).finalCredits,
+    ).toBe(2);
   });
 
-  it("1:1 1024x1024 high → 20 credits", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "high",
-      width: 1024,
-      height: 1024,
-    });
-    expect(quote.finalCredits).toBe(20);
+  it("1024×768 high = 12", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 1024,
+        height: 768,
+      }).finalCredits,
+    ).toBe(12);
   });
 
-  it("3:2 1536x1024 high → 30 credits (bucket 1.5x)", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "high",
-      width: 1536,
-      height: 1024,
-    });
-    expect(quote.finalCredits).toBe(30);
+  it("1024×1024 medium = 6", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "medium",
+        width: 1024,
+        height: 1024,
+      }).finalCredits,
+    ).toBe(6);
   });
 
-  it("16:9 1536x864 medium → 8 credits (bucket 1.5x, ceil(5*1.5))", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "medium",
-      width: 1536,
-      height: 864,
-    });
-    expect(quote.finalCredits).toBe(8);
+  it("1024×1024 high = 18", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 1024,
+        height: 1024,
+      }).finalCredits,
+    ).toBe(18);
   });
 
-  it("4:3 1280x960 low → 5 credits (bucket 1.0x, 1.23M pixels)", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "low",
-      width: 1280,
-      height: 960,
-    });
-    expect(quote.finalCredits).toBe(5);
+  it("1536×1024 high (rounds up to 1024×1536 bucket, 1.57M px) = 14", () => {
+    // 1536×1024 = 1,572,864 px, falls in 1,572,864 bucket
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 1536,
+        height: 1024,
+      }).finalCredits,
+    ).toBe(14);
   });
 
-  it("numberOfImages multiplies: 3:2 high × 2 → 60", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "high",
-      width: 1536,
-      height: 1024,
-      numberOfImages: 2,
-    });
-    expect(quote.finalCredits).toBe(60);
+  it("1920×1080 high = 14", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 1920,
+        height: 1080,
+      }).finalCredits,
+    ).toBe(14);
   });
 
-  it("bucket boundary: 1241x1014 = 1,258,374 → 1.5x bucket", () => {
-    // 1241 * 1014 = 1,258,374 — just over the 1,258,291 boundary of bucket 0
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "high",
-      width: 1241,
-      height: 1014,
-    });
-    expect(quote.finalCredits).toBe(30); // 20 * 1.5
+  it("2560×1440 high = 18", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 2560,
+        height: 1440,
+      }).finalCredits,
+    ).toBe(18);
   });
 
-  it("2048x2048 (4.19M) high → 40 credits (2.0x bucket)", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "high",
-      width: 2048,
-      height: 2048,
-    });
-    expect(quote.finalCredits).toBe(40);
+  it("3840×2160 high = 32", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 3840,
+        height: 2160,
+      }).finalCredits,
+    ).toBe(32);
   });
 
-  it("missing width/height defaults to 1024x1024 (safe fallback)", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      quality: "high",
-    });
-    expect(quote.finalCredits).toBe(20);
+  it("numberOfImages multiplies: 1024×1024 high × 2 = 36", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 1024,
+        height: 1024,
+        numberOfImages: 2,
+      }).finalCredits,
+    ).toBe(36);
+  });
+
+  it("custom dims round UP to nearest fal bucket: 1200×900 (1.08M) → 1024×1024 bucket", () => {
+    // 1200×900 = 1,080,000 px > 1,048,576 (1024²) → next bucket: 1,572,864 (1024×1536)
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 1200,
+        height: 900,
+      }).finalCredits,
+    ).toBe(14);
+  });
+
+  it("custom dims exceeding largest bucket use largest bucket", () => {
+    // Over 8.29M would fail route validation, but quote should not throw.
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+        width: 4096,
+        height: 4096,
+      }).finalCredits,
+    ).toBe(32);
+  });
+
+  it("missing width/height defaults to 1024×1024", () => {
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        quality: "high",
+      }).finalCredits,
+    ).toBe(18);
   });
 
   it("missing quality defaults to medium", () => {
-    const quote = quoteImageCredits({
-      modelId: "gpt-image-2",
-      width: 1024,
-      height: 1024,
-    });
-    expect(quote.finalCredits).toBe(5);
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-2",
+        width: 1024,
+        height: 1024,
+      }).finalCredits,
+    ).toBe(6);
   });
 });

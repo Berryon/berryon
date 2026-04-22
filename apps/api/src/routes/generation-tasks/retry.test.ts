@@ -184,7 +184,7 @@ describe("generation-tasks retry route", () => {
       requestPayload: failedRequestPayload,
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 10,
+      creditsReserved: 8,
       creditsReservationStatus: "reserved",
       attemptCount: 0,
       results: null,
@@ -218,7 +218,7 @@ describe("generation-tasks retry route", () => {
     });
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(990);
+    expect(updatedUser.credits).toBe(992);
 
     const [reservationRecord] = await db
       .select()
@@ -226,7 +226,7 @@ describe("generation-tasks retry route", () => {
       .where(eq(creditRecords.userId, testUser.id))
       .orderBy(desc(creditRecords.createdAt))
       .limit(1);
-    expect(reservationRecord.amount).toBe(-10);
+    expect(reservationRecord.amount).toBe(-8);
     expect(reservationRecord.metadata).toMatchObject({
       taskId: retriedTask.id,
       creditsReservationStatus: "reserved",
@@ -236,9 +236,9 @@ describe("generation-tasks retry route", () => {
   it("fails atomically when a later retry in the batch would exceed credits", async () => {
     const db = getDb();
     currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
-    // Retry needs 10 (image @ 1K) + 60 (veo-3.1-fast @ 4s = 15/s × 4) = 70;
-    // give 50 so reservation fails.
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 50 });
+    // Retry needs 8 (image @ 1K) + 32 (veo-3.1-fast @ 4s) = 40;
+    // give 20 so reservation fails.
+    const testUser = await createTestUser({ id: currentSessionUserId, credits: 20 });
     const testProject = await createTestProject(testUser.id);
 
     const failedImageTaskId = randomUUID();
@@ -317,7 +317,7 @@ describe("generation-tasks retry route", () => {
     expect(tasks.every((task) => task.status === "failed")).toBe(true);
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(50);
+    expect(updatedUser.credits).toBe(20);
 
     const records = await db
       .select()

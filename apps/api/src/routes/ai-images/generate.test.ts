@@ -113,7 +113,7 @@ describe("AI Image Generation Route", () => {
         status: "queued",
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 10,
+        creditsReserved: 8,
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -148,14 +148,14 @@ describe("AI Image Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(990);
+      expect(updatedUser.credits).toBe(992);
 
       const records = await db
         .select()
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-10);
+      expect(records[0].amount).toBe(-8);
       expect(records[0].type).toBe("generation");
 
       const json: any = await res.json();
@@ -168,7 +168,7 @@ describe("AI Image Generation Route", () => {
     it("maps insufficient credits to a rejected submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `generate-test-user-${randomUUID()}`;
-      // nano-banana-2 @ 1K costs 10 credits — give user 5 so reservation fails.
+      // nano-banana-2 @ 1K costs 8 credits — give user 5 so reservation fails.
       testUser = await createTestUser({ id: currentSessionUserId, credits: 5 });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
@@ -379,7 +379,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(201);
       const json: any = await res.json();
       expect(json.success).toBe(true);
-      expect(json.data.task.creditsReserved).toBe(50); // 25 × 2
+      expect(json.data.task.creditsReserved).toBe(32); // high@3:2 = 16, × 2 = 32
       expect(json.data.task.providerModel).toBe("gpt-image-1.5");
     });
 
@@ -484,7 +484,7 @@ describe("AI Image Generation Route", () => {
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.data.task.creditsReserved).toBe(30);
+      expect(json.data.task.creditsReserved).toBe(14); // high @ 1536×1024 = 1,572,864 px bucket
       expect(json.data.task.providerModel).toBe("gpt-image-2");
     });
   });

@@ -67,17 +67,16 @@ export function quoteImageCredits(input: {
   const profile = getPricingProfile(binding.profileId);
   const numberOfImages = input.numberOfImages ?? 1;
 
-  // Pixel-bucket branch: per-image credits = ceil(qualityBase × bucketMult).
-  // Used by gpt-image-2. Safe fallback to 1024×1024 if caller omits dims.
-  if (profile.pixelBucketPricing) {
+  // gpt-image-2: (size bucket, quality) matrix. User's W×H rounds UP to
+  // the nearest fal-documented bucket by total pixel count.
+  if (profile.sizeQualityMatrix) {
     const quality = input.quality ?? "medium";
     const width = input.width ?? 1024;
     const height = input.height ?? 1024;
-    const base = profile.pixelBucketPricing.qualityBase[quality];
-    const bucket =
-      profile.pixelBucketPricing.buckets.find((b) => width * height <= b.maxPixels) ??
-      profile.pixelBucketPricing.buckets[profile.pixelBucketPricing.buckets.length - 1];
-    const perImageCredits = Math.ceil(base * bucket.multiplier);
+    const pixels = width * height;
+    const buckets = profile.sizeQualityMatrix.buckets;
+    const bucket = buckets.find((b) => pixels <= b.maxPixels) ?? buckets[buckets.length - 1];
+    const perImageCredits = bucket.credits[quality];
     return buildQuote({
       profileId: binding.profileId,
       baseCredits: perImageCredits,
@@ -87,15 +86,14 @@ export function quoteImageCredits(input: {
     });
   }
 
-  // Matrix branch: per-image credits come from a (quality, aspectRatio)
-  // lookup. Used by gpt-image-1.5 where cost depends on both. Falls back
-  // to 5 credits (the profile roundingUnit floor) if the combination is
-  // unexpectedly missing — protects against billing at 0 when stored
-  // payloads drift.
+  // gpt-image-1.5: (quality, aspectRatio) matrix. Falls back to the
+  // profile's roundingUnit floor if the combination is unexpectedly
+  // missing (protects against billing at 0 from payload drift).
   if (profile.qualityAspectMatrix) {
     const quality = input.quality ?? "medium";
     const ratio = input.aspectRatio ?? "1:1";
-    const perImageCredits = profile.qualityAspectMatrix[quality]?.[ratio] ?? 5;
+    const roundingUnit = profile.roundingUnit ?? 2;
+    const perImageCredits = profile.qualityAspectMatrix[quality]?.[ratio] ?? roundingUnit;
     return buildQuote({
       profileId: binding.profileId,
       baseCredits: perImageCredits,
@@ -105,7 +103,22 @@ export function quoteImageCredits(input: {
     });
   }
 
-  // Existing size-multiplier path — unchanged.
+  // Per-size credits table (image-basic / image-premium). Falls back to
+  // baseCredits when the requested size isn't in the matrix.
+  if (profile.sizeCreditsMatrix) {
+    const imageSize = input.imageSize ?? "1K";
+    const perImageCredits = profile.sizeCreditsMatrix[imageSize] ?? profile.baseCredits;
+    return buildQuote({
+      profileId: binding.profileId,
+      baseCredits: perImageCredits,
+      multiplier: 1,
+      quantity: numberOfImages,
+      creditsOverride: binding.creditsOverride,
+    });
+  }
+
+  // Legacy size-multiplier path (unused after re-pricing but kept for
+  // backward compatibility if any profile still uses it).
   const imageSize = input.imageSize ?? "1K";
   const multiplier = profile.sizeMultipliers?.[imageSize] ?? 1;
 
@@ -125,8 +138,22 @@ export function quoteVideoCredits(input: {
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
   const duration = input.duration ?? 5;
-  const multiplier = profile.durationMultipliers?.[duration] ?? 1;
 
+  // Per-duration credits table (video-fast / video-kling / etc). Falls
+  // back to baseCredits × duration if the duration isn't in the matrix
+  // (lets short/long custom durations still get charged).
+  if (profile.durationCreditsMatrix) {
+    const perCallCredits = profile.durationCreditsMatrix[duration] ?? profile.baseCredits * duration;
+    return buildQuote({
+      profileId: binding.profileId,
+      baseCredits: perCallCredits,
+      multiplier: 1,
+      creditsOverride: binding.creditsOverride,
+    });
+  }
+
+  // Legacy duration-multiplier path.
+  const multiplier = profile.durationMultipliers?.[duration] ?? 1;
   return buildQuote({
     profileId: binding.profileId,
     baseCredits: profile.baseCredits,
