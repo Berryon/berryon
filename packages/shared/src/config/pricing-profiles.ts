@@ -5,6 +5,7 @@ export type PricingProfileId =
   | "image-premium"
   | "image-flat"
   | "image-matrix"
+  | "image-gpt2"
   | "video-basic"
   | "video-premium"
   | "image-edit"
@@ -23,6 +24,17 @@ export interface PricingProfile {
    * sizeMultipliers. Values are already rounded to roundingUnit.
    */
   qualityAspectMatrix?: Partial<Record<ImageQuality, Partial<Record<AspectRatio, number>>>>;
+  /**
+   * Pixel-bucket pricing. When present, quoteImageCredits uses:
+   *   creditsPerImage = ceil(qualityBase[quality] × pixelMultiplier(w*h))
+   * Buckets are ordered ascending — the first bucket whose maxPixels >= w*h
+   * wins. Ignores baseCredits / sizeMultipliers / qualityAspectMatrix.
+   * Used by gpt-image-2.
+   */
+  pixelBucketPricing?: {
+    qualityBase: Record<ImageQuality, number>;
+    buckets: Array<{ maxPixels: number; multiplier: number }>;
+  };
 }
 
 // Credit rate: $0.02079/credit (Starter baseline, 1 credit ≈ $0.021)
@@ -88,6 +100,24 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       low: { "1:1": 5, "3:2": 5, "2:3": 5 },
       medium: { "1:1": 5, "3:2": 10, "2:3": 10 },
       high: { "1:1": 20, "3:2": 25, "2:3": 25 },
+    },
+  },
+  // gpt-image-2: pixel-bucket pricing. Buckets tuned from gpt-image-1.5 matrix
+  // (same model family) scaled by pixel count. fal docs only give token
+  // pricing for gpt-image-2, so this is an approximation — revisit after
+  // production data. Source: https://fal.ai/models/openai/gpt-image-2/llms.txt
+  "image-gpt2": {
+    id: "image-gpt2",
+    baseCredits: 0, // unused
+    roundingUnit: 1, // pixel pricing rounds via Math.ceil in quote-credits
+    pixelBucketPricing: {
+      qualityBase: { low: 5, medium: 5, high: 20 },
+      buckets: [
+        { maxPixels: 1_258_291, multiplier: 1.0 }, // ~1.2M: 1:1, 4:3, 3:4
+        { maxPixels: 2_457_600, multiplier: 1.5 }, // ~2.4M: 16:9, 9:16, 3:2, 2:3
+        { maxPixels: 4_915_200, multiplier: 2.0 }, // ~4.8M
+        { maxPixels: 8_294_400, multiplier: 2.5 }, // fal cap
+      ],
     },
   },
   // Flat-rate image models — no resolution multiplier (e.g., seedream-5-lite $0.035 flat)

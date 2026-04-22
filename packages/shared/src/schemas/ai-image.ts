@@ -60,6 +60,7 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
  * - seedream-5-lite: Image generation via fal.ai (lite version)
  * - flux-2-pro: Image generation via fal.ai (Flux 2 Pro)
  * - gpt-image-1.5: OpenAI GPT image generation via fal.ai with quality tiers
+ * - gpt-image-2: OpenAI GPT Image 2 via fal.ai; custom W/H + quality tiers
  */
 export const aiModelSchema = z.enum([
   "nano-banana-2",
@@ -68,6 +69,7 @@ export const aiModelSchema = z.enum([
   "seedream-5-lite",
   "flux-2-pro",
   "gpt-image-1.5",
+  "gpt-image-2",
 ]);
 
 export type AIModel = z.infer<typeof aiModelSchema>;
@@ -91,6 +93,11 @@ export const generateImageSchema = z.object({
     .optional(),
   // Quality tier (only used by models with supportsQuality; ignored otherwise)
   quality: imageQualitySchema.optional(),
+  // Custom pixel dimensions. Required when model uses supportsCustomDimensions
+  // (currently only gpt-image-2). Route handler enforces the requirement and
+  // runs validateGptImage2Dimensions.
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
 });
 
 export type GenerateImage = z.infer<typeof generateImageSchema>;

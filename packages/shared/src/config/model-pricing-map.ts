@@ -24,6 +24,9 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // pricing-profiles.ts "image-matrix" for the matrix. No creditsOverride —
   // the matrix itself is authoritative.
   "gpt-image-1.5": { profileId: "image-matrix" },
+  // fal.ai: openai/gpt-image-2 — priced by (quality, total pixels) via the
+  // image-gpt2 pixel-bucket profile. See pricing-profiles.ts for derivation.
+  "gpt-image-2": { profileId: "image-gpt2" },
 };
 
 export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = {

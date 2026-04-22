@@ -26,9 +26,16 @@ export interface ImageModelConfig {
   /**
    * When true, the UI surfaces a quality selector (low/medium/high) and the
    * route requires the `quality` field. Used by models with quality-tier
-   * pricing (currently only gpt-image-1.5).
+   * pricing (gpt-image-1.5, gpt-image-2).
    */
   supportsQuality?: boolean;
+  /**
+   * When true, the UI shows free W/H inputs + preset buttons instead of the
+   * default resolution + aspect-ratio controls. The route requires `width`
+   * and `height` on the request and runs validateGptImage2Dimensions.
+   * Used by gpt-image-2.
+   */
+  supportsCustomDimensions?: boolean;
 }
 
 export interface VideoModelConfig {
@@ -133,6 +140,22 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     // gpt-image's 3 fal sizes: 1024x1024 / 1536x1024 / 1024x1536.
     supportedAspectRatios: ["1:1", "3:2", "2:3"],
     supportsQuality: true,
+  },
+  "gpt-image-2": {
+    id: "gpt-image-2",
+    name: "GPT Image 2",
+    description: "OpenAI 新一代高精度图像生成",
+    provider: "fal",
+    maxImages: 4,
+    supportsN: true,
+    // supportedSizes / supportedAspectRatios are vestigial for this model —
+    // the settings panel swaps to <GptImageSizeInput> when
+    // supportsCustomDimensions is true. Single-entry arrays keep legacy UI
+    // code paths from rendering anything for this model.
+    supportedSizes: ["1K"],
+    supportedAspectRatios: ["1:1"],
+    supportsQuality: true,
+    supportsCustomDimensions: true,
   },
 };
 
