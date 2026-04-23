@@ -20,10 +20,7 @@ import {
 export * from "./schema-assets";
 import { assetFolders, assets } from "./schema-assets";
 
-/**
- * Users table
- * Better Auth will manage this table's authentication-related columns
- */
+// Users table — Better Auth manages the authentication-related columns
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -46,10 +43,7 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Sessions table
- * Managed by Better Auth
- */
+// Sessions table — managed by Better Auth
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at", { mode: "date", withTimezone: true }).notNull(),
@@ -63,10 +57,7 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
 });
 
-/**
- * Accounts table
- * For OAuth providers, managed by Better Auth
- */
+// Accounts table — OAuth providers, managed by Better Auth
 export const account = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
@@ -91,10 +82,7 @@ export const account = pgTable("account", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Verification tokens table
- * For email verification, managed by Better Auth
- */
+// Verification tokens table — email verification, managed by Better Auth
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
@@ -104,10 +92,7 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Posts table
- * Example business logic table
- */
+// Posts table — example business logic table
 export const posts = pgTable("posts", {
   id: uuid("id").primaryKey().defaultRandom(),
   title: text("title").notNull(),
@@ -119,10 +104,7 @@ export const posts = pgTable("posts", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Orders table
- * Tracks credit purchase transactions
- */
+// Orders table — credit purchase transactions
 export const orders = pgTable("orders", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")
