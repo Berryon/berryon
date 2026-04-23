@@ -88,7 +88,13 @@ export async function applyReferral(referredUserId: string, referralCode: string
 
     // Award credits to both
     await addPermanentCredits(referrer.id, REFERRER_REWARD, "referral", { referredUserId }, tx);
-    await addPermanentCredits(referredUserId, REFERRED_REWARD, "referral", { referrerId: referrer.id }, tx);
+    await addPermanentCredits(
+      referredUserId,
+      REFERRED_REWARD,
+      "referral",
+      { referrerId: referrer.id },
+      tx,
+    );
   });
 }
 

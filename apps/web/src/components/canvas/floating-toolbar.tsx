@@ -459,7 +459,9 @@ export function FloatingToolbar() {
             loadingIcon={<SpinnerGapIcon className="h-4 w-4 animate-spin" />}
             loadingLabel={t("floatingToolbar.upscaling")}
             buttonClassName={toolbarPrimaryButtonClassName}
-            title={isUpscaling ? t("floatingToolbar.upscaling") : t("floatingToolbar.selectUpscale")}
+            title={
+              isUpscaling ? t("floatingToolbar.upscaling") : t("floatingToolbar.selectUpscale")
+            }
           />
         </>
       )}

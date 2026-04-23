@@ -143,7 +143,8 @@ export function quoteVideoCredits(input: {
   // back to baseCredits × duration if the duration isn't in the matrix
   // (lets short/long custom durations still get charged).
   if (profile.durationCreditsMatrix) {
-    const perCallCredits = profile.durationCreditsMatrix[duration] ?? profile.baseCredits * duration;
+    const perCallCredits =
+      profile.durationCreditsMatrix[duration] ?? profile.baseCredits * duration;
     return buildQuote({
       profileId: binding.profileId,
       baseCredits: perCallCredits,

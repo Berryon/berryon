@@ -67,11 +67,7 @@ function walk(dir: string): string[] {
 }
 
 function isMetaPropertyAssignment(node: ts.Node): node is ts.PropertyAssignment {
-  return (
-    ts.isPropertyAssignment(node) &&
-    ts.isIdentifier(node.name) &&
-    node.name.text === "meta"
-  );
+  return ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "meta";
 }
 
 function isShapeMethodCall(node: ts.Node): boolean {

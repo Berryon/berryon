@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { aiImages, aiUsageHistory, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 vi.mock("../../lib/mock-session", () => ({
@@ -82,9 +82,7 @@ describe("AI Image Background Removal Route", () => {
 
       // Provider was called with the source image
       expect(aiService.getRemoveBackgroundCalls()).toHaveLength(1);
-      expect(aiService.getRemoveBackgroundCalls()[0].imageData).toBe(
-        "https://example.com/cat.png",
-      );
+      expect(aiService.getRemoveBackgroundCalls()[0].imageData).toBe("https://example.com/cat.png");
 
       // R2 upload preserves PNG — protects alpha channel from WebP/JPEG re-encoding regressions
       const uploadCalls = r2Service.getUploadCalls();
@@ -93,10 +91,7 @@ describe("AI Image Background Removal Route", () => {
 
       // DB rows exist
       const db = getDb();
-      const images = await db
-        .select()
-        .from(aiImages)
-        .where(eq(aiImages.projectId, testProject.id));
+      const images = await db.select().from(aiImages).where(eq(aiImages.projectId, testProject.id));
       expect(images).toHaveLength(1);
       expect(images[0].model).toBe("bria-rmbg-2.0");
       expect(images[0].creditsUsed).toBe(2);

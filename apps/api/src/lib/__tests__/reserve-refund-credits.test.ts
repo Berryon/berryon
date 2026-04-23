@@ -121,10 +121,7 @@ describe("reserveCredits", () => {
     const taskId = await insertTask(u.id);
     await reserveCredits({ userId: u.id, amount: 25, type: "generation", taskId });
 
-    const records = await db
-      .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, u.id));
+    const records = await db.select().from(creditRecords).where(eq(creditRecords.userId, u.id));
     const reserveRec = records.find((r) => r.type === "generation");
     expect(reserveRec).toBeDefined();
     expect((reserveRec?.metadata as Record<string, unknown>)?.fromDaily).toBe(25);

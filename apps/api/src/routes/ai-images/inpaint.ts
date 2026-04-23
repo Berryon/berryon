@@ -104,7 +104,12 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   let creditsRemaining = userRecord.credits - creditsRequired;
   const result = await db.transaction(async (tx) => {
     const { balanceAfter } = await spendCreditsDirect(
-      { userId: session.user.id, amount: creditsRequired, type: "inpaint", metadata: { projectId } },
+      {
+        userId: session.user.id,
+        amount: creditsRequired,
+        type: "inpaint",
+        metadata: { projectId },
+      },
       tx,
     );
     creditsRemaining = balanceAfter;

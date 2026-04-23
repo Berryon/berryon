@@ -104,7 +104,12 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
   let creditsRemaining = userRecord.credits - creditsRequired;
   const result = await db.transaction(async (tx) => {
     const { balanceAfter } = await spendCreditsDirect(
-      { userId: session.user.id, amount: creditsRequired, type: "upscale", metadata: { projectId, upscaleFactor } },
+      {
+        userId: session.user.id,
+        amount: creditsRequired,
+        type: "upscale",
+        metadata: { projectId, upscaleFactor },
+      },
       tx,
     );
     creditsRemaining = balanceAfter;

@@ -6,7 +6,7 @@
  * Invariant: user.credits === user.dailyBalance + user.permanentBalance
  */
 
-import { type CreditRecordType } from "@repo/shared";
+import type { CreditRecordType } from "@repo/shared";
 import { count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { creditRecords, generationTasks, user } from "../db/schema";
@@ -360,10 +360,7 @@ export async function refundCredits(
  * Mark a reserved task as 'consumed'. No balance change — credits were deducted at reservation.
  * Idempotent — no-op if status isn't 'reserved'.
  */
-export async function consumeReservation(
-  taskId: string,
-  tx?: CreditExecutor,
-): Promise<void> {
+export async function consumeReservation(taskId: string, tx?: CreditExecutor): Promise<void> {
   const run = (executor: CreditExecutor) =>
     executor
       .update(generationTasks)

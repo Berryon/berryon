@@ -118,7 +118,12 @@ const removeBackgroundRoute = new Hono().post(
     let creditsRemaining = userRecord.credits - creditsRequired;
     const imageRecord = await db.transaction(async (tx) => {
       const { balanceAfter } = await spendCreditsDirect(
-        { userId: session.user.id, amount: creditsRequired, type: "background_remove", metadata: { projectId } },
+        {
+          userId: session.user.id,
+          amount: creditsRequired,
+          type: "background_remove",
+          metadata: { projectId },
+        },
         tx,
       );
       creditsRemaining = balanceAfter;

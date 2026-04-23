@@ -30,10 +30,7 @@ describe("credits-service", () => {
       expect(updated.permanentBalance).toBe(100);
       expect(updated.credits).toBe(100);
 
-      const records = await db
-        .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, u.id));
+      const records = await db.select().from(creditRecords).where(eq(creditRecords.userId, u.id));
       expect(records).toHaveLength(1);
       expect(records[0].type).toBe("signup_bonus");
       expect(records[0].amount).toBe(100);
@@ -46,10 +43,7 @@ describe("credits-service", () => {
         packageId: "professional",
       });
 
-      const [rec] = await db
-        .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, u.id));
+      const [rec] = await db.select().from(creditRecords).where(eq(creditRecords.userId, u.id));
       expect((rec.metadata as Record<string, unknown>).orderId).toBe("order-123");
     });
 
