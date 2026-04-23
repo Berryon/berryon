@@ -5,6 +5,8 @@ export const app = {
     billing: "计费",
     admin: "管理后台",
     signOut: "退出登录",
+    dailyRemaining: "每日：{{n}}",
+    permanentRemaining: "永久：{{n}}",
   },
   sidebar: {
     home: "首页",

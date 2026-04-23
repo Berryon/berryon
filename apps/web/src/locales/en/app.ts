@@ -5,6 +5,8 @@ export const app = {
     billing: "Billing",
     admin: "Admin",
     signOut: "Sign out",
+    dailyRemaining: "Daily: {{n}}",
+    permanentRemaining: "Permanent: {{n}}",
   },
   sidebar: {
     home: "Home",

@@ -28,6 +28,8 @@ export const settings = {
     saveSuccess: "Saved successfully",
     saveError: "Failed to save",
     updateFailed: "Failed to update profile",
+    timezone: "Timezone",
+    timezoneHint: "Used to decide when your daily compute resets",
   },
   billing: {
     plan: "Access",
@@ -51,6 +53,12 @@ export const settings = {
       pending: "Pending",
       failed: "Failed",
     },
+    dailyTitle: "Daily Compute",
+    dailyOutOf: "{{used}} / {{total}}",
+    resetsIn: "Resets in {{hours}}h {{minutes}}m",
+    dailyHint: "Resets at midnight in your local timezone",
+    permanentTitle: "Permanent Compute",
+    permanentHint: "Purchases, referrals, and bonuses — never expires",
   },
   usage: {
     title: "Credit Usage History",

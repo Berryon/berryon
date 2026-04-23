@@ -28,6 +28,8 @@ export const settings = {
     saveSuccess: "保存成功",
     saveError: "保存失败",
     updateFailed: "更新资料失败",
+    timezone: "时区",
+    timezoneHint: "用于决定每日算力的重置时间",
   },
   billing: {
     plan: "访问级别",
@@ -51,6 +53,12 @@ export const settings = {
       pending: "处理中",
       failed: "失败",
     },
+    dailyTitle: "每日算力",
+    dailyOutOf: "{{used}} / {{total}}",
+    resetsIn: "{{hours}} 小时 {{minutes}} 分钟后重置",
+    dailyHint: "按你的本地时区，每天 0 点重置",
+    permanentTitle: "永久算力",
+    permanentHint: "购买、邀请奖励等永不过期",
   },
   usage: {
     title: "算力使用记录",
