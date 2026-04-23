@@ -9,6 +9,8 @@ import { ensureDailyGranted } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
+const env = validateEnv();
+
 /**
  * Delete a user and all associated data.
  * Cascade rules in schema handle sessions, accounts, projects, orders, etc.
@@ -51,7 +53,6 @@ const userRoute = new Hono()
       return errors.notFound(c, "User not found");
     }
 
-    const env = validateEnv();
     return ok(c, { ...userData, dailyGrantAmount: env.DAILY_GRANT_CREDITS });
   })
 
