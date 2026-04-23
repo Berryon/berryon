@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -89,12 +90,30 @@ export function AppHeader() {
         <div className="flex-1" />
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <div className="hidden items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm sm:flex">
-            <Lightning className="h-4 w-4 text-yellow-500" />
-            <span className="font-medium">
-              {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
-            </span>
-          </div>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="hidden cursor-default items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm sm:flex">
+                  <Lightning className="h-4 w-4 text-yellow-500" />
+                  <span className="font-medium">
+                    {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
+                  </span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <div>
+                  {t("app:header.dailyRemaining", {
+                    n: formatCount(userData?.dailyBalance ?? 0, language),
+                  })}
+                </div>
+                <div>
+                  {t("app:header.permanentRemaining", {
+                    n: formatCount(userData?.permanentBalance ?? 0, language),
+                  })}
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
 
           <LanguageSwitcher />
           <FeedbackDialog />
@@ -122,15 +141,26 @@ export function AppHeader() {
               <DropdownMenuSeparator />
 
               {/* Credits - Mobile */}
-              <div className="flex items-center gap-2 px-2 py-1.5 sm:hidden">
-                <Lightning className="h-4 w-4 text-yellow-500" />
-                <span className="text-sm font-medium">
-                  {userData?.credits == null
-                    ? "..."
-                    : t("app:header.credits", {
-                        count: formatCount(userData.credits, language),
-                      })}
-                </span>
+              <div className="flex flex-col gap-0.5 px-2 py-1.5 sm:hidden">
+                <div className="flex items-center gap-2">
+                  <Lightning className="h-4 w-4 text-yellow-500" />
+                  <span className="text-sm font-medium">
+                    {userData?.credits == null
+                      ? "..."
+                      : t("app:header.credits", {
+                          count: formatCount(userData.credits, language),
+                        })}
+                  </span>
+                </div>
+                <div className="pl-6 text-xs text-muted-foreground">
+                  {t("app:header.dailyRemaining", {
+                    n: formatCount(userData?.dailyBalance ?? 0, language),
+                  })}
+                  {" · "}
+                  {t("app:header.permanentRemaining", {
+                    n: formatCount(userData?.permanentBalance ?? 0, language),
+                  })}
+                </div>
               </div>
               <DropdownMenuSeparator className="sm:hidden" />
 

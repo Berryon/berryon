@@ -137,9 +137,20 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <Lightning className="h-4 w-4 text-yellow-500" />
-                  <span className="text-lg font-semibold text-foreground">
-                    {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-lg font-semibold text-foreground">
+                      {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {t("header.dailyRemaining", {
+                        n: formatCount(userData?.dailyBalance ?? 0, language),
+                      })}
+                      {" · "}
+                      {t("header.permanentRemaining", {
+                        n: formatCount(userData?.permanentBalance ?? 0, language),
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
