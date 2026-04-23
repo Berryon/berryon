@@ -87,10 +87,10 @@ function writeRecord(
 export async function ensureDailyGranted(
   executor: CreditExecutor,
   userId: string,
-): Promise<void> {
+): Promise<UserCreditRow> {
   const u = await getLockedUserCredits(executor, userId);
   const todayLocal = formatLocalDate(new Date(), u.timezone);
-  if (u.daily_granted_at === todayLocal) return;
+  if (u.daily_granted_at === todayLocal) return u;
 
   const expireAmount = u.daily_balance;
   const grantAmount = env.DAILY_GRANT_CREDITS;
@@ -127,6 +127,15 @@ export async function ensureDailyGranted(
       balanceAfter: creditsAfter,
     });
   }
+
+  // Return an updated snapshot so callers don't need to re-lock/re-read.
+  return {
+    credits: creditsAfter,
+    daily_balance: grantAmount,
+    permanent_balance: u.permanent_balance,
+    timezone: u.timezone,
+    daily_granted_at: todayLocal,
+  };
 }
 
 async function executeAddPermanent(
@@ -190,8 +199,7 @@ async function executeReserve(
     metadata?: Record<string, unknown>;
   },
 ): Promise<ReserveResult> {
-  await ensureDailyGranted(executor, params.userId);
-  const u = await getLockedUserCredits(executor, params.userId);
+  const u = await ensureDailyGranted(executor, params.userId);
 
   if (u.credits < params.amount) {
     throw new Error("Insufficient credits");
@@ -283,8 +291,7 @@ async function executeRefund(
   if (!task) throw new Error("Task not found");
   if (task.creditsReservationStatus !== "reserved") return null;
 
-  await ensureDailyGranted(executor, task.userId);
-  const u = await getLockedUserCredits(executor, task.userId);
+  const u = await ensureDailyGranted(executor, task.userId);
 
   const reserveDateLocal = formatLocalDate(task.createdAt, u.timezone);
   const todayLocal = formatLocalDate(new Date(), u.timezone);
@@ -357,13 +364,19 @@ export async function consumeReservation(
   taskId: string,
   tx?: CreditExecutor,
 ): Promise<void> {
-  const exec = tx ?? db;
-  await exec
-    .update(generationTasks)
-    .set({ creditsReservationStatus: "consumed" })
-    .where(
-      sql`${generationTasks.id} = ${taskId} AND ${generationTasks.creditsReservationStatus} = 'reserved'`,
-    );
+  const run = (executor: CreditExecutor) =>
+    executor
+      .update(generationTasks)
+      .set({ creditsReservationStatus: "consumed" })
+      .where(
+        sql`${generationTasks.id} = ${taskId} AND ${generationTasks.creditsReservationStatus} = 'reserved'`,
+      );
+
+  if (tx) {
+    await run(tx);
+    return;
+  }
+  await db.transaction(run);
 }
 
 /**
@@ -384,8 +397,7 @@ export async function spendCreditsDirect(
   tx?: CreditExecutor,
 ): Promise<ReserveResult> {
   const run = async (executor: CreditExecutor) => {
-    await ensureDailyGranted(executor, params.userId);
-    const u = await getLockedUserCredits(executor, params.userId);
+    const u = await ensureDailyGranted(executor, params.userId);
 
     if (u.credits < params.amount) {
       throw new Error("Insufficient credits");
