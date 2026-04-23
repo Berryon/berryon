@@ -40,7 +40,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { auth } from "./auth";
 import { checkDatabaseHealth, closeDatabase } from "./db";
-import { validateEnv } from "./env";
+import { env } from "./env";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
 import { ipRateLimit } from "./middleware/rate-limit";
 import { servicesMiddleware } from "./middleware/services";
@@ -59,8 +59,6 @@ import projectsRoute from "./routes/projects";
 import referralRoute from "./routes/referral";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
-
-const env = validateEnv();
 
 // CORS configuration - supports both development and production
 const getAllowedOrigins = () => {

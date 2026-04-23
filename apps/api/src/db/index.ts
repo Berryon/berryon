@@ -8,7 +8,7 @@ import * as inviteCodesSchema from "./schema-invite-codes";
 /**
  * Database connection (lazy initialization)
  * Using postgres.js driver with Drizzle ORM
- * Note: DATABASE_URL is validated in index.ts via validateEnv()
+ * Note: DATABASE_URL is validated via the env singleton in env.ts
  */
 let _db: PostgresJsDatabase<typeof schema> | null = null;
 let _client: ReturnType<typeof postgres> | null = null;

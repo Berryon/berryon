@@ -8,7 +8,7 @@ import type { Context } from "hono";
 import { auth } from "../auth";
 import { db } from "../db";
 import { user } from "../db/schema";
-import { validateEnv } from "../env";
+import { env } from "../env";
 
 // Mock user data for development
 const MOCK_USER_ID = "dev-user-00000000-0000-0000-0000-000000000000";
@@ -44,7 +44,6 @@ export type SessionData = {
  * Only works in development mode
  */
 export function isMockSessionEnabled(): boolean {
-  const env = validateEnv();
   return env.NODE_ENV === "development" && !!env.DEV_MOCK_SESSION;
 }
 

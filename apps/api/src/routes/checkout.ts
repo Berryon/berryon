@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { user } from "../db/schema";
-import { validateEnv } from "../env";
+import { env } from "../env";
 import { getSessionOrMock } from "../lib/mock-session";
 import { CHECKOUT_LIMIT, checkRateLimit, getCheckoutRateLimitKey } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
@@ -50,7 +50,7 @@ const checkoutRoute = new Hono()
 
     try {
       const stripe = getStripe();
-      const FRONTEND_URL = validateEnv().FRONTEND_URL;
+      const FRONTEND_URL = env.FRONTEND_URL;
 
       const checkoutSession = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],
@@ -136,7 +136,7 @@ const checkoutRoute = new Hono()
 
     try {
       const stripe = getStripe();
-      const FRONTEND_URL = validateEnv().FRONTEND_URL;
+      const FRONTEND_URL = env.FRONTEND_URL;
 
       const portalSession = await stripe.billingPortal.sessions.create({
         customer: userData.stripeCustomerId,

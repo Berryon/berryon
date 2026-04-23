@@ -12,7 +12,7 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { db } from "../../db";
 import { agentMessages } from "../../db/schema";
-import { validateEnv } from "../../env";
+import { env } from "../../env";
 import { createLLMProvider } from "../../lib/llm-provider";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
@@ -91,7 +91,6 @@ chatRoute.post("/", async (c) => {
   const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
   if (error) return error;
 
-  const env = validateEnv();
   if (!env.ANTHROPIC_API_KEY) {
     return errors.serviceUnavailable(c, "AI agent is not configured (no ANTHROPIC_API_KEY)");
   }

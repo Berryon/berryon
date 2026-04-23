@@ -5,10 +5,10 @@ import { creditRecords, user } from "../../db/schema";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 import { ensureDailyGranted } from "../credits-service";
 
-// Helper: mock DAILY_GRANT_CREDITS via env before validateEnv() runs.
-// credits-service.ts calls validateEnv() at module load, so we set the env
-// BEFORE importing it in each test file. For test files that import normally,
-// set process.env.DAILY_GRANT_CREDITS at the top before anything else.
+// NOTE: env singleton is parsed once at import time (env.ts self-initializes).
+// Setting process.env.DAILY_GRANT_CREDITS here only affects the initial parse.
+// Tests that need a different value use vi.resetModules() + dynamic import to
+// reload credits-service with a fresh env parse.
 process.env.DAILY_GRANT_CREDITS = "100";
 
 describe("ensureDailyGranted", () => {

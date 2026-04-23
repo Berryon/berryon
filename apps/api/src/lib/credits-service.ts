@@ -10,10 +10,8 @@ import type { CreditRecordType } from "@repo/shared";
 import { count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { creditRecords, generationTasks, user } from "../db/schema";
-import { validateEnv } from "../env";
+import { env } from "../env";
 import { formatLocalDate } from "./local-date";
-
-const env = validateEnv();
 
 interface CreditResult {
   balanceBefore: number;

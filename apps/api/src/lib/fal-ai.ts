@@ -4,7 +4,7 @@
  */
 
 import { fal } from "@fal-ai/client";
-import { validateEnv } from "../env";
+import { env } from "../env";
 import {
   FAL_VIDEO_I2V_MAP,
   FAL_VIDEO_T2V_MAP,
@@ -37,7 +37,6 @@ import type {
 let falInitialized = false;
 function ensureFalInitialized(): void {
   if (falInitialized) return;
-  const env = validateEnv();
   if (!env.FAL_KEY) {
     throw new Error("fal.ai not configured. Please set FAL_KEY environment variable.");
   }
@@ -47,7 +46,6 @@ function ensureFalInitialized(): void {
 }
 
 export function isFalConfigured(): boolean {
-  const env = validateEnv();
   return !!env.FAL_KEY;
 }
 

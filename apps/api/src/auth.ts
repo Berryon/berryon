@@ -101,7 +101,7 @@ async function sendEmail(to: string, subject: string, html: string) {
 /**
  * Better Auth instance
  * Handles authentication and session management
- * Note: Environment variables are validated in index.ts via validateEnv()
+ * Note: Environment variables are validated via the env singleton in env.ts
  */
 export const auth = betterAuth({
   database: drizzleAdapter(db, {

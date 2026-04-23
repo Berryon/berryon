@@ -1,4 +1,26 @@
+/**
+ * Environment configuration — single source of truth.
+ *
+ * This module self-initializes: loading `apps/api/.env` via dotenv and
+ * validating `process.env` with a Zod schema at import time. After the first
+ * import, a validated, cached `env` singleton is exported. Any module in this
+ * app can `import { env } from "../env"` without worrying about load order.
+ *
+ * Consumers must NOT call `validateEnv()` at module top level anywhere else —
+ * that reintroduces load-order fragility. Just use `env`.
+ */
+
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
 import { z } from "zod";
+
+// Load .env from apps/api/.env before parsing process.env. Idempotent — calling
+// it multiple times in the same process is harmless (dotenv doesn't overwrite
+// existing keys by default).
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const envSchema = z.object({
   DATABASE_URL: z.string().url(),
@@ -55,17 +77,14 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 /**
- * When running under portless, derive BETTER_AUTH_URL and FRONTEND_URL
- * from the injected PORTLESS_URL (e.g. "https://api.berryon.localhost").
- *
- * Only fills in values that are not already explicitly set in the environment.
- * This runs before Zod validation so the schema still enforces types.
+ * Under portless, derive BETTER_AUTH_URL / FRONTEND_URL from the injected
+ * PORTLESS_URL (e.g. "https://api.berryon.localhost"). Runs before Zod
+ * validation so the schema still enforces types.
  */
 function applyPortlessDefaults(): void {
   const portlessUrl = process.env.PORTLESS_URL;
   if (!portlessUrl) return;
 
-  // BETTER_AUTH_URL = the API's own public URL
   if (!process.env.BETTER_AUTH_URL) {
     process.env.BETTER_AUTH_URL = portlessUrl;
   }
@@ -77,7 +96,6 @@ function applyPortlessDefaults(): void {
     try {
       const url = new URL(portlessUrl);
       url.hostname = url.hostname.replace(/^api\./, "");
-      // Remove trailing slash that URL constructor may add
       process.env.FRONTEND_URL = url.origin;
     } catch {
       // Invalid URL — skip derivation, let Zod catch it
@@ -85,20 +103,19 @@ function applyPortlessDefaults(): void {
   }
 }
 
-/**
- * Validates and returns environment variables
- * Throws an error if validation fails
- */
-export function validateEnv(): Env {
+function parse(): Env {
   applyPortlessDefaults();
-
   const result = envSchema.safeParse(process.env);
-
   if (!result.success) {
     console.error("❌ Invalid environment variables:");
     console.error(result.error.flatten().fieldErrors);
     throw new Error("Invalid environment variables");
   }
-
   return result.data;
 }
+
+/**
+ * Validated, cached environment singleton. Safe to import anywhere.
+ * Do not call `parse()` yourself — use this.
+ */
+export const env: Env = parse();

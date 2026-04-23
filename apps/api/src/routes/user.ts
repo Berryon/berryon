@@ -4,12 +4,10 @@ import { count, desc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
-import { validateEnv } from "../env";
+import { env } from "../env";
 import { ensureDailyGranted } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
-
-const env = validateEnv();
 
 /**
  * Delete a user and all associated data.
