@@ -4,6 +4,8 @@ import { count, desc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
+import { validateEnv } from "../env";
+import { ensureDailyGranted } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
@@ -29,6 +31,9 @@ const userRoute = new Hono()
       return errors.unauthorized(c);
     }
 
+    // Lazy daily-credit reset + grant, wrapped in its own tx.
+    await db.transaction((tx) => ensureDailyGranted(tx, session.user.id));
+
     const userData = await db.query.user.findFirst({
       where: eq(user.id, session.user.id),
       columns: {
@@ -36,6 +41,9 @@ const userRoute = new Hono()
         name: true,
         email: true,
         credits: true,
+        dailyBalance: true,
+        permanentBalance: true,
+        timezone: true,
       },
     });
 
@@ -43,7 +51,8 @@ const userRoute = new Hono()
       return errors.notFound(c, "User not found");
     }
 
-    return ok(c, userData);
+    const env = validateEnv();
+    return ok(c, { ...userData, dailyGrantAmount: env.DAILY_GRANT_CREDITS });
   })
 
   /**
@@ -67,6 +76,9 @@ const userRoute = new Hono()
         name: user.name,
         email: user.email,
         credits: user.credits,
+        dailyBalance: user.dailyBalance,
+        permanentBalance: user.permanentBalance,
+        timezone: user.timezone,
       });
 
     if (!updatedUser) {
