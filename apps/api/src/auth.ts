@@ -4,7 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { Resend } from "resend";
 import { db } from "./db";
-import { addCredits } from "./lib/credits-service";
+import { addPermanentCredits } from "./lib/credits-service";
 import { consumeInviteCode } from "./lib/invite-code-service";
 
 /**
@@ -135,7 +135,7 @@ export const auth = betterAuth({
       create: {
         after: async (user) => {
           try {
-            await addCredits(user.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
+            await addPermanentCredits(user.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
             console.log(`✅ Signup bonus: ${SIGNUP_BONUS_CREDITS} credits granted to ${user.id}`);
           } catch (error) {
             console.error(`Failed to grant signup bonus to ${user.id}:`, error);

@@ -6,7 +6,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { referrals, user } from "../db/schema";
-import { addCredits } from "./credits-service";
+import { addPermanentCredits } from "./credits-service";
 
 /** Credits awarded to the referrer */
 const REFERRER_REWARD = 50;
@@ -87,8 +87,8 @@ export async function applyReferral(referredUserId: string, referralCode: string
       .where(eq(user.id, referredUserId));
 
     // Award credits to both
-    await addCredits(referrer.id, REFERRER_REWARD, "referral", { referredUserId }, tx);
-    await addCredits(referredUserId, REFERRED_REWARD, "referral", { referrerId: referrer.id }, tx);
+    await addPermanentCredits(referrer.id, REFERRER_REWARD, "referral", { referredUserId }, tx);
+    await addPermanentCredits(referredUserId, REFERRED_REWARD, "referral", { referrerId: referrer.id }, tx);
   });
 }
 

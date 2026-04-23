@@ -10,7 +10,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db";
 import { feedback, user } from "../db/schema";
-import { addCredits } from "../lib/credits-service";
+import { addPermanentCredits } from "../lib/credits-service";
 import {
   generateInviteCodes,
   getInviteCodeStats,
@@ -76,7 +76,7 @@ export async function grantCredits(userId: string, amount: number, reason: strin
     throw new Error("User not found");
   }
 
-  await addCredits(userId, amount, "manual_grant", { reason });
+  await addPermanentCredits(userId, amount, "manual_grant", { reason });
 }
 
 /**

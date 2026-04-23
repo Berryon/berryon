@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { orders } from "../db/schema";
-import { addCredits } from "../lib/credits-service";
+import { addPermanentCredits } from "../lib/credits-service";
 import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 
@@ -43,7 +43,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       stripeSessionId: session.id,
     });
 
-    await addCredits(
+    await addPermanentCredits(
       userId,
       credits,
       "purchase",
