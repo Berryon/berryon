@@ -20,6 +20,7 @@ import {
   getRecentTaskSummary,
 } from "./generation-task-panel-utils";
 import { MediaPreviewModal } from "./media-preview-modal";
+import { TaskDetailModal } from "./task-detail-modal";
 
 function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   const isActive = task.status === "queued" || task.status === "running";
@@ -95,9 +96,11 @@ function TaskStatusIndicator({
 function TaskRow({
   task,
   onPreview,
+  onDetail,
 }: {
   task: CanvasGenerationTask;
   onPreview: () => void;
+  onDetail: () => void;
 }) {
   const { t } = useTranslation("canvas");
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
@@ -133,19 +136,25 @@ function TaskRow({
     <div className="flex gap-2.5 rounded-[10px] bg-muted/35 p-2">
       <button
         type="button"
-        onClick={canPreview ? onPreview : undefined}
-        disabled={!canPreview}
-        aria-label={canPreview ? t("rail.preview.placeOnCanvas") : undefined}
-        className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg ${
-          canPreview ? "cursor-pointer transition-opacity hover:opacity-90" : "cursor-default"
-        }`}
+        onClick={canPreview ? onPreview : onDetail}
+        aria-label={canPreview ? t("rail.preview.placeOnCanvas") : t("rail.taskDetail.section.prompt")}
+        className="h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg transition-opacity hover:opacity-90"
       >
         <TaskThumbnail task={task} />
       </button>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-0.5 py-0.5">
         <div className="flex items-start justify-between gap-1.5">
-          <p className="line-clamp-1 text-[11px] leading-4 text-foreground">{prompt}</p>
+          <button
+            type="button"
+            onClick={onDetail}
+            className="min-w-0 flex-1 cursor-pointer text-left"
+            aria-label={t("rail.taskDetail.section.prompt")}
+          >
+            <p className="line-clamp-2 text-[11px] leading-4 text-foreground hover:text-foreground">
+              {prompt}
+            </p>
+          </button>
           {actionKind ? (
             <button
               type="button"
@@ -180,7 +189,16 @@ function TaskRow({
         </div>
 
         {recentSummary && task.status === "failed" ? (
-          <p className="line-clamp-1 text-[10px] leading-3 text-[#ff9c9c]/80">{recentSummary}</p>
+          <button
+            type="button"
+            onClick={onDetail}
+            className="cursor-pointer text-left"
+            aria-label={t("rail.taskDetail.section.error")}
+          >
+            <p className="line-clamp-1 text-[10px] leading-3 text-[#ff9c9c]/80 hover:text-[#ff9c9c]">
+              {recentSummary}
+            </p>
+          </button>
         ) : null}
       </div>
     </div>
@@ -189,15 +207,22 @@ function TaskRow({
 
 export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }) {
   const [previewTask, setPreviewTask] = useState<CanvasGenerationTask | null>(null);
+  const [detailTask, setDetailTask] = useState<CanvasGenerationTask | null>(null);
 
   return (
     <>
       <div className="max-h-[calc(100vh-200px)] space-y-1.5 overflow-y-auto">
         {tasks.map((task) => (
-          <TaskRow key={task.id} task={task} onPreview={() => setPreviewTask(task)} />
+          <TaskRow
+            key={task.id}
+            task={task}
+            onPreview={() => setPreviewTask(task)}
+            onDetail={() => setDetailTask(task)}
+          />
         ))}
       </div>
       <MediaPreviewModal task={previewTask} onClose={() => setPreviewTask(null)} />
+      <TaskDetailModal task={detailTask} onClose={() => setDetailTask(null)} />
     </>
   );
 }

@@ -1,3 +1,5 @@
+import { taskDetail } from "./canvas-task-detail";
+
 export const canvas = {
   topBar: {
     back: "返回",
@@ -209,6 +211,7 @@ export const canvas = {
     },
     taskQueuePosition: "前方 {{count}} 个",
     taskCredits: "{{count}} 算力",
+    taskDetail,
     shapeSections: {
       tools: "工具",
       shapes: "形状",

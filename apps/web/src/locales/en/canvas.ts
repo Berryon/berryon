@@ -1,3 +1,5 @@
+import { taskDetail } from "./canvas-task-detail";
+
 export const canvas = {
   topBar: {
     back: "Back",
@@ -212,6 +214,7 @@ export const canvas = {
     },
     taskQueuePosition: "{{count}} ahead",
     taskCredits: "{{count}} credits",
+    taskDetail,
     shapeSections: {
       tools: "Tools",
       shapes: "Shapes",
