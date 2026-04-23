@@ -7,7 +7,7 @@ import type {
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
-import { addCredits } from "./credits-service";
+import { refundCredits } from "./credits-service";
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
 
 interface UploadedImageAsset {
@@ -255,11 +255,6 @@ export async function finalizeGenerationTaskFailure(
         status: "failed",
         errorCode: input.errorCode,
         errorMessage: input.errorMessage,
-        creditsReservationStatus: sql`CASE
-          WHEN ${generationTasks.creditsReservationStatus} = 'reserved'
-            THEN 'refunded'::generation_task_credits_reservation_status
-          ELSE ${generationTasks.creditsReservationStatus}
-        END`,
         finishedAt: now,
         updatedAt: now,
       })
@@ -276,14 +271,12 @@ export async function finalizeGenerationTaskFailure(
       return null;
     }
 
-    if (task.creditsReservationStatus === "refunded" && task.creditsReserved > 0) {
-      await addCredits(
-        task.userId,
-        task.creditsReserved,
-        getRefundCreditRecordTypeForTaskType(task.type),
+    if (task.creditsReservationStatus === "reserved" && task.creditsReserved > 0) {
+      // refundCredits owns the status flip from 'reserved' → 'refunded'.
+      await refundCredits(
         {
           taskId: task.id,
-          creditsReservationStatus: "refunded",
+          refundType: getRefundCreditRecordTypeForTaskType(task.type),
           refundReason: "task_failed",
         },
         tx,

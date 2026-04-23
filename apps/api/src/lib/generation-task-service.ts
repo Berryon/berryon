@@ -12,7 +12,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { db } from "../db";
 import { generationTasks, projects } from "../db/schema";
 import type { IAIService } from "../services/types";
-import { addCredits, deductCredits } from "./credits-service";
+import { type CreditExecutor, refundCredits, reserveCredits } from "./credits-service";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
@@ -44,7 +44,6 @@ interface SubmitGenerationTaskOptions {
   taskId?: string;
 }
 
-type DeductTx = NonNullable<Parameters<typeof deductCredits>[4]>;
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class GenerationTaskSubmissionError extends Error {
@@ -137,7 +136,7 @@ async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
 }
 
 async function reserveCreditsForTaskTx(
-  tx: DeductTx,
+  tx: CreditExecutor,
   params: {
     userId: string;
     taskId: string;
@@ -146,14 +145,13 @@ async function reserveCreditsForTaskTx(
     metadata?: Record<string, unknown>;
   },
 ) {
-  return deductCredits(
-    params.userId,
-    params.amount,
-    params.type,
+  return reserveCredits(
     {
-      ...(params.metadata ?? {}),
+      userId: params.userId,
+      amount: params.amount,
+      type: params.type,
       taskId: params.taskId,
-      creditsReservationStatus: "reserved",
+      metadata: params.metadata,
     },
     tx,
   );
@@ -319,11 +317,6 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
       .update(generationTasks)
       .set({
         status: "cancelled",
-        creditsReservationStatus: sql`CASE
-          WHEN ${generationTasks.creditsReservationStatus} = 'reserved'
-            THEN 'refunded'::generation_task_credits_reservation_status
-          ELSE ${generationTasks.creditsReservationStatus}
-        END`,
         finishedAt: now,
         updatedAt: now,
       })
@@ -340,14 +333,12 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
       );
 
     for (const task of updatedTasks) {
-      if (task.creditsReservationStatus === "refunded" && task.creditsReserved > 0) {
-        await addCredits(
-          task.userId,
-          task.creditsReserved,
-          getRefundCreditRecordTypeForTaskType(task.type),
+      if (task.creditsReservationStatus === "reserved" && task.creditsReserved > 0) {
+        // refundCredits owns the status flip from 'reserved' → 'refunded'.
+        await refundCredits(
           {
             taskId: task.id,
-            creditsReservationStatus: "refunded",
+            refundType: getRefundCreditRecordTypeForTaskType(task.type),
             refundReason: "task_cancelled",
           },
           tx,
