@@ -8,7 +8,7 @@ import { inpaintImageSchema, quoteFixedOperationCredits } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
-import { deductCredits } from "../../lib/credits-service";
+import { spendCreditsDirect } from "../../lib/credits-service";
 import type { GenerateImageResult } from "../../lib/gemini-ai";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
@@ -103,11 +103,8 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   // Save to database
   let creditsRemaining = userRecord.credits - creditsRequired;
   const result = await db.transaction(async (tx) => {
-    const { balanceAfter } = await deductCredits(
-      session.user.id,
-      creditsRequired,
-      "inpaint",
-      { projectId },
+    const { balanceAfter } = await spendCreditsDirect(
+      { userId: session.user.id, amount: creditsRequired, type: "inpaint", metadata: { projectId } },
       tx,
     );
     creditsRemaining = balanceAfter;

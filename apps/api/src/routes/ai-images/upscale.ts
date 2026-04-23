@@ -8,7 +8,7 @@ import { quoteFixedOperationCredits, upscaleImageSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
-import { deductCredits } from "../../lib/credits-service";
+import { spendCreditsDirect } from "../../lib/credits-service";
 import type { UpscaleImageResult } from "../../lib/imagen-upscale";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
@@ -103,11 +103,8 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
   // Save to database
   let creditsRemaining = userRecord.credits - creditsRequired;
   const result = await db.transaction(async (tx) => {
-    const { balanceAfter } = await deductCredits(
-      session.user.id,
-      creditsRequired,
-      "upscale",
-      { projectId, upscaleFactor },
+    const { balanceAfter } = await spendCreditsDirect(
+      { userId: session.user.id, amount: creditsRequired, type: "upscale", metadata: { projectId, upscaleFactor } },
       tx,
     );
     creditsRemaining = balanceAfter;

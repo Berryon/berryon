@@ -18,7 +18,7 @@ import { quoteFixedOperationCredits, removeBackgroundSchema } from "@repo/shared
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
-import { deductCredits } from "../../lib/credits-service";
+import { spendCreditsDirect } from "../../lib/credits-service";
 import type { RemoveBackgroundResult } from "../../lib/gemini-ai";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
@@ -117,11 +117,8 @@ const removeBackgroundRoute = new Hono().post(
     // Commit credits + DB rows atomically
     let creditsRemaining = userRecord.credits - creditsRequired;
     const imageRecord = await db.transaction(async (tx) => {
-      const { balanceAfter } = await deductCredits(
-        session.user.id,
-        creditsRequired,
-        "background_remove",
-        { projectId },
+      const { balanceAfter } = await spendCreditsDirect(
+        { userId: session.user.id, amount: creditsRequired, type: "background_remove", metadata: { projectId } },
         tx,
       );
       creditsRemaining = balanceAfter;
