@@ -49,7 +49,7 @@ export function isFalConfigured(): boolean {
   return !!env.FAL_KEY;
 }
 
-const GENERATE_TIMEOUT_MS = 120_000;
+const GENERATE_TIMEOUT_MS = 600_000; // 10 minutes — gpt-image-2 and high-quality models can take 5+ minutes
 
 export async function generateFalImages(
   params: GenerateImageParams,
@@ -177,7 +177,7 @@ export async function generateFalImages(
 }
 
 const FAL_INPAINT_MODEL = "fal-ai/nano-banana-2/edit";
-const INPAINT_TIMEOUT_MS = 120_000;
+const INPAINT_TIMEOUT_MS = 600_000; // 10 minutes — match image generation
 
 export async function inpaintFalImage(params: InpaintImageParams): Promise<GenerateImageResult> {
   ensureFalInitialized();
@@ -248,7 +248,7 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
 // ---------------------------------------------------------------------------
 
 const FAL_REMOVE_BG_MODEL = "fal-ai/bria/background/remove";
-const REMOVE_BG_TIMEOUT_MS = 60_000;
+const REMOVE_BG_TIMEOUT_MS = 120_000;
 
 export async function removeFalBackground(
   params: RemoveBackgroundParams,
@@ -305,7 +305,7 @@ export async function removeFalBackground(
 // Video Generation
 // ---------------------------------------------------------------------------
 
-const VIDEO_GENERATE_TIMEOUT_MS = 600_000; // 10 minutes
+const VIDEO_GENERATE_TIMEOUT_MS = 1_200_000; // 20 minutes — fal video tasks frequently exceed 10min
 
 export async function generateFalVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
   ensureFalInitialized();
