@@ -48,19 +48,39 @@ export async function createTestUser(overrides?: {
   name?: string;
   email?: string;
   credits?: number;
-}): Promise<{ id: string; name: string; email: string; credits: number }> {
+  dailyBalance?: number;
+  permanentBalance?: number;
+  timezone?: string;
+  dailyGrantedAt?: string | null; // YYYY-MM-DD
+}): Promise<{
+  id: string;
+  name: string;
+  email: string;
+  credits: number;
+  dailyBalance: number;
+  permanentBalance: number;
+  timezone: string;
+}> {
   const db = getDb();
   const id = overrides?.id ?? `test-user-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const name = overrides?.name ?? "Test User";
   const email = overrides?.email ?? `test-${id}@example.com`;
-  const credits = overrides?.credits ?? 1000;
+  // Back-compat: if `credits` is given but not the split fields, treat it as permanent.
+  const dailyBalance = overrides?.dailyBalance ?? 0;
+  const permanentBalance =
+    overrides?.permanentBalance ?? (overrides?.credits ?? 1000) - dailyBalance;
+  const credits = dailyBalance + permanentBalance;
+  const timezone = overrides?.timezone ?? "UTC";
+  const dailyGrantedAt = overrides?.dailyGrantedAt ?? null;
 
   await db.execute(sql`
-    INSERT INTO "user" (id, name, email, credits, created_at, updated_at)
-    VALUES (${id}, ${name}, ${email}, ${credits}, NOW(), NOW())
+    INSERT INTO "user" (id, name, email, credits, daily_balance, permanent_balance,
+                       timezone, daily_granted_at, created_at, updated_at)
+    VALUES (${id}, ${name}, ${email}, ${credits}, ${dailyBalance}, ${permanentBalance},
+            ${timezone}, ${dailyGrantedAt}, NOW(), NOW())
   `);
 
-  return { id, name, email, credits };
+  return { id, name, email, credits, dailyBalance, permanentBalance, timezone };
 }
 
 /**
