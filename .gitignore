@@ -38,7 +38,8 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Drizzle
-drizzle
+# Migration files MUST be committed — drizzle-kit studio and inspection dumps are the only things to ignore here.
+# (intentionally empty: apps/api/drizzle/ is tracked)
 
 # pnpm
 .pnpm-debug.log

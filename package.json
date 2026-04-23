@@ -17,6 +17,8 @@
     "check:shape-meta": "npx tsx scripts/check-shape-meta.ts",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
+    "db:generate": "pnpm --filter @repo/api db:generate",
+    "db:migrate": "pnpm --filter @repo/api db:migrate",
     "db:push": "turbo run db:push",
     "db:studio": "turbo run db:studio",
     "prepare": "husky"
