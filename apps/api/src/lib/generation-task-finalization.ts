@@ -7,7 +7,7 @@ import type {
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
-import { refundCredits } from "./credits-service";
+import { consumeReservation, refundCredits } from "./credits-service";
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
 
 interface UploadedImageAsset {
@@ -103,11 +103,6 @@ export async function finalizeGenerationTaskSuccess(
         .set({
           status: "succeeded",
           providerTaskId: input.providerTaskId ?? task.providerTaskId,
-          creditsReservationStatus: sql`CASE
-            WHEN ${generationTasks.creditsReservationStatus} = 'reserved'
-              THEN 'consumed'::generation_task_credits_reservation_status
-            ELSE ${generationTasks.creditsReservationStatus}
-          END`,
           // Canonical field
           results: input.images.map(
             (img, index): GenerationTaskResult => ({
@@ -137,6 +132,8 @@ export async function finalizeGenerationTaskSuccess(
       if (!updatedTask) {
         throw new Error(`Task ${task.id} claim was lost before success finalization`);
       }
+
+      await consumeReservation(task.id, tx);
 
       await tx.insert(aiUsageHistory).values({
         userId: task.userId,
@@ -185,11 +182,6 @@ export async function finalizeGenerationTaskSuccess(
       .set({
         status: "succeeded",
         providerTaskId: input.providerTaskId ?? task.providerTaskId,
-        creditsReservationStatus: sql`CASE
-          WHEN ${generationTasks.creditsReservationStatus} = 'reserved'
-            THEN 'consumed'::generation_task_credits_reservation_status
-          ELSE ${generationTasks.creditsReservationStatus}
-        END`,
         // Canonical field
         results: [
           {
@@ -217,6 +209,8 @@ export async function finalizeGenerationTaskSuccess(
     if (!updatedTask) {
       throw new Error(`Task ${task.id} claim was lost before success finalization`);
     }
+
+    await consumeReservation(task.id, tx);
 
     await tx.insert(aiUsageHistory).values({
       userId: task.userId,
