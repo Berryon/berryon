@@ -463,32 +463,3 @@ export async function getCreditsHistory(
 
   return { records, total: totalRow?.value ?? 0 };
 }
-
-// ---------------------------------------------------------------------------
-// TEMPORARY BACKWARD-COMPAT SHIMS — remove in Task 12 after all callers migrate.
-// Kept so Task 4 can land as a standalone commit without breaking tsc on the
-// callers that will be rewritten in Tasks 7, 8, 9, 12.
-// ---------------------------------------------------------------------------
-
-/** @deprecated shim — use addPermanentCredits. */
-export async function addCredits(
-  userId: string,
-  amount: number,
-  type: CreditRecordType,
-  metadata?: Record<string, unknown>,
-  tx?: CreditExecutor,
-): Promise<CreditResult> {
-  return addPermanentCredits(userId, amount, type, metadata, tx);
-}
-
-/** @deprecated shim — use spendCreditsDirect or reserveCredits. */
-export async function deductCredits(
-  userId: string,
-  amount: number,
-  type: CreditRecordType,
-  metadata?: Record<string, unknown>,
-  tx?: CreditExecutor,
-): Promise<CreditResult> {
-  const res = await spendCreditsDirect({ userId, amount, type, metadata }, tx);
-  return { balanceBefore: res.balanceBefore, balanceAfter: res.balanceAfter };
-}

@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../db";
 import { account, aiImages, creditRecords, orders, projects, session, user } from "../db/schema";
-import { addCredits } from "../lib/credits-service";
+import { addPermanentCredits } from "../lib/credits-service";
 import { createTestProject, createTestSession, createTestUser } from "../test/setup";
 import { deleteUser } from "./user";
 
@@ -11,7 +11,7 @@ describe("deleteUser", () => {
     const testUser = await createTestUser({ credits: 100 });
     await createTestSession(testUser.id);
     await createTestProject(testUser.id);
-    await addCredits(testUser.id, 50, "signup_bonus");
+    await addPermanentCredits(testUser.id, 50, "signup_bonus");
 
     await deleteUser(testUser.id);
 

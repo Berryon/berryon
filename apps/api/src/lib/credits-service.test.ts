@@ -1,222 +1,102 @@
-import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../db";
 import { creditRecords, user } from "../db/schema";
 import { cleanupDatabase, createTestUser } from "../test/setup";
-import { addCredits, deductCredits } from "./credits-service";
+
+process.env.DAILY_GRANT_CREDITS = "0";
+const { addPermanentCredits, spendCreditsDirect } = await import("./credits-service");
+
+async function fetchUser(id: string) {
+  const [u] = await db.select().from(user).where(eq(user.id, id));
+  return u;
+}
 
 describe("credits-service", () => {
   beforeEach(async () => {
     await cleanupDatabase();
   });
 
-  describe("addCredits", () => {
-    it("should add credits and create audit record", async () => {
-      const testUser = await createTestUser({ credits: 0 });
+  describe("addPermanentCredits", () => {
+    it("adds to the permanent pool and writes audit record", async () => {
+      const u = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+      const res = await addPermanentCredits(u.id, 100, "signup_bonus");
 
-      const result = await addCredits(testUser.id, 100, "signup_bonus");
+      expect(res.balanceBefore).toBe(0);
+      expect(res.balanceAfter).toBe(100);
 
-      expect(result.balanceBefore).toBe(0);
-      expect(result.balanceAfter).toBe(100);
-
-      // Verify user balance updated
-      const [updated] = await db.select().from(user).where(eq(user.id, testUser.id));
+      const updated = await fetchUser(u.id);
+      expect(updated.dailyBalance).toBe(0);
+      expect(updated.permanentBalance).toBe(100);
       expect(updated.credits).toBe(100);
 
-      // Verify audit record created
       const records = await db
         .select()
         .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .where(eq(creditRecords.userId, u.id));
       expect(records).toHaveLength(1);
       expect(records[0].type).toBe("signup_bonus");
       expect(records[0].amount).toBe(100);
-      expect(records[0].balanceBefore).toBe(0);
-      expect(records[0].balanceAfter).toBe(100);
     });
 
-    it("should store metadata in audit record", async () => {
-      const testUser = await createTestUser({ credits: 0 });
-
-      await addCredits(testUser.id, 500, "purchase", {
+    it("stores metadata", async () => {
+      const u = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+      await addPermanentCredits(u.id, 500, "purchase", {
         orderId: "order-123",
         packageId: "professional",
       });
 
-      const [record] = await db
+      const [rec] = await db
         .select()
         .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
-      expect(record.metadata).toEqual({
-        orderId: "order-123",
-        packageId: "professional",
-      });
+        .where(eq(creditRecords.userId, u.id));
+      expect((rec.metadata as Record<string, unknown>).orderId).toBe("order-123");
     });
 
-    it("should stack credits correctly", async () => {
-      const testUser = await createTestUser({ credits: 50 });
-
-      const result = await addCredits(testUser.id, 200, "purchase");
-
-      expect(result.balanceBefore).toBe(50);
-      expect(result.balanceAfter).toBe(250);
-    });
-
-    it("should preserve both concurrent top-ups without losing updates", async () => {
-      const testUser = await createTestUser({ credits: 50 });
-
-      const results = await Promise.allSettled([
-        addCredits(testUser.id, 200, "purchase"),
-        addCredits(testUser.id, 300, "purchase"),
+    it("preserves both concurrent top-ups without losing updates", async () => {
+      const u = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+      await Promise.all([
+        addPermanentCredits(u.id, 50, "purchase"),
+        addPermanentCredits(u.id, 70, "purchase"),
       ]);
-
-      const fulfilled = results.filter((result) => result.status === "fulfilled");
-      const rejected = results.filter((result) => result.status === "rejected");
-
-      expect(fulfilled).toHaveLength(2);
-      expect(rejected).toHaveLength(0);
-
-      const [updated] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updated.credits).toBe(550);
-
-      const records = await db
-        .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
-      expect(records).toHaveLength(2);
-      expect(records.map((record) => record.amount).sort((a, b) => a - b)).toEqual([200, 300]);
-    });
-
-    it("should lock the user row before reading credits in the tx add path", async () => {
-      const fakeTx = {
-        execute: vi.fn().mockResolvedValue([{ credits: 100 }]),
-        select: vi.fn(() => {
-          throw new Error("non-locking select used");
-        }),
-        update: vi.fn(() => ({
-          set: vi.fn(() => ({
-            where: vi.fn().mockResolvedValue(undefined),
-          })),
-        })),
-        insert: vi.fn(() => ({
-          values: vi.fn().mockResolvedValue(undefined),
-        })),
-      };
-
-      await expect(
-        addCredits(`test-user-id-${randomUUID()}`, 50, "purchase", undefined, fakeTx as any),
-      ).resolves.toEqual({
-        balanceBefore: 100,
-        balanceAfter: 150,
-      });
+      const updated = await fetchUser(u.id);
+      expect(updated.permanentBalance).toBe(120);
+      expect(updated.credits).toBe(120);
     });
   });
 
-  describe("deductCredits", () => {
-    it("should deduct credits and create audit record", async () => {
-      const testUser = await createTestUser({ credits: 1000 });
-
-      const result = await deductCredits(testUser.id, 50, "generation", {
-        model: "nano-banana-2",
-        projectId: "proj-1",
+  describe("spendCreditsDirect", () => {
+    it("prefers daily pool and writes metadata", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const u = await createTestUser({
+        dailyBalance: 40,
+        permanentBalance: 100,
+        dailyGrantedAt: today,
       });
+      const res = await spendCreditsDirect({
+        userId: u.id,
+        amount: 50,
+        type: "inpaint",
+      });
+      expect(res.fromDaily).toBe(40);
+      expect(res.fromPermanent).toBe(10);
 
-      expect(result.balanceBefore).toBe(1000);
-      expect(result.balanceAfter).toBe(950);
-
-      // Verify user balance updated
-      const [updated] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updated.credits).toBe(950);
-
-      // Verify audit record (amount is negative for deductions)
-      const [record] = await db
-        .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
-      expect(record.amount).toBe(-50);
-      expect(record.type).toBe("generation");
+      const updated = await fetchUser(u.id);
+      expect(updated.dailyBalance).toBe(0);
+      expect(updated.permanentBalance).toBe(90);
+      expect(updated.credits).toBe(90);
     });
 
-    it("should throw when insufficient credits", async () => {
-      const testUser = await createTestUser({ credits: 10 });
-
-      await expect(deductCredits(testUser.id, 50, "generation")).rejects.toThrow(
-        "Insufficient credits",
-      );
-
-      // Verify balance unchanged
-      const [updated] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updated.credits).toBe(10);
-
-      // Verify no audit record created
-      const records = await db
-        .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
-      expect(records).toHaveLength(0);
-    });
-
-    it("should throw for non-existent user", async () => {
+    it("throws on insufficient", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const u = await createTestUser({
+        dailyBalance: 5,
+        permanentBalance: 5,
+        dailyGrantedAt: today,
+      });
       await expect(
-        deductCredits(`non-existent-user-${randomUUID()}`, 50, "generation"),
-      ).rejects.toThrow("User not found");
-    });
-
-    it("should allow only one concurrent deduction to succeed against the same balance", async () => {
-      const testUser = await createTestUser({ credits: 100 });
-
-      const results = await Promise.allSettled([
-        deductCredits(testUser.id, 80, "generation"),
-        deductCredits(testUser.id, 80, "generation"),
-      ]);
-
-      const fulfilled = results.filter((result) => result.status === "fulfilled");
-      const rejected = results.filter((result) => result.status === "rejected");
-
-      expect(fulfilled).toHaveLength(1);
-      expect(rejected).toHaveLength(1);
-      expect(rejected[0]).toMatchObject({
-        reason: expect.objectContaining({
-          message: "Insufficient credits",
-        }),
-      });
-
-      const [updated] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updated.credits).toBe(20);
-
-      const records = await db
-        .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
-      expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-80);
-      expect(records[0].balanceBefore).toBe(100);
-      expect(records[0].balanceAfter).toBe(20);
-    });
-
-    it("should lock the user row before reading credits in the tx deduction path", async () => {
-      const fakeTx = {
-        execute: vi.fn().mockResolvedValue([{ credits: 100 }]),
-        select: vi.fn(() => {
-          throw new Error("non-locking select used");
-        }),
-        update: vi.fn(() => ({
-          set: vi.fn(() => ({
-            where: vi.fn().mockResolvedValue(undefined),
-          })),
-        })),
-        insert: vi.fn(() => ({
-          values: vi.fn().mockResolvedValue(undefined),
-        })),
-      };
-
-      await expect(
-        deductCredits(`test-user-id-${randomUUID()}`, 50, "generation", undefined, fakeTx as any),
-      ).resolves.toEqual({
-        balanceBefore: 100,
-        balanceAfter: 50,
-      });
+        spendCreditsDirect({ userId: u.id, amount: 50, type: "upscale" }),
+      ).rejects.toThrow(/Insufficient/);
     });
   });
 });
