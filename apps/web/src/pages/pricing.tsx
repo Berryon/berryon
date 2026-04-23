@@ -12,7 +12,7 @@ import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { Check, Gift } from "@phosphor-icons/react";
-import { CREDIT_PACKAGES, DAILY_GRANT_CREDITS } from "@repo/shared";
+import { CREDIT_PACKAGES } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -52,7 +52,7 @@ export function PricingPage() {
           <div className="flex items-center justify-center gap-2">
             <Gift size={20} weight="duotone" className="text-yellow-500" />
             <span className="text-sm font-medium">
-              {t("public:pricingPage.betaBanner", { credits: DAILY_GRANT_CREDITS })}
+              {t("public:pricingPage.betaBanner", { credits: 300 })}
             </span>
           </div>
         </div>
