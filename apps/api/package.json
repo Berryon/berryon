@@ -16,10 +16,10 @@
     }
   },
   "scripts": {
-    "dev": "portless run --name api.berryon tsx watch src/index.ts",
+    "dev": "portless run --name api.berryon tsx watch --import ./src/bootstrap.ts src/index.ts",
     "build": "tsc",
-    "start": "tsx src/index.ts",
-    "worker": "tsx src/worker.ts",
+    "start": "tsx --import ./src/bootstrap.ts src/index.ts",
+    "worker": "tsx --import ./src/bootstrap.ts src/worker.ts",
     "lint": "biome check .",
     "test": "pnpm db:push:test && vitest",
     "test:run": "pnpm db:push:test && vitest run",

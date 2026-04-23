@@ -1,26 +1,18 @@
 /**
  * Environment configuration — single source of truth.
  *
- * This module self-initializes: loading `apps/api/.env` via dotenv and
- * validating `process.env` with a Zod schema at import time. After the first
- * import, a validated, cached `env` singleton is exported. Any module in this
- * app can `import { env } from "../env"` without worrying about load order.
+ * Parses `process.env` with a Zod schema at import time and exports a
+ * validated `env` singleton. Any module can `import { env } from "../env"`.
  *
- * Consumers must NOT call `validateEnv()` at module top level anywhere else —
- * that reintroduces load-order fragility. Just use `env`.
+ * `.env` loading is NOT this module's concern. It happens before any app
+ * code runs, via the `--import ./src/bootstrap.ts` flag passed to tsx in
+ * development. In production, Zeabur populates `process.env` before the
+ * Node process starts, so no dotenv is needed at all.
+ *
+ * Consumers: just use `env`. Do not wrap or re-parse.
  */
 
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import dotenv from "dotenv";
 import { z } from "zod";
-
-// Load .env from apps/api/.env before parsing process.env. Idempotent — calling
-// it multiple times in the same process is harmless (dotenv doesn't overwrite
-// existing keys by default).
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const envSchema = z.object({
   DATABASE_URL: z.string().url(),
@@ -116,6 +108,5 @@ function parse(): Env {
 
 /**
  * Validated, cached environment singleton. Safe to import anywhere.
- * Do not call `parse()` yourself — use this.
  */
 export const env: Env = parse();

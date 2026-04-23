@@ -1,38 +1,3 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-// IMPORTANT: Load environment variables FIRST, before any other imports
-import dotenv from "dotenv";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Load .env from apps/api directory
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
-
-// Configure HTTP proxy for Node.js fetch (useful for local development)
-// Supports: HTTPS_PROXY, https_proxy, HTTP_PROXY, http_proxy, ALL_PROXY, all_proxy
-const proxyUrl =
-  process.env.HTTPS_PROXY ||
-  process.env.https_proxy ||
-  process.env.HTTP_PROXY ||
-  process.env.http_proxy ||
-  process.env.ALL_PROXY ||
-  process.env.all_proxy;
-
-if (proxyUrl) {
-  // Set undici global dispatcher so all Node.js fetch() calls go through the proxy.
-  // Required for local development where direct access to Google APIs is blocked.
-  import("undici")
-    .then(({ ProxyAgent, setGlobalDispatcher }) => {
-      setGlobalDispatcher(new ProxyAgent(proxyUrl));
-      console.log(`[Proxy] HTTP proxy configured: ${proxyUrl}`);
-    })
-    .catch(() => {
-      console.warn("[Proxy] Failed to configure proxy: undici not available");
-    });
-}
-
-// Now import other modules
 import { serve } from "@hono/node-server";
 import type { ServerType } from "@hono/node-server";
 import { Hono } from "hono";
@@ -59,6 +24,28 @@ import projectsRoute from "./routes/projects";
 import referralRoute from "./routes/referral";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
+
+// Configure HTTP proxy for Node.js fetch (useful for local development).
+// Runs here, not at file top, so the proxy env vars are read only after
+// bootstrap.ts (in dev) or Zeabur (in prod) has populated process.env.
+const proxyUrl =
+  process.env.HTTPS_PROXY ||
+  process.env.https_proxy ||
+  process.env.HTTP_PROXY ||
+  process.env.http_proxy ||
+  process.env.ALL_PROXY ||
+  process.env.all_proxy;
+
+if (proxyUrl) {
+  import("undici")
+    .then(({ ProxyAgent, setGlobalDispatcher }) => {
+      setGlobalDispatcher(new ProxyAgent(proxyUrl));
+      console.log(`[Proxy] HTTP proxy configured: ${proxyUrl}`);
+    })
+    .catch(() => {
+      console.warn("[Proxy] Failed to configure proxy: undici not available");
+    });
+}
 
 // CORS configuration - supports both development and production
 const getAllowedOrigins = () => {
