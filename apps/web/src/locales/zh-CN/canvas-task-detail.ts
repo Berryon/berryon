@@ -33,4 +33,6 @@ export const taskDetail = {
   copied: "已复制",
   promptEmpty: "无 Prompt",
   errorEmpty: "无错误信息",
+  a11yTitle: "任务详情",
+  a11yDescription: "查看该生成任务的 Prompt、参数和算力消耗。",
 } as const;

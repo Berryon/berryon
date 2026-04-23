@@ -63,6 +63,8 @@ export const assets = {
   },
   preview: {
     close: "Close",
+    a11yTitle: "Asset preview",
+    a11yDescription: "Preview this asset and place it on the canvas or manage it.",
   },
   storage: {
     used: "{{used}} / {{limit}} used",

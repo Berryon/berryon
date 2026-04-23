@@ -197,6 +197,8 @@ export const canvas = {
       hintPlace: "place",
       counter: "{{current}} / {{total}}",
       metaSummary: "{{provider}} · {{count}} results · {{credits}} credits",
+      a11yTitle: "Generation results preview",
+      a11yDescription: "Preview generated media and choose whether to place them on the canvas.",
     },
     taskStatuses: {
       queued: "Queued",

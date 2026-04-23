@@ -1,5 +1,7 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { useConfirm, usePrompt } from "@/components/common/dialogs";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { useAssetStore } from "@/stores/use-asset-store";
@@ -187,6 +187,8 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
       >
         <DialogContent
           hideCloseButton
+          srTitle={t("preview.a11yTitle")}
+          srDescription={t("preview.a11yDescription")}
           style={{ zIndex: 450 }}
           className="flex h-[min(86vh,900px)] w-[min(92vw,1120px)] flex-col gap-0 overflow-hidden border border-border bg-[rgba(17,17,20,0.92)] p-0 backdrop-blur-xl sm:max-w-none"
         >

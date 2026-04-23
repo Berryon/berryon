@@ -63,6 +63,8 @@ export const assets = {
   },
   preview: {
     close: "关闭",
+    a11yTitle: "素材预览",
+    a11yDescription: "预览该素材，并可放到画布或进行管理。",
   },
   storage: {
     used: "已使用 {{used}} / {{limit}}",
