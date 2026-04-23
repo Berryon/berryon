@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { paginationSchema, updateUserSchema } from "@repo/shared";
+import { paginationSchema, updateUserSchema, updateUserTimezoneSchema } from "@repo/shared";
 import { count, desc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -20,6 +20,32 @@ export async function deleteUser(userId: string): Promise<void> {
   if (deleted.length === 0) {
     throw new Error("User not found");
   }
+}
+
+/**
+ * Update a user's IANA timezone.
+ * Returns the updated id + timezone, or throws if user not found or timezone is invalid.
+ */
+export async function updateUserTimezone(
+  userId: string,
+  timezone: string,
+): Promise<{ id: string; timezone: string }> {
+  const { isValidTimezone } = await import("../lib/local-date");
+  if (!isValidTimezone(timezone)) {
+    throw new Error("INVALID_TIMEZONE");
+  }
+
+  const [updated] = await db
+    .update(user)
+    .set({ timezone, updatedAt: new Date() })
+    .where(eq(user.id, userId))
+    .returning({ id: user.id, timezone: user.timezone });
+
+  if (!updated) {
+    throw new Error("User not found");
+  }
+
+  return updated;
 }
 
 const userRoute = new Hono()
@@ -87,6 +113,32 @@ const userRoute = new Hono()
     }
 
     return ok(c, updatedUser);
+  })
+
+  /**
+   * POST /user/timezone
+   * Update current user's IANA timezone
+   */
+  .post("/timezone", zValidator("json", updateUserTimezoneSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    const { timezone } = c.req.valid("json");
+
+    try {
+      const updated = await updateUserTimezone(session.user.id, timezone);
+      return ok(c, updated);
+    } catch (error) {
+      if (error instanceof Error) {
+        if (error.message === "INVALID_TIMEZONE") {
+          return errors.badRequest(c, "Invalid IANA timezone");
+        }
+        if (error.message === "User not found") {
+          return errors.notFound(c, "User not found");
+        }
+      }
+      throw error;
+    }
   })
 
   /**
