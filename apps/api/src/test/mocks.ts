@@ -3,7 +3,7 @@
  * Provides mock implementations of services that can be injected via DI
  */
 
-import { getProviderForModel } from "@repo/shared";
+import { findProviderForModel } from "@repo/shared";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -160,16 +160,11 @@ export class MockGeminiAIService implements IAIService {
   }
 
   canExecuteModel(modelId: string): boolean {
-    if (!this._isConfigured) {
-      return false;
-    }
-
-    // upscale/bg-remove provider model IDs aren't in the model registry.
-    if (modelId === "fal-ai/seedvr/upscale/image" || modelId === "bria-rmbg-2.0") {
-      return this._providerConfigured.fal;
-    }
-
-    const provider = getProviderForModel(modelId);
+    if (!this._isConfigured) return false;
+    // Data-driven: registry is the single source of truth. Unknown IDs
+    // can't be executed — same semantics as the real services.
+    const provider = findProviderForModel(modelId);
+    if (!provider) return false;
     return this._providerConfigured[provider];
   }
 

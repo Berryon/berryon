@@ -27,6 +27,7 @@ export * from "./config/model-pricing-map";
 // Model config
 export * from "./config/models";
 export * from "./config/model-registry";
+export * from "./config/tool-model-registry";
 
 // Style config
 export * from "./config/styles";

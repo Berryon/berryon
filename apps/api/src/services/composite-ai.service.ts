@@ -1,9 +1,11 @@
 /**
  * Composite AI Service
- * Routes requests to the correct provider (Vertex AI or fal.ai) based on model config.
+ * Routes every operation to a provider derived from the central registries.
+ * No string special-casing and no silent fallbacks — unknown model IDs or a
+ * required-but-unconfigured provider both throw with a clear message.
  */
 
-import { getProviderForModel } from "@repo/shared";
+import { findProviderForModel } from "@repo/shared";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -17,83 +19,92 @@ import type {
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { IAIService } from "./types";
 
+// Model IDs wired for each tool operation. Sourced from the registry so
+// "what runs bg_remove?" is answered in exactly one place.
+const UPSCALE_TOOL_MODEL_ID = "fal-ai/seedvr/upscale/image";
+const BG_REMOVE_TOOL_MODEL_ID = "bria-rmbg-2.0";
+const INPAINT_TOOL_MODEL_ID = "nano-banana-2"; // inpaint reuses the generate model
+
+// Default models used when a caller omits the `model` field on image/video
+// params. Matches the legacy defaults inside gemini-ai.ts / fal-ai.ts so
+// routing stays consistent after this refactor.
+const DEFAULT_IMAGE_MODEL = "nano-banana-2";
+const DEFAULT_VIDEO_MODEL = "kling-v3-pro";
+
 export class CompositeAIService implements IAIService {
   constructor(
     private vertex: IAIService,
     private fal: IAIService | null,
   ) {}
 
-  private getService(modelId?: string): IAIService {
-    if (modelId) {
-      const provider = getProviderForModel(modelId);
-      if (provider === "fal" && this.fal) return this.fal;
+  /**
+   * Resolve the provider leaf service for a given model ID. Throws if the
+   * model isn't registered or the selected provider isn't configured —
+   * callers should treat both as MODEL_PROVIDER_UNAVAILABLE.
+   */
+  private resolveForModel(modelId: string): IAIService {
+    const provider = findProviderForModel(modelId);
+    if (!provider) {
+      throw new Error(`Unknown model ID "${modelId}" — not in any registry`);
+    }
+    if (provider === "fal") {
+      if (!this.fal?.isConfigured()) {
+        throw new Error(
+          `Model "${modelId}" requires fal.ai, but FAL_KEY is not configured`,
+        );
+      }
+      return this.fal;
+    }
+    if (!this.vertex.isConfigured()) {
+      throw new Error(
+        `Model "${modelId}" requires Vertex AI, but GOOGLE_VERTEX_PROJECT is not configured`,
+      );
     }
     return this.vertex;
   }
 
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
-    return this.getService(params.model).generateImage(params);
+    return this.resolveForModel(params.model ?? DEFAULT_IMAGE_MODEL).generateImage(params);
   }
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
-    return this.getService(params.model).generateImages(params);
+    return this.resolveForModel(params.model ?? DEFAULT_IMAGE_MODEL).generateImages(params);
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
-    // Prefer fal.ai (FLUX Pro Fill) for inpainting — faster and more reliable
-    if (this.fal?.isConfigured()) {
-      return this.fal.inpaintImage(params);
-    }
-    return this.vertex.inpaintImage(params);
+    return this.resolveForModel(INPAINT_TOOL_MODEL_ID).inpaintImage(params);
   }
 
   async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-    // Prefer fal.ai (clarity-upscaler). Vertex upscale is deprecated.
-    if (this.fal?.isConfigured()) {
-      return this.fal.upscaleImage(params);
-    }
-    return this.vertex.upscaleImage(params);
+    return this.resolveForModel(UPSCALE_TOOL_MODEL_ID).upscaleImage(params);
   }
 
   estimateCredits(params: GenerateImageParams): number {
-    return this.getService(params.model).estimateCredits(params);
+    return this.resolveForModel(params.model ?? DEFAULT_IMAGE_MODEL).estimateCredits(params);
   }
 
   estimateInpaintCredits(): number {
-    if (this.fal?.isConfigured()) {
-      return this.fal.estimateInpaintCredits();
-    }
-    return this.vertex.estimateInpaintCredits();
+    return this.resolveForModel(INPAINT_TOOL_MODEL_ID).estimateInpaintCredits();
   }
 
   estimateUpscaleCredits(): number {
-    if (this.fal?.isConfigured()) {
-      return this.fal.estimateUpscaleCredits();
-    }
-    return this.vertex.estimateUpscaleCredits();
+    return this.resolveForModel(UPSCALE_TOOL_MODEL_ID).estimateUpscaleCredits();
   }
 
   async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
-    // Background removal is fal-only (Vertex has no equivalent).
-    if (!this.fal?.isConfigured()) {
-      throw new Error("Background removal requires fal.ai; provider not configured");
-    }
-    return this.fal.removeBackground(params);
+    return this.resolveForModel(BG_REMOVE_TOOL_MODEL_ID).removeBackground(params);
   }
 
   estimateRemoveBackgroundCredits(): number {
-    if (!this.fal?.isConfigured()) {
-      throw new Error("Background removal requires fal.ai; provider not configured");
-    }
-    return this.fal.estimateRemoveBackgroundCredits();
+    return this.resolveForModel(BG_REMOVE_TOOL_MODEL_ID).estimateRemoveBackgroundCredits();
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
-    return this.getService(params.model).generateVideo(params);
+    return this.resolveForModel(params.model ?? DEFAULT_VIDEO_MODEL).generateVideo(params);
   }
 
   estimateVideoCredits(params: GenerateVideoParams): number {
-    return this.getService(params.model).estimateVideoCredits(params);
+    return this.resolveForModel(params.model ?? DEFAULT_VIDEO_MODEL).estimateVideoCredits(params);
   }
 
   isConfigured(): boolean {
@@ -101,18 +112,9 @@ export class CompositeAIService implements IAIService {
   }
 
   canExecuteModel(modelId: string): boolean {
-    // upscale/bg-remove provider model IDs aren't in the model registry —
-    // they're hard-coded in the task submission path. Delegate to the fal
-    // leaf so its own canExecuteModel logic stays authoritative.
-    if (modelId === "fal-ai/seedvr/upscale/image" || modelId === "bria-rmbg-2.0") {
-      return this.fal?.canExecuteModel(modelId) ?? false;
-    }
-
-    const provider = getProviderForModel(modelId);
-    if (provider === "fal") {
-      return this.fal?.isConfigured() ?? false;
-    }
-
-    return this.vertex.isConfigured();
+    const provider = findProviderForModel(modelId);
+    if (!provider) return false;
+    if (provider === "fal") return this.fal?.canExecuteModel(modelId) ?? false;
+    return this.vertex.canExecuteModel(modelId);
   }
 }

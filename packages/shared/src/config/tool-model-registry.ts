@@ -1,0 +1,51 @@
+/**
+ * Internal tool-model registry.
+ *
+ * Distinct from IMAGE_MODEL_REGISTRY / VIDEO_MODEL_REGISTRY because these
+ * aren't user-facing generation models — they are hard-wired provider
+ * endpoints for operations like upscale or background removal. Keeping them
+ * in a separate registry avoids polluting the user-visible model pickers.
+ *
+ * Adding a new tool = one row here. No other special-casing should be
+ * required in service / runner / route code.
+ */
+
+import type { AIProvider } from "./model-registry";
+
+export type ToolModelCategory = "upscale" | "bg_remove";
+
+export type ToolModelId = "fal-ai/seedvr/upscale/image" | "bria-rmbg-2.0";
+
+export interface ToolModelEntry {
+  id: ToolModelId;
+  provider: AIProvider;
+  category: ToolModelCategory;
+  /** Human-readable label used in logs and placeholder meta. */
+  displayName: string;
+}
+
+export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
+  "fal-ai/seedvr/upscale/image": {
+    id: "fal-ai/seedvr/upscale/image",
+    provider: "fal",
+    category: "upscale",
+    displayName: "SeedVR2 Upscale",
+  },
+  "bria-rmbg-2.0": {
+    id: "bria-rmbg-2.0",
+    provider: "fal",
+    category: "bg_remove",
+    displayName: "Remove Background",
+  },
+};
+
+export function getToolModel(id: ToolModelId): ToolModelEntry {
+  return TOOL_MODEL_REGISTRY[id];
+}
+
+/** Non-throwing lookup against all tool models. */
+export function findToolModel(modelId: string): ToolModelEntry | undefined {
+  return (TOOL_MODEL_REGISTRY as Record<string, ToolModelEntry | undefined>)[modelId];
+}
+
+export const TOOL_MODEL_IDS: ToolModelId[] = Object.keys(TOOL_MODEL_REGISTRY) as ToolModelId[];
