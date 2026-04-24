@@ -402,6 +402,28 @@ export function FloatingToolbar() {
             <span>{t("floatingToolbar.inpaint")}</span>
           </button>
 
+          {/* Split Layers (Qwen-Image-Layered via Replicate) */}
+          <button
+            type="button"
+            onClick={handleDecompose}
+            disabled={isUploading || isDecomposing}
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+              isUploading || isDecomposing
+                ? "cursor-not-allowed text-muted-foreground"
+                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
+            }`}
+            title={
+              isDecomposing
+                ? t("floatingToolbar.decomposing")
+                : isUploading
+                  ? t("floatingToolbar.decomposeUnavailableUploading")
+                  : t("floatingToolbar.decompose")
+            }
+          >
+            <StackSimpleIcon className="h-4 w-4" />
+            <span>{t("floatingToolbar.decompose")}</span>
+          </button>
+
           <button
             type="button"
             onClick={handleRemoveBackground}
@@ -427,28 +449,6 @@ export function FloatingToolbar() {
             buttonClassName={toolbarPrimaryButtonClassName}
             title={t("floatingToolbar.selectUpscale")}
           />
-
-          {/* Split Layers (Qwen-Image-Layered via Replicate) */}
-          <button
-            type="button"
-            onClick={handleDecompose}
-            disabled={isUploading || isDecomposing}
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
-              isUploading || isDecomposing
-                ? "cursor-not-allowed text-muted-foreground"
-                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            }`}
-            title={
-              isDecomposing
-                ? t("floatingToolbar.decomposing")
-                : isUploading
-                  ? t("floatingToolbar.decomposeUnavailableUploading")
-                  : t("floatingToolbar.decompose")
-            }
-          >
-            <StackSimpleIcon className="h-4 w-4" />
-            <span>{t("floatingToolbar.decompose")}</span>
-          </button>
         </>
       )}
     </div>
