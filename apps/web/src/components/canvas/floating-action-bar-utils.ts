@@ -1,8 +1,6 @@
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
-  DEFAULT_ASPECT_RATIO,
-  DEFAULT_IMAGE_SIZE,
   DEFAULT_MODEL,
   DEFAULT_NUMBER_OF_IMAGES,
   DEFAULT_VIDEO_ASPECT_RATIO,
@@ -138,18 +136,23 @@ export interface DerivedParams {
   height?: number;
 }
 
+// Derive image-side defaults through clampImageParamsForModel so the default
+// model's supportsQuality / supportsCustomDimensions constraints are honored.
+// Hardcoding `quality: undefined` here used to ship gpt-image-2 requests
+// without a quality field when the bar fell back to HARDCODED_DEFAULTS (e.g.
+// "start generate" placeholder with no meta), which the backend rejects with
+// "Model GPT Image 2 requires quality". Routing through the clamp helper
+// fixes quality AND width/height at the same time, and keeps this future-proof
+// if DEFAULT_MODEL changes.
+const DEFAULT_MODEL_CLAMP = clampImageParamsForModel(DEFAULT_MODEL, {});
+
 const HARDCODED_DEFAULTS: DerivedParams = {
   currentModel: DEFAULT_MODEL,
   currentVideoModel: DEFAULT_VIDEO_MODEL,
   mediaMode: "image",
-  aspectRatio: DEFAULT_ASPECT_RATIO,
   videoAspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
-  imageSize: DEFAULT_IMAGE_SIZE,
-  numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
   videoDuration: DEFAULT_VIDEO_DURATION,
-  quality: undefined,
-  width: undefined,
-  height: undefined,
+  ...DEFAULT_MODEL_CLAMP,
 };
 
 /** True when `id` is a real entry in IMAGE_MODEL_REGISTRY. */
