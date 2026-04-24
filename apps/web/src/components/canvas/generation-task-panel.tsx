@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   getGenerationTaskActionKind,
+  getGenerationTaskModelDisplay,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
   getRecentTaskSummary,
@@ -182,7 +183,7 @@ function TaskRow({
         </div>
 
         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-          <span className="truncate">{task.providerModel}</span>
+          <span className="truncate">{getGenerationTaskModelDisplay(task)}</span>
           <TaskStatusIndicator status={task.status} />
           {task.creditsReservationStatus === "consumed" && task.creditsReserved > 0 ? (
             <span
