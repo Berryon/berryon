@@ -48,7 +48,10 @@ export class CompositeAIService implements IAIService {
   }
 
   async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-    // Upscale always uses Vertex (Imagen) for now
+    // Prefer fal.ai (clarity-upscaler). Vertex upscale is deprecated.
+    if (this.fal?.isConfigured()) {
+      return this.fal.upscaleImage(params);
+    }
     return this.vertex.upscaleImage(params);
   }
 
@@ -64,6 +67,9 @@ export class CompositeAIService implements IAIService {
   }
 
   estimateUpscaleCredits(): number {
+    if (this.fal?.isConfigured()) {
+      return this.fal.estimateUpscaleCredits();
+    }
     return this.vertex.estimateUpscaleCredits();
   }
 

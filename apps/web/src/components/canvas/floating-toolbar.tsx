@@ -368,7 +368,7 @@ export function FloatingToolbar() {
   // Single selection toolbar
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/75 px-2 py-2 backdrop-blur-md"
+      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/95 px-2 py-2 backdrop-blur-md"
       style={{
         left: toolbarPosition.x,
         top: toolbarPosition.y,

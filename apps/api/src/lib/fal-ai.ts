@@ -26,6 +26,7 @@ import type {
   RemoveBackgroundParams,
   RemoveBackgroundResult,
 } from "./gemini-ai";
+import type { UpscaleImageParams, UpscaleImageResult } from "./imagen-upscale";
 
 // Map our video model IDs to fal.ai video endpoint IDs
 // Kling v3 Pro: https://fal.ai/models/fal-ai/kling-video/v3/pro/text-to-video/llms.txt
@@ -297,6 +298,71 @@ export async function removeFalBackground(
     mimeType: "image/png",
     width: data.image.width ?? 0,
     height: data.image.height ?? 0,
+    durationMs,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Upscale (fal-ai/seedvr/upscale/image — SeedVR2)
+// Docs: https://fal.ai/models/fal-ai/seedvr/upscale/image/api
+// Cost: $0.001 per output megapixel. Pure super-resolution — preserves content.
+// ---------------------------------------------------------------------------
+
+const FAL_UPSCALE_MODEL = "fal-ai/seedvr/upscale/image";
+const UPSCALE_TIMEOUT_MS = 180_000;
+
+export async function upscaleFalImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+  ensureFalInitialized();
+
+  const startTime = Date.now();
+  const imageUrl = await resolveToUrl(params.imageData);
+  const upscaleFactor = params.upscaleFactor === "x4" ? 4 : 2;
+
+  console.log("[fal.ai] Starting upscale", {
+    model: FAL_UPSCALE_MODEL,
+    upscaleFactor,
+    imageUrl: imageUrl.slice(0, 80),
+  });
+
+  const result = await withRetry(
+    () =>
+      fal.subscribe(FAL_UPSCALE_MODEL, {
+        input: {
+          image_url: imageUrl,
+          upscale_mode: "factor",
+          upscale_factor: upscaleFactor,
+          output_format: "png",
+        },
+        timeout: UPSCALE_TIMEOUT_MS,
+      }),
+    `upscale(${params.upscaleFactor})`,
+  );
+
+  const data = result.data as {
+    image?: { url: string; width?: number; height?: number; content_type?: string };
+  };
+
+  if (!data.image?.url) {
+    throw new Error("No image returned from fal.ai upscale");
+  }
+
+  const response = await downloadFalFile(data.image.url, "upscale");
+  if (!response.ok) {
+    throw new Error(`Failed to download fal.ai upscaled image: ${response.status}`);
+  }
+  const buffer = Buffer.from(await response.arrayBuffer());
+
+  const durationMs = Date.now() - startTime;
+  console.log("[fal.ai] Upscale complete", {
+    durationMs,
+    imageSizeBytes: buffer.length,
+    outputWidth: data.image.width,
+    outputHeight: data.image.height,
+  });
+
+  return {
+    imageData: buffer,
+    mimeType: data.image.content_type || "image/png",
     durationMs,
   };
 }

@@ -16,6 +16,7 @@ import {
   inpaintFalImage,
   isFalConfigured,
   removeFalBackground,
+  upscaleFalImage,
 } from "../lib/fal-ai";
 import type {
   GenerateImageParams,
@@ -31,8 +32,8 @@ import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upsca
 import type { IAIService } from "./types";
 
 /**
- * fal.ai service — supports image generation and inpainting.
- * Upscale and video throw errors (handled by CompositeAIService routing).
+ * fal.ai service — supports image generation, inpainting, background removal,
+ * upscale (clarity-upscaler), and video.
  */
 export class FalAIService implements IAIService {
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
@@ -51,8 +52,8 @@ export class FalAIService implements IAIService {
     return inpaintFalImage(params);
   }
 
-  async upscaleImage(_params: UpscaleImageParams): Promise<UpscaleImageResult> {
-    throw new Error("Upscaling is not supported by fal.ai provider");
+  async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+    return upscaleFalImage(params);
   }
 
   estimateCredits(params: GenerateImageParams): number {
@@ -68,7 +69,9 @@ export class FalAIService implements IAIService {
   }
 
   estimateUpscaleCredits(): number {
-    throw new Error("Upscaling is not supported by fal.ai provider");
+    // Dynamic pricing lives on the route (depends on input size + factor).
+    // This fallback returns the minimum bill to keep the interface contract.
+    return quoteFixedOperationCredits("image-upscale").finalCredits;
   }
 
   async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {

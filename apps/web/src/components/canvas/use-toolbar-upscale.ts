@@ -7,7 +7,7 @@ import {
   removePlaceholderShape,
 } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
-import { quoteFixedOperationCredits } from "@repo/shared";
+import { quoteUpscaleCredits } from "@repo/shared";
 import type { TFunction } from "i18next";
 import {
   AssetRecordType,
@@ -75,13 +75,16 @@ export function useToolbarUpscale({
       const outH = dims.height * multiplier;
       const outMP = (outW * outH) / 1_000_000;
       const exceedsLimit = outMP > MAX_OUTPUT_MEGAPIXELS;
+      const credits = quoteUpscaleCredits({
+        inputWidth: dims.width,
+        inputHeight: dims.height,
+        factor: value,
+      }).finalCredits;
 
       return {
         value,
         label,
-        sublabel: t("floatingToolbar.upscaleCost", {
-          count: quoteFixedOperationCredits("image-upscale").finalCredits,
-        }),
+        sublabel: t("floatingToolbar.upscaleCost", { count: credits }),
         description: t("floatingToolbar.upscaleDescription", {
           width: dims.width,
           height: dims.height,
@@ -144,7 +147,7 @@ export function useToolbarUpscale({
       props: { assetId: placeholderAssetId, w: shape.props.w, h: shape.props.h },
       meta: sanitizeSerializableMeta({
         source: "generating",
-        modelName: `Imagen Upscale (${factor})`,
+        modelName: `SeedVR2 Upscale (${factor})`,
       }),
     });
     editor.select(placeholderId);
@@ -187,8 +190,8 @@ export function useToolbarUpscale({
         props: { assetId: newAssetId, w: displayW, h: displayH },
         meta: sanitizeSerializableMeta({
           source: "ai-generated",
-          modelId: "imagen-4.0-upscale-preview",
-          modelName: `Imagen Upscale (${factor})`,
+          modelId: "fal-ai/seedvr/upscale/image",
+          modelName: `SeedVR2 Upscale (${factor})`,
           generatedAt: Date.now(),
           originalWidth: dimensions.width,
           originalHeight: dimensions.height,

@@ -4,12 +4,16 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { quoteFixedOperationCredits, upscaleImageSchema } from "@repo/shared";
+import { quoteUpscaleCredits, upscaleImageSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
 import { spendCreditsDirect } from "../../lib/credits-service";
-import type { UpscaleImageResult } from "../../lib/imagen-upscale";
+import {
+  type UpscaleImageResult,
+  getImageSizeFromBuffer,
+  resolveImageToBuffer,
+} from "../../lib/imagen-upscale";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
 import { errors, ok } from "../../lib/response";
@@ -21,7 +25,8 @@ import {
   verifyProjectAccess,
 } from "./helpers";
 
-const UPSCALE_MODEL = "imagen-4.0-upscale-preview";
+const UPSCALE_MODEL = "fal-ai/seedvr/upscale/image";
+const UPSCALE_PROVIDER = "fal";
 
 const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema), async (c) => {
   const session = await getSessionOrMock(c);
@@ -47,8 +52,31 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
   const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
   if (projectError) return projectError;
 
-  // Check credits
-  const creditsRequired = quoteFixedOperationCredits("image-upscale").finalCredits;
+  // Dynamic credits: cost scales with output megapixels. We probe the source
+  // image buffer for dimensions so the quote is billed before the API call.
+  // If dimensions are unreadable (rare), fall back to the minimum charge.
+  let inputWidth = 0;
+  let inputHeight = 0;
+  try {
+    const inputBuffer = await resolveImageToBuffer(imageData);
+    const dims = getImageSizeFromBuffer(inputBuffer);
+    if (dims) {
+      inputWidth = dims.width;
+      inputHeight = dims.height;
+    }
+  } catch (error) {
+    return errors.internal(
+      c,
+      error instanceof Error ? error.message : "Failed to read source image",
+    );
+  }
+
+  const creditsRequired = quoteUpscaleCredits({
+    inputWidth,
+    inputHeight,
+    factor: upscaleFactor,
+  }).finalCredits;
+
   const { error: creditsError, userRecord } = await checkUserCredits(
     c,
     session.user.id,
@@ -139,7 +167,7 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
       imageId: imageRecord.id,
       operation: "upscale",
       model: UPSCALE_MODEL,
-      provider: "vertex",
+      provider: UPSCALE_PROVIDER,
       creditsCharged: creditsRequired,
       durationMs: upscaleResult.durationMs,
       success: true,

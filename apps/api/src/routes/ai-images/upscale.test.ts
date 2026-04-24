@@ -129,7 +129,7 @@ describe("AI Image Upscale Route", () => {
       // Verify image record
       const records = await db.select().from(aiImages).where(eq(aiImages.id, imageId));
       expect(records).toHaveLength(1);
-      expect(records[0].model).toBe("imagen-4.0-upscale-preview");
+      expect(records[0].model).toBe("fal-ai/seedvr/upscale/image");
       expect(records[0].status).toBe("completed");
 
       // Verify usage history

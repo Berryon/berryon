@@ -171,3 +171,39 @@ export function quoteFixedOperationCredits(operation: FixedOperationPricingId): 
     baseCredits: profile.baseCredits,
   });
 }
+
+// Upscale supplier cost (fal-ai/seedvr/upscale/image): $0.001 per output megapixel.
+// At $0.02079/credit with ~40% margin: 0.001 * 1.67 / 0.02079 ≈ 0.08 credits/MP.
+// The MIN_CREDITS floor dominates in almost every realistic case, giving users
+// a flat 5-credit feel similar to the legacy Imagen upscale pricing.
+const UPSCALE_CREDITS_PER_OUTPUT_MEGAPIXEL = 0.08;
+const UPSCALE_MIN_CREDITS = 5;
+
+export function quoteUpscaleCredits(input: {
+  inputWidth: number;
+  inputHeight: number;
+  factor: "x2" | "x4";
+}): CreditQuote {
+  const profile = getPricingProfile("image-upscale");
+  const roundingUnit = profile.roundingUnit ?? 5;
+  const multiplier = input.factor === "x4" ? 16 : 4; // factor²
+  const outputMegapixels =
+    Math.max(0, (input.inputWidth * input.inputHeight) / 1_000_000) * multiplier;
+  const rawCredits = outputMegapixels * UPSCALE_CREDITS_PER_OUTPUT_MEGAPIXEL;
+  const rounded = Math.max(
+    UPSCALE_MIN_CREDITS,
+    Math.ceil(rawCredits / roundingUnit) * roundingUnit,
+  );
+
+  return {
+    finalCredits: rounded,
+    profileId: profile.id,
+    breakdown: {
+      baseCredits: UPSCALE_CREDITS_PER_OUTPUT_MEGAPIXEL,
+      multiplier,
+      quantity: (input.inputWidth * input.inputHeight) / 1_000_000,
+      roundingUnit,
+      roundedFrom: rawCredits,
+    },
+  };
+}
