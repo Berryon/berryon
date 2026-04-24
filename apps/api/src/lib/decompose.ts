@@ -16,10 +16,29 @@
  * layer back in its original position without knowing source pixel sizes.
  */
 
+import { fal } from "@fal-ai/client";
 import sharp from "sharp";
+import { env } from "../env";
 import { DEFAULT_NUM_LAYERS, runQwenLayered } from "./replicate-decompose-adapter";
 
-const PIPELINE_TIMEOUT_MS = 60_000;
+const PIPELINE_TIMEOUT_MS = 120_000;
+
+// SeedVR is Qwen's own super-resolution model on fal.ai. Qwen-Image-Layered
+// outputs at its own 640-bucket resolution regardless of source size; we run
+// the background layer through SeedVR at 1080p so the merged composite later
+// has enough pixel density. Aspect ratio is preserved by fal.
+const SEEDVR_ENDPOINT = "fal-ai/seedvr/upscale/image";
+const SEEDVR_TARGET = "1080p";
+
+let falInitialized = false;
+function ensureFalInitialized(): void {
+  if (falInitialized) return;
+  if (!env.FAL_KEY) {
+    throw new Error("FAL_KEY not set — SeedVR upscale unavailable");
+  }
+  fal.config({ credentials: env.FAL_KEY });
+  falInitialized = true;
+}
 
 export interface LayerBoundingBox {
   x: number;
@@ -64,6 +83,34 @@ async function fetchBuffer(url: string): Promise<Buffer> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`fetch ${url} failed: ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
+}
+
+/**
+ * Upscale a layer URL to 1080p-equivalent resolution via fal SeedVR, keeping
+ * aspect ratio. Returns the fetched buffer of the upscaled image. If the
+ * upscale call fails we fall back to the original URL so a flaky SR step
+ * doesn't break the whole decompose.
+ */
+async function upscaleLayerTo1080p(layerUrl: string): Promise<Buffer> {
+  try {
+    ensureFalInitialized();
+    const result = await fal.subscribe(SEEDVR_ENDPOINT, {
+      input: {
+        image_url: layerUrl,
+        upscale_mode: "target",
+        target_resolution: SEEDVR_TARGET,
+        output_format: "png",
+      },
+    });
+    const data = result.data as { image?: { url: string } };
+    if (!data.image?.url) {
+      throw new Error("SeedVR returned no image");
+    }
+    return await fetchBuffer(data.image.url);
+  } catch (err) {
+    console.warn("[decompose] background upscale failed, using original", err);
+    return await fetchBuffer(layerUrl);
+  }
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
@@ -181,20 +228,23 @@ export async function decomposeImageViaFal(params: {
       }
 
       // Replicate contract: index 0 of the output array is the background.
-      // The background stays at full size (bbox covers the whole image);
-      // subject layers get cropped to their visible content.
+      // Background goes through SeedVR to lift it from Qwen's ~640 output to
+      // 1080p before it reaches the user; subject layers are kept at Qwen's
+      // native resolution (they already look sharp enough, and SR over
+      // transparent edges risks halo artefacts). Runs in parallel.
       const processed = await Promise.all(
         qwen.layers.map(async (layer, i) => {
-          const fullBuf = await fetchBuffer(layer.url);
           if (i === 0) {
+            const upscaled = await upscaleLayerTo1080p(layer.url);
             return {
               type: "background" as const,
-              imageData: fullBuf,
-              mimeType: layer.contentType,
+              imageData: upscaled,
+              mimeType: "image/png",
               index: 0,
               bbox: { x: 0, y: 0, w: 1, h: 1 },
             };
           }
+          const fullBuf = await fetchBuffer(layer.url);
           const cropped = await cropLayerToContent(fullBuf);
           if (!cropped) return null;
           return {
