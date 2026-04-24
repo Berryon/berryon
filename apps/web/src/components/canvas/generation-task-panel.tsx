@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import {
   getGenerationTaskActionKind,
   getGenerationTaskStatusLabel,
+  getGenerationTaskTitle,
   getRecentTaskSummary,
 } from "./generation-task-panel-utils";
 import { MediaPreviewModal } from "./media-preview-modal";
@@ -130,14 +131,20 @@ function TaskRow({
     }
   };
 
-  const prompt = String(task.requestPayload.prompt ?? "");
+  const title = getGenerationTaskTitle(task, {
+    upscale: (factor) => t("rail.taskDetail.labels.upscale", { factor }),
+    bgRemove: t("rail.taskDetail.labels.bgRemove"),
+    untitled: t("rail.taskDetail.labels.untitled"),
+  });
 
   return (
     <div className="flex gap-2.5 rounded-[10px] bg-muted/35 p-2">
       <button
         type="button"
         onClick={canPreview ? onPreview : onDetail}
-        aria-label={canPreview ? t("rail.preview.placeOnCanvas") : t("rail.taskDetail.section.prompt")}
+        aria-label={
+          canPreview ? t("rail.preview.placeOnCanvas") : t("rail.taskDetail.section.prompt")
+        }
         className="h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg transition-opacity hover:opacity-90"
       >
         <TaskThumbnail task={task} />
@@ -152,7 +159,7 @@ function TaskRow({
             aria-label={t("rail.taskDetail.section.prompt")}
           >
             <p className="line-clamp-2 text-[11px] leading-4 text-foreground hover:text-foreground">
-              {prompt}
+              {title}
             </p>
           </button>
           {actionKind ? (
