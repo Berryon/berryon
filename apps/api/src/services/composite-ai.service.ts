@@ -101,6 +101,13 @@ export class CompositeAIService implements IAIService {
   }
 
   canExecuteModel(modelId: string): boolean {
+    // upscale/bg-remove provider model IDs aren't in the model registry —
+    // they're hard-coded in the task submission path. Delegate to the fal
+    // leaf so its own canExecuteModel logic stays authoritative.
+    if (modelId === "fal-ai/seedvr/upscale/image" || modelId === "bria-rmbg-2.0") {
+      return this.fal?.canExecuteModel(modelId) ?? false;
+    }
+
     const provider = getProviderForModel(modelId);
     if (provider === "fal") {
       return this.fal?.isConfigured() ?? false;
