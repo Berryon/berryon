@@ -57,8 +57,6 @@ interface AIStoreCore {
   editMode: EditMode;
   inpaintTarget: InpaintTarget | null;
   isInpainting: boolean;
-  isUpscaling: boolean;
-  isRemovingBackground: boolean;
   pickRefImageMode: boolean;
   pickTargetTableId: string | null;
   pickRefImageTarget: "storyboard" | "generation" | null;
@@ -94,11 +92,6 @@ interface AIStoreCore {
     maskData: string,
     prompt: string,
   ) => Promise<{ imageUrl: string; imageId: string }>;
-  upscaleImage: (
-    imageData: string,
-    upscaleFactor?: "x2" | "x4",
-  ) => Promise<{ imageUrl: string; imageId: string }>;
-  removeBackground: (imageData: string) => Promise<{ imageUrl: string; imageId: string }>;
   openInfoPanel: (shapeId: string) => void;
   closeInfoPanel: () => void;
 }
@@ -113,8 +106,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   editMode: "normal",
   inpaintTarget: null,
   isInpainting: false,
-  isUpscaling: false,
-  isRemovingBackground: false,
   pickRefImageMode: false,
   pickTargetTableId: null,
   pickRefImageTarget: null,
@@ -240,53 +231,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     }
   },
 
-  upscaleImage: async (imageData: string, upscaleFactor: "x2" | "x4" = "x2") => {
-    const { projectId } = get();
-    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
-    set({ isUpscaling: true });
-    try {
-      const response = await api.api["ai-images"].upscale.$post({
-        json: { projectId, imageData, upscaleFactor },
-      });
-      const json = await response.json();
-      if (!json.success) throw new Error(i18n.t("canvas:floatingToolbar.upscaleFailed"));
-      const { image } = json.data;
-      return { imageUrl: image.r2Url, imageId: image.id };
-    } catch (error) {
-      const msg =
-        error instanceof ApiError || error instanceof Error
-          ? error.message
-          : i18n.t("canvas:floatingToolbar.upscaleFailed");
-      throw new Error(msg);
-    } finally {
-      set({ isUpscaling: false });
-    }
-  },
-
-  removeBackground: async (imageData: string) => {
-    const { projectId } = get();
-    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
-    set({ isRemovingBackground: true });
-    try {
-      const response = await api.api["ai-images"]["remove-background"].$post({
-        json: { projectId, imageData },
-      });
-      const json = await response.json();
-      if (!json.success) {
-        throw new Error(i18n.t("canvas:floatingToolbar.removeBackgroundFailed"));
-      }
-      const { image } = json.data;
-      return { imageUrl: image.r2Url, imageId: image.id };
-    } catch (error) {
-      const msg =
-        error instanceof ApiError || error instanceof Error
-          ? error.message
-          : i18n.t("canvas:floatingToolbar.removeBackgroundFailed");
-      throw new Error(msg);
-    } finally {
-      set({ isRemovingBackground: false });
-    }
-  },
   // Upload slice
   ...createUploadSlice(set, get, store),
 }));

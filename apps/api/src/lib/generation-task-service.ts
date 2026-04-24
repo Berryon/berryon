@@ -3,8 +3,13 @@ import {
   type CreditRecordType,
   type GenerateImage,
   type GenerateVideo,
+  type RemoveBackgroundImage,
+  type UpscaleImage,
+  extractImageTaskPayload,
   getProviderForModel,
+  quoteFixedOperationCredits,
   quoteImageCredits,
+  quoteUpscaleCredits,
   quoteVideoCredits,
 } from "@repo/shared";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -13,6 +18,16 @@ import { db } from "../db";
 import { generationTasks, projects } from "../db/schema";
 import type { IAIService } from "../services/types";
 import { type CreditExecutor, refundCredits, reserveCredits } from "./credits-service";
+import {
+  buildRequestPayload,
+  getCreditRecordType,
+  getCreditRecordTypeForTaskType,
+  getCreditsToReserve,
+  getDbTaskType,
+  getProviderModel,
+  getRefundCreditRecordTypeForTaskType,
+  probeImageDimensions,
+} from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
@@ -38,6 +53,22 @@ type SubmitGenerationTaskInput =
       aiService: Pick<IAIService, "canExecuteModel">;
       request: GenerateVideo;
       source?: "ui" | "agent";
+    }
+  | {
+      type: "image_upscale";
+      userId: string;
+      projectId: string;
+      aiService: Pick<IAIService, "canExecuteModel">;
+      request: UpscaleImage;
+      source?: "ui" | "agent";
+    }
+  | {
+      type: "image_background_remove";
+      userId: string;
+      projectId: string;
+      aiService: Pick<IAIService, "canExecuteModel">;
+      request: RemoveBackgroundImage;
+      source?: "ui" | "agent";
     };
 
 interface SubmitGenerationTaskOptions {
@@ -55,45 +86,6 @@ export class GenerationTaskSubmissionError extends Error {
     super(message);
     this.name = "GenerationTaskSubmissionError";
   }
-}
-
-function getCreditRecordType(type: SubmitGenerationTaskInput["type"]): CreditRecordType {
-  return type === "image_generate" ? "generation" : "video";
-}
-
-function getCreditRecordTypeForTaskType(
-  type: (typeof generationTasks.$inferSelect)["type"],
-): CreditRecordType {
-  return type === "image_generate" ? "generation" : "video";
-}
-
-function getRefundCreditRecordTypeForTaskType(
-  type: (typeof generationTasks.$inferSelect)["type"],
-): CreditRecordType {
-  return type === "image_generate" ? "generation_refund" : "video_refund";
-}
-
-function getCreditsToReserve(input: SubmitGenerationTaskInput): number {
-  if (input.type === "image_generate") {
-    return quoteImageCredits({
-      modelId: input.request.model,
-      imageSize: input.request.imageSize,
-      numberOfImages: input.request.numberOfImages,
-      quality: input.request.quality,
-      aspectRatio: input.request.aspectRatio,
-      width: input.request.width,
-      height: input.request.height,
-    }).finalCredits;
-  }
-
-  return quoteVideoCredits({
-    modelId: input.request.model,
-    duration: input.request.duration,
-  }).finalCredits;
-}
-
-function getProviderModel(input: SubmitGenerationTaskInput): string {
-  return input.request.model;
 }
 
 async function assertProjectAccessTx(
@@ -161,10 +153,18 @@ export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
   options?: SubmitGenerationTaskOptions,
 ) {
-  const creditsToReserve = getCreditsToReserve(input);
+  const creditsToReserve = await getCreditsToReserve(input);
   const providerModel = getProviderModel(input);
-  const provider = getProviderForModel(providerModel);
+  // upscale/bg_remove providerModel IDs (seedvr, bria) aren't in the model
+  // registry — hardcode fal for them; only user-chosen generate/video models
+  // go through getProviderForModel.
+  const provider =
+    input.type === "image_upscale" || input.type === "image_background_remove"
+      ? "fal"
+      : getProviderForModel(providerModel);
   const creditRecordType = getCreditRecordType(input.type);
+  const dbTaskType = getDbTaskType(input.type);
+  const requestPayload = buildRequestPayload(input);
   const taskId = options?.taskId ?? randomUUID();
 
   if (!input.aiService.canExecuteModel(providerModel)) {
@@ -224,11 +224,11 @@ export async function submitGenerationTask(
         id: taskId,
         projectId: input.projectId,
         userId: input.userId,
-        type: input.type,
+        type: dbTaskType,
         source: input.source ?? "ui",
         status: "queued",
         priority: 0,
-        requestPayload: input.request,
+        requestPayload: requestPayload as Record<string, unknown>,
         provider,
         providerModel,
         creditsReserved: creditsToReserve,
@@ -408,21 +408,38 @@ export async function retryGenerationTasks(input: {
       }
 
       const taskId = randomUUID();
-      const creditsToReserve =
-        task.type === "image_generate"
-          ? quoteImageCredits({
-              modelId: (task.requestPayload as GenerateImage).model,
-              imageSize: (task.requestPayload as GenerateImage).imageSize,
-              numberOfImages: (task.requestPayload as GenerateImage).numberOfImages,
-              quality: (task.requestPayload as GenerateImage).quality,
-              aspectRatio: (task.requestPayload as GenerateImage).aspectRatio,
-              width: (task.requestPayload as GenerateImage).width,
-              height: (task.requestPayload as GenerateImage).height,
-            }).finalCredits
-          : quoteVideoCredits({
-              modelId: (task.requestPayload as GenerateVideo).model,
-              duration: (task.requestPayload as GenerateVideo).duration,
-            }).finalCredits;
+      let creditsToReserve: number;
+
+      if (task.type === "video_generate") {
+        const videoRequest = task.requestPayload as GenerateVideo;
+        creditsToReserve = quoteVideoCredits({
+          modelId: videoRequest.model,
+          duration: videoRequest.duration,
+        }).finalCredits;
+      } else {
+        // image_generate — tagged union (new) or legacy flat GenerateImage.
+        const tagged = extractImageTaskPayload(task.requestPayload);
+        if (tagged.operation === "generate") {
+          creditsToReserve = quoteImageCredits({
+            modelId: tagged.payload.model,
+            imageSize: tagged.payload.imageSize,
+            numberOfImages: tagged.payload.numberOfImages,
+            quality: tagged.payload.quality,
+            aspectRatio: tagged.payload.aspectRatio,
+            width: tagged.payload.width,
+            height: tagged.payload.height,
+          }).finalCredits;
+        } else if (tagged.operation === "upscale") {
+          const dims = await probeImageDimensions(tagged.payload.imageData);
+          creditsToReserve = quoteUpscaleCredits({
+            inputWidth: dims.width,
+            inputHeight: dims.height,
+            factor: tagged.payload.upscaleFactor,
+          }).finalCredits;
+        } else {
+          creditsToReserve = quoteFixedOperationCredits("background-remove").finalCredits;
+        }
+      }
 
       try {
         await reserveCreditsForTaskTx(tx, {

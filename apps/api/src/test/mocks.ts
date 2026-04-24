@@ -164,6 +164,11 @@ export class MockGeminiAIService implements IAIService {
       return false;
     }
 
+    // upscale/bg-remove provider model IDs aren't in the model registry.
+    if (modelId === "fal-ai/seedvr/upscale/image" || modelId === "bria-rmbg-2.0") {
+      return this._providerConfigured.fal;
+    }
+
     const provider = getProviderForModel(modelId);
     return this._providerConfigured[provider];
   }

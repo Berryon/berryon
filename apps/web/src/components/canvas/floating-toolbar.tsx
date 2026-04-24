@@ -1,14 +1,9 @@
+import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { downloadFileWithFallback } from "@/lib/download-utils";
-import { sanitizeSerializableMeta } from "@/lib/generation-binding";
-import {
-  DEFAULT_MAX_IMAGE_SIZE,
-  type ImageMeta,
-  getImageDimensions,
-  removePlaceholderShape,
-} from "@/lib/image-assets";
-import { useSaveFromCanvas } from "@/hooks/use-assets";
+import { type ImageMeta, createPlaceholderShape } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   CopyIcon,
   CornersOutIcon,
@@ -16,13 +11,12 @@ import {
   FloppyDisk,
   PaintBrushIcon,
   SelectionForegroundIcon,
-  SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
-  AssetRecordType,
   type TLImageShape,
   type TLShapeId,
   type TLVideoShape,
@@ -39,8 +33,11 @@ type ToolbarShape = TLImageShape | TLVideoShape;
 export function FloatingToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, enterInpaintMode, removeBackground, isRemovingBackground } = useAIStore();
+  const { editMode, enterInpaintMode } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
+  const projectId = useAIStore((s) => s.projectId);
+  const submitBgRemoveTask = useGenerationTaskStore((s) => s.submitBgRemoveTask);
+  const bindTask = useGenerationTaskStore((s) => s.bindTask);
   const saveFromCanvas = useSaveFromCanvas();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
@@ -194,107 +191,51 @@ export function FloatingToolbar() {
     enterInpaintMode(selectedImageId, imageData);
   };
 
-  // Handle remove-background click
+  // Handle remove-background click — submits a task, drops a bound placeholder.
   const handleRemoveBackground = async () => {
     const imageData = getSelectedAssetUrl();
-    if (!imageData || !selectedImageId) return;
+    if (!imageData || !selectedImageId || !projectId) return;
 
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating") {
-      alert(t("floatingToolbar.removeBackgroundUnavailableGenerating"));
+      toast.error(t("floatingToolbar.removeBackgroundUnavailableGenerating"));
       return;
     }
     if (meta?.source === "uploading") {
-      alert(t("floatingToolbar.removeBackgroundUnavailableUploading"));
+      toast.error(t("floatingToolbar.removeBackgroundUnavailableUploading"));
       return;
     }
 
     const shape = getSelectedShape();
     if (!shape || shape.type !== "image") return;
 
-    // Create placeholder to the right of the source
-    const placeholderAssetId = AssetRecordType.createId();
-    editor.createAssets([
-      {
-        id: placeholderAssetId,
-        type: "image",
-        typeName: "asset",
-        props: {
-          name: "placeholder",
-          src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-          w: 1,
-          h: 1,
-          mimeType: "image/png",
-          isAnimated: false,
-        },
-        meta: {},
-      },
-    ]);
-    const placeholderId = createShapeId();
-    editor.createShape({
-      id: placeholderId,
-      type: "image",
-      x: shape.x + shape.props.w + 20,
-      y: shape.y,
-      props: { assetId: placeholderAssetId, w: shape.props.w, h: shape.props.h },
-      meta: sanitizeSerializableMeta({
-        source: "generating",
-        modelName: "Remove Background",
-      }),
-    });
-    editor.select(placeholderId);
-
     try {
-      const { imageUrl } = await removeBackground(imageData);
+      const task = await submitBgRemoveTask({ projectId, imageData });
 
-      const dimensions = await getImageDimensions(imageUrl);
-      let displayW = dimensions.width;
-      let displayH = dimensions.height;
-      const maxEdge = Math.max(displayW, displayH);
-      if (maxEdge > DEFAULT_MAX_IMAGE_SIZE) {
-        const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
-        displayW = Math.round(displayW * scale);
-        displayH = Math.round(displayH * scale);
-      }
-
-      const newAssetId = AssetRecordType.createId();
-      editor.createAssets([
-        {
-          id: newAssetId,
-          type: "image",
-          typeName: "asset",
-          props: {
-            name: "background-removed.png",
-            src: imageUrl,
-            w: dimensions.width,
-            h: dimensions.height,
-            mimeType: "image/png",
-            isAnimated: false,
-          },
-          meta: {},
+      const shapeId = createPlaceholderShape(editor, {
+        taskId: task.id,
+        outputIndex: 0,
+        aspectRatio: `${shape.props.w}:${shape.props.h}`,
+        modelId: "bria-rmbg-2.0",
+        modelName: "Remove Background",
+        prompt: "Remove background",
+        imageSize: "1K",
+        mediaType: "image",
+        source: "generating",
+        position: {
+          x: shape.x + shape.props.w + 20,
+          y: shape.y + shape.props.h / 2,
+          anchorLeft: true,
         },
-      ]);
-
-      editor.updateShape({
-        id: placeholderId,
-        type: "image",
-        props: { assetId: newAssetId, w: displayW, h: displayH },
-        meta: sanitizeSerializableMeta({
-          source: "ai-generated",
-          modelId: "bria-rmbg-2.0",
-          modelName: "Remove Background",
-          generatedAt: Date.now(),
-          originalWidth: dimensions.width,
-          originalHeight: dimensions.height,
-        }),
       });
-      editor.select(placeholderId);
+
+      bindTask(task, shapeId);
       requestCanvasSave();
+      editor.selectNone();
     } catch (error) {
-      removePlaceholderShape(editor, placeholderId);
       const message =
         error instanceof Error ? error.message : t("floatingToolbar.removeBackgroundFailed");
-      alert(message);
+      toast.error(message);
     }
   };
 
@@ -428,12 +369,7 @@ export function FloatingToolbar() {
           <button
             type="button"
             onClick={handleRemoveBackground}
-            disabled={isRemovingBackground}
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
-              isRemovingBackground
-                ? "cursor-not-allowed text-muted-foreground"
-                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            }`}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
             title={`${t("floatingToolbar.removeBackgroundTitle")} · ${t(
               "floatingToolbar.removeBackgroundCost",
               {
@@ -441,11 +377,7 @@ export function FloatingToolbar() {
               },
             )}`}
           >
-            {isRemovingBackground ? (
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-            ) : (
-              <SelectionForegroundIcon className="h-4 w-4" />
-            )}
+            <SelectionForegroundIcon className="h-4 w-4" />
             <span>{t("floatingToolbar.removeBackground")}</span>
           </button>
 
@@ -456,12 +388,8 @@ export function FloatingToolbar() {
             options={getUpscaleOptions()}
             onSelect={handleUpscale}
             loading={isUpscaling}
-            loadingIcon={<SpinnerGapIcon className="h-4 w-4 animate-spin" />}
-            loadingLabel={t("floatingToolbar.upscaling")}
             buttonClassName={toolbarPrimaryButtonClassName}
-            title={
-              isUpscaling ? t("floatingToolbar.upscaling") : t("floatingToolbar.selectUpscale")
-            }
+            title={t("floatingToolbar.selectUpscale")}
           />
         </>
       )}

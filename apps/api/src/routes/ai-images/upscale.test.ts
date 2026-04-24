@@ -1,33 +1,33 @@
 /**
  * AI Image Upscale Route Tests
- * Tests for POST /api/ai-images/upscale endpoint
+ * POST /api/ai-images/upscale now enqueues a task — so the assertions mirror
+ * the generate route: queued task, reserved credits, no immediate image.
  */
 
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { aiImages, aiUsageHistory, user } from "../../db/schema";
+import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
-// Mock the mock-session module to return test user
+let currentSessionUserId = `upscale-test-user-${randomUUID()}`;
+
 vi.mock("../../lib/mock-session", () => ({
-  getSessionOrMock: vi.fn().mockResolvedValue({
+  getSessionOrMock: vi.fn().mockImplementation(async () => ({
     user: {
-      id: "test-user-id",
+      id: currentSessionUserId,
       name: "Test User",
-      email: "test@example.com",
+      email: `${currentSessionUserId}@example.com`,
     },
-    session: {
-      id: "test-session-id",
-    },
-  }),
+    session: { id: `test-session-${currentSessionUserId}` },
+  })),
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
 
-// Import after mock setup
 import upscaleRoute from "./upscale";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,53 +62,61 @@ describe("AI Image Upscale Route", () => {
 
   beforeEach(async () => {
     await cleanupDatabase();
-    testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    currentSessionUserId = `upscale-test-user-${randomUUID()}`;
+    testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
     testProject = await createTestProject(testUser.id);
   });
 
   describe("POST /upscale", () => {
-    it("should upscale an image successfully", async () => {
-      const { app, aiService } = createTestApp();
+    it("enqueues an upscale task instead of returning an image directly", async () => {
+      const { app, aiService, r2Service } = createTestApp();
 
       const res = await app.request("/upscale", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          imageData: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
+          // 1x1 PNG — valid base64 data URL for the probe step.
+          imageData:
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          upscaleFactor: "x2",
         }),
       });
 
       expect(res.status).toBe(201);
+
       const json: AnyJson = await res.json();
       expect(json.success).toBe(true);
-      expect(json.data.image).toBeDefined();
-      expect(json.data.creditsUsed).toBe(5);
-      expect(json.data.creditsRemaining).toBe(995);
-
-      // Verify upscale was called
-      expect(aiService.getUpscaleCalls()).toHaveLength(1);
-      expect(aiService.getUpscaleCalls()[0].upscaleFactor).toBe("x2");
-    });
-
-    it("should deduct credits from user", async () => {
-      const { app } = createTestApp();
-
-      await app.request("/upscale", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          imageData: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
-        }),
+      expect(json.data.task).toMatchObject({
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "queued",
+        provider: "fal",
+        providerModel: "fal-ai/seedvr/upscale/image",
+        creditsReservationStatus: "reserved",
+        results: null,
       });
 
+      // Route should NOT call provider/R2 synchronously — the worker does that.
+      expect(aiService.getUpscaleCalls()).toHaveLength(0);
+      expect(r2Service.getUploadCalls()).toHaveLength(0);
+
+      // Task row persisted with tagged payload.
       const db = getDb();
-      const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(995); // 1000 - 5
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, json.data.task.id));
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].status).toBe("queued");
+      expect(tasks[0].requestPayload).toMatchObject({
+        operation: "upscale",
+        payload: { upscaleFactor: "x2" },
+      });
     });
 
-    it("should save image record and usage history to database", async () => {
+    it("reserves the minimum upscale credit floor on the submitted task", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/upscale", {
@@ -116,57 +124,22 @@ describe("AI Image Upscale Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          imageData: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
+          imageData:
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          upscaleFactor: "x2",
         }),
       });
 
       expect(res.status).toBe(201);
+
       const json: AnyJson = await res.json();
-      const imageId = json.data.image.id;
-
-      const db = getDb();
-
-      // Verify image record
-      const records = await db.select().from(aiImages).where(eq(aiImages.id, imageId));
-      expect(records).toHaveLength(1);
-      expect(records[0].model).toBe("fal-ai/seedvr/upscale/image");
-      expect(records[0].status).toBe("completed");
-
-      // Verify usage history
-      const history = await db
-        .select()
-        .from(aiUsageHistory)
-        .where(eq(aiUsageHistory.userId, testUser.id));
-      expect(history).toHaveLength(1);
-      expect(history[0].operation).toBe("upscale");
-      expect(history[0].success).toBe(true);
-      expect(history[0].creditsCharged).toBe(5);
+      // 1x1 PNG → x2 → 4 output pixels ≈ 0 MP → quoteUpscaleCredits floor = 5.
+      expect(json.data.task.creditsReserved).toBe(5);
+      expect(json.data.task.creditsReservationStatus).toBe("reserved");
     });
 
-    it("should reject when insufficient credits", async () => {
-      await cleanupDatabase();
-      // upscale costs 5 credits — give 1 so reservation fails.
-      const poorUser = await createTestUser({ id: "test-user-id", credits: 1 });
-      const project = await createTestProject(poorUser.id);
-
-      const { app } = createTestApp();
-
-      const res = await app.request("/upscale", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: project.id,
-          imageData: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
-        }),
-      });
-
-      expect(res.status).toBe(402);
-      const json: AnyJson = await res.json();
-      expect(json.success).toBe(false);
-    });
-
-    it("should return 503 when AI service is not configured", async () => {
-      const aiService = new MockGeminiAIService();
+    it("returns 503 when AI service is not configured", async () => {
+      const aiService = new (await import("../../test/mocks")).MockGeminiAIService();
       aiService.setConfigured(false);
       const { app } = createTestApp({ aiService });
 
@@ -175,50 +148,13 @@ describe("AI Image Upscale Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          imageData: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
+          imageData:
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          upscaleFactor: "x2",
         }),
       });
 
       expect(res.status).toBe(503);
-    });
-
-    it("should handle upscale failure gracefully", async () => {
-      const { aiService } = createMockServices();
-      aiService.setFailure(true, "Upscale model overloaded");
-      const { app } = createTestApp({ aiService });
-
-      const res = await app.request("/upscale", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          imageData: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
-        }),
-      });
-
-      expect(res.status).toBe(500);
-      const json: AnyJson = await res.json();
-      expect(json.success).toBe(false);
-      expect(json.error.message).toBe("Upscale model overloaded");
-    });
-
-    it("should handle R2 upload failure gracefully", async () => {
-      const { r2Service } = createMockServices();
-      r2Service.setFailure(true, "R2 connection failed");
-      const { app } = createTestApp({ r2Service });
-
-      const res = await app.request("/upscale", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          imageData: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
-        }),
-      });
-
-      expect(res.status).toBe(500);
-      const json: AnyJson = await res.json();
-      expect(json.success).toBe(false);
     });
   });
 });

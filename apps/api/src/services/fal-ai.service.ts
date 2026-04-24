@@ -98,7 +98,12 @@ export class FalAIService implements IAIService {
   }
 
   canExecuteModel(modelId: string): boolean {
-    return this.isConfigured() && getProviderForModel(modelId) === "fal";
+    if (!this.isConfigured()) return false;
+    // upscale/bg-remove provider model IDs aren't in the model registry.
+    if (modelId === "fal-ai/seedvr/upscale/image" || modelId === "bria-rmbg-2.0") {
+      return true;
+    }
+    return getProviderForModel(modelId) === "fal";
   }
 }
 

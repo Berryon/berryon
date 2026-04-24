@@ -1,0 +1,141 @@
+/**
+ * Pricing + payload helpers for generation tasks.
+ *
+ * Split out of generation-task-service.ts to keep that file under the 500-line
+ * limit enforced by scripts/check-file-lines.ts. No business-logic changes —
+ * just a physical split.
+ */
+
+import type {
+  CreditRecordType,
+  GenerateImage,
+  GenerateVideo,
+  RemoveBackgroundImage,
+  TaggedImageTaskPayload,
+  UpscaleImage,
+} from "@repo/shared";
+import {
+  quoteFixedOperationCredits,
+  quoteImageCredits,
+  quoteUpscaleCredits,
+  quoteVideoCredits,
+} from "@repo/shared";
+import type { generationTasks } from "../db/schema";
+import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
+
+// Provider model IDs for upscale / bg-remove. These don't come from the user's
+// request — the route has no choice — so they're hard-coded here.
+export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
+export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
+
+export type SubmitGenerationTaskType =
+  | "image_generate"
+  | "video_generate"
+  | "image_upscale"
+  | "image_background_remove";
+
+export type SubmitGenerationRequest =
+  | { type: "image_generate"; request: GenerateImage }
+  | { type: "video_generate"; request: GenerateVideo }
+  | { type: "image_upscale"; request: UpscaleImage }
+  | { type: "image_background_remove"; request: RemoveBackgroundImage };
+
+export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
+  // upscale / bg_remove piggyback on "generation" credit records — they share
+  // the image finalize path and users see them as image operations.
+  return type === "video_generate" ? "video" : "generation";
+}
+
+export function getCreditRecordTypeForTaskType(
+  type: (typeof generationTasks.$inferSelect)["type"],
+): CreditRecordType {
+  return type === "image_generate" ? "generation" : "video";
+}
+
+export function getRefundCreditRecordTypeForTaskType(
+  type: (typeof generationTasks.$inferSelect)["type"],
+): CreditRecordType {
+  return type === "image_generate" ? "generation_refund" : "video_refund";
+}
+
+/**
+ * Probe image dimensions from a base64/URL. Returns {0,0} on failure so
+ * quoteUpscaleCredits falls back to the MIN floor rather than throwing.
+ */
+export async function probeImageDimensions(
+  imageData: string,
+): Promise<{ width: number; height: number }> {
+  try {
+    const buffer = await resolveImageToBuffer(imageData);
+    const dims = getImageSizeFromBuffer(buffer);
+    return dims ?? { width: 0, height: 0 };
+  } catch {
+    return { width: 0, height: 0 };
+  }
+}
+
+export async function getCreditsToReserve(input: SubmitGenerationRequest): Promise<number> {
+  if (input.type === "image_generate") {
+    return quoteImageCredits({
+      modelId: input.request.model,
+      imageSize: input.request.imageSize,
+      numberOfImages: input.request.numberOfImages,
+      quality: input.request.quality,
+      aspectRatio: input.request.aspectRatio,
+      width: input.request.width,
+      height: input.request.height,
+    }).finalCredits;
+  }
+
+  if (input.type === "video_generate") {
+    return quoteVideoCredits({
+      modelId: input.request.model,
+      duration: input.request.duration,
+    }).finalCredits;
+  }
+
+  if (input.type === "image_upscale") {
+    const dims = await probeImageDimensions(input.request.imageData);
+    return quoteUpscaleCredits({
+      inputWidth: dims.width,
+      inputHeight: dims.height,
+      factor: input.request.upscaleFactor,
+    }).finalCredits;
+  }
+
+  return quoteFixedOperationCredits("background-remove").finalCredits;
+}
+
+export function getProviderModel(input: SubmitGenerationRequest): string {
+  if (input.type === "image_generate" || input.type === "video_generate") {
+    return input.request.model;
+  }
+  if (input.type === "image_upscale") {
+    return UPSCALE_PROVIDER_MODEL;
+  }
+  return BG_REMOVE_PROVIDER_MODEL;
+}
+
+/** DB task.type is a fixed enum. Map input.type onto it. */
+export function getDbTaskType(
+  type: SubmitGenerationTaskType,
+): (typeof generationTasks.$inferSelect)["type"] {
+  return type === "video_generate" ? "video_generate" : "image_generate";
+}
+
+/** Build the operation-tagged requestPayload written to DB. */
+export function buildRequestPayload(
+  input: SubmitGenerationRequest,
+): TaggedImageTaskPayload | GenerateVideo {
+  if (input.type === "image_generate") {
+    return { operation: "generate", payload: input.request };
+  }
+  if (input.type === "image_upscale") {
+    return { operation: "upscale", payload: input.request };
+  }
+  if (input.type === "image_background_remove") {
+    return { operation: "bg_remove", payload: input.request };
+  }
+  // video payload stays unchanged — no operation tagging needed.
+  return input.request;
+}

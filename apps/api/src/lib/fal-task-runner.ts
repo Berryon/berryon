@@ -1,4 +1,5 @@
-import type { GenerateImage, GenerateVideo } from "@repo/shared";
+import type { GenerateVideo } from "@repo/shared";
+import { extractImageTaskPayload } from "@repo/shared";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
 import type { TaskExecutionResult } from "../worker/execute-task";
@@ -79,7 +80,10 @@ function getVideoDimensions(aspectRatio?: string) {
 }
 
 interface CreateTaskRunnerOptions {
-  aiService: Pick<IAIService, "generateImages" | "generateVideo">;
+  aiService: Pick<
+    IAIService,
+    "generateImages" | "generateVideo" | "upscaleImage" | "removeBackground"
+  >;
   r2Service: Pick<IR2Service, "upload" | "generateImageKey" | "delete">;
   providerConcurrency: number;
 }
@@ -171,11 +175,53 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
     const startedAt = Date.now();
 
     if (task.type === "image_generate") {
-      const request = task.requestPayload as GenerateImage;
+      const tagged = extractImageTaskPayload(task.requestPayload);
       let generation: GenerateMultipleImagesResult;
 
       try {
-        generation = await gate.run(() => options.aiService.generateImages(request));
+        generation = await gate.run(async () => {
+          if (tagged.operation === "upscale") {
+            const result = await options.aiService.upscaleImage({
+              imageData: tagged.payload.imageData,
+              upscaleFactor: tagged.payload.upscaleFactor,
+            });
+            // UpscaleImageResult has no width/height — leave as 0 so downstream
+            // aiImages row reflects that we don't know upscaled dimensions
+            // until the client probes the R2 URL.
+            return {
+              images: [
+                {
+                  imageData: result.imageData,
+                  width: 0,
+                  height: 0,
+                  mimeType: result.mimeType,
+                  durationMs: result.durationMs,
+                } satisfies GenerateImageResult,
+              ],
+              totalDurationMs: result.durationMs,
+            };
+          }
+
+          if (tagged.operation === "bg_remove") {
+            const result = await options.aiService.removeBackground({
+              imageData: tagged.payload.imageData,
+            });
+            return {
+              images: [
+                {
+                  imageData: result.imageData,
+                  width: result.width,
+                  height: result.height,
+                  mimeType: result.mimeType,
+                  durationMs: result.durationMs,
+                } satisfies GenerateImageResult,
+              ],
+              totalDurationMs: result.durationMs,
+            };
+          }
+
+          return options.aiService.generateImages(tagged.payload);
+        });
       } catch (error) {
         if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
           const message =

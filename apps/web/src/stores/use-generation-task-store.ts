@@ -1,6 +1,12 @@
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
-import type { GenerateImage, GenerateVideo, GenerationTaskSummary } from "@repo/shared";
+import type {
+  GenerateImage,
+  GenerateVideo,
+  GenerationTaskSummary,
+  RemoveBackgroundImage,
+  UpscaleImage,
+} from "@repo/shared";
 import { create } from "zustand";
 
 const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
@@ -29,6 +35,8 @@ interface GenerationTaskStore {
   upsertTasks: (tasks: GenerationTaskSummary[]) => void;
   submitImageTask: (input: GenerateImage) => Promise<GenerationTaskSummary>;
   submitVideoTask: (input: GenerateVideo) => Promise<GenerationTaskSummary>;
+  submitUpscaleTask: (input: UpscaleImage) => Promise<GenerationTaskSummary>;
+  submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
   browseProjectTasks: (projectId: string, cursor?: string | null) => Promise<BrowseResult>;
   refreshTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
@@ -220,6 +228,44 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       return task;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateVideoFailed")));
+    }
+  },
+
+  submitUpscaleTask: async (input) => {
+    try {
+      const response = await api.api["ai-images"].upscale.$post({ json: input });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:floatingToolbar.upscaleFailed"));
+      }
+
+      const task = json.data.task;
+      get().upsertTasks([task]);
+      return task;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:floatingToolbar.upscaleFailed")));
+    }
+  },
+
+  submitBgRemoveTask: async (input) => {
+    try {
+      const response = await api.api["ai-images"]["remove-background"].$post({ json: input });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(
+          json.error?.message || i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
+        );
+      }
+
+      const task = json.data.task;
+      get().upsertTasks([task]);
+      return task;
+    } catch (error) {
+      throw new Error(
+        toErrorMessage(error, i18n.t("canvas:floatingToolbar.removeBackgroundFailed")),
+      );
     }
   },
 

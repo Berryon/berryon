@@ -1,9 +1,10 @@
 import type {
   CreditRecordType,
-  GenerateImage,
   GenerateVideo,
   GenerationTaskResult,
+  TaggedImageTaskPayload,
 } from "@repo/shared";
+import { extractImageTaskPayload } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
@@ -35,8 +36,45 @@ function getRefundCreditRecordTypeForTaskType(
   return type === "image_generate" ? "generation_refund" : "video_refund";
 }
 
-function getOperationForTaskType(type: ClaimedTaskExecutionPayload["type"]) {
-  return type === "image_generate" ? "text-to-image" : "text-to-video";
+function getOperationLabel(
+  type: ClaimedTaskExecutionPayload["type"],
+  tagged: TaggedImageTaskPayload | null,
+): string {
+  if (type === "video_generate") return "text-to-video";
+  if (!tagged) return "text-to-image";
+  if (tagged.operation === "upscale") return "upscale";
+  if (tagged.operation === "bg_remove") return "remove-background";
+  return "text-to-image";
+}
+
+/**
+ * aiImages row needs a prompt + model. For generate, use the user prompt and
+ * user-selected model. For upscale/bg_remove we don't have a "prompt" concept
+ * — synthesize a label so the row is queryable.
+ */
+function getAiImageLabels(
+  tagged: TaggedImageTaskPayload,
+  providerModel: string,
+): { prompt: string; negativePrompt: string | null; model: string } {
+  if (tagged.operation === "generate") {
+    return {
+      prompt: tagged.payload.prompt,
+      negativePrompt: tagged.payload.negativePrompt ?? null,
+      model: tagged.payload.model,
+    };
+  }
+  if (tagged.operation === "upscale") {
+    return {
+      prompt: `Upscale ${tagged.payload.upscaleFactor}`,
+      negativePrompt: null,
+      model: providerModel,
+    };
+  }
+  return {
+    prompt: "Remove background",
+    negativePrompt: null,
+    model: providerModel,
+  };
 }
 
 function splitCreditsAcrossAssets(totalCredits: number, assetCount: number): number[] {
@@ -63,7 +101,6 @@ export async function finalizeGenerationTaskSuccess(
       },
 ) {
   const now = new Date();
-  const requestPayload = task.requestPayload as GenerateImage | GenerateVideo;
 
   return db.transaction(async (tx) => {
     if (task.type === "image_generate") {
@@ -71,7 +108,11 @@ export async function finalizeGenerationTaskSuccess(
         throw new Error(`Expected image assets for task ${task.id}`);
       }
 
-      const imageRequest = requestPayload as GenerateImage;
+      const tagged = extractImageTaskPayload(task.requestPayload);
+      const labels = getAiImageLabels(tagged, task.providerModel);
+      const aspectRatio =
+        tagged.operation === "generate" ? (tagged.payload.aspectRatio ?? null) : null;
+      const imageSize = tagged.operation === "generate" ? (tagged.payload.imageSize ?? null) : null;
       const creditsByImage = splitCreditsAcrossAssets(task.creditsReserved, input.images.length);
       const insertedImages = await tx
         .insert(aiImages)
@@ -81,11 +122,11 @@ export async function finalizeGenerationTaskSuccess(
             userId: task.userId,
             source: "ai",
             mediaType: "image" as const,
-            prompt: imageRequest.prompt,
-            negativePrompt: imageRequest.negativePrompt ?? null,
-            model: imageRequest.model,
-            aspectRatio: imageRequest.aspectRatio ?? null,
-            imageSize: imageRequest.imageSize ?? null,
+            prompt: labels.prompt,
+            negativePrompt: labels.negativePrompt,
+            model: labels.model,
+            aspectRatio,
+            imageSize,
             r2Key: image.r2Key,
             r2Url: image.r2Url,
             width: image.width,
@@ -139,7 +180,7 @@ export async function finalizeGenerationTaskSuccess(
         userId: task.userId,
         projectId: task.projectId,
         imageId: insertedImages[0]?.id ?? null,
-        operation: getOperationForTaskType(task.type),
+        operation: getOperationLabel(task.type, tagged),
         model: task.providerModel,
         provider: task.provider,
         creditsCharged: task.creditsReserved,
@@ -154,7 +195,7 @@ export async function finalizeGenerationTaskSuccess(
       throw new Error(`Expected video asset for task ${task.id}`);
     }
 
-    const videoRequest = requestPayload as GenerateVideo;
+    const videoRequest = task.requestPayload as GenerateVideo;
     const [insertedVideo] = await tx
       .insert(aiImages)
       .values({
@@ -216,7 +257,7 @@ export async function finalizeGenerationTaskSuccess(
       userId: task.userId,
       projectId: task.projectId,
       imageId: insertedVideo.id,
-      operation: getOperationForTaskType(task.type),
+      operation: getOperationLabel(task.type, null),
       model: task.providerModel,
       provider: task.provider,
       creditsCharged: task.creditsReserved,
@@ -277,10 +318,13 @@ export async function finalizeGenerationTaskFailure(
       );
     }
 
+    // On failure we don't have requestPayload in scope (claim is pre-join);
+    // fall back to coarse label derived from task.type. The exact operation
+    // label is mostly used for analytics filtering and the loss is acceptable.
     await tx.insert(aiUsageHistory).values({
       userId: claim.userId,
       projectId: claim.projectId,
-      operation: getOperationForTaskType(claim.type),
+      operation: getOperationLabel(claim.type, null),
       model: claim.providerModel,
       provider: claim.provider,
       creditsCharged: 0,
