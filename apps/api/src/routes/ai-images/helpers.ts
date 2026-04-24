@@ -67,7 +67,7 @@ export async function checkUserCredits(
   c: Context,
   userId: string,
   creditsRequired: number,
-  operationType: "generate" | "inpaint" | "upscale" | "remove-background" = "generate",
+  operationType: "generate" | "inpaint" | "upscale" | "remove-background" | "decompose" = "generate",
 ) {
   const userRecord = await db.query.user.findFirst({
     where: eq(user.id, userId),
@@ -79,6 +79,7 @@ export async function checkUserCredits(
       inpaint: "Insufficient credits to inpaint image",
       upscale: "Insufficient credits to upscale image",
       "remove-background": "Insufficient credits to remove background",
+      decompose: "Insufficient credits to decompose image",
       generate: "Insufficient credits to generate image",
     };
     const message = messages[operationType] || messages.generate;

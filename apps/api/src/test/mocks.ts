@@ -18,6 +18,26 @@ import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upsca
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
 import type { IAIService, IR2Service } from "../services/types";
 
+const DEFAULT_MOCK_DECOMPOSE_RESULT: Awaited<ReturnType<IAIService["decomposeImage"]>> = {
+  layers: [
+    {
+      type: "background",
+      imageData: Buffer.from("mock-background"),
+      mimeType: "image/png",
+      index: 0,
+      bbox: { x: 0, y: 0, w: 1, h: 1 },
+    },
+    {
+      type: "subject",
+      imageData: Buffer.from("mock-subject-1"),
+      mimeType: "image/png",
+      index: 1,
+      bbox: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+    },
+  ],
+  totalDurationMs: 2000,
+};
+
 /**
  * Mock Gemini AI Service
  * Simulates AI image generation without making actual API calls
@@ -35,6 +55,9 @@ export class MockGeminiAIService implements IAIService {
   private _upscaleCalls: UpscaleImageParams[] = [];
   private _removeBgCalls: RemoveBackgroundParams[] = [];
   private _videoCalls: GenerateVideoParams[] = [];
+  private _decomposeCalls: Array<{ imageUrl: string }> = [];
+  private _decomposeResult: Awaited<ReturnType<IAIService["decomposeImage"]>> =
+    DEFAULT_MOCK_DECOMPOSE_RESULT;
 
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
     const result = await this.generateImages(params);
@@ -136,6 +159,14 @@ export class MockGeminiAIService implements IAIService {
     return 30;
   }
 
+  async decomposeImage(params: { imageUrl: string }) {
+    this._decomposeCalls.push(params);
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+    return this._decomposeResult;
+  }
+
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
     this._videoCalls.push(params);
 
@@ -208,6 +239,14 @@ export class MockGeminiAIService implements IAIService {
     return this._videoCalls;
   }
 
+  getDecomposeCalls(): Array<{ imageUrl: string }> {
+    return this._decomposeCalls;
+  }
+
+  setDecomposeResult(result: Awaited<ReturnType<IAIService["decomposeImage"]>>): void {
+    this._decomposeResult = result;
+  }
+
   reset(): void {
     this._isConfigured = true;
     this._providerConfigured = {
@@ -221,6 +260,8 @@ export class MockGeminiAIService implements IAIService {
     this._upscaleCalls = [];
     this._removeBgCalls = [];
     this._videoCalls = [];
+    this._decomposeCalls = [];
+    this._decomposeResult = DEFAULT_MOCK_DECOMPOSE_RESULT;
   }
 
   private getDimensions(aspectRatio: string): { width: number; height: number } {

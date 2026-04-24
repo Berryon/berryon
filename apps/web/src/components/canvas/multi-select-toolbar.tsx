@@ -1,6 +1,8 @@
 import { type FileToDownload, downloadFilesAsZip } from "@/lib/download-utils";
+import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import type { ImageMeta } from "@/lib/image-assets";
-import { DownloadIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { useAIStore } from "@/stores/use-ai-store";
+import { DownloadIcon, SpinnerGapIcon, StackIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
@@ -15,10 +17,42 @@ interface MultiSelectToolbarProps {
 
 export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectToolbarProps) {
   const { t } = useTranslation("canvas");
+  const projectId = useAIStore((s) => s.projectId);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isMerging, setIsMerging] = useState(false);
 
   const toolbarButtonClassName =
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
+
+  // Merge only makes sense when all selected shapes are images and there are
+  // at least two. Videos or uploading placeholders block the action.
+  const imageShapes = shapes.filter((s): s is TLImageShape => s.type === "image");
+  const canMerge =
+    !!projectId &&
+    shapes.length >= 2 &&
+    imageShapes.length === shapes.length &&
+    imageShapes.every((s) => {
+      const meta = s.meta as unknown as ImageMeta;
+      return (
+        meta?.source !== "uploading" &&
+        meta?.source !== "generating" &&
+        meta?.source !== "decomposing" &&
+        meta?.source !== "draft"
+      );
+    });
+
+  const handleMerge = async () => {
+    if (!canMerge || !projectId) return;
+    setIsMerging(true);
+    try {
+      await runFlattenShapes({ editor, shapes: imageShapes, projectId });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : t("floatingToolbar.mergeFailed");
+      alert(message);
+    } finally {
+      setIsMerging(false);
+    }
+  };
 
   const handleBatchDownload = async () => {
     if (shapes.length === 0) return;
@@ -90,6 +124,24 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
       <span className="px-2 text-[13px] text-muted-foreground">
         {t("floatingToolbar.selectedCount", { count: shapes.length })}
       </span>
+
+      {/* Merge (flatten) — only for 2+ image shapes, no videos / placeholders */}
+      {canMerge && (
+        <button
+          type="button"
+          onClick={handleMerge}
+          disabled={isMerging}
+          className={`${toolbarButtonClassName} ${isMerging ? "cursor-wait opacity-60" : ""}`}
+          title={t("floatingToolbar.merge")}
+        >
+          {isMerging ? (
+            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+          ) : (
+            <StackIcon className="h-4 w-4" />
+          )}
+          <span>{isMerging ? t("floatingToolbar.merging") : t("floatingToolbar.merge")}</span>
+        </button>
+      )}
 
       {/* Batch download */}
       <button

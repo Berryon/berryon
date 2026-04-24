@@ -390,7 +390,7 @@ export function TldrawCanvas({
         // Resize oversized shapes to fit the max size
         const maxEdge = Math.max(w, h);
         if (maxEdge <= DEFAULT_MAX_IMAGE_SIZE) return;
-        if (meta?.source === "generating") return;
+        if (meta?.source === "generating" || meta?.source === "decomposing") return;
         const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
         editor.updateShape({
           id: shape.id,

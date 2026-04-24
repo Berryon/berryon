@@ -1,0 +1,49 @@
+import { z } from "zod";
+
+/**
+ * Request schema for POST /api/ai-images/decompose
+ * Requires an R2 URL (not base64) so the backend can forward the URL
+ * directly to the decomposition provider without re-uploading the payload.
+ */
+export const decomposeImageRequestSchema = z.object({
+  projectId: z.string().uuid(),
+  imageUrl: z.string().url(),
+});
+
+export type DecomposeImageRequest = z.infer<typeof decomposeImageRequestSchema>;
+
+/**
+ * Normalized bounding box of a layer's visible (non-transparent) content
+ * relative to the source image. Values are fractions of the source's
+ * width/height so the frontend can place layers without knowing the
+ * source image's pixel size.
+ *
+ * For the background layer, bbox is always { x: 0, y: 0, w: 1, h: 1 }.
+ */
+export const layerBoundingBoxSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  w: z.number().min(0).max(1),
+  h: z.number().min(0).max(1),
+});
+
+export type LayerBoundingBox = z.infer<typeof layerBoundingBoxSchema>;
+
+export const decomposedLayerSchema = z.object({
+  type: z.enum(["background", "subject"]),
+  r2Url: z.string().url(),
+  // 0 = background, 1..N = foreground subjects stacked above it.
+  index: z.number().int().min(0),
+  // Where this layer's visible content sits within the source image,
+  // normalized to [0, 1]. Lets the frontend create a shape that hugs the
+  // subject instead of covering the full source canvas.
+  bbox: layerBoundingBoxSchema,
+});
+
+export type DecomposedLayer = z.infer<typeof decomposedLayerSchema>;
+
+export const decomposeImageResponseSchema = z.object({
+  layers: z.array(decomposedLayerSchema).min(1),
+});
+
+export type DecomposeImageResponse = z.infer<typeof decomposeImageResponseSchema>;

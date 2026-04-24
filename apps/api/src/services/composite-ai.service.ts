@@ -79,6 +79,15 @@ export class CompositeAIService implements IAIService {
     return this.resolveForModel(UPSCALE_TOOL_MODEL_ID).upscaleImage(params);
   }
 
+  async decomposeImage(params: { imageUrl: string }) {
+    if (!this.fal) {
+      throw new Error(
+        "Layer decomposition requires fal.ai provider, which is not configured",
+      );
+    }
+    return this.fal.decomposeImage(params);
+  }
+
   estimateCredits(params: GenerateImageParams): number {
     return this.resolveForModel(params.model ?? DEFAULT_IMAGE_MODEL).estimateCredits(params);
   }

@@ -29,6 +29,18 @@ export interface IAIService {
   estimateInpaintCredits(): number;
   estimateUpscaleCredits(): number;
   estimateRemoveBackgroundCredits(): number;
+  decomposeImage(params: {
+    imageUrl: string;
+  }): Promise<{
+    layers: Array<{
+      type: "background" | "subject";
+      imageData: Buffer;
+      mimeType: string;
+      index: number;
+      bbox: { x: number; y: number; w: number; h: number };
+    }>;
+    totalDurationMs: number;
+  }>;
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
   estimateVideoCredits(params: GenerateVideoParams): number;
   isConfigured(): boolean;

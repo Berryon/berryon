@@ -1,4 +1,5 @@
 import { taskDetail } from "./canvas-task-detail";
+import { toolbarExtras } from "./canvas-toolbar-extras";
 
 export const canvas = {
   topBar: {
@@ -331,6 +332,7 @@ export const canvas = {
     selectedCount: "{{count}} selected",
     batchDownload: "Download all",
     downloading: "Downloading...",
+    ...toolbarExtras,
     saveToAssets: "Save to Assets",
     savedToAssets: "Saved to assets",
   },

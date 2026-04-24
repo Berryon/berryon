@@ -19,7 +19,10 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
   override component(shape: TLImageShape) {
     const meta = shape.meta as ImageMeta;
     const name = meta?.name || "";
-    const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
+    const isPlaceholder =
+      meta?.source === "draft" ||
+      meta?.source === "generating" ||
+      meta?.source === "decomposing";
 
     // No custom label / placeholder -> use default tldraw rendering.
     if (!name && !isPlaceholder) {

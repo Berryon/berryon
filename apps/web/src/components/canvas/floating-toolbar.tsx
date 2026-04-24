@@ -1,5 +1,6 @@
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { placeNextToShape } from "@/lib/canvas-placement";
 import { downloadFileWithFallback } from "@/lib/download-utils";
 import { type ImageMeta, createPlaceholderShape } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -11,6 +12,7 @@ import {
   FloppyDisk,
   PaintBrushIcon,
   SelectionForegroundIcon,
+  StackSimpleIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useState } from "react";
@@ -23,6 +25,7 @@ import {
   createShapeId,
   useEditor,
 } from "tldraw";
+import { runDecompose } from "./floating-toolbar-handlers";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
@@ -33,7 +36,7 @@ type ToolbarShape = TLImageShape | TLVideoShape;
 export function FloatingToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, enterInpaintMode } = useAIStore();
+  const { editMode, enterInpaintMode, decomposeImage, isDecomposing } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
   const submitBgRemoveTask = useGenerationTaskStore((s) => s.submitBgRemoveTask);
@@ -137,11 +140,15 @@ export function FloatingToolbar() {
     if (!shape) return;
 
     const newShapeId = createShapeId();
+    const pos = placeNextToShape(editor, shape.id, {
+      width: shape.props.w,
+      height: shape.props.h,
+    });
     editor.createShape({
       id: newShapeId,
       type: shape.type,
-      x: shape.x + shape.props.w + 20,
-      y: shape.y,
+      x: pos.x,
+      y: pos.y,
       props: {
         assetId: shape.props.assetId,
         w: shape.props.w,
@@ -180,7 +187,7 @@ export function FloatingToolbar() {
     if (!imageData || !selectedImageId) return;
 
     const meta = getSelectedImageMeta();
-    if (meta?.source === "generating") {
+    if (meta?.source === "generating" || meta?.source === "decomposing") {
       alert(t("floatingToolbar.inpaintUnavailableGenerating"));
       return;
     }
@@ -197,7 +204,7 @@ export function FloatingToolbar() {
     if (!imageData || !selectedImageId || !projectId) return;
 
     const meta = getSelectedImageMeta();
-    if (meta?.source === "generating") {
+    if (meta?.source === "generating" || meta?.source === "decomposing") {
       toast.error(t("floatingToolbar.removeBackgroundUnavailableGenerating"));
       return;
     }
@@ -207,7 +214,7 @@ export function FloatingToolbar() {
     }
 
     const shape = getSelectedShape();
-    if (!shape || shape.type !== "image") return;
+    if (!shape) return;
 
     try {
       const task = await submitBgRemoveTask({ projectId, imageData });
@@ -237,6 +244,34 @@ export function FloatingToolbar() {
         error instanceof Error ? error.message : t("floatingToolbar.removeBackgroundFailed");
       toast.error(message);
     }
+  };
+
+  // Handle decompose — delegates to shared handler in floating-toolbar-handlers.ts
+  const handleDecompose = async () => {
+    const shape = getSelectedShape();
+    if (!shape || shape.type !== "image") return;
+    const assetUrl = getSelectedAssetUrl();
+    if (!assetUrl) return;
+    const meta = getSelectedImageMeta();
+    if (meta?.source === "generating" || meta?.source === "decomposing") {
+      toast.error(t("floatingToolbar.decomposeUnavailableGenerating"));
+      return;
+    }
+    if (meta?.source === "uploading") {
+      toast.error(t("floatingToolbar.decomposeUnavailableUploading"));
+      return;
+    }
+
+    await runDecompose(
+      { editor, t },
+      {
+        assetUrl,
+        shapeId: shape.id,
+        shapeW: shape.props.w,
+        shapeH: shape.props.h,
+        decomposeImage,
+      },
+    );
   };
 
   // Save selected image to asset library
@@ -278,14 +313,15 @@ export function FloatingToolbar() {
 
   // For single selection, check if it's a placeholder
   const meta = currentMeta;
-  const isPlaceholder = meta?.source === "draft" || meta?.source === "generating";
+  const isPlaceholder =
+    meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing";
 
   // For multi-selection, check if all are placeholders
   const allPlaceholders =
     isMultiSelect &&
     selectedMediaShapes.every((s) => {
       const m = s.meta as ImageMeta;
-      return m?.source === "draft" || m?.source === "generating";
+      return m?.source === "draft" || m?.source === "generating" || m?.source === "decomposing";
     });
 
   const toolbarSecondaryButtonClassName =
@@ -391,6 +427,28 @@ export function FloatingToolbar() {
             buttonClassName={toolbarPrimaryButtonClassName}
             title={t("floatingToolbar.selectUpscale")}
           />
+
+          {/* Split Layers (Qwen-Image-Layered via Replicate) */}
+          <button
+            type="button"
+            onClick={handleDecompose}
+            disabled={isUploading || isDecomposing}
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+              isUploading || isDecomposing
+                ? "cursor-not-allowed text-muted-foreground"
+                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
+            }`}
+            title={
+              isDecomposing
+                ? t("floatingToolbar.decomposing")
+                : isUploading
+                  ? t("floatingToolbar.decomposeUnavailableUploading")
+                  : t("floatingToolbar.decompose")
+            }
+          >
+            <StackSimpleIcon className="h-4 w-4" />
+            <span>{t("floatingToolbar.decompose")}</span>
+          </button>
         </>
       )}
     </div>

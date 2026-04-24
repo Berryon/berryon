@@ -19,6 +19,9 @@ export * from "./schemas/ai-image";
 // AI Video upload schemas
 export * from "./schemas/ai-video";
 
+// Decompose image schemas
+export * from "./schemas/decompose-image";
+
 // Pricing config
 export * from "./config/pricing";
 export * from "./config/pricing-profiles";

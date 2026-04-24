@@ -56,7 +56,7 @@ export function useSelectionState() {
     const placeholderShapes = selectedShapes.filter((shape): shape is TLImageShape => {
       if (shape.type !== "image") return false;
       const meta = shape.meta as ImageMeta | undefined;
-      return meta?.source === "draft" || meta?.source === "generating";
+      return meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing";
     });
 
     // Filter for image shapes only, exclude generating placeholders

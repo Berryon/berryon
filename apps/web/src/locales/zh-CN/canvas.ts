@@ -1,4 +1,5 @@
 import { taskDetail } from "./canvas-task-detail";
+import { toolbarExtras } from "./canvas-toolbar-extras";
 
 export const canvas = {
   topBar: {
@@ -328,6 +329,7 @@ export const canvas = {
     selectedCount: "已选 {{count}} 个",
     batchDownload: "批量下载",
     downloading: "下载中...",
+    ...toolbarExtras,
     saveToAssets: "保存到资产",
     savedToAssets: "已保存到资产库",
   },

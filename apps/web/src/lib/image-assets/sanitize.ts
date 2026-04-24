@@ -13,7 +13,7 @@ export function sanitizeMeta(
 
 // Metadata for AI-generated images
 export interface ImageMeta {
-  source: "ai-generated" | "uploaded" | "draft" | "generating" | "uploading";
+  source: "ai-generated" | "uploaded" | "draft" | "generating" | "uploading" | "decomposing" | "decomposed-layer";
   generation?: GenerationBinding;
   // Display name shown above the shape on canvas
   name?: string;
@@ -51,6 +51,10 @@ export interface ImageMeta {
   uploadTaskId?: string;
   localPreviewUrl?: string; // Temporary base64 preview during upload
   originalFileName?: string;
+  // Layer decomposition fields
+  layerType?: "background" | "subject";
+  layerIndex?: number;
+  decompositionSourceId?: string;
   // Index signature for JsonObject compatibility
   [key: string]: SerializableMetaValue | undefined;
 }
