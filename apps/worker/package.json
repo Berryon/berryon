@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "tsx src/index.ts"
+    "start": "tsx --import ./src/bootstrap.ts src/index.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.7",
