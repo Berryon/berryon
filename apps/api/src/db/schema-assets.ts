@@ -76,6 +76,8 @@ export const userStorageUsage = pgTable("user_storage_usage", {
   imageCount: integer("image_count").notNull().default(0),
   videoCount: integer("video_count").notNull().default(0),
   promptCount: integer("prompt_count").notNull().default(0),
+  canvasUploadBytes: bigint("canvas_upload_bytes", { mode: "number" }).notNull().default(0),
+  canvasUploadCount: integer("canvas_upload_count").notNull().default(0),
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -36,6 +36,7 @@ export const user = pgTable("user", {
   dailyGrantedAt: date("daily_granted_at", { mode: "string" }),
   stripeCustomerId: text("stripe_customer_id"),
   storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" }),
+  canvasStorageLimitBytes: bigint("canvas_storage_limit_bytes", { mode: "number" }),
   // Referral fields
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
