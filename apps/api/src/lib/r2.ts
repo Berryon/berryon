@@ -8,6 +8,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  NotFound,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -208,6 +209,9 @@ export async function headR2Object(key: string): Promise<{ size: number } | null
     const result = await client.send(command);
     return { size: Number(result.ContentLength ?? 0) };
   } catch (err: unknown) {
+    // Primary: typed SDK error for HeadObject on a missing key.
+    if (err instanceof NotFound) return null;
+    // Fallback: untyped 404 (defense in depth in case R2 / SDK ever returns one).
     if (err && typeof err === "object" && "$metadata" in err) {
       const meta = (err as { $metadata?: { httpStatusCode?: number } }).$metadata;
       if (meta?.httpStatusCode === 404) return null;

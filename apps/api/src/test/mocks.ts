@@ -353,6 +353,7 @@ export class MockR2Service implements IR2Service {
   }
 
   async headObject(key: string): Promise<{ size: number } | null> {
+    if (this._shouldFail) throw new Error(this._failMessage);
     const size = this._headSizes.get(key);
     if (size === undefined) return null;
     return { size };
