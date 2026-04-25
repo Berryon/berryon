@@ -143,3 +143,36 @@ export async function decrementStorageUsage(
     .set(buildDecrementSet(assetType, fileSize))
     .where(eq(userStorageUsage.userId, userId));
 }
+
+// ─── Canvas storage helpers (stubs — implemented in Task 4) ───────────────────
+
+export interface CanvasStorageUsage {
+  canvasUploadBytes: number;
+  canvasUploadCount: number;
+  canvasLimitBytes: number;
+}
+
+export interface CanvasStorageQuotaResult {
+  allowed: boolean;
+  currentBytes: number;
+  limitBytes: number;
+}
+
+export async function getCanvasStorageUsage(_userId: string): Promise<CanvasStorageUsage> {
+  throw new Error("Not implemented");
+}
+
+export async function checkCanvasStorageQuota(
+  _userId: string,
+  _additionalBytes: number,
+): Promise<CanvasStorageQuotaResult> {
+  throw new Error("Not implemented");
+}
+
+export async function incrementCanvasUpload(_userId: string, _fileSize: number): Promise<void> {
+  throw new Error("Not implemented");
+}
+
+export async function decrementCanvasUpload(_userId: string, _fileSize: number): Promise<void> {
+  throw new Error("Not implemented");
+}

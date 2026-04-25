@@ -1,11 +1,16 @@
+import { CANVAS_STORAGE_LIMITS } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import { createTestUser } from "../test/setup";
 import {
+  checkCanvasStorageQuota,
   checkStorageQuota,
+  decrementCanvasUpload,
   decrementStorageUsage,
+  getCanvasStorageUsage,
   getStorageUsage,
+  incrementCanvasUpload,
   incrementStorageUsage,
 } from "./storage-service";
 
@@ -79,6 +84,65 @@ describe("storage-service", () => {
       const result = await checkStorageQuota(user.id, 1024);
       expect(result.allowed).toBe(false);
       expect(result.limitBytes).toBe(500);
+    });
+  });
+
+  describe("canvas storage", () => {
+    it("returns zero canvas usage for a fresh user", async () => {
+      const user = await createTestUser();
+      const usage = await getCanvasStorageUsage(user.id);
+      expect(usage.canvasUploadBytes).toBe(0);
+      expect(usage.canvasUploadCount).toBe(0);
+      expect(usage.canvasLimitBytes).toBe(CANVAS_STORAGE_LIMITS.free);
+    });
+
+    it("increments canvas upload bytes and count", async () => {
+      const user = await createTestUser();
+      await incrementCanvasUpload(user.id, 5_000_000);
+      const usage = await getCanvasStorageUsage(user.id);
+      expect(usage.canvasUploadBytes).toBe(5_000_000);
+      expect(usage.canvasUploadCount).toBe(1);
+    });
+
+    it("checkCanvasStorageQuota allows under-limit uploads", async () => {
+      const user = await createTestUser();
+      await incrementCanvasUpload(user.id, 1_000_000);
+      const result = await checkCanvasStorageQuota(user.id, 1_000_000);
+      expect(result.allowed).toBe(true);
+    });
+
+    it("checkCanvasStorageQuota rejects over-limit uploads", async () => {
+      const user = await createTestUser();
+      await incrementCanvasUpload(user.id, CANVAS_STORAGE_LIMITS.free - 1000);
+      const result = await checkCanvasStorageQuota(user.id, 2000);
+      expect(result.allowed).toBe(false);
+      expect(result.currentBytes).toBe(CANVAS_STORAGE_LIMITS.free - 1000);
+      expect(result.limitBytes).toBe(CANVAS_STORAGE_LIMITS.free);
+    });
+
+    it("decrementCanvasUpload reduces bytes and count, never below zero", async () => {
+      const user = await createTestUser();
+      await incrementCanvasUpload(user.id, 5_000_000);
+      await decrementCanvasUpload(user.id, 5_000_000);
+      const afterDecrement = await getCanvasStorageUsage(user.id);
+      expect(afterDecrement.canvasUploadBytes).toBe(0);
+      expect(afterDecrement.canvasUploadCount).toBe(0);
+
+      // underflow guard — decrement past zero should stay at zero
+      await decrementCanvasUpload(user.id, 999_999);
+      const afterUnderflow = await getCanvasStorageUsage(user.id);
+      expect(afterUnderflow.canvasUploadBytes).toBe(0);
+      expect(afterUnderflow.canvasUploadCount).toBe(0);
+    });
+
+    it("respects per-user canvasStorageLimitBytes override", async () => {
+      const db = getDb();
+      const user = await createTestUser();
+      await db.execute(
+        sql`UPDATE "user" SET canvas_storage_limit_bytes = 1024 WHERE id = ${user.id}`,
+      );
+      const usage = await getCanvasStorageUsage(user.id);
+      expect(usage.canvasLimitBytes).toBe(1024);
     });
   });
 });
