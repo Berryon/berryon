@@ -3,7 +3,7 @@
  * Tests for POST /api/ai-images/presign and /api/ai-images/presign/confirm endpoints
  */
 
-import { MAX_UPLOAD_SIZE } from "@repo/shared";
+import { CANVAS_STORAGE_LIMITS, MAX_UPLOAD_SIZE, PRESIGN_RATE_LIMIT } from "@repo/shared";
 import type {
   ApiFailure,
   ApiSuccess,
@@ -15,6 +15,8 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { aiImages } from "../../db/schema";
+import { resetRateLimitStore } from "../../lib/rate-limit";
+import { incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -56,6 +58,7 @@ describe("Presigned Upload Routes", () => {
   let testProject: { id: string; name: string; userId: string };
 
   beforeEach(async () => {
+    resetRateLimitStore();
     await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id" });
     testProject = await createTestProject(testUser.id);
@@ -181,6 +184,74 @@ describe("Presigned Upload Routes", () => {
 
       expect(res.status).toBe(503);
     });
+
+    it("returns 429 after exceeding the per-minute presign rate limit", async () => {
+      const { app } = createTestApp();
+      const validBody = {
+        projectId: testProject.id,
+        filename: "x.png",
+        contentType: "image/png",
+        fileSize: 1024,
+      };
+
+      for (let i = 0; i < PRESIGN_RATE_LIMIT.perMinute; i++) {
+        const ok = await app.request("/presign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(validBody),
+        });
+        expect(ok.status).toBe(200);
+      }
+
+      const limited = await app.request("/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validBody),
+      });
+      expect(limited.status).toBe(429);
+      const json = (await limited.json()) as ApiFailure;
+      expect(json.success).toBe(false);
+      if (!json.success) expect(json.error.code).toBe("RATE_LIMITED");
+    });
+
+    it("returns 402 INSUFFICIENT_STORAGE when canvas quota would be exceeded", async () => {
+      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+
+      const { app } = createTestApp();
+      const res = await app.request("/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          filename: "x.png",
+          contentType: "image/png",
+          fileSize: 2048,
+        }),
+      });
+
+      expect(res.status).toBe(402);
+      const json = (await res.json()) as ApiFailure;
+      if (!json.success) expect(json.error.code).toBe("INSUFFICIENT_STORAGE");
+    });
+
+    it("succeeds when freeing quota first", async () => {
+      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+      const { decrementCanvasUpload } = await import("../../lib/storage-service");
+      await decrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+
+      const { app } = createTestApp();
+      const res = await app.request("/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          filename: "x.png",
+          contentType: "image/png",
+          fileSize: 2048,
+        }),
+      });
+      expect(res.status).toBe(200);
+    });
   });
 
   describe("POST /presign/confirm", () => {
@@ -289,6 +360,90 @@ describe("Presigned Upload Routes", () => {
       });
 
       expect(res.status).toBe(403);
+    });
+
+    it("rejects and DELETEs when HEAD reports a larger object than declared", async () => {
+      const mockR2 = new MockR2Service();
+      const key = `projects/${testProject.id}/images/x.png`;
+      mockR2.setHeadSize(key, 50 * 1024 * 1024);
+      const deleteSpy = vi.spyOn(mockR2, "delete");
+
+      const { app } = createTestApp(mockR2);
+
+      const res = await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          key,
+          filename: "x.png",
+          contentType: "image/png",
+          fileSize: 1024 * 1024,
+          width: 100,
+          height: 100,
+        }),
+      });
+
+      expect(res.status).toBe(400);
+      const json = (await res.json()) as ApiFailure;
+      if (!json.success) expect(json.error.code).toBe("UPLOAD_SIZE_MISMATCH");
+      expect(deleteSpy).toHaveBeenCalledWith(key);
+
+      const db = getDb();
+      const rows = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
+      expect(rows).toHaveLength(0);
+    });
+
+    it("accepts when HEAD reports a smaller object (partial upload), records actual size", async () => {
+      const mockR2 = new MockR2Service();
+      const key = `projects/${testProject.id}/images/y.png`;
+      mockR2.setHeadSize(key, 500_000);
+
+      const { app } = createTestApp(mockR2);
+
+      const res = await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          key,
+          filename: "y.png",
+          contentType: "image/png",
+          fileSize: 1024 * 1024,
+          width: 100,
+          height: 100,
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      const db = getDb();
+      const [row] = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
+      expect(row.fileSize).toBe(500_000);
+    });
+
+    it("increments canvas quota by actual size on successful confirm", async () => {
+      const mockR2 = new MockR2Service();
+      const key = `projects/${testProject.id}/images/z.png`;
+      mockR2.setHeadSize(key, 700_000);
+
+      const { app } = createTestApp(mockR2);
+      await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          key,
+          filename: "z.png",
+          contentType: "image/png",
+          fileSize: 700_000,
+          width: 100,
+          height: 100,
+        }),
+      });
+
+      const { getCanvasStorageUsage } = await import("../../lib/storage-service");
+      const usage = await getCanvasStorageUsage(testUser.id);
+      expect(usage.canvasUploadBytes).toBe(700_000);
     });
   });
 });

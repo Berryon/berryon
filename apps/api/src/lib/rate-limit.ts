@@ -214,6 +214,11 @@ export function getPresignRateLimitKey(userId: string, window: "h" | "m"): strin
   return `presign:${window}:${userId}`;
 }
 
+/** Test-only: clear the in-memory rate limit store. */
+export function resetRateLimitStore(): void {
+  store.clear();
+}
+
 // =============================================================================
 // IP Address Utilities
 // =============================================================================
