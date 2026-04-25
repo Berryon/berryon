@@ -7,10 +7,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
+import { useCopyAssetToCanvas, useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
+import { useAIStore } from "@/stores/use-ai-store";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
   ArrowsOutIcon,
@@ -21,6 +22,7 @@ import {
   FolderSimpleIcon,
   PencilSimpleIcon,
   PlusIcon,
+  SpinnerGapIcon,
   TextAaIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
@@ -74,6 +76,8 @@ export function AssetCard({ asset }: AssetCardProps) {
   const prompt = usePrompt();
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
+  const copyAssetToCanvas = useCopyAssetToCanvas();
+  const projectId = useAIStore((s) => s.projectId);
   const [isAdding, setIsAdding] = useState(false);
 
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
@@ -113,14 +117,21 @@ export function AssetCard({ asset }: AssetCardProps) {
 
   const handleAddToCanvas = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!asset.r2Url || isAdding) return;
+    if (!asset.r2Url || isAdding || !projectId) return;
     setIsAdding(true);
     try {
-      const meta = { name: asset.title };
+      // Copy R2 object server-side so the canvas shape gets its own r2 key + aiImages row.
+      // This decouples canvas content from the asset library — deleting the asset
+      // will no longer break the shape on the canvas.
+      const aiImage = await copyAssetToCanvas.mutateAsync({
+        assetId: asset.id,
+        projectId,
+      });
+      const meta = { name: asset.title, imageId: aiImage.id };
       if (asset.type === "video") {
-        await addVideoFromUrl(editor, asset.r2Url, meta);
+        await addVideoFromUrl(editor, aiImage.r2Url, meta);
       } else {
-        await addImageFromUrl(editor, asset.r2Url, meta);
+        await addImageFromUrl(editor, aiImage.r2Url, meta);
       }
       requestCanvasSave();
       closeDialog();
@@ -194,9 +205,7 @@ export function AssetCard({ asset }: AssetCardProps) {
             <div
               className={cn(
                 "pointer-events-none absolute left-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded border",
-                isSelected
-                  ? "border-primary bg-primary"
-                  : "border-white/60 bg-black/50",
+                isSelected ? "border-primary bg-primary" : "border-white/60 bg-black/50",
               )}
             >
               {isSelected ? (
@@ -226,7 +235,11 @@ export function AssetCard({ asset }: AssetCardProps) {
                   onClick={handleAddToCanvas}
                   disabled={isAdding}
                 >
-                  <PlusIcon className="h-4 w-4" weight="bold" />
+                  {isAdding ? (
+                    <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <PlusIcon className="h-4 w-4" weight="bold" />
+                  )}
                 </button>
               ) : null}
 
@@ -310,10 +323,7 @@ export function AssetCard({ asset }: AssetCardProps) {
       />
 
       {/* Preview modal */}
-      <AssetPreviewModal
-        asset={previewOpen ? asset : null}
-        onClose={() => setPreviewOpen(false)}
-      />
+      <AssetPreviewModal asset={previewOpen ? asset : null} onClose={() => setPreviewOpen(false)} />
     </>
   );
 }

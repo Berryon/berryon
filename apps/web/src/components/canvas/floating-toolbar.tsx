@@ -12,6 +12,7 @@ import {
   FloppyDisk,
   PaintBrushIcon,
   SelectionForegroundIcon,
+  SpinnerGapIcon,
   StackSimpleIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
@@ -382,7 +383,11 @@ export function FloatingToolbar() {
         className={toolbarSecondaryButtonClassName}
         title={t("floatingToolbar.saveToAssets")}
       >
-        <FloppyDisk className="h-4 w-4" />
+        {saveFromCanvas.isPending ? (
+          <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+        ) : (
+          <FloppyDisk className="h-4 w-4" />
+        )}
         <span>{t("floatingToolbar.saveToAssets")}</span>
       </button>
 

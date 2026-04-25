@@ -48,6 +48,12 @@ export const saveFromCanvasSchema = z.object({
 });
 export type SaveFromCanvas = z.infer<typeof saveFromCanvasSchema>;
 
+export const copyAssetToCanvasSchema = z.object({
+  assetId: z.string().uuid(),
+  projectId: z.string().uuid(),
+});
+export type CopyAssetToCanvas = z.infer<typeof copyAssetToCanvasSchema>;
+
 export const listAssetsSchema = z.object({
   folderId: z.string().uuid().optional(),
   type: z.enum(ASSET_TYPES).optional(),

@@ -133,6 +133,22 @@ export function useSaveFromCanvas() {
   });
 }
 
+export function useCopyAssetToCanvas() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (params: { assetId: string; projectId: string }) => {
+      const res = await api.api.assets["copy-to-canvas"].$post({ json: params });
+      const json = await res.json();
+      if (!json.success) throw new Error("Failed to copy asset to canvas");
+      return json.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [USAGE_KEY] });
+    },
+  });
+}
+
 export function useDeleteFolder() {
   const qc = useQueryClient();
   const { t } = useTranslation("assets");
