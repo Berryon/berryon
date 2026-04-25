@@ -1,5 +1,5 @@
 import type { AssetType } from "@repo/shared";
-import { STORAGE_LIMITS } from "@repo/shared";
+import { CANVAS_STORAGE_LIMITS, STORAGE_LIMITS } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { user, userStorageUsage } from "../db/schema";
@@ -144,7 +144,7 @@ export async function decrementStorageUsage(
     .where(eq(userStorageUsage.userId, userId));
 }
 
-// ─── Canvas storage helpers (stubs — implemented in Task 4) ───────────────────
+// ─── Canvas storage helpers ───────────────────────────────────────────────────
 
 export interface CanvasStorageUsage {
   canvasUploadBytes: number;
@@ -158,21 +158,87 @@ export interface CanvasStorageQuotaResult {
   limitBytes: number;
 }
 
-export async function getCanvasStorageUsage(_userId: string): Promise<CanvasStorageUsage> {
-  throw new Error("Not implemented");
+async function getCanvasStorageLimit(userId: string): Promise<number> {
+  const db = getDb();
+  const result = await db
+    .select({ canvasStorageLimitBytes: user.canvasStorageLimitBytes })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+
+  if (result[0]?.canvasStorageLimitBytes) {
+    return result[0].canvasStorageLimitBytes;
+  }
+  return CANVAS_STORAGE_LIMITS.free;
+}
+
+export async function getCanvasStorageUsage(userId: string): Promise<CanvasStorageUsage> {
+  const db = getDb();
+  const rows = await db
+    .select({
+      canvasUploadBytes: userStorageUsage.canvasUploadBytes,
+      canvasUploadCount: userStorageUsage.canvasUploadCount,
+    })
+    .from(userStorageUsage)
+    .where(eq(userStorageUsage.userId, userId))
+    .limit(1);
+
+  const canvasLimitBytes = await getCanvasStorageLimit(userId);
+
+  if (rows.length === 0) {
+    return { canvasUploadBytes: 0, canvasUploadCount: 0, canvasLimitBytes };
+  }
+  return {
+    canvasUploadBytes: rows[0].canvasUploadBytes,
+    canvasUploadCount: rows[0].canvasUploadCount,
+    canvasLimitBytes,
+  };
 }
 
 export async function checkCanvasStorageQuota(
-  _userId: string,
-  _additionalBytes: number,
+  userId: string,
+  additionalBytes: number,
 ): Promise<CanvasStorageQuotaResult> {
-  throw new Error("Not implemented");
+  const usage = await getCanvasStorageUsage(userId);
+  return {
+    allowed: usage.canvasUploadBytes + additionalBytes <= usage.canvasLimitBytes,
+    currentBytes: usage.canvasUploadBytes,
+    limitBytes: usage.canvasLimitBytes,
+  };
 }
 
-export async function incrementCanvasUpload(_userId: string, _fileSize: number): Promise<void> {
-  throw new Error("Not implemented");
+export async function incrementCanvasUpload(userId: string, fileSize: number): Promise<void> {
+  const db = getDb();
+  await db
+    .insert(userStorageUsage)
+    .values({
+      userId,
+      canvasUploadBytes: fileSize,
+      canvasUploadCount: 1,
+      // legacy asset-library counters default to 0
+      totalBytes: 0,
+      imageCount: 0,
+      videoCount: 0,
+      promptCount: 0,
+    })
+    .onConflictDoUpdate({
+      target: userStorageUsage.userId,
+      set: {
+        canvasUploadBytes: sql`${userStorageUsage.canvasUploadBytes} + ${fileSize}`,
+        canvasUploadCount: sql`${userStorageUsage.canvasUploadCount} + 1`,
+        updatedAt: new Date(),
+      },
+    });
 }
 
-export async function decrementCanvasUpload(_userId: string, _fileSize: number): Promise<void> {
-  throw new Error("Not implemented");
+export async function decrementCanvasUpload(userId: string, fileSize: number): Promise<void> {
+  const db = getDb();
+  await db
+    .update(userStorageUsage)
+    .set({
+      canvasUploadBytes: sql`GREATEST(${userStorageUsage.canvasUploadBytes} - ${fileSize}, 0)`,
+      canvasUploadCount: sql`GREATEST(${userStorageUsage.canvasUploadCount} - 1, 0)`,
+      updatedAt: new Date(),
+    })
+    .where(eq(userStorageUsage.userId, userId));
 }
