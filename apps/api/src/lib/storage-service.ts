@@ -146,7 +146,7 @@ export async function decrementStorageUsage(
 
 // ─── Canvas storage helpers ───────────────────────────────────────────────────
 
-export interface CanvasStorageUsage {
+export interface CanvasStorageUsageRow {
   canvasUploadBytes: number;
   canvasUploadCount: number;
   canvasLimitBytes: number;
@@ -172,7 +172,7 @@ async function getCanvasStorageLimit(userId: string): Promise<number> {
   return CANVAS_STORAGE_LIMITS.free;
 }
 
-export async function getCanvasStorageUsage(userId: string): Promise<CanvasStorageUsage> {
+export async function getCanvasStorageUsage(userId: string): Promise<CanvasStorageUsageRow> {
   const db = getDb();
   const rows = await db
     .select({
