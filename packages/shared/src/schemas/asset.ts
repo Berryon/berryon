@@ -9,6 +9,8 @@ export const MAX_ASSET_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 export const MAX_ASSET_VIDEO_SIZE = 200 * 1024 * 1024; // 200 MB
 export const MAX_PROMPT_LENGTH = 10_000; // characters
 
+// Asset library quota only. Canvas upload quota is a separate limit —
+// see CANVAS_STORAGE_LIMITS in packages/shared/src/schemas/storage.ts
 export const STORAGE_LIMITS = {
   free: 1 * 1024 * 1024 * 1024, // 1 GB
   pro: 20 * 1024 * 1024 * 1024, // 20 GB
