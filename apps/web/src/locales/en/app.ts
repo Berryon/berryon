@@ -24,5 +24,8 @@ export const app = {
   },
   announcement: {
     dismiss: "Dismiss",
+    tagInfo: "Update",
+    tagSuccess: "New",
+    tagWarn: "Maintenance",
   },
 } as const;

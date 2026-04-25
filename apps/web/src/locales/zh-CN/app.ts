@@ -24,5 +24,8 @@ export const app = {
   },
   announcement: {
     dismiss: "关闭",
+    tagInfo: "通知",
+    tagSuccess: "新功能",
+    tagWarn: "维护",
   },
 } as const;
