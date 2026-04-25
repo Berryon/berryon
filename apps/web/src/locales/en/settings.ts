@@ -59,6 +59,10 @@ export const settings = {
     dailyHint: "Resets at midnight in your local timezone",
     permanentTitle: "Permanent Compute",
     permanentHint: "Purchases, referrals, and bonuses — never expires",
+    totalAvailable: "Available now",
+    totalAvailableHint: "Daily + permanent compute",
+    buyCredits: "Buy Compute",
+    currentPlan: "Current plan",
   },
   usage: {
     title: "Credit Usage History",

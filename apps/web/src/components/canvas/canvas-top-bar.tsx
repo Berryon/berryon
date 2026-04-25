@@ -1,9 +1,9 @@
+import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { useRechargeStore } from "@/stores/use-recharge-store";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -165,7 +165,7 @@ function EditableProjectName({
 function CreditsBadge() {
   const { i18n } = useTranslation("canvas");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const open = useRechargeStore((s) => s.open);
+  const { openSettingsModal } = useSettingsModal();
 
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
@@ -175,12 +175,14 @@ function CreditsBadge() {
       if (!json.success) throw new Error(json.error?.message);
       return json.data;
     },
+    refetchOnWindowFocus: true,
+    refetchOnMount: "always",
   });
 
   return (
     <button
       type="button"
-      onClick={() => open()}
+      onClick={() => openSettingsModal("billing")}
       className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-popover/75 px-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-accent/85"
       title="Credits"
     >

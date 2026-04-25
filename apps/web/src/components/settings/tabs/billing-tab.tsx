@@ -1,8 +1,9 @@
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { formatCount, formatCurrency, formatDate } from "@/i18n/format";
 import { api } from "@/lib/api";
-import { CheckCircle, Clock, CreditCard, Lightning, XCircle } from "@phosphor-icons/react";
+import { useRechargeStore } from "@/stores/use-recharge-store";
+import { CheckCircle, Clock, Lightning, Plus, XCircle } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import { useTranslation } from "react-i18next";
 export function BillingTab() {
   const { t, i18n } = useTranslation(["public", "settings"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const openRecharge = useRechargeStore((s) => s.open);
 
   const { data: userData, isLoading: isLoadingUser } = useQuery({
     queryKey: ["user", "me"],
@@ -56,25 +58,29 @@ export function BillingTab() {
     },
   });
 
+  const dailyBalance = userData?.dailyBalance ?? 0;
+  const permanentBalance = userData?.permanentBalance ?? 0;
+  const totalAvailable = dailyBalance + permanentBalance;
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "completed":
         return (
-          <Badge variant="default" className="gap-1">
-            <CheckCircle className="h-3 w-3" />
+          <Badge variant="outline" className="gap-1 border-border/60 text-foreground">
+            <CheckCircle className="h-3 w-3" weight="fill" />
             {t("settings:billing.orderStatuses.completed")}
           </Badge>
         );
       case "pending":
         return (
-          <Badge variant="secondary" className="gap-1">
+          <Badge variant="outline" className="gap-1 border-border/60 text-muted-foreground">
             <Clock className="h-3 w-3" />
             {t("settings:billing.orderStatuses.pending")}
           </Badge>
         );
       case "failed":
         return (
-          <Badge variant="destructive" className="gap-1">
+          <Badge variant="outline" className="gap-1 border-destructive/40 text-destructive">
             <XCircle className="h-3 w-3" />
             {t("settings:billing.orderStatuses.failed")}
           </Badge>
@@ -85,95 +91,124 @@ export function BillingTab() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-8 border-b border-border/70 pb-8 sm:grid-cols-3">
-        <div className="space-y-3">
-          <div className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t("settings:billing.plan")}</CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
+    <div className="space-y-8">
+      {/* Hero balance card */}
+      <div className="rounded-xl border border-border/60 bg-card/50 p-6 shadow-[0_1px_0_hsl(var(--background)/0.6)_inset]">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
+              <Lightning className="h-3.5 w-3.5 text-yellow-500" weight="fill" />
+              {t("settings:billing.totalAvailable")}
+            </div>
+            <div className="flex items-baseline gap-3">
+              <span className="text-5xl font-semibold tracking-tight tabular-nums">
+                {isLoadingUser ? "—" : formatCount(totalAvailable, language)}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {t("settings:billing.totalAvailableHint")}
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold">{t("settings:billing.payAsYouGo")}</span>
-            <Badge variant="secondary">{t("settings:billing.defaultMode")}</Badge>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("settings:billing.payAsYouGoDescription")}
-          </p>
+          <Button onClick={() => openRecharge()} size="default" className="gap-2">
+            <Plus className="h-4 w-4" weight="bold" />
+            {t("settings:billing.buyCredits")}
+          </Button>
         </div>
 
-        <div className="space-y-3 border-l border-border/70 pl-0 sm:pl-6">
-          <div className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+        {/* Breakdown */}
+        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3">
+          <div className="space-y-1">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+              {t("settings:billing.currentPlan")}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">{t("settings:billing.payAsYouGo")}</span>
+              <Badge
+                variant="outline"
+                className="border-border/60 px-1.5 py-0 text-[10px] font-normal"
+              >
+                {t("settings:billing.defaultMode")}
+              </Badge>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
               {t("settings:billing.dailyTitle")}
-            </CardTitle>
-            <Lightning className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div className="text-sm font-medium tabular-nums">
+              {isLoadingUser
+                ? "—"
+                : t("settings:billing.dailyOutOf", {
+                    used: formatCount(dailyBalance, language),
+                    total: formatCount(userData?.dailyGrantAmount ?? 0, language),
+                  })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resetCountdown
+                ? t("settings:billing.resetsIn", {
+                    hours: resetCountdown.hours,
+                    minutes: resetCountdown.minutes,
+                  })
+                : t("settings:billing.dailyHint")}
+            </p>
           </div>
-          <div className="text-2xl font-bold">
-            {isLoadingUser
-              ? "..."
-              : t("settings:billing.dailyOutOf", {
-                  used: formatCount(userData?.dailyBalance ?? 0, language),
-                  total: formatCount(userData?.dailyGrantAmount ?? 0, language),
-                })}
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {resetCountdown
-              ? t("settings:billing.resetsIn", {
-                  hours: resetCountdown.hours,
-                  minutes: resetCountdown.minutes,
-                })
-              : t("settings:billing.dailyHint")}
-          </p>
-        </div>
 
-        <div className="space-y-3 border-l border-border/70 pl-0 sm:pl-6">
-          <div className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+          <div className="space-y-1">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
               {t("settings:billing.permanentTitle")}
-            </CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div className="text-sm font-medium tabular-nums">
+              {isLoadingUser ? "—" : formatCount(permanentBalance, language)}
+            </div>
+            <p className="text-xs text-muted-foreground">{t("settings:billing.permanentHint")}</p>
           </div>
-          <div className="text-2xl font-bold">
-            {isLoadingUser ? "..." : formatCount(userData?.permanentBalance ?? 0, language)}
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("settings:billing.permanentHint")}
-          </p>
         </div>
       </div>
 
+      {/* Order history */}
       <div>
-        <h3 className="mb-4 text-lg font-semibold">{t("settings:billing.orderHistory")}</h3>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            {t("settings:billing.orderHistory")}
+          </h3>
+        </div>
+
         {isLoadingOrders ? (
-          <p className="text-muted-foreground">{t("settings:billing.loadingOrders")}</p>
+          <p className="py-6 text-sm text-muted-foreground">
+            {t("settings:billing.loadingOrders")}
+          </p>
         ) : ordersData?.orders.length === 0 ? (
-          <Card className="rounded-none border-x-0 border-y border-border/70 bg-transparent">
-            <CardContent className="py-8 text-center text-muted-foreground">
-              {t("settings:billing.emptyOrders")}
-            </CardContent>
-          </Card>
+          <div className="rounded-lg border border-dashed border-border/60 bg-card/30 px-4 py-10 text-center text-sm text-muted-foreground">
+            {t("settings:billing.emptyOrders")}
+          </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60">
             {ordersData?.orders.map((order) => (
-              <Card
+              <div
                 key={order.id}
-                className="rounded-none border-x-0 border-y border-border/70 bg-transparent"
+                className="flex items-center justify-between gap-4 bg-card/30 px-4 py-3 transition-colors hover:bg-card/60"
               >
-                <CardContent className="flex items-center justify-between py-4">
-                  <div className="space-y-1">
-                    <p className="font-medium">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <Lightning className="h-3.5 w-3.5 text-yellow-500" weight="fill" />
+                    <span className="tabular-nums">
                       {t("settings:billing.orderCredits", {
                         count: formatCount(order.credits, language),
                       })}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {formatCurrency(order.amount, order.currency, language)} &middot;{" "}
-                      {formatDate(order.createdAt, language)}
-                    </p>
-                  </div>
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDate(order.createdAt, language)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium tabular-nums">
+                    {formatCurrency(order.amount, order.currency, language)}
+                  </span>
                   {getStatusBadge(order.status)}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
         )}

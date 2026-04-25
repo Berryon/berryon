@@ -1,5 +1,6 @@
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
+import { queryClient } from "@/lib/query-client";
 import type {
   GenerateImage,
   GenerateVideo,
@@ -10,6 +11,17 @@ import type {
 import { create } from "zustand";
 
 const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
+
+// Status transitions that may have changed credits (deduction settled or refund issued).
+// We invalidate the user/me query so the credits badge reflects the new balance.
+function didSettleCredits(
+  prev: GenerationTaskSummary | undefined,
+  next: GenerationTaskSummary,
+): boolean {
+  const wasActive = prev ? ACTIVE_STATUSES.has(prev.status) : true;
+  const isFinal = !ACTIVE_STATUSES.has(next.status);
+  return wasActive && isFinal;
+}
 
 export interface CanvasGenerationTask extends GenerationTaskSummary {
   shapeIds: string[];
@@ -170,6 +182,8 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       return;
     }
 
+    let creditsMayHaveChanged = false;
+
     set((state) => {
       const next = new Map(state.tasks);
 
@@ -186,11 +200,19 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
           });
           continue;
         }
-        next.set(task.id, mergeTask(next.get(task.id), task));
+        const existing = next.get(task.id);
+        if (didSettleCredits(existing, task)) {
+          creditsMayHaveChanged = true;
+        }
+        next.set(task.id, mergeTask(existing, task));
       }
 
       return { tasks: next };
     });
+
+    if (creditsMayHaveChanged) {
+      void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+    }
   },
 
   submitImageTask: async (input) => {

@@ -59,6 +59,10 @@ export const settings = {
     dailyHint: "按你的本地时区，每天 0 点重置",
     permanentTitle: "永久算力",
     permanentHint: "购买、邀请奖励等永不过期",
+    totalAvailable: "当前可用",
+    totalAvailableHint: "每日算力 + 永久算力",
+    buyCredits: "购买算力",
+    currentPlan: "当前套餐",
   },
   usage: {
     title: "算力使用记录",
