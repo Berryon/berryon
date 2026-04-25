@@ -119,11 +119,11 @@ const presignRoute = new Hono()
     // HEAD audit — verify what R2 actually received
     const r2Service = c.var.r2Service;
     const head = await r2Service.headObject(key);
+    if (!head) {
+      return errors.badRequest(c, "Uploaded object not found in storage");
+    }
 
-    // If head is null (object not found or HEAD unavailable), fall back to declared size
-    const actualSize = head !== null ? head.size : fileSize;
-
-    if (head !== null && head.size > fileSize) {
+    if (head.size > fileSize) {
       // Actual upload is bigger than declared — refuse and clean up
       try {
         await r2Service.delete(key);
@@ -137,6 +137,8 @@ const presignRoute = new Hono()
         ERROR_CODES.UPLOAD_SIZE_MISMATCH,
       );
     }
+
+    const actualSize = head.size; // equals or smaller than declared
 
     // Get CDN URL from key
     const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";

@@ -256,8 +256,10 @@ describe("Presigned Upload Routes", () => {
 
   describe("POST /presign/confirm", () => {
     it("should create database record for confirmed upload", async () => {
-      const { app } = createTestApp();
+      const mockR2 = new MockR2Service();
       const key = `projects/${testProject.id}/images/1234567890-abc123.png`;
+      mockR2.setHeadSize(key, 1024 * 1024);
+      const { app } = createTestApp(mockR2);
 
       const res = await app.request("/presign/confirm", {
         method: "POST",
