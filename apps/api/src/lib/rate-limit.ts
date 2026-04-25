@@ -144,6 +144,21 @@ export const AUTH_IP_LIMIT: RateLimitConfig = {
   maxRequests: 10,
 };
 
+/**
+ * Presigned upload URL rate limits per user.
+ * Both windows are checked; the request fails if either is exceeded.
+ * 120/h ≈ heavy designer workflow; 40/min stops scripted bursts.
+ */
+export const PRESIGN_LIMIT_HOUR: RateLimitConfig = {
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 120,
+};
+
+export const PRESIGN_LIMIT_MINUTE: RateLimitConfig = {
+  windowMs: 60 * 1000,
+  maxRequests: 40,
+};
+
 // =============================================================================
 // Rate Limit Key Generators
 // =============================================================================
@@ -188,6 +203,15 @@ export function getAIGenerationRateLimitKey(userId: string): string {
  */
 export function getAgentChatRateLimitKey(userId: string): string {
   return `agent-chat:${userId}`;
+}
+
+/**
+ * Generate rate limit key for presigned uploads per user
+ * @param userId User identifier
+ * @param window Time window: "h" for hour, "m" for minute
+ */
+export function getPresignRateLimitKey(userId: string, window: "h" | "m"): string {
+  return `presign:${window}:${userId}`;
 }
 
 // =============================================================================
