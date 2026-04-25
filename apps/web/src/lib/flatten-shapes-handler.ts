@@ -18,9 +18,9 @@ import {
   createShapeId,
 } from "tldraw";
 import { requestCanvasSave } from "./canvas-events";
+import { collectFlattenSources, flattenShapes } from "./flatten-shapes";
 import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
-import { flattenShapes, collectFlattenSources } from "./flatten-shapes";
 
 export async function runFlattenShapes(opts: {
   editor: Editor;

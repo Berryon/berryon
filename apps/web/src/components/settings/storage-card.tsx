@@ -55,11 +55,7 @@ export function StorageCard() {
           used={data.canvasUploadBytes ?? 0}
           limit={data.canvasLimitBytes ?? 0}
         />
-        <UsageBar
-          label={t("storage.library")}
-          used={data.totalBytes}
-          limit={data.limitBytes}
-        />
+        <UsageBar label={t("storage.library")} used={data.totalBytes} limit={data.limitBytes} />
       </div>
     </div>
   );

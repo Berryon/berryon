@@ -12,6 +12,7 @@ import { ERROR_CODES, confirmVideoUploadSchema, presignVideoUploadSchema } from 
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages } from "../../db/schema";
+import { getSessionOrMock } from "../../lib/mock-session";
 import {
   PRESIGN_LIMIT_HOUR,
   PRESIGN_LIMIT_MINUTE,
@@ -20,7 +21,6 @@ import {
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
 import { checkCanvasStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
-import { getSessionOrMock } from "../../lib/mock-session";
 import "../../services/types";
 import { verifyProjectAccess } from "../ai-images/helpers";
 
