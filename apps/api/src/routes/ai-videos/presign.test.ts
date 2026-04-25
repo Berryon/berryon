@@ -3,7 +3,7 @@
  * Tests for POST /api/ai-videos/presign and /api/ai-videos/presign/confirm endpoints.
  */
 
-import { MAX_VIDEO_UPLOAD_SIZE } from "@repo/shared";
+import { CANVAS_STORAGE_LIMITS, MAX_VIDEO_UPLOAD_SIZE, PRESIGN_RATE_LIMIT } from "@repo/shared";
 import type {
   ApiFailure,
   ApiSuccess,
@@ -15,6 +15,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { aiImages } from "../../db/schema";
+import { resetRateLimitStore } from "../../lib/rate-limit";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -42,11 +43,23 @@ import presignRoute from "./presign";
 function createTestApp(mockR2?: MockR2Service) {
   const { r2Service } = createMockServices();
   const app = new Hono();
-
   app.use("*", servicesMiddleware({ r2Service: mockR2 ?? r2Service }));
   app.route("/presign", presignRoute);
-
   return { app, r2Service: mockR2 ?? r2Service };
+}
+
+function confirmBody(projectId: string, key: string, overrides?: Record<string, unknown>) {
+  return JSON.stringify({
+    projectId,
+    key,
+    filename: "clip.mp4",
+    contentType: "video/mp4",
+    fileSize: 1024,
+    width: 100,
+    height: 100,
+    duration: 1,
+    ...overrides,
+  });
 }
 
 describe("Presigned Video Upload Routes", () => {
@@ -54,6 +67,7 @@ describe("Presigned Video Upload Routes", () => {
   let testProject: { id: string; name: string; userId: string };
 
   beforeEach(async () => {
+    resetRateLimitStore();
     await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id" });
     testProject = await createTestProject(testUser.id);
@@ -222,12 +236,84 @@ describe("Presigned Video Upload Routes", () => {
 
       expect(res.status).toBe(503);
     });
+
+    it("returns 429 after exceeding the per-minute presign rate limit", async () => {
+      const { app } = createTestApp();
+      const validBody = {
+        projectId: testProject.id,
+        filename: "clip.mp4",
+        contentType: "video/mp4",
+        fileSize: 1024,
+      };
+
+      for (let i = 0; i < PRESIGN_RATE_LIMIT.perMinute; i++) {
+        const ok = await app.request("/presign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(validBody),
+        });
+        expect(ok.status).toBe(200);
+      }
+
+      const limited = await app.request("/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validBody),
+      });
+      expect(limited.status).toBe(429);
+      const json = (await limited.json()) as ApiFailure;
+      if (!json.success) expect(json.error.code).toBe("RATE_LIMITED");
+    });
+
+    it("returns 402 INSUFFICIENT_STORAGE when canvas quota would be exceeded", async () => {
+      const { incrementCanvasUpload } = await import("../../lib/storage-service");
+      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+
+      const { app } = createTestApp();
+      const res = await app.request("/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          filename: "clip.mp4",
+          contentType: "video/mp4",
+          fileSize: 2048,
+        }),
+      });
+
+      expect(res.status).toBe(402);
+      const json = (await res.json()) as ApiFailure;
+      if (!json.success) expect(json.error.code).toBe("INSUFFICIENT_STORAGE");
+    });
+
+    it("succeeds when freeing quota first", async () => {
+      const { incrementCanvasUpload, decrementCanvasUpload } = await import(
+        "../../lib/storage-service"
+      );
+      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+      await decrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+
+      const { app } = createTestApp();
+      const res = await app.request("/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          filename: "clip.mp4",
+          contentType: "video/mp4",
+          fileSize: 2048,
+        }),
+      });
+      expect(res.status).toBe(200);
+    });
   });
 
   describe("POST /presign/confirm", () => {
     it("should create a video record with mediaType=video and duration", async () => {
-      const { app } = createTestApp();
+      const mockR2 = new MockR2Service();
       const key = `projects/${testProject.id}/videos/1234567890-abc123.mp4`;
+      mockR2.setHeadSize(key, 5 * 1024 * 1024);
+      const { app } = createTestApp(mockR2);
 
       const res = await app.request("/presign/confirm", {
         method: "POST",
@@ -272,90 +358,132 @@ describe("Presigned Video Upload Routes", () => {
 
     it("should reject key under images/ prefix", async () => {
       const { app } = createTestApp();
-
       const res = await app.request("/presign/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          key: `projects/${testProject.id}/images/123.mp4`,
-          filename: "clip.mp4",
-          contentType: "video/mp4",
-          fileSize: 1024,
-          width: 100,
-          height: 100,
-          duration: 1,
-        }),
+        body: confirmBody(testProject.id, `projects/${testProject.id}/images/123.mp4`),
       });
-
       expect(res.status).toBe(403);
     });
 
     it("should reject key not matching project", async () => {
       const { app } = createTestApp();
-
       const res = await app.request("/presign/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          key: "projects/other-project/videos/123.mp4",
-          filename: "clip.mp4",
-          contentType: "video/mp4",
-          fileSize: 1024,
-          width: 100,
-          height: 100,
-          duration: 1,
-        }),
+        body: confirmBody(testProject.id, "projects/other-project/videos/123.mp4"),
       });
-
       expect(res.status).toBe(403);
     });
 
     it("should reject non-existent project", async () => {
       const fakeProjectId = "00000000-0000-0000-0000-000000000000";
       const { app } = createTestApp();
-
       const res = await app.request("/presign/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: fakeProjectId,
-          key: `projects/${fakeProjectId}/videos/123.mp4`,
-          filename: "clip.mp4",
-          contentType: "video/mp4",
-          fileSize: 1024,
-          width: 100,
-          height: 100,
-          duration: 1,
-        }),
+        body: confirmBody(fakeProjectId, `projects/${fakeProjectId}/videos/123.mp4`),
       });
-
       expect(res.status).toBe(404);
     });
 
     it("should reject project owned by another user", async () => {
       const otherUser = await createTestUser({ id: "other-user-confirm-video-id" });
       const otherProject = await createTestProject(otherUser.id);
-
       const { app } = createTestApp();
+      const res = await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: confirmBody(otherProject.id, `projects/${otherProject.id}/videos/123.mp4`),
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("rejects and DELETEs when HEAD reports a larger object than declared", async () => {
+      const mockR2 = new MockR2Service();
+      const key = `projects/${testProject.id}/videos/x.mp4`;
+      mockR2.setHeadSize(key, 50 * 1024 * 1024);
+      const deleteSpy = vi.spyOn(mockR2, "delete");
+
+      const { app } = createTestApp(mockR2);
 
       const res = await app.request("/presign/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          projectId: otherProject.id,
-          key: `projects/${otherProject.id}/videos/123.mp4`,
-          filename: "clip.mp4",
+          projectId: testProject.id,
+          key,
+          filename: "x.mp4",
           contentType: "video/mp4",
-          fileSize: 1024,
+          fileSize: 1024 * 1024,
           width: 100,
           height: 100,
-          duration: 1,
+          duration: 5,
         }),
       });
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(400);
+      const json = (await res.json()) as ApiFailure;
+      if (!json.success) expect(json.error.code).toBe("UPLOAD_SIZE_MISMATCH");
+      expect(deleteSpy).toHaveBeenCalledWith(key);
+
+      const db = getDb();
+      const rows = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
+      expect(rows).toHaveLength(0);
+    });
+
+    it("accepts when HEAD reports a smaller object (partial upload), records actual size", async () => {
+      const mockR2 = new MockR2Service();
+      const key = `projects/${testProject.id}/videos/y.mp4`;
+      mockR2.setHeadSize(key, 500_000);
+
+      const { app } = createTestApp(mockR2);
+
+      const res = await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          key,
+          filename: "y.mp4",
+          contentType: "video/mp4",
+          fileSize: 1024 * 1024,
+          width: 100,
+          height: 100,
+          duration: 5,
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      const db = getDb();
+      const [row] = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
+      expect(row.fileSize).toBe(500_000);
+    });
+
+    it("increments canvas quota by actual size on successful confirm", async () => {
+      const mockR2 = new MockR2Service();
+      const key = `projects/${testProject.id}/videos/z.mp4`;
+      mockR2.setHeadSize(key, 700_000);
+
+      const { app } = createTestApp(mockR2);
+      await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          key,
+          filename: "z.mp4",
+          contentType: "video/mp4",
+          fileSize: 700_000,
+          width: 100,
+          height: 100,
+          duration: 5,
+        }),
+      });
+
+      const { getCanvasStorageUsage } = await import("../../lib/storage-service");
+      const usage = await getCanvasStorageUsage(testUser.id);
+      expect(usage.canvasUploadBytes).toBe(700_000);
     });
   });
 });

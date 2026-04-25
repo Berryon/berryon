@@ -8,12 +8,19 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { confirmVideoUploadSchema, presignVideoUploadSchema } from "@repo/shared";
+import { ERROR_CODES, confirmVideoUploadSchema, presignVideoUploadSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages } from "../../db/schema";
+import {
+  PRESIGN_LIMIT_HOUR,
+  PRESIGN_LIMIT_MINUTE,
+  checkRateLimit,
+  getPresignRateLimitKey,
+} from "../../lib/rate-limit";
+import { err, errors, ok } from "../../lib/response";
+import { checkCanvasStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import { getSessionOrMock } from "../../lib/mock-session";
-import { errors, ok } from "../../lib/response";
 import "../../services/types";
 import { verifyProjectAccess } from "../ai-images/helpers";
 
@@ -33,17 +40,44 @@ const presignRoute = new Hono()
       return errors.serviceUnavailable(c, "Video storage is not configured");
     }
 
-    const { projectId, contentType } = c.req.valid("json");
+    const { projectId, contentType, fileSize } = c.req.valid("json");
+
+    // Rate limit — minute window first (stricter), then hour window
+    const minuteCheck = checkRateLimit(
+      getPresignRateLimitKey(session.user.id, "m"),
+      PRESIGN_LIMIT_MINUTE,
+    );
+    if (minuteCheck.limited) {
+      return errors.tooManyRequests(c, "Upload rate limit exceeded — slow down a moment");
+    }
+    const hourCheck = checkRateLimit(
+      getPresignRateLimitKey(session.user.id, "h"),
+      PRESIGN_LIMIT_HOUR,
+    );
+    if (hourCheck.limited) {
+      return errors.tooManyRequests(c, "Hourly upload limit exceeded");
+    }
 
     // Verify project access
     const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
     if (projectError) return projectError;
 
+    // Soft quota — canvas uploads (shared between images and videos)
+    const quota = await checkCanvasStorageQuota(session.user.id, fileSize);
+    if (!quota.allowed) {
+      return err(c, 402, "Canvas storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+    }
+
     // Generate R2 key under projects/{projectId}/videos/
     const key = r2Service.generateUploadedVideoKey(session.user.id, projectId, contentType);
 
     try {
-      const result = await r2Service.generatePresignedUploadUrl(key, contentType);
+      const result = await r2Service.generatePresignedUploadUrl(
+        key,
+        contentType,
+        undefined,
+        fileSize,
+      );
 
       return ok(c, {
         uploadUrl: result.uploadUrl,
@@ -81,6 +115,30 @@ const presignRoute = new Hono()
       return errors.forbidden(c, "Invalid upload key for this project");
     }
 
+    // HEAD audit — verify what R2 actually received
+    const r2Service = c.var.r2Service;
+    const head = await r2Service.headObject(key);
+    if (!head) {
+      return errors.badRequest(c, "Uploaded object not found in storage");
+    }
+
+    if (head.size > fileSize) {
+      // Actual upload is bigger than declared — refuse and clean up
+      try {
+        await r2Service.delete(key);
+      } catch (deleteErr) {
+        console.error("[Presign Confirm Video] Failed to delete oversize object:", deleteErr);
+      }
+      return err(
+        c,
+        400,
+        "Uploaded file size does not match declared size",
+        ERROR_CODES.UPLOAD_SIZE_MISMATCH,
+      );
+    }
+
+    const actualSize = head.size; // equals or smaller than declared
+
     // Get CDN URL from key
     const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
     const r2Url = `https://${cdnDomain}/${key}`;
@@ -98,13 +156,15 @@ const presignRoute = new Hono()
         r2Url,
         width,
         height,
-        fileSize,
+        fileSize: actualSize,
         mimeType: contentType,
         duration: Math.round(duration),
         creditsUsed: 0,
         status: "completed",
       })
       .returning();
+
+    await incrementCanvasUpload(session.user.id, actualSize);
 
     return ok(
       c,
