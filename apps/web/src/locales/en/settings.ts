@@ -93,6 +93,12 @@ export const settings = {
       referral: "Referral Reward",
     },
   },
+  storage: {
+    title: "Storage usage",
+    subtitle: "Canvas and asset library are tracked separately",
+    canvas: "Canvas uploads",
+    library: "Asset library",
+  },
   referral: {
     shareTitle: "Share your invite link",
     shareDescription:

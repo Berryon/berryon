@@ -93,6 +93,12 @@ export const settings = {
       referral: "邀请奖励",
     },
   },
+  storage: {
+    title: "存储用量",
+    subtitle: "画布与资产库分别计算",
+    canvas: "画布上传",
+    library: "资产库",
+  },
   referral: {
     shareTitle: "分享邀请链接",
     shareDescription: "把这个链接发给朋友。对方通过链接注册，你们双方各得 50 算力。",

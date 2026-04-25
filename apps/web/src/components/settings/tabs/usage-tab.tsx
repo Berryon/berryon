@@ -1,3 +1,4 @@
+import { StorageCard } from "../storage-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +51,11 @@ export function UsageTab() {
             ? t("usage.totalRecords", { count: formatCount(data.pagination.total, language) })
             : t("common:status.loading")}
         </p>
+      </div>
+
+      {/* Storage usage card */}
+      <div className="shrink-0 px-6 pt-5">
+        <StorageCard />
       </div>
 
       {/* Table (scroll area) */}
