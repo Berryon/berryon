@@ -286,6 +286,7 @@ export class MockR2Service implements IR2Service {
   private _failMessage = "Mock R2 upload failed";
   private _uploadCalls: UploadOptions[] = [];
   private _deleteCalls: string[] = [];
+  private _headSizes = new Map<string, number>();
 
   async upload(options: UploadOptions): Promise<UploadResult> {
     this._uploadCalls.push(options);
@@ -333,6 +334,7 @@ export class MockR2Service implements IR2Service {
     key: string,
     contentType: string,
     expiresIn = 1800,
+    _contentLength?: number,
   ): Promise<PresignedUploadResult> {
     if (this._shouldFail) {
       throw new Error(this._failMessage);
@@ -344,6 +346,16 @@ export class MockR2Service implements IR2Service {
       key,
       expiresIn,
     };
+  }
+
+  setHeadSize(key: string, size: number): void {
+    this._headSizes.set(key, size);
+  }
+
+  async headObject(key: string): Promise<{ size: number } | null> {
+    const size = this._headSizes.get(key);
+    if (size === undefined) return null;
+    return { size };
   }
 
   async copyObject(sourceKey: string, destinationKey: string): Promise<string> {
@@ -389,6 +401,7 @@ export class MockR2Service implements IR2Service {
     this._failMessage = "Mock R2 upload failed";
     this._uploadCalls = [];
     this._deleteCalls = [];
+    this._headSizes.clear();
   }
 }
 

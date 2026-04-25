@@ -13,6 +13,7 @@ import {
   generateImageKey,
   generateUploadUrl,
   generateUploadedVideoKey,
+  headR2Object,
   isR2Configured,
   uploadToR2,
 } from "../lib/r2";
@@ -42,8 +43,13 @@ export class R2Service implements IR2Service {
     key: string,
     contentType: string,
     expiresIn?: number,
+    contentLength?: number,
   ): Promise<PresignedUploadResult> {
-    return generateUploadUrl(key, contentType, expiresIn);
+    return generateUploadUrl(key, contentType, expiresIn, contentLength);
+  }
+
+  async headObject(key: string): Promise<{ size: number } | null> {
+    return headR2Object(key);
   }
 
   async copyObject(sourceKey: string, destinationKey: string): Promise<string> {

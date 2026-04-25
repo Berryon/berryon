@@ -173,6 +173,7 @@ export async function generateUploadUrl(
   key: string,
   contentType: string,
   expiresIn = PRESIGN_EXPIRATION,
+  contentLength?: number,
 ): Promise<PresignedUploadResult> {
   const client = getR2Client();
   const config = getR2Config();
@@ -181,6 +182,7 @@ export async function generateUploadUrl(
     Bucket: config.bucketName,
     Key: key,
     ContentType: contentType,
+    ...(contentLength !== undefined ? { ContentLength: contentLength } : {}),
   });
 
   const uploadUrl = await getSignedUrl(client, command, { expiresIn });
@@ -192,6 +194,26 @@ export async function generateUploadUrl(
     key,
     expiresIn,
   };
+}
+
+/**
+ * HEAD an R2 object. Returns null if the object does not exist.
+ */
+export async function headR2Object(key: string): Promise<{ size: number } | null> {
+  if (!isR2Configured()) return null;
+  const client = getR2Client();
+  const config = getR2Config();
+  try {
+    const command = new HeadObjectCommand({ Bucket: config.bucketName, Key: key });
+    const result = await client.send(command);
+    return { size: Number(result.ContentLength ?? 0) };
+  } catch (err: unknown) {
+    if (err && typeof err === "object" && "$metadata" in err) {
+      const meta = (err as { $metadata?: { httpStatusCode?: number } }).$metadata;
+      if (meta?.httpStatusCode === 404) return null;
+    }
+    throw err;
+  }
 }
 
 /**
