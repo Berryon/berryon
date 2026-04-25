@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { uploadErrorMessage } from "@/lib/upload-error-message";
 import {
   ALLOWED_ASSET_MEDIA_TYPES,
   MAX_ASSET_IMAGE_SIZE,
@@ -67,7 +68,10 @@ export function useAssetUpload() {
             },
           });
           const presignJson = await presignRes.json();
-          if (!presignJson.success) throw new Error("Presign failed");
+          if (!presignJson.success) {
+            const error = (presignJson as { error?: { code?: string; message?: string } }).error;
+            throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
+          }
           const presignData = presignJson.data;
 
           await fetch(presignData.uploadUrl, {
@@ -91,7 +95,7 @@ export function useAssetUpload() {
             height = dims.height;
           }
 
-          await api.api.assets.presign.confirm.$post({
+          const confirmRes = await api.api.assets.presign.confirm.$post({
             json: {
               key: presignData.key,
               filename: file.name,
@@ -102,10 +106,15 @@ export function useAssetUpload() {
               duration,
             },
           });
+          const confirmJson = await confirmRes.json();
+          if (!confirmJson.success) {
+            const error = (confirmJson as { error?: { code?: string; message?: string } }).error;
+            throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
+          }
 
           toast.success(t("toast.uploaded"));
-        } catch {
-          toast.error(`Failed to upload ${file.name}`);
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : `Failed to upload ${file.name}`);
         }
       }
 

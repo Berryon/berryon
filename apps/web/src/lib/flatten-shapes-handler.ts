@@ -8,6 +8,7 @@
  */
 
 import { api } from "@/lib/api";
+import { uploadErrorMessage } from "@/lib/upload-error-message";
 import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
 import {
   AssetRecordType,
@@ -51,9 +52,8 @@ export async function runFlattenShapes(opts: {
   });
   const presignJson = await presignRes.json();
   if (!presignJson.success) {
-    throw new Error(
-      (presignJson as { error?: { message?: string } }).error?.message || "Presign failed",
-    );
+    const error = (presignJson as { error?: { code?: string; message?: string } }).error;
+    throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
   }
   const presign = presignJson.data as PresignUploadResponse;
 
@@ -77,9 +77,8 @@ export async function runFlattenShapes(opts: {
   });
   const confirmJson = await confirmRes.json();
   if (!confirmJson.success) {
-    throw new Error(
-      (confirmJson as { error?: { message?: string } }).error?.message || "Confirm failed",
-    );
+    const error = (confirmJson as { error?: { code?: string; message?: string } }).error;
+    throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
   }
   const confirmed = confirmJson.data as ConfirmUploadResponse;
 

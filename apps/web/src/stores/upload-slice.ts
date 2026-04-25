@@ -7,6 +7,7 @@
 
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
+import { uploadErrorMessage } from "@/lib/upload-error-message";
 import type {
   AllowedVideoType,
   ConfirmUploadResponse,
@@ -161,10 +162,8 @@ async function runUploadPipeline(
 
     const presignJson = await presignRes.json();
     if (!presignJson.success) {
-      throw new Error(
-        (presignJson as { error?: { message?: string } }).error?.message ||
-          i18n.t("canvas:errors.presignUploadFailed"),
-      );
+      const error = (presignJson as { error?: { code?: string; message?: string } }).error;
+      throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
     }
     const presignData = presignJson.data as PresignUploadResponse;
 
@@ -201,10 +200,8 @@ async function runUploadPipeline(
 
     const confirmJson = await confirmRes.json();
     if (!confirmJson.success) {
-      throw new Error(
-        (confirmJson as { error?: { message?: string } }).error?.message ||
-          i18n.t("canvas:errors.confirmUploadFailed"),
-      );
+      const error = (confirmJson as { error?: { code?: string; message?: string } }).error;
+      throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
     }
     const data = confirmJson.data as ConfirmUploadResponse;
 
@@ -259,10 +256,8 @@ async function runVideoUploadPipeline(
 
     const presignJson = await presignRes.json();
     if (!presignJson.success) {
-      throw new Error(
-        (presignJson as { error?: { message?: string } }).error?.message ||
-          i18n.t("canvas:errors.presignUploadFailed"),
-      );
+      const error = (presignJson as { error?: { code?: string; message?: string } }).error;
+      throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
     }
     const presignData = presignJson.data as PresignVideoUploadResponse;
 
@@ -295,10 +290,8 @@ async function runVideoUploadPipeline(
 
     const confirmJson = await confirmRes.json();
     if (!confirmJson.success) {
-      throw new Error(
-        (confirmJson as { error?: { message?: string } }).error?.message ||
-          i18n.t("canvas:errors.confirmUploadFailed"),
-      );
+      const error = (confirmJson as { error?: { code?: string; message?: string } }).error;
+      throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
     }
     const data = confirmJson.data as ConfirmVideoUploadResponse;
 

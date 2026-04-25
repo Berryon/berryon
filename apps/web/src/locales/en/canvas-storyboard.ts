@@ -1,0 +1,26 @@
+export const storyboardTable = {
+  untitled: "Untitled storyboard",
+  empty: "No storyboard data yet",
+  totalCount: "{{count}} storyboard shots",
+  columns: {
+    name: "Shot",
+    timeRange: "Time",
+    shotType: "Shot type",
+    cameraWork: "Camera",
+    soundEffect: "Sound",
+    dialogue: "Dialogue",
+    scene: "Scene",
+  },
+  shotTypes: {
+    dash: "-",
+    "close-up": "Close-up",
+    medium: "Medium",
+    wide: "Wide",
+    aerial: "Aerial",
+    pov: "POV",
+    "over-shoulder": "Over shoulder",
+    extremeCloseUp: "Extreme close-up",
+    panorama: "Panorama",
+    mediumCloseUp: "Medium close-up",
+  },
+} as const;
