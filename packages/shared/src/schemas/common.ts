@@ -81,6 +81,10 @@ export const ERROR_CODES = {
   // Rate limiting
   RATE_LIMITED: "RATE_LIMITED",
 
+  // Storage quota
+  INSUFFICIENT_STORAGE: "INSUFFICIENT_STORAGE",
+  UPLOAD_SIZE_MISMATCH: "UPLOAD_SIZE_MISMATCH",
+
   // Payment/Credits errors (paywall errors - special handling in frontend)
   INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
   PAYMENT_REQUIRED: "PAYMENT_REQUIRED",

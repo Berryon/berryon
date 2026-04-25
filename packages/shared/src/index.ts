@@ -54,6 +54,9 @@ export * from "./schemas/agent";
 // Asset schemas
 export * from "./schemas/asset";
 
+// Storage limits + presign rate limits
+export * from "./schemas/storage";
+
 // Shared pricing helpers
 export * from "./lib/quote-credits";
 
