@@ -30,6 +30,13 @@ const envSchema = z.object({
   // Stripe keys are optional in development, required in production
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Stripe Price IDs per credit pack. Use Test-mode IDs in dev / staging
+  // and Live-mode IDs in production. When unset, checkout falls back to
+  // dynamic `price_data` (still works, but the order is not linked to a
+  // persistent Stripe Product on the dashboard).
+  STRIPE_PRICE_STARTER: z.string().optional(),
+  STRIPE_PRICE_PROFESSIONAL: z.string().optional(),
+  STRIPE_PRICE_ENTERPRISE: z.string().optional(),
   // Development mock session (only works when NODE_ENV=development)
   DEV_MOCK_SESSION: z
     .string()

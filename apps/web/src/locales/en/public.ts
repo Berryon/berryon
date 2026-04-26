@@ -145,6 +145,7 @@ export const publicMessages = {
     description: "Pay as you go with credits. Buy only what you need.",
     badges: {
       mostPopular: "Most Popular",
+      bonus: "+{{percent}}% bonus",
     },
     creditPackExtras: {
       neverExpires: "Never expires",

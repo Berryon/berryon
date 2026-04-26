@@ -136,6 +136,7 @@ export const publicMessages = {
     description: "按需购买算力，用多少买多少。",
     badges: {
       mostPopular: "最受欢迎",
+      bonus: "额外赠送 {{percent}}%",
     },
     creditPackExtras: {
       neverExpires: "永久有效",

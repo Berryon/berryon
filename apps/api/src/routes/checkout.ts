@@ -9,6 +9,7 @@ import { getSessionOrMock } from "../lib/mock-session";
 import { CHECKOUT_LIMIT, checkRateLimit, getCheckoutRateLimitKey } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
+import { getStripePriceId } from "../lib/stripe-prices";
 
 const checkoutRoute = new Hono()
   /**
@@ -52,10 +53,13 @@ const checkoutRoute = new Hono()
       const stripe = getStripe();
       const FRONTEND_URL = env.FRONTEND_URL;
 
-      const checkoutSession = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
-        line_items: [
-          {
+      // Prefer a pre-created Stripe Price (linked to a persistent Product on
+      // the dashboard) when STRIPE_PRICE_* env vars are configured. Falls
+      // back to dynamic `price_data` so local dev works without setup.
+      const priceId = getStripePriceId(creditPackage.id);
+      const lineItem: import("stripe").Stripe.Checkout.SessionCreateParams.LineItem = priceId
+        ? { price: priceId, quantity: 1 }
+        : {
             price_data: {
               currency: creditPackage.currency,
               product_data: {
@@ -65,8 +69,11 @@ const checkoutRoute = new Hono()
               unit_amount: creditPackage.price,
             },
             quantity: 1,
-          },
-        ],
+          };
+
+      const checkoutSession = await stripe.checkout.sessions.create({
+        payment_method_types: ["card"],
+        line_items: [lineItem],
         mode: "payment",
         success_url:
           returnPath &&

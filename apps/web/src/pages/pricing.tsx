@@ -117,6 +117,14 @@ export function PricingPage() {
                       })}
                     </span>
                   </li>
+                  {pkg.bonusPercent > 0 && (
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-primary" />
+                      <span className="text-sm font-medium">
+                        {t("public:pricingPage.badges.bonus", { percent: pkg.bonusPercent })}
+                      </span>
+                    </li>
+                  )}
                   <li className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-primary" />
                     <span className="text-sm">

@@ -125,15 +125,14 @@ export function RechargeDialog() {
                     {formatCount(pkg.credits, language)}{" "}
                     {t("public:landingPricing.creditsLabel", { count: "" }).trim()}
                   </span>
-                  <span>·</span>
-                  <span>
-                    {formatCurrency(
-                      Math.round((pkg.price / pkg.credits) * 100),
-                      pkg.currency,
-                      language,
-                    )}
-                    /credit
-                  </span>
+                  {pkg.bonusPercent > 0 && (
+                    <>
+                      <span>·</span>
+                      <span className="font-medium text-foreground">
+                        {t("public:pricingPage.badges.bonus", { percent: pkg.bonusPercent })}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="ml-4 text-right">

@@ -3,37 +3,44 @@
  * Hardcoded for simplicity - change here and redeploy to update pricing
  */
 
-// Credit packages. Rate tiers (lower is better value for user):
-//   Starter:  240 credits / $4.99  = $0.02079/credit (baseline)
-//   Standard: 1200 credits / $19.99 = $0.01666/credit (20% off)
-//   Power:    4000 credits / $59.99 = $0.01500/credit (28% off)
+// Credit packages. Per-credit rate (lower is better value for user):
+//   Starter:  200 credits / £4.99  = £0.02495/credit (baseline, 2.55× cost markup)
+//   Standard: 1000 credits / £19.99 = £0.01999/credit (+25% bonus)
+//   Power:    4200 credits / £69.99 = £0.01666/credit (+50% bonus)
+// Cost basis: ~£0.0098/credit (fal.ai pricing × GBP/USD). Weighted-average
+// markup ≈ 2.1×, leaving ~40% net margin after Stripe fees, refunds, VAT,
+// and infrastructure. `bonusPercent` is the extra credits over what £price
+// would buy at the Starter baseline rate.
 export const CREDIT_PACKAGES = [
   {
     id: "starter",
     name: "Starter Pack",
     description: "Low-friction first purchase for trying the platform",
-    credits: 240,
-    price: 499, // $4.99 in cents
-    currency: "usd",
+    credits: 200,
+    price: 499, // £4.99 in pence
+    currency: "gbp",
     popular: false,
+    bonusPercent: 0,
   },
   {
     id: "professional",
     name: "Standard Pack",
     description: "Balanced pack for repeat usage",
-    credits: 1200,
-    price: 1999, // $19.99 in cents
-    currency: "usd",
+    credits: 1000,
+    price: 1999, // £19.99 in pence
+    currency: "gbp",
     popular: true,
+    bonusPercent: 25,
   },
   {
     id: "enterprise",
     name: "Power Pack",
     description: "High-volume pack for power users",
-    credits: 4000,
-    price: 5999, // $59.99 in cents
-    currency: "usd",
+    credits: 4200,
+    price: 6999, // £69.99 in pence
+    currency: "gbp",
     popular: false,
+    bonusPercent: 50,
   },
 ] as const;
 
