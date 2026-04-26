@@ -57,7 +57,7 @@ const checkoutRoute = new Hono()
       // the dashboard) when STRIPE_PRICE_* env vars are configured. Falls
       // back to dynamic `price_data` so local dev works without setup.
       const priceId = getStripePriceId(creditPackage.id);
-      const lineItem: import("stripe").Stripe.Checkout.SessionCreateParams.LineItem = priceId
+      const lineItem = priceId
         ? { price: priceId, quantity: 1 }
         : {
             price_data: {
