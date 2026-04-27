@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, it, test } from "node:test";
 import {
   GPT2_PRESETS,
   roundTo16,
   scaleLockedHeight,
   scaleLockedWidth,
+  tryCommitDimension,
 } from "./gpt-image-size-input-utils";
 
 test("roundTo16: snaps to nearest multiple of 16, floor 16", () => {
@@ -63,4 +64,46 @@ test("GPT2_PRESETS: contains 7 entries with exact W/H values", () => {
     assert.equal(found!.width, e.width, `preset ${e.label} width`);
     assert.equal(found!.height, e.height, `preset ${e.label} height`);
   }
+});
+
+describe("tryCommitDimension", () => {
+  it("commits a valid integer string", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "1024", partner: 1024 }), { ok: true, value: 1024 });
+  });
+
+  it("rejects empty string", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "", partner: 1024 }), { ok: false });
+  });
+
+  it("rejects whitespace-only string", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "   ", partner: 1024 }), { ok: false });
+  });
+
+  it("rejects zero", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "0", partner: 1024 }), { ok: false });
+  });
+
+  it("rejects non-finite values like NaN strings", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "abc", partner: 1024 }), { ok: false });
+  });
+
+  it("rejects values that fail validateGptImage2Dimensions (4096 > 3840)", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "4096", partner: 1024 }), { ok: false });
+  });
+
+  it("rejects non-multiple-of-16", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "1000", partner: 1024 }), { ok: false });
+  });
+
+  it("commits when partner currently violates max-edge but candidate alone is fine", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "1024", partner: 4096 }), { ok: true, value: 1024 });
+  });
+
+  it("rejects dimensions that fail validateGptImage2Dimensions minPixels (16x16)", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "16", partner: 1024 }), { ok: false });
+  });
+
+  it("rejects non-integer float string", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "1024.5", partner: 1024 }), { ok: false });
+  });
 });

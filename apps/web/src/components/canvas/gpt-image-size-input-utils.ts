@@ -3,6 +3,7 @@
  * node:test (apps/web has no jsdom setup). The React component consumes
  * these + validateGptImage2Dimensions from @repo/shared.
  */
+import { validateGptImage2Dimensions } from "@repo/shared";
 
 export const GPT2_PRESETS: ReadonlyArray<{ label: string; width: number; height: number }> = [
   { label: "1:1", width: 1024, height: 1024 },
@@ -49,4 +50,23 @@ export function scaleLockedWidth(input: {
   if (input.currentHeight <= 0) return roundTo16(input.newHeight);
   const ratio = input.currentWidth / input.currentHeight;
   return roundTo16(input.newHeight * ratio);
+}
+
+export type CommitResult = { ok: true; value: number } | { ok: false };
+
+/**
+ * Parse a raw input string and decide whether to commit it as a width or height.
+ * Validates the candidate axis in isolation (partner dimension validation is the
+ * consumer's responsibility — see floating-action-bar's dimsInvalid).
+ */
+export function tryCommitDimension(input: { raw: string; partner: number }): CommitResult {
+  const trimmed = input.raw.trim();
+  if (trimmed.length === 0) return { ok: false };
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0) return { ok: false };
+  // Validate against (parsed, parsed) so we get a same-axis-only verdict —
+  // partner-axis problems (ratio > 3:1, total pixels too high) are reported
+  // by the existing red error text in the consumer, not blocking commit.
+  if (validateGptImage2Dimensions(parsed, parsed) !== null) return { ok: false };
+  return { ok: true, value: parsed };
 }
