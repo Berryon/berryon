@@ -1,9 +1,10 @@
 import { i18n } from "@/i18n";
-import { AssetRecordType, type Editor } from "tldraw";
+import { AssetRecordType, type Editor, createShapeId } from "tldraw";
 import { findNonOverlappingPosition } from "../canvas-position";
 import { generateNameFromFileName } from "../card-name-utils";
 import { sanitizeSerializableMeta } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
+import { safeCreateAssets, safeCreateShape } from "../safe-tldraw";
 import type { ImageMeta } from "./sanitize";
 
 export interface PlacedBox {
@@ -30,7 +31,7 @@ export const addImageFromUrl = async (
     const dimensions = await getImageDimensions(imageUrl);
 
     const assetId = AssetRecordType.createId();
-    editor.createAssets([
+    safeCreateAssets(editor, [
       {
         id: assetId,
         type: "image",
@@ -59,7 +60,8 @@ export const addImageFromUrl = async (
 
     const { x, y } = options?.position ?? findNonOverlappingPosition(editor, [], width, height);
 
-    editor.createShape({
+    safeCreateShape(editor, {
+      id: createShapeId(),
       type: "image",
       x,
       y,
@@ -94,7 +96,7 @@ export const addVideoFromUrl = async (
     const height = 512;
 
     const assetId = AssetRecordType.createId();
-    editor.createAssets([
+    safeCreateAssets(editor, [
       {
         id: assetId,
         type: "video",
@@ -113,7 +115,8 @@ export const addVideoFromUrl = async (
 
     const { x, y } = options?.position ?? findNonOverlappingPosition(editor, [], width, height);
 
-    editor.createShape({
+    safeCreateShape(editor, {
+      id: createShapeId(),
       type: "video",
       x,
       y,
