@@ -8,6 +8,7 @@ import {
   useEditor,
 } from "tldraw";
 import "tldraw/tldraw.css";
+import { AssetDialog } from "@/components/assets/asset-dialog";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { useSelectionState } from "@/hooks/use-selection-state";
@@ -30,7 +31,6 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { AssetDialog } from "@/components/assets/asset-dialog";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
@@ -51,6 +51,7 @@ import { ShapeInfoButton } from "./shape-info-button";
 import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
+import { tldrawErrorComponents } from "./tldraw-error-fallbacks";
 import { UploadingOverlay } from "./uploading-overlay";
 
 const AUTO_SAVE_DELAY = 2000;
@@ -481,7 +482,7 @@ export function TldrawCanvas({
         shapeUtils={customShapeUtils}
         tools={customTools}
         options={{ createTextOnCanvasDoubleClick: false }}
-        components={{ InFrontOfTheCanvas, ...uiComponents }}
+        components={{ InFrontOfTheCanvas, ...tldrawErrorComponents, ...uiComponents }}
         onMount={handleMount}
       >
         <CanvasInner canvasData={canvasData} onSave={onSave} />
