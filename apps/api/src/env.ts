@@ -90,13 +90,14 @@ function applyPortlessDefaults(): void {
     process.env.BETTER_AUTH_URL = portlessUrl;
   }
 
-  // FRONTEND_URL = strip the leading "api." from the hostname
+  // FRONTEND_URL = drop the "api" hostname segment (which lives at the
+  // start for the main worktree and one segment in for linked worktrees).
   // e.g. "https://api.berryon.localhost" → "https://berryon.localhost"
   //      "https://fix-ui.api.berryon.localhost" → "https://fix-ui.berryon.localhost"
   if (!process.env.FRONTEND_URL) {
     try {
       const url = new URL(portlessUrl);
-      url.hostname = url.hostname.replace(/^api\./, "");
+      url.hostname = url.hostname.replace(/(^|\.)api\./, "$1");
       process.env.FRONTEND_URL = url.origin;
     } catch {
       // Invalid URL — skip derivation, let Zod catch it
