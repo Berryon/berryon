@@ -6,6 +6,7 @@ import {
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
 } from "../image-assets-helpers";
+import { safeCreateAssets, safeCreateShape, safeDeleteShape } from "../safe-tldraw";
 import { type ImageMeta, sanitizeMeta } from "./sanitize";
 
 // Options for creating placeholder shape
@@ -52,7 +53,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
 
   // Create asset for placeholder
   const assetId = AssetRecordType.createId();
-  editor.createAssets([
+  safeCreateAssets(editor, [
     {
       id: assetId,
       type: "image",
@@ -82,7 +83,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
         }
       : undefined;
 
-  editor.createShape({
+  safeCreateShape(editor, {
     id: shapeId,
     type: "image",
     x: finalX,
@@ -131,7 +132,7 @@ export const createInpaintPlaceholder = (
   const { prompt, width, height, x, y } = options;
 
   const assetId = AssetRecordType.createId();
-  editor.createAssets([
+  safeCreateAssets(editor, [
     {
       id: assetId,
       type: "image",
@@ -149,7 +150,7 @@ export const createInpaintPlaceholder = (
   ]);
 
   const shapeId = createShapeId();
-  editor.createShape({
+  safeCreateShape(editor, {
     id: shapeId,
     type: "image",
     x,
@@ -169,5 +170,5 @@ export const createInpaintPlaceholder = (
 
 // Remove placeholder shape (on error)
 export const removePlaceholderShape = (editor: Editor, shapeId: string): void => {
-  editor.deleteShape(shapeId as TLShapeId);
+  safeDeleteShape(editor, shapeId as TLShapeId);
 };
