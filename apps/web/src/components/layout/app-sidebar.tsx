@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { env } from "@/env";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -119,9 +120,21 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
           {isExpanded ? (
             <div className="w-full space-y-4 px-1">
               <div className="space-y-3">
-                <Link to={ROUTES.HOME} className="block px-2">
-                  <Logo size="lg" />
-                </Link>
+                <div className="flex items-center justify-between px-2">
+                  <Link to={ROUTES.HOME}>
+                    <Logo size="lg" />
+                  </Link>
+                  {env.VITE_BETA_MODE && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                          {t("sidebar.betaBadge")}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">{t("sidebar.betaTooltip")}</TooltipContent>
+                    </Tooltip>
+                  )}
+                </div>
 
                 <Link to={ROUTES.HOME} className="block">
                   <Button className="h-11 w-full justify-start gap-2.5 rounded-2xl px-4 text-sm">

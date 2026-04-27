@@ -12,6 +12,7 @@ export const projects = {
     viewAll: "View all >",
     promptPlaceholder: "Describe what you want to create...",
     promptHint: "Press Enter to start creating, Shift + Enter for new line",
+    poweredBy: "Powered by leading models",
     updated: "Updated",
     emptyTitle: "No projects yet",
     emptyDescription: "Start by describing what you want to create above",

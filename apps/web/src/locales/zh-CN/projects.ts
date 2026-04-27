@@ -12,6 +12,7 @@ export const projects = {
     viewAll: "查看全部 >",
     promptPlaceholder: "描述你想创作的画面...",
     promptHint: "按 Enter 开始创作，Shift + Enter 换行",
+    poweredBy: "由顶尖模型驱动",
     updated: "更新于",
     emptyTitle: "还没有项目",
     emptyDescription: "先在上面描述你想创作的内容吧",

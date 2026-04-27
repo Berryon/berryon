@@ -1,3 +1,4 @@
+import { getModelIcon } from "@/lib/model-icons";
 import { ArrowUp, Sparkle } from "@phosphor-icons/react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -8,6 +9,14 @@ interface HomePromptPanelProps {
   isCreating: boolean;
   onCreate: () => void;
 }
+
+const FEATURED_MODELS: { id: string; provider: string; label: string }[] = [
+  { id: "nano-banana-2", provider: "fal", label: "Nano Banana 2" },
+  { id: "nano-banana-pro", provider: "fal", label: "Nano Banana Pro" },
+  { id: "seedream-5-lite", provider: "fal", label: "Seedream 5" },
+  { id: "gpt-image-2", provider: "openai", label: "GPT Image 2" },
+  { id: "kling-v3-pro", provider: "fal", label: "Kling 3 Pro" },
+];
 
 export function HomePromptPanel({
   currentPrompt,
@@ -62,6 +71,27 @@ export function HomePromptPanel({
         </div>
 
         <p className="mt-2 text-center text-xs text-muted-foreground">{t("home.promptHint")}</p>
+
+        {/* Powered by — featured models */}
+        <div className="mt-6 flex flex-col items-center gap-2.5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70">
+            {t("home.poweredBy")}
+          </p>
+          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            {FEATURED_MODELS.map((model) => {
+              const Icon = getModelIcon(model.id, model.provider).Mono;
+              return (
+                <li
+                  key={model.id}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground/80"
+                >
+                  <Icon size={14} className="shrink-0" />
+                  <span>{model.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </motion.div>
   );
