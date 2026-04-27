@@ -3,6 +3,12 @@ import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tld
 import { writeGenerationBinding } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
 import { resizePlaceholderShape } from "../placeholder-shape";
+import {
+  safeCreateAssets,
+  safeCreateShape,
+  safeDeleteShape,
+  safeUpdateShape,
+} from "../safe-tldraw";
 import { type ImageMeta, sanitizeMeta } from "./sanitize";
 
 // Update placeholder shape with real image (from URL)
@@ -20,7 +26,7 @@ export const updatePlaceholderWithImage = async (
 
   // Create new asset with real image
   const newAssetId = AssetRecordType.createId();
-  editor.createAssets([
+  safeCreateAssets(editor, [
     {
       id: newAssetId,
       type: "image",
@@ -80,7 +86,7 @@ export const updatePlaceholderWithImage = async (
     : newMeta;
 
   // Update shape with new asset and meta
-  editor.updateShape({
+  safeUpdateShape(editor, {
     id: shapeId as TLShapeId,
     type: "image",
     props: {
@@ -108,7 +114,7 @@ export const updatePlaceholderWithVideo = (
 
   // Create video asset
   const newAssetId = AssetRecordType.createId();
-  editor.createAssets([
+  safeCreateAssets(editor, [
     {
       id: newAssetId,
       type: "video",
@@ -149,8 +155,8 @@ export const updatePlaceholderWithVideo = (
 
   // Replace placeholder image shape with video shape
   const newShapeId = createShapeId();
-  editor.deleteShape(shapeId as TLShapeId);
-  editor.createShape({
+  safeDeleteShape(editor, shapeId as TLShapeId);
+  safeCreateShape(editor, {
     id: newShapeId,
     type: "video",
     x,
