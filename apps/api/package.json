@@ -17,6 +17,7 @@
   },
   "scripts": {
     "dev": "portless run --name api.berryon tsx watch --import ./src/bootstrap.ts src/index.ts",
+    "dev:fixed-port": "tsx watch --import ./src/bootstrap.ts src/index.ts",
     "build": "tsc",
     "start": "tsx --import ./src/bootstrap.ts src/index.ts",
     "worker": "tsx --import ./src/bootstrap.ts src/worker.ts",

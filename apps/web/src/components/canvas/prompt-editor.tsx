@@ -79,7 +79,7 @@ export function PromptEditor({
       attributes: {
         class:
           "w-full resize-none border-none bg-transparent text-sm leading-[1.5] text-foreground outline-none",
-        style: "min-height: 40px; max-height: 100px; overflow-y: auto;",
+        style: "min-height: 60px; max-height: 100px; overflow-y: auto;",
       },
       handleKeyDown: (_view, event) => {
         // When the mention suggestion popup is open, let the suggestion plugin handle Enter
