@@ -1,9 +1,14 @@
 import { Link, LinkBreak } from "@phosphor-icons/react";
 import { validateGptImage2Dimensions } from "@repo/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
-import { GPT2_PRESETS, scaleLockedHeight, scaleLockedWidth } from "./gpt-image-size-input-utils";
+import {
+  GPT2_PRESETS,
+  scaleLockedHeight,
+  scaleLockedWidth,
+  tryCommitDimension,
+} from "./gpt-image-size-input-utils";
 
 export interface GptImageSizeInputProps {
   width: number;
@@ -14,29 +19,50 @@ export interface GptImageSizeInputProps {
 export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInputProps) {
   const { t } = useTranslation("canvas");
   const [locked, setLocked] = useState(false);
+  // Local string state lets the user type freely without flooding the store
+  // with invalid intermediate values like "" or "0" or "16384".
+  const [widthRaw, setWidthRaw] = useState(String(width));
+  const [heightRaw, setHeightRaw] = useState(String(height));
+
+  // Re-sync local state when committed props change (preset click, parent reset).
+  useEffect(() => {
+    setWidthRaw(String(width));
+  }, [width]);
+  useEffect(() => {
+    setHeightRaw(String(height));
+  }, [height]);
+
   const err = validateGptImage2Dimensions(width, height);
 
-  function handleWidthChange(next: number) {
-    if (!Number.isFinite(next)) return;
+  function commitWidth() {
+    const result = tryCommitDimension({ raw: widthRaw, partner: height });
+    if (!result.ok) {
+      setWidthRaw(String(width));
+      return;
+    }
     if (locked) {
       onChange(
-        next,
-        scaleLockedHeight({ currentWidth: width, currentHeight: height, newWidth: next }),
+        result.value,
+        scaleLockedHeight({ currentWidth: width, currentHeight: height, newWidth: result.value }),
       );
     } else {
-      onChange(next, height);
+      onChange(result.value, height);
     }
   }
 
-  function handleHeightChange(next: number) {
-    if (!Number.isFinite(next)) return;
+  function commitHeight() {
+    const result = tryCommitDimension({ raw: heightRaw, partner: width });
+    if (!result.ok) {
+      setHeightRaw(String(height));
+      return;
+    }
     if (locked) {
       onChange(
-        scaleLockedWidth({ currentWidth: width, currentHeight: height, newHeight: next }),
-        next,
+        scaleLockedWidth({ currentWidth: width, currentHeight: height, newHeight: result.value }),
+        result.value,
       );
     } else {
-      onChange(width, next);
+      onChange(width, result.value);
     }
   }
 
@@ -50,8 +76,15 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
             <input
               type="number"
               aria-label={t("settings.width")}
-              value={width}
-              onChange={(e) => handleWidthChange(Number(e.target.value))}
+              value={widthRaw}
+              onChange={(e) => setWidthRaw(e.target.value)}
+              onBlur={commitWidth}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
               className="w-full bg-transparent text-xs outline-none"
             />
           </div>
@@ -72,8 +105,15 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
             <input
               type="number"
               aria-label={t("settings.height")}
-              value={height}
-              onChange={(e) => handleHeightChange(Number(e.target.value))}
+              value={heightRaw}
+              onChange={(e) => setHeightRaw(e.target.value)}
+              onBlur={commitHeight}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
               className="w-full bg-transparent text-xs outline-none"
             />
           </div>
