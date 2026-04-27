@@ -5,6 +5,7 @@ import {
   getNextPlaceholderDraftState,
   getResizedPlaceholderFrame,
 } from "./placeholder-layout";
+import { safeUpdateShape } from "./safe-tldraw";
 
 export const resizePlaceholderShape = (
   editor: Editor,
@@ -32,7 +33,7 @@ export const resizePlaceholderShape = (
     },
   );
 
-  editor.updateShape({
+  safeUpdateShape(editor, {
     id: shape.id,
     type: "image",
     x: frame.x,
@@ -73,7 +74,7 @@ export const syncDraftPlaceholderAspectRatio = (
     },
   );
 
-  editor.updateShape({
+  safeUpdateShape(editor, {
     id: shape.id,
     type: "image",
     x: next.frame.x,
