@@ -36,6 +36,7 @@ export const common = {
     unexpected: "发生了意外错误",
     checkoutFailed: "结算失败",
     userDataFailed: "获取用户数据失败",
+    operationFailed: "操作失败，请重试",
   },
   errorBoundary: {
     title: "页面出现错误",

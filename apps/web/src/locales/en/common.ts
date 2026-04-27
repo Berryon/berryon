@@ -36,6 +36,7 @@ export const common = {
     unexpected: "An unexpected error occurred",
     checkoutFailed: "Checkout failed",
     userDataFailed: "Failed to fetch user data",
+    operationFailed: "Operation failed, please try again",
   },
   errorBoundary: {
     title: "Something went wrong",
