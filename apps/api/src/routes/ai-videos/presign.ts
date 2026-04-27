@@ -16,6 +16,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import {
   PRESIGN_LIMIT_HOUR,
   PRESIGN_LIMIT_MINUTE,
+  PRESIGN_LIMIT_SECOND,
   checkRateLimit,
   getPresignRateLimitKey,
 } from "../../lib/rate-limit";
@@ -42,7 +43,14 @@ const presignRoute = new Hono()
 
     const { projectId, contentType, fileSize } = c.req.valid("json");
 
-    // Rate limit — minute window first (stricter), then hour window
+    // Rate limit — second window first (stops microsecond bursts), then minute, then hour
+    const secondCheck = checkRateLimit(
+      getPresignRateLimitKey(session.user.id, "s"),
+      PRESIGN_LIMIT_SECOND,
+    );
+    if (secondCheck.limited) {
+      return errors.tooManyRequests(c, "Upload rate limit exceeded — slow down a moment");
+    }
     const minuteCheck = checkRateLimit(
       getPresignRateLimitKey(session.user.id, "m"),
       PRESIGN_LIMIT_MINUTE,

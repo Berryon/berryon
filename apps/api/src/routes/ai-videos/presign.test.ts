@@ -237,7 +237,7 @@ describe("Presigned Video Upload Routes", () => {
       expect(res.status).toBe(503);
     });
 
-    it("returns 429 after exceeding the per-minute presign rate limit", async () => {
+    it("returns 429 after exceeding the per-second burst limit", async () => {
       const { app } = createTestApp();
       const validBody = {
         projectId: testProject.id,
@@ -246,7 +246,8 @@ describe("Presigned Video Upload Routes", () => {
         fileSize: 1024,
       };
 
-      for (let i = 0; i < PRESIGN_RATE_LIMIT.perMinute; i++) {
+      // Burst within a single second — these all share one rate-limit window.
+      for (let i = 0; i < PRESIGN_RATE_LIMIT.perSecond; i++) {
         const ok = await app.request("/presign", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

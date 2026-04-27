@@ -13,11 +13,14 @@ export type CanvasStorageTier = keyof typeof CANVAS_STORAGE_LIMITS;
 
 /**
  * Sliding-window rate limit applied to /api/ai-images/presign and
- * /api/ai-videos/presign per user. Both windows must pass.
+ * /api/ai-videos/presign per user. All three windows must pass — the
+ * second window catches microsecond-level burst loops the minute
+ * window can't react to in time.
  */
 export const PRESIGN_RATE_LIMIT = {
   perHour: 120,
   perMinute: 40,
+  perSecond: 5,
 } as const;
 
 /**

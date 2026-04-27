@@ -146,8 +146,13 @@ export const AUTH_IP_LIMIT: RateLimitConfig = {
 
 /**
  * Presigned upload URL rate limits per user.
- * Both windows are checked; the request fails if either is exceeded.
- * 120/h ≈ heavy designer workflow; 40/min stops scripted bursts.
+ * All three windows are checked; the request fails if any is exceeded.
+ * - 5/sec: stops microsecond-level burst loops (DDoS shape) before the
+ *   minute window has had time to react.
+ * - 40/min: smooths a sustained scripted upload pattern.
+ * - 120/h: caps total cost from a long-running attacker.
+ * Frontend MAX_CONCURRENT_UPLOADS is 3, so the second window has 2 of
+ * headroom for legitimate parallel uploads.
  */
 export const PRESIGN_LIMIT_HOUR: RateLimitConfig = {
   windowMs: 60 * 60 * 1000,
@@ -157,6 +162,11 @@ export const PRESIGN_LIMIT_HOUR: RateLimitConfig = {
 export const PRESIGN_LIMIT_MINUTE: RateLimitConfig = {
   windowMs: 60 * 1000,
   maxRequests: 40,
+};
+
+export const PRESIGN_LIMIT_SECOND: RateLimitConfig = {
+  windowMs: 1000,
+  maxRequests: 5,
 };
 
 // =============================================================================
@@ -208,9 +218,9 @@ export function getAgentChatRateLimitKey(userId: string): string {
 /**
  * Generate rate limit key for presigned uploads per user
  * @param userId User identifier
- * @param window Time window: "h" for hour, "m" for minute
+ * @param window Time window: "s" for second, "m" for minute, "h" for hour
  */
-export function getPresignRateLimitKey(userId: string, window: "h" | "m"): string {
+export function getPresignRateLimitKey(userId: string, window: "s" | "m" | "h"): string {
   return `presign:${window}:${userId}`;
 }
 
