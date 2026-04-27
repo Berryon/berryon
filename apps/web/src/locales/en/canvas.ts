@@ -1,5 +1,6 @@
 import { taskDetail } from "./canvas-task-detail";
 import { toolbarExtras } from "./canvas-toolbar-extras";
+import { canvasErrors } from "./canvas-errors";
 
 export const canvas = {
   topBar: {
@@ -77,30 +78,7 @@ export const canvas = {
       confirm: "Confirm",
     },
   },
-  errors: {
-    projectIdMissing: "Project ID is missing",
-    maxConcurrentImages: "You can generate up to {{count}} images at the same time",
-    maxConcurrentTasks: "You can run up to {{count}} tasks at the same time",
-    maxConcurrentUploads: "You can upload up to {{count}} files at the same time",
-    readImageDimensionsFailed: "Failed to read image dimensions",
-    readVideoMetadataFailed: "Failed to read video info",
-    videoTooLarge: "Video is too large (max {{maxMb}} MB)",
-    retryUploadUnavailable: "This upload task cannot be retried",
-    presignUploadFailed: "Failed to get upload URL",
-    uploadStorageFailed: "Upload to storage failed ({{status}})",
-    confirmUploadFailed: "Failed to confirm upload",
-    uploadFailed: "Upload failed, please try again",
-    uploadUnsupportedType: "Unsupported file type",
-    generateStoryboardFailed: "Failed to generate storyboard table",
-    gptImage2: {
-      integer: "Width and height must be integers",
-      multipleOf16: "Width and height must be multiples of 16",
-      maxEdge: "Longest edge cannot exceed 3840",
-      minPixels: "Total pixels must be at least 655,360",
-      maxPixels: "Total pixels cannot exceed 8,294,400",
-      maxRatio: "Aspect ratio cannot exceed 3:1",
-    },
-  },
+  errors: canvasErrors,
   actionBar: {
     inpaintModeHint:
       "Inpaint mode: paint the area you want to redraw on the image, then enter a prompt.",

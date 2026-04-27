@@ -1,5 +1,6 @@
 import { taskDetail } from "./canvas-task-detail";
 import { toolbarExtras } from "./canvas-toolbar-extras";
+import { canvasErrors } from "./canvas-errors";
 
 export const canvas = {
   topBar: {
@@ -75,30 +76,7 @@ export const canvas = {
       confirm: "确认",
     },
   },
-  errors: {
-    projectIdMissing: "未设置项目 ID",
-    maxConcurrentImages: "最多同时生成 {{count}} 张图片",
-    maxConcurrentTasks: "最多同时运行 {{count}} 个任务",
-    maxConcurrentUploads: "最多同时上传 {{count}} 个文件",
-    readImageDimensionsFailed: "无法读取图片尺寸",
-    readVideoMetadataFailed: "无法读取视频信息",
-    videoTooLarge: "视频过大（最大 {{maxMb}} MB）",
-    retryUploadUnavailable: "无法重试该上传任务",
-    presignUploadFailed: "获取上传 URL 失败",
-    uploadStorageFailed: "上传到存储失败 ({{status}})",
-    confirmUploadFailed: "确认上传失败",
-    uploadFailed: "上传失败，请重试",
-    uploadUnsupportedType: "不支持的文件类型",
-    generateStoryboardFailed: "生成分镜表失败",
-    gptImage2: {
-      integer: "宽高必须为整数",
-      multipleOf16: "宽度和高度必须是 16 的倍数",
-      maxEdge: "最长边不能超过 3840",
-      minPixels: "总像素不能低于 655,360",
-      maxPixels: "总像素不能超过 8,294,400",
-      maxRatio: "宽高比不能超过 3:1",
-    },
-  },
+  errors: canvasErrors,
   actionBar: {
     inpaintModeHint: "局部重绘模式：在图片上绘制要重绘的区域，然后输入描述。",
     referenceImages_one: "1 张参考图",
