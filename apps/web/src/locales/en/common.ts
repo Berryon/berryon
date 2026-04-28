@@ -70,23 +70,46 @@ export const common = {
     terms: "Terms",
   },
   recharge: {
-    title: "Get More Credits",
+    title: "Top up your canvas",
     titleInsufficient: "Insufficient Credits",
-    subtitle: "Choose a credit pack to continue creating.",
+    eyebrow: "Top up · GBP",
+    subtitle:
+      "Credits never expire and are charged only when you generate. Secure checkout via Stripe.",
     subtitleInsufficient: "You don't have enough credits for this operation. Top up to continue.",
+    balanceLabel: "Balance",
+    balanceUnit: "credits",
     currentBalance: "Current balance: {{count}} credits",
+    recommendedTag: "Recommended",
+    bonusLabel: "BONUS",
+    bonusExtraLabel: "EXTRA",
+    selectShort: "Select",
+    selectNamed: "Choose {{name}}",
     buyNow: "Buy Now",
-    faqTitle: "Frequently Asked Questions",
+    faqTitle: "Frequently Asked",
+    faqExpandHint: "Click to expand",
     rechargeSuccess: "Credits added successfully!",
+    packageHelpers: {
+      starterTagline: "First taste",
+      standardTagline: "Daily work · Featured",
+      powerTagline: "Heavy lifting",
+      // {{lo}}-{{hi}} are the image count derived from (premium 16 cr/image, standard 8 cr/image)
+      imageRange: "credits · ≈ {{hi}}–{{lo}} images (standard / premium)",
+    },
     faq: {
-      expireQ: "Do credits expire?",
-      expireA: "No. Credits never expire and remain in your account until used.",
-      paymentQ: "What payment methods are accepted?",
-      paymentA: "We accept all major credit and debit cards via Stripe.",
-      deliveryQ: "How soon are credits available?",
-      deliveryA: "Credits are added to your account instantly after payment.",
       refundQ: "Can I get a refund?",
-      refundA: "We do not offer refunds for purchased credits. Please choose your pack carefully.",
+      refundA:
+        "Purchased credits are non-refundable. Please confirm your tier before checkout — credits never expire.",
+      expireQ: "Do credits expire?",
+      expireA: "No. Credits stay in your account indefinitely until you spend them.",
+      failureQ: "Do failed generations cost credits?",
+      failureA:
+        "No. If a generation fails due to server error, model issue or timeout, the deducted credits are automatically refunded.",
+      deliveryQ: "How soon are credits available?",
+      deliveryA:
+        "Once Stripe confirms payment, credits land in your account instantly — no manual confirmation needed.",
+      tierDiffQ: "What's different between tiers besides the credit amount?",
+      tierDiffA:
+        "Nothing else. All tiers share the same features and models. Standard / Power simply give you more credits at a lower per-credit rate.",
       imageCostQ: "How many credits does image generation cost?",
       imageCostA:
         "Standard 1K images cost around 8 credits. Premium models start at 16 credits. Larger sizes (2K, 4K) scale up proportionally, peaking around 30 credits per image.",
@@ -96,9 +119,6 @@ export const common = {
       editCostQ: "How much do inpainting and upscaling cost?",
       editCostA:
         "Inpainting costs about 8 credits per edit, upscaling about 5 credits, background removal about 2 credits.",
-      modelPriceQ: "Why do different models have different prices?",
-      modelPriceA:
-        "Each AI model has different computational costs. Premium models produce higher-quality results but require more resources, which is reflected in the credit cost.",
     },
   },
 } as const;
