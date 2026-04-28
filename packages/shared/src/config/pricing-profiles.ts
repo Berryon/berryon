@@ -51,10 +51,15 @@ export interface PricingProfile {
   };
 }
 
-// Credit rate: $0.02079/credit (Starter baseline; 1 credit ≈ $0.021).
-// Pricing strategy: markup 60% (cost × 1.6) — user price ≈ 1.6 × fal cost.
-// Credits per unit = ceil( cost × 1.6 / 0.02079 / 2 ) × 2 → all prices
-// are even. Small-cost models hit the natural floor of 2 credits.
+// Cost-side anchor: 1 credit ≡ $0.01 fal cost.
+// Formula: credits = ceil2(fal_cost_usd × 100), where ceil2(x) =
+// Math.ceil(x / 2) * 2 (rounds UP to the next even credit, minimum 2).
+// User-facing GBP price comes from packages/shared/src/config/pricing.ts;
+// see docs/pricing/payg-recommendation.md for the two-layer rate model.
+//
+// All numbers below are derived directly from fal's published per-call
+// pricing — no markup is applied at this layer; margin lives entirely
+// on the credit-package side.
 export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   // nano-banana-2. fal cost per size: 0.5K=$0.06, 1K=$0.08, 2K=$0.12,
   // 3K=$0.14, 4K=$0.16.
@@ -62,18 +67,18 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-basic",
     baseCredits: 8, // 1K anchor (used when size not in matrix)
     roundingUnit: 2,
-    sizeCreditsMatrix: { "0.5K": 6, "1K": 8, "2K": 10, "3K": 12, "4K": 14 },
+    sizeCreditsMatrix: { "0.5K": 6, "1K": 8, "2K": 12, "3K": 14, "4K": 16 },
   },
   // nano-banana-pro. fal cost per size: 1K=$0.15, 2K=$0.225, 3K=$0.26,
   // 4K=$0.30.
   "image-premium": {
     id: "image-premium",
-    baseCredits: 12, // 1K anchor
+    baseCredits: 16, // 1K anchor
     roundingUnit: 2,
-    sizeCreditsMatrix: { "1K": 12, "2K": 18, "3K": 20, "4K": 24 },
+    sizeCreditsMatrix: { "1K": 16, "2K": 24, "3K": 26, "4K": 30 },
   },
   // Flat-rate models: seedream-4.5 ($0.03), seedream-5-lite ($0.035),
-  // flux-2-pro ($0.03). All land at 4 credits under markup 1.6 ceil-to-2.
+  // flux-2-pro ($0.03). All land at 4 credits under ceil2(cost × 100).
   "image-flat": {
     id: "image-flat",
     baseCredits: 4,
@@ -90,8 +95,8 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       // 3:2 1536×1024: low $0.013 / med $0.050 / high $0.199
       // 2:3 1024×1536: low $0.013 / med $0.051 / high $0.200
       low: { "1:1": 2, "3:2": 2, "2:3": 2 },
-      medium: { "1:1": 4, "3:2": 4, "2:3": 4 },
-      high: { "1:1": 12, "3:2": 16, "2:3": 16 },
+      medium: { "1:1": 4, "3:2": 6, "2:3": 6 },
+      high: { "1:1": 14, "3:2": 20, "2:3": 20 },
     },
   },
   // gpt-image-2: fal's official per-size/per-quality table
@@ -104,70 +109,78 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     sizeQualityMatrix: {
       buckets: [
         // 1024×768 = 786,432 px. fal: $0.01/$0.04/$0.15
-        { maxPixels: 786_432, credits: { low: 2, medium: 4, high: 12 } },
+        { maxPixels: 786_432, credits: { low: 2, medium: 4, high: 16 } },
         // 1024×1024 = 1,048,576 px. fal: $0.01/$0.06/$0.22
-        { maxPixels: 1_048_576, credits: { low: 2, medium: 6, high: 18 } },
+        { maxPixels: 1_048_576, credits: { low: 2, medium: 6, high: 22 } },
         // 1024×1536 = 1,572,864 px. fal: $0.01/$0.05/$0.17
-        { maxPixels: 1_572_864, credits: { low: 2, medium: 4, high: 14 } },
+        { maxPixels: 1_572_864, credits: { low: 2, medium: 6, high: 18 } },
         // 1920×1080 = 2,073,600 px. fal: $0.01/$0.04/$0.16
-        { maxPixels: 2_073_600, credits: { low: 2, medium: 4, high: 14 } },
+        { maxPixels: 2_073_600, credits: { low: 2, medium: 4, high: 16 } },
         // 2560×1440 = 3,686,400 px. fal: $0.01/$0.06/$0.23
-        { maxPixels: 3_686_400, credits: { low: 2, medium: 6, high: 18 } },
+        { maxPixels: 3_686_400, credits: { low: 2, medium: 6, high: 24 } },
         // 3840×2160 = 8,294,400 px. fal: $0.02/$0.11/$0.41
-        { maxPixels: 8_294_400, credits: { low: 2, medium: 10, high: 32 } },
+        { maxPixels: 8_294_400, credits: { low: 2, medium: 12, high: 42 } },
       ],
     },
   },
-  // veo-3.1-fast ($0.10/s). Per-duration credits after markup 1.6 ceil-to-2.
+  // veo-3.1-fast ($0.10/s). Per-duration credits = ceil2(cost × 100).
+  // DEPRECATED: Vertex provider is currently disabled in all environments
+  // and fal does not proxy veo. These rows stay so credits show up
+  // correctly if Vertex is ever re-enabled.
   "video-fast": {
     id: "video-fast",
-    baseCredits: 8,
+    baseCredits: 10, // per-second anchor ($0.10 → 10 credits)
     roundingUnit: 2,
-    durationCreditsMatrix: { 4: 32, 5: 40, 6: 48, 7: 54, 8: 62 },
+    durationCreditsMatrix: { 4: 40, 5: 50, 6: 60, 7: 70, 8: 80 },
   },
-  // kling-v3-pro ($0.112/s).
+  // kling-v3-pro ($0.112/s) on fal.
   "video-kling": {
     id: "video-kling",
-    baseCredits: 9,
+    baseCredits: 12, // per-second anchor (ceil2($0.112 × 100) = 12)
     roundingUnit: 2,
+    // ceil2($0.112 × seconds × 100):
+    // 3=34, 4=46, 5=56, 6=68, 7=80, 8=90, 9=102, 10=112,
+    // 11=124, 12=136, 13=146, 14=158, 15=168
     durationCreditsMatrix: {
-      3: 28,
-      4: 36,
-      5: 44,
-      6: 52,
-      7: 62,
-      8: 70,
-      9: 78,
-      10: 88,
-      11: 96,
-      12: 104,
-      13: 114,
-      14: 122,
-      15: 130,
+      3: 34,
+      4: 46,
+      5: 56,
+      6: 68,
+      7: 80,
+      8: 90,
+      9: 102,
+      10: 112,
+      11: 124,
+      12: 136,
+      13: 146,
+      14: 158,
+      15: 168,
     },
   },
-  // veo-3.1 full ($0.20/s).
+  // veo-3.1 full ($0.20/s). DEPRECATED — see video-fast above.
   "video-veo": {
     id: "video-veo",
-    baseCredits: 16,
+    baseCredits: 20, // per-second anchor ($0.20 → 20 credits)
     roundingUnit: 2,
-    durationCreditsMatrix: { 4: 62, 5: 78, 6: 92, 7: 108, 8: 124 },
+    durationCreditsMatrix: { 4: 80, 5: 100, 6: 120, 7: 140, 8: 160 },
   },
-  // seedance ($0.052/s).
+  // seedance-v1.5-pro ($0.052/s) on fal.
   "video-seedance": {
     id: "video-seedance",
-    baseCredits: 4,
+    baseCredits: 6, // per-second anchor (ceil2($0.052 × 100) = 6)
     roundingUnit: 2,
+    // ceil2($0.052 × seconds × 100):
+    // 4=22, 5=26, 6=32, 7=38, 8=42, 9=48, 10=52, 11=58, 12=64
     durationCreditsMatrix: {
-      4: 16,
-      5: 22,
-      6: 24,
-      7: 30,
-      8: 34,
-      9: 38,
-      10: 40,
-      11: 46,
-      12: 48,
+      4: 22,
+      5: 26,
+      6: 32,
+      7: 38,
+      8: 42,
+      9: 48,
+      10: 52,
+      11: 58,
+      12: 64,
     },
   },
   // Inpaint (nano-banana-2 edit, fal $0.08).
@@ -176,7 +189,10 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseCredits: 8,
     roundingUnit: 2,
   },
-  // Upscale (currently disabled — Vertex only).
+  // Upscale via fal-ai/seedvr/upscale/image. fal charges $0.001 per
+  // OUTPUT megapixel — see quoteUpscaleCredits in lib/quote-credits.ts
+  // for the per-MP formula. The MIN_CREDITS floor (5) dominates for
+  // small images so users see a flat-feeling charge.
   "image-upscale": {
     id: "image-upscale",
     baseCredits: 5,

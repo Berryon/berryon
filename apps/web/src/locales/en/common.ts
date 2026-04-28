@@ -89,12 +89,13 @@ export const common = {
       refundA: "We do not offer refunds for purchased credits. Please choose your pack carefully.",
       imageCostQ: "How many credits does image generation cost?",
       imageCostA:
-        "Standard models cost around 10 credits per image. Premium models cost around 20 credits. Larger image sizes (2K, 4K) cost 1.5x to 2x more.",
+        "Standard 1K images cost around 8 credits. Premium models start at 16 credits. Larger sizes (2K, 4K) scale up proportionally, peaking around 30 credits per image.",
       videoCostQ: "How many credits does video generation cost?",
       videoCostA:
-        "Video generation costs 60–120 credits for standard models and 56–210 credits for premium models, depending on duration (4–15 seconds).",
+        "Video cost scales with duration and model. Kling at 8s is around 90 credits; SeedDance at 8s is around 42 credits. Across 3–15s the range is 22–168 credits.",
       editCostQ: "How much do inpainting and upscaling cost?",
-      editCostA: "Inpainting costs about 10 credits per edit. Upscaling costs about 5 credits.",
+      editCostA:
+        "Inpainting costs about 8 credits per edit, upscaling about 5 credits, background removal about 2 credits.",
       modelPriceQ: "Why do different models have different prices?",
       modelPriceA:
         "Each AI model has different computational costs. Premium models produce higher-quality results but require more resources, which is reflected in the credit cost.",

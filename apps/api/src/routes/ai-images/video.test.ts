@@ -114,7 +114,7 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "vertex",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 32,
+        creditsReserved: 40,
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -150,22 +150,22 @@ describe("AI Video Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      // veo-3.1-fast @ 4s: 32 credits (video-fast profile)
-      expect(updatedUser.credits).toBe(968);
+      // veo-3.1-fast @ 4s: 40 credits (video-fast profile)
+      expect(updatedUser.credits).toBe(960);
 
       const records = await db
         .select()
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-32);
+      expect(records[0].amount).toBe(-40);
       expect(records[0].type).toBe("video");
     });
 
     it("maps insufficient credits to a rejected video submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `video-test-user-${randomUUID()}`;
-      // veo-3.1-fast @ 4s costs 32 credits — give 20 so reservation fails.
+      // veo-3.1-fast @ 4s costs 40 credits — give 20 so reservation fails.
       testUser = await createTestUser({ id: currentSessionUserId, credits: 20 });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
