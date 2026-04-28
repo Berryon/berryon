@@ -1,11 +1,12 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
-import { Chat, ShieldCheck, Users } from "@phosphor-icons/react";
+import { Calculator, Chat, ShieldCheck, Users } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { FeedbackPanel } from "./feedback-panel";
+import { PricingPanel } from "./pricing-panel";
 import { UsersPanel } from "./users-panel";
 
 function useAdminCheck() {
@@ -57,6 +58,10 @@ export function AdminPage() {
             <Chat className="h-4 w-4" />
             {t("page.tabs.feedback")}
           </TabsTrigger>
+          <TabsTrigger value="pricing" className="gap-2">
+            <Calculator className="h-4 w-4" />
+            定价
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" className="mt-6">
@@ -65,6 +70,10 @@ export function AdminPage() {
 
         <TabsContent value="feedback" className="mt-6">
           <FeedbackPanel />
+        </TabsContent>
+
+        <TabsContent value="pricing" className="mt-6">
+          <PricingPanel />
         </TabsContent>
       </Tabs>
     </div>
