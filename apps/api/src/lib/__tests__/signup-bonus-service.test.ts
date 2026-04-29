@@ -241,6 +241,34 @@ describe("ensureSignupBonusEvaluated", () => {
     });
   });
 
+  it("grants email fallback signup bonus once under concurrent evaluation", async () => {
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const event = await createPendingSignupRewardEvent({ email: testUser.email });
+    const app = createTestApp(testUser.id, testUser.email);
+
+    await Promise.all([
+      app.request("/evaluate", {
+        headers: { "cf-connecting-ip": "203.0.113.10" },
+      }),
+      app.request("/evaluate", {
+        headers: { "cf-connecting-ip": "203.0.113.10" },
+      }),
+    ]);
+
+    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    const records = await getSignupBonusRecords(testUser.id);
+    expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent).toMatchObject({
+      status: "granted",
+      userId: testUser.id,
+      amount: SIGNUP_BONUS_CREDITS,
+    });
+  });
+
   it("does not grant signup bonus when neither cookie nor email finds a pending event", async () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: "other@example.com" });

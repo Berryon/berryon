@@ -1,5 +1,5 @@
 import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
-import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
@@ -74,17 +74,29 @@ async function findPendingSignupRewardEvent(input: {
   }
 
   const [event] = await input.executor
-    .select()
-    .from(rewardEvents)
+    .update(rewardEvents)
+    .set({ status: "processing", updatedAt: new Date() })
     .where(
       and(
-        eq(rewardEvents.emailHash, input.emailHash),
         eq(rewardEvents.type, "signup_bonus"),
         eq(rewardEvents.status, "pending"),
+        eq(rewardEvents.emailHash, input.emailHash),
+        eq(
+          rewardEvents.id,
+          sql`(
+            SELECT id
+            FROM reward_events
+            WHERE type = 'signup_bonus'
+              AND status = 'pending'
+              AND email_hash = ${input.emailHash}
+            ORDER BY created_at DESC
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+          )`,
+        ),
       ),
     )
-    .orderBy(desc(rewardEvents.createdAt))
-    .limit(1);
+    .returning();
 
   return { event, matchedCookie: false };
 }
