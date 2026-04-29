@@ -6,11 +6,10 @@
  * Invariant: user.credits === user.dailyBalance + user.permanentBalance
  */
 
-import type { CreditRecordType } from "@repo/shared";
+import { type CreditRecordType, DAILY_GRANT_CREDITS } from "@repo/shared";
 import { count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { creditRecords, generationTasks, user } from "../db/schema";
-import { env } from "../env";
 import { formatLocalDate } from "./local-date";
 
 interface CreditResult {
@@ -78,7 +77,7 @@ function writeRecord(
  * Ensure the user has today's daily grant.
  * - Compares user.daily_granted_at against today's date in user.timezone.
  * - If different, zeroes yesterday's balance (writing a `daily_expire` record
- *   if it was > 0) and grants env.DAILY_GRANT_CREDITS (writing a `daily_grant`
+ *   if it was > 0) and grants DAILY_GRANT_CREDITS (writing a `daily_grant`
  *   record if > 0).
  * - Locks the user row for update; safe under concurrency.
  */
@@ -91,7 +90,7 @@ export async function ensureDailyGranted(
   if (u.daily_granted_at === todayLocal) return u;
 
   const expireAmount = u.daily_balance;
-  const grantAmount = env.DAILY_GRANT_CREDITS;
+  const grantAmount = DAILY_GRANT_CREDITS;
   const creditsBefore = u.credits;
   const creditsAfterExpire = creditsBefore - expireAmount;
   const creditsAfter = creditsAfterExpire + grantAmount;

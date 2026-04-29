@@ -11,6 +11,7 @@ import { env } from "@/env";
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { rewardPolicyI18nValues } from "@/lib/reward-policy-i18n";
 import { Check, Gift } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
@@ -58,7 +59,9 @@ export function PricingPage() {
         <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
           <div className="flex items-center justify-center gap-2">
             <Gift size={20} weight="duotone" className="text-yellow-500" />
-            <span className="text-sm font-medium">{t("public:pricingPage.betaBanner")}</span>
+            <span className="text-sm font-medium">
+              {t("public:pricingPage.betaBanner", rewardPolicyI18nValues)}
+            </span>
           </div>
         </div>
       )}

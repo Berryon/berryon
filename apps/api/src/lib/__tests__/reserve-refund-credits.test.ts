@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { DAILY_GRANT_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 
-process.env.DAILY_GRANT_CREDITS = "100";
 const { reserveCredits, refundCredits } = await import("../credits-service");
 
 async function insertTask(userId: string, opts?: { createdAt?: Date }): Promise<string> {
@@ -183,7 +183,7 @@ describe("refundCredits", () => {
     await reserveCredits({ userId: u.id, amount: 50, type: "generation", taskId });
 
     // Advance clock to next UTC day. ensureDailyGranted inside refundCredits will zero
-    // the (now 50) daily balance and grant 100 fresh.
+    // the stale daily balance and grant today's shared daily amount.
     vi.setSystemTime(new Date("2026-04-23T01:00:00Z"));
 
     const result = await refundCredits({
@@ -196,7 +196,7 @@ describe("refundCredits", () => {
     expect(result?.refundPermanent).toBe(50);
 
     const u2 = await fetchUser(u.id);
-    expect(u2.dailyBalance).toBe(100); // fresh today's grant
+    expect(u2.dailyBalance).toBe(DAILY_GRANT_CREDITS); // fresh today's grant
     expect(u2.permanentBalance).toBe(50); // yesterday's 50 daily got redirected
   });
 

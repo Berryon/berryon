@@ -108,7 +108,8 @@ export const settings = {
   },
   referral: {
     shareTitle: "分享邀请链接",
-    shareDescription: "把这个链接发给朋友。对方通过链接注册，你们双方各得 20 算力。",
+    shareDescription:
+      "把这个链接发给朋友。对方通过链接注册可得 {{referredRewardCredits}} 算力；符合条件后，你可得 {{referrerRewardCredits}} 算力。",
     linkLabel: "邀请链接",
     copyLink: "复制链接",
     copyLinkSuccess: "链接已复制",

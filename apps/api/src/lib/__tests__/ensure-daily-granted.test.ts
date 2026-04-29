@@ -1,15 +1,10 @@
+import { DAILY_GRANT_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { creditRecords, user } from "../../db/schema";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 import { ensureDailyGranted } from "../credits-service";
-
-// NOTE: env singleton is parsed once at import time (env.ts self-initializes).
-// Setting process.env.DAILY_GRANT_CREDITS here only affects the initial parse.
-// Tests that need a different value use vi.resetModules() + dynamic import to
-// reload credits-service with a fresh env parse.
-process.env.DAILY_GRANT_CREDITS = "100";
 
 describe("ensureDailyGranted", () => {
   beforeEach(async () => {
@@ -35,14 +30,14 @@ describe("ensureDailyGranted", () => {
     await db.transaction((tx) => ensureDailyGranted(tx, u.id));
 
     const updated = await fetchUser(u.id);
-    expect(updated.dailyBalance).toBe(100);
-    expect(updated.credits).toBe(100);
+    expect(updated.dailyBalance).toBe(DAILY_GRANT_CREDITS);
+    expect(updated.credits).toBe(DAILY_GRANT_CREDITS);
     expect(updated.dailyGrantedAt).not.toBeNull();
 
     const records = await fetchRecords(u.id);
     expect(records).toHaveLength(1);
     expect(records[0].type).toBe("daily_grant");
-    expect(records[0].amount).toBe(100);
+    expect(records[0].amount).toBe(DAILY_GRANT_CREDITS);
   });
 
   it("is a no-op when already granted today", async () => {
@@ -65,9 +60,9 @@ describe("ensureDailyGranted", () => {
     await db.transaction((tx) => ensureDailyGranted(tx, u.id));
 
     const updated = await fetchUser(u.id);
-    expect(updated.dailyBalance).toBe(100);
+    expect(updated.dailyBalance).toBe(DAILY_GRANT_CREDITS);
     expect(updated.permanentBalance).toBe(20);
-    expect(updated.credits).toBe(120);
+    expect(updated.credits).toBe(20 + DAILY_GRANT_CREDITS);
 
     const records = await fetchRecords(u.id);
     const types = records.map((r) => r.type).sort();
@@ -76,9 +71,9 @@ describe("ensureDailyGranted", () => {
     expect(expire?.amount).toBe(-50);
   });
 
-  it("writes no daily_grant when DAILY_GRANT_CREDITS=0", async () => {
+  it("uses the shared daily grant constant instead of an env override", async () => {
+    const originalDailyGrantCredits = process.env.DAILY_GRANT_CREDITS;
     process.env.DAILY_GRANT_CREDITS = "0";
-    // Re-import to pick up new env — credits-service caches env at module load.
     vi.resetModules();
     const { ensureDailyGranted: ensureDailyGrantedFresh } = await import("../credits-service");
 
@@ -92,14 +87,19 @@ describe("ensureDailyGranted", () => {
     await db.transaction((tx) => ensureDailyGrantedFresh(tx, u.id));
 
     const updated = await fetchUser(u.id);
-    expect(updated.dailyBalance).toBe(0);
-    expect(updated.credits).toBe(10);
+    expect(updated.dailyBalance).toBe(DAILY_GRANT_CREDITS);
+    expect(updated.credits).toBe(10 + DAILY_GRANT_CREDITS);
 
     const records = await fetchRecords(u.id);
-    expect(records.map((r) => r.type).sort()).toEqual(["daily_expire"]);
+    expect(records.map((r) => r.type).sort()).toEqual(["daily_expire", "daily_grant"]);
+    const grant = records.find((r) => r.type === "daily_grant");
+    expect(grant?.amount).toBe(DAILY_GRANT_CREDITS);
 
-    // Restore for other tests
-    process.env.DAILY_GRANT_CREDITS = "100";
+    if (originalDailyGrantCredits === undefined) {
+      Reflect.deleteProperty(process.env, "DAILY_GRANT_CREDITS");
+    } else {
+      process.env.DAILY_GRANT_CREDITS = originalDailyGrantCredits;
+    }
     vi.resetModules();
   });
 

@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { rewardPolicyI18nValues } from "@/lib/reward-policy-i18n";
 import { CheckCircle, Gift, LinkSimple, Users } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,9 @@ export function ReferralTab() {
             <Gift className="h-5 w-5" />
             <CardTitle>{t("referral.shareTitle")}</CardTitle>
           </div>
-          <CardDescription>{t("referral.shareDescription")}</CardDescription>
+          <CardDescription>
+            {t("referral.shareDescription", rewardPolicyI18nValues)}
+          </CardDescription>
         </div>
 
         {isLoading ? (

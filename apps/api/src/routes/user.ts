@@ -1,10 +1,14 @@
 import { zValidator } from "@hono/zod-validator";
-import { paginationSchema, updateUserSchema, updateUserTimezoneSchema } from "@repo/shared";
+import {
+  DAILY_GRANT_CREDITS,
+  paginationSchema,
+  updateUserSchema,
+  updateUserTimezoneSchema,
+} from "@repo/shared";
 import { count, desc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
-import { env } from "../env";
 import { ensureDailyGranted } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
@@ -82,7 +86,7 @@ const userRoute = new Hono()
       return errors.notFound(c, "User not found");
     }
 
-    return ok(c, { ...userData, dailyGrantAmount: env.DAILY_GRANT_CREDITS });
+    return ok(c, { ...userData, dailyGrantAmount: DAILY_GRANT_CREDITS });
   })
 
   /**

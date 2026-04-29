@@ -4,7 +4,6 @@ import { db } from "../db";
 import { creditRecords, user } from "../db/schema";
 import { cleanupDatabase, createTestUser } from "../test/setup";
 
-process.env.DAILY_GRANT_CREDITS = "0";
 const { addPermanentCredits, spendCreditsDirect } = await import("./credits-service");
 
 async function fetchUser(id: string) {

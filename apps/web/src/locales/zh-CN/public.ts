@@ -36,7 +36,7 @@ export const publicMessages = {
     titleAccent: "创作不设限",
     description:
       "一块无限画布连接所有顶级 AI 模型——在同一个工作区生成图片、视频和视觉素材。你来指挥，AI 来执行。",
-    primaryCta: "免费开始 — 赠 200 算力",
+    primaryCta: "免费开始 — 赠 {{signupBonusCredits}} 算力",
     secondaryCta: "查看价格",
     modelBadgeLabel: "驱动引擎",
     screenshotAlt: "Berryon AI 画布工作区",
@@ -117,7 +117,7 @@ export const publicMessages = {
   landingPricing: {
     title: "简单透明的定价",
     description: "按需购买算力即可，不需要订阅。",
-    signupBonus: "注册即送 200 算力",
+    signupBonus: "注册即送 {{signupBonusCredits}} 算力",
     mostPopular: "最受欢迎",
     creditsLabel: "{{count}} 算力",
     approximateUsage: "≈ {{count}} 次图片生成",
@@ -125,7 +125,7 @@ export const publicMessages = {
   cta: {
     title: "准备好开始创作了吗？",
     description: "接入所有顶级 AI 模型，在一块画布上把你的创意意图精准落地。",
-    bonusLine: "注册即送 200 算力",
+    bonusLine: "注册即送 {{signupBonusCredits}} 算力",
     primaryCta: "免费开始创作",
     secondaryCta: "登录",
   },
@@ -152,7 +152,7 @@ export const publicMessages = {
       professional: "适合稳定复购和日常创作",
       enterprise: "适合高频创作和更大批量使用",
     },
-    betaBanner: "🎉 内测期间每日赠送免费算力",
+    betaBanner: "🎉 内测期间每日赠送 {{dailyGrantCredits}} 免费算力",
     betaFree: "内测免费",
   },
   demoCanvas: {
