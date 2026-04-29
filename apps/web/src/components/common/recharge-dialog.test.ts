@@ -41,6 +41,20 @@ test("recharge dialog trust strip shows model families instead of providers", ()
   assert.doesNotMatch(dialogSource, /name: "Google"/);
 });
 
+test("recharge dialog model marquee does not duplicate model family names", () => {
+  assert.doesNotMatch(dialogSource, /RECHARGE_MODEL_FAMILIES\.flatMap/);
+  assert.doesNotMatch(dialogSource, /marqueeKey: `\$\{model\.id\}-first`/);
+  assert.doesNotMatch(dialogSource, /marqueeKey: `\$\{model\.id\}-second`/);
+});
+
+test("recharge dialog model marquee auto-pans without overlay gradients", () => {
+  assert.match(dialogSource, /requestAnimationFrame/);
+  assert.match(dialogSource, /scrollLeft/);
+  assert.match(dialogSource, /maskImage/);
+  assert.doesNotMatch(dialogSource, /absolute inset-y-0 left-0/);
+  assert.doesNotMatch(dialogSource, /absolute inset-y-0 right-0/);
+});
+
 test("recharge dialog widens the shell without over-expanding text sections", () => {
   assert.match(dialogSource, /sm:max-w-4xl/);
   assert.match(dialogSource, /lg:max-w-5xl/);

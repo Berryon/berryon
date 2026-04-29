@@ -2,16 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes recharge-marquee {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(calc(-50% - 0.25rem));
-  }
-}
-
 /* Self-hosted Inter Variable font */
 @font-face {
   font-family: "Inter";

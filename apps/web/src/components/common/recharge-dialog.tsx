@@ -19,6 +19,7 @@ import { useRechargeStore } from "@/stores/use-recharge-store";
 import { LockKeyIcon } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES, type CreditPackage } from "@repo/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
@@ -56,6 +57,9 @@ const RECHARGE_MODEL_FAMILIES = [
   { id: "kling-v3-pro", name: "Kling 3.0 Pro", provider: "fal" },
   { id: "seedance-v1.5-pro", name: "SeedDance 1.5 Pro", provider: "fal" },
 ] as const;
+
+const MODEL_MARQUEE_SPEED_PX_PER_SECOND = 18;
+const MODEL_MARQUEE_EDGE_PAUSE_MS = 900;
 
 export function RechargeDialog() {
   const { isOpen, reason, close } = useRechargeStore();
@@ -226,31 +230,78 @@ function RechargeTrustStrip() {
 }
 
 function RechargeModelMarquee() {
-  const repeatedModels = RECHARGE_MODEL_FAMILIES.flatMap((model) => [
-    { ...model, marqueeKey: `${model.id}-first` },
-    { ...model, marqueeKey: `${model.id}-second` },
-  ]);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let animationFrame = 0;
+    let direction = 1;
+    let lastTime = performance.now();
+    let pauseUntil = lastTime + MODEL_MARQUEE_EDGE_PAUSE_MS;
+
+    const updateOverflow = () => {
+      setIsOverflowing(viewport.scrollWidth - viewport.clientWidth > 1);
+    };
+
+    const tick = (time: number) => {
+      const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+
+      if (maxScroll > 1 && !reducedMotionQuery.matches && time >= pauseUntil) {
+        const delta = ((time - lastTime) / 1000) * MODEL_MARQUEE_SPEED_PX_PER_SECOND * direction;
+        viewport.scrollLeft = Math.max(0, Math.min(maxScroll, viewport.scrollLeft + delta));
+
+        if (viewport.scrollLeft >= maxScroll - 0.5) {
+          direction = -1;
+          pauseUntil = time + MODEL_MARQUEE_EDGE_PAUSE_MS;
+        } else if (viewport.scrollLeft <= 0.5) {
+          direction = 1;
+          pauseUntil = time + MODEL_MARQUEE_EDGE_PAUSE_MS;
+        }
+      }
+
+      lastTime = time;
+      animationFrame = requestAnimationFrame(tick);
+    };
+
+    updateOverflow();
+    const resizeObserver = new ResizeObserver(updateOverflow);
+    resizeObserver.observe(viewport);
+    if (viewport.firstElementChild) resizeObserver.observe(viewport.firstElementChild);
+    animationFrame = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  const edgeMaskStyle = isOverflowing
+    ? {
+        maskImage:
+          "linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent)",
+        WebkitMaskImage:
+          "linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent)",
+      }
+    : undefined;
 
   return (
     <div
-      className="relative mt-3 overflow-hidden"
+      ref={viewportRef}
+      style={edgeMaskStyle}
+      className="relative mt-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       aria-label={RECHARGE_MODEL_FAMILIES.map((model) => model.name).join(", ")}
     >
-      <div
-        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-muted to-transparent"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-muted to-transparent"
-        aria-hidden
-      />
-      <div className="flex w-max gap-2 [animation:recharge-marquee_28s_linear_infinite] motion-reduce:[animation:none]">
-        {repeatedModels.map(({ id, name, provider, marqueeKey }) => {
+      <div className="flex w-max gap-2 pr-8">
+        {RECHARGE_MODEL_FAMILIES.map(({ id, name, provider }) => {
           const { Color: Icon } = getModelIcon(id, provider);
 
           return (
             <div
-              key={marqueeKey}
+              key={id}
               className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-3 text-muted-foreground"
             >
               <Icon size={17} className="shrink-0" />
