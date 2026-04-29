@@ -3,15 +3,11 @@
  * Manages referral codes, referral tracking, and reward distribution.
  */
 
+import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { referrals, user } from "../db/schema";
 import { addPermanentCredits } from "./credits-service";
-
-/** Credits awarded to the referrer */
-const REFERRER_REWARD = 50;
-/** Credits awarded to the referred user */
-const REFERRED_REWARD = 50;
 
 /**
  * Generate a random 8-character referral code.
