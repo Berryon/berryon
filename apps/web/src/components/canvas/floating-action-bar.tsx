@@ -5,7 +5,13 @@ import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { quoteImageCredits, quoteVideoCredits, validateGptImage2Dimensions } from "@repo/shared";
-import type { AspectRatio, ImageQuality, ImageSize, VideoAspectRatio } from "@repo/shared";
+import type {
+  AspectRatio,
+  ImageQuality,
+  ImageSize,
+  VideoAspectRatio,
+  VideoResolution,
+} from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
@@ -13,6 +19,7 @@ import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
   type DerivedParams,
   clampImageParamsForModel,
+  clampVideoParamsForModel,
   deriveInitialParams,
   getFloatingActionBarPlaceholder,
 } from "./floating-action-bar-utils";
@@ -64,6 +71,7 @@ export function FloatingActionBar({
     imageSize,
     numberOfImages,
     videoDuration,
+    videoResolution,
     quality,
     width,
     height,
@@ -89,17 +97,15 @@ export function FloatingActionBar({
 
   const setCurrentVideoModel = useCallback((model: VideoModelOption) => {
     setParams((prev) => {
-      const nextAspect = model.supportedAspectRatios.includes(prev.videoAspectRatio)
-        ? prev.videoAspectRatio
-        : (model.supportedAspectRatios[0] as VideoAspectRatio);
-      const nextDuration = model.supportedDurations.includes(prev.videoDuration)
-        ? prev.videoDuration
-        : model.supportedDurations[0];
+      const clamped = clampVideoParamsForModel(model, {
+        videoAspectRatio: prev.videoAspectRatio,
+        videoDuration: prev.videoDuration,
+        videoResolution: prev.videoResolution,
+      });
       return {
         ...prev,
         currentVideoModel: model,
-        videoAspectRatio: nextAspect,
-        videoDuration: nextDuration,
+        ...clamped,
       };
     });
   }, []);
@@ -156,6 +162,9 @@ export function FloatingActionBar({
   }, []);
   const setVideoDuration = useCallback((duration: number) => {
     setParams((prev) => ({ ...prev, videoDuration: duration }));
+  }, []);
+  const setVideoResolution = useCallback((resolution: VideoResolution) => {
+    setParams((prev) => ({ ...prev, videoResolution: resolution }));
   }, []);
 
   const [prompt, setPrompt] = useState("");
@@ -302,10 +311,12 @@ export function FloatingActionBar({
 
   const top = screenPosition.bottomY + POSITION_GAP;
 
+  const videoQuoteResolution = currentVideoModel.id === "happy-horse" ? videoResolution : undefined;
   const credits = isVideo
     ? quoteVideoCredits({
         modelId: currentVideoModel.id,
         duration: videoDuration,
+        resolution: videoQuoteResolution,
       }).finalCredits
     : quoteImageCredits({
         modelId: currentModel.id,
@@ -325,15 +336,32 @@ export function FloatingActionBar({
   // confusing users (e.g. "2K" shown for seedream-4.5 which has only one size).
   // For supportsCustomDimensions models (gpt-image-2), show the current W×H
   // instead of aspectRatio/imageSize (which are vestigial for those models).
-  const settingsSummary = isVideo
-    ? currentVideoModel.supportedDurations.length > 1
-      ? `${videoAspectRatio} \u00B7 ${videoDuration}s`
-      : videoAspectRatio
-    : currentModel.supportsCustomDimensions
-      ? `${width ?? 1024}\u00D7${height ?? 1024}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`
-      : `${
-          currentModel.supportedSizes.length > 1 ? `${imageSize} \u00B7 ` : ""
-        }${aspectRatio}${numberOfImages > 1 ? ` x${numberOfImages}` : ""}`;
+  let settingsSummary: string;
+  if (isVideo) {
+    const videoParts: string[] = [videoAspectRatio];
+    if (currentVideoModel.supportedDurations.length > 1) {
+      videoParts.push(`${videoDuration}s`);
+    }
+    if (currentVideoModel.supportedResolutions && videoResolution) {
+      videoParts.push(videoResolution);
+    }
+    settingsSummary = videoParts.join(" \u00B7 ");
+  } else if (currentModel.supportsCustomDimensions) {
+    settingsSummary = `${width ?? 1024}\u00D7${height ?? 1024}`;
+    if (numberOfImages > 1) {
+      settingsSummary += ` x${numberOfImages}`;
+    }
+  } else {
+    const imageParts = [];
+    if (currentModel.supportedSizes.length > 1) {
+      imageParts.push(imageSize);
+    }
+    imageParts.push(aspectRatio);
+    settingsSummary = imageParts.join(" \u00B7 ");
+    if (numberOfImages > 1) {
+      settingsSummary += ` x${numberOfImages}`;
+    }
+  }
 
   return (
     <div
@@ -376,6 +404,8 @@ export function FloatingActionBar({
         setVideoAspectRatio={setVideoAspectRatio}
         videoDuration={videoDuration}
         setVideoDuration={setVideoDuration}
+        videoResolution={videoResolution}
+        setVideoResolution={setVideoResolution}
         prompt={prompt}
         setPrompt={setPrompt}
         handleSubmit={handleSubmit}

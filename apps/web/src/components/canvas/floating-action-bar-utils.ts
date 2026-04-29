@@ -6,12 +6,20 @@ import {
   DEFAULT_VIDEO_ASPECT_RATIO,
   DEFAULT_VIDEO_DURATION,
   DEFAULT_VIDEO_MODEL,
+  DEFAULT_VIDEO_RESOLUTION,
   type EditMode,
   type ImageModel,
   type MediaMode,
   type VideoModelOption,
 } from "@/stores/ai-store-constants";
-import type { AIModel, AspectRatio, ImageQuality, ImageSize, VideoAspectRatio } from "@repo/shared";
+import type {
+  AIModel,
+  AspectRatio,
+  ImageQuality,
+  ImageSize,
+  VideoAspectRatio,
+  VideoResolution,
+} from "@repo/shared";
 import {
   IMAGE_MODEL_REGISTRY,
   getImageModelConfig,
@@ -112,7 +120,7 @@ export function getSelectionKey(selection: SelectionState): string {
 /**
  * The flat shape of generation params owned by FloatingActionBar's local
  * state. This is the single source of truth for what the bar renders AND
- * what it sends to useGenerationHandlers on submit. All 8 fields are always
+ * what it sends to useGenerationHandlers on submit. All base fields are always
  * populated — image-mode fields and video-mode fields coexist so the user
  * can flip `mediaMode` without losing the other mode's defaults.
  */
@@ -125,6 +133,7 @@ export interface DerivedParams {
   imageSize: ImageSize;
   numberOfImages: number;
   videoDuration: number;
+  videoResolution: VideoResolution | undefined;
   /**
    * Quality tier, populated only when currentModel has supportsQuality.
    * Undefined otherwise — do NOT default to a value for non-supporting
@@ -152,6 +161,7 @@ const HARDCODED_DEFAULTS: DerivedParams = {
   mediaMode: "image",
   videoAspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
   videoDuration: DEFAULT_VIDEO_DURATION,
+  videoResolution: DEFAULT_VIDEO_RESOLUTION,
   ...DEFAULT_MODEL_CLAMP,
 };
 
@@ -233,6 +243,45 @@ export function clampImageParamsForModel(
   }
 
   return { aspectRatio, imageSize, numberOfImages, quality, width, height };
+}
+
+export interface VideoParamsWish {
+  videoAspectRatio?: VideoAspectRatio;
+  videoDuration?: number;
+  videoResolution?: VideoResolution;
+}
+
+export function clampVideoParamsForModel(
+  model: VideoModelOption,
+  wish: VideoParamsWish,
+): {
+  videoAspectRatio: VideoAspectRatio;
+  videoDuration: number;
+  videoResolution: VideoResolution | undefined;
+} {
+  const videoAspectRatio =
+    wish.videoAspectRatio && model.supportedAspectRatios.includes(wish.videoAspectRatio)
+      ? wish.videoAspectRatio
+      : (model.supportedAspectRatios[0] as VideoAspectRatio);
+
+  const videoDuration =
+    wish.videoDuration && model.supportedDurations.includes(wish.videoDuration)
+      ? wish.videoDuration
+      : model.supportedDurations[0];
+
+  const supportedResolutions = model.supportedResolutions;
+  let videoResolution: VideoResolution | undefined;
+  if (supportedResolutions && supportedResolutions.length > 0) {
+    if (wish.videoResolution && supportedResolutions.includes(wish.videoResolution)) {
+      videoResolution = wish.videoResolution;
+    } else if (supportedResolutions.includes(DEFAULT_VIDEO_RESOLUTION)) {
+      videoResolution = DEFAULT_VIDEO_RESOLUTION;
+    } else {
+      videoResolution = supportedResolutions[0];
+    }
+  }
+
+  return { videoAspectRatio, videoDuration, videoResolution };
 }
 
 /**

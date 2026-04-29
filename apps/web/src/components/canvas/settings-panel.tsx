@@ -1,4 +1,9 @@
-import { ASPECT_RATIOS, type MediaMode, VIDEO_ASPECT_RATIOS } from "@/stores/ai-store-constants";
+import {
+  ASPECT_RATIOS,
+  type MediaMode,
+  VIDEO_ASPECT_RATIOS,
+  VIDEO_RESOLUTIONS,
+} from "@/stores/ai-store-constants";
 import type {
   AspectRatio,
   ImageModelConfig,
@@ -6,6 +11,7 @@ import type {
   ImageSize,
   VideoAspectRatio,
   VideoModelConfig,
+  VideoResolution,
 } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -200,6 +206,8 @@ interface VideoSettingsProps {
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
   videoDuration: number;
   setVideoDuration: (duration: number) => void;
+  videoResolution: VideoResolution | undefined;
+  setVideoResolution: (resolution: VideoResolution) => void;
 }
 
 function VideoSettings({
@@ -209,6 +217,8 @@ function VideoSettings({
   setVideoAspectRatio,
   videoDuration,
   setVideoDuration,
+  videoResolution,
+  setVideoResolution,
 }: VideoSettingsProps) {
   const { t } = useTranslation("canvas");
 
@@ -216,6 +226,8 @@ function VideoSettings({
     currentVideoModel.supportedAspectRatios.includes(opt.value),
   );
   const availableDurations = currentVideoModel.supportedDurations;
+  const availableResolutions = currentVideoModel.supportedResolutions;
+  const selectedVideoResolution = videoResolution ?? availableResolutions?.[0];
 
   return (
     <>
@@ -263,6 +275,20 @@ function VideoSettings({
           ))}
         </select>
       </div>
+
+      {availableResolutions && selectedVideoResolution && (
+        <div className="border-t border-border/80 px-3.5 py-3.5">
+          <SectionLabel>{t("settings.videoResolution")}</SectionLabel>
+          <PillGroup
+            options={VIDEO_RESOLUTIONS.filter((opt) =>
+              availableResolutions.includes(opt.value),
+            ).map((opt) => opt.value)}
+            value={selectedVideoResolution}
+            onChange={setVideoResolution}
+            renderLabel={(resolution) => t(`settings.videoResolutionOption.${resolution}`)}
+          />
+        </div>
+      )}
     </>
   );
 }

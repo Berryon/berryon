@@ -94,6 +94,7 @@ export const canvas = {
     videoCardName: "视频卡片",
     generateFailed: "生成失败，请重试",
     generateVideoFailed: "视频生成失败，请重试",
+    videoReferenceImagesTruncated: "此模型将使用前 {{count}} 张参考图",
     missingMask: "请先在图片上绘制需要重绘的区域",
     inpaintFailed: "局部重绘失败，请重试",
     placeholderInpaint: "描述你想要在选定区域生成的内容...",
@@ -352,6 +353,11 @@ export const canvas = {
     aspectRatio: "比例",
     imageCount: "生成数量",
     duration: "时长",
+    videoResolution: "视频分辨率",
+    videoResolutionOption: {
+      "720p": "720p",
+      "1080p": "1080p",
+    },
     creditsSuffix: "算力",
     quality: "质量",
     qualityOption: {

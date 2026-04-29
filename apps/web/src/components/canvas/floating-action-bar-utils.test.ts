@@ -10,6 +10,7 @@ import {
   DEFAULT_VIDEO_ASPECT_RATIO,
   DEFAULT_VIDEO_DURATION,
   DEFAULT_VIDEO_MODEL,
+  DEFAULT_VIDEO_RESOLUTION,
 } from "@/stores/ai-store-constants";
 import { getImageModelConfig } from "@repo/shared";
 import {
@@ -54,7 +55,7 @@ const makePlaceholder = (
 // deriveInitialParams — single-image
 // ---------------------------------------------------------------------------
 
-test("deriveInitialParams: single-image with valid nano-banana-2 + 1:1 + 1K", () => {
+test("deriveInitialParams: single-image with nano-banana-2 + 1:1 + 1K clamps image count", () => {
   const meta: ImageMeta = {
     source: "ai-generated",
     modelId: "nano-banana-2",
@@ -67,7 +68,7 @@ test("deriveInitialParams: single-image with valid nano-banana-2 + 1:1 + 1K", ()
   assert.equal(params.currentModel.id, "nano-banana-2");
   assert.equal(params.aspectRatio, "1:1");
   assert.equal(params.imageSize, "1K");
-  assert.equal(params.numberOfImages, 2);
+  assert.equal(params.numberOfImages, 1);
 });
 
 test("deriveInitialParams: single-image with valid seedream-5-lite + 16:9 + 2K", () => {
@@ -189,6 +190,7 @@ test("deriveInitialParams: single-placeholder with video mediaType returns video
   assert.equal(params.currentVideoModel.id, DEFAULT_VIDEO_MODEL.id);
   assert.equal(params.videoAspectRatio, DEFAULT_VIDEO_ASPECT_RATIO);
   assert.equal(params.videoDuration, DEFAULT_VIDEO_DURATION);
+  assert.equal(params.videoResolution, DEFAULT_VIDEO_RESOLUTION);
 });
 
 test("deriveInitialParams: single-placeholder with image mediaType but no meta", () => {
@@ -234,6 +236,7 @@ test("deriveInitialParams: single-video returns video defaults", () => {
   assert.equal(params.mediaMode, "video");
   assert.equal(params.currentVideoModel.id, DEFAULT_VIDEO_MODEL.id);
   assert.equal(params.videoAspectRatio, DEFAULT_VIDEO_ASPECT_RATIO);
+  assert.equal(params.videoResolution, DEFAULT_VIDEO_RESOLUTION);
 });
 
 test("deriveInitialParams: none selection returns hardcoded defaults", () => {
@@ -257,10 +260,10 @@ test("deriveInitialParams: single-storyboard-table returns hardcoded defaults", 
 });
 
 // ---------------------------------------------------------------------------
-// deriveInitialParams — always fills all 8 fields
+// deriveInitialParams — always fills all 9 fields
 // ---------------------------------------------------------------------------
 
-test("deriveInitialParams: every return always has all 8 param fields populated", () => {
+test("deriveInitialParams: every return always has all 9 param fields populated", () => {
   const scenarios: SelectionState[] = [
     { type: "none" },
     makeSingleImage("a"),
@@ -278,6 +281,7 @@ test("deriveInitialParams: every return always has all 8 param fields populated"
     assert.ok(p.imageSize, "imageSize");
     assert.ok(typeof p.numberOfImages === "number", "numberOfImages");
     assert.ok(typeof p.videoDuration === "number", "videoDuration");
+    assert.ok(p.videoResolution, "videoResolution");
   }
 });
 

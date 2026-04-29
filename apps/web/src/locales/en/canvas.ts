@@ -97,6 +97,7 @@ export const canvas = {
     videoCardName: "Video card",
     generateFailed: "Generation failed, please try again",
     generateVideoFailed: "Video generation failed, please try again",
+    videoReferenceImagesTruncated: "Using the first {{count}} reference images for this model",
     missingMask: "Draw the area to redraw on the image first",
     inpaintFailed: "Inpainting failed, please try again",
     placeholderInpaint: "Describe what you want to generate in the selected area...",
@@ -355,6 +356,11 @@ export const canvas = {
     aspectRatio: "Aspect ratio",
     imageCount: "Images",
     duration: "Duration",
+    videoResolution: "Video resolution",
+    videoResolutionOption: {
+      "720p": "720p",
+      "1080p": "1080p",
+    },
     creditsSuffix: "credits",
     quality: "Quality",
     qualityOption: {

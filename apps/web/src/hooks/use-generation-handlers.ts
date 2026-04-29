@@ -23,6 +23,7 @@ import { resizePlaceholderShape } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
@@ -58,6 +59,7 @@ export function useGenerationHandlers({
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
+  const hasShownVideoRefsTruncatedToast = useRef(false);
 
   const {
     currentModel,
@@ -67,6 +69,7 @@ export function useGenerationHandlers({
     numberOfImages,
     mediaMode,
     videoDuration,
+    videoResolution,
     imageSize,
     quality,
     width,
@@ -235,12 +238,21 @@ export function useGenerationHandlers({
         placeholderHeight,
       );
 
-      let referenceImage: string | undefined;
-      if (selection.type === "single-image") {
-        const urls = getSelectedImageUrls(selection);
-        referenceImage = urls[0];
+      const selectedUrls = getSelectedImageUrls(selection);
+      const manualUrls = manualRefImages.map((r) => r.src);
+      const allReferenceImages = [...selectedUrls, ...manualUrls];
+      const maxReferenceImages = currentVideoModel.maxReferenceImages ?? 1;
+      const referenceImages = allReferenceImages.slice(0, maxReferenceImages);
+      if (
+        allReferenceImages.length > referenceImages.length &&
+        !hasShownVideoRefsTruncatedToast.current
+      ) {
+        toast.info(t("actionBar.videoReferenceImagesTruncated", { count: maxReferenceImages }));
+        hasShownVideoRefsTruncatedToast.current = true;
       }
-      const referenceImages = referenceImage ? [referenceImage] : undefined;
+
+      const requestResolution =
+        currentVideoModel.id === "happy-horse" ? videoResolution : undefined;
 
       // Submit first — get real UUID from server
       const task = await submitVideoTask({
@@ -249,7 +261,8 @@ export function useGenerationHandlers({
         model: currentVideoModel.id,
         aspectRatio: videoAspectRatio,
         duration: videoDuration,
-        referenceImages,
+        referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+        ...(requestResolution ? { resolution: requestResolution } : {}),
       });
 
       // Check if reusable draft still exists after async gap

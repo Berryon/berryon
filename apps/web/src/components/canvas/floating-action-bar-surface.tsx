@@ -2,7 +2,13 @@ import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import type { AspectRatio, ImageQuality, ImageSize, VideoAspectRatio } from "@repo/shared";
+import type {
+  AspectRatio,
+  ImageQuality,
+  ImageSize,
+  VideoAspectRatio,
+  VideoResolution,
+} from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
@@ -36,6 +42,8 @@ interface FloatingActionBarSurfaceProps {
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
   videoDuration: number;
   setVideoDuration: (duration: number) => void;
+  videoResolution: VideoResolution | undefined;
+  setVideoResolution: (resolution: VideoResolution) => void;
   prompt: string;
   setPrompt: (value: string) => void;
   handleSubmit: () => void;
@@ -84,6 +92,8 @@ export function FloatingActionBarSurface({
   setVideoAspectRatio,
   videoDuration,
   setVideoDuration,
+  videoResolution,
+  setVideoResolution,
   prompt,
   setPrompt,
   handleSubmit,
@@ -196,6 +206,8 @@ export function FloatingActionBarSurface({
                   setVideoAspectRatio,
                   videoDuration,
                   setVideoDuration,
+                  videoResolution,
+                  setVideoResolution,
                 }}
               />
             )}

@@ -1,4 +1,4 @@
-import type { AspectRatio, ImageSize, VideoAspectRatio } from "@repo/shared";
+import type { AspectRatio, ImageSize, VideoAspectRatio, VideoResolution } from "@repo/shared";
 import {
   IMAGE_MODEL_LIST,
   type ImageModelConfig,
@@ -14,10 +14,7 @@ export const IMAGE_MODELS = IMAGE_MODEL_LIST;
 // disabled in all environments and fal does not proxy veo, so these would
 // always 503 with MODEL_PROVIDER_UNAVAILABLE. Re-include when Vertex is
 // re-enabled.
-export const VIDEO_MODELS = VIDEO_MODEL_LIST.filter(
-  // Task 7 will expose Happy Horse after endpoint and UI support lands.
-  (m) => m.provider !== "vertex" && m.id !== "happy-horse",
-);
+export const VIDEO_MODELS = VIDEO_MODEL_LIST.filter((m) => m.provider !== "vertex");
 export const DEFAULT_MODEL = IMAGE_MODELS[0];
 export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 
@@ -63,9 +60,20 @@ export const VIDEO_ASPECT_RATIOS: readonly {
   { value: "16:9", label: "16:9", description: "Landscape" },
   { value: "9:16", label: "9:16", description: "Portrait" },
   { value: "1:1", label: "1:1", description: "Square" },
+  { value: "4:3", label: "4:3", description: "Standard" },
+  { value: "3:4", label: "3:4", description: "Portrait standard" },
 ];
 
 export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
 export const DEFAULT_VIDEO_DURATION = DEFAULT_VIDEO_MODEL.supportedDurations[0];
+export const VIDEO_RESOLUTIONS: readonly {
+  value: VideoResolution;
+  label: string;
+  description: string;
+}[] = [
+  { value: "720p", label: "720p", description: "HD" },
+  { value: "1080p", label: "1080p", description: "Full HD" },
+];
+export const DEFAULT_VIDEO_RESOLUTION: VideoResolution = "1080p";
 
 export type EditMode = "normal" | "inpaint" | "outpaint";
