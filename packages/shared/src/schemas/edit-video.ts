@@ -1,0 +1,19 @@
+import { z } from "zod";
+import { videoResolutionSchema } from "./ai-image";
+
+export const editVideoSchema = z.object({
+  projectId: z.string().uuid(),
+  prompt: z.string().min(1, "Prompt is required"),
+  videoUrl: z.string().url(),
+  inputDuration: z.coerce.number().int().min(3).max(60),
+  inputWidth: z.coerce.number().int().positive(),
+  inputHeight: z.coerce.number().int().positive(),
+  referenceImages: z
+    .array(z.string().min(1))
+    .max(5, "Maximum 5 reference images allowed")
+    .optional(),
+  resolution: videoResolutionSchema.default("1080p"),
+  model: z.literal("happy-horse").default("happy-horse"),
+});
+
+export type EditVideo = z.infer<typeof editVideoSchema>;

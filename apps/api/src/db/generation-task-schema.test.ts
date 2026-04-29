@@ -97,6 +97,86 @@ describe("generation task schema contract", () => {
     ).toBe(false);
   });
 
+  it("preserves edit-video payload fields when parsing generation task payloads", () => {
+    const payload = generationTaskRequestPayloadSchema.parse({
+      projectId: "00000000-0000-0000-0000-000000000100",
+      prompt: "Make the motion more cinematic",
+      videoUrl: "https://example.com/input.mp4",
+      inputDuration: 5,
+      inputWidth: 1280,
+      inputHeight: 720,
+      resolution: "720p",
+    });
+
+    expect(payload).toMatchObject({
+      videoUrl: "https://example.com/input.mp4",
+      inputDuration: 5,
+      inputWidth: 1280,
+      inputHeight: 720,
+      model: "happy-horse",
+      resolution: "720p",
+    });
+  });
+
+  it("rejects malformed edit-video-like payloads instead of parsing them as generation", () => {
+    const malformedWithoutModel = {
+      projectId: "00000000-0000-0000-0000-000000000100",
+      prompt: "Make the motion more cinematic",
+      videoUrl: "not-a-url",
+      inputDuration: 1,
+      inputWidth: 0,
+      inputHeight: 0,
+    };
+    const malformedHappyHorse = {
+      ...malformedWithoutModel,
+      model: "happy-horse",
+    };
+
+    expect(generationTaskRequestPayloadSchema.safeParse(malformedWithoutModel).success).toBe(false);
+    expect(generationTaskRequestPayloadSchema.safeParse(malformedHappyHorse).success).toBe(false);
+  });
+
+  it("rejects tagged malformed edit-video-like payloads", () => {
+    const malformedEditPayload = {
+      projectId: "00000000-0000-0000-0000-000000000100",
+      prompt: "Make the motion more cinematic",
+      videoUrl: "not-a-url",
+      inputDuration: 1,
+      inputWidth: 0,
+      inputHeight: 0,
+    };
+
+    expect(
+      generationTaskRequestPayloadSchema.safeParse({
+        operation: "generate",
+        payload: malformedEditPayload,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      generationTaskRequestPayloadSchema.safeParse({
+        operation: "unknown",
+        payload: malformedEditPayload,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("normalizes legacy video referenceImage payloads to referenceImages", () => {
+    const payload = generationTaskRequestPayloadSchema.parse({
+      projectId: "00000000-0000-0000-0000-000000000100",
+      prompt: "Animate the reference",
+      model: "kling-v3-pro",
+      aspectRatio: "16:9",
+      duration: 5,
+      referenceImage: "https://example.com/reference.png",
+    });
+
+    expect(payload).toMatchObject({
+      referenceImages: ["https://example.com/reference.png"],
+    });
+    expect(payload).not.toHaveProperty("referenceImage");
+  });
+
   it("rejects non-object payloads at the database layer", async () => {
     const testUser = await createTestUser({ credits: 100 });
     const testProject = await createTestProject(testUser.id);

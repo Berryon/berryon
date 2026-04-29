@@ -240,6 +240,7 @@ export function useGenerationHandlers({
         const urls = getSelectedImageUrls(selection);
         referenceImage = urls[0];
       }
+      const referenceImages = referenceImage ? [referenceImage] : undefined;
 
       // Submit first — get real UUID from server
       const task = await submitVideoTask({
@@ -248,7 +249,7 @@ export function useGenerationHandlers({
         model: currentVideoModel.id,
         aspectRatio: videoAspectRatio,
         duration: videoDuration,
-        referenceImage,
+        referenceImages,
       });
 
       // Check if reusable draft still exists after async gap

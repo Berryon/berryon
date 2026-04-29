@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FAL_MODEL_CONFIGS,
   buildFalInput,
+  buildFalVideoRequest,
   calculateDimensions,
   getFalEditEndpoint,
   getFalEndpoint,
@@ -129,6 +130,29 @@ describe("getFalEditEndpoint", () => {
 
   it("throws for unknown modelId", () => {
     expect(() => getFalEditEndpoint("unknown")).toThrow("Unknown fal model: unknown");
+  });
+});
+
+describe("buildFalVideoRequest", () => {
+  it("uses referenceImages[0] for existing fal image-to-video models", () => {
+    const result = buildFalVideoRequest({
+      prompt: "make it move",
+      model: "kling-v3-pro",
+      aspectRatio: "16:9",
+      duration: 5,
+      referenceImageUrl: "https://example.com/start.png",
+    });
+
+    expect(result).toEqual({
+      endpoint: "fal-ai/kling-video/v3/pro/image-to-video",
+      mode: "image-to-video",
+      input: {
+        prompt: "make it move",
+        duration: "5",
+        aspect_ratio: "16:9",
+        start_image_url: "https://example.com/start.png",
+      },
+    });
   });
 });
 

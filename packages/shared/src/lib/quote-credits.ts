@@ -6,6 +6,7 @@ import type {
   ImageQuality,
   ImageSize,
   VideoModel,
+  VideoResolution,
 } from "../schemas/ai-image";
 
 export type FixedOperationPricingId = "image-edit" | "image-upscale" | "background-remove";
@@ -134,10 +135,24 @@ export function quoteImageCredits(input: {
 export function quoteVideoCredits(input: {
   modelId: VideoModel;
   duration?: number;
+  resolution?: VideoResolution;
 }): CreditQuote {
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
   const duration = input.duration ?? 5;
+
+  if (profile.resolutionDurationCreditsMatrix) {
+    const resolution = input.resolution ?? "1080p";
+    const perCallCredits =
+      profile.resolutionDurationCreditsMatrix[resolution]?.[duration] ??
+      getResolutionDurationFallbackRate(profile.id, resolution, profile.baseCredits) * duration;
+    return buildQuote({
+      profileId: binding.profileId,
+      baseCredits: perCallCredits,
+      multiplier: 1,
+      creditsOverride: binding.creditsOverride,
+    });
+  }
 
   // Per-duration credits table (video-fast / video-kling / etc). Falls
   // back to baseCredits × duration if the duration isn't in the matrix
@@ -160,6 +175,48 @@ export function quoteVideoCredits(input: {
     baseCredits: profile.baseCredits,
     multiplier,
     creditsOverride: binding.creditsOverride,
+  });
+}
+
+function getResolutionDurationFallbackRate(
+  profileId: PricingProfileId,
+  resolution: VideoResolution,
+  baseCredits: number,
+): number {
+  if (profileId === "video-happy-horse") {
+    const rates: Record<VideoResolution, number> = {
+      "720p": 14,
+      "1080p": 28,
+    };
+    return rates[resolution];
+  }
+
+  if (profileId === "video-edit-happy-horse") {
+    const rates: Record<VideoResolution, number> = {
+      "720p": 28,
+      "1080p": 56,
+    };
+    return rates[resolution];
+  }
+
+  return baseCredits;
+}
+
+export function quoteVideoEditCredits(input: {
+  duration?: number;
+  resolution?: VideoResolution;
+}): CreditQuote {
+  const profile = getPricingProfile("video-edit-happy-horse");
+  const duration = input.duration ?? 5;
+  const resolution = input.resolution ?? "1080p";
+  const perCallCredits =
+    profile.resolutionDurationCreditsMatrix?.[resolution]?.[duration] ??
+    getResolutionDurationFallbackRate(profile.id, resolution, profile.baseCredits) * duration;
+
+  return buildQuote({
+    profileId: profile.id,
+    baseCredits: perCallCredits,
+    multiplier: 1,
   });
 }
 

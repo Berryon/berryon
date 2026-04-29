@@ -21,6 +21,7 @@ export * from "./schemas/ai-image";
 
 // AI Video upload schemas
 export * from "./schemas/ai-video";
+export * from "./schemas/edit-video";
 
 // Decompose image schemas
 export * from "./schemas/decompose-image";

@@ -91,6 +91,7 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
     return quoteVideoCredits({
       modelId: input.request.model,
       duration: input.request.duration,
+      resolution: input.request.resolution,
     }).finalCredits;
   }
 

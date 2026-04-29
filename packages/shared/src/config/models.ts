@@ -4,7 +4,7 @@
  */
 
 import { quoteImageCredits, quoteVideoCredits } from "../lib/quote-credits";
-import type { AIModel, ImageSize, VideoModel } from "../schemas/ai-image";
+import type { AIModel, ImageSize, VideoModel, VideoResolution } from "../schemas/ai-image";
 import {
   type AIProvider,
   IMAGE_MODEL_REGISTRY,
@@ -67,8 +67,12 @@ export function calculateImageCredits(
   return quoteImageCredits({ modelId, imageSize, numberOfImages }).finalCredits;
 }
 
-export function calculateVideoCredits(modelId: VideoModel, duration = 5): number {
-  return quoteVideoCredits({ modelId, duration }).finalCredits;
+export function calculateVideoCredits(
+  modelId: VideoModel,
+  duration = 5,
+  resolution?: VideoResolution,
+): number {
+  return quoteVideoCredits({ modelId, duration, resolution }).finalCredits;
 }
 
 export const IMAGE_MODEL_LIST: ImageModelConfig[] = Object.values(IMAGE_MODELS);

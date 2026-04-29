@@ -143,6 +143,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
     });
     let referenceImage: string | undefined;
     if (refImages.length > 0) referenceImage = refImages[0].src;
+    const referenceImages = referenceImage ? [referenceImage] : undefined;
     try {
       const response = await api.api["ai-images"].video.$post({
         json: {
@@ -151,7 +152,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
           model: model.id as VideoModel,
           aspectRatio,
           duration,
-          referenceImage,
+          referenceImages,
         },
       });
       const json = await response.json();

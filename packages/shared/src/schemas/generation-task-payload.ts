@@ -12,16 +12,58 @@
  */
 
 import { z } from "zod";
-import { generateImageSchema, removeBackgroundSchema, upscaleImageSchema } from "./ai-image";
+import {
+  generateImageSchema,
+  generateVideoSchema,
+  removeBackgroundSchema,
+  upscaleImageSchema,
+} from "./ai-image";
+import { editVideoSchema } from "./edit-video";
 
 export const generationTaskOperationSchema = z.enum(["generate", "upscale", "bg_remove"]);
 export type GenerationTaskOperation = z.infer<typeof generationTaskOperationSchema>;
+
+const editVideoSpecificKeys = ["videoUrl", "inputDuration", "inputWidth", "inputHeight"] as const;
+
+function hasEditVideoSpecificKeys(value: unknown): boolean {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return editVideoSpecificKeys.some((key) => key in value);
+}
+
+function hasNestedEditVideoSpecificKeys(value: unknown): boolean {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return hasEditVideoSpecificKeys(value) || hasEditVideoSpecificKeys(value.payload);
+}
+
+const notEditVideoLikeSchema = z.unknown().superRefine((value, ctx) => {
+  if (hasEditVideoSpecificKeys(value)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "edit-video-like payload must satisfy editVideoSchema",
+    });
+  }
+});
+
+const generationImageTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateImageSchema);
+const generationVideoTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateVideoSchema);
+const legacyTaskPayloadSchema = z.record(z.unknown()).superRefine((value, ctx) => {
+  if (hasNestedEditVideoSpecificKeys(value)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "edit-video-like payload must satisfy editVideoSchema",
+    });
+  }
+});
 
 // Individual tagged payloads -------------------------------------------------
 
 export const taggedGeneratePayloadSchema = z.object({
   operation: z.literal("generate"),
-  payload: generateImageSchema,
+  payload: generationImageTaskPayloadSchema,
 });
 export type TaggedGeneratePayload = z.infer<typeof taggedGeneratePayloadSchema>;
 
@@ -44,6 +86,17 @@ export const taggedImageTaskPayloadSchema = z.discriminatedUnion("operation", [
 ]);
 export type TaggedImageTaskPayload = z.infer<typeof taggedImageTaskPayloadSchema>;
 
+export const generationTaskRequestPayloadSchema = z.union([
+  taggedImageTaskPayloadSchema,
+  editVideoSchema,
+  generationImageTaskPayloadSchema,
+  generationVideoTaskPayloadSchema,
+  // Deliberate legacy DB compatibility. New Happy Horse paths use the typed
+  // generateVideoSchema/editVideoSchema branches above.
+  legacyTaskPayloadSchema,
+]);
+export type GenerationTaskPayload = z.infer<typeof generationTaskRequestPayloadSchema>;
+
 // Helpers --------------------------------------------------------------------
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -65,7 +118,11 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     return { operation: "generate", payload: raw as TaggedGeneratePayload["payload"] };
   }
 
-  if (raw.operation === "generate" || raw.operation === "upscale" || raw.operation === "bg_remove") {
+  if (
+    raw.operation === "generate" ||
+    raw.operation === "upscale" ||
+    raw.operation === "bg_remove"
+  ) {
     const payload = raw.payload;
     if (!isPlainObject(payload)) {
       throw new Error(`generation task payload.payload missing for operation=${raw.operation}`);
@@ -85,9 +142,7 @@ export function assertImageTaskOperation<T extends GenerationTaskOperation>(
   operation: T,
 ): Extract<TaggedImageTaskPayload, { operation: T }> {
   if (payload.operation !== operation) {
-    throw new Error(
-      `expected generation task operation=${operation}, got ${payload.operation}`,
-    );
+    throw new Error(`expected generation task operation=${operation}, got ${payload.operation}`);
   }
   return payload as Extract<TaggedImageTaskPayload, { operation: T }>;
 }

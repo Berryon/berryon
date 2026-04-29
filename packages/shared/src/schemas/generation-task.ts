@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { generationTaskRequestPayloadSchema } from "./generation-task-payload";
+
+export { generationTaskRequestPayloadSchema } from "./generation-task-payload";
 
 export const generationTaskTypeSchema = z.enum(["image_generate", "video_generate"]);
 export type GenerationTaskType = z.infer<typeof generationTaskTypeSchema>;
@@ -23,7 +26,6 @@ export type GenerationTaskCreditsReservationStatus = z.infer<
   typeof generationTaskCreditsReservationStatusSchema
 >;
 
-export const generationTaskRequestPayloadSchema = z.record(z.unknown());
 export type GenerationTaskRequestPayload = z.infer<typeof generationTaskRequestPayloadSchema>;
 
 export const generationTaskResultSchema = z.object({

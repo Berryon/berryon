@@ -415,6 +415,7 @@ export async function retryGenerationTasks(input: {
         creditsToReserve = quoteVideoCredits({
           modelId: videoRequest.model,
           duration: videoRequest.duration,
+          resolution: videoRequest.resolution,
         }).finalCredits;
       } else {
         // image_generate — tagged union (new) or legacy flat GenerateImage.

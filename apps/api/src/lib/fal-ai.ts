@@ -6,8 +6,7 @@
 import { fal } from "@fal-ai/client";
 import { env } from "../env";
 import {
-  FAL_VIDEO_I2V_MAP,
-  FAL_VIDEO_T2V_MAP,
+  buildFalVideoRequest,
   buildFalInput,
   calculateDimensions,
   downloadFalFile,
@@ -378,36 +377,25 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
 
   const startTime = Date.now();
   const modelId = params.model || "kling-v3-pro";
-  const hasReferenceImage = !!params.referenceImage;
+  const referenceImage = params.referenceImages?.[0] ?? params.referenceImage;
+  const referenceImageUrl = referenceImage ? await resolveToUrl(referenceImage) : undefined;
 
-  // Pick the right endpoint (text-to-video vs image-to-video)
-  const endpointMap = hasReferenceImage ? FAL_VIDEO_I2V_MAP : FAL_VIDEO_T2V_MAP;
-  const falEndpoint = endpointMap[modelId];
-  if (!falEndpoint) {
-    throw new Error(`Video model ${modelId} is not supported by fal.ai provider`);
-  }
-
-  // Build fal.ai input — duration is a string enum on fal.ai
-  const input: Record<string, unknown> = {
+  const {
+    endpoint: falEndpoint,
+    mode,
+    input,
+  } = buildFalVideoRequest({
     prompt: params.prompt,
-    duration: String(params.duration || 5),
-    aspect_ratio: params.aspectRatio || "16:9",
-  };
-
-  // Add reference image for image-to-video (param name varies by model)
-  if (hasReferenceImage) {
-    const imageUrl = await resolveToUrl(params.referenceImage!);
-    if (modelId === "seedance-v1.5-pro") {
-      input.image_url = imageUrl;
-    } else {
-      input.start_image_url = imageUrl;
-    }
-  }
+    model: modelId,
+    duration: params.duration,
+    aspectRatio: params.aspectRatio,
+    referenceImageUrl,
+  });
 
   console.log("[fal.ai] Starting video generation", {
     model: modelId,
     falEndpoint,
-    mode: hasReferenceImage ? "image-to-video" : "text-to-video",
+    mode,
     duration: input.duration,
     aspectRatio: input.aspect_ratio,
   });

@@ -10,6 +10,7 @@ import type {
   ImageSize,
   VideoAspectRatio,
   VideoModel,
+  VideoResolution,
 } from "../schemas/ai-image";
 
 export type AIProvider = "vertex" | "fal";
@@ -45,6 +46,9 @@ export interface VideoModelConfig {
   provider: AIProvider;
   supportedDurations: number[];
   supportedAspectRatios: VideoAspectRatio[];
+  supportedResolutions?: VideoResolution[];
+  supportsVideoEdit?: boolean;
+  maxReferenceImages?: number;
 }
 
 export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
@@ -191,5 +195,16 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     provider: "fal",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12],
     supportedAspectRatios: ["16:9", "9:16", "1:1"],
+  },
+  "happy-horse": {
+    id: "happy-horse",
+    name: "Happy Horse",
+    description: "fal.ai 视频生成与编辑",
+    provider: "fal",
+    supportedDurations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
+    supportedResolutions: ["720p", "1080p"],
+    supportsVideoEdit: true,
+    maxReferenceImages: 9,
   },
 };

@@ -1,4 +1,9 @@
-import { quoteFixedOperationCredits, quoteImageCredits, quoteVideoCredits } from "@repo/shared";
+import {
+  quoteFixedOperationCredits,
+  quoteImageCredits,
+  quoteVideoCredits,
+  quoteVideoEditCredits,
+} from "@repo/shared";
 import { describe, expect, it } from "vitest";
 
 // All expected numbers below come from the cost-side anchor:
@@ -143,6 +148,85 @@ describe("quote credits", () => {
         duration: 10,
       }).finalCredits,
     ).toBe(112);
+  });
+
+  it("kling-v3-pro ignores resolution: 5s remains 56", () => {
+    expect(
+      quoteVideoCredits({
+        modelId: "kling-v3-pro",
+        duration: 5,
+        resolution: "720p",
+      }).finalCredits,
+    ).toBe(56);
+    expect(
+      quoteVideoCredits({
+        modelId: "kling-v3-pro",
+        duration: 5,
+        resolution: "1080p",
+      }).finalCredits,
+    ).toBe(56);
+  });
+
+  it("happy-horse video generation prices by duration and resolution", () => {
+    expect(
+      quoteVideoCredits({
+        modelId: "happy-horse",
+        duration: 5,
+        resolution: "720p",
+      }).finalCredits,
+    ).toBe(70);
+    expect(
+      quoteVideoCredits({
+        modelId: "happy-horse",
+        duration: 5,
+        resolution: "1080p",
+      }).finalCredits,
+    ).toBe(140);
+  });
+
+  it("happy-horse video generation prices duration boundaries by resolution", () => {
+    expect(
+      quoteVideoCredits({
+        modelId: "happy-horse",
+        duration: 3,
+        resolution: "720p",
+      }).finalCredits,
+    ).toBe(42);
+    expect(
+      quoteVideoCredits({
+        modelId: "happy-horse",
+        duration: 15,
+        resolution: "720p",
+      }).finalCredits,
+    ).toBe(210);
+    expect(
+      quoteVideoCredits({
+        modelId: "happy-horse",
+        duration: 3,
+        resolution: "1080p",
+      }).finalCredits,
+    ).toBe(84);
+    expect(
+      quoteVideoCredits({
+        modelId: "happy-horse",
+        duration: 15,
+        resolution: "1080p",
+      }).finalCredits,
+    ).toBe(420);
+  });
+
+  it("happy-horse video edit prices by duration and resolution", () => {
+    expect(quoteVideoEditCredits({ duration: 5, resolution: "720p" }).finalCredits).toBe(140);
+    expect(quoteVideoEditCredits({ duration: 5, resolution: "1080p" }).finalCredits).toBe(280);
+  });
+
+  it("happy-horse video edit defaults to 1080p pricing", () => {
+    expect(quoteVideoEditCredits({ duration: 3 }).finalCredits).toBe(168);
+  });
+
+  it("happy-horse video edit falls back to per-second pricing beyond matrix durations", () => {
+    expect(quoteVideoEditCredits({ duration: 60, resolution: "720p" }).finalCredits).toBe(1680);
+    expect(quoteVideoEditCredits({ duration: 60, resolution: "1080p" }).finalCredits).toBe(3360);
   });
 
   it("seedance: 5s=26", () => {

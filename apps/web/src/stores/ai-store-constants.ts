@@ -14,7 +14,10 @@ export const IMAGE_MODELS = IMAGE_MODEL_LIST;
 // disabled in all environments and fal does not proxy veo, so these would
 // always 503 with MODEL_PROVIDER_UNAVAILABLE. Re-include when Vertex is
 // re-enabled.
-export const VIDEO_MODELS = VIDEO_MODEL_LIST.filter((m) => m.provider !== "vertex");
+export const VIDEO_MODELS = VIDEO_MODEL_LIST.filter(
+  // Task 7 will expose Happy Horse after endpoint and UI support lands.
+  (m) => m.provider !== "vertex" && m.id !== "happy-horse",
+);
 export const DEFAULT_MODEL = IMAGE_MODELS[0];
 export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 

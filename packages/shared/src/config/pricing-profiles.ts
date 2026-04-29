@@ -1,4 +1,4 @@
-import type { AspectRatio, ImageQuality, ImageSize } from "../schemas/ai-image";
+import type { AspectRatio, ImageQuality, ImageSize, VideoResolution } from "../schemas/ai-image";
 
 export type PricingProfileId =
   | "image-basic"
@@ -10,6 +10,8 @@ export type PricingProfileId =
   | "video-kling"
   | "video-veo"
   | "video-seedance"
+  | "video-happy-horse"
+  | "video-edit-happy-horse"
   | "image-edit"
   | "image-upscale"
   | "background-remove";
@@ -31,6 +33,7 @@ export interface PricingProfile {
    * clean per-second × duration relationship.
    */
   durationCreditsMatrix?: Record<number, number>;
+  resolutionDurationCreditsMatrix?: Record<VideoResolution, Record<number, number>>;
   durationMultipliers?: Partial<Record<number, number>>;
   /**
    * Precomputed (quality, aspectRatio) → per-image credits matrix. Used
@@ -181,6 +184,80 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       10: 52,
       11: 58,
       12: 64,
+    },
+  },
+  "video-happy-horse": {
+    id: "video-happy-horse",
+    baseCredits: 28, // 1080p per-second fallback anchor
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "720p": {
+        3: 42,
+        4: 56,
+        5: 70,
+        6: 84,
+        7: 98,
+        8: 112,
+        9: 126,
+        10: 140,
+        11: 154,
+        12: 168,
+        13: 182,
+        14: 196,
+        15: 210,
+      },
+      "1080p": {
+        3: 84,
+        4: 112,
+        5: 140,
+        6: 168,
+        7: 196,
+        8: 224,
+        9: 252,
+        10: 280,
+        11: 308,
+        12: 336,
+        13: 364,
+        14: 392,
+        15: 420,
+      },
+    },
+  },
+  "video-edit-happy-horse": {
+    id: "video-edit-happy-horse",
+    baseCredits: 56, // 1080p per-second fallback anchor
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "720p": {
+        3: 84,
+        4: 112,
+        5: 140,
+        6: 168,
+        7: 196,
+        8: 224,
+        9: 252,
+        10: 280,
+        11: 308,
+        12: 336,
+        13: 364,
+        14: 392,
+        15: 420,
+      },
+      "1080p": {
+        3: 168,
+        4: 224,
+        5: 280,
+        6: 336,
+        7: 392,
+        8: 448,
+        9: 504,
+        10: 560,
+        11: 616,
+        12: 672,
+        13: 728,
+        14: 784,
+        15: 840,
+      },
     },
   },
   // Inpaint (nano-banana-2 edit, fal $0.08).

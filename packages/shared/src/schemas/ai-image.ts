@@ -131,9 +131,16 @@ export type InpaintImage = z.infer<typeof inpaintImageSchema>;
 /**
  * Supported video aspect ratios
  */
-export const videoAspectRatioSchema = z.enum(["16:9", "9:16", "1:1"]);
+export const videoAspectRatioSchema = z.enum(["16:9", "9:16", "1:1", "4:3", "3:4"]);
 
 export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
+
+/**
+ * Supported video resolutions
+ */
+export const videoResolutionSchema = z.enum(["720p", "1080p"]);
+
+export type VideoResolution = z.infer<typeof videoResolutionSchema>;
 
 /**
  * Supported video models
@@ -146,22 +153,49 @@ export const videoModelSchema = z.enum([
   "veo-3.1-fast-generate-preview",
   "kling-v3-pro",
   "seedance-v1.5-pro",
+  "happy-horse",
 ]);
 
 export type VideoModel = z.infer<typeof videoModelSchema>;
 
+function normalizeLegacyVideoReferenceImage(value: unknown): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return value;
+  }
+
+  const input = value as Record<string, unknown>;
+  if (typeof input.referenceImage !== "string" || Array.isArray(input.referenceImages)) {
+    return value;
+  }
+
+  const { referenceImage: _referenceImage, ...rest } = input;
+  return {
+    ...rest,
+    referenceImages: [_referenceImage],
+  };
+}
+
 /**
  * Schema for generating an AI video
  */
-export const generateVideoSchema = z.object({
+const generateVideoObjectSchema = z.object({
   projectId: z.string().uuid(),
   prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
   duration: z.coerce.number().int().min(3).max(15).default(5),
-  // Reference image for image-to-video generation (base64 string)
-  referenceImage: z.string().optional(),
+  // Reference images for image-to-video generation (base64 strings or URLs)
+  referenceImages: z
+    .array(z.string().min(1))
+    .max(9, "Maximum 9 reference images allowed")
+    .optional(),
+  resolution: videoResolutionSchema.optional(),
 });
+
+export const generateVideoSchema = z.preprocess(
+  normalizeLegacyVideoReferenceImage,
+  generateVideoObjectSchema,
+);
 
 export type GenerateVideo = z.infer<typeof generateVideoSchema>;
 

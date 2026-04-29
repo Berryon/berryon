@@ -37,6 +37,46 @@ export const FAL_VIDEO_I2V_MAP: Record<string, string> = {
   "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
 };
 
+export function buildFalVideoRequest(params: {
+  prompt: string;
+  model?: string;
+  duration?: number;
+  aspectRatio?: string;
+  referenceImageUrl?: string;
+}): {
+  endpoint: string;
+  mode: "text-to-video" | "image-to-video";
+  input: Record<string, unknown>;
+} {
+  const modelId = params.model || "kling-v3-pro";
+  const hasReferenceImage = !!params.referenceImageUrl;
+  const endpointMap = hasReferenceImage ? FAL_VIDEO_I2V_MAP : FAL_VIDEO_T2V_MAP;
+  const endpoint = endpointMap[modelId];
+  if (!endpoint) {
+    throw new Error(`Video model ${modelId} is not supported by fal.ai provider`);
+  }
+
+  const input: Record<string, unknown> = {
+    prompt: params.prompt,
+    duration: String(params.duration || 5),
+    aspect_ratio: params.aspectRatio || "16:9",
+  };
+
+  if (params.referenceImageUrl) {
+    if (modelId === "seedance-v1.5-pro") {
+      input.image_url = params.referenceImageUrl;
+    } else {
+      input.start_image_url = params.referenceImageUrl;
+    }
+  }
+
+  return {
+    endpoint,
+    mode: hasReferenceImage ? "image-to-video" : "text-to-video",
+    input,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Config-driven fal model definitions
 // ---------------------------------------------------------------------------

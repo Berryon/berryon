@@ -28,7 +28,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
   }
 
   const data = c.req.valid("json");
-  const { projectId, prompt, aspectRatio, model, duration, referenceImage } = data;
+  const { projectId, prompt, aspectRatio, model, duration, referenceImages, resolution } = data;
   const modelConfig = getVideoModelConfig(model);
 
   if (!modelConfig.supportedDurations.includes(duration)) {
@@ -58,7 +58,8 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
         aspectRatio,
         model,
         duration,
-        referenceImage,
+        referenceImages,
+        resolution,
       },
     });
 
