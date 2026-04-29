@@ -164,6 +164,13 @@ async function getReferralCreditsAwardedThisWeek(
   return Number(row?.total ?? 0);
 }
 
+async function lockReferrerRewardCap(executor: CreditExecutor, referrerId: string): Promise<void> {
+  const lockKey = `referral_referrer:${referrerId}`;
+  await executor.execute(sql`
+    SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
+  `);
+}
+
 async function executeGrantQualifiedReferralRewardsForUser(
   executor: CreditExecutor,
   referredUserId: string,
@@ -219,6 +226,8 @@ async function executeGrantQualifiedReferralRewardsForUser(
   if (!(await hasConsumedSuccessfulGeneration(executor, referredUserId))) return;
 
   for (const referral of pendingReferrals) {
+    await lockReferrerRewardCap(executor, referral.referrerId);
+
     const awardedThisWeek = await getReferralCreditsAwardedThisWeek(
       executor,
       referral.referrerId,

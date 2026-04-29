@@ -1,4 +1,4 @@
-import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
+import { REFERRED_REWARD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
@@ -32,13 +32,16 @@ describe("applyReferral — idempotency", () => {
       .select()
       .from(referrals)
       .where(eq(referrals.referredId, referred.id));
-    expect(referral?.referrerCreditsAwarded).toBe(REFERRER_REWARD);
+    expect(referral?.referrerCreditsAwarded).toBe(0);
     expect(referral?.referredCreditsAwarded).toBe(REFERRED_REWARD);
+    expect(referral?.referrerRewardStatus).toBe("pending");
 
     const referralCreditRecords = await db
       .select()
       .from(creditRecords)
-      .where(eq(creditRecords.userId, referred.id));
-    expect(referralCreditRecords.filter((r) => r.type === "referral")).toHaveLength(1);
+      .where(eq(creditRecords.type, "referral"));
+    expect(referralCreditRecords).toHaveLength(1);
+    expect(referralCreditRecords[0]?.userId).toBe(referred.id);
+    expect(referralCreditRecords[0]?.amount).toBe(REFERRED_REWARD);
   });
 });

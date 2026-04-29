@@ -1,5 +1,5 @@
 import { MAX_WEEKLY_REFERRAL_REWARDS, REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { creditRecords, generationTasks, referrals, rewardEvents, user } from "../../db/schema";
@@ -151,6 +151,45 @@ describe("referral-service reward policy", () => {
     expect(referral?.referrerRewardStatus).toBe("granted");
     expect(referral?.referrerCreditsAwarded).toBe(5);
     expect(updatedReferrer.credits).toBe(referrer.credits + 5);
+  });
+
+  it("serializes concurrent qualification so weekly cap headroom is not exceeded", async () => {
+    const referrer = await createTestUser({ credits: 100 });
+    const code = await setReferralCode(referrer.id);
+    const firstReferred = await createTestUser({ credits: 0 });
+    const secondReferred = await createTestUser({ credits: 0 });
+
+    await applyReferral(firstReferred.id, code);
+    await applyReferral(secondReferred.id, code);
+    await ageUser(firstReferred.id);
+    await ageUser(secondReferred.id);
+    await createConsumedSuccessfulGeneration(firstReferred.id);
+    await createConsumedSuccessfulGeneration(secondReferred.id);
+    await createAwardedReferralForCurrentWeek(referrer.id, MAX_WEEKLY_REFERRAL_REWARDS - 10);
+
+    await Promise.all([
+      grantQualifiedReferralRewardsForUser(firstReferred.id),
+      grantQualifiedReferralRewardsForUser(secondReferred.id),
+    ]);
+
+    const [weeklyTotal] = await db
+      .select({
+        total: sql<number>`coalesce(sum(${referrals.referrerCreditsAwarded}), 0)::int`,
+      })
+      .from(referrals)
+      .where(eq(referrals.referrerId, referrer.id));
+    const pendingReferralRows = await db
+      .select()
+      .from(referrals)
+      .where(
+        and(
+          eq(referrals.referrerId, referrer.id),
+          eq(referrals.referrerCreditsAwarded, REFERRER_REWARD),
+        ),
+      );
+
+    expect(weeklyTotal?.total).toBe(MAX_WEEKLY_REFERRAL_REWARDS);
+    expect(pendingReferralRows).toHaveLength(0);
   });
 
   it("blocks the referrer reward when the referred user's signup bonus was blocked", async () => {
