@@ -281,6 +281,7 @@ export function TldrawCanvas({
   showOnboarding = false,
 }: TldrawCanvasProps) {
   const { setProjectId } = useAIStore();
+  const hasPendingGenerationDraft = useAIStore((state) => state.pendingGenerationDraft !== null);
   const setGenerationTaskProjectId = useGenerationTaskStore((state) => state.setProjectId);
   const { resolvedTheme } = useTheme();
   const { t } = useTranslation("canvas");
@@ -297,15 +298,12 @@ export function TldrawCanvas({
   // before parent effects on mount). The store's setProjectId is a no-op
   // when the id hasn't changed, so this is safe to call on every render.
   setGenerationTaskProjectId(projectId);
-
-  useEffect(() => {
-    setProjectId(projectId);
-  }, [projectId, setProjectId]);
+  setProjectId(projectId);
 
   // Open chat panel by default for new projects (no canvas data yet)
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount only
   useEffect(() => {
-    if (!canvasData) {
+    if (!canvasData && !hasPendingGenerationDraft) {
       useAgentStore.getState().openPanel();
     }
   }, []);

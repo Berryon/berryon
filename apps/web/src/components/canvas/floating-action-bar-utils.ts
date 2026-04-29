@@ -1,30 +1,14 @@
 import type { SelectionState } from "@/hooks/use-selection-state";
+import {
+  type GenerationParams,
+  clampImageParamsForModel,
+  clampVideoParamsForModel,
+  createDefaultGenerationParams,
+} from "@/lib/generation-params";
 import type { ImageMeta } from "@/lib/image-assets";
-import {
-  DEFAULT_MODEL,
-  DEFAULT_NUMBER_OF_IMAGES,
-  DEFAULT_VIDEO_ASPECT_RATIO,
-  DEFAULT_VIDEO_DURATION,
-  DEFAULT_VIDEO_MODEL,
-  DEFAULT_VIDEO_RESOLUTION,
-  type EditMode,
-  type ImageModel,
-  type MediaMode,
-  type VideoModelOption,
-} from "@/stores/ai-store-constants";
-import type {
-  AIModel,
-  AspectRatio,
-  ImageQuality,
-  ImageSize,
-  VideoAspectRatio,
-  VideoResolution,
-} from "@repo/shared";
-import {
-  IMAGE_MODEL_REGISTRY,
-  getImageModelConfig,
-  validateGptImage2Dimensions,
-} from "@repo/shared";
+import type { EditMode } from "@/stores/ai-store-constants";
+import type { AIModel, AspectRatio, ImageQuality, ImageSize } from "@repo/shared";
+import { IMAGE_MODEL_REGISTRY, getImageModelConfig } from "@repo/shared";
 import type { TFunction } from "i18next";
 
 export function getSelectedImageIds(selection: SelectionState): string[] {
@@ -124,164 +108,14 @@ export function getSelectionKey(selection: SelectionState): string {
  * populated — image-mode fields and video-mode fields coexist so the user
  * can flip `mediaMode` without losing the other mode's defaults.
  */
-export interface DerivedParams {
-  currentModel: ImageModel;
-  currentVideoModel: VideoModelOption;
-  mediaMode: MediaMode;
-  aspectRatio: AspectRatio;
-  videoAspectRatio: VideoAspectRatio;
-  imageSize: ImageSize;
-  numberOfImages: number;
-  videoDuration: number;
-  videoResolution: VideoResolution | undefined;
-  /**
-   * Quality tier, populated only when currentModel has supportsQuality.
-   * Undefined otherwise — do NOT default to a value for non-supporting
-   * models, so useGenerationHandlers can safely spread it into the request.
-   */
-  quality?: ImageQuality;
-  /** Custom dimensions, populated only for gpt-image-2 (supportsCustomDimensions). */
-  width?: number;
-  height?: number;
-}
+export type DerivedParams = GenerationParams;
+export { clampImageParamsForModel, clampVideoParamsForModel };
 
-// Derive image-side defaults through clampImageParamsForModel so the default
-// model's supportsQuality / supportsCustomDimensions constraints are honored.
-// Hardcoding `quality: undefined` here used to ship gpt-image-2 requests
-// without a quality field when the bar fell back to HARDCODED_DEFAULTS (e.g.
-// "start generate" placeholder with no meta), which the backend rejects with
-// "Model GPT Image 2 requires quality". Routing through the clamp helper
-// fixes quality AND width/height at the same time, and keeps this future-proof
-// if DEFAULT_MODEL changes.
-const DEFAULT_MODEL_CLAMP = clampImageParamsForModel(DEFAULT_MODEL, {});
-
-const HARDCODED_DEFAULTS: DerivedParams = {
-  currentModel: DEFAULT_MODEL,
-  currentVideoModel: DEFAULT_VIDEO_MODEL,
-  mediaMode: "image",
-  videoAspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
-  videoDuration: DEFAULT_VIDEO_DURATION,
-  videoResolution: DEFAULT_VIDEO_RESOLUTION,
-  ...DEFAULT_MODEL_CLAMP,
-};
+const HARDCODED_DEFAULTS: DerivedParams = createDefaultGenerationParams();
 
 /** True when `id` is a real entry in IMAGE_MODEL_REGISTRY. */
 function isKnownImageModelId(id: string): id is AIModel {
   return id in IMAGE_MODEL_REGISTRY;
-}
-
-/**
- * Desired image-side params the caller would like if the model allowed it.
- * Every field is optional — missing fields fall back to the model's first
- * supported option.
- */
-export interface ImageParamsWish {
-  aspectRatio?: AspectRatio;
-  imageSize?: ImageSize;
-  numberOfImages?: number;
-  quality?: ImageQuality;
-  width?: number;
-  height?: number;
-}
-
-/**
- * Clamp a set of desired image params to what the given model supports.
- *
- * This is the single source of truth for "what's a legal combo for this
- * model" — it's used by `deriveImageParamsFromMeta` when deriving initial
- * state from a shape's `meta`, and by FloatingActionBar's `setCurrentModel`
- * when the user switches models mid-session. Both paths must agree, so both
- * go through this helper.
- *
- * Policy: if the wish is unsupported, fall back to the model's first
- * supported option for aspectRatio/imageSize, and clamp numberOfImages to
- * `[1, model.maxImages]` for supportsN=true models or force 1 otherwise.
- * This mirrors what the old `useAIStore.setCurrentModel` used to do before
- * the fields moved to component-local state.
- */
-export function clampImageParamsForModel(
-  model: ImageModel,
-  wish: ImageParamsWish,
-): {
-  aspectRatio: AspectRatio;
-  imageSize: ImageSize;
-  numberOfImages: number;
-  quality: ImageQuality | undefined;
-  width: number | undefined;
-  height: number | undefined;
-} {
-  const aspectRatio =
-    wish.aspectRatio && model.supportedAspectRatios.includes(wish.aspectRatio)
-      ? wish.aspectRatio
-      : (model.supportedAspectRatios[0] as AspectRatio);
-
-  const imageSize =
-    wish.imageSize && model.supportedSizes.includes(wish.imageSize)
-      ? wish.imageSize
-      : (model.supportedSizes[0] as ImageSize);
-
-  const rawN = wish.numberOfImages ?? DEFAULT_NUMBER_OF_IMAGES;
-  const numberOfImages = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
-
-  // Quality: only set when the model declares supportsQuality. Default
-  // "medium" when the model supports it but the caller didn't supply one.
-  // Otherwise undefined, regardless of what the caller passed.
-  const quality: ImageQuality | undefined = model.supportsQuality
-    ? (wish.quality ?? "medium")
-    : undefined;
-
-  // Width/height: only for supportsCustomDimensions models. Run the shared
-  // validator; reset to 1024×1024 on any violation or missing value.
-  let width: number | undefined;
-  let height: number | undefined;
-  if (model.supportsCustomDimensions) {
-    const wishW = wish.width ?? 1024;
-    const wishH = wish.height ?? 1024;
-    const ok = validateGptImage2Dimensions(wishW, wishH) === null;
-    width = ok ? wishW : 1024;
-    height = ok ? wishH : 1024;
-  }
-
-  return { aspectRatio, imageSize, numberOfImages, quality, width, height };
-}
-
-export interface VideoParamsWish {
-  videoAspectRatio?: VideoAspectRatio;
-  videoDuration?: number;
-  videoResolution?: VideoResolution;
-}
-
-export function clampVideoParamsForModel(
-  model: VideoModelOption,
-  wish: VideoParamsWish,
-): {
-  videoAspectRatio: VideoAspectRatio;
-  videoDuration: number;
-  videoResolution: VideoResolution | undefined;
-} {
-  const videoAspectRatio =
-    wish.videoAspectRatio && model.supportedAspectRatios.includes(wish.videoAspectRatio)
-      ? wish.videoAspectRatio
-      : (model.supportedAspectRatios[0] as VideoAspectRatio);
-
-  const videoDuration =
-    wish.videoDuration && model.supportedDurations.includes(wish.videoDuration)
-      ? wish.videoDuration
-      : model.supportedDurations[0];
-
-  const supportedResolutions = model.supportedResolutions;
-  let videoResolution: VideoResolution | undefined;
-  if (supportedResolutions && supportedResolutions.length > 0) {
-    if (wish.videoResolution && supportedResolutions.includes(wish.videoResolution)) {
-      videoResolution = wish.videoResolution;
-    } else if (supportedResolutions.includes(DEFAULT_VIDEO_RESOLUTION)) {
-      videoResolution = DEFAULT_VIDEO_RESOLUTION;
-    } else {
-      videoResolution = supportedResolutions[0];
-    }
-  }
-
-  return { videoAspectRatio, videoDuration, videoResolution };
 }
 
 /**

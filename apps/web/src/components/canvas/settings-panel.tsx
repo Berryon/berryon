@@ -296,6 +296,8 @@ function VideoSettings({
 /** Fully controlled props for SettingsPanel — caller owns all state. */
 export interface SettingsPanelProps {
   align?: "left" | "right";
+  placement?: "top" | "bottom";
+  surface?: "glass" | "solid";
   onImageAspectRatioChange?: (value: AspectRatio) => void;
   onVideoAspectRatioChange?: (value: VideoAspectRatio) => void;
   mediaMode: MediaMode;
@@ -305,19 +307,28 @@ export interface SettingsPanelProps {
 
 export function SettingsPanel({
   align = "left",
+  placement = "top",
+  surface = "glass",
   onImageAspectRatioChange,
   onVideoAspectRatioChange,
   mediaMode,
   imageSettingsProps,
   videoSettingsProps,
 }: SettingsPanelProps) {
+  const surfaceClass =
+    surface === "solid"
+      ? "border-border bg-popover shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+      : "border-border/80 bg-popover/95 backdrop-blur-xl";
+
   return (
     <div
-      className={`absolute bottom-full z-50 mb-3 w-72 rounded-[12px] border border-border/80 bg-popover/95 backdrop-blur-xl ${
-        align === "right" ? "right-0" : "left-0"
-      }`}
+      className={`absolute z-[200] w-72 rounded-[12px] border ${surfaceClass} ${
+        placement === "top" ? "bottom-full mb-3" : "top-full mt-3"
+      } ${align === "right" ? "right-0" : "left-0"}`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[12px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
+      {surface === "glass" ? (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[12px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
+      ) : null}
       <div className="relative overflow-hidden rounded-[12px]">
         {mediaMode === "video" ? (
           <VideoSettings onAspectRatioChange={onVideoAspectRatioChange} {...videoSettingsProps} />

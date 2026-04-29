@@ -1,6 +1,12 @@
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
+import {
+  type GenerationParams,
+  createDefaultGenerationParams,
+  createPendingGenerationDraft,
+} from "@/lib/generation-params";
 import { getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { HomePromptPanel } from "./home-prompt-panel";
@@ -11,17 +17,23 @@ export function HomePage() {
   const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 10);
   const createProject = useCreateProject();
   const { t } = useTranslation("projects");
-  const { currentPrompt, setCurrentPrompt } = useAIStore();
+  const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
+  const [generationParams, setGenerationParams] = useState<GenerationParams>(() =>
+    createDefaultGenerationParams(),
+  );
 
   const handleQuickCreate = async () => {
-    if (!currentPrompt.trim()) return;
+    const draft = createPendingGenerationDraft(currentPrompt, generationParams);
+    if (!draft.prompt) return;
+
     try {
       const project = await createProject.mutateAsync({
-        name: currentPrompt.slice(0, 50) || t("home.untitled"),
-        description: currentPrompt,
+        name: draft.prompt.slice(0, 50) || t("home.untitled"),
+        description: draft.prompt,
         isPublic: false,
       });
-      // Keep the store prompt so the canvas can pass it to chat panel on mount
+      setPendingGenerationDraft(draft);
+      setCurrentPrompt("");
       navigate(getCanvasRoute(project.id));
     } catch {
       // Error is handled by the mutation
@@ -48,6 +60,8 @@ export function HomePage() {
         <HomePromptPanel
           currentPrompt={currentPrompt}
           setCurrentPrompt={setCurrentPrompt}
+          generationParams={generationParams}
+          setGenerationParams={setGenerationParams}
           isCreating={createProject.isPending}
           onCreate={handleQuickCreate}
         />

@@ -1,11 +1,34 @@
+import { MediaModeSelect } from "@/components/canvas/media-mode-select";
+import { ModelSelect } from "@/components/canvas/model-select";
+import { SettingsPanel } from "@/components/canvas/settings-panel";
+import {
+  type GenerationParams,
+  clampImageParamsForModel,
+  clampVideoParamsForModel,
+  getGenerationSettingsSummary,
+} from "@/lib/generation-params";
 import { getModelIcon } from "@/lib/model-icons";
-import { ArrowUp, Sparkle } from "@phosphor-icons/react";
+import { ArrowUp, CaretDownIcon, LightningIcon, Sparkle } from "@phosphor-icons/react";
+import {
+  type AspectRatio,
+  type ImageQuality,
+  type ImageSize,
+  type VideoAspectRatio,
+  type VideoResolution,
+  quoteImageCredits,
+  quoteVideoCredits,
+  validateGptImage2Dimensions,
+} from "@repo/shared";
 import { motion } from "framer-motion";
+import type { Dispatch, SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface HomePromptPanelProps {
   currentPrompt: string;
   setCurrentPrompt: (value: string) => void;
+  generationParams: GenerationParams;
+  setGenerationParams: Dispatch<SetStateAction<GenerationParams>>;
   isCreating: boolean;
   onCreate: () => void;
 }
@@ -21,16 +44,112 @@ const FEATURED_MODELS: { id: string; provider: string; label: string }[] = [
 export function HomePromptPanel({
   currentPrompt,
   setCurrentPrompt,
+  generationParams,
+  setGenerationParams,
   isCreating,
   onCreate,
 }: HomePromptPanelProps) {
   const { t } = useTranslation("projects");
+  const { t: tCanvas } = useTranslation("canvas");
+  const [showSettings, setShowSettings] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const {
+    currentModel,
+    currentVideoModel,
+    mediaMode,
+    aspectRatio,
+    videoAspectRatio,
+    imageSize,
+    numberOfImages,
+    videoDuration,
+    videoResolution,
+    quality,
+    width,
+    height,
+  } = generationParams;
+  const isVideo = mediaMode === "video";
+
+  const setCurrentModel = useCallback(
+    (model: GenerationParams["currentModel"]) => {
+      setGenerationParams((prev) => {
+        const clamped = clampImageParamsForModel(model, {
+          aspectRatio: prev.aspectRatio,
+          imageSize: prev.imageSize,
+          numberOfImages: prev.numberOfImages,
+          quality: prev.quality,
+          width: prev.width,
+          height: prev.height,
+        });
+        return { ...prev, currentModel: model, ...clamped };
+      });
+    },
+    [setGenerationParams],
+  );
+
+  const setCurrentVideoModel = useCallback(
+    (model: GenerationParams["currentVideoModel"]) => {
+      setGenerationParams((prev) => {
+        const clamped = clampVideoParamsForModel(model, {
+          videoAspectRatio: prev.videoAspectRatio,
+          videoDuration: prev.videoDuration,
+          videoResolution: prev.videoResolution,
+        });
+
+        return {
+          ...prev,
+          currentVideoModel: model,
+          ...clamped,
+        };
+      });
+    },
+    [setGenerationParams],
+  );
+
+  const updateParam = useCallback(
+    <K extends keyof GenerationParams>(key: K, value: GenerationParams[K]) => {
+      setGenerationParams((prev) => ({ ...prev, [key]: value }));
+    },
+    [setGenerationParams],
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
+        setShowSettings(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const credits = isVideo
+    ? quoteVideoCredits({
+        modelId: currentVideoModel.id,
+        duration: videoDuration,
+        resolution: currentVideoModel.id === "happy-horse" ? videoResolution : undefined,
+      }).finalCredits
+    : quoteImageCredits({
+        modelId: currentModel.id,
+        imageSize,
+        numberOfImages,
+        quality,
+        aspectRatio,
+        width,
+        height,
+      }).finalCredits;
+
+  const dimsInvalid =
+    currentModel.supportsCustomDimensions === true &&
+    (!width || !height || validateGptImage2Dimensions(width, height) !== null);
+  const canCreate = currentPrompt.trim().length > 0 && !isCreating && !dimsInvalid;
+  const settingsSummary = getGenerationSettingsSummary(generationParams);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
+      className="relative z-20"
     >
       {/* Hero */}
       <div className="mb-6 pt-6 text-center sm:pt-10">
@@ -40,7 +159,7 @@ export function HomePromptPanel({
 
       {/* Prompt input */}
       <div className="mx-auto max-w-2xl">
-        <div className="rounded-2xl border border-border/80 bg-card/90 p-3">
+        <div className="rounded-2xl border border-border/80 bg-card/90 p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl">
           <div className="relative">
             <textarea
               value={currentPrompt}
@@ -53,20 +172,101 @@ export function HomePromptPanel({
               }}
               placeholder={t("home.promptPlaceholder")}
               rows={3}
-              className="w-full resize-none rounded-xl bg-secondary/40 px-4 py-3 pr-12 text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground/70"
+              className="w-full resize-none rounded-xl bg-secondary/40 px-4 py-3 text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground/70"
             />
-            <button
-              type="button"
-              onClick={onCreate}
-              disabled={!currentPrompt.trim() || isCreating}
-              className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity disabled:opacity-30"
-            >
-              {isCreating ? (
-                <Sparkle className="h-4 w-4 animate-spin" />
-              ) : (
-                <ArrowUp className="h-4 w-4" weight="bold" />
-              )}
-            </button>
+          </div>
+
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <MediaModeSelect
+                mediaMode={mediaMode}
+                setMediaMode={(mode) => updateParam("mediaMode", mode)}
+              />
+
+              <div className="relative" ref={settingsRef}>
+                <button
+                  type="button"
+                  onClick={() => setShowSettings(!showSettings)}
+                  className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors ${
+                    showSettings
+                      ? "bg-background/95 text-foreground"
+                      : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground"
+                  }`}
+                >
+                  <span className="font-medium">{settingsSummary}</span>
+                  <CaretDownIcon className="h-3 w-3" />
+                </button>
+                {showSettings && (
+                  <SettingsPanel
+                    align="left"
+                    placement="bottom"
+                    surface="solid"
+                    mediaMode={mediaMode}
+                    imageSettingsProps={{
+                      currentModel,
+                      aspectRatio,
+                      setAspectRatio: (ratio: AspectRatio) => updateParam("aspectRatio", ratio),
+                      imageSize,
+                      setImageSize: (size: ImageSize) => updateParam("imageSize", size),
+                      numberOfImages,
+                      setNumberOfImages: (num: number) => updateParam("numberOfImages", num),
+                      quality,
+                      setQuality: (q: ImageQuality | undefined) => updateParam("quality", q),
+                      width,
+                      height,
+                      setWidth: (nextWidth: number) => updateParam("width", nextWidth),
+                      setHeight: (nextHeight: number) => updateParam("height", nextHeight),
+                    }}
+                    videoSettingsProps={{
+                      currentVideoModel,
+                      videoAspectRatio,
+                      setVideoAspectRatio: (ratio: VideoAspectRatio) =>
+                        updateParam("videoAspectRatio", ratio),
+                      videoDuration,
+                      setVideoDuration: (duration: number) =>
+                        updateParam("videoDuration", duration),
+                      videoResolution,
+                      setVideoResolution: (resolution: VideoResolution) =>
+                        updateParam("videoResolution", resolution),
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
+              <ModelSelect
+                placement="bottom"
+                surface="solid"
+                className="justify-between border-transparent bg-muted/70"
+                mediaMode={mediaMode}
+                currentModel={currentModel}
+                currentVideoModel={currentVideoModel}
+                onMediaModeChange={(mode) => updateParam("mediaMode", mode)}
+                onModelChange={setCurrentModel}
+                onVideoModelChange={setCurrentVideoModel}
+              />
+
+              <button
+                type="button"
+                onClick={onCreate}
+                disabled={!canCreate}
+                className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-primary-foreground transition-opacity hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-30"
+                title={
+                  isVideo ? tCanvas("actionBar.generateVideo") : tCanvas("actionBar.generateImage")
+                }
+              >
+                {isCreating ? (
+                  <Sparkle className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
+                    <span className="text-xs font-medium">{credits}</span>
+                    <ArrowUp className="h-4 w-4" weight="bold" />
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 

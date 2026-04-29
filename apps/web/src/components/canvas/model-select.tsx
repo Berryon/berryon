@@ -18,6 +18,8 @@ import { useTranslation } from "react-i18next";
  */
 interface ModelSelectProps {
   className?: string;
+  placement?: "top" | "bottom";
+  surface?: "glass" | "solid";
   mediaMode: MediaMode;
   currentModel: ImageModelConfig;
   currentVideoModel: VideoModelConfig;
@@ -28,6 +30,8 @@ interface ModelSelectProps {
 
 export function ModelSelect({
   className,
+  placement = "top",
+  surface = "glass",
   mediaMode,
   currentModel,
   currentVideoModel,
@@ -54,6 +58,10 @@ export function ModelSelect({
   const activeModel = isVideo ? currentVideoModel : currentModel;
   const activeIcon = getModelIcon(activeModel.id, activeModel.provider);
   const ActiveIcon = activeIcon.Color;
+  const menuSurfaceClass =
+    surface === "solid"
+      ? "border-border bg-popover shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+      : "border-border/80 bg-popover/95 backdrop-blur-xl";
 
   const mediaTabs: { value: MediaMode; label: string; icon: typeof ImageIcon }[] = [
     { value: "image", label: t("mediaMode.image"), icon: ImageIcon },
@@ -80,7 +88,11 @@ export function ModelSelect({
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-3 min-w-[240px] rounded-[12px] border border-border/80 bg-popover/95 backdrop-blur-xl">
+        <div
+          className={`absolute right-0 z-[200] min-w-[240px] rounded-[12px] border ${menuSurfaceClass} ${
+            placement === "top" ? "bottom-full mb-3" : "top-full mt-3"
+          }`}
+        >
           {/* Image / Video tab switcher */}
           <div className="border-b border-border/60 p-1.5">
             <div className="flex items-center rounded-[9px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.6)]">

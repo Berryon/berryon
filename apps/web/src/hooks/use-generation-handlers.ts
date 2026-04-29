@@ -1,5 +1,4 @@
 import {
-  type DerivedParams,
   getSelectedImageIds,
   getSelectedImageUrls,
 } from "@/components/canvas/floating-action-bar-utils";
@@ -8,6 +7,7 @@ import type { SelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { writeGenerationBinding } from "@/lib/generation-binding";
+import type { GenerationParams } from "@/lib/generation-params";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -33,7 +33,7 @@ interface UseGenerationHandlersArgs {
   prompt: string;
   setPrompt: (value: string) => void;
   manualRefImages: RefImage[];
-  generationParams: DerivedParams;
+  generationParams: GenerationParams;
 }
 
 export function useGenerationHandlers({
