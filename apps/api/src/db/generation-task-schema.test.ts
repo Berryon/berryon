@@ -23,7 +23,11 @@ describe("generation task schema contract", () => {
       "failed",
       "cancelled",
     ]);
-    expect(generationTaskTypeSchema.options).toEqual(["image_generate", "video_generate"]);
+    expect(generationTaskTypeSchema.options).toEqual([
+      "image_generate",
+      "video_generate",
+      "video_edit",
+    ]);
 
     expect(
       browseGenerationTasksSchema.parse({
