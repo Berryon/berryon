@@ -86,6 +86,10 @@ export const common = {
     faqTitle: "常见问题",
     faqExpandHint: "点击展开",
     rechargeSuccess: "算力充值成功！",
+    trustModelsLabel: "模型家族已包含",
+    trustModelsText: "同一份算力余额可用于已支持的图像与视频模型家族。",
+    securePaymentLabel: "安全结算",
+    securePaymentText: "Stripe 通过加密结算页面处理你的支付信息。",
     packageHelpers: {
       starterTagline: "尝鲜试用",
       standardTagline: "日常创作 · 主推",
@@ -94,6 +98,9 @@ export const common = {
       imageRange: "算力 · ≈ {{hi}}–{{lo}} 张图（标准 / 高级）",
     },
     faq: {
+      paymentMethodsQ: "支持哪些支付方式？",
+      paymentMethodsA:
+        "支持通过 Stripe 使用银行卡支付。如需使用支付宝，请先将 Berryon 切换到中文，再进入 Stripe Checkout 选择支付宝（以 Stripe 结算页当前可用方式为准）。",
       refundQ: "可以退款吗？",
       refundA: "已购算力不支持退款。请在购买前确认所选档位，算力永不过期。",
       expireQ: "算力会过期吗？",

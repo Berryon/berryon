@@ -33,6 +33,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "gpt-image-1.5": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2": { Mono: OpenAI, Color: OpenAI },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
+  "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
 };
 
 /**

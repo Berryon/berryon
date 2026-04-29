@@ -13,17 +13,20 @@ import {
 } from "@/components/ui/dialog";
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
+import { LockKeyIcon } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES, type CreditPackage } from "@repo/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
 // FAQ ordered by user decision flow:
-// risk concerns first (refund / expire / failure / delivery / tier-diff),
+// payment method clarity first, then risk concerns (refund / expire / failure / delivery / tier-diff),
 // usage estimates last (image / video / edit cost).
 const FAQ_KEYS = [
+  "paymentMethods",
   "refund",
   "expire",
   "failure",
@@ -44,6 +47,15 @@ const PACKAGE_TAGLINE_KEY: Record<CreditPackage["id"], string> = {
   professional: "standardTagline",
   enterprise: "powerTagline",
 };
+
+const RECHARGE_MODEL_FAMILIES = [
+  { id: "gpt-image-2", name: "GPT Image 2", provider: "fal" },
+  { id: "nano-banana-2", name: "Nano Banana 2", provider: "fal" },
+  { id: "flux-2-pro", name: "FLUX 2 Pro", provider: "fal" },
+  { id: "seedream-5-lite", name: "SeedDream 5 Lite", provider: "fal" },
+  { id: "kling-v3-pro", name: "Kling 3.0 Pro", provider: "fal" },
+  { id: "seedance-v1.5-pro", name: "SeedDance 1.5 Pro", provider: "fal" },
+] as const;
 
 export function RechargeDialog() {
   const { isOpen, reason, close } = useRechargeStore();
@@ -84,7 +96,7 @@ export function RechargeDialog() {
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent
         className={cn(
-          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-3xl",
+          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl lg:max-w-5xl",
           // Subtle ambient glow at the top of the dialog
           "[background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.04),transparent_70%),hsl(var(--card))]",
         )}
@@ -101,7 +113,7 @@ export function RechargeDialog() {
                   ? t("common:recharge.titleInsufficient")
                   : t("common:recharge.title")}
               </DialogTitle>
-              <DialogDescription className="mt-4 max-w-sm text-sm text-muted-foreground">
+              <DialogDescription className="mt-4 max-w-md text-sm text-muted-foreground">
                 {isInsufficient
                   ? t("common:recharge.subtitleInsufficient")
                   : t("common:recharge.subtitle")}
@@ -137,8 +149,10 @@ export function RechargeDialog() {
           ))}
         </div>
 
+        <RechargeTrustStrip />
+
         {/* ─── FAQ (inline, no redirect) ─── */}
-        <section className="mx-7 mt-7 mb-7 rounded-xl border border-border sm:mx-8">
+        <section className="mx-7 mt-5 mb-7 rounded-xl border border-border sm:mx-8">
           <header className="flex items-center justify-between px-5 py-3">
             <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
               {t("common:recharge.faqTitle")}
@@ -158,7 +172,7 @@ export function RechargeDialog() {
                   <AccordionTrigger className="px-5 py-3 text-xs hover:no-underline data-[state=open]:bg-muted/30">
                     {t(`common:recharge.faq.${key}Q`)}
                   </AccordionTrigger>
-                  <AccordionContent className="px-5 pb-3 text-xs leading-relaxed text-muted-foreground">
+                  <AccordionContent className="max-w-2xl px-5 pb-3 text-xs leading-relaxed text-muted-foreground">
                     {t(`common:recharge.faq.${key}A`)}
                   </AccordionContent>
                 </AccordionItem>
@@ -168,6 +182,97 @@ export function RechargeDialog() {
         </section>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Trust strip
+
+function RechargeTrustStrip() {
+  const { t } = useTranslation("common");
+
+  return (
+    <section className="mx-7 mt-5 overflow-hidden rounded-xl border border-border bg-muted/25 sm:mx-8">
+      <div className="grid gap-0 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0 border-b border-border px-5 py-4 sm:border-r sm:border-b-0">
+          <p className="text-[11px] font-medium text-foreground">
+            {t("common:recharge.trustModelsLabel")}
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            {t("common:recharge.trustModelsText")}
+          </p>
+          <RechargeModelMarquee />
+        </div>
+
+        <div className="flex items-center gap-3 px-5 py-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-background">
+            <LockKeyIcon size={17} weight="bold" aria-hidden />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <StripeWordmark className="h-4 w-auto text-foreground" />
+              <span className="text-[11px] font-medium text-foreground">
+                {t("common:recharge.securePaymentLabel")}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+              {t("common:recharge.securePaymentText")}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function RechargeModelMarquee() {
+  const repeatedModels = RECHARGE_MODEL_FAMILIES.flatMap((model) => [
+    { ...model, marqueeKey: `${model.id}-first` },
+    { ...model, marqueeKey: `${model.id}-second` },
+  ]);
+
+  return (
+    <div
+      className="relative mt-3 overflow-hidden"
+      aria-label={RECHARGE_MODEL_FAMILIES.map((model) => model.name).join(", ")}
+    >
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-muted to-transparent"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-muted to-transparent"
+        aria-hidden
+      />
+      <div className="flex w-max gap-2 [animation:recharge-marquee_28s_linear_infinite] motion-reduce:[animation:none]">
+        {repeatedModels.map(({ id, name, provider, marqueeKey }) => {
+          const { Color: Icon } = getModelIcon(id, provider);
+
+          return (
+            <div
+              key={marqueeKey}
+              className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-3 text-muted-foreground"
+            >
+              <Icon size={17} className="shrink-0" />
+              <span className="text-[11px] font-medium">{name}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function StripeWordmark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="54 36 360.02 149.84" className={className} role="img" aria-label="Stripe">
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M414,113.4c0-25.6-12.4-45.8-36.1-45.8c-23.8,0-38.2,20.2-38.2,45.6c0,30.1,17,45.3,41.4,45.3c11.9,0,20.9-2.7,27.7-6.5v-20c-6.8,3.4-14.6,5.5-24.5,5.5c-9.7,0-18.3-3.4-19.4-15.2h48.9C413.8,121,414,115.8,414,113.4z M364.6,103.9c0-11.3,6.9-16,13.2-16c6.1,0,12.6,4.7,12.6,16H364.6z M301.1,67.6c-9.8,0-16.1,4.6-19.6,7.8l-1.3-6.2h-22v116.6l25-5.3l0.1-28.3c3.6,2.6,8.9,6.3,17.7,6.3c17.9,0,34.2-14.4,34.2-46.1C335.1,83.4,318.6,67.6,301.1,67.6z M295.1,136.5c-5.9,0-9.4-2.1-11.8-4.7l-0.1-37.1c2.6-2.9,6.2-4.9,11.9-4.9c9.1,0,15.4,10.2,15.4,23.3C310.5,126.5,304.3,136.5,295.1,136.5z M223.8,61.7l25.1-5.4V36l-25.1,5.3V61.7z M223.8,69.3h25.1v87.5h-25.1V69.3z M196.9,76.7l-1.6-7.4h-21.6v87.5h25V97.5c5.9-7.7,15.9-6.3,19-5.2v-23C214.5,68.1,202.8,65.9,196.9,76.7z M146.9,47.6l-24.4,5.2l-0.1,80.1c0,14.8,11.1,25.7,25.9,25.7c8.2,0,14.2-1.5,17.5-3.3V135c-3.2,1.3-19,5.9-19-8.9V90.6h19V69.3h-19L146.9,47.6z M79.3,94.7c0-3.9,3.2-5.4,8.5-5.4c7.6,0,17.2,2.3,24.8,6.4V72.2c-8.3-3.3-16.5-4.6-24.8-4.6C67.5,67.6,54,78.2,54,95.9c0,27.6,38,23.2,38,35.1c0,4.6-4,6.1-9.6,6.1c-8.3,0-18.9-3.4-27.3-8v23.8c9.3,4,18.7,5.7,27.3,5.7c20.8,0,35.1-10.3,35.1-28.2C117.4,100.6,79.3,105.9,79.3,94.7z"
+      />
+    </svg>
   );
 }
 

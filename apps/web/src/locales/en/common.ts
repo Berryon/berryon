@@ -88,6 +88,10 @@ export const common = {
     faqTitle: "Frequently Asked",
     faqExpandHint: "Click to expand",
     rechargeSuccess: "Credits added successfully!",
+    trustModelsLabel: "Model families included",
+    trustModelsText: "Use one credit balance across supported image and video model families.",
+    securePaymentLabel: "Secure checkout",
+    securePaymentText: "Stripe processes your payment details over an encrypted checkout session.",
     packageHelpers: {
       starterTagline: "First taste",
       standardTagline: "Daily work · Featured",
@@ -96,6 +100,9 @@ export const common = {
       imageRange: "credits · ≈ {{hi}}–{{lo}} images (standard / premium)",
     },
     faq: {
+      paymentMethodsQ: "Which payment methods are supported?",
+      paymentMethodsA:
+        "Card payments are supported through Stripe. To use Alipay, switch Berryon to Chinese before checkout, then choose Alipay in Stripe Checkout when it is available for your region.",
       refundQ: "Can I get a refund?",
       refundA:
         "Purchased credits are non-refundable. Please confirm your tier before checkout — credits never expire.",
