@@ -83,9 +83,10 @@ export function buildFalVideoRequest(params: {
     );
   }
 
+  const duration = params.duration ?? 5;
   const input: Record<string, unknown> = {
     prompt: params.prompt,
-    duration: String(params.duration || 5),
+    duration: modelId === "happy-horse" ? Number(duration) : String(params.duration || 5),
     aspect_ratio: params.aspectRatio || "16:9",
   };
 

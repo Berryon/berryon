@@ -181,11 +181,23 @@ describe("buildFalVideoRequest", () => {
       mode: "text-to-video",
       input: {
         prompt: "cinematic motion",
-        duration: "5",
+        duration: 5,
         aspect_ratio: "16:9",
         resolution: "720p",
       },
     });
+  });
+
+  it("coerces Happy Horse string duration to a number at the provider boundary", () => {
+    const result = buildFalVideoRequest({
+      prompt: "cinematic motion",
+      model: "happy-horse",
+      aspectRatio: "9:16",
+      duration: "3" as unknown as number,
+      resolution: "720p",
+    });
+
+    expect(result.input.duration).toBe(3);
   });
 
   it("uses Happy Horse image-to-video with image_url for one reference", () => {
@@ -201,7 +213,7 @@ describe("buildFalVideoRequest", () => {
       mode: "image-to-video",
       input: {
         prompt: "animate the still",
-        duration: "5",
+        duration: 5,
         aspect_ratio: "16:9",
         resolution: "720p",
         image_url: "https://example.com/ref-1.png",
@@ -221,7 +233,7 @@ describe("buildFalVideoRequest", () => {
       mode: "reference-to-video",
       input: {
         prompt: "combine references",
-        duration: "5",
+        duration: 5,
         aspect_ratio: "16:9",
         resolution: "720p",
         image_urls: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
