@@ -22,6 +22,13 @@
       "when": 1777451959259,
       "tag": "0002_reward_events_and_referral_status",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1777473828377,
+      "tag": "0003_add_video_edit_and_resolution",
+      "breakpoints": true
     }
   ]
 }
