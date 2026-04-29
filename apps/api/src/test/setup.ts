@@ -17,6 +17,7 @@ const CLEANUP_TABLES = [
   "agent_messages",
   "referrals",
   "feedback",
+  "reward_events",
   "credit_records",
   "ai_usage_history",
   "ai_images",

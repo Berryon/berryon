@@ -15,6 +15,13 @@
       "when": 1777126912448,
       "tag": "0001_canvas_storage_quota",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1777451959259,
+      "tag": "0002_reward_events_and_referral_status",
+      "breakpoints": true
     }
   ]
 }
