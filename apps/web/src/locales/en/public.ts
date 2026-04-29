@@ -38,7 +38,7 @@ export const publicMessages = {
     titleAccent: "Create without limits",
     description:
       "An infinite canvas that connects every top AI model — generate images, videos, and visual assets from a single workspace. You direct, AI executes.",
-    primaryCta: "Start Free — 100 Credits Included",
+    primaryCta: "Start Free — 200 Credits Included",
     secondaryCta: "View Pricing",
     modelBadgeLabel: "Powered by",
     screenshotAlt: "Berryon AI canvas workspace",
@@ -126,7 +126,7 @@ export const publicMessages = {
   landingPricing: {
     title: "Simple, transparent pricing",
     description: "Buy credits only when you need them. No subscription required.",
-    signupBonus: "Sign up and get 100 free credits",
+    signupBonus: "Sign up and get 200 free credits",
     mostPopular: "Most Popular",
     creditsLabel: "{{count}} credits",
     approximateUsage: "≈ {{count}} image generations",
@@ -134,7 +134,7 @@ export const publicMessages = {
   cta: {
     title: "Ready to start creating?",
     description: "Access every top AI model and land your creative vision precisely on one canvas.",
-    bonusLine: "100 free credits on signup",
+    bonusLine: "200 free credits on signup",
     primaryCta: "Get Started Free",
     secondaryCta: "Sign In",
   },
@@ -161,7 +161,7 @@ export const publicMessages = {
       professional: "Balanced pack for repeat usage",
       enterprise: "High-volume pack for power users",
     },
-    betaBanner: "🎉 Free during beta — {{credits}} credits daily",
+    betaBanner: "🎉 Free daily credits during beta",
     betaFree: "Free in Beta",
   },
   demoCanvas: {

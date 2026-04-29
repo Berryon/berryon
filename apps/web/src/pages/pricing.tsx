@@ -51,10 +51,7 @@ export function PricingPage() {
         <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
           <div className="flex items-center justify-center gap-2">
             <Gift size={20} weight="duotone" className="text-yellow-500" />
-            <span className="text-sm font-medium">
-              {/* Marketing copy — intentionally decoupled from DAILY_GRANT_CREDITS env */}
-              {t("public:pricingPage.betaBanner", { credits: 300 })}
-            </span>
+            <span className="text-sm font-medium">{t("public:pricingPage.betaBanner")}</span>
           </div>
         </div>
       )}

@@ -110,7 +110,7 @@ export const settings = {
   referral: {
     shareTitle: "Share your invite link",
     shareDescription:
-      "Send this link to friends. When they sign up through it, you both earn 50 credits.",
+      "Send this link to friends. When they sign up through it, you both earn 20 credits.",
     linkLabel: "Invite link",
     copyLink: "Copy link",
     copyLinkSuccess: "Link copied",
