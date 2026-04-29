@@ -22,6 +22,7 @@ import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import projectsRoute from "./routes/projects";
 import referralRoute from "./routes/referral";
+import signupRewardsRoute from "./routes/signup-rewards";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
 
@@ -151,6 +152,7 @@ const app = baseApp
   .route("/api/user", userRoute)
   .route("/api/feedback", feedbackRoute)
   .route("/api/referral", referralRoute)
+  .route("/api/signup-rewards", signupRewardsRoute)
   .route("/api/admin", adminRoute)
   .route("/api/assets", assetsRoute)
   .route("/api/agent", agentRoute)
