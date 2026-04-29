@@ -1,0 +1,146 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const originalEnv = { ...process.env };
+
+async function importService() {
+  vi.resetModules();
+  return import("../turnstile-service");
+}
+
+function restoreEnv(): void {
+  process.env = { ...originalEnv, NODE_ENV: "test" };
+  process.env.TURNSTILE_SECRET_KEY = undefined;
+  process.env.TURNSTILE_EXPECTED_HOSTNAME = undefined;
+}
+
+describe("verifyTurnstileToken", () => {
+  beforeEach(() => {
+    restoreEnv();
+    vi.unstubAllGlobals();
+  });
+
+  afterEach(() => {
+    restoreEnv();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns success with enabled false when no secret is configured outside production", async () => {
+    const { verifyTurnstileToken } = await importService();
+
+    const result = await verifyTurnstileToken({ token: "token" });
+
+    expect(result).toEqual({
+      enabled: false,
+      success: true,
+    });
+  });
+
+  it("posts secret, response, and remoteip to Siteverify on success", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const fetchMock = vi.fn().mockResolvedValue({
+      json: vi.fn().mockResolvedValue({
+        success: true,
+        hostname: "berryon.art",
+        action: "signup",
+        challenge_ts: "2026-04-29T10:00:00.000Z",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { verifyTurnstileToken } = await importService();
+
+    const result = await verifyTurnstileToken({
+      token: "token",
+      remoteIp: "203.0.113.10",
+      expectedAction: "signup",
+    });
+
+    expect(result).toEqual({
+      enabled: true,
+      success: true,
+      hostname: "berryon.art",
+      action: "signup",
+      challengeTs: "2026-04-29T10:00:00.000Z",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      expect.objectContaining({
+        method: "POST",
+        body: expect.any(FormData),
+      }),
+    );
+    const body = fetchMock.mock.calls[0][1].body as FormData;
+    expect(body.get("secret")).toBe("secret-key");
+    expect(body.get("response")).toBe("token");
+    expect(body.get("remoteip")).toBe("203.0.113.10");
+  });
+
+  it("returns success false without throwing when Siteverify fails validation", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        json: vi.fn().mockResolvedValue({
+          success: false,
+          "error-codes": ["invalid-input-response"],
+        }),
+      }),
+    );
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "bad-token" })).resolves.toEqual({
+      enabled: true,
+      success: false,
+      errorCodes: ["invalid-input-response"],
+    });
+  });
+
+  it("returns success false when the hostname does not match the expected hostname", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    process.env.TURNSTILE_EXPECTED_HOSTNAME = "berryon.art";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        json: vi.fn().mockResolvedValue({
+          success: true,
+          hostname: "evil.example",
+        }),
+      }),
+    );
+    const { verifyTurnstileToken } = await importService();
+
+    const result = await verifyTurnstileToken({ token: "token" });
+
+    expect(result).toEqual({
+      enabled: true,
+      success: false,
+      reason: "hostname_mismatch",
+      hostname: "evil.example",
+    });
+  });
+
+  it("returns success false when the action does not match the expected action", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        json: vi.fn().mockResolvedValue({
+          success: true,
+          action: "login",
+        }),
+      }),
+    );
+    const { verifyTurnstileToken } = await importService();
+
+    const result = await verifyTurnstileToken({
+      token: "token",
+      expectedAction: "signup",
+    });
+
+    expect(result).toEqual({
+      enabled: true,
+      success: false,
+      reason: "action_mismatch",
+      action: "login",
+    });
+  });
+});

@@ -67,6 +67,9 @@ const envSchema = z.object({
   DAILY_GRANT_CREDITS: z.coerce.number().int().min(0).default(50),
   // Admin configuration (comma-separated email addresses)
   ADMIN_EMAILS: z.string().optional(),
+  // Cloudflare Turnstile verification
+  TURNSTILE_SECRET_KEY: z.string().optional(),
+  TURNSTILE_EXPECTED_HOSTNAME: z.string().optional(),
   // Cloudflare R2 configuration
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
