@@ -99,7 +99,8 @@ export function ShapeInfoButton() {
 
   const meta = (shape.meta as unknown as ImageMeta) || null;
   // Hide during placeholder states to avoid showing empty info.
-  if (meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing") return null;
+  if (meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing")
+    return null;
 
   const isVideo = shape.type === "video";
   const showInfo = infoShapeId === shapeId;

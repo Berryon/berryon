@@ -5,7 +5,8 @@ import { placeNextToShape } from "./canvas-placement";
 function mockEditor(existing: Array<{ id: string; x: number; y: number; w: number; h: number }>) {
   return {
     getZoomLevel: () => 1,
-    getCurrentPageShapes: () => existing.map((s) => ({ id: s.id as unknown as string, type: "image" })),
+    getCurrentPageShapes: () =>
+      existing.map((s) => ({ id: s.id as unknown as string, type: "image" })),
     getShapePageBounds: (id: string) => {
       const s = existing.find((x) => x.id === id);
       return s ? { x: s.x, y: s.y, w: s.w, h: s.h } : undefined;

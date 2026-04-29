@@ -69,11 +69,7 @@ export function useMediaLoadState(options: UseMediaLoadStateOptions): MediaLoadS
   // 2. URL hasn't been resolved yet
   // 3. URL resolved but image hasn't finished loading
   const showPlaceholder =
-    source === "draft" ||
-    source === "generating" ||
-    source === "decomposing" ||
-    !url ||
-    !isLoaded;
+    source === "draft" || source === "generating" || source === "decomposing" || !url || !isLoaded;
 
   return {
     url: url ?? null,

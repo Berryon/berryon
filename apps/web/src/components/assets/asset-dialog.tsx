@@ -287,10 +287,7 @@ export function AssetDialog() {
       </Dialog>
 
       {/* Prompt editor — stacked dialog on top of asset dialog */}
-      <PromptEditorDialog
-        open={promptDialogOpen}
-        onClose={() => setPromptDialogOpen(false)}
-      />
+      <PromptEditorDialog open={promptDialogOpen} onClose={() => setPromptDialogOpen(false)} />
     </>
   );
 }

@@ -47,6 +47,7 @@ function createTestApp(overrides?: {
 }
 
 const imageUrl = "https://img.berryon.art/projects/p/images/orig.png";
+const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 
 describe("AI Image Decompose Route", () => {
   let testUser: { id: string; credits: number };
@@ -54,7 +55,11 @@ describe("AI Image Decompose Route", () => {
 
   beforeEach(async () => {
     await cleanupDatabase();
-    testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    testUser = await createTestUser({
+      id: "test-user-id",
+      credits: 1000,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
     testProject = await createTestProject(testUser.id);
   });
 

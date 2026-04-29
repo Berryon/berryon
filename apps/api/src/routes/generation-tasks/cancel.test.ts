@@ -24,6 +24,8 @@ vi.mock("../../lib/mock-session", () => ({
 
 import cancelRoute from "./cancel";
 
+const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+
 function createTestApp() {
   const app = new Hono();
   app.route("/cancel", cancelRoute);
@@ -38,8 +40,12 @@ describe("generation-tasks cancel route", () => {
   it("cancels only queued tasks owned by the current user and refunds reserved credits", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 890 });
-    const otherUser = await createTestUser({ credits: 930 });
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      credits: 890,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const otherUser = await createTestUser({ credits: 930, dailyGrantedAt: TODAY_LOCAL });
     const testProject = await createTestProject(testUser.id);
     const otherProject = await createTestProject(otherUser.id);
 
@@ -59,6 +65,7 @@ describe("generation-tasks cancel route", () => {
         provider: "fal",
         providerModel: "nano-banana-2",
         creditsReserved: 50,
+        creditsFromPermanent: 50,
         creditsReservationStatus: "reserved",
         attemptCount: 0,
       },
@@ -77,6 +84,7 @@ describe("generation-tasks cancel route", () => {
         provider: "vertex",
         providerModel: "veo-3.1-fast-generate-preview",
         creditsReserved: 60,
+        creditsFromPermanent: 60,
         creditsReservationStatus: "reserved",
         attemptCount: 1,
         startedAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -96,6 +104,7 @@ describe("generation-tasks cancel route", () => {
         provider: "fal",
         providerModel: "nano-banana-2",
         creditsReserved: 70,
+        creditsFromPermanent: 70,
         creditsReservationStatus: "reserved",
         attemptCount: 0,
       },

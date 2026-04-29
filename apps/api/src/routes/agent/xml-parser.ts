@@ -23,10 +23,11 @@ export function parseMessages(text: string): ParsedMessage[] {
 
   const results: ParsedMessage[] = [];
   const regex = /<message>([\s\S]*?)<\/message>/g;
-  let m: RegExpExecArray | null;
+  let m = regex.exec(text);
 
-  while ((m = regex.exec(text)) !== null) {
+  while (m !== null) {
     results.push({ _type: "message", text: m[1] });
+    m = regex.exec(text);
   }
 
   return results;

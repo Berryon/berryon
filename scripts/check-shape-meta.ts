@@ -200,9 +200,9 @@ function main() {
     console.error(`    → ${v.reason}\n`);
   }
   console.error(
-    `Fix: wrap meta value with sanitizeMeta() or sanitizeSerializableMeta() from @/lib/generation-binding.`,
+    "Fix: wrap meta value with sanitizeMeta() or sanitizeSerializableMeta() from @/lib/generation-binding.",
   );
-  console.error(`Exception: meta: {} (empty object) and variable references are allowed.`);
+  console.error("Exception: meta: {} (empty object) and variable references are allowed.");
   console.error(
     `If intentionally unsafe, add "// shape-meta-ok: <reason>" comment on the same line.`,
   );

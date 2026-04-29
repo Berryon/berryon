@@ -1,5 +1,5 @@
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { usePrompt } from "@/components/common/dialogs";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAssetFolders, useCreateFolder, useUpdateAsset } from "@/hooks/use-assets";
 import { Folder, FolderMinus, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -26,9 +26,7 @@ export function MoveToFolderDialog({ open, onClose, assetIds }: MoveToFolderDial
     setIsMoving(true);
     try {
       // Move each asset one by one — batch endpoint is a future enhancement
-      await Promise.all(
-        assetIds.map((assetId) => updateAsset.mutateAsync({ assetId, folderId })),
-      );
+      await Promise.all(assetIds.map((assetId) => updateAsset.mutateAsync({ assetId, folderId })));
       onClose();
     } catch {
       toast.error("Failed to move assets");

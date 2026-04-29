@@ -10,9 +10,11 @@ import {
 } from "./generation-task-finalization";
 
 describe("generation-task-service finalization", () => {
+  const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+
   it("marks a running image task succeeded, links the first result, and consumes the reservation", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450 });
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
 
@@ -117,7 +119,7 @@ describe("generation-task-service finalization", () => {
 
   it("writes reserved credits into completed video assets on success", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450 });
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
 
@@ -138,6 +140,7 @@ describe("generation-task-service finalization", () => {
       provider: "fal",
       providerModel: "kling-v3-pro",
       creditsReserved: 300,
+      creditsFromPermanent: 300,
       creditsReservationStatus: "reserved",
       attemptCount: 1,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -186,7 +189,7 @@ describe("generation-task-service finalization", () => {
 
   it("marks a running task failed and refunds reserved credits exactly once", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450 });
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
 
@@ -207,6 +210,7 @@ describe("generation-task-service finalization", () => {
       provider: "fal",
       providerModel: "kling-v3-pro",
       creditsReserved: 300,
+      creditsFromPermanent: 300,
       creditsReservationStatus: "reserved",
       attemptCount: 2,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),

@@ -1,4 +1,3 @@
-import type { DecomposedLayer } from "@repo/shared";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
 import { pickTopSubjectLayer, sortLayersForCreation } from "@/lib/decompose-client";
@@ -8,6 +7,7 @@ import {
   getImageDimensions,
   removePlaceholderShape,
 } from "@/lib/image-assets";
+import type { DecomposedLayer } from "@repo/shared";
 import {
   AssetRecordType,
   type Editor,
@@ -242,9 +242,7 @@ export async function runDecompose(
     requestCanvasSave();
   } catch (error) {
     removePlaceholderShape(editor, placeholderId);
-    const message =
-      error instanceof Error ? error.message : t("floatingToolbar.decomposeFailed");
+    const message = error instanceof Error ? error.message : t("floatingToolbar.decomposeFailed");
     alert(message);
   }
 }
-

@@ -55,7 +55,12 @@ const decomposeRoute = new Hono().post(
     // CDN URL with their own projectId). See spec §9.
     const cdnPrefix = `https://${env.R2_CDN_DOMAIN}/`;
     if (!imageUrl.startsWith(cdnPrefix)) {
-      return err(c, 400, "imageUrl must reference a CDN-hosted image", ERROR_CODES.INVALID_IMAGE_URL);
+      return err(
+        c,
+        400,
+        "imageUrl must reference a CDN-hosted image",
+        ERROR_CODES.INVALID_IMAGE_URL,
+      );
     }
 
     const creditsRequired = quoteFixedOperationCredits("image-edit").finalCredits;

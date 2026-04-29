@@ -316,10 +316,12 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
         rows.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime()),
       );
 
+    const refundedTaskIds = new Set<string>();
+
     for (const task of updatedTasks) {
       if (task.creditsReservationStatus === "reserved" && task.creditsReserved > 0) {
         // refundCredits owns the status flip from 'reserved' → 'refunded'.
-        await refundCredits(
+        const refund = await refundCredits(
           {
             taskId: task.id,
             refundType: getRefundCreditRecordTypeForTaskType(task.type),
@@ -327,10 +329,17 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
           },
           tx,
         );
+        if (refund) {
+          refundedTaskIds.add(task.id);
+        }
       }
     }
 
-    return updatedTasks.map((task) => toSummary(task));
+    return updatedTasks.map((task) =>
+      toSummary(
+        refundedTaskIds.has(task.id) ? { ...task, creditsReservationStatus: "refunded" } : task,
+      ),
+    );
   });
 }
 

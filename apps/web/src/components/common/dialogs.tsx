@@ -6,6 +6,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -14,15 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useRef,
-  useState,
-} from "react";
+import type React from "react";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 // ─── Confirm ─────────────────────────────────────────────────────────────────
@@ -158,11 +153,7 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
               >
                 {confirmCancelLabel}
               </button>
-              <button
-                type="button"
-                className={confirmButtonClass}
-                onClick={handleConfirmResolve}
-              >
+              <button type="button" className={confirmButtonClass} onClick={handleConfirmResolve}>
                 {confirmLabel}
               </button>
             </AlertDialogFooter>
@@ -221,9 +212,7 @@ function PromptForm({
     <form onSubmit={handleSubmit}>
       <DialogHeader>
         <DialogTitle>{pending.title}</DialogTitle>
-        {pending.description ? (
-          <DialogDescription>{pending.description}</DialogDescription>
-        ) : null}
+        {pending.description ? <DialogDescription>{pending.description}</DialogDescription> : null}
       </DialogHeader>
 
       <div className="py-4">

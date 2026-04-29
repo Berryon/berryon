@@ -43,7 +43,12 @@ export function PromptEditorDialog({ open, onClose }: PromptEditorDialogProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) handleClose();
+      }}
+    >
       <DialogContent className="max-w-lg" style={{ zIndex: 500 }}>
         <DialogHeader>
           <DialogTitle>{t("promptDialog.title")}</DialogTitle>

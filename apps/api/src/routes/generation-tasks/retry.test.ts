@@ -26,6 +26,8 @@ vi.mock("../../lib/mock-session", () => ({
 
 import retryRoute from "./retry";
 
+const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
   r2Service?: MockR2Service;
@@ -53,8 +55,12 @@ describe("generation-tasks retry route", () => {
   it("clones a failed task into a fresh queued task after credit checks", async () => {
     const db = getDb();
     currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
-    const otherUser = await createTestUser({ credits: 1000 });
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      credits: 1000,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const otherUser = await createTestUser({ credits: 1000, dailyGrantedAt: TODAY_LOCAL });
     const testProject = await createTestProject(testUser.id);
     const otherProject = await createTestProject(otherUser.id);
 
@@ -238,7 +244,11 @@ describe("generation-tasks retry route", () => {
     currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
     // Retry needs 8 (image @ 1K) + 32 (veo-3.1-fast @ 4s) = 40;
     // give 20 so reservation fails.
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 20 });
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      credits: 20,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
     const testProject = await createTestProject(testUser.id);
 
     const failedImageTaskId = randomUUID();

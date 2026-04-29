@@ -67,7 +67,12 @@ export async function checkUserCredits(
   c: Context,
   userId: string,
   creditsRequired: number,
-  operationType: "generate" | "inpaint" | "upscale" | "remove-background" | "decompose" = "generate",
+  operationType:
+    | "generate"
+    | "inpaint"
+    | "upscale"
+    | "remove-background"
+    | "decompose" = "generate",
 ) {
   const userRecord = await db.query.user.findFirst({
     where: eq(user.id, userId),

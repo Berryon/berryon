@@ -51,9 +51,7 @@ export class CompositeAIService implements IAIService {
     }
     if (provider === "fal") {
       if (!this.fal?.isConfigured()) {
-        throw new Error(
-          `Model "${modelId}" requires fal.ai, but FAL_KEY is not configured`,
-        );
+        throw new Error(`Model "${modelId}" requires fal.ai, but FAL_KEY is not configured`);
       }
       return this.fal;
     }
@@ -83,9 +81,7 @@ export class CompositeAIService implements IAIService {
 
   async decomposeImage(params: { imageUrl: string }) {
     if (!this.fal) {
-      throw new Error(
-        "Layer decomposition requires fal.ai provider, which is not configured",
-      );
+      throw new Error("Layer decomposition requires fal.ai provider, which is not configured");
     }
     return this.fal.decomposeImage(params);
   }

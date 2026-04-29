@@ -1,6 +1,5 @@
 /**
  * AI Image Generation Route Tests
- * Tests for POST /api/ai-images/generate enqueue behavior
  */
 
 import { randomUUID } from "node:crypto";
@@ -32,6 +31,7 @@ vi.mock("../../lib/mock-session", () => ({
 import generateRoute from "./generate";
 
 const BACKEND_ACTIVE_TASK_LIMIT = 2;
+const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -83,7 +83,11 @@ describe("AI Image Generation Route", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     currentSessionUserId = `generate-test-user-${randomUUID()}`;
-    testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    testUser = await createTestUser({
+      id: currentSessionUserId,
+      credits: 1000,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
     testProject = await createTestProject(testUser.id);
   });
 
@@ -169,7 +173,11 @@ describe("AI Image Generation Route", () => {
       await cleanupDatabase();
       currentSessionUserId = `generate-test-user-${randomUUID()}`;
       // nano-banana-2 @ 1K costs 8 credits — give user 5 so reservation fails.
-      testUser = await createTestUser({ id: currentSessionUserId, credits: 5 });
+      testUser = await createTestUser({
+        id: currentSessionUserId,
+        credits: 5,
+        dailyGrantedAt: TODAY_LOCAL,
+      });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
 
@@ -359,7 +367,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(400);
     });
 
-    it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 50", async () => {
+    it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 40", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
@@ -379,7 +387,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(201);
       const json: any = await res.json();
       expect(json.success).toBe(true);
-      expect(json.data.task.creditsReserved).toBe(32); // high@3:2 = 16, × 2 = 32
+      expect(json.data.task.creditsReserved).toBe(40); // high@3:2 = 20, × 2 = 40
       expect(json.data.task.providerModel).toBe("gpt-image-1.5");
     });
 
@@ -465,7 +473,7 @@ describe("AI Image Generation Route", () => {
       expect(json.error.message).toBe("errors.gptImage2.maxRatio");
     });
 
-    it("reserves pixel-bucket credits for gpt-image-2 high@1536x1024 = 30", async () => {
+    it("reserves pixel-bucket credits for gpt-image-2 high@1536x1024 = 18", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
@@ -484,7 +492,7 @@ describe("AI Image Generation Route", () => {
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.data.task.creditsReserved).toBe(14); // high @ 1536×1024 = 1,572,864 px bucket
+      expect(json.data.task.creditsReserved).toBe(18); // high @ 1536×1024 = 1,572,864 px bucket
       expect(json.data.task.providerModel).toBe("gpt-image-2");
     });
   });

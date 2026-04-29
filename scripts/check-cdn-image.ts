@@ -103,10 +103,10 @@ function main() {
     console.error(`    ${v.text}`);
   }
   console.error(
-    `\nFix: replace with <CdnImage> (from @/components/common/cdn-image) or loadCdnImage() (from @/lib/cdn-image).`,
+    "\nFix: replace with <CdnImage> (from @/components/common/cdn-image) or loadCdnImage() (from @/lib/cdn-image).",
   );
   console.error(
-    `If the src is guaranteed local/blob/data, add the file to WHITELIST in scripts/check-cdn-image.ts`,
+    "If the src is guaranteed local/blob/data, add the file to WHITELIST in scripts/check-cdn-image.ts",
   );
   console.error(`or append the comment "// cdn-image-ok: <reason>" on the same line to opt out.`);
   process.exit(1);

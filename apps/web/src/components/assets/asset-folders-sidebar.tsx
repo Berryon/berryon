@@ -97,7 +97,6 @@ export function AssetFoldersSidebar() {
           {t("dialog.newFolder")}
         </button>
       )}
-
     </div>
   );
 }

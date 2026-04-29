@@ -91,7 +91,8 @@ chatRoute.post("/", async (c) => {
   const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
   if (error) return error;
 
-  if (!env.ANTHROPIC_API_KEY) {
+  const anthropicApiKey = process.env.ANTHROPIC_API_KEY ?? env.ANTHROPIC_API_KEY;
+  if (!anthropicApiKey) {
     return errors.serviceUnavailable(c, "AI agent is not configured (no ANTHROPIC_API_KEY)");
   }
 

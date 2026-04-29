@@ -58,7 +58,6 @@ export function PickRefImageOverlay() {
       if (pickRefImageTarget === "generation" && onPickRefForGeneration) {
         const assetId = (shapeAtPoint.props as { assetId?: string }).assetId;
         if (!assetId) return;
-        // biome-ignore lint/suspicious/noExplicitAny: tldraw asset ID typing
         const asset = editor.getAsset(assetId as any);
         if (!asset || !asset.props.src) return;
         onPickRefForGeneration(shapeAtPoint.id, asset.props.src as string);
