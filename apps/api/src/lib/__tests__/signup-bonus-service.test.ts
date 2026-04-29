@@ -1,0 +1,250 @@
+import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { describe, expect, it } from "vitest";
+import { db } from "../../db";
+import { creditRecords, rewardEvents, user } from "../../db/schema";
+import { createTestUser } from "../../test/setup";
+import { addPermanentCredits } from "../credits-service";
+import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "../reward-event-service";
+import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
+
+function createTestApp(userId: string, email: string) {
+  return new Hono().get("/evaluate", async (c) => {
+    await ensureSignupBonusEvaluated(c, userId, email);
+    return c.json({ ok: true });
+  });
+}
+
+async function createPendingSignupRewardEvent(input: {
+  email?: string;
+  ip?: string;
+}) {
+  const [event] = await db
+    .insert(rewardEvents)
+    .values({
+      type: "signup_bonus",
+      status: "pending",
+      amount: 0,
+      emailHash: input.email ? hashRewardIdentifier(input.email.trim().toLowerCase()) : null,
+      ipHash: hashRewardIdentifier(input.ip ?? "203.0.113.10"),
+    })
+    .returning();
+
+  if (!event) {
+    throw new Error("Failed to create test reward event");
+  }
+
+  return event;
+}
+
+async function createGrantedSignupRewardEvent(input: {
+  userId: string;
+  ipHash: string;
+  createdAt?: Date;
+}) {
+  await db.insert(rewardEvents).values({
+    type: "signup_bonus",
+    status: "granted",
+    amount: SIGNUP_BONUS_CREDITS,
+    userId: input.userId,
+    ipHash: input.ipHash,
+    qualifiedAt: input.createdAt ?? new Date(),
+    createdAt: input.createdAt ?? new Date(),
+    updatedAt: input.createdAt ?? new Date(),
+  });
+}
+
+async function getUserCredits(userId: string) {
+  const [row] = await db.select().from(user).where(eq(user.id, userId));
+  return row?.credits;
+}
+
+async function getSignupBonusRecords(userId: string) {
+  return db.select().from(creditRecords).where(eq(creditRecords.userId, userId));
+}
+
+describe("ensureSignupBonusEvaluated", () => {
+  it("grants signup bonus once when a valid pending reward event exists and cookie is present", async () => {
+    const testUser = await createTestUser({
+      email: "creator@example.com",
+      dailyBalance: 0,
+      permanentBalance: 0,
+    });
+    const event = await createPendingSignupRewardEvent({
+      email: testUser.email,
+      ip: "203.0.113.10",
+    });
+
+    const res = await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
+        "cf-connecting-ip": "203.0.113.10",
+      },
+    });
+
+    expect(res.status).toBe(200);
+    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+
+    const records = await getSignupBonusRecords(testUser.id);
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      type: "signup_bonus",
+      amount: SIGNUP_BONUS_CREDITS,
+      balanceBefore: 0,
+      balanceAfter: SIGNUP_BONUS_CREDITS,
+    });
+    expect(records[0]?.metadata).toMatchObject({
+      rewardEventId: event.id,
+      ipHash: hashRewardIdentifier("203.0.113.10"),
+    });
+
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent).toMatchObject({
+      status: "granted",
+      userId: testUser.id,
+      amount: SIGNUP_BONUS_CREDITS,
+      ipHash: hashRewardIdentifier("203.0.113.10"),
+    });
+    expect(res.headers.get("set-cookie")).toContain(`${SIGNUP_REWARD_EVENT_COOKIE}=`);
+    expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
+  });
+
+  it("blocks when same IP hash already has 3 granted signup bonuses in current UTC day", async () => {
+    const ip = "203.0.113.20";
+    const ipHash = hashRewardIdentifier(ip);
+    for (let i = 0; i < 3; i++) {
+      const existing = await createTestUser();
+      await createGrantedSignupRewardEvent({ userId: existing.id, ipHash });
+    }
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
+        "cf-connecting-ip": ip,
+      },
+    });
+
+    expect(await getUserCredits(testUser.id)).toBe(0);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent).toMatchObject({
+      status: "blocked",
+      reason: "ip_daily_limit",
+      userId: testUser.id,
+      ipHash,
+    });
+  });
+
+  it("blocks when same IP hash already has 10 granted signup bonuses in rolling 7 days", async () => {
+    const ip = "203.0.113.30";
+    const ipHash = hashRewardIdentifier(ip);
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    for (let i = 0; i < 10; i++) {
+      const existing = await createTestUser();
+      await createGrantedSignupRewardEvent({ userId: existing.id, ipHash, createdAt: yesterday });
+    }
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
+        "cf-connecting-ip": ip,
+      },
+    });
+
+    expect(await getUserCredits(testUser.id)).toBe(0);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent).toMatchObject({
+      status: "blocked",
+      reason: "ip_weekly_limit",
+      userId: testUser.id,
+      ipHash,
+    });
+  });
+
+  it("blocks when pending event is missing", async () => {
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const event = await createPendingSignupRewardEvent({ email: testUser.email });
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=00000000-0000-0000-0000-000000000000`,
+        "cf-connecting-ip": "203.0.113.10",
+      },
+    });
+
+    expect(await getUserCredits(testUser.id)).toBe(0);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent).toMatchObject({
+      status: "blocked",
+      reason: "missing_pending_event",
+      userId: testUser.id,
+    });
+  });
+
+  it("is idempotent when user already has a signup bonus credit record", async () => {
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    await addPermanentCredits(testUser.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
+    const event = await createPendingSignupRewardEvent({ email: testUser.email });
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
+        "cf-connecting-ip": "203.0.113.10",
+      },
+    });
+
+    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    const records = await getSignupBonusRecords(testUser.id);
+    expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent.status).toBe("pending");
+  });
+
+  it("is idempotent when user already has an evaluated signup bonus reward event", async () => {
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const event = await createPendingSignupRewardEvent({ email: testUser.email });
+    await db.insert(rewardEvents).values({
+      type: "signup_bonus",
+      status: "blocked",
+      amount: 0,
+      userId: testUser.id,
+      reason: "ip_daily_limit",
+      ipHash: hashRewardIdentifier("203.0.113.10"),
+    });
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
+        "cf-connecting-ip": "203.0.113.10",
+      },
+    });
+
+    expect(await getUserCredits(testUser.id)).toBe(0);
+    const records = await getSignupBonusRecords(testUser.id);
+    expect(records).toHaveLength(0);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent.status).toBe("pending");
+  });
+});

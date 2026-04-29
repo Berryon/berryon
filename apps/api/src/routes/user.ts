@@ -8,6 +8,7 @@ import { env } from "../env";
 import { ensureDailyGranted } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
+import { ensureSignupBonusEvaluated } from "../lib/signup-bonus-service";
 
 /**
  * Delete a user and all associated data.
@@ -56,6 +57,8 @@ const userRoute = new Hono()
     if (!session) {
       return errors.unauthorized(c);
     }
+
+    await ensureSignupBonusEvaluated(c, session.user.id, session.user.email);
 
     // Lazy daily-credit reset + grant, wrapped in its own tx.
     await db.transaction((tx) => ensureDailyGranted(tx, session.user.id));
