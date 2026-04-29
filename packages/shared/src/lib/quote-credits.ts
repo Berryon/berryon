@@ -8,6 +8,7 @@ import type {
   VideoModel,
   VideoResolution,
 } from "../schemas/ai-image";
+import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
 
 export type FixedOperationPricingId = "image-edit" | "image-upscale" | "background-remove";
 
@@ -142,7 +143,7 @@ export function quoteVideoCredits(input: {
   const duration = input.duration ?? 5;
 
   if (profile.resolutionDurationCreditsMatrix) {
-    const resolution = input.resolution ?? "1080p";
+    const resolution = input.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
     const perCallCredits =
       profile.resolutionDurationCreditsMatrix[resolution]?.[duration] ??
       getResolutionDurationFallbackRate(profile.id, resolution, profile.baseCredits) * duration;
@@ -208,7 +209,7 @@ export function quoteVideoEditCredits(input: {
 }): CreditQuote {
   const profile = getPricingProfile("video-edit-happy-horse");
   const duration = input.duration ?? 5;
-  const resolution = input.resolution ?? "1080p";
+  const resolution = input.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
   const perCallCredits =
     profile.resolutionDurationCreditsMatrix?.[resolution]?.[duration] ??
     getResolutionDurationFallbackRate(profile.id, resolution, profile.baseCredits) * duration;

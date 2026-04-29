@@ -1,5 +1,6 @@
 import type { AspectRatio, ImageSize, VideoAspectRatio, VideoResolution } from "@repo/shared";
 import {
+  DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION,
   IMAGE_MODEL_LIST,
   type ImageModelConfig,
   VIDEO_MODEL_LIST,
@@ -74,6 +75,6 @@ export const VIDEO_RESOLUTIONS: readonly {
   { value: "720p", label: "720p", description: "HD" },
   { value: "1080p", label: "1080p", description: "Full HD" },
 ];
-export const DEFAULT_VIDEO_RESOLUTION: VideoResolution = "1080p";
+export const DEFAULT_VIDEO_RESOLUTION: VideoResolution = DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
 
 export type EditMode = "normal" | "inpaint" | "outpaint";

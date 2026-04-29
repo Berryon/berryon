@@ -183,7 +183,7 @@ describe("buildFalVideoRequest", () => {
         prompt: "cinematic motion",
         duration: "5",
         aspect_ratio: "16:9",
-        resolution: "1080p",
+        resolution: "720p",
       },
     });
   });
@@ -223,7 +223,7 @@ describe("buildFalVideoRequest", () => {
         prompt: "combine references",
         duration: "5",
         aspect_ratio: "16:9",
-        resolution: "1080p",
+        resolution: "720p",
         image_urls: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
       },
     });
@@ -254,7 +254,7 @@ describe("buildFalVideoEditRequest", () => {
       input: {
         prompt: "change the background",
         video_url: "https://example.com/input.mp4",
-        resolution: "1080p",
+        resolution: "720p",
         reference_image_urls: ["https://example.com/ref.png"],
       },
     });

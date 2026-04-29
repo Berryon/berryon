@@ -142,6 +142,8 @@ export const videoResolutionSchema = z.enum(["720p", "1080p"]);
 
 export type VideoResolution = z.infer<typeof videoResolutionSchema>;
 
+export const DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION: VideoResolution = "720p";
+
 /**
  * Supported video models
  * - veo-3.1-fast-generate-preview: Fast video generation

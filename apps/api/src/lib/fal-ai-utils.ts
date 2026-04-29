@@ -1,4 +1,5 @@
 import { fal } from "@fal-ai/client";
+import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "@repo/shared";
 import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 
 const IMAGE_SIZE_PIXELS: Record<string, number> = {
@@ -89,7 +90,7 @@ export function buildFalVideoRequest(params: {
   };
 
   if (modelId === "happy-horse") {
-    input.resolution = params.resolution ?? "1080p";
+    input.resolution = params.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
   }
 
   if (referenceImageCount === 1) {
@@ -129,7 +130,7 @@ export function buildFalVideoEditRequest(params: {
   const input: Record<string, unknown> = {
     prompt: params.prompt,
     video_url: params.videoUrl,
-    resolution: params.resolution ?? "1080p",
+    resolution: params.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION,
   };
   if (params.referenceImageUrls && params.referenceImageUrls.length > 0) {
     input.reference_image_urls = params.referenceImageUrls;

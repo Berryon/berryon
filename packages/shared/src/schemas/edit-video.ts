@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { videoResolutionSchema } from "./ai-image";
+import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION, videoResolutionSchema } from "./ai-image";
 
 export const editVideoSchema = z.object({
   projectId: z.string().uuid(),
@@ -12,7 +12,7 @@ export const editVideoSchema = z.object({
     .array(z.string().min(1))
     .max(5, "Maximum 5 reference images allowed")
     .optional(),
-  resolution: videoResolutionSchema.default("1080p"),
+  resolution: videoResolutionSchema.default(DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION),
   model: z.literal("happy-horse").default("happy-horse"),
 });
 
