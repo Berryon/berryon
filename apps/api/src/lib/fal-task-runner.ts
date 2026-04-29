@@ -1,4 +1,4 @@
-import type { GenerateVideo } from "@repo/shared";
+import type { EditVideo, GenerateVideo } from "@repo/shared";
 import { extractImageTaskPayload } from "@repo/shared";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
@@ -82,7 +82,7 @@ function getVideoDimensions(aspectRatio?: string) {
 interface CreateTaskRunnerOptions {
   aiService: Pick<
     IAIService,
-    "generateImages" | "generateVideo" | "upscaleImage" | "removeBackground"
+    "generateImages" | "generateVideo" | "editVideo" | "upscaleImage" | "removeBackground"
   >;
   r2Service: Pick<IR2Service, "upload" | "generateImageKey" | "delete">;
   providerConcurrency: number;
@@ -138,7 +138,12 @@ async function uploadGeneratedImages(
 async function uploadGeneratedVideo(
   task: ClaimedTaskExecutionPayload,
   video: GenerateVideoResult,
-  request: GenerateVideo,
+  metadata: {
+    width: number;
+    height: number;
+    duration: number | null;
+    resolution: string | null;
+  },
   r2Service: Pick<IR2Service, "upload" | "delete">,
 ) {
   const key = generateVideoKey(task.projectId);
@@ -151,16 +156,16 @@ async function uploadGeneratedVideo(
       projectId: task.projectId,
     },
   });
-  const dimensions = getVideoDimensions(request.aspectRatio);
 
   return {
     r2Key: upload.key,
     r2Url: upload.url,
-    width: dimensions.width,
-    height: dimensions.height,
+    width: metadata.width,
+    height: metadata.height,
     fileSize: video.videoData.length,
     mimeType: video.mimeType,
-    duration: request.duration ?? null,
+    duration: metadata.duration,
+    resolution: metadata.resolution,
   };
 }
 
@@ -268,6 +273,61 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return { status: "completed" };
     }
 
+    if (task.type === "video_edit") {
+      const request = task.requestPayload as EditVideo;
+      let generation: GenerateVideoResult;
+
+      try {
+        generation = await gate.run(() => options.aiService.editVideo(request));
+      } catch (error) {
+        if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
+          const message =
+            error instanceof Error ? error.message : "Retryable provider execution failure";
+          return {
+            status: "retryable",
+            errorCode: "PROVIDER_RETRYABLE",
+            errorMessage: message,
+          };
+        }
+
+        const message = error instanceof Error ? error.message : "Provider execution failed";
+        const errorCode = isRetryableProviderError(error)
+          ? "PROVIDER_MAX_RETRIES_EXCEEDED"
+          : "PROVIDER_EXECUTION_FAILED";
+        await finalizeGenerationTaskFailure(task, {
+          errorCode,
+          errorMessage: message,
+          durationMs: Date.now() - startedAt,
+        });
+
+        return { status: "completed" };
+      }
+
+      const uploadedVideo = await uploadGeneratedVideo(
+        task,
+        generation,
+        {
+          width: request.inputWidth,
+          height: request.inputHeight,
+          duration: request.inputDuration,
+          resolution: request.resolution,
+        },
+        options.r2Service,
+      );
+
+      try {
+        await finalizeGenerationTaskSuccess(task, {
+          durationMs: generation.durationMs,
+          video: uploadedVideo,
+        });
+      } catch (error) {
+        await cleanupUploadedAssets([uploadedVideo.r2Key], options.r2Service);
+        throw error;
+      }
+
+      return { status: "completed" };
+    }
+
     const request = task.requestPayload as GenerateVideo;
     let generation: GenerateVideoResult;
 
@@ -297,7 +357,18 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return { status: "completed" };
     }
 
-    const uploadedVideo = await uploadGeneratedVideo(task, generation, request, options.r2Service);
+    const dimensions = getVideoDimensions(request.aspectRatio);
+    const uploadedVideo = await uploadGeneratedVideo(
+      task,
+      generation,
+      {
+        width: dimensions.width,
+        height: dimensions.height,
+        duration: request.duration ?? null,
+        resolution: request.resolution ?? null,
+      },
+      options.r2Service,
+    );
 
     try {
       await finalizeGenerationTaskSuccess(task, {

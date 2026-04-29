@@ -6,6 +6,7 @@ import type { generationTasks } from "../db/schema";
 const QUEUE_ETA_SECONDS_BY_TYPE = {
   image_generate: 45,
   video_generate: 180,
+  video_edit: 180,
 } satisfies Record<(typeof generationTasks.$inferSelect)["type"], number>;
 
 export function toSummary(
@@ -69,6 +70,7 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
               CASE
                 WHEN type = 'image_generate' THEN ${QUEUE_ETA_SECONDS_BY_TYPE.image_generate}
                 WHEN type = 'video_generate' THEN ${QUEUE_ETA_SECONDS_BY_TYPE.video_generate}
+                WHEN type = 'video_edit' THEN ${QUEUE_ETA_SECONDS_BY_TYPE.video_edit}
                 ELSE 0
               END
             ) OVER (

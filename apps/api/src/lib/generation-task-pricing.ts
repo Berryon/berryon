@@ -8,6 +8,7 @@
 
 import type {
   CreditRecordType,
+  EditVideo,
   GenerateImage,
   GenerateVideo,
   RemoveBackgroundImage,
@@ -19,6 +20,7 @@ import {
   quoteImageCredits,
   quoteUpscaleCredits,
   quoteVideoCredits,
+  quoteVideoEditCredits,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
@@ -30,12 +32,14 @@ export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
 
 export type SubmitGenerationTaskType =
   | "image_generate"
+  | "video_edit"
   | "video_generate"
   | "image_upscale"
   | "image_background_remove";
 
 export type SubmitGenerationRequest =
   | { type: "image_generate"; request: GenerateImage }
+  | { type: "video_edit"; request: EditVideo }
   | { type: "video_generate"; request: GenerateVideo }
   | { type: "image_upscale"; request: UpscaleImage }
   | { type: "image_background_remove"; request: RemoveBackgroundImage };
@@ -43,7 +47,7 @@ export type SubmitGenerationRequest =
 export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
   // upscale / bg_remove piggyback on "generation" credit records — they share
   // the image finalize path and users see them as image operations.
-  return type === "video_generate" ? "video" : "generation";
+  return type === "video_generate" || type === "video_edit" ? "video" : "generation";
 }
 
 export function getCreditRecordTypeForTaskType(
@@ -95,6 +99,13 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
     }).finalCredits;
   }
 
+  if (input.type === "video_edit") {
+    return quoteVideoEditCredits({
+      duration: input.request.inputDuration,
+      resolution: input.request.resolution,
+    }).finalCredits;
+  }
+
   if (input.type === "image_upscale") {
     const dims = await probeImageDimensions(input.request.imageData);
     return quoteUpscaleCredits({
@@ -108,7 +119,11 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
 }
 
 export function getProviderModel(input: SubmitGenerationRequest): string {
-  if (input.type === "image_generate" || input.type === "video_generate") {
+  if (
+    input.type === "image_generate" ||
+    input.type === "video_generate" ||
+    input.type === "video_edit"
+  ) {
     return input.request.model;
   }
   if (input.type === "image_upscale") {
@@ -121,13 +136,15 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
 export function getDbTaskType(
   type: SubmitGenerationTaskType,
 ): (typeof generationTasks.$inferSelect)["type"] {
-  return type === "video_generate" ? "video_generate" : "image_generate";
+  if (type === "video_generate") return "video_generate";
+  if (type === "video_edit") return "video_edit";
+  return "image_generate";
 }
 
 /** Build the operation-tagged requestPayload written to DB. */
 export function buildRequestPayload(
   input: SubmitGenerationRequest,
-): TaggedImageTaskPayload | GenerateVideo {
+): TaggedImageTaskPayload | GenerateVideo | EditVideo {
   if (input.type === "image_generate") {
     return { operation: "generate", payload: input.request };
   }
@@ -137,6 +154,6 @@ export function buildRequestPayload(
   if (input.type === "image_background_remove") {
     return { operation: "bg_remove", payload: input.request };
   }
-  // video payload stays unchanged — no operation tagging needed.
+  // video payloads stay unchanged — no operation tagging needed.
   return input.request;
 }

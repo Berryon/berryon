@@ -1,5 +1,6 @@
 import type {
   CreditRecordType,
+  EditVideo,
   GenerateVideo,
   GenerationTaskResult,
   TaggedImageTaskPayload,
@@ -29,6 +30,7 @@ interface UploadedVideoAsset {
   fileSize: number;
   mimeType: string;
   duration: number | null;
+  resolution: string | null;
 }
 
 function getRefundCreditRecordTypeForTaskType(
@@ -41,6 +43,7 @@ function getOperationLabel(
   type: ClaimedTaskExecutionPayload["type"],
   tagged: TaggedImageTaskPayload | null,
 ): string {
+  if (type === "video_edit") return "video-edit";
   if (type === "video_generate") return "text-to-video";
   if (!tagged) return "text-to-image";
   if (tagged.operation === "upscale") return "upscale";
@@ -197,7 +200,22 @@ export async function finalizeGenerationTaskSuccess(
       throw new Error(`Expected video asset for task ${task.id}`);
     }
 
-    const videoRequest = task.requestPayload as GenerateVideo;
+    const videoRequest = task.requestPayload as GenerateVideo | EditVideo;
+    const sourceVideo =
+      task.type === "video_edit"
+        ? await tx
+            .select({ id: aiImages.id })
+            .from(aiImages)
+            .where(
+              and(
+                eq(aiImages.projectId, task.projectId),
+                eq(aiImages.userId, task.userId),
+                eq(aiImages.mediaType, "video"),
+                eq(aiImages.r2Url, (videoRequest as EditVideo).videoUrl),
+              ),
+            )
+            .limit(1)
+        : [];
     const [insertedVideo] = await tx
       .insert(aiImages)
       .values({
@@ -207,7 +225,9 @@ export async function finalizeGenerationTaskSuccess(
         mediaType: "video",
         prompt: videoRequest.prompt,
         model: videoRequest.model,
-        aspectRatio: videoRequest.aspectRatio ?? null,
+        aspectRatio: "aspectRatio" in videoRequest ? (videoRequest.aspectRatio ?? null) : null,
+        resolution: input.video.resolution,
+        sourceVideoId: sourceVideo[0]?.id ?? null,
         r2Key: input.video.r2Key,
         r2Url: input.video.r2Url,
         width: input.video.width,

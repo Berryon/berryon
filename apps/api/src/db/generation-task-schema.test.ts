@@ -243,7 +243,7 @@ describe("generation task schema contract", () => {
       id: string;
       projectId: string;
       userId: string;
-      type: "image_generate" | "video_generate";
+      type: "image_generate" | "video_generate" | "video_edit";
       status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
       priority: number;
       requestPayload: Record<string, unknown>;

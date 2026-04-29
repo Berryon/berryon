@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   type CreditRecordType,
+  type EditVideo,
   type GenerateImage,
   type GenerateVideo,
   type RemoveBackgroundImage,
@@ -11,6 +12,7 @@ import {
   quoteImageCredits,
   quoteUpscaleCredits,
   quoteVideoCredits,
+  quoteVideoEditCredits,
 } from "@repo/shared";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -37,39 +39,21 @@ const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"
 
 export const BACKEND_ACTIVE_TASK_LIMIT = 2;
 
+type SubmitTaskCommon<T extends string, Request> = {
+  type: T;
+  userId: string;
+  projectId: string;
+  aiService: Pick<IAIService, "canExecuteModel">;
+  request: Request;
+  source?: "ui" | "agent";
+};
+
 type SubmitGenerationTaskInput =
-  | {
-      type: "image_generate";
-      userId: string;
-      projectId: string;
-      aiService: Pick<IAIService, "canExecuteModel">;
-      request: GenerateImage;
-      source?: "ui" | "agent";
-    }
-  | {
-      type: "video_generate";
-      userId: string;
-      projectId: string;
-      aiService: Pick<IAIService, "canExecuteModel">;
-      request: GenerateVideo;
-      source?: "ui" | "agent";
-    }
-  | {
-      type: "image_upscale";
-      userId: string;
-      projectId: string;
-      aiService: Pick<IAIService, "canExecuteModel">;
-      request: UpscaleImage;
-      source?: "ui" | "agent";
-    }
-  | {
-      type: "image_background_remove";
-      userId: string;
-      projectId: string;
-      aiService: Pick<IAIService, "canExecuteModel">;
-      request: RemoveBackgroundImage;
-      source?: "ui" | "agent";
-    };
+  | SubmitTaskCommon<"image_generate", GenerateImage>
+  | SubmitTaskCommon<"video_edit", EditVideo>
+  | SubmitTaskCommon<"video_generate", GenerateVideo>
+  | SubmitTaskCommon<"image_upscale", UpscaleImage>
+  | SubmitTaskCommon<"image_background_remove", RemoveBackgroundImage>;
 
 interface SubmitGenerationTaskOptions {
   taskId?: string;
@@ -415,6 +399,12 @@ export async function retryGenerationTasks(input: {
         creditsToReserve = quoteVideoCredits({
           modelId: videoRequest.model,
           duration: videoRequest.duration,
+          resolution: videoRequest.resolution,
+        }).finalCredits;
+      } else if (task.type === "video_edit") {
+        const videoRequest = task.requestPayload as EditVideo;
+        creditsToReserve = quoteVideoEditCredits({
+          duration: videoRequest.inputDuration,
           resolution: videoRequest.resolution,
         }).finalCredits;
       } else {

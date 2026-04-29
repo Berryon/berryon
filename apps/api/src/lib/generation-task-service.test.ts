@@ -174,6 +174,7 @@ describe("generation-task-service finalization", () => {
           fileSize: 999,
           mimeType: "video/mp4",
           duration: 8,
+          resolution: null,
         },
       },
     );
