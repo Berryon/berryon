@@ -215,7 +215,7 @@ describe("ensureSignupBonusEvaluated", () => {
     });
   });
 
-  it("blocks when pending event is missing", async () => {
+  it("grants signup bonus when cookie is stale but email matches a pending event", async () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
 
@@ -226,15 +226,39 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
+    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    const records = await getSignupBonusRecords(testUser.id);
+    expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent).toMatchObject({
+      status: "granted",
+      userId: testUser.id,
+      amount: SIGNUP_BONUS_CREDITS,
+      ipHash: hashRewardIdentifier("203.0.113.10"),
+    });
+  });
+
+  it("does not grant signup bonus when neither cookie nor email finds a pending event", async () => {
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const event = await createPendingSignupRewardEvent({ email: "other@example.com" });
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        "cf-connecting-ip": "203.0.113.10",
+      },
+    });
+
     expect(await getUserCredits(testUser.id)).toBe(0);
     const [updatedEvent] = await db
       .select()
       .from(rewardEvents)
       .where(eq(rewardEvents.id, event.id));
     expect(updatedEvent).toMatchObject({
-      status: "blocked",
-      reason: "missing_pending_event",
-      userId: testUser.id,
+      status: "pending",
+      userId: null,
     });
   });
 

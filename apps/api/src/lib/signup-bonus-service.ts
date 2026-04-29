@@ -154,24 +154,13 @@ export async function ensureSignupBonusEvaluated(
         return;
       }
 
-      const { event, matchedCookie } = await findPendingSignupRewardEvent({
+      const { event } = await findPendingSignupRewardEvent({
         executor: tx,
         cookieEventId,
         emailHash,
       });
 
       if (!event) {
-        return;
-      }
-
-      if (!cookieEventId || !matchedCookie) {
-        await blockSignupRewardEvent({
-          executor: tx,
-          eventId: event.id,
-          userId,
-          ipHash,
-          reason: "missing_pending_event",
-        });
         return;
       }
 
