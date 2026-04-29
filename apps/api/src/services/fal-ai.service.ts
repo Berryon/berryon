@@ -105,7 +105,6 @@ export class FalAIService implements IAIService {
 
   canExecuteModel(modelId: string): boolean {
     if (!this.isConfigured()) return false;
-    if (modelId === "happy-horse") return false;
     // Single source of truth: the registry. Unknown IDs throw, which surfaces
     // as "can't execute" without silently routing elsewhere.
     const provider = findProviderForModel(modelId);

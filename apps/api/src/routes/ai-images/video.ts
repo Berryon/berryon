@@ -42,6 +42,13 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
     );
   }
 
+  if ((referenceImages?.length ?? 0) > (modelConfig.maxReferenceImages ?? 1)) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} does not support multiple reference images`,
+    );
+  }
+
   // Rate limiting
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;

@@ -315,5 +315,35 @@ describe("AI Video Generation Route", () => {
       const json: any = await res.json();
       expect(json.success).toBe(false);
     });
+
+    it("rejects multiple reference images for video models without R2V support", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "unsupported multi reference",
+          model: "kling-v3-pro",
+          aspectRatio: "16:9",
+          duration: 5,
+          referenceImages: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
+        }),
+      });
+
+      expect(res.status).toBe(400);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.message).toContain("does not support multiple reference images");
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+    });
   });
 });

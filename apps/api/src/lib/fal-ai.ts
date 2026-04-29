@@ -6,16 +6,19 @@
 import { fal } from "@fal-ai/client";
 import { env } from "../env";
 import {
-  buildFalVideoRequest,
   buildFalInput,
+  buildFalVideoEditRequest,
+  buildFalVideoRequest,
   calculateDimensions,
   downloadFalFile,
   getFalEditEndpoint,
   getFalEndpoint,
   resolveToUrl,
+  resolveVideoToUrl,
   withRetry,
 } from "./fal-ai-utils";
 import type {
+  EditVideoParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -366,40 +369,15 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
   };
 }
 
-// ---------------------------------------------------------------------------
-// Video Generation
-// ---------------------------------------------------------------------------
-
 const VIDEO_GENERATE_TIMEOUT_MS = 1_200_000; // 20 minutes — fal video tasks frequently exceed 10min
+type FalVideoData = { video: { url: string; content_type?: string; file_size?: number } };
 
-export async function generateFalVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
-  ensureFalInitialized();
-
-  const startTime = Date.now();
-  const modelId = params.model || "kling-v3-pro";
-  const referenceImage = params.referenceImages?.[0] ?? params.referenceImage;
-  const referenceImageUrl = referenceImage ? await resolveToUrl(referenceImage) : undefined;
-
-  const {
-    endpoint: falEndpoint,
-    mode,
-    input,
-  } = buildFalVideoRequest({
-    prompt: params.prompt,
-    model: modelId,
-    duration: params.duration,
-    aspectRatio: params.aspectRatio,
-    referenceImageUrl,
-  });
-
-  console.log("[fal.ai] Starting video generation", {
-    model: modelId,
-    falEndpoint,
-    mode,
-    duration: input.duration,
-    aspectRatio: input.aspect_ratio,
-  });
-
+async function subscribeFalVideo(
+  modelId: string,
+  falEndpoint: string,
+  input: Record<string, unknown>,
+  label: string,
+): Promise<FalVideoData> {
   const result = await withRetry(
     () =>
       fal.subscribe(falEndpoint, {
@@ -414,18 +392,22 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
           }
         },
       }),
-    `generateVideo(${modelId})`,
+    label,
   );
 
-  const data = result.data as {
-    video: { url: string; content_type?: string; file_size?: number };
-  };
+  return result.data as FalVideoData;
+}
 
+async function downloadFalVideoResult(
+  data: Partial<FalVideoData>,
+  modelId: string,
+  startTime: number,
+  operation: "generation" | "edit",
+): Promise<GenerateVideoResult> {
   if (!data.video?.url) {
     throw new Error("No video returned from fal.ai");
   }
 
-  // Download video as Buffer (same pattern as image generation)
   const response = await downloadFalFile(data.video.url, `video:${modelId}`);
   if (!response.ok) {
     throw new Error(`Failed to download fal.ai video: ${response.status}`);
@@ -433,8 +415,9 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
   const videoData = Buffer.from(await response.arrayBuffer());
 
   const durationMs = Date.now() - startTime;
-  console.log("[fal.ai] Video generation complete", {
+  console.log(`[fal.ai] Video ${operation} complete`, {
     model: modelId,
+    operation,
     durationMs,
     videoSizeBytes: videoData.length,
   });
@@ -444,4 +427,70 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     mimeType: data.video.content_type || "video/mp4",
     durationMs,
   };
+}
+
+export async function generateFalVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
+  ensureFalInitialized();
+
+  const startTime = Date.now();
+  const modelId = params.model || "kling-v3-pro";
+  const referenceImages =
+    params.referenceImages ?? (params.referenceImage ? [params.referenceImage] : []);
+  const referenceImageUrls = await Promise.all(referenceImages.map(resolveToUrl));
+
+  const {
+    endpoint: falEndpoint,
+    mode,
+    input,
+  } = buildFalVideoRequest({
+    prompt: params.prompt,
+    model: modelId,
+    duration: params.duration,
+    aspectRatio: params.aspectRatio,
+    referenceImageUrls,
+    resolution: params.resolution,
+  });
+
+  console.log("[fal.ai] Starting video generation", {
+    model: modelId,
+    falEndpoint,
+    mode,
+    duration: input.duration,
+    aspectRatio: input.aspect_ratio,
+    referenceImageCount: referenceImageUrls.length,
+    resolution: input.resolution,
+  });
+
+  const data = await subscribeFalVideo(modelId, falEndpoint, input, `generateVideo(${modelId})`);
+  return downloadFalVideoResult(data, modelId, startTime, "generation");
+}
+
+export async function editFalVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
+  ensureFalInitialized();
+
+  const startTime = Date.now();
+  const modelId = params.model || "happy-horse";
+
+  const [videoUrl, referenceImageUrls] = await Promise.all([
+    resolveVideoToUrl(params.videoUrl),
+    Promise.all((params.referenceImages ?? []).map(resolveToUrl)),
+  ]);
+
+  const { endpoint: falEndpoint, input } = buildFalVideoEditRequest({
+    prompt: params.prompt,
+    model: modelId,
+    videoUrl,
+    resolution: params.resolution,
+    referenceImageUrls,
+  });
+
+  console.log("[fal.ai] Starting video edit", {
+    model: modelId,
+    falEndpoint,
+    resolution: input.resolution,
+    referenceImageCount: referenceImageUrls.length,
+  });
+
+  const data = await subscribeFalVideo(modelId, falEndpoint, input, `editVideo(${modelId})`);
+  return downloadFalVideoResult(data, modelId, startTime, "edit");
 }

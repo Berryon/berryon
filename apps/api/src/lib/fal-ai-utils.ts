@@ -30,11 +30,29 @@ const SEEDREAM_TARGET_PIXELS: Record<string, Record<string, number>> = {
 export const FAL_VIDEO_T2V_MAP: Record<string, string> = {
   "kling-v3-pro": "fal-ai/kling-video/v3/pro/text-to-video",
   "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/text-to-video",
+  "happy-horse": "alibaba/happy-horse/text-to-video",
 };
 
 export const FAL_VIDEO_I2V_MAP: Record<string, string> = {
   "kling-v3-pro": "fal-ai/kling-video/v3/pro/image-to-video",
   "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
+  "happy-horse": "alibaba/happy-horse/image-to-video",
+};
+
+export const FAL_VIDEO_R2V_MAP: Record<string, string> = {
+  "happy-horse": "alibaba/happy-horse/reference-to-video",
+};
+
+export const FAL_VIDEO_EDIT_MAP: Record<string, string> = {
+  "happy-horse": "alibaba/happy-horse/video-edit",
+};
+
+const VIDEO_EXTENSION_BY_MIME: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+  "video/webm": "webm",
+  "video/x-matroska": "mkv",
+  "video/x-msvideo": "avi",
 };
 
 export function buildFalVideoRequest(params: {
@@ -42,18 +60,26 @@ export function buildFalVideoRequest(params: {
   model?: string;
   duration?: number;
   aspectRatio?: string;
-  referenceImageUrl?: string;
+  referenceImageUrls?: string[];
+  referenceImageUrl?: string; // Backward-compatible alias for single-reference callers.
+  resolution?: "720p" | "1080p";
 }): {
   endpoint: string;
-  mode: "text-to-video" | "image-to-video";
+  mode: "text-to-video" | "image-to-video" | "reference-to-video";
   input: Record<string, unknown>;
 } {
   const modelId = params.model || "kling-v3-pro";
-  const hasReferenceImage = !!params.referenceImageUrl;
-  const endpointMap = hasReferenceImage ? FAL_VIDEO_I2V_MAP : FAL_VIDEO_T2V_MAP;
+  const referenceImageUrls =
+    params.referenceImageUrls ?? (params.referenceImageUrl ? [params.referenceImageUrl] : []);
+  const referenceImageCount = referenceImageUrls.length;
+  const endpointMap = getFalVideoEndpointMap(referenceImageCount);
   const endpoint = endpointMap[modelId];
   if (!endpoint) {
-    throw new Error(`Video model ${modelId} is not supported by fal.ai provider`);
+    throw new Error(
+      referenceImageCount >= 2
+        ? `Video model ${modelId} does not support reference-to-video on fal.ai`
+        : `Video model ${modelId} is not supported by fal.ai provider`,
+    );
   }
 
   const input: Record<string, unknown> = {
@@ -62,19 +88,68 @@ export function buildFalVideoRequest(params: {
     aspect_ratio: params.aspectRatio || "16:9",
   };
 
-  if (params.referenceImageUrl) {
-    if (modelId === "seedance-v1.5-pro") {
-      input.image_url = params.referenceImageUrl;
+  if (modelId === "happy-horse") {
+    input.resolution = params.resolution ?? "1080p";
+  }
+
+  if (referenceImageCount === 1) {
+    const referenceImageUrl = referenceImageUrls[0];
+    if (modelId === "seedance-v1.5-pro" || modelId === "happy-horse") {
+      input.image_url = referenceImageUrl;
     } else {
-      input.start_image_url = params.referenceImageUrl;
+      input.start_image_url = referenceImageUrl;
     }
+  } else if (referenceImageCount >= 2) {
+    input.image_urls = referenceImageUrls;
   }
 
   return {
     endpoint,
-    mode: hasReferenceImage ? "image-to-video" : "text-to-video",
+    mode: getFalVideoMode(referenceImageCount),
     input,
   };
+}
+
+export function buildFalVideoEditRequest(params: {
+  prompt: string;
+  model?: string;
+  videoUrl: string;
+  resolution?: "720p" | "1080p";
+  referenceImageUrls?: string[];
+}): {
+  endpoint: string;
+  input: Record<string, unknown>;
+} {
+  const modelId = params.model || "happy-horse";
+  const endpoint = FAL_VIDEO_EDIT_MAP[modelId];
+  if (!endpoint) {
+    throw new Error(`Video model ${modelId} does not support video editing on fal.ai`);
+  }
+
+  const input: Record<string, unknown> = {
+    prompt: params.prompt,
+    video_url: params.videoUrl,
+    resolution: params.resolution ?? "1080p",
+  };
+  if (params.referenceImageUrls && params.referenceImageUrls.length > 0) {
+    input.reference_image_urls = params.referenceImageUrls;
+  }
+
+  return { endpoint, input };
+}
+
+function getFalVideoEndpointMap(referenceImageCount: number): Record<string, string> {
+  if (referenceImageCount === 0) return FAL_VIDEO_T2V_MAP;
+  if (referenceImageCount === 1) return FAL_VIDEO_I2V_MAP;
+  return FAL_VIDEO_R2V_MAP;
+}
+
+function getFalVideoMode(
+  referenceImageCount: number,
+): "text-to-video" | "image-to-video" | "reference-to-video" {
+  if (referenceImageCount === 0) return "text-to-video";
+  if (referenceImageCount === 1) return "image-to-video";
+  return "reference-to-video";
 }
 
 // ---------------------------------------------------------------------------
@@ -318,6 +393,53 @@ export async function resolveToUrl(image: string): Promise<string> {
   const uint8 = new Uint8Array(buffer);
   const file = new File([uint8], `image.${ext}`, { type: mimeType });
   return await fal.storage.upload(file);
+}
+
+export async function resolveVideoToUrl(video: string): Promise<string> {
+  if (video.startsWith("http://") || video.startsWith("https://")) {
+    return video;
+  }
+
+  let buffer: Buffer;
+  let mimeType = "video/mp4";
+  let ext = "mp4";
+  if (video.startsWith("data:")) {
+    const commaIndex = video.indexOf(",");
+    if (commaIndex === -1 || commaIndex === video.length - 1) {
+      throw new Error("Invalid video data URL");
+    }
+
+    const meta = video.slice(0, commaIndex);
+    if (!meta.includes(";base64")) {
+      throw new Error("Invalid video data URL");
+    }
+
+    const mimeMatch = meta.match(/data:([^;]+)/);
+    if (mimeMatch) mimeType = mimeMatch[1];
+    ext = getVideoExtensionForMime(mimeType);
+    buffer = decodeBase64VideoPayload(video.slice(commaIndex + 1));
+  } else {
+    buffer = decodeBase64VideoPayload(video);
+  }
+
+  const uint8 = new Uint8Array(buffer);
+  const file = new File([uint8], `video.${ext}`, { type: mimeType });
+  return await fal.storage.upload(file);
+}
+
+function getVideoExtensionForMime(mimeType: string): string {
+  if (!mimeType.startsWith("video/")) {
+    throw new Error(`Unsupported video MIME type: ${mimeType}`);
+  }
+  return VIDEO_EXTENSION_BY_MIME[mimeType] ?? mimeType.slice("video/".length).replace(/^x-/, "");
+}
+
+function decodeBase64VideoPayload(payload: string): Buffer {
+  const normalized = payload.replace(/\s/g, "");
+  if (!normalized || normalized.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) {
+    throw new Error("Invalid video base64 data");
+  }
+  return Buffer.from(normalized, "base64");
 }
 
 export function buildFalInput(
