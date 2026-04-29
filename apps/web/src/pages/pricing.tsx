@@ -44,6 +44,13 @@ export function PricingPage() {
   };
 
   const isBetaMode = env.VITE_BETA_MODE;
+  let checkoutButtonLabel = t("common:actions.purchase");
+  if (creditCheckout.isPending) {
+    checkoutButtonLabel = t("common:actions.processing");
+  }
+  if (isBetaMode) {
+    checkoutButtonLabel = t("public:pricingPage.betaFree");
+  }
 
   return (
     <div className="container mx-auto px-4 py-12 sm:px-6">
@@ -143,11 +150,7 @@ export function PricingPage() {
                   disabled={isBetaMode || creditCheckout.isPending}
                   onClick={() => requireAuth(() => creditCheckout.mutate(pkg.id))}
                 >
-                  {isBetaMode
-                    ? t("public:pricingPage.betaFree")
-                    : creditCheckout.isPending
-                      ? t("common:actions.processing")
-                      : t("common:actions.purchase")}
+                  {checkoutButtonLabel}
                 </Button>
               </CardFooter>
             </Card>
