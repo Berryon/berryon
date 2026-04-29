@@ -7,6 +7,7 @@ import { creditRecords, projects, user } from "../db/schema";
 import { env } from "../env";
 import { ensureDailyGranted } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
+import { grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
 import { ensureSignupBonusEvaluated } from "../lib/signup-bonus-service";
 
@@ -62,6 +63,7 @@ const userRoute = new Hono()
 
     // Lazy daily-credit reset + grant, wrapped in its own tx.
     await db.transaction((tx) => ensureDailyGranted(tx, session.user.id));
+    await grantQualifiedReferralRewardsForUser(session.user.id);
 
     const userData = await db.query.user.findFirst({
       where: eq(user.id, session.user.id),

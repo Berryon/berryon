@@ -3,11 +3,11 @@
  * Manages referral codes, referral tracking, and reward distribution.
  */
 
-import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
-import { eq, sql } from "drizzle-orm";
+import { MAX_WEEKLY_REFERRAL_REWARDS, REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
+import { and, eq, gte, lt, sql, sum } from "drizzle-orm";
 import { db } from "../db";
-import { referrals, user } from "../db/schema";
-import { addPermanentCredits } from "./credits-service";
+import { generationTasks, referrals, rewardEvents, user } from "../db/schema";
+import { type CreditExecutor, addPermanentCredits } from "./credits-service";
 
 /**
  * Generate a random 8-character referral code.
@@ -43,7 +43,7 @@ export async function setReferralCode(userId: string): Promise<string> {
 }
 
 /**
- * Apply a referral: awards credits to both referrer and referred user.
+ * Apply a referral: awards credits to the referred user immediately.
  */
 export async function applyReferral(referredUserId: string, referralCode: string): Promise<void> {
   // Idempotency: if this user has already been bound to a referrer, silently return.
@@ -72,8 +72,9 @@ export async function applyReferral(referredUserId: string, referralCode: string
     await tx.insert(referrals).values({
       referrerId: referrer.id,
       referredId: referredUserId,
-      referrerCreditsAwarded: REFERRER_REWARD,
+      referrerCreditsAwarded: 0,
       referredCreditsAwarded: REFERRED_REWARD,
+      referrerRewardStatus: "pending",
     });
 
     // Mark referred user
@@ -82,8 +83,7 @@ export async function applyReferral(referredUserId: string, referralCode: string
       .set({ referredBy: referrer.id, updatedAt: new Date() })
       .where(eq(user.id, referredUserId));
 
-    // Award credits to both
-    await addPermanentCredits(referrer.id, REFERRER_REWARD, "referral", { referredUserId }, tx);
+    // Award credits to the referred user. The referrer reward is delayed until qualification.
     await addPermanentCredits(
       referredUserId,
       REFERRED_REWARD,
@@ -92,6 +92,183 @@ export async function applyReferral(referredUserId: string, referralCode: string
       tx,
     );
   });
+}
+
+function getCurrentUtcWeekBounds(now: Date): { start: Date; end: Date } {
+  const day = now.getUTCDay();
+  const daysSinceMonday = (day + 6) % 7;
+  const start = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceMonday),
+  );
+  const end = new Date(start);
+  end.setUTCDate(start.getUTCDate() + 7);
+  return { start, end };
+}
+
+async function hasBlockedSignupBonus(
+  executor: CreditExecutor,
+  referredUserId: string,
+): Promise<boolean> {
+  const [event] = await executor
+    .select({ id: rewardEvents.id })
+    .from(rewardEvents)
+    .where(
+      and(
+        eq(rewardEvents.userId, referredUserId),
+        eq(rewardEvents.type, "signup_bonus"),
+        eq(rewardEvents.status, "blocked"),
+      ),
+    )
+    .limit(1);
+
+  return !!event;
+}
+
+async function hasConsumedSuccessfulGeneration(
+  executor: CreditExecutor,
+  referredUserId: string,
+): Promise<boolean> {
+  const [task] = await executor
+    .select({ id: generationTasks.id })
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, referredUserId),
+        eq(generationTasks.status, "succeeded"),
+        eq(generationTasks.creditsReservationStatus, "consumed"),
+      ),
+    )
+    .limit(1);
+
+  return !!task;
+}
+
+async function getReferralCreditsAwardedThisWeek(
+  executor: CreditExecutor,
+  referrerId: string,
+  now: Date,
+): Promise<number> {
+  const { start, end } = getCurrentUtcWeekBounds(now);
+  const [row] = await executor
+    .select({ total: sum(referrals.referrerCreditsAwarded) })
+    .from(referrals)
+    .where(
+      and(
+        eq(referrals.referrerId, referrerId),
+        eq(referrals.referrerRewardStatus, "granted"),
+        gte(referrals.referrerRewardAwardedAt, start),
+        lt(referrals.referrerRewardAwardedAt, end),
+      ),
+    );
+
+  return Number(row?.total ?? 0);
+}
+
+async function executeGrantQualifiedReferralRewardsForUser(
+  executor: CreditExecutor,
+  referredUserId: string,
+): Promise<void> {
+  await executor.execute(sql`
+    SELECT id
+    FROM referrals
+    WHERE referred_id = ${referredUserId}
+      AND referrer_reward_status = 'pending'
+    FOR UPDATE
+  `);
+
+  const pendingReferrals = await executor
+    .select()
+    .from(referrals)
+    .where(
+      and(eq(referrals.referredId, referredUserId), eq(referrals.referrerRewardStatus, "pending")),
+    );
+
+  if (pendingReferrals.length === 0) return;
+
+  const now = new Date();
+
+  if (await hasBlockedSignupBonus(executor, referredUserId)) {
+    await executor
+      .update(referrals)
+      .set({
+        referrerRewardStatus: "blocked",
+        referrerRewardQualifiedAt: now,
+        referrerRewardBlockedReason: "signup_bonus_blocked",
+        referrerCreditsAwarded: 0,
+      })
+      .where(
+        and(
+          eq(referrals.referredId, referredUserId),
+          eq(referrals.referrerRewardStatus, "pending"),
+        ),
+      );
+    return;
+  }
+
+  const [referredUser] = await executor
+    .select({ createdAt: user.createdAt })
+    .from(user)
+    .where(eq(user.id, referredUserId))
+    .limit(1);
+
+  if (!referredUser) return;
+
+  const accountAgeMs = now.getTime() - referredUser.createdAt.getTime();
+  if (accountAgeMs < 24 * 60 * 60 * 1000) return;
+
+  if (!(await hasConsumedSuccessfulGeneration(executor, referredUserId))) return;
+
+  for (const referral of pendingReferrals) {
+    const awardedThisWeek = await getReferralCreditsAwardedThisWeek(
+      executor,
+      referral.referrerId,
+      now,
+    );
+    const remainingHeadroom = MAX_WEEKLY_REFERRAL_REWARDS - awardedThisWeek;
+    const awardAmount = Math.min(REFERRER_REWARD, Math.max(0, remainingHeadroom));
+
+    if (awardAmount <= 0) {
+      await executor
+        .update(referrals)
+        .set({
+          referrerRewardStatus: "blocked",
+          referrerRewardQualifiedAt: now,
+          referrerRewardBlockedReason: "weekly_cap_reached",
+          referrerCreditsAwarded: 0,
+        })
+        .where(and(eq(referrals.id, referral.id), eq(referrals.referrerRewardStatus, "pending")));
+      continue;
+    }
+
+    await addPermanentCredits(
+      referral.referrerId,
+      awardAmount,
+      "referral",
+      { referredUserId, referralId: referral.id },
+      executor,
+    );
+
+    await executor
+      .update(referrals)
+      .set({
+        referrerRewardStatus: "granted",
+        referrerRewardQualifiedAt: now,
+        referrerRewardAwardedAt: now,
+        referrerCreditsAwarded: awardAmount,
+        referrerRewardBlockedReason: null,
+      })
+      .where(and(eq(referrals.id, referral.id), eq(referrals.referrerRewardStatus, "pending")));
+  }
+}
+
+export async function grantQualifiedReferralRewardsForUser(
+  referredUserId: string,
+  tx?: CreditExecutor,
+): Promise<void> {
+  if (tx) return executeGrantQualifiedReferralRewardsForUser(tx, referredUserId);
+  return db.transaction((transaction) =>
+    executeGrantQualifiedReferralRewardsForUser(transaction, referredUserId),
+  );
 }
 
 /**

@@ -10,6 +10,7 @@ import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
 import { consumeReservation, refundCredits } from "./credits-service";
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
+import { grantQualifiedReferralRewardsForUser } from "./referral-service";
 
 interface UploadedImageAsset {
   r2Key: string;
@@ -175,6 +176,7 @@ export async function finalizeGenerationTaskSuccess(
       }
 
       await consumeReservation(task.id, tx);
+      await grantQualifiedReferralRewardsForUser(task.userId, tx);
 
       await tx.insert(aiUsageHistory).values({
         userId: task.userId,
@@ -252,6 +254,7 @@ export async function finalizeGenerationTaskSuccess(
     }
 
     await consumeReservation(task.id, tx);
+    await grantQualifiedReferralRewardsForUser(task.userId, tx);
 
     await tx.insert(aiUsageHistory).values({
       userId: task.userId,
