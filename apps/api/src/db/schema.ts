@@ -321,11 +321,19 @@ export const creditRecords = pgTable("credit_records", {
 });
 
 export const rewardEvents = pgTable("reward_events", {
-  id: uuid("id").primaryKey().defaultRandom(), userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-  emailHash: text("email_hash"), type: text("type").notNull(), amount: integer("amount").notNull().default(0), status: text("status").notNull(),
-  reason: text("reason"), ipHash: text("ip_hash"),
-  turnstileAction: text("turnstile_action"), turnstileHostname: text("turnstile_hostname"),
-  referralId: uuid("referral_id"), metadata: jsonb("metadata"), qualifiedAt: timestamp("qualified_at", { mode: "date", withTimezone: true }),
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  emailHash: text("email_hash"),
+  type: text("type").notNull(),
+  amount: integer("amount").notNull().default(0),
+  status: text("status").notNull(),
+  reason: text("reason"),
+  ipHash: text("ip_hash"),
+  turnstileAction: text("turnstile_action"),
+  turnstileHostname: text("turnstile_hostname"),
+  referralId: uuid("referral_id"),
+  metadata: jsonb("metadata"),
+  qualifiedAt: timestamp("qualified_at", { mode: "date", withTimezone: true }),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
@@ -362,8 +370,14 @@ export const referrals = pgTable("referrals", {
   referrerCreditsAwarded: integer("referrer_credits_awarded").notNull(),
   referredCreditsAwarded: integer("referred_credits_awarded").notNull(),
   referrerRewardStatus: text("referrer_reward_status").notNull().default("pending"),
-  referrerRewardQualifiedAt: timestamp("referrer_reward_qualified_at", { mode: "date", withTimezone: true }),
-  referrerRewardAwardedAt: timestamp("referrer_reward_awarded_at", { mode: "date", withTimezone: true }),
+  referrerRewardQualifiedAt: timestamp("referrer_reward_qualified_at", {
+    mode: "date",
+    withTimezone: true,
+  }),
+  referrerRewardAwardedAt: timestamp("referrer_reward_awarded_at", {
+    mode: "date",
+    withTimezone: true,
+  }),
   referrerRewardBlockedReason: text("referrer_reward_blocked_reason"),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
