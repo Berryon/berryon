@@ -4,9 +4,9 @@
  */
 
 /** Credits awarded to new users on signup.
- * 50 credits ≈ 5x nano-banana-2 basic images — enough to experience the product,
- * small enough to preserve first-purchase motivation. */
-export const SIGNUP_BONUS_CREDITS = 50;
+ * 200 credits gives new users enough room to try several core generation flows
+ * before their first purchase. */
+export const SIGNUP_BONUS_CREDITS = 200;
 
 /** All possible credit record types */
 export const CREDIT_RECORD_TYPES = [

@@ -63,8 +63,8 @@ const envSchema = z.object({
     .transform((v) => v === "true" || v === "1")
     .default("false"),
   // Daily credits granted to each user at the start of their local day.
-  // Set to 300 during beta, lower (e.g. 100 or 0) post-launch.
-  DAILY_GRANT_CREDITS: z.coerce.number().int().min(0).default(100),
+  // Defaults to 50; override per environment to raise, lower, or disable.
+  DAILY_GRANT_CREDITS: z.coerce.number().int().min(0).default(50),
   // Admin configuration (comma-separated email addresses)
   ADMIN_EMAILS: z.string().optional(),
   // Cloudflare R2 configuration
