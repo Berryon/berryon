@@ -18,6 +18,23 @@ function formatRelativeTime(
   return t("info.relativeTime.daysAgo", { count: Math.floor(d / 86400000) });
 }
 
+function formatResolutionValue(meta: ImageMeta, isVideo: boolean): string | null {
+  const dimensions =
+    meta.originalWidth && meta.originalHeight
+      ? `${meta.originalWidth} × ${meta.originalHeight}`
+      : null;
+
+  if (isVideo && meta.resolution && dimensions) {
+    return `${meta.resolution} · ${dimensions}`;
+  }
+
+  if (isVideo && meta.resolution) {
+    return meta.resolution;
+  }
+
+  return dimensions;
+}
+
 const InfoRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-start justify-between gap-3">
     <span className="text-xs text-muted-foreground">{label}</span>
@@ -77,6 +94,7 @@ export function InfoPopover({
   placement?: "left" | "below";
 }) {
   const { t } = useTranslation("canvas");
+  const resolutionValue = meta ? formatResolutionValue(meta, isVideo) : null;
 
   // "left": popover anchored to the right edge of the button, expanding leftward
   // "below": popover drops below the button
@@ -136,11 +154,7 @@ export function InfoPopover({
             {meta?.source === "ai-generated" && meta.modelName && (
               <InfoRow label={t("info.model")}>{meta.modelName}</InfoRow>
             )}
-            {meta?.originalWidth && meta?.originalHeight && (
-              <InfoRow label={t("info.resolution")}>
-                {meta.originalWidth} × {meta.originalHeight}
-              </InfoRow>
-            )}
+            {resolutionValue && <InfoRow label={t("info.resolution")}>{resolutionValue}</InfoRow>}
             {meta?.source === "ai-generated" && meta.aspectRatio && (
               <InfoRow label={t("info.aspectRatio")}>{meta.aspectRatio}</InfoRow>
             )}

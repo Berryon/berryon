@@ -6,6 +6,7 @@
 
 import type { ComponentType } from "react";
 
+import Alibaba from "@lobehub/icons/es/Alibaba";
 import Flux from "@lobehub/icons/es/Flux";
 import Google from "@lobehub/icons/es/Google";
 import Kling from "@lobehub/icons/es/Kling";
@@ -32,6 +33,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "flux-2-pro": { Mono: Flux, Color: Flux },
   "gpt-image-1.5": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2": { Mono: OpenAI, Color: OpenAI },
+  "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
 };
