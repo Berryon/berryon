@@ -42,16 +42,20 @@ async function createGrantedSignupRewardEvent(input: {
   userId: string;
   ipHash: string;
   createdAt?: Date;
+  qualifiedAt?: Date;
 }) {
+  const createdAt = input.createdAt ?? new Date();
+  const qualifiedAt = input.qualifiedAt ?? createdAt;
+
   await db.insert(rewardEvents).values({
     type: "signup_bonus",
     status: "granted",
     amount: SIGNUP_BONUS_CREDITS,
     userId: input.userId,
     ipHash: input.ipHash,
-    qualifiedAt: input.createdAt ?? new Date(),
-    createdAt: input.createdAt ?? new Date(),
-    updatedAt: input.createdAt ?? new Date(),
+    qualifiedAt,
+    createdAt,
+    updatedAt: qualifiedAt,
   });
 }
 
@@ -119,6 +123,43 @@ describe("ensureSignupBonusEvaluated", () => {
     for (let i = 0; i < 3; i++) {
       const existing = await createTestUser();
       await createGrantedSignupRewardEvent({ userId: existing.id, ipHash });
+    }
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
+        "cf-connecting-ip": ip,
+      },
+    });
+
+    expect(await getUserCredits(testUser.id)).toBe(0);
+    const [updatedEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.id, event.id));
+    expect(updatedEvent).toMatchObject({
+      status: "blocked",
+      reason: "ip_daily_limit",
+      userId: testUser.id,
+      ipHash,
+    });
+  });
+
+  it("counts granted signup bonuses by qualifiedAt instead of pending event creation time", async () => {
+    const ip = "203.0.113.25";
+    const ipHash = hashRewardIdentifier(ip);
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const grantTime = new Date();
+    for (let i = 0; i < 3; i++) {
+      const existing = await createTestUser();
+      await createGrantedSignupRewardEvent({
+        userId: existing.id,
+        ipHash,
+        createdAt: yesterday,
+        qualifiedAt: grantTime,
+      });
     }
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });

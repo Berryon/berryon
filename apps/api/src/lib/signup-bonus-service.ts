@@ -102,7 +102,7 @@ async function countGrantedSignupBonusesForIp(
         eq(rewardEvents.type, "signup_bonus"),
         eq(rewardEvents.status, "granted"),
         eq(rewardEvents.ipHash, ipHash),
-        gte(rewardEvents.createdAt, since),
+        gte(rewardEvents.qualifiedAt, since),
       ),
     );
 
@@ -202,6 +202,8 @@ export async function ensureSignupBonusEvaluated(
         return;
       }
 
+      const grantTime = new Date();
+
       await addPermanentCredits(
         userId,
         SIGNUP_BONUS_CREDITS,
@@ -217,8 +219,8 @@ export async function ensureSignupBonusEvaluated(
           userId,
           amount: SIGNUP_BONUS_CREDITS,
           ipHash,
-          qualifiedAt: new Date(),
-          updatedAt: new Date(),
+          qualifiedAt: grantTime,
+          updatedAt: grantTime,
         })
         .where(eq(rewardEvents.id, event.id));
     });
