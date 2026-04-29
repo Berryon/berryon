@@ -1,6 +1,7 @@
 import type { GenerationTaskRequestPayload, GenerationTaskResult } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -165,8 +166,12 @@ export const aiImages = pgTable("ai_images", {
   negativePrompt: text("negative_prompt"),
   model: text("model"),
   aspectRatio: text("aspect_ratio"),
+  resolution: text("resolution"),
   // Image size/resolution: 1K (1024px), 2K (2048px), 4K (4096px)
   imageSize: text("image_size"),
+  sourceVideoId: uuid("source_video_id").references((): AnyPgColumn => aiImages.id, {
+    onDelete: "set null",
+  }),
   // Upload info (null for AI-generated images)
   originalFileName: text("original_file_name"),
   // Storage info
@@ -194,6 +199,7 @@ export const aiImages = pgTable("ai_images", {
 export const generationTaskTypeEnum = pgEnum("generation_task_type", [
   "image_generate",
   "video_generate",
+  "video_edit",
 ]);
 
 export const generationTaskStatusEnum = pgEnum("generation_task_status", [
@@ -437,7 +443,7 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   agentMessages: many(agentMessages),
 }));
 
-export const aiImagesRelations = relations(aiImages, ({ one }) => ({
+export const aiImagesRelations = relations(aiImages, ({ one, many }) => ({
   project: one(projects, {
     fields: [aiImages.projectId],
     references: [projects.id],
@@ -445,6 +451,14 @@ export const aiImagesRelations = relations(aiImages, ({ one }) => ({
   user: one(user, {
     fields: [aiImages.userId],
     references: [user.id],
+  }),
+  sourceVideo: one(aiImages, {
+    fields: [aiImages.sourceVideoId],
+    references: [aiImages.id],
+    relationName: "videoDerivatives",
+  }),
+  derivedVideos: many(aiImages, {
+    relationName: "videoDerivatives",
   }),
 }));
 
