@@ -4,6 +4,7 @@
  */
 
 import type {
+  EditVideoParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -42,6 +43,7 @@ export interface IAIService {
     totalDurationMs: number;
   }>;
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
+  editVideo(params: EditVideoParams): Promise<GenerateVideoResult>;
   estimateVideoCredits(params: GenerateVideoParams): number;
   isConfigured(): boolean;
   canExecuteModel(modelId: string): boolean;

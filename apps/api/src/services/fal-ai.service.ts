@@ -11,6 +11,7 @@ import {
 } from "@repo/shared";
 import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
 import {
+  editFalVideo,
   generateFalImages,
   generateFalVideo,
   inpaintFalImage,
@@ -19,6 +20,7 @@ import {
   upscaleFalImage,
 } from "../lib/fal-ai";
 import type {
+  EditVideoParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -89,6 +91,10 @@ export class FalAIService implements IAIService {
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
     return generateFalVideo(params);
+  }
+
+  async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
+    return editFalVideo(params);
   }
 
   estimateVideoCredits(params: GenerateVideoParams): number {

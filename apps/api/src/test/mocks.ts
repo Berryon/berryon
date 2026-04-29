@@ -5,6 +5,7 @@
 
 import { findProviderForModel } from "@repo/shared";
 import type {
+  EditVideoParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -55,6 +56,7 @@ export class MockGeminiAIService implements IAIService {
   private _upscaleCalls: UpscaleImageParams[] = [];
   private _removeBgCalls: RemoveBackgroundParams[] = [];
   private _videoCalls: GenerateVideoParams[] = [];
+  private _editVideoCalls: EditVideoParams[] = [];
   private _decomposeCalls: Array<{ imageUrl: string }> = [];
   private _decomposeResult: Awaited<ReturnType<IAIService["decomposeImage"]>> =
     DEFAULT_MOCK_DECOMPOSE_RESULT;
@@ -181,6 +183,20 @@ export class MockGeminiAIService implements IAIService {
     };
   }
 
+  async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
+    this._editVideoCalls.push(params);
+
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+
+    return {
+      videoData: Buffer.from("mock-edited-video-data"),
+      mimeType: "video/mp4",
+      durationMs: 5000,
+    };
+  }
+
   estimateVideoCredits(params: GenerateVideoParams): number {
     const model = params.model || "veo-3.1-fast-generate-preview";
     return model === "veo-3.1-generate-preview" ? 400 : 200;
@@ -239,6 +255,10 @@ export class MockGeminiAIService implements IAIService {
     return this._videoCalls;
   }
 
+  getEditVideoCalls(): EditVideoParams[] {
+    return this._editVideoCalls;
+  }
+
   getDecomposeCalls(): Array<{ imageUrl: string }> {
     return this._decomposeCalls;
   }
@@ -260,6 +280,7 @@ export class MockGeminiAIService implements IAIService {
     this._upscaleCalls = [];
     this._removeBgCalls = [];
     this._videoCalls = [];
+    this._editVideoCalls = [];
     this._decomposeCalls = [];
     this._decomposeResult = DEFAULT_MOCK_DECOMPOSE_RESULT;
   }

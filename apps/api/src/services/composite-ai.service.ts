@@ -7,6 +7,7 @@
 
 import { findProviderForModel } from "@repo/shared";
 import type {
+  EditVideoParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -30,6 +31,7 @@ const INPAINT_TOOL_MODEL_ID = "nano-banana-2"; // inpaint reuses the generate mo
 // routing stays consistent after this refactor.
 const DEFAULT_IMAGE_MODEL = "nano-banana-2";
 const DEFAULT_VIDEO_MODEL = "kling-v3-pro";
+const DEFAULT_VIDEO_EDIT_MODEL = "happy-horse";
 
 export class CompositeAIService implements IAIService {
   constructor(
@@ -110,6 +112,10 @@ export class CompositeAIService implements IAIService {
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
     return this.resolveForModel(params.model ?? DEFAULT_VIDEO_MODEL).generateVideo(params);
+  }
+
+  async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
+    return this.resolveForModel(params.model ?? DEFAULT_VIDEO_EDIT_MODEL).editVideo(params);
   }
 
   estimateVideoCredits(params: GenerateVideoParams): number {
