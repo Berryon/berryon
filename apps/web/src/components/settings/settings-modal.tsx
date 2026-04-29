@@ -1,13 +1,21 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { ClockCounterClockwise, CreditCard, Gift, User, X } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwise,
+  CreditCard,
+  Gift,
+  HardDrives,
+  User,
+  X,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { AccountTab } from "./tabs/account-tab";
 import { BillingTab } from "./tabs/billing-tab";
 import { ReferralTab } from "./tabs/referral-tab";
+import { StorageTab } from "./tabs/storage-tab";
 import { UsageTab } from "./tabs/usage-tab";
 
-export type SettingsTab = "account" | "billing" | "usage" | "referral";
+export type SettingsTab = "account" | "billing" | "usage" | "storage" | "referral";
 
 interface SettingsModalProps {
   open: boolean;
@@ -23,6 +31,7 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
     { id: "account" as const, label: t("page.tabs.account"), icon: User },
     { id: "billing" as const, label: t("page.tabs.billing"), icon: CreditCard },
     { id: "usage" as const, label: t("page.tabs.usage"), icon: ClockCounterClockwise },
+    { id: "storage" as const, label: t("page.tabs.storage"), icon: HardDrives },
     { id: "referral" as const, label: t("page.tabs.referral"), icon: Gift },
   ];
 
@@ -101,6 +110,11 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
                 </div>
               )}
               {activeTab === "usage" && <UsageTab />}
+              {activeTab === "storage" && (
+                <div className="h-full overflow-y-auto px-6 py-6">
+                  <StorageTab />
+                </div>
+              )}
               {activeTab === "referral" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
                   <ReferralTab />

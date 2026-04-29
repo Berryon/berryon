@@ -15,7 +15,6 @@ import type { CreditRecordType } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StorageCard } from "../storage-card";
 
 const PAGE_SIZE = 15;
 const SKELETON_KEYS = ["s1", "s2", "s3", "s4", "s5"];
@@ -51,11 +50,6 @@ export function UsageTab() {
             ? t("usage.totalRecords", { count: formatCount(data.pagination.total, language) })
             : t("common:status.loading")}
         </p>
-      </div>
-
-      {/* Storage usage card */}
-      <div className="shrink-0 px-6 pt-5">
-        <StorageCard />
       </div>
 
       {/* Table (scroll area) */}
