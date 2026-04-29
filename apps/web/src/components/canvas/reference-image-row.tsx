@@ -20,6 +20,9 @@ interface ReferenceImageRowProps {
   onRemove: (id: string) => void;
   onUpload: () => void;
   onPickFromCanvas: () => void;
+  maxRefs?: number;
+  empty?: boolean;
+  limitLabel?: string;
 }
 
 export function ReferenceImageRow({
@@ -27,10 +30,14 @@ export function ReferenceImageRow({
   onRemove,
   onUpload,
   onPickFromCanvas,
+  maxRefs,
+  empty = false,
+  limitLabel,
 }: ReferenceImageRowProps) {
   const { t } = useTranslation("canvas");
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const canAdd = maxRefs === undefined || refs.length < maxRefs;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -42,7 +49,7 @@ export function ReferenceImageRow({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  if (refs.length === 0) return null;
+  if (refs.length === 0 && !empty) return null;
 
   return (
     <div className="relative flex items-center gap-2.5 px-3.5 py-1.5">
@@ -77,43 +84,54 @@ export function ReferenceImageRow({
       ))}
 
       {/* Add reference button with popover menu */}
-      <div className="relative" ref={menuRef}>
+      {canAdd ? (
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setShowMenu(!showMenu)}
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
+            title={t("unifiedBar.addRef")}
+          >
+            <PlusIcon className="h-4 w-4" />
+          </button>
+
+          {showMenu && (
+            <div className="absolute left-0 top-full z-50 mt-2 w-44 rounded-[10px] border border-border/80 bg-popover/75 p-1 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => {
+                  onUpload();
+                  setShowMenu(false);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+              >
+                <UploadSimpleIcon className="h-4 w-4" />
+                <span>{t("unifiedBar.uploadImage")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onPickFromCanvas();
+                  setShowMenu(false);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+              >
+                <CursorClickIcon className="h-4 w-4" />
+                <span>{t("unifiedBar.pickFromCanvas")}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
         <button
           type="button"
-          onClick={() => setShowMenu(!showMenu)}
-          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
-          title={t("unifiedBar.addRef")}
+          disabled
+          className="flex h-10 w-10 flex-shrink-0 cursor-not-allowed items-center justify-center rounded-[7px] border border-dashed border-border/60 text-muted-foreground/50"
+          title={limitLabel ?? t("unifiedBar.addRef")}
         >
           <PlusIcon className="h-4 w-4" />
         </button>
-
-        {showMenu && (
-          <div className="absolute left-0 top-full z-50 mt-2 w-44 rounded-[10px] border border-border/80 bg-popover/75 p-1 backdrop-blur-md">
-            <button
-              type="button"
-              onClick={() => {
-                onUpload();
-                setShowMenu(false);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
-            >
-              <UploadSimpleIcon className="h-4 w-4" />
-              <span>{t("unifiedBar.uploadImage")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onPickFromCanvas();
-                setShowMenu(false);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
-            >
-              <CursorClickIcon className="h-4 w-4" />
-              <span>{t("unifiedBar.pickFromCanvas")}</span>
-            </button>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }

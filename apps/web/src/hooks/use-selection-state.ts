@@ -1,11 +1,20 @@
 import type { ImageMeta } from "@/lib/image-assets";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useCallback, useEffect, useState } from "react";
-import { type TLImageShape, useEditor } from "tldraw";
+import { type TLImageShape, type TLVideoShape, useEditor } from "tldraw";
 
 export interface SelectedImage {
   id: string;
   src: string;
+  meta?: ImageMeta;
+}
+
+export interface SelectedVideo {
+  id: string;
+  src: string;
+  width: number;
+  height: number;
+  duration?: number;
   meta?: ImageMeta;
 }
 
@@ -19,7 +28,7 @@ export type SelectionState =
       meta?: ImageMeta;
     }
   | { type: "multi-image"; count: number; images: SelectedImage[] }
-  | { type: "single-video"; shapeId: string }
+  | { type: "single-video"; shapeId: string; video: SelectedVideo }
   | { type: "single-storyboard-table"; shapeId: string }
   | { type: "mixed"; count: number };
 
@@ -56,7 +65,9 @@ export function useSelectionState() {
     const placeholderShapes = selectedShapes.filter((shape): shape is TLImageShape => {
       if (shape.type !== "image") return false;
       const meta = shape.meta as ImageMeta | undefined;
-      return meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing";
+      return (
+        meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing"
+      );
     });
 
     // Filter for image shapes only, exclude generating placeholders
@@ -152,7 +163,26 @@ export function useSelectionState() {
     if (hasNonImageShapes) {
       // Check if only a single video shape is selected
       if (selectedShapes.length === 1 && selectedShapes[0].type === "video") {
-        setSelection({ type: "single-video", shapeId: selectedShapes[0].id });
+        const videoShape = selectedShapes[0] as TLVideoShape;
+        const assetId = videoShape.props.assetId;
+        const asset = assetId ? editor.getAsset(assetId) : null;
+        if (asset && asset.type === "video" && asset.props.src) {
+          const meta = videoShape.meta as ImageMeta | undefined;
+          setSelection({
+            type: "single-video",
+            shapeId: videoShape.id,
+            video: {
+              id: videoShape.id,
+              src: asset.props.src,
+              width: meta?.originalWidth ?? videoShape.props.w,
+              height: meta?.originalHeight ?? videoShape.props.h,
+              duration: meta?.duration,
+              meta,
+            },
+          });
+        } else {
+          setSelection({ type: "mixed", count: selectedShapes.length });
+        }
       } else {
         setSelection({ type: "mixed", count: selectedShapes.length });
       }

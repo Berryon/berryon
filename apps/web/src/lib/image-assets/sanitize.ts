@@ -13,7 +13,14 @@ export function sanitizeMeta(
 
 // Metadata for AI-generated images
 export interface ImageMeta {
-  source: "ai-generated" | "uploaded" | "draft" | "generating" | "uploading" | "decomposing" | "decomposed-layer";
+  source:
+    | "ai-generated"
+    | "uploaded"
+    | "draft"
+    | "generating"
+    | "uploading"
+    | "decomposing"
+    | "decomposed-layer";
   generation?: GenerationBinding;
   // Display name shown above the shape on canvas
   name?: string;
@@ -44,6 +51,10 @@ export interface ImageMeta {
   videoUrl?: string;
   // Video duration in seconds (for video shapes)
   duration?: number;
+  // Video resolution requested from the provider
+  resolution?: string;
+  // Source video URL for derived video edits
+  sourceVideoUrl?: string;
   // Image dimensions (for all images)
   originalWidth?: number;
   originalHeight?: number;

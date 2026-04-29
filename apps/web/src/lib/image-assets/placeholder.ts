@@ -21,6 +21,9 @@ export interface PlaceholderOptions {
   mediaType?: "image" | "video";
   source?: "draft" | "generating";
   name?: string;
+  duration?: number;
+  resolution?: string;
+  sourceVideoUrl?: string;
   position?: { x: number; y: number; anchorLeft?: boolean };
 }
 
@@ -36,6 +39,9 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
     mediaType = "image",
     source = "generating",
     name,
+    duration,
+    resolution,
+    sourceVideoUrl,
     position,
   } = options;
 
@@ -110,6 +116,9 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
       prompt,
       aspectRatio,
       imageSize,
+      duration,
+      resolution,
+      sourceVideoUrl,
       createdAt: Date.now(),
       generation,
     }) as ImageMeta,

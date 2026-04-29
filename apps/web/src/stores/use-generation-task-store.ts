@@ -2,6 +2,7 @@ import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 import type {
+  EditVideo,
   GenerateImage,
   GenerateVideo,
   GenerationTaskSummary,
@@ -47,6 +48,7 @@ interface GenerationTaskStore {
   upsertTasks: (tasks: GenerationTaskSummary[]) => void;
   submitImageTask: (input: GenerateImage) => Promise<GenerationTaskSummary>;
   submitVideoTask: (input: GenerateVideo) => Promise<GenerationTaskSummary>;
+  submitVideoEditTask: (input: EditVideo) => Promise<GenerationTaskSummary>;
   submitUpscaleTask: (input: UpscaleImage) => Promise<GenerationTaskSummary>;
   submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
   browseProjectTasks: (projectId: string, cursor?: string | null) => Promise<BrowseResult>;
@@ -250,6 +252,25 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       return task;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateVideoFailed")));
+    }
+  },
+
+  submitVideoEditTask: async (input) => {
+    try {
+      const response = await api.api["ai-images"]["edit-video"].$post({
+        json: input,
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:actionBar.videoEdit.failed"));
+      }
+
+      const task = json.data.task;
+      get().upsertTasks([task]);
+      return task;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.videoEdit.failed")));
     }
   },
 

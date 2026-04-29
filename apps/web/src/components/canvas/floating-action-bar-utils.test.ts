@@ -51,6 +51,18 @@ const makePlaceholder = (
   meta,
 });
 
+const makeSingleVideo = (shapeId: string): SelectionState => ({
+  type: "single-video",
+  shapeId,
+  video: {
+    id: shapeId,
+    src: "https://example.com/a.mp4",
+    width: 1280,
+    height: 720,
+    duration: 5,
+  },
+});
+
 // ---------------------------------------------------------------------------
 // deriveInitialParams — single-image
 // ---------------------------------------------------------------------------
@@ -231,7 +243,7 @@ test("deriveInitialParams: multi-image with empty images array returns defaults"
 // ---------------------------------------------------------------------------
 
 test("deriveInitialParams: single-video returns video defaults", () => {
-  const selection: SelectionState = { type: "single-video", shapeId: "v1" };
+  const selection = makeSingleVideo("v1");
   const params = deriveInitialParams(selection);
   assert.equal(params.mediaMode, "video");
   assert.equal(params.currentVideoModel.id, DEFAULT_VIDEO_MODEL.id);
@@ -269,7 +281,7 @@ test("deriveInitialParams: every return always has all 9 param fields populated"
     makeSingleImage("a"),
     makePlaceholder("b", "video"),
     makeMultiImage(["c"]),
-    { type: "single-video", shapeId: "d" },
+    makeSingleVideo("d"),
   ];
   for (const selection of scenarios) {
     const p = deriveInitialParams(selection);
@@ -302,7 +314,7 @@ test("getSelectionKey: single-placeholder uses shapeId", () => {
 });
 
 test("getSelectionKey: single-video uses shapeId", () => {
-  assert.equal(getSelectionKey({ type: "single-video", shapeId: "v1" }), "sv:v1");
+  assert.equal(getSelectionKey(makeSingleVideo("v1")), "sv:v1");
 });
 
 test("getSelectionKey: multi-image joins asset ids in deterministic order", () => {

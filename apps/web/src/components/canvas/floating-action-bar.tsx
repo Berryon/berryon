@@ -24,6 +24,7 @@ import {
   getFloatingActionBarPlaceholder,
 } from "./floating-action-bar-utils";
 import type { RefImage } from "./reference-image-row";
+import { VideoEditBar } from "./video-edit-bar";
 
 const POSITION_GAP = 16;
 
@@ -295,6 +296,9 @@ export function FloatingActionBar({
     if (selection.type === "multi-image") {
       return selection.images.some((img) => img.meta?.source === "uploading");
     }
+    if (selection.type === "single-video") {
+      return selection.video.meta?.source === "uploading";
+    }
     return false;
   })();
 
@@ -305,9 +309,12 @@ export function FloatingActionBar({
     !isDragging &&
     (editMode === "normal" || editMode === "inpaint");
   if (selectionIsUploading) return null;
-  if (!isVisible || !screenPosition) return null;
   // Info view-mode owns the screen — hide the composer while it's open.
   if (infoShapeId) return null;
+  if (selection.type === "single-video" && !isDragging && editMode === "normal" && screenPosition) {
+    return <VideoEditBar selection={selection} screenPosition={screenPosition} />;
+  }
+  if (!isVisible || !screenPosition) return null;
 
   const top = screenPosition.bottomY + POSITION_GAP;
 

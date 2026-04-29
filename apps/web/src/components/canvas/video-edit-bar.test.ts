@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import test from "node:test";
+
+const canvasDir = import.meta.dirname;
+const webSrc = resolve(canvasDir, "../..");
+
+function read(relativePath: string) {
+  return readFileSync(resolve(webSrc, relativePath), "utf8");
+}
+
+test("video edit bar integration is wired through selection, store, and floating bar", () => {
+  const videoEditBarPath = resolve(canvasDir, "video-edit-bar.tsx");
+  assert.equal(existsSync(videoEditBarPath), true);
+
+  const selection = read("hooks/use-selection-state.ts");
+  assert.match(selection, /interface SelectedVideo[\s\S]*src:\s*string/);
+  assert.match(selection, /type:\s*"single-video"[\s\S]*video:\s*SelectedVideo/);
+  assert.match(selection, /asset\.type === "video"[\s\S]*asset\.props\.src/);
+
+  const store = read("stores/use-generation-task-store.ts");
+  assert.match(store, /submitVideoEditTask/);
+  assert.match(store, /\["ai-images"\]\["edit-video"\]\.\$post/);
+
+  const floatingBar = read("components/canvas/floating-action-bar.tsx");
+  assert.match(floatingBar, /<VideoEditBar/);
+});
+
+test("video edit bar caps reference images and validates source duration", () => {
+  const videoEditBar = read("components/canvas/video-edit-bar.tsx");
+  assert.match(videoEditBar, /quoteVideoEditCredits/);
+  assert.match(videoEditBar, /maxRefs=\{5\}/);
+  assert.match(videoEditBar, /durationUnsupported/);
+  assert.match(videoEditBar, /requestCanvasSave/);
+});
