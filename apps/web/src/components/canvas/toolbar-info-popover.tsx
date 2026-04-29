@@ -19,17 +19,13 @@ function formatRelativeTime(
 }
 
 function formatResolutionValue(meta: ImageMeta, isVideo: boolean): string | null {
-  const dimensions =
-    meta.originalWidth && meta.originalHeight
-      ? `${meta.originalWidth} × ${meta.originalHeight}`
-      : null;
-
-  if (isVideo && meta.resolution && dimensions) {
-    return `${meta.resolution} · ${dimensions}`;
+  if (!meta.originalWidth || !meta.originalHeight) {
+    return null;
   }
 
+  const dimensions = `${meta.originalWidth} × ${meta.originalHeight}`;
   if (isVideo && meta.resolution) {
-    return meta.resolution;
+    return `${meta.resolution} · ${dimensions}`;
   }
 
   return dimensions;

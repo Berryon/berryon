@@ -47,5 +47,6 @@ test("resolved video placeholders preserve editable video metadata", () => {
 test("info popover includes requested video resolution in the existing resolution row", () => {
   const infoPopover = read("components/canvas/toolbar-info-popover.tsx");
   assert.match(infoPopover, /formatResolutionValue/);
-  assert.match(infoPopover, /isVideo && meta\.resolution/);
+  assert.match(infoPopover, /if \(!meta\.originalWidth \|\| !meta\.originalHeight\)/);
+  assert.doesNotMatch(infoPopover, /return meta\.resolution/);
 });
