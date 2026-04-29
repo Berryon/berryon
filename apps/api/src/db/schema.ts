@@ -388,9 +388,6 @@ export const agentMessages = pgTable("agent_messages", {
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Relations
- */
 export const userRelations = relations(user, ({ many }) => ({
   posts: many(posts),
   sessions: many(session),
@@ -405,35 +402,30 @@ export const userRelations = relations(user, ({ many }) => ({
   assets: many(assets),
   assetFolders: many(assetFolders),
 }));
-
 export const postsRelations = relations(posts, ({ one }) => ({
   user: one(user, {
     fields: [posts.userId],
     references: [user.id],
   }),
 }));
-
 export const sessionRelations = relations(session, ({ one }) => ({
   user: one(user, {
     fields: [session.userId],
     references: [user.id],
   }),
 }));
-
 export const accountRelations = relations(account, ({ one }) => ({
   user: one(user, {
     fields: [account.userId],
     references: [user.id],
   }),
 }));
-
 export const ordersRelations = relations(orders, ({ one }) => ({
   user: one(user, {
     fields: [orders.userId],
     references: [user.id],
   }),
 }));
-
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   user: one(user, {
     fields: [projects.userId],
@@ -442,7 +434,6 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   images: many(aiImages),
   agentMessages: many(agentMessages),
 }));
-
 export const aiImagesRelations = relations(aiImages, ({ one, many }) => ({
   project: one(projects, {
     fields: [aiImages.projectId],
@@ -461,21 +452,18 @@ export const aiImagesRelations = relations(aiImages, ({ one, many }) => ({
     relationName: "videoDerivatives",
   }),
 }));
-
 export const creditRecordsRelations = relations(creditRecords, ({ one }) => ({
   user: one(user, {
     fields: [creditRecords.userId],
     references: [user.id],
   }),
 }));
-
 export const feedbackRelations = relations(feedback, ({ one }) => ({
   user: one(user, {
     fields: [feedback.userId],
     references: [user.id],
   }),
 }));
-
 export const agentMessagesRelations = relations(agentMessages, ({ one }) => ({
   project: one(projects, {
     fields: [agentMessages.projectId],
@@ -486,14 +474,12 @@ export const agentMessagesRelations = relations(agentMessages, ({ one }) => ({
     references: [user.id],
   }),
 }));
-
 export const referralsRelations = relations(referrals, ({ one }) => ({
   referrer: one(user, {
     fields: [referrals.referrerId],
     references: [user.id],
   }),
 }));
-
 export const aiUsageHistoryRelations = relations(aiUsageHistory, ({ one }) => ({
   user: one(user, {
     fields: [aiUsageHistory.userId],
