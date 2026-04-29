@@ -86,6 +86,7 @@ export const common = {
     faqTitle: "常见问题",
     faqExpandHint: "点击展开",
     rechargeSuccess: "算力充值成功！",
+    paymentSuccess: "付款成功，算力通常会在几秒内到账。",
     trustModelsLabel: "模型家族已包含",
     trustModelsText: "同一份算力余额可用于已支持的图像与视频模型家族。",
     securePaymentLabel: "安全结算",
@@ -108,7 +109,8 @@ export const common = {
       failureQ: "生成失败会扣算力吗？",
       failureA: "不会。任何因服务器错误、模型异常或超时导致的失败，已扣的算力会自动退回。",
       deliveryQ: "支付后多久到账？",
-      deliveryA: "通过 Stripe 支付成功后，算力即时到账，无需手动确认。",
+      deliveryA:
+        "通过 Stripe 支付成功后，算力通常会在几秒内到账。若暂未显示，可在计费面板手动刷新余额。",
       tierDiffQ: "不同档位除了算力多少，还有别的区别吗？",
       tierDiffA:
         "没有。所有档位享受相同的功能和模型。Standard / Power 包仅在算力总量和单价上更划算。",

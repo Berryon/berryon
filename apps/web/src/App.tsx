@@ -1,7 +1,8 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
+import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
 import { RechargeDialog } from "./components/common/recharge-dialog";
 import { ErrorBoundary } from "./components/error-boundary";
@@ -45,6 +46,15 @@ function InviteCodeReconciler() {
   return null;
 }
 
+function LegacySettingsRedirect() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const isCheckoutSuccess =
+    params.get("success") === "true" || params.get("recharge") === "success";
+
+  return <Navigate to={`${ROUTES.HOME}${isCheckoutSuccess ? "?recharge=success" : ""}`} replace />;
+}
+
 function App() {
   useCanvasGestureGuard();
   useCaptureInviteCode();
@@ -53,63 +63,64 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <InviteCodeReconciler />
+        <CheckoutReturnHandler />
         <SettingsProvider>
           <DialogsProvider>
-          <Routes>
-            {/* Demo canvas landing — full screen, no layout chrome */}
-            <Route
-              path={ROUTES.LANDING}
-              element={
-                <Suspense fallback={<LoadingScreen />}>
-                  <LandingPage />
-                </Suspense>
-              }
-            />
-            <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
-
-            {/* OAuth popup callback — standalone, no layout */}
-            <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
-
-            {/* Public routes (marketing / auth) */}
-            <Route element={<PublicLayout />}>
-              <Route path={ROUTES.PRICING} element={<PricingPage />} />
-              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-              <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
+            <Routes>
+              {/* Demo canvas landing — full screen, no layout chrome */}
               <Route
-                path={ROUTES.CHANGELOG}
+                path={ROUTES.LANDING}
                 element={
                   <Suspense fallback={<LoadingScreen />}>
-                    <ChangelogPage />
+                    <LandingPage />
                   </Suspense>
                 }
               />
-            </Route>
+              <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
 
-            {/* Protected routes - App */}
-            <Route element={<AppLayout />}>
-              <Route path={ROUTES.HOME} element={<HomePage />} />
-              <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
-              <Route path={ROUTES.ADMIN} element={<AdminPage />} />
-            </Route>
-            <Route path="/settings" element={<Navigate to={ROUTES.HOME} replace />} />
+              {/* OAuth popup callback — standalone, no layout */}
+              <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
 
-            {/* Protected routes - Canvas (full screen) */}
-            <Route element={<CanvasLayout />}>
-              <Route
-                path={ROUTES.CANVAS}
-                element={
-                  <Suspense fallback={<LoadingScreen />}>
-                    <CanvasPage />
-                  </Suspense>
-                }
-              />
-            </Route>
+              {/* Public routes (marketing / auth) */}
+              <Route element={<PublicLayout />}>
+                <Route path={ROUTES.PRICING} element={<PricingPage />} />
+                <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+                <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
+                <Route
+                  path={ROUTES.CHANGELOG}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <ChangelogPage />
+                    </Suspense>
+                  }
+                />
+              </Route>
 
-            {/* 404 */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-          <Toaster position="top-right" richColors closeButton />
-          <RechargeDialog />
+              {/* Protected routes - App */}
+              <Route element={<AppLayout />}>
+                <Route path={ROUTES.HOME} element={<HomePage />} />
+                <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
+                <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+              </Route>
+              <Route path="/settings" element={<LegacySettingsRedirect />} />
+
+              {/* Protected routes - Canvas (full screen) */}
+              <Route element={<CanvasLayout />}>
+                <Route
+                  path={ROUTES.CANVAS}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <CanvasPage />
+                    </Suspense>
+                  }
+                />
+              </Route>
+
+              {/* 404 */}
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+            <Toaster position="top-right" richColors closeButton />
+            <RechargeDialog />
           </DialogsProvider>
         </SettingsProvider>
       </QueryClientProvider>

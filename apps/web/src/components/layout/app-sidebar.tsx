@@ -144,7 +144,12 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                 </Link>
               </div>
 
-              <div className="rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3">
+              <button
+                type="button"
+                onClick={() => openSettingsModal("billing")}
+                aria-label={t("sidebar.openBilling")}
+                className="group w-full rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
+              >
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
                   {t("sidebar.credits")}
                 </p>
@@ -165,7 +170,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
                     </div>
                   </div>
                 </div>
-              </div>
+              </button>
             </div>
           ) : (
             <Link to={ROUTES.HOME} className="flex h-full w-full items-center justify-center">

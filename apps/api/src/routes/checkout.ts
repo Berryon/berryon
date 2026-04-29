@@ -11,6 +11,19 @@ import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 import { getStripePriceId } from "../lib/stripe-prices";
 
+function isSafeReturnPath(returnPath: string | undefined): returnPath is string {
+  return Boolean(
+    returnPath?.startsWith("/") && !returnPath.includes("//") && !returnPath.includes(":"),
+  );
+}
+
+export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
+  const baseUrl = frontendUrl.replace(/\/$/, "");
+  const path = isSafeReturnPath(returnPath) ? returnPath : "/home";
+  const separator = path.includes("?") ? "&" : "?";
+  return `${baseUrl}${path}${separator}recharge=success&session_id={CHECKOUT_SESSION_ID}`;
+}
+
 const checkoutRoute = new Hono()
   /**
    * POST /checkout
@@ -75,10 +88,7 @@ const checkoutRoute = new Hono()
         payment_method_types: ["card"],
         line_items: [lineItem],
         mode: "payment",
-        success_url:
-          returnPath?.startsWith("/") && !returnPath.includes("//") && !returnPath.includes(":")
-            ? `${FRONTEND_URL.replace(/\/$/, "")}${returnPath}?recharge=success`
-            : `${FRONTEND_URL.replace(/\/$/, "")}/settings?tab=billing&success=true`,
+        success_url: buildCheckoutSuccessUrl(FRONTEND_URL, returnPath),
         cancel_url: `${FRONTEND_URL.replace(/\/$/, "")}/pricing?canceled=true`,
         client_reference_id: session.user.id,
         metadata: {

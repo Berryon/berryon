@@ -7,12 +7,14 @@ export const settings = {
       account: "Account",
       billing: "Billing",
       usage: "Usage",
+      storage: "Storage",
       referral: "Referral",
     },
     tabDescriptions: {
       account: "Profile, identity, and security-critical actions.",
       billing: "Credits, top-ups, and order history.",
       usage: "Track consumption patterns and spend rhythm.",
+      storage: "Review canvas upload and asset library capacity.",
       referral: "Invite collaborators and grow your workspace network.",
     },
   },
@@ -63,6 +65,12 @@ export const settings = {
     totalAvailableHint: "Daily + permanent credits",
     buyCredits: "Buy Credits",
     currentPlan: "Current plan",
+    refreshBalance: "Refresh balance",
+    refreshHint:
+      "Credits usually arrive within a few seconds after payment. Refresh if they are not visible yet.",
+    refreshingBalance: "Refreshing...",
+    balanceRefreshed: "Refreshed",
+    refreshFailed: "Refresh failed, please try again later",
   },
   usage: {
     title: "Credit Usage History",

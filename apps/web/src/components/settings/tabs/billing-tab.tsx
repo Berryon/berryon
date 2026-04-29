@@ -1,17 +1,35 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount, formatCurrency, formatDate } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
-import { CheckCircle, Clock, Lightning, Plus, XCircle } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowClockwise,
+  CheckCircle,
+  Clock,
+  Lightning,
+  Plus,
+  XCircle,
+} from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+const MIN_REFRESH_FEEDBACK_MS = 650;
+const REFRESH_DONE_FEEDBACK_MS = 1400;
 
 export function BillingTab() {
   const { t, i18n } = useTranslation(["public", "settings"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const openRecharge = useRechargeStore((s) => s.open);
+  const queryClient = useQueryClient();
+  const [refreshState, setRefreshState] = useState<"idle" | "refreshing" | "done">("idle");
+  const refreshResetTimeoutRef = useRef<number | null>(null);
+  const isRefreshing = refreshState === "refreshing";
+  const isRefreshDone = refreshState === "done";
 
   const { data: userData, isLoading: isLoadingUser } = useQuery({
     queryKey: ["user", "me"],
@@ -28,6 +46,14 @@ export function BillingTab() {
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (refreshResetTimeoutRef.current) {
+        window.clearTimeout(refreshResetTimeoutRef.current);
+      }
+    };
   }, []);
 
   const resetCountdown = useMemo(() => {
@@ -61,6 +87,36 @@ export function BillingTab() {
   const dailyBalance = userData?.dailyBalance ?? 0;
   const permanentBalance = userData?.permanentBalance ?? 0;
   const totalAvailable = dailyBalance + permanentBalance;
+  let refreshStatusText = "";
+  if (isRefreshing) {
+    refreshStatusText = t("settings:billing.refreshingBalance");
+  } else if (isRefreshDone) {
+    refreshStatusText = t("settings:billing.balanceRefreshed");
+  }
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+
+    if (refreshResetTimeoutRef.current) {
+      window.clearTimeout(refreshResetTimeoutRef.current);
+    }
+
+    setRefreshState("refreshing");
+    try {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["user", "me"] }),
+        queryClient.invalidateQueries({ queryKey: ["orders"] }),
+        new Promise((resolve) => window.setTimeout(resolve, MIN_REFRESH_FEEDBACK_MS)),
+      ]);
+      setRefreshState("done");
+      refreshResetTimeoutRef.current = window.setTimeout(() => {
+        setRefreshState("idle");
+      }, REFRESH_DONE_FEEDBACK_MS);
+    } catch {
+      setRefreshState("idle");
+      toast.error(t("settings:billing.refreshFailed"));
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -93,7 +149,14 @@ export function BillingTab() {
   return (
     <div className="space-y-8">
       {/* Hero balance card */}
-      <div className="rounded-xl border border-border/60 bg-card/50 p-6 shadow-[0_1px_0_hsl(var(--background)/0.6)_inset]">
+      <div
+        className={cn(
+          "rounded-xl border border-border/60 bg-card/50 p-6 shadow-[0_1px_0_hsl(var(--background)/0.6)_inset] transition-[border-color,background-color,box-shadow] duration-300",
+          isRefreshing &&
+            "border-primary/35 bg-card/70 shadow-[0_0_0_1px_hsl(var(--primary)/0.12),0_20px_48px_hsl(var(--background)/0.32)]",
+          isRefreshDone && "border-primary/25 bg-card/60",
+        )}
+      >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
@@ -109,10 +172,47 @@ export function BillingTab() {
               </span>
             </div>
           </div>
-          <Button onClick={() => openRecharge()} size="default" className="gap-2">
-            <Plus className="h-4 w-4" weight="bold" />
-            {t("settings:billing.buyCredits")}
-          </Button>
+          <div className="flex items-center gap-2">
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    disabled={isRefreshing}
+                    aria-label={t("settings:billing.refreshBalance")}
+                    onClick={handleRefresh}
+                    className={cn(
+                      "transition-[background-color,color,transform] duration-200 active:scale-95",
+                      isRefreshing && "bg-accent text-foreground",
+                      isRefreshDone && "bg-primary text-primary-foreground",
+                    )}
+                  >
+                    {isRefreshDone ? (
+                      <CheckCircle className="h-4 w-4" weight="fill" />
+                    ) : (
+                      <ArrowClockwise
+                        className={isRefreshing ? "h-4 w-4 animate-spin" : "h-4 w-4"}
+                        weight="bold"
+                      />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("settings:billing.refreshBalance")}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <Button onClick={() => openRecharge()} size="default" className="gap-2">
+              <Plus className="h-4 w-4" weight="bold" />
+              {t("settings:billing.buyCredits")}
+            </Button>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <p className="text-muted-foreground">{t("settings:billing.refreshHint")}</p>
+          <p className="min-h-4 text-muted-foreground" aria-live="polite">
+            {refreshStatusText}
+          </p>
         </div>
 
         {/* Breakdown */}

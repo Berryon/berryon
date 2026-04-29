@@ -17,6 +17,7 @@ export const app = {
     navigation: "导航",
     createProject: "新建项目",
     credits: "算力",
+    openBilling: "打开计费设置",
     buyCredits: "购买算力",
     inviteAndEarn: "邀请赚取",
     settings: "设置",

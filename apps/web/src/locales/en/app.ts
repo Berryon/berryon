@@ -17,6 +17,7 @@ export const app = {
     navigation: "Navigation",
     createProject: "Create New Project",
     credits: "Credits",
+    openBilling: "Open billing settings",
     buyCredits: "Buy Credits",
     inviteAndEarn: "Invite & Earn",
     settings: "Settings",

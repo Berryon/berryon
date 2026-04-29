@@ -88,6 +88,7 @@ export const common = {
     faqTitle: "Frequently Asked",
     faqExpandHint: "Click to expand",
     rechargeSuccess: "Credits added successfully!",
+    paymentSuccess: "Payment succeeded. Credits usually arrive within a few seconds.",
     trustModelsLabel: "Model families included",
     trustModelsText: "Use one credit balance across supported image and video model families.",
     securePaymentLabel: "Secure checkout",
@@ -113,7 +114,7 @@ export const common = {
         "No. If a generation fails due to server error, model issue or timeout, the deducted credits are automatically refunded.",
       deliveryQ: "How soon are credits available?",
       deliveryA:
-        "Once Stripe confirms payment, credits land in your account instantly — no manual confirmation needed.",
+        "Once Stripe confirms payment, credits usually arrive within a few seconds. If they are not visible yet, refresh your balance in the billing panel.",
       tierDiffQ: "What's different between tiers besides the credit amount?",
       tierDiffA:
         "Nothing else. All tiers share the same features and models. Standard / Power simply give you more credits at a lower per-credit rate.",
