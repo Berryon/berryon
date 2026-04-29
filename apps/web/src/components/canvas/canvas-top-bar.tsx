@@ -1,4 +1,4 @@
-import { useSettingsModal } from "@/components/settings/settings-context";
+import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
@@ -165,7 +165,6 @@ function EditableProjectName({
 function CreditsBadge() {
   const { i18n } = useTranslation("canvas");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const { openSettingsModal } = useSettingsModal();
 
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],

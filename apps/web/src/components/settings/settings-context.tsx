@@ -1,4 +1,12 @@
-import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { SettingsModal, type SettingsTab } from "./settings-modal";
 
 interface SettingsContextValue {
@@ -6,6 +14,7 @@ interface SettingsContextValue {
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
+let externalOpenSettingsModal: ((tab?: SettingsTab) => void) | null = null;
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -17,6 +26,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({ openSettingsModal }), [openSettingsModal]);
+
+  useEffect(() => {
+    externalOpenSettingsModal = openSettingsModal;
+    return () => {
+      if (externalOpenSettingsModal === openSettingsModal) {
+        externalOpenSettingsModal = null;
+      }
+    };
+  }, [openSettingsModal]);
 
   return (
     <SettingsContext.Provider value={value}>
@@ -37,6 +55,10 @@ export function useSettingsModal() {
     throw new Error("useSettingsModal must be used within a SettingsProvider");
   }
   return context;
+}
+
+export function openSettingsModal(tab?: SettingsTab) {
+  externalOpenSettingsModal?.(tab);
 }
 
 export type { SettingsTab };
