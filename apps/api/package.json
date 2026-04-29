@@ -29,7 +29,8 @@
     "db:migrate": "tsx --import ./src/bootstrap.ts src/db/migrate.ts",
     "db:push": "drizzle-kit push",
     "db:push:test": "tsx src/test/push-schema.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "stripe:reconcile": "tsx --import ./src/bootstrap.ts scripts/reconcile-stripe-checkout.ts"
   },
   "dependencies": {
     "@ai-sdk/google-vertex": "^4.0.0",

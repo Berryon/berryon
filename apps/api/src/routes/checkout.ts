@@ -3,7 +3,7 @@ import { createCheckoutSchema, getCreditPackage } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
-import { user } from "../db/schema";
+import { orders, user } from "../db/schema";
 import { env } from "../env";
 import { getSessionOrMock } from "../lib/mock-session";
 import { CHECKOUT_LIMIT, checkRateLimit, getCheckoutRateLimitKey } from "../lib/rate-limit";
@@ -76,10 +76,7 @@ const checkoutRoute = new Hono()
         line_items: [lineItem],
         mode: "payment",
         success_url:
-          returnPath &&
-          returnPath.startsWith("/") &&
-          !returnPath.includes("//") &&
-          !returnPath.includes(":")
+          returnPath?.startsWith("/") && !returnPath.includes("//") && !returnPath.includes(":")
             ? `${FRONTEND_URL.replace(/\/$/, "")}${returnPath}?recharge=success`
             : `${FRONTEND_URL.replace(/\/$/, "")}/settings?tab=billing&success=true`,
         cancel_url: `${FRONTEND_URL.replace(/\/$/, "")}/pricing?canceled=true`,
@@ -94,6 +91,16 @@ const checkoutRoute = new Hono()
       if (!checkoutSession.url) {
         return errors.internal(c, "Failed to create checkout session");
       }
+
+      await db.insert(orders).values({
+        userId: session.user.id,
+        packageId: creditPackage.id,
+        amount: checkoutSession.amount_total ?? creditPackage.price,
+        currency: checkoutSession.currency ?? creditPackage.currency,
+        credits: creditPackage.credits,
+        status: "pending",
+        stripeSessionId: checkoutSession.id,
+      });
 
       return ok(c, {
         checkoutUrl: checkoutSession.url,

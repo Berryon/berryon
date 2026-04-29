@@ -7,9 +7,18 @@ import { addPermanentCredits } from "../lib/credits-service";
 import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 
-async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+type CheckoutProcessResult =
+  | { status: "created"; userId: string; credits: number; stripeSessionId: string }
+  | { status: "already_processed"; stripeSessionId: string }
+  | { status: "skipped"; reason: string; stripeSessionId: string };
+
+export async function processPaidCheckoutSession(
+  session: Stripe.Checkout.Session,
+): Promise<CheckoutProcessResult> {
   // Only handle one-time payment checkouts (not subscriptions)
-  if (session.mode !== "payment") return;
+  if (session.mode !== "payment") {
+    return { status: "skipped", reason: "not_payment_mode", stripeSessionId: session.id };
+  }
 
   const userId = session.metadata?.userId;
   const packageId = session.metadata?.packageId;
@@ -17,20 +26,53 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
   if (!userId || !packageId || !creditsStr) {
     console.error("Missing required metadata in webhook:", session.metadata);
-    return;
+    return { status: "skipped", reason: "missing_metadata", stripeSessionId: session.id };
   }
 
   const credits = Number.parseInt(creditsStr, 10);
-  if (Number.isNaN(credits)) return;
+  if (Number.isNaN(credits)) {
+    return { status: "skipped", reason: "invalid_credits", stripeSessionId: session.id };
+  }
 
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     // Idempotency check
     const existingOrder = await tx.query.orders.findFirst({
       where: eq(orders.stripeSessionId, session.id),
     });
     if (existingOrder) {
+      if (existingOrder.status !== "completed") {
+        await tx
+          .update(orders)
+          .set({
+            userId,
+            packageId,
+            amount: session.amount_total ?? existingOrder.amount,
+            currency: session.currency ?? existingOrder.currency,
+            credits,
+            status: "completed",
+            updatedAt: new Date(),
+          })
+          .where(eq(orders.stripeSessionId, session.id));
+
+        await addPermanentCredits(
+          userId,
+          credits,
+          "purchase",
+          {
+            packageId,
+            stripeSessionId: session.id,
+            amount: session.amount_total,
+            currency: session.currency,
+          },
+          tx,
+        );
+
+        console.log(`Pending order completed: ${credits} credits added to user ${userId}`);
+        return { status: "created", userId, credits, stripeSessionId: session.id };
+      }
+
       console.log(`Order already processed for session ${session.id}`);
-      return;
+      return { status: "already_processed", stripeSessionId: session.id };
     }
 
     await tx.insert(orders).values({
@@ -57,6 +99,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     );
 
     console.log(`Order completed: ${credits} credits added to user ${userId}`);
+    return { status: "created", userId, credits, stripeSessionId: session.id };
   });
 }
 
@@ -89,7 +132,7 @@ const webhooksRoute = new Hono()
     try {
       switch (event.type) {
         case "checkout.session.completed":
-          await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
+          await processPaidCheckoutSession(event.data.object as Stripe.Checkout.Session);
           break;
         default:
           break;
