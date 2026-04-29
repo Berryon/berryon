@@ -50,6 +50,18 @@ async function hasEvaluatedSignupBonusEvent(
   return (event?.value ?? 0) > 0;
 }
 
+async function lockUserForSignupBonusEvaluation(
+  executor: CreditExecutor,
+  userId: string,
+): Promise<void> {
+  await executor.execute(sql`
+    SELECT id
+    FROM "user"
+    WHERE id = ${userId}
+    FOR UPDATE
+  `);
+}
+
 async function findPendingSignupRewardEvent(input: {
   executor: CreditExecutor;
   cookieEventId?: string;
@@ -199,6 +211,21 @@ export async function ensureSignupBonusEvaluated(
           userId,
           ipHash,
           reason: "ip_weekly_limit",
+        });
+        return;
+      }
+
+      await lockUserForSignupBonusEvaluation(tx, userId);
+      if (
+        (await hasSignupBonusCreditRecord(tx, userId)) ||
+        (await hasEvaluatedSignupBonusEvent(tx, userId))
+      ) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash,
+          reason: "signup_bonus_already_granted",
         });
         return;
       }

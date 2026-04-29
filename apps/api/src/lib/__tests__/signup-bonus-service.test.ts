@@ -64,6 +64,14 @@ async function getUserCredits(userId: string) {
   return row?.credits;
 }
 
+async function getUserBalances(userId: string) {
+  const [row] = await db.select().from(user).where(eq(user.id, userId));
+  return {
+    credits: row?.credits,
+    permanentBalance: row?.permanentBalance,
+  };
+}
+
 async function getSignupBonusRecords(userId: string) {
   return db.select().from(creditRecords).where(eq(creditRecords.userId, userId));
 }
@@ -267,6 +275,43 @@ describe("ensureSignupBonusEvaluated", () => {
       userId: testUser.id,
       amount: SIGNUP_BONUS_CREDITS,
     });
+  });
+
+  it("blocks a second claimed email fallback event when signup bonus was already granted", async () => {
+    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const firstEvent = await createPendingSignupRewardEvent({ email: testUser.email });
+    const secondEvent = await createPendingSignupRewardEvent({ email: testUser.email });
+    const app = createTestApp(testUser.id, testUser.email);
+
+    await Promise.all([
+      app.request("/evaluate", {
+        headers: { "cf-connecting-ip": "203.0.113.10" },
+      }),
+      app.request("/evaluate", {
+        headers: { "cf-connecting-ip": "203.0.113.10" },
+      }),
+    ]);
+
+    expect(await getUserBalances(testUser.id)).toEqual({
+      credits: SIGNUP_BONUS_CREDITS,
+      permanentBalance: SIGNUP_BONUS_CREDITS,
+    });
+    const records = await getSignupBonusRecords(testUser.id);
+    const signupBonusRecords = records.filter((record) => record.type === "signup_bonus");
+    expect(signupBonusRecords).toHaveLength(1);
+    expect(signupBonusRecords[0]?.amount).toBe(SIGNUP_BONUS_CREDITS);
+
+    const events = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.emailHash, hashRewardIdentifier(testUser.email)));
+    const statuses = new Map(events.map((event) => [event.id, event.status]));
+    expect([statuses.get(firstEvent.id), statuses.get(secondEvent.id)].sort()).toEqual([
+      "blocked",
+      "granted",
+    ]);
+    const blockedEvent = events.find((event) => event.status === "blocked");
+    expect(blockedEvent?.reason).toBe("signup_bonus_already_granted");
   });
 
   it("does not grant signup bonus when neither cookie nor email finds a pending event", async () => {
