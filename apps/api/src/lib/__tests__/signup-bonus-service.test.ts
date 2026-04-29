@@ -155,6 +155,51 @@ describe("ensureSignupBonusEvaluated", () => {
     });
   });
 
+  it("serializes same-IP cap checks across concurrent signup bonus grants", async () => {
+    const ip = "203.0.113.22";
+    const ipHash = hashRewardIdentifier(ip);
+    for (let i = 0; i < 2; i++) {
+      const existing = await createTestUser();
+      await createGrantedSignupRewardEvent({ userId: existing.id, ipHash });
+    }
+
+    const firstUser = await createTestUser({
+      email: "first-ip-cap@example.com",
+      dailyBalance: 0,
+      permanentBalance: 0,
+    });
+    const secondUser = await createTestUser({
+      email: "second-ip-cap@example.com",
+      dailyBalance: 0,
+      permanentBalance: 0,
+    });
+    await createPendingSignupRewardEvent({ email: firstUser.email, ip });
+    await createPendingSignupRewardEvent({ email: secondUser.email, ip });
+
+    await Promise.all([
+      createTestApp(firstUser.id, firstUser.email).request("/evaluate", {
+        headers: { "cf-connecting-ip": ip },
+      }),
+      createTestApp(secondUser.id, secondUser.email).request("/evaluate", {
+        headers: { "cf-connecting-ip": ip },
+      }),
+    ]);
+
+    const balances = [
+      await getUserBalances(firstUser.id),
+      await getUserBalances(secondUser.id),
+    ].sort((a, b) => (a.credits ?? 0) - (b.credits ?? 0));
+    expect(balances).toEqual([
+      { credits: 0, permanentBalance: 0 },
+      { credits: SIGNUP_BONUS_CREDITS, permanentBalance: SIGNUP_BONUS_CREDITS },
+    ]);
+
+    const events = await db.select().from(rewardEvents).where(eq(rewardEvents.ipHash, ipHash));
+    expect(events.filter((event) => event.status === "granted")).toHaveLength(3);
+    const blockedEvent = events.find((event) => event.status === "blocked");
+    expect(blockedEvent?.reason).toBe("ip_daily_limit");
+  });
+
   it("counts granted signup bonuses by qualifiedAt instead of pending event creation time", async () => {
     const ip = "203.0.113.25";
     const ipHash = hashRewardIdentifier(ip);

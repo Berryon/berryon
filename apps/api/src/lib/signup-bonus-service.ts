@@ -62,6 +62,13 @@ async function lockUserForSignupBonusEvaluation(
   `);
 }
 
+async function lockSignupBonusIpCaps(executor: CreditExecutor, ipHash: string): Promise<void> {
+  const lockKey = `signup_bonus_ip:${ipHash}`;
+  await executor.execute(sql`
+    SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
+  `);
+}
+
 async function findPendingSignupRewardEvent(input: {
   executor: CreditExecutor;
   cookieEventId?: string;
@@ -187,6 +194,8 @@ export async function ensureSignupBonusEvaluated(
       if (!event) {
         return;
       }
+
+      await lockSignupBonusIpCaps(tx, ipHash);
 
       const now = new Date();
       const todayStart = getCurrentUtcDayStart(now);
