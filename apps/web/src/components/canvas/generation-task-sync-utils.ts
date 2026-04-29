@@ -19,6 +19,9 @@ export interface GenerationTaskResolutionToast {
   message: string;
 }
 
+const isVideoTask = (task: GenerationTaskSummary): boolean =>
+  task.type === "video_generate" || task.type === "video_edit";
+
 export function collectPendingGenerationBindings(
   shapes: Array<{
     id: string;
@@ -90,7 +93,7 @@ export function getGenerationTaskResolutionToasts(
       toasts.push({
         taskId: task.id,
         status: "succeeded",
-        message: task.type === "video_generate" ? copy.videoReady : copy.imageReady,
+        message: isVideoTask(task) ? copy.videoReady : copy.imageReady,
       });
       continue;
     }
@@ -99,9 +102,7 @@ export function getGenerationTaskResolutionToasts(
       toasts.push({
         taskId: task.id,
         status: "failed",
-        message:
-          task.errorMessage ||
-          (task.type === "video_generate" ? copy.videoFailed : copy.imageFailed),
+        message: task.errorMessage || (isVideoTask(task) ? copy.videoFailed : copy.imageFailed),
       });
       continue;
     }

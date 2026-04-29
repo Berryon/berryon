@@ -34,3 +34,12 @@ test("video edit bar caps reference images and validates source duration", () =>
   assert.match(videoEditBar, /durationUnsupported/);
   assert.match(videoEditBar, /requestCanvasSave/);
 });
+
+test("resolved video placeholders preserve editable video metadata", () => {
+  const updatePlaceholder = read("lib/image-assets/update-placeholder.ts");
+  assert.match(updatePlaceholder, /duration:\s*currentMeta\.duration/);
+  assert.match(updatePlaceholder, /resolution:\s*currentMeta\.resolution/);
+  assert.match(updatePlaceholder, /sourceVideoUrl:\s*currentMeta\.sourceVideoUrl/);
+  assert.match(updatePlaceholder, /originalWidth:\s*currentMeta\.originalWidth \?\? w/);
+  assert.match(updatePlaceholder, /originalHeight:\s*currentMeta\.originalHeight \?\? h/);
+});

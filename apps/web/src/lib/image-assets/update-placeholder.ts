@@ -142,6 +142,11 @@ export const updatePlaceholderWithVideo = (
     generatedAt: Date.now(),
     imageId: videoId,
     videoUrl,
+    duration: currentMeta.duration,
+    resolution: currentMeta.resolution,
+    sourceVideoUrl: currentMeta.sourceVideoUrl,
+    originalWidth: currentMeta.originalWidth ?? w,
+    originalHeight: currentMeta.originalHeight ?? h,
   });
   const currentBinding =
     currentMeta.generation?.status === "pending" ? currentMeta.generation : undefined;

@@ -141,6 +141,46 @@ test("getGenerationTaskResolutionToasts falls back to generic failure copy when 
   ]);
 });
 
+test("getGenerationTaskResolutionToasts treats video_edit as video copy", () => {
+  const previousStatuses = new Map<string, GenerationTaskSummary["status"]>([
+    [TASK_DONE, "running"],
+    [TASK_FAILED_VIDEO, "running"],
+  ]);
+  const tasks = [
+    createTask(TASK_DONE, {
+      type: "video_edit",
+      status: "succeeded",
+      results: [
+        {
+          mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
+          url: "https://example.com/video-edit.mp4",
+          mediaType: "video",
+        },
+      ],
+    }),
+    createTask(TASK_FAILED_VIDEO, {
+      type: "video_edit",
+      status: "failed",
+      errorMessage: null,
+    }),
+  ];
+
+  const toasts = getGenerationTaskResolutionToasts(tasks, previousStatuses, copy);
+
+  assert.deepEqual(toasts, [
+    {
+      taskId: TASK_DONE,
+      status: "succeeded",
+      message: "Video ready on canvas",
+    },
+    {
+      taskId: TASK_FAILED_VIDEO,
+      status: "failed",
+      message: "Video task failed",
+    },
+  ]);
+});
+
 test("collectPendingGenerationBindings only returns shapes with pending generation bindings", () => {
   const bindings = collectPendingGenerationBindings([
     {
