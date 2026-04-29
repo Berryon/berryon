@@ -16,6 +16,7 @@ const envSchema = z.object({
     .default("false"),
   // Feishu group join URL for community
   VITE_FEISHU_GROUP_URL: z.string().optional().default(""),
+  VITE_TURNSTILE_SITE_KEY: z.string().optional().default(""),
 });
 
 export type ClientEnv = z.infer<typeof envSchema>;

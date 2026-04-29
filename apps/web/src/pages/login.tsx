@@ -1,3 +1,4 @@
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +8,7 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { EnvelopeSimple, Ticket } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router-dom";
 
@@ -21,6 +22,8 @@ export function LoginPage() {
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   // Invite code state (beta mode)
   const [inviteCode, setInviteCode] = useState("");
@@ -28,6 +31,28 @@ export function LoginPage() {
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
 
   const isBetaMode = env.VITE_BETA_MODE;
+  const isTurnstileRequired = Boolean(env.VITE_TURNSTILE_SITE_KEY);
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token);
+  }, []);
+
+  const handleTurnstileExpire = useCallback(() => {
+    setTurnstileToken("");
+  }, []);
+
+  const resetTurnstile = useCallback(() => {
+    setTurnstileToken("");
+    setTurnstileResetKey((key) => key + 1);
+  }, []);
+
+  const handleTurnstileError = useCallback(() => {
+    resetTurnstile();
+    setError(t("common:errors.unexpected"));
+  }, [resetTurnstile, t]);
+
+  const isLoading = isLoadingGoogle || isLoadingMagicLink;
+  const isTurnstileBlocked = isTurnstileRequired && !turnstileToken;
 
   // Already logged in — redirect
   if (!isPending && session) {
@@ -49,13 +74,14 @@ export function LoginPage() {
         setInviteCodeVerified(true);
       } else {
         const reason = (json as { error?: { message?: string } }).error?.message || "invalid_code";
-        setError(
-          reason === "expired"
-            ? t("auth:inviteCode.expired")
-            : reason === "fully_used"
-              ? t("auth:inviteCode.fullyUsed")
-              : t("auth:inviteCode.invalid"),
-        );
+        let inviteCodeError = t("auth:inviteCode.invalid");
+        if (reason === "expired") {
+          inviteCodeError = t("auth:inviteCode.expired");
+        }
+        if (reason === "fully_used") {
+          inviteCodeError = t("auth:inviteCode.fullyUsed");
+        }
+        setError(inviteCodeError);
       }
     } catch {
       setError(t("auth:inviteCode.invalid"));
@@ -64,18 +90,41 @@ export function LoginPage() {
     }
   };
 
+  const prepareSignupReward = async (nextEmail?: string) => {
+    const json: { email?: string; turnstileToken?: string } = {};
+
+    if (nextEmail) {
+      json.email = nextEmail;
+    }
+
+    if (turnstileToken) {
+      json.turnstileToken = turnstileToken;
+    }
+
+    const response = await api.api["signup-rewards"].prepare.$post({ json });
+    const body = await response.json();
+
+    if (!response.ok || !body.success) {
+      throw new Error("Failed to prepare signup reward");
+    }
+  };
+
   const handleGoogleLogin = async () => {
+    if (isTurnstileBlocked) return;
+
     setError("");
     setIsLoadingGoogle(true);
 
-    // Claim invite code for Google OAuth (email unknown, will be claimed after redirect)
     try {
+      await prepareSignupReward();
+
       await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}${from}`,
       });
     } catch {
       setError(t("common:errors.unexpected"));
+      resetTurnstile();
       setIsLoadingGoogle(false);
     }
   };
@@ -83,6 +132,7 @@ export function LoginPage() {
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
+    if (isTurnstileBlocked) return;
 
     setError("");
     setIsLoadingMagicLink(true);
@@ -94,12 +144,15 @@ export function LoginPage() {
         });
       }
 
+      await prepareSignupReward(email.trim());
+
       const result = await authClient.signIn.magicLink({
         email: email.trim(),
         callbackURL: `${window.location.origin}${from}`,
       });
       if (result.error) {
         setError(result.error.message || t("common:errors.unexpected"));
+        resetTurnstile();
         setIsLoadingMagicLink(false);
       } else {
         setMagicLinkSent(true);
@@ -107,11 +160,10 @@ export function LoginPage() {
       }
     } catch {
       setError(t("common:errors.unexpected"));
+      resetTurnstile();
       setIsLoadingMagicLink(false);
     }
   };
-
-  const isLoading = isLoadingGoogle || isLoadingMagicLink;
 
   // Success state — magic link sent
   if (magicLinkSent) {
@@ -215,6 +267,16 @@ export function LoginPage() {
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
           )}
 
+          {isTurnstileRequired && (
+            <TurnstileWidget
+              key={turnstileResetKey}
+              siteKey={env.VITE_TURNSTILE_SITE_KEY}
+              onToken={handleTurnstileToken}
+              onExpire={handleTurnstileExpire}
+              onError={handleTurnstileError}
+            />
+          )}
+
           {/* Magic link email form */}
           <form onSubmit={handleMagicLink} className="space-y-3">
             <Input
@@ -226,7 +288,11 @@ export function LoginPage() {
               required
               className="bg-background"
             />
-            <Button type="submit" className="w-full" disabled={isLoading || !email.trim()}>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isLoading || isTurnstileBlocked || !email.trim()}
+            >
               {isLoadingMagicLink ? t("common:status.sending") : t("auth:sendMagicLink")}
             </Button>
           </form>
@@ -246,7 +312,7 @@ export function LoginPage() {
             variant="outline"
             className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
             onClick={handleGoogleLogin}
-            disabled={isLoading}
+            disabled={isLoading || isTurnstileBlocked}
           >
             {isLoadingGoogle ? (
               t("common:status.connecting")
