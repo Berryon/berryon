@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import test from "node:test";
+
+const settingsContextSource = readFileSync(
+  resolve(import.meta.dirname, "./settings-context.tsx"),
+  "utf8",
+);
+const canvasTopBarSource = readFileSync(
+  resolve(import.meta.dirname, "../canvas/canvas-top-bar.tsx"),
+  "utf8",
+);
+
+test("canvas top bar uses the settings bridge instead of the context hook", () => {
+  assert.match(canvasTopBarSource, /import \{ openSettingsModal \}/);
+  assert.doesNotMatch(canvasTopBarSource, /useSettingsModal/);
+});
+
+test("settings context error points portal and tldraw callers to the bridge", () => {
+  assert.match(settingsContextSource, /tldraw injected components or portals/);
+  assert.match(settingsContextSource, /openSettingsModal\(\) bridge/);
+});
+
+test("settings bridge documents why it exists", () => {
+  assert.match(settingsContextSource, /Bridge for tldraw injected components and portals/);
+});

@@ -14,6 +14,7 @@ interface SettingsContextValue {
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
+// Bridge for tldraw injected components and portals that can render outside this React context.
 let externalOpenSettingsModal: ((tab?: SettingsTab) => void) | null = null;
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
@@ -52,7 +53,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 export function useSettingsModal() {
   const context = useContext(SettingsContext);
   if (!context) {
-    throw new Error("useSettingsModal must be used within a SettingsProvider");
+    throw new Error(
+      "useSettingsModal must be used within a SettingsProvider. For tldraw injected components or portals, use the openSettingsModal() bridge instead.",
+    );
   }
   return context;
 }
