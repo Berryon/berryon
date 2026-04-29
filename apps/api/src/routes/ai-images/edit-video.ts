@@ -1,0 +1,60 @@
+/**
+ * AI Video Edit Route
+ * POST /ai-images/edit-video
+ */
+
+import { zValidator } from "@hono/zod-validator";
+import { editVideoSchema, getVideoModelConfig } from "@repo/shared";
+import { Hono } from "hono";
+import {
+  GenerationTaskSubmissionError,
+  submitGenerationTask,
+} from "../../lib/generation-task-service";
+import { getSessionOrMock } from "../../lib/mock-session";
+import { err, errors, ok } from "../../lib/response";
+import "../../services/types";
+import { checkAIRateLimit } from "./helpers";
+
+const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema), async (c) => {
+  const session = await getSessionOrMock(c);
+  if (!session) {
+    return errors.unauthorized(c);
+  }
+
+  const aiService = c.var.aiService;
+
+  if (!aiService.isConfigured()) {
+    return errors.serviceUnavailable(c, "AI video editing is not configured");
+  }
+
+  const data = c.req.valid("json");
+  const modelConfig = getVideoModelConfig(data.model);
+
+  if (!modelConfig.supportsVideoEdit) {
+    return errors.badRequest(c, `Model ${modelConfig.name} does not support video editing`);
+  }
+
+  const rateLimitError = checkAIRateLimit(c, session.user.id);
+  if (rateLimitError) return rateLimitError;
+
+  try {
+    const task = await submitGenerationTask({
+      type: "video_edit",
+      userId: session.user.id,
+      projectId: data.projectId,
+      aiService,
+      request: data,
+    });
+
+    return ok(c, { task }, 201);
+  } catch (error) {
+    if (error instanceof GenerationTaskSubmissionError) {
+      return err(c, error.status, error.message, error.code);
+    }
+
+    const message = error instanceof Error ? error.message : "Failed to submit video edit task";
+    return errors.internal(c, message);
+  }
+});
+
+export default editVideoRoute;

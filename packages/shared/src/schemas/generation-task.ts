@@ -3,7 +3,7 @@ import { generationTaskRequestPayloadSchema } from "./generation-task-payload";
 
 export { generationTaskRequestPayloadSchema } from "./generation-task-payload";
 
-export const generationTaskTypeSchema = z.enum(["image_generate", "video_generate"]);
+export const generationTaskTypeSchema = z.enum(["image_generate", "video_generate", "video_edit"]);
 export type GenerationTaskType = z.infer<typeof generationTaskTypeSchema>;
 
 export const generationTaskStatusSchema = z.enum([

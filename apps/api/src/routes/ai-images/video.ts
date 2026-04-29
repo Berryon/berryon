@@ -49,6 +49,13 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
     );
   }
 
+  if (resolution && !modelConfig.supportedResolutions?.includes(resolution)) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} does not support resolution ${resolution}`,
+    );
+  }
+
   // Rate limiting
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;

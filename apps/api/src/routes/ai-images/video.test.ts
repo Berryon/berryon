@@ -32,6 +32,7 @@ vi.mock("../../lib/mock-session", () => ({
 import videoRoute from "./video";
 
 const BACKEND_ACTIVE_TASK_LIMIT = 2;
+const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -83,7 +84,11 @@ describe("AI Video Generation Route", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     currentSessionUserId = `video-test-user-${randomUUID()}`;
-    testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    testUser = await createTestUser({
+      id: currentSessionUserId,
+      credits: 1000,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
     testProject = await createTestProject(testUser.id);
   });
 
@@ -162,11 +167,76 @@ describe("AI Video Generation Route", () => {
       expect(records[0].type).toBe("video");
     });
 
+    it("queues Happy Horse reference-to-video with 720p pricing and multiple references", async () => {
+      const { app, aiService } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "turn these references into a cinematic shot",
+          model: "happy-horse",
+          aspectRatio: "16:9",
+          duration: 5,
+          referenceImages: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
+          resolution: "720p",
+        }),
+      });
+
+      expect(res.status).toBe(201);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(true);
+      expect(json.data.task).toMatchObject({
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "video_generate",
+        status: "queued",
+        provider: "fal",
+        providerModel: "happy-horse",
+        creditsReserved: 70,
+        creditsReservationStatus: "reserved",
+      });
+
+      expect(aiService.getVideoCalls()).toHaveLength(0);
+
+      const db = getDb();
+      const [task] = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, json.data.task.id));
+      expect(task.requestPayload).toMatchObject({
+        projectId: testProject.id,
+        prompt: "turn these references into a cinematic shot",
+        model: "happy-horse",
+        aspectRatio: "16:9",
+        duration: 5,
+        referenceImages: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
+        resolution: "720p",
+      });
+
+      const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(updatedUser.credits).toBe(930);
+
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(1);
+      expect(records[0].amount).toBe(-70);
+      expect(records[0].type).toBe("video");
+    });
+
     it("maps insufficient credits to a rejected video submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `video-test-user-${randomUUID()}`;
       // veo-3.1-fast @ 4s costs 40 credits — give 20 so reservation fails.
-      testUser = await createTestUser({ id: currentSessionUserId, credits: 20 });
+      testUser = await createTestUser({
+        id: currentSessionUserId,
+        credits: 20,
+        dailyGrantedAt: TODAY_LOCAL,
+      });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
 
@@ -337,6 +407,39 @@ describe("AI Video Generation Route", () => {
       const json: any = await res.json();
       expect(json.success).toBe(false);
       expect(json.error.message).toContain("does not support multiple reference images");
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+    });
+
+    it("rejects Happy Horse video submissions with more than nine reference images", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "too many references",
+          model: "happy-horse",
+          aspectRatio: "16:9",
+          duration: 5,
+          referenceImages: Array.from(
+            { length: 10 },
+            (_, index) => `https://example.com/ref-${index}.png`,
+          ),
+          resolution: "720p",
+        }),
+      });
+
+      expect(res.status).toBe(400);
+
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
 
       const db = getDb();
       const tasks = await db
