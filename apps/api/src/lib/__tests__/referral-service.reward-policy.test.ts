@@ -153,6 +153,50 @@ describe("referral-service reward policy", () => {
     expect(updatedReferrer.credits).toBe(referrer.credits + 5);
   });
 
+  it("does not re-award backfilled legacy grants and counts them toward weekly cap", async () => {
+    const referrer = await createTestUser({ credits: 100 });
+    const legacyReferred = await createTestUser({ credits: 0 });
+    const pendingReferred = await createTestUser({ credits: 0 });
+    const awardedAt = new Date();
+    const code = await setReferralCode(referrer.id);
+
+    await db.insert(referrals).values({
+      referrerId: referrer.id,
+      referredId: legacyReferred.id,
+      referrerCreditsAwarded: MAX_WEEKLY_REFERRAL_REWARDS - 5,
+      referredCreditsAwarded: REFERRED_REWARD,
+      referrerRewardStatus: "granted",
+      referrerRewardQualifiedAt: awardedAt,
+      referrerRewardAwardedAt: awardedAt,
+      createdAt: awardedAt,
+    });
+    await applyReferral(pendingReferred.id, code);
+    await ageUser(legacyReferred.id);
+    await ageUser(pendingReferred.id);
+    await createConsumedSuccessfulGeneration(legacyReferred.id);
+    await createConsumedSuccessfulGeneration(pendingReferred.id);
+
+    await grantQualifiedReferralRewardsForUser(legacyReferred.id);
+    await grantQualifiedReferralRewardsForUser(pendingReferred.id);
+
+    const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
+    const [weeklyTotal] = await db
+      .select({
+        total: sql<number>`coalesce(sum(${referrals.referrerCreditsAwarded}), 0)::int`,
+      })
+      .from(referrals)
+      .where(eq(referrals.referrerId, referrer.id));
+    const records = await db
+      .select()
+      .from(creditRecords)
+      .where(and(eq(creditRecords.userId, referrer.id), eq(creditRecords.type, "referral")));
+
+    expect(updatedReferrer.credits).toBe(referrer.credits + 5);
+    expect(weeklyTotal?.total).toBe(MAX_WEEKLY_REFERRAL_REWARDS);
+    expect(records).toHaveLength(1);
+    expect(records[0]?.amount).toBe(5);
+  });
+
   it("serializes concurrent qualification so weekly cap headroom is not exceeded", async () => {
     const referrer = await createTestUser({ credits: 100 });
     const code = await setReferralCode(referrer.id);
