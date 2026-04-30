@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { AspectRatioIcon } from "../aspect-ratio-icon";
+import { VideoDurationSlider } from "../video-duration-slider";
 
 // Only fal.ai video models for storyboard generation
 const STORYBOARD_VIDEO_MODELS: VideoModelConfig[] = [
@@ -173,13 +174,6 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
     }
   }, [editor, projectId, isGenerating, shape, refImages, model, aspectRatio, duration, t]);
 
-  // Filter durations to show a reasonable subset (max 5 pills)
-  const durationOptions = model.supportedDurations;
-  const displayDurations =
-    durationOptions.length > 6
-      ? durationOptions.filter((d) => [3, 5, 8, 10, 15].includes(d))
-      : durationOptions;
-
   return (
     <>
       {/* Settings toggle */}
@@ -261,17 +255,12 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {t("storyboardBar.duration")}
             </p>
-            <select
+            <VideoDurationSlider
               value={duration}
-              onChange={(e) => setDuration(Number(e.target.value))}
-              className="w-full rounded-[7px] bg-muted/65 px-3 py-2 text-xs text-foreground outline-none transition-colors focus:bg-accent"
-            >
-              {displayDurations.map((d) => (
-                <option key={d} value={d}>
-                  {d}s
-                </option>
-              ))}
-            </select>
+              options={model.supportedDurations}
+              onChange={setDuration}
+              ariaLabel={t("storyboardBar.duration")}
+            />
           </div>
         )}
       </div>

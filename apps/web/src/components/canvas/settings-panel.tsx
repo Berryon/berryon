@@ -17,6 +17,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 import { GptImageSizeInput } from "./gpt-image-size-input";
+import { VideoDurationSlider } from "./video-duration-slider";
 
 function PillGroup<T extends string | number>({
   options,
@@ -263,17 +264,12 @@ function VideoSettings({
       {/* Duration */}
       <div className="border-t border-border/80 px-3.5 py-3.5">
         <SectionLabel>{t("settings.duration")}</SectionLabel>
-        <select
+        <VideoDurationSlider
           value={videoDuration}
-          onChange={(e) => setVideoDuration(Number(e.target.value))}
-          className="w-full rounded-[7px] border border-border/80 bg-background/80 px-3 py-2 text-xs text-foreground outline-none transition-colors focus:border-border"
-        >
-          {availableDurations.map((d) => (
-            <option key={d} value={d}>
-              {d}s
-            </option>
-          ))}
-        </select>
+          options={availableDurations}
+          onChange={setVideoDuration}
+          ariaLabel={t("settings.duration")}
+        />
       </div>
 
       {availableResolutions && selectedVideoResolution && (
