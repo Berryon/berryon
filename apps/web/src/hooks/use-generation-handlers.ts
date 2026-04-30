@@ -8,7 +8,11 @@ import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { writeGenerationBinding } from "@/lib/generation-binding";
-import type { GenerationParams } from "@/lib/generation-params";
+import {
+  type GenerationParams,
+  getVideoInputReferenceLimit,
+  getVideoRequestResolution,
+} from "@/lib/generation-params";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -34,6 +38,7 @@ interface UseGenerationHandlersArgs {
   prompt: string;
   setPrompt: (value: string) => void;
   manualRefImages: RefImage[];
+  videoRefImages?: RefImage[];
   generationParams: GenerationParams;
 }
 
@@ -42,6 +47,7 @@ export function useGenerationHandlers({
   prompt,
   setPrompt,
   manualRefImages,
+  videoRefImages,
   generationParams,
 }: UseGenerationHandlersArgs) {
   const editor = useEditor();
@@ -69,6 +75,7 @@ export function useGenerationHandlers({
     videoAspectRatio,
     numberOfImages,
     mediaMode,
+    videoInputMode,
     videoDuration,
     videoResolution,
     imageSize,
@@ -220,6 +227,18 @@ export function useGenerationHandlers({
     if (!prompt.trim() || !projectId) return;
 
     const currentPrompt = prompt.trim();
+    const fallbackRefImages = [
+      ...getSelectedImageUrls(selection),
+      ...manualRefImages.map((r) => r.src),
+    ];
+    const allReferenceImages = videoRefImages?.map((r) => r.src) ?? fallbackRefImages;
+    const referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
+    const limitedReferenceImages = allReferenceImages.slice(0, referenceLimit);
+
+    if (videoInputMode === "start-end" && limitedReferenceImages.length < 2) {
+      toast.info(t("actionBar.startEndFramesRequired"));
+      return;
+    }
 
     // Clear synchronously before any work — re-click defense per R13.
     setPrompt("");
@@ -239,21 +258,17 @@ export function useGenerationHandlers({
         placeholderHeight,
       );
 
-      const selectedUrls = getSelectedImageUrls(selection);
-      const manualUrls = manualRefImages.map((r) => r.src);
-      const allReferenceImages = [...selectedUrls, ...manualUrls];
-      const maxReferenceImages = currentVideoModel.maxReferenceImages ?? 1;
-      const referenceImages = allReferenceImages.slice(0, maxReferenceImages);
+      const referenceImages = videoInputMode === "start-end" ? [] : limitedReferenceImages;
       if (
         allReferenceImages.length > referenceImages.length &&
+        videoInputMode !== "start-end" &&
         !hasShownVideoRefsTruncatedToast.current
       ) {
-        toast.info(t("actionBar.videoReferenceImagesTruncated", { count: maxReferenceImages }));
+        toast.info(t("actionBar.videoReferenceImagesTruncated", { count: referenceLimit }));
         hasShownVideoRefsTruncatedToast.current = true;
       }
 
-      const requestResolution =
-        currentVideoModel.id === "happy-horse" ? videoResolution : undefined;
+      const requestResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
 
       // Submit first — get real UUID from server
       const task = await submitVideoTask({
@@ -262,7 +277,10 @@ export function useGenerationHandlers({
         model: currentVideoModel.id,
         aspectRatio: videoAspectRatio,
         duration: videoDuration,
+        videoInputMode,
         referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+        startImage: videoInputMode === "start-end" ? limitedReferenceImages[0] : undefined,
+        endImage: videoInputMode === "start-end" ? limitedReferenceImages[1] : undefined,
         ...(requestResolution ? { resolution: requestResolution } : {}),
       });
 

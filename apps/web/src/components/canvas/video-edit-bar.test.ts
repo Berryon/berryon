@@ -32,6 +32,7 @@ test("video edit bar caps reference images and validates source duration", () =>
   assert.match(videoEditBar, /quoteVideoEditCredits/);
   assert.match(videoEditBar, /maxRefs=\{5\}/);
   assert.match(videoEditBar, /durationUnsupported/);
+  assert.match(videoEditBar, /model\.supportedResolutions\?\.includes\(option\.value\)/);
   assert.match(videoEditBar, /requestCanvasSave/);
 });
 

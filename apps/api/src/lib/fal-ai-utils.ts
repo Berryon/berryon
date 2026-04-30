@@ -9,38 +9,30 @@ const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "3K": 3072,
 };
 
-// Seedream models require total pixels within specific ranges. We target a
-// safe interior point per size to ensure any supported aspect ratio lands
-// within bounds after dimension calculation.
-//
-// seedream-4.5: total pixels 2560*1440=3,686,400 ~ 4096*4096=16,777,216
-// seedream-5-lite: total pixels 2560*1440=3,686,400 ~ 3072*3072=9,437,184
-//
-// For a given target total pixels P and aspect ratio w:h, the dimensions are:
-//   height = sqrt(P * h / w), width = height * w / h
 const SEEDREAM_TARGET_PIXELS: Record<string, Record<string, number>> = {
-  "seedream-4.5": {
-    "2K": 5_600_000, // ~ mid-range, safe for all supported ratios
-  },
-  "seedream-5-lite": {
-    "2K": 4_500_000, // ~ low end of allowed range (lower bound 3.7M)
-    "3K": 8_500_000, // ~ high end of allowed range (upper bound 9.4M)
-  },
+  "seedream-4.5": { "2K": 5_600_000 },
+  "seedream-5-lite": { "2K": 4_500_000, "3K": 8_500_000 },
 };
 
 export const FAL_VIDEO_T2V_MAP: Record<string, string> = {
   "kling-v3-pro": "fal-ai/kling-video/v3/pro/text-to-video",
   "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/text-to-video",
+  "seedance-2.0": "bytedance/seedance-2.0/text-to-video",
+  "seedance-2.0-fast": "bytedance/seedance-2.0/fast/text-to-video",
   "happy-horse": "alibaba/happy-horse/text-to-video",
 };
 
 export const FAL_VIDEO_I2V_MAP: Record<string, string> = {
   "kling-v3-pro": "fal-ai/kling-video/v3/pro/image-to-video",
   "seedance-v1.5-pro": "fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
+  "seedance-2.0": "bytedance/seedance-2.0/image-to-video",
+  "seedance-2.0-fast": "bytedance/seedance-2.0/fast/image-to-video",
   "happy-horse": "alibaba/happy-horse/image-to-video",
 };
 
 export const FAL_VIDEO_R2V_MAP: Record<string, string> = {
+  "seedance-2.0": "bytedance/seedance-2.0/reference-to-video",
+  "seedance-2.0-fast": "bytedance/seedance-2.0/fast/reference-to-video",
   "happy-horse": "alibaba/happy-horse/reference-to-video",
 };
 
@@ -56,24 +48,36 @@ const VIDEO_EXTENSION_BY_MIME: Record<string, string> = {
   "video/x-msvideo": "avi",
 };
 
+function getFalVideoReferenceImages(params: {
+  referenceImageUrls?: string[];
+  referenceImageUrl?: string;
+  startImageUrl?: string;
+}): string[] {
+  if (params.referenceImageUrls) return params.referenceImageUrls;
+  if (params.startImageUrl) return [params.startImageUrl];
+  if (params.referenceImageUrl) return [params.referenceImageUrl];
+  return [];
+}
+
 export function buildFalVideoRequest(params: {
   prompt: string;
   model?: string;
   duration?: number;
   aspectRatio?: string;
   referenceImageUrls?: string[];
-  referenceImageUrl?: string; // Backward-compatible alias for single-reference callers.
-  resolution?: "720p" | "1080p";
+  referenceImageUrl?: string;
+  startImageUrl?: string;
+  endImageUrl?: string;
+  resolution?: "480p" | "720p" | "1080p";
 }): {
   endpoint: string;
   mode: "text-to-video" | "image-to-video" | "reference-to-video";
   input: Record<string, unknown>;
 } {
   const modelId = params.model || "kling-v3-pro";
-  const referenceImageUrls =
-    params.referenceImageUrls ?? (params.referenceImageUrl ? [params.referenceImageUrl] : []);
+  const referenceImageUrls = getFalVideoReferenceImages(params);
   const referenceImageCount = referenceImageUrls.length;
-  const endpointMap = getFalVideoEndpointMap(referenceImageCount);
+  const endpointMap = getFalVideoEndpointMap(params.endImageUrl ? 1 : referenceImageCount);
   const endpoint = endpointMap[modelId];
   if (!endpoint) {
     throw new Error(
@@ -90,16 +94,27 @@ export function buildFalVideoRequest(params: {
     aspect_ratio: params.aspectRatio || "16:9",
   };
 
-  if (modelId === "happy-horse") {
+  if (params.resolution || modelId === "happy-horse") {
     input.resolution = params.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
+  }
+  if (modelId === "seedance-2.0" || modelId === "seedance-2.0-fast") {
+    input.generate_audio = true;
   }
 
   if (referenceImageCount === 1) {
     const referenceImageUrl = referenceImageUrls[0];
-    if (modelId === "seedance-v1.5-pro" || modelId === "happy-horse") {
+    if (
+      modelId === "seedance-v1.5-pro" ||
+      modelId === "seedance-2.0" ||
+      modelId === "seedance-2.0-fast" ||
+      modelId === "happy-horse"
+    ) {
       input.image_url = referenceImageUrl;
     } else {
       input.start_image_url = referenceImageUrl;
+    }
+    if (params.endImageUrl) {
+      input.end_image_url = params.endImageUrl;
     }
   } else if (referenceImageCount >= 2) {
     input.image_urls = referenceImageUrls;
@@ -116,7 +131,7 @@ export function buildFalVideoEditRequest(params: {
   prompt: string;
   model?: string;
   videoUrl: string;
-  resolution?: "720p" | "1080p";
+  resolution?: "480p" | "720p" | "1080p";
   referenceImageUrls?: string[];
 }): {
   endpoint: string;
@@ -154,10 +169,6 @@ function getFalVideoMode(
   return "reference-to-video";
 }
 
-// ---------------------------------------------------------------------------
-// Config-driven fal model definitions
-// ---------------------------------------------------------------------------
-
 interface FalModelConfig {
   endpoint: string; // text-to-image endpoint
   editEndpoint?: string; // edit/image-to-image endpoint
@@ -166,8 +177,6 @@ interface FalModelConfig {
   defaults?: Record<string, unknown>;
 }
 
-// gpt-image-1.5 uses a fixed enum for image_size. Our data model treats these
-// 3 fal sizes as aspect ratios (see spec), so we map at the adapter boundary.
 const GPT_IMAGE_RATIO_TO_SIZE: Record<string, string> = {
   "1:1": "1024x1024",
   "3:2": "1536x1024",
@@ -255,7 +264,6 @@ export const FAL_ASPECT_RATIO_MAP: Record<string, string> = {
   "16:9": "landscape_16_9",
 };
 
-// Lazy proxy detection — env vars may not be loaded when this module is first imported
 function getProxyEnv(): boolean {
   return Boolean(
     process.env.HTTPS_PROXY ||
@@ -267,7 +275,6 @@ function getProxyEnv(): boolean {
   );
 }
 
-// Cache dispatcher after first use (created lazily to respect env load order)
 let _proxyDispatcher: EnvHttpProxyAgent | undefined;
 let _proxyDispatcherInitialized = false;
 
@@ -297,12 +304,6 @@ export function calculateDimensions(
   return { width: Math.round((baseSize * wRatio) / hRatio), height: baseSize };
 }
 
-/**
- * Compute seedream dimensions for a target total-pixel count.
- * Given aspect ratio w:h and target P, solves width*height=P with width/height=w/h:
- *   height = sqrt(P * h / w), width = height * w / h
- * Both dimensions are rounded to the nearest even integer (fal.ai prefers even sizes).
- */
 export function calculateSeedreamDimensions(
   modelId: string,
   aspectRatio: string,
@@ -462,16 +463,12 @@ export function buildFalInput(
 
   const input: Record<string, unknown> = { prompt, ...config.defaults };
 
-  // Size parameters depend on the model's sizeMode
   switch (config.sizeMode) {
     case "resolution-string":
       input.resolution = imageSize;
       input.aspect_ratio = aspectRatio;
       break;
     case "custom-dimensions":
-      // Seedream models require tight pixel-range constraints. Use a dedicated
-      // calculator that targets safe pixel counts per size. All other models
-      // use the generic baseSize calculator.
       input.image_size =
         modelId in SEEDREAM_TARGET_PIXELS
           ? calculateSeedreamDimensions(modelId, aspectRatio, imageSize)

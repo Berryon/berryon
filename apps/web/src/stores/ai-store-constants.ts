@@ -58,6 +58,8 @@ export const VIDEO_ASPECT_RATIOS: readonly {
   label: string;
   description: string;
 }[] = [
+  { value: "auto", label: "Auto", description: "Auto" },
+  { value: "21:9", label: "21:9", description: "Ultra-wide" },
   { value: "16:9", label: "16:9", description: "Landscape" },
   { value: "9:16", label: "9:16", description: "Portrait" },
   { value: "1:1", label: "1:1", description: "Square" },
@@ -72,6 +74,7 @@ export const VIDEO_RESOLUTIONS: readonly {
   label: string;
   description: string;
 }[] = [
+  { value: "480p", label: "480p", description: "Draft" },
   { value: "720p", label: "720p", description: "HD" },
   { value: "1080p", label: "1080p", description: "Full HD" },
 ];

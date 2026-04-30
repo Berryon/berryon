@@ -221,7 +221,9 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
             {t("actionBar.videoEdit.title")}
           </p>
           <div className="flex rounded-[9px] bg-muted/65 p-0.5">
-            {VIDEO_RESOLUTIONS.map((option) => (
+            {VIDEO_RESOLUTIONS.filter((option) =>
+              model.supportedResolutions?.includes(option.value),
+            ).map((option) => (
               <button
                 key={option.value}
                 type="button"

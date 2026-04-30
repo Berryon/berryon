@@ -131,30 +131,38 @@ export type InpaintImage = z.infer<typeof inpaintImageSchema>;
 /**
  * Supported video aspect ratios
  */
-export const videoAspectRatioSchema = z.enum(["16:9", "9:16", "1:1", "4:3", "3:4"]);
+export const videoAspectRatioSchema = z.enum(["auto", "21:9", "16:9", "9:16", "1:1", "4:3", "3:4"]);
 
 export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
 
 /**
  * Supported video resolutions
  */
-export const videoResolutionSchema = z.enum(["720p", "1080p"]);
+export const videoResolutionSchema = z.enum(["480p", "720p", "1080p"]);
 
 export type VideoResolution = z.infer<typeof videoResolutionSchema>;
 
 export const DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION: VideoResolution = "720p";
+
+export const videoInputModeSchema = z.enum(["first-frame", "start-end", "reference"]);
+
+export type VideoInputMode = z.infer<typeof videoInputModeSchema>;
 
 /**
  * Supported video models
  * - veo-3.1-fast-generate-preview: Fast video generation
  * - veo-3.1-generate-preview: High quality video generation
  * - kling-v3-pro: Kling 3.0 Pro via fal.ai with native audio
+ * - seedance-2.0: ByteDance Seedance 2.0 via fal.ai
+ * - seedance-2.0-fast: ByteDance Seedance 2.0 Fast via fal.ai
  */
 export const videoModelSchema = z.enum([
   "veo-3.1-generate-preview",
   "veo-3.1-fast-generate-preview",
   "kling-v3-pro",
   "seedance-v1.5-pro",
+  "seedance-2.0",
+  "seedance-2.0-fast",
   "happy-horse",
 ]);
 
@@ -191,6 +199,9 @@ const generateVideoObjectSchema = z.object({
     .array(z.string().min(1))
     .max(9, "Maximum 9 reference images allowed")
     .optional(),
+  videoInputMode: videoInputModeSchema.optional(),
+  startImage: z.string().min(1).optional(),
+  endImage: z.string().min(1).optional(),
   resolution: videoResolutionSchema.optional(),
 });
 

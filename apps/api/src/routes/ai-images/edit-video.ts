@@ -34,6 +34,13 @@ const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema),
     return errors.badRequest(c, `Model ${modelConfig.name} does not support video editing`);
   }
 
+  if (!modelConfig.supportedResolutions?.includes(data.resolution)) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} does not support resolution ${data.resolution}`,
+    );
+  }
+
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;
 

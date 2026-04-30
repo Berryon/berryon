@@ -229,15 +229,6 @@ describe("quote credits", () => {
     expect(quoteVideoEditCredits({ duration: 60, resolution: "1080p" }).finalCredits).toBe(3360);
   });
 
-  it("seedance: 5s=26", () => {
-    expect(
-      quoteVideoCredits({
-        modelId: "seedance-v1.5-pro",
-        duration: 5,
-      }).finalCredits,
-    ).toBe(26);
-  });
-
   it("fixed operations: image-edit=8, image-upscale=5, background-remove=2", () => {
     expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(8);
     expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(5);

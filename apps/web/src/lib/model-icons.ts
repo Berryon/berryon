@@ -36,6 +36,8 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2.0": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2.0-fast": { Mono: Volcengine, Color: Volcengine.Color },
 };
 
 /**

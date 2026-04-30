@@ -186,6 +186,7 @@ function getResolutionDurationFallbackRate(
 ): number {
   if (profileId === "video-happy-horse") {
     const rates: Record<VideoResolution, number> = {
+      "480p": 14,
       "720p": 14,
       "1080p": 28,
     };
@@ -194,8 +195,27 @@ function getResolutionDurationFallbackRate(
 
   if (profileId === "video-edit-happy-horse") {
     const rates: Record<VideoResolution, number> = {
+      "480p": 28,
       "720p": 28,
       "1080p": 56,
+    };
+    return rates[resolution];
+  }
+
+  if (profileId === "video-seedance-2") {
+    const rates: Record<VideoResolution, number> = {
+      "480p": 14,
+      "720p": 32,
+      "1080p": 70,
+    };
+    return rates[resolution];
+  }
+
+  if (profileId === "video-seedance-2-fast") {
+    const rates: Record<VideoResolution, number> = {
+      "480p": 12,
+      "720p": 26,
+      "1080p": 26,
     };
     return rates[resolution];
   }

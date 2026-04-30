@@ -6,6 +6,7 @@ import {
   clampImageParamsForModel,
   clampVideoParamsForModel,
   getGenerationSettingsSummary,
+  getVideoRequestResolution,
 } from "@/lib/generation-params";
 import { getModelIcon } from "@/lib/model-icons";
 import { ArrowUp, CaretDownIcon, LightningIcon, Sparkle } from "@phosphor-icons/react";
@@ -91,6 +92,7 @@ export function HomePromptPanel({
       setGenerationParams((prev) => {
         const clamped = clampVideoParamsForModel(model, {
           videoAspectRatio: prev.videoAspectRatio,
+          videoInputMode: prev.videoInputMode,
           videoDuration: prev.videoDuration,
           videoResolution: prev.videoResolution,
         });
@@ -126,7 +128,7 @@ export function HomePromptPanel({
     ? quoteVideoCredits({
         modelId: currentVideoModel.id,
         duration: videoDuration,
-        resolution: currentVideoModel.id === "happy-horse" ? videoResolution : undefined,
+        resolution: getVideoRequestResolution(currentVideoModel, videoResolution),
       }).finalCredits
     : quoteImageCredits({
         modelId: currentModel.id,

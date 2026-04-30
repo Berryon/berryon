@@ -14,6 +14,7 @@ import type {
   ImageQuality,
   ImageSize,
   VideoAspectRatio,
+  VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
 import { validateGptImage2Dimensions } from "@repo/shared";
@@ -31,6 +32,7 @@ export interface GenerationParams {
   videoAspectRatio: VideoAspectRatio;
   imageSize: ImageSize;
   numberOfImages: number;
+  videoInputMode: VideoInputMode;
   videoDuration: number;
   videoResolution: VideoResolution | undefined;
   quality?: ImageQuality;
@@ -54,6 +56,7 @@ export interface ImageParamsWish {
 
 export interface VideoParamsWish {
   videoAspectRatio?: VideoAspectRatio;
+  videoInputMode?: VideoInputMode;
   videoDuration?: number;
   videoResolution?: VideoResolution;
 }
@@ -105,6 +108,7 @@ export function clampVideoParamsForModel(
   videoAspectRatio: VideoAspectRatio;
   videoDuration: number;
   videoResolution: VideoResolution | undefined;
+  videoInputMode: VideoInputMode;
 } {
   const videoAspectRatio =
     wish.videoAspectRatio && model.supportedAspectRatios.includes(wish.videoAspectRatio)
@@ -128,7 +132,50 @@ export function clampVideoParamsForModel(
     }
   }
 
-  return { videoAspectRatio, videoDuration, videoResolution };
+  const videoInputMode = clampVideoInputModeForModel(model, wish.videoInputMode);
+
+  return { videoAspectRatio, videoDuration, videoResolution, videoInputMode };
+}
+
+export function getAllowedVideoInputModes(
+  model: Pick<VideoModelOption, "maxReferenceImages" | "supportsStartEndFrames">,
+): VideoInputMode[] {
+  const modes: VideoInputMode[] = ["first-frame"];
+  if (model.supportsStartEndFrames) {
+    modes.push("start-end");
+  }
+  if ((model.maxReferenceImages ?? 1) > 1) {
+    modes.push("reference");
+  }
+  return modes;
+}
+
+export function clampVideoInputModeForModel(
+  model: Pick<VideoModelOption, "maxReferenceImages" | "supportsStartEndFrames">,
+  mode: VideoInputMode | undefined,
+): VideoInputMode {
+  const allowedModes = getAllowedVideoInputModes(model);
+  return mode && allowedModes.includes(mode) ? mode : allowedModes[0];
+}
+
+export function getVideoInputReferenceLimit(
+  model: Pick<VideoModelOption, "maxReferenceImages">,
+  mode: VideoInputMode,
+): number {
+  if (mode === "reference") return model.maxReferenceImages ?? 1;
+  if (mode === "start-end") return 2;
+  return 1;
+}
+
+export function getVideoRequestResolution(
+  model: Pick<VideoModelOption, "supportedResolutions">,
+  resolution: VideoResolution | undefined,
+): VideoResolution | undefined {
+  if (!resolution || !model.supportedResolutions?.includes(resolution)) {
+    return undefined;
+  }
+
+  return resolution;
 }
 
 export function createDefaultGenerationParams(): GenerationParams {
@@ -139,6 +186,7 @@ export function createDefaultGenerationParams(): GenerationParams {
     currentVideoModel: DEFAULT_VIDEO_MODEL,
     mediaMode: "image",
     videoAspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
+    videoInputMode: "first-frame",
     videoDuration: DEFAULT_VIDEO_DURATION,
     videoResolution: DEFAULT_VIDEO_RESOLUTION,
     ...imageDefaults,

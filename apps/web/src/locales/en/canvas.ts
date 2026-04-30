@@ -98,6 +98,15 @@ export const canvas = {
     generateFailed: "Generation failed, please try again",
     generateVideoFailed: "Video generation failed, please try again",
     videoReferenceImagesTruncated: "Using the first {{count}} reference images for this model",
+    startEndFramesRequired: "Add both a first and last frame",
+    startFrame: "First frame",
+    endFrame: "Last frame",
+    swapStartEndFrames: "Swap first and last frames",
+    videoInputMode: {
+      "first-frame": "First frame",
+      "start-end": "Start/end",
+      reference: "Reference",
+    },
     videoEdit: {
       title: "Edit video",
       placeholder: "Describe how to transform this video...",
@@ -366,6 +375,7 @@ export const canvas = {
     duration: "Duration",
     videoResolution: "Video resolution",
     videoResolutionOption: {
+      "480p": "480p",
       "720p": "720p",
       "1080p": "1080p",
     },

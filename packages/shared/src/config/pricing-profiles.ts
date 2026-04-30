@@ -10,6 +10,8 @@ export type PricingProfileId =
   | "video-kling"
   | "video-veo"
   | "video-seedance"
+  | "video-seedance-2"
+  | "video-seedance-2-fast"
   | "video-happy-horse"
   | "video-edit-happy-horse"
   | "image-edit"
@@ -33,7 +35,7 @@ export interface PricingProfile {
    * clean per-second × duration relationship.
    */
   durationCreditsMatrix?: Record<number, number>;
-  resolutionDurationCreditsMatrix?: Record<VideoResolution, Record<number, number>>;
+  resolutionDurationCreditsMatrix?: Partial<Record<VideoResolution, Record<number, number>>>;
   durationMultipliers?: Partial<Record<number, number>>;
   /**
    * Precomputed (quality, aspectRatio) → per-image credits matrix. Used
@@ -184,6 +186,95 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       10: 52,
       11: 58,
       12: 64,
+    },
+  },
+  // seedance-2.0 on fal. fal documents 720p T2V at $0.3034/s and I2V/R2V
+  // at $0.3024/s; use the higher T2V anchor because the UI model can run
+  // all three modes. 480p/1080p scale by pixel count relative to 720p.
+  "video-seedance-2": {
+    id: "video-seedance-2",
+    baseCredits: 32,
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "480p": {
+        4: 54,
+        5: 68,
+        6: 82,
+        7: 96,
+        8: 108,
+        9: 122,
+        10: 136,
+        11: 150,
+        12: 162,
+        13: 176,
+        14: 190,
+        15: 204,
+      },
+      "720p": {
+        4: 122,
+        5: 152,
+        6: 184,
+        7: 214,
+        8: 244,
+        9: 274,
+        10: 304,
+        11: 334,
+        12: 366,
+        13: 396,
+        14: 426,
+        15: 456,
+      },
+      "1080p": {
+        4: 274,
+        5: 342,
+        6: 410,
+        7: 478,
+        8: 548,
+        9: 616,
+        10: 684,
+        11: 752,
+        12: 820,
+        13: 888,
+        14: 956,
+        15: 1024,
+      },
+    },
+  },
+  // seedance-2.0-fast on fal. 720p is $0.2419/s; 480p scales by pixel count.
+  "video-seedance-2-fast": {
+    id: "video-seedance-2-fast",
+    baseCredits: 26,
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "480p": {
+        4: 44,
+        5: 54,
+        6: 66,
+        7: 76,
+        8: 88,
+        9: 98,
+        10: 108,
+        11: 120,
+        12: 130,
+        13: 140,
+        14: 152,
+        15: 162,
+      },
+      "720p": {
+        4: 98,
+        5: 122,
+        6: 146,
+        7: 170,
+        8: 194,
+        9: 218,
+        10: 242,
+        11: 268,
+        12: 292,
+        13: 316,
+        14: 340,
+        15: 364,
+      },
+      "1080p": {},
     },
   },
   "video-happy-horse": {

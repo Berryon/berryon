@@ -28,7 +28,18 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
   }
 
   const data = c.req.valid("json");
-  const { projectId, prompt, aspectRatio, model, duration, referenceImages, resolution } = data;
+  const {
+    projectId,
+    prompt,
+    aspectRatio,
+    model,
+    duration,
+    referenceImages,
+    resolution,
+    videoInputMode,
+    startImage,
+    endImage,
+  } = data;
   const modelConfig = getVideoModelConfig(model);
 
   if (!modelConfig.supportedDurations.includes(duration)) {
@@ -47,6 +58,20 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
       c,
       `Model ${modelConfig.name} does not support multiple reference images`,
     );
+  }
+
+  const usesStartEndFrames = videoInputMode === "start-end" || Boolean(endImage);
+  if (usesStartEndFrames && !modelConfig.supportsStartEndFrames) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} does not support start/end frame generation`,
+    );
+  }
+  if (usesStartEndFrames && (!startImage || !endImage)) {
+    return errors.badRequest(c, "Start/end frame generation requires both startImage and endImage");
+  }
+  if (usesStartEndFrames && referenceImages?.length) {
+    return errors.badRequest(c, "Start/end frame generation cannot include referenceImages");
   }
 
   if (resolution && !modelConfig.supportedResolutions?.includes(resolution)) {
@@ -73,6 +98,9 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
         model,
         duration,
         referenceImages,
+        videoInputMode,
+        startImage,
+        endImage,
         resolution,
       },
     });

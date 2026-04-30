@@ -1,8 +1,3 @@
-/**
- * fal.ai Image Generation Service
- * Wraps @fal-ai/client for models hosted on fal.ai (SeedDream, Flux, etc.)
- */
-
 import { fal } from "@fal-ai/client";
 import { env } from "../env";
 import {
@@ -30,13 +25,6 @@ import type {
 } from "./gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "./imagen-upscale";
 
-// Map our video model IDs to fal.ai video endpoint IDs
-// Kling v3 Pro: https://fal.ai/models/fal-ai/kling-video/v3/pro/text-to-video/llms.txt
-// SeedDance v1.5 Pro: https://fal.ai/models/fal-ai/bytedance/seedance/v1.5/pro/text-to-video/llms.txt
-// Nano Banana 2 Text-to-image: https://fal.ai/models/fal-ai/nano-banana-2/llms.txt
-// Nano Banana 2 Image-to-image: https://fal.ai/models/fal-ai/nano-banana-2/edit/llms.txt
-// Nano Banana Pro: https://fal.ai/models/fal-ai/nano-banana-pro/llms.txt
-// nano-banana-2/edit: https://fal.ai/models/fal-ai/nano-banana-2/edit/llms.txt
 let falInitialized = false;
 function ensureFalInitialized(): void {
   if (falInitialized) return;
@@ -436,7 +424,11 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
   const modelId = params.model || "kling-v3-pro";
   const referenceImages =
     params.referenceImages ?? (params.referenceImage ? [params.referenceImage] : []);
-  const referenceImageUrls = await Promise.all(referenceImages.map(resolveToUrl));
+  const [referenceImageUrls, startImageUrl, endImageUrl] = await Promise.all([
+    Promise.all(referenceImages.map(resolveToUrl)),
+    params.startImage ? resolveToUrl(params.startImage) : Promise.resolve(undefined),
+    params.endImage ? resolveToUrl(params.endImage) : Promise.resolve(undefined),
+  ]);
 
   const {
     endpoint: falEndpoint,
@@ -448,6 +440,8 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     duration: params.duration,
     aspectRatio: params.aspectRatio,
     referenceImageUrls,
+    startImageUrl,
+    endImageUrl,
     resolution: params.resolution,
   });
 

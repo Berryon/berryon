@@ -139,6 +139,31 @@ describe("AI Video Edit Route", () => {
       expect(records[0].type).toBe("video");
     });
 
+    it("rejects unsupported Happy Horse video edit resolution", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/edit-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "make the camera move through rain",
+          videoUrl: "https://img.berryon.art/projects/test/videos/source.mp4",
+          inputDuration: 5,
+          inputWidth: 1280,
+          inputHeight: 720,
+          referenceImages: ["https://example.com/style.png"],
+          resolution: "480p",
+          model: "happy-horse",
+        }),
+      });
+
+      expect(res.status).toBe(400);
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.message).toBe("Model Happy Horse does not support resolution 480p");
+    });
+
     it("rejects video edits longer than sixty seconds", async () => {
       const { app } = createTestApp();
 

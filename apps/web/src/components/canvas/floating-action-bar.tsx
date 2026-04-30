@@ -1,6 +1,11 @@
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
+import {
+  clampVideoInputModeForModel,
+  getVideoInputReferenceLimit,
+  getVideoRequestResolution,
+} from "@/lib/generation-params";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -10,6 +15,7 @@ import type {
   ImageQuality,
   ImageSize,
   VideoAspectRatio,
+  VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -27,6 +33,16 @@ import type { RefImage } from "./reference-image-row";
 import { VideoEditBar } from "./video-edit-bar";
 
 const POSITION_GAP = 16;
+
+function orderRefImages(refs: RefImage[], orderIds: string[]): RefImage[] {
+  const byId = new Map(refs.map((ref) => [ref.id, ref]));
+  const ordered = orderIds.flatMap((id) => {
+    const ref = byId.get(id);
+    return ref ? [ref] : [];
+  });
+  const orderedIds = new Set(ordered.map((ref) => ref.id));
+  return [...ordered, ...refs.filter((ref) => !orderedIds.has(ref.id))];
+}
 
 interface FloatingActionBarProps {
   /**
@@ -71,12 +87,14 @@ export function FloatingActionBar({
     videoAspectRatio,
     imageSize,
     numberOfImages,
+    videoInputMode,
     videoDuration,
     videoResolution,
     quality,
     width,
     height,
   } = params;
+  const isVideo = mediaMode === "video";
 
   // Typed local setters. Switching image models can leave the current
   // aspect/size/numberOfImages invalid for the new model; `clampImageParamsForModel`
@@ -100,6 +118,7 @@ export function FloatingActionBar({
     setParams((prev) => {
       const clamped = clampVideoParamsForModel(model, {
         videoAspectRatio: prev.videoAspectRatio,
+        videoInputMode: prev.videoInputMode,
         videoDuration: prev.videoDuration,
         videoResolution: prev.videoResolution,
       });
@@ -161,6 +180,12 @@ export function FloatingActionBar({
   const setVideoAspectRatio = useCallback((ratio: VideoAspectRatio) => {
     setParams((prev) => ({ ...prev, videoAspectRatio: ratio }));
   }, []);
+  const setVideoInputMode = useCallback((mode: VideoInputMode) => {
+    setParams((prev) => ({
+      ...prev,
+      videoInputMode: clampVideoInputModeForModel(prev.currentVideoModel, mode),
+    }));
+  }, []);
   const setVideoDuration = useCallback((duration: number) => {
     setParams((prev) => ({ ...prev, videoDuration: duration }));
   }, []);
@@ -171,31 +196,9 @@ export function FloatingActionBar({
   const [prompt, setPrompt] = useState("");
   const [showSettings, setShowSettings] = useState(false);
   const [manualRefImages, setManualRefImages] = useState<RefImage[]>([]);
+  const [refImageOrderIds, setRefImageOrderIds] = useState<string[]>([]);
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-
-  // Generation handlers (extracted hook)
-  const {
-    handleGenerate,
-    handleInpaint,
-    isVideo,
-    isInpainting,
-    editMode: currentEditMode,
-  } = useGenerationHandlers({
-    selection,
-    prompt,
-    setPrompt,
-    manualRefImages,
-    generationParams: params,
-  });
-
-  // Submit handler for the prompt editor (Enter key). Fire-and-forget — no
-  // await, no local submission state. Clearing the prompt happens inside
-  // handleGenerate/handleInpaint via setPrompt.
-  const handleSubmit = useCallback(() => {
-    if (currentEditMode === "inpaint") handleInpaint();
-    else handleGenerate();
-  }, [currentEditMode, handleInpaint, handleGenerate]);
 
   // Close settings on outside click
   useEffect(() => {
@@ -221,40 +224,93 @@ export function FloatingActionBar({
     return [...locked, ...manualRefImages];
   }, [selection, manualRefImages]);
 
-  const mentionItems = useMemo(() => deriveMentionItemsFromRefs(refImages, t), [refImages, t]);
+  const orderedRefImages = useMemo(
+    () => orderRefImages(refImages, refImageOrderIds),
+    [refImages, refImageOrderIds],
+  );
+  const videoReferenceLimit = isVideo
+    ? getVideoInputReferenceLimit(currentVideoModel, videoInputMode)
+    : undefined;
+  const visibleRefImages = videoReferenceLimit
+    ? orderedRefImages.slice(0, videoReferenceLimit)
+    : orderedRefImages;
+  const mentionItems = useMemo(
+    () => deriveMentionItemsFromRefs(visibleRefImages, t),
+    [visibleRefImages, t],
+  );
+
+  const {
+    handleGenerate,
+    handleInpaint,
+    isInpainting,
+    editMode: currentEditMode,
+  } = useGenerationHandlers({
+    selection,
+    prompt,
+    setPrompt,
+    manualRefImages,
+    videoRefImages: orderedRefImages,
+    generationParams: params,
+  });
+
+  const handleSubmit = useCallback(() => {
+    if (currentEditMode === "inpaint") handleInpaint();
+    else handleGenerate();
+  }, [currentEditMode, handleInpaint, handleGenerate]);
 
   const handleRemoveRef = useCallback((id: string) => {
     setManualRefImages((prev) => prev.filter((r) => r.id !== id));
   }, []);
 
-  const handleUploadRef = useCallback(() => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      setManualRefImages((prev) => [
-        ...prev,
-        {
-          id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          src: url,
-          locked: false,
-        },
-      ]);
-    };
-    input.click();
-  }, []);
+  const placeRefInOrder = useCallback(
+    (id: string, slotIndex?: number) => {
+      const nextOrderIds = orderedRefImages.map((ref) => ref.id).filter((refId) => refId !== id);
+      if (slotIndex === undefined) nextOrderIds.push(id);
+      else nextOrderIds.splice(slotIndex, 0, id);
+      setRefImageOrderIds(nextOrderIds);
+    },
+    [orderedRefImages],
+  );
 
-  const handlePickFromCanvas = useCallback(() => {
-    enterPickRefImageModeForGeneration((pickedShapeId: string, src: string) => {
-      setManualRefImages((prev) => {
-        if (prev.some((r) => r.id === `canvas-${pickedShapeId}`)) return prev;
-        return [...prev, { id: `canvas-${pickedShapeId}`, src, locked: false }];
+  const handleUploadRef = useCallback(
+    (slotIndex?: number) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.onchange = (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (!file) return;
+        const id = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const url = URL.createObjectURL(file);
+        setManualRefImages((prev) => [...prev, { id, src: url, locked: false }]);
+        placeRefInOrder(id, slotIndex);
+      };
+      input.click();
+    },
+    [placeRefInOrder],
+  );
+
+  const handlePickFromCanvas = useCallback(
+    (slotIndex?: number) => {
+      enterPickRefImageModeForGeneration((pickedShapeId: string, src: string) => {
+        const id = `canvas-${pickedShapeId}`;
+        setManualRefImages((prev) => {
+          if (prev.some((r) => r.id === id)) return prev;
+          return [...prev, { id, src, locked: false }];
+        });
+        placeRefInOrder(id, slotIndex);
       });
+    },
+    [enterPickRefImageModeForGeneration, placeRefInOrder],
+  );
+
+  const handleSwapStartEndFrames = useCallback(() => {
+    setRefImageOrderIds((prev) => {
+      const orderedIds = orderRefImages(refImages, prev).map((ref) => ref.id);
+      if (orderedIds.length < 2) return prev;
+      return [orderedIds[1], orderedIds[0], ...orderedIds.slice(2)];
     });
-  }, [enterPickRefImageModeForGeneration]);
+  }, [refImages]);
 
   // --- Aspect ratio change handlers ---
   // Both handlers update local state AND nudge the selected placeholder
@@ -318,7 +374,7 @@ export function FloatingActionBar({
 
   const top = screenPosition.bottomY + POSITION_GAP;
 
-  const videoQuoteResolution = currentVideoModel.id === "happy-horse" ? videoResolution : undefined;
+  const videoQuoteResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
   const credits = isVideo
     ? quoteVideoCredits({
         modelId: currentVideoModel.id,
@@ -409,6 +465,8 @@ export function FloatingActionBar({
         dimsInvalid={dimsInvalid}
         videoAspectRatio={videoAspectRatio}
         setVideoAspectRatio={setVideoAspectRatio}
+        videoInputMode={videoInputMode}
+        setVideoInputMode={setVideoInputMode}
         videoDuration={videoDuration}
         setVideoDuration={setVideoDuration}
         videoResolution={videoResolution}
@@ -428,7 +486,9 @@ export function FloatingActionBar({
         credits={credits}
         handleGenerate={handleGenerate}
         handleInpaint={handleInpaint}
-        refImages={refImages}
+        refImages={visibleRefImages}
+        maxReferenceImages={videoReferenceLimit}
+        onSwapStartEndFrames={handleSwapStartEndFrames}
         onRemoveRef={handleRemoveRef}
         onUploadRef={handleUploadRef}
         onPickFromCanvas={handlePickFromCanvas}

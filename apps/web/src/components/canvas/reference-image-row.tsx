@@ -23,6 +23,7 @@ interface ReferenceImageRowProps {
   maxRefs?: number;
   empty?: boolean;
   limitLabel?: string;
+  hideAddWhenFull?: boolean;
 }
 
 export function ReferenceImageRow({
@@ -33,6 +34,7 @@ export function ReferenceImageRow({
   maxRefs,
   empty = false,
   limitLabel,
+  hideAddWhenFull = false,
 }: ReferenceImageRowProps) {
   const { t } = useTranslation("canvas");
   const [showMenu, setShowMenu] = useState(false);
@@ -122,7 +124,7 @@ export function ReferenceImageRow({
             </div>
           )}
         </div>
-      ) : (
+      ) : hideAddWhenFull ? null : (
         <button
           type="button"
           disabled

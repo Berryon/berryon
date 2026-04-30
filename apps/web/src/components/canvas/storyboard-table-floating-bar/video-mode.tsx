@@ -24,12 +24,18 @@ import { VideoDurationSlider } from "../video-duration-slider";
 const STORYBOARD_VIDEO_MODELS: VideoModelConfig[] = [
   VIDEO_MODELS["kling-v3-pro"],
   VIDEO_MODELS["seedance-v1.5-pro"],
+  VIDEO_MODELS["seedance-2.0"],
+  VIDEO_MODELS["seedance-2.0-fast"],
 ];
 
 const ASPECT_RATIO_OPTIONS: { value: VideoAspectRatio; label: string }[] = [
+  { value: "auto", label: "Auto" },
+  { value: "21:9", label: "21:9" },
   { value: "16:9", label: "16:9" },
   { value: "9:16", label: "9:16" },
   { value: "1:1", label: "1:1" },
+  { value: "4:3", label: "4:3" },
+  { value: "3:4", label: "3:4" },
 ];
 
 /** Parse "M:SS" to total seconds, returns 0 on failure */

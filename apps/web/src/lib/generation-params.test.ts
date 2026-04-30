@@ -2,9 +2,12 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "@/stores/ai-store-constants";
 import {
+  clampVideoInputModeForModel,
   createDefaultGenerationParams,
   createPendingGenerationDraft,
+  getAllowedVideoInputModes,
   getGenerationSettingsSummary,
+  getVideoRequestResolution,
 } from "./generation-params";
 
 test("createDefaultGenerationParams mirrors the canvas default image model constraints", () => {
@@ -54,4 +57,68 @@ test("createPendingGenerationDraft trims prompt and snapshots params", () => {
   assert.equal(draft.prompt, "cinematic product launch");
   assert.notEqual(draft.params, params);
   assert.equal(draft.params.currentModel.id, params.currentModel.id);
+});
+
+test("getVideoRequestResolution returns selected resolution for any model that supports it", () => {
+  assert.equal(
+    getVideoRequestResolution(
+      {
+        id: "seedance-2.0",
+        supportedResolutions: ["480p", "720p", "1080p"],
+      } as never,
+      "1080p",
+    ),
+    "1080p",
+  );
+});
+
+test("getVideoRequestResolution omits unsupported or unavailable resolution", () => {
+  assert.equal(
+    getVideoRequestResolution(
+      {
+        id: "seedance-2.0-fast",
+        supportedResolutions: ["480p", "720p"],
+      } as never,
+      "1080p",
+    ),
+    undefined,
+  );
+  assert.equal(
+    getVideoRequestResolution(
+      {
+        id: "kling-v3-pro",
+      } as never,
+      "720p",
+    ),
+    undefined,
+  );
+});
+
+test("getAllowedVideoInputModes exposes start/end only for capable models", () => {
+  assert.deepEqual(
+    getAllowedVideoInputModes({
+      maxReferenceImages: 9,
+      supportsStartEndFrames: true,
+    } as never),
+    ["first-frame", "start-end", "reference"],
+  );
+  assert.deepEqual(
+    getAllowedVideoInputModes({
+      maxReferenceImages: 9,
+    } as never),
+    ["first-frame", "reference"],
+  );
+  assert.deepEqual(getAllowedVideoInputModes({} as never), ["first-frame"]);
+});
+
+test("clampVideoInputModeForModel falls back when switching away from start/end support", () => {
+  assert.equal(
+    clampVideoInputModeForModel(
+      {
+        maxReferenceImages: 9,
+      } as never,
+      "start-end",
+    ),
+    "first-frame",
+  );
 });

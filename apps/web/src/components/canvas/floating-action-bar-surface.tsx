@@ -7,6 +7,7 @@ import type {
   ImageQuality,
   ImageSize,
   VideoAspectRatio,
+  VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,8 @@ import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
 import { type RefImage, ReferenceImageRow } from "./reference-image-row";
 import { SettingsPanel } from "./settings-panel";
+import { StartEndFrameRow } from "./start-end-frame-row";
+import { VideoInputModeSelect } from "./video-input-mode-select";
 
 interface FloatingActionBarSurfaceProps {
   selection: SelectionState;
@@ -40,6 +43,8 @@ interface FloatingActionBarSurfaceProps {
   dimsInvalid: boolean;
   videoAspectRatio: VideoAspectRatio;
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
+  videoInputMode: VideoInputMode;
+  setVideoInputMode: (mode: VideoInputMode) => void;
   videoDuration: number;
   setVideoDuration: (duration: number) => void;
   videoResolution: VideoResolution | undefined;
@@ -60,9 +65,11 @@ interface FloatingActionBarSurfaceProps {
   handleGenerate: () => void;
   handleInpaint: () => void;
   refImages: RefImage[];
+  maxReferenceImages?: number;
+  onSwapStartEndFrames: () => void;
   onRemoveRef: (id: string) => void;
-  onUploadRef: () => void;
-  onPickFromCanvas: () => void;
+  onUploadRef: (slotIndex?: number) => void;
+  onPickFromCanvas: (slotIndex?: number) => void;
   mentionItems: MentionItem[];
 }
 
@@ -90,6 +97,8 @@ export function FloatingActionBarSurface({
   dimsInvalid,
   videoAspectRatio,
   setVideoAspectRatio,
+  videoInputMode,
+  setVideoInputMode,
   videoDuration,
   setVideoDuration,
   videoResolution,
@@ -110,6 +119,8 @@ export function FloatingActionBarSurface({
   handleGenerate,
   handleInpaint,
   refImages,
+  maxReferenceImages,
+  onSwapStartEndFrames,
   onRemoveRef,
   onUploadRef,
   onPickFromCanvas,
@@ -135,12 +146,34 @@ export function FloatingActionBarSurface({
 
       {/* Reference images row (locked from selection + manual uploads/picks) */}
       {editMode !== "inpaint" && (
-        <ReferenceImageRow
-          refs={refImages}
-          onRemove={onRemoveRef}
-          onUpload={onUploadRef}
-          onPickFromCanvas={onPickFromCanvas}
-        />
+        <>
+          {isVideo && (
+            <VideoInputModeSelect
+              model={currentVideoModel}
+              value={videoInputMode}
+              onChange={setVideoInputMode}
+            />
+          )}
+          {isVideo && videoInputMode === "start-end" ? (
+            <StartEndFrameRow
+              refs={refImages}
+              onRemove={onRemoveRef}
+              onUpload={onUploadRef}
+              onPickFromCanvas={onPickFromCanvas}
+              onSwap={onSwapStartEndFrames}
+            />
+          ) : (
+            <ReferenceImageRow
+              refs={refImages}
+              onRemove={onRemoveRef}
+              onUpload={() => onUploadRef()}
+              onPickFromCanvas={() => onPickFromCanvas()}
+              maxRefs={isVideo ? maxReferenceImages : undefined}
+              empty={isVideo && refImages.length === 0}
+              hideAddWhenFull={isVideo && videoInputMode === "first-frame"}
+            />
+          )}
+        </>
       )}
 
       {/* Placeholder context */}

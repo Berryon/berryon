@@ -95,6 +95,15 @@ export const canvas = {
     generateFailed: "生成失败，请重试",
     generateVideoFailed: "视频生成失败，请重试",
     videoReferenceImagesTruncated: "此模型将使用前 {{count}} 张参考图",
+    startEndFramesRequired: "请同时添加首帧和尾帧",
+    startFrame: "首帧",
+    endFrame: "尾帧",
+    swapStartEndFrames: "交换首帧和尾帧",
+    videoInputMode: {
+      "first-frame": "首帧",
+      "start-end": "首尾帧",
+      reference: "参考生成",
+    },
     videoEdit: {
       title: "编辑视频",
       placeholder: "描述你想如何改动这段视频...",
@@ -363,6 +372,7 @@ export const canvas = {
     duration: "时长",
     videoResolution: "视频分辨率",
     videoResolutionOption: {
+      "480p": "480p",
       "720p": "720p",
       "1080p": "1080p",
     },

@@ -37,5 +37,9 @@ export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = 
   "kling-v3-pro": { profileId: "video-kling" },
   // fal.ai/bytedance/seedance/v1.5/pro: ~$0.052/s.
   "seedance-v1.5-pro": { profileId: "video-seedance" },
+  // fal.ai/bytedance/seedance-2.0: 720p T2V $0.3034/s.
+  "seedance-2.0": { profileId: "video-seedance-2" },
+  // fal.ai/bytedance/seedance-2.0/fast: 720p $0.2419/s.
+  "seedance-2.0-fast": { profileId: "video-seedance-2-fast" },
   "happy-horse": { profileId: "video-happy-horse" },
 };
