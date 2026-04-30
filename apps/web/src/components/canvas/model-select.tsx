@@ -1,3 +1,4 @@
+import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
@@ -155,7 +156,9 @@ export function ModelSelect({
                   <Icon size={16} className="shrink-0" />
                   <div className="flex-1">
                     <div className="font-medium">{model.name}</div>
-                    <div className="text-[10px] text-muted-foreground">{model.description}</div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {t(getModelDescriptionKey(model))}
+                    </div>
                   </div>
                   <span className="ml-2 text-[10px] text-muted-foreground">
                     {credits} {t("settings.creditsSuffix")}

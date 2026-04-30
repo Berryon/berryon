@@ -385,6 +385,24 @@ export const canvas = {
     image: "Image",
     video: "Video",
   },
+  modelDescriptions: {
+    image: {
+      gpt_image_2: "Final-quality renders with steadier text",
+      nano_banana_2: "Fast drafts for rapid iteration",
+      nano_banana_pro: "Polished texture for hero visuals",
+      seedream_4_5: "Detailed, strong for realistic scenes",
+      seedream_5_lite: "Lower-cost exploration at volume",
+      flux_2_pro: "Strong style for concept art",
+      gpt_image_1_5: "Reliable fallback for general generation",
+    },
+    video: {
+      veo_3_1_fast_generate_preview: "Fast motion drafts",
+      veo_3_1_generate_preview: "Cinematic motion and camera control",
+      kling_v3_pro: "Stable motion with native audio",
+      seedance_v1_5_pro: "Clean short clips with native audio",
+      happy_horse: "Controllable generation and video edits",
+    },
+  },
   scriptToolbar: {
     heading1: "Heading 1",
     heading2: "Heading 2",

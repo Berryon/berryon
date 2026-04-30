@@ -1,0 +1,55 @@
+import type { AIModel, ImageModelConfig, VideoModel, VideoModelConfig } from "@repo/shared";
+
+type ModelDisplay = {
+  descriptionKey: `modelDescriptions.${"image" | "video"}.${string}`;
+};
+
+export const IMAGE_MODEL_DISPLAY = {
+  "gpt-image-2": {
+    descriptionKey: "modelDescriptions.image.gpt_image_2",
+  },
+  "nano-banana-2": {
+    descriptionKey: "modelDescriptions.image.nano_banana_2",
+  },
+  "nano-banana-pro": {
+    descriptionKey: "modelDescriptions.image.nano_banana_pro",
+  },
+  "seedream-4.5": {
+    descriptionKey: "modelDescriptions.image.seedream_4_5",
+  },
+  "seedream-5-lite": {
+    descriptionKey: "modelDescriptions.image.seedream_5_lite",
+  },
+  "flux-2-pro": {
+    descriptionKey: "modelDescriptions.image.flux_2_pro",
+  },
+  "gpt-image-1.5": {
+    descriptionKey: "modelDescriptions.image.gpt_image_1_5",
+  },
+} satisfies Record<AIModel, ModelDisplay>;
+
+export const VIDEO_MODEL_DISPLAY = {
+  "veo-3.1-fast-generate-preview": {
+    descriptionKey: "modelDescriptions.video.veo_3_1_fast_generate_preview",
+  },
+  "veo-3.1-generate-preview": {
+    descriptionKey: "modelDescriptions.video.veo_3_1_generate_preview",
+  },
+  "kling-v3-pro": {
+    descriptionKey: "modelDescriptions.video.kling_v3_pro",
+  },
+  "seedance-v1.5-pro": {
+    descriptionKey: "modelDescriptions.video.seedance_v1_5_pro",
+  },
+  "happy-horse": {
+    descriptionKey: "modelDescriptions.video.happy_horse",
+  },
+} satisfies Record<VideoModel, ModelDisplay>;
+
+export function getModelDescriptionKey(model: ImageModelConfig | VideoModelConfig): string {
+  if (model.id in IMAGE_MODEL_DISPLAY) {
+    return IMAGE_MODEL_DISPLAY[model.id as AIModel].descriptionKey;
+  }
+
+  return VIDEO_MODEL_DISPLAY[model.id as VideoModel].descriptionKey;
+}

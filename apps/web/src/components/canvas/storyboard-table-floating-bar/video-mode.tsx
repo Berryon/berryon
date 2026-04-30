@@ -6,6 +6,7 @@ import {
   removePlaceholderShape,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
+import { getModelDescriptionKey } from "@/lib/model-display";
 import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -211,7 +212,9 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                 >
                   <div>
                     <div className="text-xs font-medium">{m.name}</div>
-                    <div className="text-[10px] text-muted-foreground">{m.description}</div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {t(getModelDescriptionKey(m))}
+                    </div>
                   </div>
                   <span className="text-[10px] text-muted-foreground">
                     {
