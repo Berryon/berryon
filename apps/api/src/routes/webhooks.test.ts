@@ -33,8 +33,8 @@ describe("Stripe webhook processing", () => {
       permanentBalance: 25,
     });
 
-    await processPaidCheckoutSession(checkoutSession());
-    await processPaidCheckoutSession(checkoutSession());
+    await processPaidCheckoutSession(checkoutSession({ customer: "cus_test_paid" }));
+    await processPaidCheckoutSession(checkoutSession({ customer: "cus_test_paid" }));
 
     const storedOrders = await db.select().from(orders).where(eq(orders.userId, account.id));
     expect(storedOrders).toHaveLength(1);
@@ -50,6 +50,7 @@ describe("Stripe webhook processing", () => {
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
     expect(updatedUser.credits).toBe(1025);
     expect(updatedUser.permanentBalance).toBe(1025);
+    expect(updatedUser.stripeCustomerId).toBe("cus_test_paid");
 
     const records = await db
       .select()

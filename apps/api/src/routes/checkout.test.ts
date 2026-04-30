@@ -1,8 +1,50 @@
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "../db";
+import { orders, user } from "../db/schema";
+import { createTestUser } from "../test/setup";
 import checkoutRoute, { buildCheckoutSuccessUrl } from "./checkout";
 
+const mocks = vi.hoisted(() => ({
+  getSessionOrMock: vi.fn(),
+  checkoutSessionsRetrieve: vi.fn(),
+  billingPortalSessionsCreate: vi.fn(),
+}));
+
+vi.mock("../lib/mock-session", () => ({
+  getSessionOrMock: mocks.getSessionOrMock,
+}));
+
+vi.mock("../lib/stripe", () => ({
+  getStripe: () => ({
+    checkout: {
+      sessions: {
+        retrieve: mocks.checkoutSessionsRetrieve,
+      },
+    },
+    billingPortal: {
+      sessions: {
+        create: mocks.billingPortalSessionsCreate,
+      },
+    },
+  }),
+}));
+
 describe("checkout route", () => {
+  const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
+
+  beforeEach(() => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_mock";
+    mocks.getSessionOrMock.mockResolvedValue(null);
+    mocks.checkoutSessionsRetrieve.mockReset();
+    mocks.billingPortalSessionsCreate.mockReset();
+  });
+
+  afterEach(() => {
+    process.env.STRIPE_SECRET_KEY = originalStripeSecretKey;
+  });
+
   it("builds checkout success urls for home and safe return paths", () => {
     expect(buildCheckoutSuccessUrl("https://berryon.art/")).toBe(
       "https://berryon.art/home?recharge=success&session_id={CHECKOUT_SESSION_ID}",
@@ -39,5 +81,50 @@ describe("checkout route", () => {
     const json: any = await res.json();
     expect(json.success).toBe(false);
     expect(json.error.code).toBe("SUBSCRIPTION_DISABLED");
+  });
+
+  it("backfills a Stripe customer from purchase history before opening the billing portal", async () => {
+    const account = await createTestUser({ id: "test-user-id" });
+    mocks.getSessionOrMock.mockResolvedValue({
+      session: { id: "test-session-id", userId: account.id },
+      user: { id: account.id, name: account.name, email: account.email },
+    });
+    mocks.checkoutSessionsRetrieve.mockResolvedValue({
+      id: "cs_test_completed",
+      customer: "cus_test_backfilled",
+    });
+    mocks.billingPortalSessionsCreate.mockResolvedValue({
+      url: "https://billing.stripe.test/session",
+    });
+
+    await db.insert(orders).values({
+      userId: account.id,
+      packageId: "starter",
+      amount: 900,
+      currency: "usd",
+      credits: 1000,
+      status: "completed",
+      stripeSessionId: "cs_test_completed",
+    });
+
+    const app = new Hono();
+    app.route("/checkout", checkoutRoute);
+
+    const res = await app.request("/checkout/manage", { method: "POST" });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.portalUrl).toBe("https://billing.stripe.test/session");
+    expect(mocks.checkoutSessionsRetrieve).toHaveBeenCalledWith("cs_test_completed");
+    expect(mocks.billingPortalSessionsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ customer: "cus_test_backfilled" }),
+    );
+
+    const [updatedUser] = await db
+      .select({ stripeCustomerId: user.stripeCustomerId })
+      .from(user)
+      .where(eq(user.id, account.id));
+    expect(updatedUser.stripeCustomerId).toBe("cus_test_backfilled");
   });
 });

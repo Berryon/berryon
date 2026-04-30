@@ -70,6 +70,9 @@ export const settings = {
     refreshingBalance: "正在刷新...",
     balanceRefreshed: "已刷新",
     refreshFailed: "刷新失败，请稍后再试",
+    stripePortal: "Stripe 门户",
+    openingStripePortal: "打开中...",
+    stripePortalHint: "在 Stripe 查看收据与付款记录",
   },
   usage: {
     title: "算力使用记录",

@@ -71,6 +71,9 @@ export const settings = {
     refreshingBalance: "Refreshing...",
     balanceRefreshed: "Refreshed",
     refreshFailed: "Refresh failed, please try again later",
+    stripePortal: "Stripe Portal",
+    openingStripePortal: "Opening...",
+    stripePortalHint: "View receipts and payment history in Stripe",
   },
   usage: {
     title: "Credit Usage History",

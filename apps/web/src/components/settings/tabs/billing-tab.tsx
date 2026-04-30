@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
 import {
   ArrowClockwise,
+  ArrowSquareOut,
   CheckCircle,
   Clock,
   Lightning,
@@ -27,6 +28,7 @@ export function BillingTab() {
   const openRecharge = useRechargeStore((s) => s.open);
   const queryClient = useQueryClient();
   const [refreshState, setRefreshState] = useState<"idle" | "refreshing" | "done">("idle");
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
   const refreshResetTimeoutRef = useRef<number | null>(null);
   const isRefreshing = refreshState === "refreshing";
   const isRefreshDone = refreshState === "done";
@@ -87,6 +89,7 @@ export function BillingTab() {
   const dailyBalance = userData?.dailyBalance ?? 0;
   const permanentBalance = userData?.permanentBalance ?? 0;
   const totalAvailable = dailyBalance + permanentBalance;
+  const hasOrders = (ordersData?.orders.length ?? 0) > 0;
   let refreshStatusText = "";
   if (isRefreshing) {
     refreshStatusText = t("settings:billing.refreshingBalance");
@@ -115,6 +118,21 @@ export function BillingTab() {
     } catch {
       setRefreshState("idle");
       toast.error(t("settings:billing.refreshFailed"));
+    }
+  };
+
+  const handleOpenBillingPortal = async () => {
+    setIsOpeningPortal(true);
+    try {
+      const response = await api.api.checkout.manage.$post();
+      const json = await response.json();
+      if (!json.success) {
+        throw new Error(json.error?.message || t("settings:billing.billingPortalFailed"));
+      }
+      window.location.href = json.data.portalUrl;
+    } catch {
+      setIsOpeningPortal(false);
+      toast.error(t("settings:billing.billingPortalFailed"));
     }
   };
 
@@ -272,6 +290,28 @@ export function BillingTab() {
           <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             {t("settings:billing.orderHistory")}
           </h3>
+          {hasOrders ? (
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isOpeningPortal}
+                    onClick={handleOpenBillingPortal}
+                    className="h-8 gap-1.5 rounded-lg px-2.5 text-xs"
+                  >
+                    <ArrowSquareOut className="h-3.5 w-3.5" weight="bold" />
+                    {isOpeningPortal
+                      ? t("settings:billing.openingStripePortal")
+                      : t("settings:billing.stripePortal")}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("settings:billing.stripePortalHint")}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : null}
         </div>
 
         {isLoadingOrders ? (

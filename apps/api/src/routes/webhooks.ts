@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type Stripe from "stripe";
 import { db } from "../db";
-import { orders } from "../db/schema";
+import { orders, user } from "../db/schema";
 import { addPermanentCredits } from "../lib/credits-service";
 import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
+import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 
 type CheckoutProcessResult =
   | { status: "created"; userId: string; credits: number; stripeSessionId: string }
@@ -34,7 +35,16 @@ export async function processPaidCheckoutSession(
     return { status: "skipped", reason: "invalid_credits", stripeSessionId: session.id };
   }
 
+  const stripeCustomerId = getCheckoutSessionCustomerId(session);
+
   return db.transaction(async (tx) => {
+    if (stripeCustomerId) {
+      await tx
+        .update(user)
+        .set({ stripeCustomerId, updatedAt: new Date() })
+        .where(eq(user.id, userId));
+    }
+
     // Idempotency check
     const existingOrder = await tx.query.orders.findFirst({
       where: eq(orders.stripeSessionId, session.id),

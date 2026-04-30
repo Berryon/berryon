@@ -1,7 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import { createCheckoutSchema, getCreditPackage } from "@repo/shared";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
+import type Stripe from "stripe";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { env } from "../env";
@@ -9,6 +10,7 @@ import { getSessionOrMock } from "../lib/mock-session";
 import { CHECKOUT_LIMIT, checkRateLimit, getCheckoutRateLimitKey } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
+import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 import { getStripePriceId } from "../lib/stripe-prices";
 
 function isSafeReturnPath(returnPath: string | undefined): returnPath is string {
@@ -22,6 +24,39 @@ export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string
   const path = isSafeReturnPath(returnPath) ? returnPath : "/home";
   const separator = path.includes("?") ? "&" : "?";
   return `${baseUrl}${path}${separator}recharge=success&session_id={CHECKOUT_SESSION_ID}`;
+}
+
+async function resolveStripeCustomerIdForPortal(
+  userId: string,
+  currentCustomerId: string | null | undefined,
+  stripe: Stripe,
+): Promise<string | null> {
+  if (currentCustomerId) {
+    return currentCustomerId;
+  }
+
+  const latestCompletedOrder = await db.query.orders.findFirst({
+    where: and(eq(orders.userId, userId), eq(orders.status, "completed")),
+    orderBy: (orders, { desc }) => [desc(orders.createdAt)],
+  });
+  if (!latestCompletedOrder) {
+    return null;
+  }
+
+  const checkoutSession = await stripe.checkout.sessions.retrieve(
+    latestCompletedOrder.stripeSessionId,
+  );
+  const customerId = getCheckoutSessionCustomerId(checkoutSession);
+  if (!customerId) {
+    return null;
+  }
+
+  await db
+    .update(user)
+    .set({ stripeCustomerId: customerId, updatedAt: new Date() })
+    .where(eq(user.id, userId));
+
+  return customerId;
 }
 
 const checkoutRoute = new Hono()
@@ -65,6 +100,10 @@ const checkoutRoute = new Hono()
     try {
       const stripe = getStripe();
       const FRONTEND_URL = env.FRONTEND_URL;
+      const [userData] = await db
+        .select({ stripeCustomerId: user.stripeCustomerId })
+        .from(user)
+        .where(eq(user.id, session.user.id));
 
       // Prefer a pre-created Stripe Price (linked to a persistent Product on
       // the dashboard) when STRIPE_PRICE_* env vars are configured. Falls
@@ -90,6 +129,8 @@ const checkoutRoute = new Hono()
         mode: "payment",
         success_url: buildCheckoutSuccessUrl(FRONTEND_URL, returnPath),
         cancel_url: `${FRONTEND_URL.replace(/\/$/, "")}/pricing?canceled=true`,
+        customer: userData?.stripeCustomerId ?? undefined,
+        customer_creation: userData?.stripeCustomerId ? undefined : "always",
         client_reference_id: session.user.id,
         metadata: {
           userId: session.user.id,
@@ -154,17 +195,21 @@ const checkoutRoute = new Hono()
       .from(user)
       .where(eq(user.id, session.user.id));
 
-    if (!userData?.stripeCustomerId) {
-      return errors.badRequest(c, "No billing account found. Please make a purchase first.");
-    }
-
     try {
       const stripe = getStripe();
       const FRONTEND_URL = env.FRONTEND_URL;
+      const stripeCustomerId = await resolveStripeCustomerIdForPortal(
+        session.user.id,
+        userData?.stripeCustomerId,
+        stripe,
+      );
+      if (!stripeCustomerId) {
+        return errors.badRequest(c, "No billing account found. Please make a purchase first.");
+      }
 
       const portalSession = await stripe.billingPortal.sessions.create({
-        customer: userData.stripeCustomerId,
-        return_url: `${FRONTEND_URL.replace(/\/$/, "")}/settings?tab=billing`,
+        customer: stripeCustomerId,
+        return_url: `${FRONTEND_URL.replace(/\/$/, "")}/home?tab=billing`,
       });
 
       return ok(c, { portalUrl: portalSession.url });
