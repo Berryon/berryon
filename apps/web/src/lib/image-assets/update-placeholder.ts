@@ -1,5 +1,6 @@
 import { i18n } from "@/i18n";
 import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { normalizeAspectRatio } from "../aspect-ratio";
 import { writeGenerationBinding } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
 import { resizePlaceholderShape } from "../placeholder-shape";
@@ -62,7 +63,9 @@ export const updatePlaceholderWithImage = async (
     modelId: currentMeta.modelId,
     modelName: currentMeta.modelName,
     prompt: currentMeta.prompt,
-    aspectRatio: currentMeta.aspectRatio,
+    aspectRatio: currentMeta.aspectRatio
+      ? normalizeAspectRatio(currentMeta.aspectRatio)
+      : currentMeta.aspectRatio,
     imageSize: currentMeta.imageSize,
     // Preserve generation-time choices so re-opening the shape restores
     // them in the action bar (quality for gpt-image-1.5, W/H for gpt-image-2).
@@ -138,7 +141,9 @@ export const updatePlaceholderWithVideo = (
     modelId: currentMeta.modelId,
     modelName: currentMeta.modelName,
     prompt: currentMeta.prompt,
-    aspectRatio: currentMeta.aspectRatio,
+    aspectRatio: currentMeta.aspectRatio
+      ? normalizeAspectRatio(currentMeta.aspectRatio)
+      : currentMeta.aspectRatio,
     generatedAt: Date.now(),
     imageId: videoId,
     videoUrl,

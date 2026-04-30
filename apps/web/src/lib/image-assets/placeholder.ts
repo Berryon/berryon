@@ -1,5 +1,6 @@
 import { i18n } from "@/i18n";
 import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { normalizeAspectRatio } from "../aspect-ratio";
 import { generateNameFromPrompt } from "../card-name-utils";
 import {
   PLACEHOLDER_IMAGE,
@@ -44,6 +45,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
     sourceVideoUrl,
     position,
   } = options;
+  const normalizedAspectRatio = normalizeAspectRatio(aspectRatio);
 
   // Calculate dimensions based on aspect ratio
   const { width, height } =
@@ -114,7 +116,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
       modelId,
       modelName,
       prompt,
-      aspectRatio,
+      aspectRatio: normalizedAspectRatio,
       imageSize,
       duration,
       resolution,

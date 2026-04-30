@@ -4,6 +4,7 @@ import {
 } from "@/components/canvas/floating-action-bar-utils";
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
+import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { writeGenerationBinding } from "@/lib/generation-binding";
@@ -93,7 +94,7 @@ export function useGenerationHandlers({
     // the schema-valid enum value sent to the backend.
     const geomAspectRatio =
       currentModel.supportsCustomDimensions && currentWidth && currentHeight
-        ? `${currentWidth}:${currentHeight}`
+        ? normalizeAspectRatio(`${currentWidth}:${currentHeight}`)
         : currentAspectRatio;
 
     // Clear synchronously so the button disables immediately (re-click

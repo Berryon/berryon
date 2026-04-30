@@ -1,3 +1,4 @@
+import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import type { ImageMeta } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import { CheckIcon, CopyIcon, InfoIcon, XIcon } from "@phosphor-icons/react";
@@ -152,7 +153,9 @@ export function InfoPopover({
             )}
             {resolutionValue && <InfoRow label={t("info.resolution")}>{resolutionValue}</InfoRow>}
             {meta?.source === "ai-generated" && meta.aspectRatio && (
-              <InfoRow label={t("info.aspectRatio")}>{meta.aspectRatio}</InfoRow>
+              <InfoRow label={t("info.aspectRatio")}>
+                {normalizeAspectRatio(meta.aspectRatio)}
+              </InfoRow>
             )}
             {meta?.source === "ai-generated" && meta.generatedAt && (
               <InfoRow label={t("info.generatedAt")}>
