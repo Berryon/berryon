@@ -19,8 +19,6 @@ import {
 
 const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
 
-// Status transitions that may have changed credits (deduction settled or refund issued).
-// We invalidate the user/me query so the credits badge reflects the new balance.
 function didSettleCredits(
   prev: GenerationTaskSummary | undefined,
   next: GenerationTaskSummary,
@@ -79,11 +77,6 @@ function toErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-/**
- * True when this task transitioned into the "succeeded" terminal state on
- * this upsert (was non-succeeded before, is succeeded now). We use this to
- * fire side effects (e.g. decompose finalization) exactly once per task.
- */
 function justSucceeded(
   prev: GenerationTaskSummary | undefined,
   next: GenerationTaskSummary,
@@ -91,12 +84,6 @@ function justSucceeded(
   return next.status === "succeeded" && prev?.status !== "succeeded";
 }
 
-/**
- * Mirror of `justSucceeded` for the failed terminal state. Fires once per
- * task when it transitions from any non-failed status to "failed". Used to
- * dispatch decompose-failure cleanup (placeholder removal + toast) exactly
- * once per task.
- */
 function justFailed(prev: GenerationTaskSummary | undefined, next: GenerationTaskSummary): boolean {
   return next.status === "failed" && prev?.status !== "failed";
 }
@@ -121,9 +108,6 @@ function mergeTask(
   };
 }
 
-// The store's `tasks` Map only holds the current project's tasks by invariant
-// (setProjectId clears on switch + upsertTasks has a write guard). Selectors
-// do not need to filter by projectId.
 export const selectGenerationTasks = (state: GenerationTaskStore) =>
   [...state.tasks.values()].sort((left, right) => {
     const leftActive = ACTIVE_STATUSES.has(left.status);

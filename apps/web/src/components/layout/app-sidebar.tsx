@@ -19,9 +19,11 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { useAssetStore } from "@/stores/use-asset-store";
 import { useRechargeStore } from "@/stores/use-recharge-store";
 import {
   ChatDots,
+  FolderSimple,
   GearSix,
   Gift,
   House,
@@ -83,6 +85,7 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
       .toUpperCase()
       .slice(0, 2) || "U";
   const { openSettingsModal } = useSettingsModal();
+  const openAssetLibrary = () => useAssetStore.getState().openDialog("manage");
   const navItems = [
     {
       title: t("sidebar.home"),
@@ -93,6 +96,11 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
       title: t("sidebar.projects"),
       href: ROUTES.PROJECTS,
       icon: Kanban,
+    },
+    {
+      title: t("sidebar.assets"),
+      action: openAssetLibrary,
+      icon: FolderSimple,
     },
     {
       title: t("sidebar.changelog"),
@@ -193,11 +201,27 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
           ) : null}
           {navItems.map((item) => {
             const isActive =
-              item.href === ROUTES.HOME
-                ? location.pathname === item.href
-                : location.pathname.startsWith(item.href);
+              item.href === undefined
+                ? false
+                : item.href === ROUTES.HOME
+                  ? location.pathname === item.href
+                  : location.pathname.startsWith(item.href);
 
             if (isExpanded) {
+              if (item.href === undefined) {
+                return (
+                  <button
+                    key={item.title}
+                    type="button"
+                    onClick={item.action}
+                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                  >
+                    <item.icon className="h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">{item.title}</span>
+                  </button>
+                );
+              }
+
               return (
                 <Link
                   key={item.href}
@@ -216,19 +240,29 @@ export function AppSidebar({ mobile = false }: AppSidebarProps) {
             }
 
             return (
-              <Tooltip key={item.href}>
+              <Tooltip key={item.href ?? item.title}>
                 <TooltipTrigger asChild>
-                  <Link
-                    to={item.href}
-                    className={cn(
-                      "mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors",
-                      isActive
-                        ? "border-border bg-accent text-foreground"
-                        : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                    )}
-                  >
-                    <item.icon className="h-4 w-4" />
-                  </Link>
+                  {item.href === undefined ? (
+                    <button
+                      type="button"
+                      onClick={item.action}
+                      className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                    >
+                      <item.icon className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <Link
+                      to={item.href}
+                      className={cn(
+                        "mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors",
+                        isActive
+                          ? "border-border bg-accent text-foreground"
+                          : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                      )}
+                    >
+                      <item.icon className="h-4 w-4" />
+                    </Link>
+                  )}
                 </TooltipTrigger>
                 <TooltipContent side="right">{item.title}</TooltipContent>
               </Tooltip>

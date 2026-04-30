@@ -6,8 +6,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAssetList } from "@/hooks/use-assets";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { CaretDownIcon, TextAaIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
@@ -15,7 +13,6 @@ import type { AssetType } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { AssetBulkBar } from "./asset-bulk-bar";
 import { AssetFoldersSidebar } from "./asset-folders-sidebar";
@@ -23,13 +20,24 @@ import { AssetGrid } from "./asset-grid";
 import { AssetUploadInput, useAssetUpload } from "./asset-upload";
 import { PromptEditorDialog } from "./prompt-editor-dialog";
 import { StorageBar } from "./storage-bar";
+import type { AddAssetToCanvasHandler, InsertAssetsToCanvasHandler } from "./types";
 
-export function AssetDialog() {
+interface AssetDialogProps {
+  mode?: "canvas" | "manage";
+  onAddAssetToCanvas?: AddAssetToCanvasHandler;
+  onInsertAssetsToCanvas?: InsertAssetsToCanvasHandler;
+}
+
+export function AssetDialog({
+  mode = "canvas",
+  onAddAssetToCanvas,
+  onInsertAssetsToCanvas,
+}: AssetDialogProps) {
   const { t } = useTranslation("assets");
-  const editor = useEditor();
 
   // Subscribe to individual fields
   const open = useAssetStore((s) => s.open);
+  const dialogMode = useAssetStore((s) => s.mode);
   const closeDialog = useAssetStore((s) => s.closeDialog);
   const typeFilter = useAssetStore((s) => s.typeFilter);
   const setTypeFilter = useAssetStore((s) => s.setTypeFilter);
@@ -38,6 +46,9 @@ export function AssetDialog() {
   const selectionMode = useAssetStore((s) => s.selectionMode);
   const enterSelectionMode = useAssetStore((s) => s.enterSelectionMode);
   const exitSelectionMode = useAssetStore((s) => s.exitSelectionMode);
+  const isCanvasMode =
+    mode === "canvas" && Boolean(onAddAssetToCanvas) && Boolean(onInsertAssetsToCanvas);
+  const isOpen = open && dialogMode === mode;
 
   // For the insertable count (image/video only, not prompts) we need to query the selected items' types.
   const {
@@ -55,6 +66,7 @@ export function AssetDialog() {
     folderId: selectedFolder,
     type: tf,
     search,
+    enabled: isOpen,
   });
   const items = listData?.items ?? [];
   const insertableCount = items.filter(
@@ -91,7 +103,7 @@ export function AssetDialog() {
 
   // Esc key: exit selection mode if active; otherwise let Dialog handle close
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape" && selectionMode) {
         e.preventDefault();
@@ -102,10 +114,10 @@ export function AssetDialog() {
     // Use capture so we intercept before Dialog's own Esc handler
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
-  }, [open, selectionMode, exitSelectionMode]);
+  }, [isOpen, selectionMode, exitSelectionMode]);
 
   const handleInsert = async () => {
-    if (selectedAssetIds.size === 0) return;
+    if (selectedAssetIds.size === 0 || !onInsertAssetsToCanvas) return;
     const toInsert = items.filter(
       (item) =>
         selectedAssetIds.has(item.id) &&
@@ -114,16 +126,7 @@ export function AssetDialog() {
     );
     if (toInsert.length === 0) return;
     try {
-      for (const asset of toInsert) {
-        if (!asset.r2Url) continue;
-        const meta = { name: asset.title };
-        if (asset.type === "video") {
-          await addVideoFromUrl(editor, asset.r2Url, meta);
-        } else {
-          await addImageFromUrl(editor, asset.r2Url, meta);
-        }
-      }
-      requestCanvasSave();
+      await onInsertAssetsToCanvas(toInsert);
       closeDialog();
     } catch (error) {
       console.error("Failed to batch insert to canvas", error);
@@ -143,7 +146,7 @@ export function AssetDialog() {
   return (
     <>
       <Dialog
-        open={open}
+        open={isOpen}
         onOpenChange={(v) => {
           if (!v) closeDialog();
         }}
@@ -265,14 +268,22 @@ export function AssetDialog() {
 
               {/* Grid */}
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
-                <AssetGrid onUploadClick={openFilePicker} />
+                <AssetGrid
+                  onUploadClick={openFilePicker}
+                  onAddAssetToCanvas={onAddAssetToCanvas}
+                  enabled={isOpen}
+                />
               </div>
 
               {/* Floating bulk bar — only in selection mode, hovering above grid bottom */}
               {selectionMode ? (
                 <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
                   <div className="pointer-events-auto rounded-full border border-border bg-popover/95 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-md">
-                    <AssetBulkBar insertableCount={insertableCount} onInsert={handleInsert} />
+                    <AssetBulkBar
+                      canInsertToCanvas={isCanvasMode}
+                      insertableCount={insertableCount}
+                      onInsert={handleInsert}
+                    />
                   </div>
                 </div>
               ) : null}

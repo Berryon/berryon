@@ -1,15 +1,18 @@
 import type { AssetType } from "@repo/shared";
 import { create } from "zustand";
 
+export type AssetDialogMode = "canvas" | "manage";
+
 interface AssetDialogState {
   open: boolean;
+  mode: AssetDialogMode;
   selectedFolder: string | null;
   typeFilter: AssetType | null;
   search: string;
   selectedAssetIds: Set<string>;
   selectionMode: boolean;
 
-  openDialog: () => void;
+  openDialog: (mode?: AssetDialogMode) => void;
   closeDialog: () => void;
   setSelectedFolder: (folderId: string | null) => void;
   setTypeFilter: (type: AssetType | null) => void;
@@ -23,13 +26,14 @@ interface AssetDialogState {
 
 export const useAssetStore = create<AssetDialogState>((set) => ({
   open: false,
+  mode: "canvas",
   selectedFolder: null,
   typeFilter: null,
   search: "",
   selectedAssetIds: new Set(),
   selectionMode: false,
 
-  openDialog: () => set({ open: true }),
+  openDialog: (mode = "canvas") => set({ open: true, mode }),
   closeDialog: () =>
     set({
       open: false,

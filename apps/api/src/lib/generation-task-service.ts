@@ -141,11 +141,6 @@ export async function submitGenerationTask(
 ) {
   const creditsToReserve = await getCreditsToReserve(input);
   const providerModel = getProviderModel(input);
-  // upscale/bg_remove/decompose providerModel IDs (seedvr, bria,
-  // qwen-image-layered) aren't in the model registry — hardcode fal for them;
-  // only user-chosen generate/video models go through getProviderForModel.
-  // Decompose's underlying model runs on Replicate, but the fal-task-runner
-  // owns the dispatch pipeline (mirroring upscale/bg-remove ownership).
   const provider =
     input.type === "image_upscale" ||
     input.type === "image_background_remove" ||
@@ -249,10 +244,6 @@ export async function getGenerationTaskStatuses(input: { userId: string; taskIds
   return addQueueMetadata(tasks);
 }
 
-/**
- * Cursor-paginated browse of all tasks for a project, ordered by updatedAt DESC, id DESC.
- * Returns { tasks, nextCursor } where nextCursor is null when there are no more pages.
- */
 export async function browseGenerationTasks(input: {
   userId: string;
   projectId: string;

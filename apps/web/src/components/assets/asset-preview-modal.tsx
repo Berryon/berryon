@@ -10,8 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
   DotsThreeIcon,
@@ -25,23 +23,12 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useEditor } from "tldraw";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
-
-interface PreviewAsset {
-  id: string;
-  type: string;
-  title: string;
-  r2Url?: string | null;
-  content?: string | null;
-  width?: number | null;
-  height?: number | null;
-  fileSize?: number | null;
-  createdAt?: string | null;
-}
+import type { AddAssetToCanvasHandler, AssetLibraryItem } from "./types";
 
 interface AssetPreviewModalProps {
-  asset: PreviewAsset | null;
+  asset: AssetLibraryItem | null;
+  onAddAssetToCanvas?: AddAssetToCanvasHandler;
   onClose: () => void;
 }
 
@@ -84,9 +71,8 @@ function downloadFile(url: string, filename: string) {
     });
 }
 
-export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
+export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetPreviewModalProps) {
   const { t } = useTranslation("assets");
-  const editor = useEditor();
   const closeAssetDialog = useAssetStore((s) => s.closeDialog);
 
   const confirm = useConfirm();
@@ -125,16 +111,10 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
   };
 
   const handleAddToCanvas = useCallback(async () => {
-    if (!asset?.r2Url || isAdding) return;
+    if (!asset?.r2Url || isAdding || !onAddAssetToCanvas) return;
     setIsAdding(true);
     try {
-      const meta = { name: asset.title };
-      if (asset.type === "video") {
-        await addVideoFromUrl(editor, asset.r2Url, meta);
-      } else {
-        await addImageFromUrl(editor, asset.r2Url, meta);
-      }
-      requestCanvasSave();
+      await onAddAssetToCanvas(asset);
       onClose();
       closeAssetDialog();
     } catch (error) {
@@ -143,26 +123,27 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
     } finally {
       setIsAdding(false);
     }
-  }, [asset, editor, isAdding, onClose, closeAssetDialog, t]);
+  }, [asset, onAddAssetToCanvas, isAdding, onClose, closeAssetDialog, t]);
 
-  // Keyboard: Esc closes, Enter adds to canvas
+  const isPrompt = asset?.type === "prompt";
+  const hasFile = asset?.type === "image" || asset?.type === "video";
+  const canAddToCanvas = !isPrompt && Boolean(onAddAssetToCanvas);
+
+  // Keyboard: Esc closes, Enter adds to canvas when opened from canvas.
   useEffect(() => {
     if (!asset) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
-      } else if (e.key === "Enter" && asset.type !== "prompt") {
+      } else if (e.key === "Enter" && canAddToCanvas) {
         e.preventDefault();
         void handleAddToCanvas();
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [asset, onClose, handleAddToCanvas]);
-
-  const isPrompt = asset?.type === "prompt";
-  const hasFile = asset?.type === "image" || asset?.type === "video";
+  }, [asset, canAddToCanvas, onClose, handleAddToCanvas]);
 
   // Build meta string
   const metaParts: string[] = [];
@@ -282,7 +263,7 @@ export function AssetPreviewModal({ asset, onClose }: AssetPreviewModalProps) {
                   {t("card.actions.download")}
                 </Button>
               ) : null}
-              {!isPrompt ? (
+              {canAddToCanvas ? (
                 <Button size="sm" onClick={handleAddToCanvas} disabled={isAdding}>
                   <PlusIcon className="mr-1.5 h-3.5 w-3.5" />
                   {t("card.addToCanvas")}

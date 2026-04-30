@@ -7,12 +7,13 @@ import { useTranslation } from "react-i18next";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
 
 interface AssetBulkBarProps {
+  canInsertToCanvas: boolean;
   /** IDs of assets that can be inserted (image/video only, not prompts) */
   insertableCount: number;
   onInsert: () => void;
 }
 
-export function AssetBulkBar({ insertableCount, onInsert }: AssetBulkBarProps) {
+export function AssetBulkBar({ canInsertToCanvas, insertableCount, onInsert }: AssetBulkBarProps) {
   const { t } = useTranslation("assets");
   const selectedAssetIds = useAssetStore((s) => s.selectedAssetIds);
   const clearSelection = useAssetStore((s) => s.clearSelection);
@@ -62,15 +63,19 @@ export function AssetBulkBar({ insertableCount, onInsert }: AssetBulkBarProps) {
             <TrashIcon className="h-4 w-4" />
           </button>
         </div>
-        <span className="mx-2 h-5 w-px bg-border" />
-        <button
-          type="button"
-          className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
-          onClick={onInsert}
-          disabled={insertableCount === 0}
-        >
-          {t("bulk.insertToCanvas", { count: insertableCount })}
-        </button>
+        {canInsertToCanvas ? (
+          <>
+            <span className="mx-2 h-5 w-px bg-border" />
+            <button
+              type="button"
+              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
+              onClick={onInsert}
+              disabled={insertableCount === 0}
+            >
+              {t("bulk.insertToCanvas", { count: insertableCount })}
+            </button>
+          </>
+        ) : null}
       </div>
 
       <MoveToFolderDialog

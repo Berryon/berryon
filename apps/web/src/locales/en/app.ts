@@ -11,6 +11,7 @@ export const app = {
   sidebar: {
     home: "Home",
     projects: "Projects",
+    assets: "Assets",
     changelog: "What's new",
     collapse: "Collapse",
     expand: "Expand",

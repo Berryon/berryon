@@ -1,3 +1,4 @@
+import { AssetDialog } from "@/components/assets/asset-dialog";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -49,6 +50,7 @@ export function AppLayout() {
           </main>
         </div>
       </div>
+      <AssetDialog mode="manage" />
     </div>
   );
 }

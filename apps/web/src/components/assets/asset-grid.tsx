@@ -4,13 +4,16 @@ import { UploadSimple } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { AssetCard } from "./asset-card";
+import type { AddAssetToCanvasHandler } from "./types";
 
 interface AssetGridProps {
   /** Callback to trigger the file picker for upload */
   onUploadClick?: () => void;
+  onAddAssetToCanvas?: AddAssetToCanvasHandler;
+  enabled?: boolean;
 }
 
-export function AssetGrid({ onUploadClick }: AssetGridProps) {
+export function AssetGrid({ onUploadClick, onAddAssetToCanvas, enabled = true }: AssetGridProps) {
   const { t } = useTranslation("assets");
 
   // Subscribe to only the fields used for the query — useShallow prevents re-renders
@@ -27,6 +30,7 @@ export function AssetGrid({ onUploadClick }: AssetGridProps) {
     folderId: selectedFolder,
     type: typeFilter,
     search,
+    enabled,
   });
 
   const items = data?.items ?? [];
@@ -78,7 +82,7 @@ export function AssetGrid({ onUploadClick }: AssetGridProps) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
       {items.map((asset) => (
-        <AssetCard key={asset.id} asset={asset} />
+        <AssetCard key={asset.id} asset={asset} onAddAssetToCanvas={onAddAssetToCanvas} />
       ))}
     </div>
   );

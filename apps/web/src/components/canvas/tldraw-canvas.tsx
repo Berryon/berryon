@@ -8,7 +8,6 @@ import {
   useEditor,
 } from "tldraw";
 import "tldraw/tldraw.css";
-import { AssetDialog } from "@/components/assets/asset-dialog";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { useSelectionState } from "@/hooks/use-selection-state";
@@ -32,6 +31,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
+import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
@@ -182,7 +182,7 @@ function InFrontOfTheCanvas() {
       <InpaintingOverlay />
       <PickRefImageOverlay />
       <UploadingOverlay />
-      <AssetDialog />
+      <CanvasAssetDialog />
       <CanvasTopBar
         projectName={props?.projectName ?? ""}
         onRename={props?.onRename}

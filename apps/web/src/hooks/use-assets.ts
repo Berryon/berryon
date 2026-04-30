@@ -12,9 +12,14 @@ export function useAssetList(params: {
   folderId?: string | null;
   type?: AssetType | null;
   search?: string;
+  enabled?: boolean;
 }) {
   return useQuery({
-    queryKey: [ASSETS_KEY, params],
+    queryKey: [
+      ASSETS_KEY,
+      { folderId: params.folderId ?? null, type: params.type ?? null, search: params.search ?? "" },
+    ],
+    enabled: params.enabled ?? true,
     queryFn: async () => {
       const res = await api.api.assets.list.$post({
         json: {

@@ -7,11 +7,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useCopyAssetToCanvas, useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
+import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
 import { cn } from "@/lib/utils";
-import { useAIStore } from "@/stores/use-ai-store";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
   ArrowsOutIcon,
@@ -29,22 +26,13 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useEditor } from "tldraw";
 import { AssetPreviewModal } from "./asset-preview-modal";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
+import type { AddAssetToCanvasHandler, AssetLibraryItem } from "./types";
 
 interface AssetCardProps {
-  asset: {
-    id: string;
-    type: string;
-    title: string;
-    r2Url?: string | null;
-    content?: string | null;
-    width?: number | null;
-    height?: number | null;
-    fileSize?: number | null;
-    createdAt?: string | null;
-  };
+  asset: AssetLibraryItem;
+  onAddAssetToCanvas?: AddAssetToCanvasHandler;
 }
 
 function downloadFile(url: string, filename: string) {
@@ -62,9 +50,8 @@ function downloadFile(url: string, filename: string) {
     });
 }
 
-export function AssetCard({ asset }: AssetCardProps) {
+export function AssetCard({ asset, onAddAssetToCanvas }: AssetCardProps) {
   const { t } = useTranslation("assets");
-  const editor = useEditor();
 
   // Per-card selection state — only re-renders this card
   const isSelected = useAssetStore((s) => s.selectedAssetIds.has(asset.id));
@@ -76,8 +63,6 @@ export function AssetCard({ asset }: AssetCardProps) {
   const prompt = usePrompt();
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
-  const copyAssetToCanvas = useCopyAssetToCanvas();
-  const projectId = useAIStore((s) => s.projectId);
   const [isAdding, setIsAdding] = useState(false);
 
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
@@ -117,23 +102,10 @@ export function AssetCard({ asset }: AssetCardProps) {
 
   const handleAddToCanvas = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!asset.r2Url || isAdding || !projectId) return;
+    if (!asset.r2Url || isAdding || !onAddAssetToCanvas) return;
     setIsAdding(true);
     try {
-      // Copy R2 object server-side so the canvas shape gets its own r2 key + aiImages row.
-      // This decouples canvas content from the asset library — deleting the asset
-      // will no longer break the shape on the canvas.
-      const aiImage = await copyAssetToCanvas.mutateAsync({
-        assetId: asset.id,
-        projectId,
-      });
-      const meta = { name: asset.title, imageId: aiImage.id };
-      if (asset.type === "video") {
-        await addVideoFromUrl(editor, aiImage.r2Url, meta);
-      } else {
-        await addImageFromUrl(editor, aiImage.r2Url, meta);
-      }
-      requestCanvasSave();
+      await onAddAssetToCanvas(asset);
       closeDialog();
     } catch (error) {
       console.error("Failed to add asset to canvas", error);
@@ -145,6 +117,7 @@ export function AssetCard({ asset }: AssetCardProps) {
 
   const isPrompt = asset.type === "prompt";
   const hasFile = asset.type === "image" || asset.type === "video";
+  const canAddToCanvas = !isPrompt && Boolean(onAddAssetToCanvas);
 
   const overlayBtnClass =
     "flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/80";
@@ -222,7 +195,7 @@ export function AssetCard({ asset }: AssetCardProps) {
           {!selectionMode ? (
             <>
               {/* Top-left: Add to canvas (hidden for prompts) */}
-              {!isPrompt ? (
+              {canAddToCanvas ? (
                 <button
                   type="button"
                   title={t("card.addToCanvas")}
@@ -323,7 +296,11 @@ export function AssetCard({ asset }: AssetCardProps) {
       />
 
       {/* Preview modal */}
-      <AssetPreviewModal asset={previewOpen ? asset : null} onClose={() => setPreviewOpen(false)} />
+      <AssetPreviewModal
+        asset={previewOpen ? asset : null}
+        onAddAssetToCanvas={onAddAssetToCanvas}
+        onClose={() => setPreviewOpen(false)}
+      />
     </>
   );
 }
