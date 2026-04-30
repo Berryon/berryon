@@ -26,13 +26,27 @@ test("model display maps cover every shared image and video model", () => {
 test("model display description keys exist in English and Chinese canvas locales", () => {
   for (const model of IMAGE_MODEL_LIST) {
     const key = getModelDescriptionKey(model);
+    assert.ok(key, `missing display map for ${model.id}`);
     assert.equal(typeof getNestedValue(enCanvas, key), "string", `missing en ${key}`);
     assert.equal(typeof getNestedValue(zhCanvas, key), "string", `missing zh-CN ${key}`);
   }
 
   for (const model of VIDEO_MODEL_LIST) {
     const key = getModelDescriptionKey(model);
+    assert.ok(key, `missing display map for ${model.id}`);
     assert.equal(typeof getNestedValue(enCanvas, key), "string", `missing en ${key}`);
     assert.equal(typeof getNestedValue(zhCanvas, key), "string", `missing zh-CN ${key}`);
   }
+});
+
+test("getModelDescriptionKey does not throw for an unmapped runtime model", () => {
+  const key = getModelDescriptionKey({
+    id: "runtime-model",
+    name: "Runtime Model",
+    provider: "fal",
+    supportedDurations: [5],
+    supportedAspectRatios: ["16:9"],
+  } as never);
+
+  assert.equal(key, undefined);
 });

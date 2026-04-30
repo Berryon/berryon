@@ -41,15 +41,23 @@ export const VIDEO_MODEL_DISPLAY = {
   "seedance-v1.5-pro": {
     descriptionKey: "modelDescriptions.video.seedance_v1_5_pro",
   },
+  "seedance-2.0": {
+    descriptionKey: "modelDescriptions.video.seedance_2_0",
+  },
+  "seedance-2.0-fast": {
+    descriptionKey: "modelDescriptions.video.seedance_2_0_fast",
+  },
   "happy-horse": {
     descriptionKey: "modelDescriptions.video.happy_horse",
   },
 } satisfies Record<VideoModel, ModelDisplay>;
 
-export function getModelDescriptionKey(model: ImageModelConfig | VideoModelConfig): string {
+export function getModelDescriptionKey(
+  model: ImageModelConfig | VideoModelConfig,
+): ModelDisplay["descriptionKey"] | undefined {
   if (model.id in IMAGE_MODEL_DISPLAY) {
-    return IMAGE_MODEL_DISPLAY[model.id as AIModel].descriptionKey;
+    return IMAGE_MODEL_DISPLAY[model.id as AIModel]?.descriptionKey;
   }
 
-  return VIDEO_MODEL_DISPLAY[model.id as VideoModel].descriptionKey;
+  return VIDEO_MODEL_DISPLAY[model.id as VideoModel]?.descriptionKey;
 }

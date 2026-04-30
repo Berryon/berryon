@@ -205,32 +205,36 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
               {t("storyboardBar.model")}
             </p>
             <div className="mb-3 flex flex-col gap-1">
-              {STORYBOARD_VIDEO_MODELS.map((m) => (
-                <button
-                  type="button"
-                  key={m.id}
-                  onClick={() => handleModelChange(m)}
-                  className={`flex items-center justify-between rounded-[8px] px-3 py-1.5 text-left transition-colors ${
-                    model.id === m.id
-                      ? "bg-accent text-foreground"
-                      : "bg-muted/65 text-muted-foreground hover:bg-accent/80"
-                  }`}
-                >
-                  <div>
-                    <div className="text-xs font-medium">{m.name}</div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {t(getModelDescriptionKey(m))}
+              {STORYBOARD_VIDEO_MODELS.map((m) => {
+                const descriptionKey = getModelDescriptionKey(m);
+
+                return (
+                  <button
+                    type="button"
+                    key={m.id}
+                    onClick={() => handleModelChange(m)}
+                    className={`flex items-center justify-between rounded-[8px] px-3 py-1.5 text-left transition-colors ${
+                      model.id === m.id
+                        ? "bg-accent text-foreground"
+                        : "bg-muted/65 text-muted-foreground hover:bg-accent/80"
+                    }`}
+                  >
+                    <div>
+                      <div className="text-xs font-medium">{m.name}</div>
+                      {descriptionKey && (
+                        <div className="text-[10px] text-muted-foreground">{t(descriptionKey)}</div>
+                      )}
                     </div>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground">
-                    {
-                      quoteVideoCredits({ modelId: m.id, duration: m.supportedDurations[0] })
-                        .finalCredits
-                    }
-                    c
-                  </span>
-                </button>
-              ))}
+                    <span className="text-[10px] text-muted-foreground">
+                      {
+                        quoteVideoCredits({ modelId: m.id, duration: m.supportedDurations[0] })
+                          .finalCredits
+                      }
+                      c
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Aspect Ratio */}

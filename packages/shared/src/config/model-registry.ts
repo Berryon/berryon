@@ -187,7 +187,6 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
   "seedance-2.0": {
     id: "seedance-2.0",
     name: "Seedance 2.0",
-    description: "电影级视频生成，支持原生音频与多参考图",
     provider: "fal",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
@@ -198,7 +197,6 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
   "seedance-2.0-fast": {
     id: "seedance-2.0-fast",
     name: "Seedance 2.0 Fast",
-    description: "低延迟视频生成，支持原生音频与多参考图",
     provider: "fal",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],

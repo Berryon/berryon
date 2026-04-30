@@ -125,6 +125,7 @@ export function ModelSelect({
               const isActive = model.id === activeModel.id;
               const icon = getModelIcon(model.id, model.provider);
               const Icon = icon.Color;
+              const descriptionKey = getModelDescriptionKey(model);
               const credits = isVideo
                 ? quoteVideoCredits({
                     modelId: (model as VideoModelConfig).id,
@@ -156,9 +157,9 @@ export function ModelSelect({
                   <Icon size={16} className="shrink-0" />
                   <div className="flex-1">
                     <div className="font-medium">{model.name}</div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {t(getModelDescriptionKey(model))}
-                    </div>
+                    {descriptionKey && (
+                      <div className="text-[10px] text-muted-foreground">{t(descriptionKey)}</div>
+                    )}
                   </div>
                   <span className="ml-2 text-[10px] text-muted-foreground">
                     {credits} {t("settings.creditsSuffix")}
