@@ -28,10 +28,23 @@ export type GenerationTaskCreditsReservationStatus = z.infer<
 
 export type GenerationTaskRequestPayload = z.infer<typeof generationTaskRequestPayloadSchema>;
 
+export const layerMetadataSchema = z.object({
+  layerType: z.enum(["background", "subject"]),
+  layerIndex: z.number().int().min(0),
+  bbox: z.object({
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    w: z.number().min(0).max(1),
+    h: z.number().min(0).max(1),
+  }),
+});
+export type LayerMetadata = z.infer<typeof layerMetadataSchema>;
+
 export const generationTaskResultSchema = z.object({
   mediaId: z.string().uuid(),
   url: z.string().url(),
   mediaType: z.enum(["image", "video"]),
+  layerMetadata: layerMetadataSchema.optional(),
 });
 
 export type GenerationTaskResult = z.infer<typeof generationTaskResultSchema>;

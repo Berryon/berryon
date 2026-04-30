@@ -3,6 +3,7 @@ import type {
   EditVideo,
   GenerateVideo,
   GenerationTaskResult,
+  LayerMetadata,
   TaggedImageTaskPayload,
 } from "@repo/shared";
 import { extractImageTaskPayload } from "@repo/shared";
@@ -20,6 +21,12 @@ interface UploadedImageAsset {
   height: number;
   fileSize: number;
   mimeType: string;
+  /**
+   * Optional layer metadata for decompose results. Absent on regular
+   * generate / upscale / bg_remove flows. When present, copied through to
+   * generation_tasks.results[i].layerMetadata in finalizeGenerationTaskSuccess.
+   */
+  layerMetadata?: LayerMetadata;
 }
 
 interface UploadedVideoAsset {
@@ -48,6 +55,7 @@ function getOperationLabel(
   if (!tagged) return "text-to-image";
   if (tagged.operation === "upscale") return "upscale";
   if (tagged.operation === "bg_remove") return "remove-background";
+  if (tagged.operation === "decompose") return "decompose";
   return "text-to-image";
 }
 
@@ -70,6 +78,13 @@ function getAiImageLabels(
   if (tagged.operation === "upscale") {
     return {
       prompt: `Upscale ${tagged.payload.upscaleFactor}`,
+      negativePrompt: null,
+      model: providerModel,
+    };
+  }
+  if (tagged.operation === "decompose") {
+    return {
+      prompt: "Decompose layers",
       negativePrompt: null,
       model: providerModel,
     };
@@ -154,6 +169,7 @@ export async function finalizeGenerationTaskSuccess(
               mediaId: insertedImages[index]?.id ?? "",
               url: img.r2Url,
               mediaType: "image",
+              ...(img.layerMetadata ? { layerMetadata: img.layerMetadata } : {}),
             }),
           ),
           // Legacy dual-write (drop after migration)

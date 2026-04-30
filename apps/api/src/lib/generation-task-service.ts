@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   type CreditRecordType,
+  type DecomposeImageRequest,
   type EditVideo,
   type GenerateImage,
   type GenerateVideo,
@@ -53,7 +54,8 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"video_edit", EditVideo>
   | SubmitTaskCommon<"video_generate", GenerateVideo>
   | SubmitTaskCommon<"image_upscale", UpscaleImage>
-  | SubmitTaskCommon<"image_background_remove", RemoveBackgroundImage>;
+  | SubmitTaskCommon<"image_background_remove", RemoveBackgroundImage>
+  | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
 
 interface SubmitGenerationTaskOptions {
   taskId?: string;
@@ -139,11 +141,15 @@ export async function submitGenerationTask(
 ) {
   const creditsToReserve = await getCreditsToReserve(input);
   const providerModel = getProviderModel(input);
-  // upscale/bg_remove providerModel IDs (seedvr, bria) aren't in the model
-  // registry — hardcode fal for them; only user-chosen generate/video models
-  // go through getProviderForModel.
+  // upscale/bg_remove/decompose providerModel IDs (seedvr, bria,
+  // qwen-image-layered) aren't in the model registry — hardcode fal for them;
+  // only user-chosen generate/video models go through getProviderForModel.
+  // Decompose's underlying model runs on Replicate, but the fal-task-runner
+  // owns the dispatch pipeline (mirroring upscale/bg-remove ownership).
   const provider =
-    input.type === "image_upscale" || input.type === "image_background_remove"
+    input.type === "image_upscale" ||
+    input.type === "image_background_remove" ||
+    input.type === "image_decompose"
       ? "fal"
       : getProviderForModel(providerModel);
   const creditRecordType = getCreditRecordType(input.type);
@@ -436,6 +442,10 @@ export async function retryGenerationTasks(input: {
             inputHeight: dims.height,
             factor: tagged.payload.upscaleFactor,
           }).finalCredits;
+        } else if (tagged.operation === "decompose") {
+          // Decompose is priced like a generic image-edit op (8 credits), same
+          // formula getCreditsToReserve() uses on first submission.
+          creditsToReserve = quoteFixedOperationCredits("image-edit").finalCredits;
         } else {
           creditsToReserve = quoteFixedOperationCredits("background-remove").finalCredits;
         }

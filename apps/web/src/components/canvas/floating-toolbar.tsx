@@ -37,11 +37,15 @@ type ToolbarShape = TLImageShape | TLVideoShape;
 export function FloatingToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, enterInpaintMode, decomposeImage, isDecomposing } = useAIStore();
+  const { editMode, enterInpaintMode } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
   const submitBgRemoveTask = useGenerationTaskStore((s) => s.submitBgRemoveTask);
   const bindTask = useGenerationTaskStore((s) => s.bindTask);
+  // Subscribe to the decompose-context map so we re-render when entries are
+  // added/removed. Live `isDecomposing` is derived below from this map and
+  // the currently selected shape id.
+  const decomposeContext = useGenerationTaskStore((s) => s.decomposeContext);
   const saveFromCanvas = useSaveFromCanvas();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
@@ -253,6 +257,7 @@ export function FloatingToolbar() {
     if (!shape || shape.type !== "image") return;
     const assetUrl = getSelectedAssetUrl();
     if (!assetUrl) return;
+    if (!projectId) return;
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating" || meta?.source === "decomposing") {
       toast.error(t("floatingToolbar.decomposeUnavailableGenerating"));
@@ -266,11 +271,11 @@ export function FloatingToolbar() {
     await runDecompose(
       { editor, t },
       {
+        projectId,
         assetUrl,
         shapeId: shape.id,
         shapeW: shape.props.w,
         shapeH: shape.props.h,
-        decomposeImage,
       },
     );
   };
@@ -297,6 +302,19 @@ export function FloatingToolbar() {
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
   const isVideo = getSelectedShape()?.type === "video";
+
+  // True when there's an in-flight decompose task whose source shape is the
+  // currently-selected one. Multiple decomposes for different shapes can
+  // coexist; we only disable the button for the shape that already has one
+  // running. Derived from the store rather than a separate flag so the
+  // state stays in sync with the canonical task lifecycle.
+  const isDecomposing = (() => {
+    if (!selectedImageId) return false;
+    for (const ctx of decomposeContext.values()) {
+      if (ctx.sourceShapeId === selectedImageId) return true;
+    }
+    return false;
+  })();
 
   // Hide toolbar when no media selected, no position, during drag, or in edit mode
   if (selectedMediaShapes.length === 0 || !toolbarPosition || isDragging || editMode !== "normal") {

@@ -8,6 +8,7 @@
 
 import type {
   CreditRecordType,
+  DecomposeImageRequest,
   EditVideo,
   GenerateImage,
   GenerateVideo,
@@ -25,24 +26,27 @@ import {
 import type { generationTasks } from "../db/schema";
 import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
 
-// Provider model IDs for upscale / bg-remove. These don't come from the user's
-// request — the route has no choice — so they're hard-coded here.
+// Provider model IDs for upscale / bg-remove / decompose. These don't come from
+// the user's request — the route has no choice — so they're hard-coded here.
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
+export const DECOMPOSE_PROVIDER_MODEL = "qwen-image-layered";
 
 export type SubmitGenerationTaskType =
   | "image_generate"
   | "video_edit"
   | "video_generate"
   | "image_upscale"
-  | "image_background_remove";
+  | "image_background_remove"
+  | "image_decompose";
 
 export type SubmitGenerationRequest =
   | { type: "image_generate"; request: GenerateImage }
   | { type: "video_edit"; request: EditVideo }
   | { type: "video_generate"; request: GenerateVideo }
   | { type: "image_upscale"; request: UpscaleImage }
-  | { type: "image_background_remove"; request: RemoveBackgroundImage };
+  | { type: "image_background_remove"; request: RemoveBackgroundImage }
+  | { type: "image_decompose"; request: DecomposeImageRequest };
 
 export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
   // upscale / bg_remove piggyback on "generation" credit records — they share
@@ -115,6 +119,11 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
     }).finalCredits;
   }
 
+  if (input.type === "image_decompose") {
+    // decompose is priced like a generic image-edit op (8 credits).
+    return quoteFixedOperationCredits("image-edit").finalCredits;
+  }
+
   return quoteFixedOperationCredits("background-remove").finalCredits;
 }
 
@@ -128,6 +137,9 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
   }
   if (input.type === "image_upscale") {
     return UPSCALE_PROVIDER_MODEL;
+  }
+  if (input.type === "image_decompose") {
+    return DECOMPOSE_PROVIDER_MODEL;
   }
   return BG_REMOVE_PROVIDER_MODEL;
 }
@@ -153,6 +165,9 @@ export function buildRequestPayload(
   }
   if (input.type === "image_background_remove") {
     return { operation: "bg_remove", payload: input.request };
+  }
+  if (input.type === "image_decompose") {
+    return { operation: "decompose", payload: input.request };
   }
   // video payloads stay unchanged — no operation tagging needed.
   return input.request;

@@ -12,9 +12,9 @@
 
 import type { AIProvider } from "./model-registry";
 
-export type ToolModelCategory = "upscale" | "bg_remove";
+export type ToolModelCategory = "upscale" | "bg_remove" | "decompose";
 
-export type ToolModelId = "fal-ai/seedvr/upscale/image" | "bria-rmbg-2.0";
+export type ToolModelId = "fal-ai/seedvr/upscale/image" | "bria-rmbg-2.0" | "qwen-image-layered";
 
 export interface ToolModelEntry {
   id: ToolModelId;
@@ -36,6 +36,16 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
     provider: "fal",
     category: "bg_remove",
     displayName: "Remove Background",
+  },
+  // Decompose runs on Replicate's qwen-image-layered + Bria inpaint, but the
+  // worker dispatches it through the fal-task-runner pipeline, mirroring how
+  // upscale/bg_remove are routed. Provider is "fal" so canExecuteModel
+  // matches the task-runner ownership rather than the underlying API host.
+  "qwen-image-layered": {
+    id: "qwen-image-layered",
+    provider: "fal",
+    category: "decompose",
+    displayName: "Qwen Image Layered",
   },
 };
 

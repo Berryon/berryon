@@ -10,6 +10,7 @@ export const toolbarExtras = {
   decomposeUnavailableGenerating: "Please wait until generation completes",
   decomposeUnavailableUploading: "Please wait until upload completes",
   decomposeFailed: "Split layers failed, please retry",
+  decomposeNoSubject: "No distinct subjects found in this image, please try a different one",
   // Merge (flatten selected layers)
   merge: "Merge",
   merging: "Merging...",

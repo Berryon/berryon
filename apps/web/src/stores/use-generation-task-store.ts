@@ -2,6 +2,7 @@ import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 import type {
+  DecomposeImageRequest,
   EditVideo,
   GenerateImage,
   GenerateVideo,
@@ -10,6 +11,11 @@ import type {
   UpscaleImage,
 } from "@repo/shared";
 import { create } from "zustand";
+import {
+  type DecomposeContextEntry,
+  finalizeDecomposeTask,
+  finalizeFailedDecomposeTask,
+} from "./generation-task-finalize";
 
 const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
 
@@ -41,16 +47,20 @@ interface BrowseResult {
 interface GenerationTaskStore {
   currentProjectId: string | null;
   tasks: Map<string, CanvasGenerationTask>;
+  decomposeContext: Map<string, DecomposeContextEntry>;
   setProjectId: (projectId: string) => void;
   bindTask: (task: GenerationTaskSummary, shapeId: string) => void;
   syncBindings: (bindings: ShapeBinding[]) => void;
   clearTaskBindings: (taskId: string) => void;
   upsertTasks: (tasks: GenerationTaskSummary[]) => void;
+  setDecomposeContext: (taskId: string, ctx: DecomposeContextEntry) => void;
+  clearDecomposeContext: (taskId: string) => void;
   submitImageTask: (input: GenerateImage) => Promise<GenerationTaskSummary>;
   submitVideoTask: (input: GenerateVideo) => Promise<GenerationTaskSummary>;
   submitVideoEditTask: (input: EditVideo) => Promise<GenerationTaskSummary>;
   submitUpscaleTask: (input: UpscaleImage) => Promise<GenerationTaskSummary>;
   submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
+  submitDecomposeTask: (input: DecomposeImageRequest) => Promise<GenerationTaskSummary>;
   browseProjectTasks: (projectId: string, cursor?: string | null) => Promise<BrowseResult>;
   refreshTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
@@ -67,6 +77,38 @@ function toErrorMessage(error: unknown, fallback: string) {
   }
 
   return fallback;
+}
+
+/**
+ * True when this task transitioned into the "succeeded" terminal state on
+ * this upsert (was non-succeeded before, is succeeded now). We use this to
+ * fire side effects (e.g. decompose finalization) exactly once per task.
+ */
+function justSucceeded(
+  prev: GenerationTaskSummary | undefined,
+  next: GenerationTaskSummary,
+): boolean {
+  return next.status === "succeeded" && prev?.status !== "succeeded";
+}
+
+/**
+ * Mirror of `justSucceeded` for the failed terminal state. Fires once per
+ * task when it transitions from any non-failed status to "failed". Used to
+ * dispatch decompose-failure cleanup (placeholder removal + toast) exactly
+ * once per task.
+ */
+function justFailed(prev: GenerationTaskSummary | undefined, next: GenerationTaskSummary): boolean {
+  return next.status === "failed" && prev?.status !== "failed";
+}
+
+function getTaskOperation(task: GenerationTaskSummary): string | null {
+  const payload = task.requestPayload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+
+  const operation = (payload as { operation?: unknown }).operation;
+  return typeof operation === "string" ? operation : null;
 }
 
 function mergeTask(
@@ -105,6 +147,7 @@ export const selectActiveGenerationTaskIds = (state: GenerationTaskStore) =>
 export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) => ({
   currentProjectId: null,
   tasks: new Map(),
+  decomposeContext: new Map(),
 
   setProjectId: (projectId) => {
     set((state) => {
@@ -113,7 +156,24 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         return state;
       }
       // Atomically clear tasks so the store never holds stale data from the previous project
-      return { currentProjectId: projectId, tasks: new Map() };
+      return { currentProjectId: projectId, tasks: new Map(), decomposeContext: new Map() };
+    });
+  },
+
+  setDecomposeContext: (taskId, ctx) => {
+    set((state) => {
+      const next = new Map(state.decomposeContext);
+      next.set(taskId, ctx);
+      return { decomposeContext: next };
+    });
+  },
+
+  clearDecomposeContext: (taskId) => {
+    set((state) => {
+      if (!state.decomposeContext.has(taskId)) return state;
+      const next = new Map(state.decomposeContext);
+      next.delete(taskId);
+      return { decomposeContext: next };
     });
   },
 
@@ -185,6 +245,11 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
 
     let creditsMayHaveChanged = false;
+    // Capture terminal transitions so we can fire side effects exactly once
+    // per task (e.g. decompose finalization). We collect inside the setter
+    // (where we have both `prev` and `next`) and dispatch after.
+    const newlySucceeded: GenerationTaskSummary[] = [];
+    const newlyFailed: GenerationTaskSummary[] = [];
 
     set((state) => {
       const next = new Map(state.tasks);
@@ -206,6 +271,12 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         if (didSettleCredits(existing, task)) {
           creditsMayHaveChanged = true;
         }
+        if (justSucceeded(existing, task)) {
+          newlySucceeded.push(task);
+        }
+        if (justFailed(existing, task)) {
+          newlyFailed.push(task);
+        }
         next.set(task.id, mergeTask(existing, task));
       }
 
@@ -214,6 +285,28 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
     if (creditsMayHaveChanged) {
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+    }
+
+    if (newlySucceeded.length > 0) {
+      const store = get();
+      for (const task of newlySucceeded) {
+        const op = getTaskOperation(task);
+        if (op === "decompose") {
+          finalizeDecomposeTask(task, store);
+        }
+      }
+    }
+
+    if (newlyFailed.length > 0) {
+      const store = get();
+      for (const task of newlyFailed) {
+        const op = getTaskOperation(task);
+        // Gate on context presence so historical failures replayed by
+        // browseProjectTasks on page reload don't re-fire the toast.
+        if (op === "decompose" && store.decomposeContext.has(task.id)) {
+          finalizeFailedDecomposeTask(task, store);
+        }
+      }
     }
   },
 
@@ -309,6 +402,23 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       throw new Error(
         toErrorMessage(error, i18n.t("canvas:floatingToolbar.removeBackgroundFailed")),
       );
+    }
+  },
+
+  submitDecomposeTask: async (input) => {
+    try {
+      const response = await api.api["ai-images"].decompose.$post({ json: input });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:floatingToolbar.decomposeFailed"));
+      }
+
+      const task = json.data.task;
+      get().upsertTasks([task]);
+      return task;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:floatingToolbar.decomposeFailed")));
     }
   },
 

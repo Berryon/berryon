@@ -22,6 +22,16 @@ export interface GenerationTaskResolutionToast {
 const isVideoTask = (task: GenerationTaskSummary): boolean =>
   task.type === "video_generate" || task.type === "video_edit";
 
+function getTaskOperation(task: GenerationTaskSummary): string | null {
+  const payload = task.requestPayload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+
+  const operation = (payload as { operation?: unknown }).operation;
+  return typeof operation === "string" ? operation : null;
+}
+
 export function collectPendingGenerationBindings(
   shapes: Array<{
     id: string;
@@ -86,6 +96,14 @@ export function getGenerationTaskResolutionToasts(
   for (const task of tasks) {
     const previousStatus = previousStatuses.get(task.id);
     if (!previousStatus || previousStatus === task.status) {
+      continue;
+    }
+
+    // Decompose tasks dispatch their own (more specific) toasts via the
+    // generation-task store finalize handlers. Skip the generic copy here
+    // so we don't double-toast.
+    const operation = getTaskOperation(task);
+    if (operation === "decompose") {
       continue;
     }
 

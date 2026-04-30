@@ -61,7 +61,6 @@ interface AIStoreCore {
   editMode: EditMode;
   inpaintTarget: InpaintTarget | null;
   isInpainting: boolean;
-  isDecomposing: boolean;
   pickRefImageMode: boolean;
   pickTargetTableId: string | null;
   pickRefImageTarget: "storyboard" | "generation" | null;
@@ -99,14 +98,6 @@ interface AIStoreCore {
     maskData: string,
     prompt: string,
   ) => Promise<{ imageUrl: string; imageId: string }>;
-  decomposeImage: (imageUrl: string) => Promise<{
-    layers: Array<{
-      type: "background" | "subject";
-      r2Url: string;
-      index: number;
-      bbox: { x: number; y: number; w: number; h: number };
-    }>;
-  }>;
   openInfoPanel: (shapeId: string) => void;
   closeInfoPanel: () => void;
 }
@@ -122,7 +113,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   editMode: "normal",
   inpaintTarget: null,
   isInpainting: false,
-  isDecomposing: false,
   pickRefImageMode: false,
   pickTargetTableId: null,
   pickRefImageTarget: null,
@@ -252,28 +242,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       throw new Error(errorMessage);
     } finally {
       set({ isInpainting: false });
-    }
-  },
-
-  decomposeImage: async (imageUrl: string) => {
-    const { projectId } = get();
-    if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
-    set({ isDecomposing: true });
-    try {
-      const response = await api.api["ai-images"].decompose.$post({
-        json: { projectId, imageUrl },
-      });
-      const json = await response.json();
-      if (!json.success) throw new Error(i18n.t("canvas:floatingToolbar.decomposeFailed"));
-      return { layers: json.data.layers };
-    } catch (error) {
-      const msg =
-        error instanceof ApiError || error instanceof Error
-          ? error.message
-          : i18n.t("canvas:floatingToolbar.decomposeFailed");
-      throw new Error(msg);
-    } finally {
-      set({ isDecomposing: false });
     }
   },
 

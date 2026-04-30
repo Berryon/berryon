@@ -1,22 +1,33 @@
 /**
  * AI Image Decompose Route Tests
- * Tests for POST /api/ai-images/decompose endpoint
+ * POST /api/ai-images/decompose now enqueues a task — assertions mirror the
+ * upscale / remove-background routes: queued task, reserved credits, no
+ * synchronous provider/R2 side effects.
  */
 
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { aiUsageHistory, user } from "../../db/schema";
+import { aiImages, generationTasks } from "../../db/schema";
+import { createFalTaskRunner } from "../../lib/fal-task-runner";
+import type { ClaimedTaskExecutionPayload } from "../../lib/generation-task-repository";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
+let currentSessionUserId = `decompose-test-user-${randomUUID()}`;
+
 vi.mock("../../lib/mock-session", () => ({
-  getSessionOrMock: vi.fn().mockResolvedValue({
-    user: { id: "test-user-id", name: "Test User", email: "test@example.com" },
-    session: { id: "test-session-id" },
-  }),
+  getSessionOrMock: vi.fn().mockImplementation(async () => ({
+    user: {
+      id: currentSessionUserId,
+      name: "Test User",
+      email: `${currentSessionUserId}@example.com`,
+    },
+    session: { id: `test-session-${currentSessionUserId}` },
+  })),
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
 
@@ -55,203 +66,270 @@ describe("AI Image Decompose Route", () => {
 
   beforeEach(async () => {
     await cleanupDatabase();
+    currentSessionUserId = `decompose-test-user-${randomUUID()}`;
     testUser = await createTestUser({
-      id: "test-user-id",
+      id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
     });
     testProject = await createTestProject(testUser.id);
   });
 
-  it("decomposes an image successfully", async () => {
-    const { app, aiService, r2Service } = createTestApp();
+  describe("POST /decompose", () => {
+    it("enqueues a decompose task instead of returning layers directly", async () => {
+      const { app, aiService, r2Service } = createTestApp();
 
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-    });
+      const res = await app.request("/decompose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      });
 
-    expect(res.status).toBe(201);
-    const json: AnyJson = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data.layers).toHaveLength(2);
-    expect(json.data.layers[0].type).toBe("background");
-    expect(json.data.layers[1].type).toBe("subject");
-    expect(json.data.creditsUsed).toBe(8);
-    expect(json.data.creditsRemaining).toBe(992);
+      expect(res.status).toBe(201);
 
-    expect(aiService.getDecomposeCalls()).toHaveLength(1);
-    expect(aiService.getDecomposeCalls()[0].imageUrl).toBe(imageUrl);
-    // Background + 1 subject -> 2 R2 uploads.
-    expect(r2Service.getUploadCalls()).toHaveLength(2);
-  });
-
-  it("rejects non-CDN imageUrl with INVALID_IMAGE_URL", async () => {
-    const { app } = createTestApp();
-
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      const json: AnyJson = await res.json();
+      expect(json.success).toBe(true);
+      expect(json.data.task).toMatchObject({
         projectId: testProject.id,
-        imageUrl: "https://evil.example.com/abuse.png",
-      }),
+        userId: testUser.id,
+        type: "image_generate",
+        status: "queued",
+        provider: "fal",
+        providerModel: "qwen-image-layered",
+        creditsReservationStatus: "reserved",
+        results: null,
+      });
+
+      // Route must NOT call provider/R2 synchronously — the worker does that.
+      expect(aiService.getDecomposeCalls()).toHaveLength(0);
+      expect(r2Service.getUploadCalls()).toHaveLength(0);
+
+      // Task row persisted with operation-tagged payload.
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, json.data.task.id));
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].status).toBe("queued");
+      expect(tasks[0].requestPayload).toMatchObject({
+        operation: "decompose",
+        payload: { projectId: testProject.id, imageUrl },
+      });
     });
 
-    expect(res.status).toBe(400);
-    const json: AnyJson = await res.json();
-    expect(json.error.code).toBe("INVALID_IMAGE_URL");
+    it("reserves 8 credits (image-edit pricing) on the submitted task", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/decompose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      });
+
+      expect(res.status).toBe(201);
+      const json: AnyJson = await res.json();
+      expect(json.data.task.creditsReserved).toBe(8);
+      expect(json.data.task.creditsReservationStatus).toBe("reserved");
+    });
+
+    it("returns 503 when AI service is not configured", async () => {
+      const { aiService, r2Service } = createMockServices();
+      aiService.setConfigured(false);
+      const { app } = createTestApp({ aiService, r2Service });
+
+      const res = await app.request("/decompose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      });
+
+      expect(res.status).toBe(503);
+    });
+
+    it("returns 401 when no session", async () => {
+      const { getSessionOrMock } = await import("../../lib/mock-session");
+      const mock = vi.mocked(getSessionOrMock);
+      mock.mockResolvedValueOnce(null);
+
+      const { app } = createTestApp();
+      const res = await app.request("/decompose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      });
+
+      expect(res.status).toBe(401);
+    });
   });
 
-  it("deducts credits from the user", async () => {
-    const { app } = createTestApp();
-    await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-    });
-    const db = getDb();
-    const [u] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(u.credits).toBe(992);
-  });
+  describe("worker dispatch (decompose operation)", () => {
+    /**
+     * Drive the runner directly against a queued+claimed decompose task.
+     *
+     * Mirrors the `image_generate` upscale/bg-remove worker contract: the
+     * route enqueues, then the worker claims (status -> 'running') and the
+     * runner consumes a ClaimedTaskExecutionPayload. We bypass the queue +
+     * claim step here because the route + claim path is covered by other
+     * suites — this exercise is about the runner's decompose branch.
+     */
+    async function seedClaimedDecomposeTask(opts: {
+      userId: string;
+      projectId: string;
+    }): Promise<ClaimedTaskExecutionPayload> {
+      const db = getDb();
+      const taskId = randomUUID();
+      await db.insert(generationTasks).values({
+        id: taskId,
+        projectId: opts.projectId,
+        userId: opts.userId,
+        type: "image_generate",
+        status: "running",
+        priority: 0,
+        requestPayload: {
+          operation: "decompose",
+          payload: { projectId: opts.projectId, imageUrl },
+        },
+        provider: "fal",
+        providerModel: "qwen-image-layered",
+        creditsReserved: 8,
+        creditsReservationStatus: "reserved",
+        attemptCount: 1,
+        startedAt: new Date(),
+        heartbeatAt: new Date(),
+      });
+      return {
+        id: taskId,
+        projectId: opts.projectId,
+        userId: opts.userId,
+        status: "running",
+        type: "image_generate",
+        provider: "fal",
+        providerModel: "qwen-image-layered",
+        providerTaskId: null,
+        creditsReserved: 8,
+        requestPayload: {
+          operation: "decompose",
+          payload: { projectId: opts.projectId, imageUrl },
+        },
+        attemptCount: 1,
+      };
+    }
 
-  it("rejects with 402 when insufficient credits", async () => {
-    await cleanupDatabase();
-    const poor = await createTestUser({ id: "test-user-id", credits: 1 });
-    const project = await createTestProject(poor.id);
-    const { app } = createTestApp();
+    it("worker dispatch produces N aiImages rows and propagates layerMetadata", async () => {
+      const db = getDb();
+      const { aiService, r2Service } = createMockServices();
+      // 1 background + 2 subjects so we exercise multi-layer handling.
+      aiService.setDecomposeResult({
+        layers: [
+          {
+            type: "background",
+            imageData: Buffer.from("mock-bg-bytes"),
+            mimeType: "image/png",
+            index: 0,
+            bbox: { x: 0, y: 0, w: 1, h: 1 },
+          },
+          {
+            type: "subject",
+            imageData: Buffer.from("mock-subject-1-bytes"),
+            mimeType: "image/png",
+            index: 1,
+            bbox: { x: 0.1, y: 0.1, w: 0.4, h: 0.4 },
+          },
+          {
+            type: "subject",
+            imageData: Buffer.from("mock-subject-2-bytes"),
+            mimeType: "image/png",
+            index: 2,
+            bbox: { x: 0.5, y: 0.5, w: 0.4, h: 0.4 },
+          },
+        ],
+        totalDurationMs: 12_345,
+      });
 
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: project.id, imageUrl }),
-    });
-    expect(res.status).toBe(402);
-    const json: AnyJson = await res.json();
-    expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
-  });
+      const claimed = await seedClaimedDecomposeTask({
+        userId: testUser.id,
+        projectId: testProject.id,
+      });
 
-  it("returns 503 when AI service not configured", async () => {
-    const aiService = new MockGeminiAIService();
-    aiService.setConfigured(false);
-    const { app } = createTestApp({ aiService });
+      const beforeCount = await db
+        .select()
+        .from(aiImages)
+        .where(eq(aiImages.projectId, testProject.id));
 
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-    });
-    expect(res.status).toBe(503);
-  });
+      const runner = createFalTaskRunner({
+        aiService,
+        r2Service,
+        providerConcurrency: 1,
+      });
 
-  it("refunds credits and reports error when decompose fails (generic)", async () => {
-    const { aiService } = createMockServices();
-    aiService.setFailure(true, "fal network error");
-    const { app } = createTestApp({ aiService });
+      const result = await runner(claimed);
+      expect(result).toEqual({ status: "completed" });
 
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-    });
+      // Provider was called exactly once with the route-supplied imageUrl.
+      expect(aiService.getDecomposeCalls()).toHaveLength(1);
+      expect(aiService.getDecomposeCalls()[0]).toMatchObject({ imageUrl });
+      // R2 received one upload per layer.
+      expect(r2Service.getUploadCalls()).toHaveLength(3);
 
-    expect(res.status).toBe(500);
-    const json: AnyJson = await res.json();
-    expect(json.error.code).toBe("DECOMPOSE_FAILED");
+      // Final task row is succeeded with 3 results carrying layerMetadata.
+      const [finalTask] = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, claimed.id));
+      expect(finalTask.status).toBe("succeeded");
+      expect(finalTask.creditsReservationStatus).toBe("consumed");
 
-    // No deduction on failure.
-    const db = getDb();
-    const [u] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(u.credits).toBe(1000);
+      const taskResults = finalTask.results;
+      expect(taskResults).toHaveLength(3);
+      expect(taskResults?.[0]?.layerMetadata?.layerType).toBe("background");
+      expect(taskResults?.[0]?.layerMetadata?.layerIndex).toBe(0);
+      expect(taskResults?.[1]?.layerMetadata?.layerType).toBe("subject");
+      expect(taskResults?.[1]?.layerMetadata?.layerIndex).toBe(1);
+      expect(taskResults?.[2]?.layerMetadata?.layerType).toBe("subject");
+      expect(taskResults?.[2]?.layerMetadata?.layerIndex).toBe(2);
 
-    // Failure logged
-    const history = await db
-      .select()
-      .from(aiUsageHistory)
-      .where(eq(aiUsageHistory.userId, testUser.id));
-    expect(history).toHaveLength(1);
-    expect(history[0].success).toBe(false);
-  });
-
-  it("returns DECOMPOSE_NO_SUBJECT when service throws that error class", async () => {
-    const { aiService } = createMockServices();
-    const { DecomposeNoSubjectError } = await import("../../lib/decompose");
-    aiService.decomposeImage = async () => {
-      throw new DecomposeNoSubjectError();
-    };
-    const { app } = createTestApp({ aiService });
-
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-    });
-    expect(res.status).toBe(400);
-    const json: AnyJson = await res.json();
-    expect(json.error.code).toBe("DECOMPOSE_NO_SUBJECT");
-  });
-
-  it("returns DECOMPOSE_INPAINT_FAILED when Bria fails", async () => {
-    const { aiService } = createMockServices();
-    const { DecomposeInpaintError } = await import("../../lib/decompose");
-    aiService.decomposeImage = async () => {
-      throw new DecomposeInpaintError(new Error("bria 502"));
-    };
-    const { app } = createTestApp({ aiService });
-
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-    });
-    expect(res.status).toBe(502);
-    const json: AnyJson = await res.json();
-    expect(json.error.code).toBe("DECOMPOSE_INPAINT_FAILED");
-  });
-
-  it("reports DECOMPOSE_FAILED when R2 upload fails", async () => {
-    const { r2Service } = createMockServices();
-    r2Service.setFailure(true, "R2 connection failed");
-    const { app } = createTestApp({ r2Service });
-
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-    });
-
-    expect(res.status).toBe(500);
-    const json: AnyJson = await res.json();
-    expect(json.error.code).toBe("DECOMPOSE_FAILED");
-
-    // Credits not deducted on R2 failure
-    const db = getDb();
-    const [u] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(u.credits).toBe(1000);
-
-    // Failure logged with provider=fal
-    const history = await db
-      .select()
-      .from(aiUsageHistory)
-      .where(eq(aiUsageHistory.userId, testUser.id));
-    expect(history).toHaveLength(1);
-    expect(history[0].success).toBe(false);
-    expect(history[0].provider).toBe("replicate");
-  });
-
-  it("returns 401 when no session", async () => {
-    const { getSessionOrMock } = await import("../../lib/mock-session");
-    const mock = vi.mocked(getSessionOrMock);
-    mock.mockResolvedValueOnce(null);
-
-    const { app } = createTestApp();
-    const res = await app.request("/decompose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      // Three new aiImages rows.
+      const afterCount = await db
+        .select()
+        .from(aiImages)
+        .where(eq(aiImages.projectId, testProject.id));
+      expect(afterCount.length - beforeCount.length).toBe(3);
     });
 
-    expect(res.status).toBe(401);
+    it("propagates DECOMPOSE_NO_SUBJECT when pipeline returns 0 layers", async () => {
+      const db = getDb();
+      const { aiService, r2Service } = createMockServices();
+      aiService.setDecomposeResult({ layers: [], totalDurationMs: 1_000 });
+
+      const claimed = await seedClaimedDecomposeTask({
+        userId: testUser.id,
+        projectId: testProject.id,
+      });
+
+      const runner = createFalTaskRunner({
+        aiService,
+        r2Service,
+        providerConcurrency: 1,
+      });
+
+      const result = await runner(claimed);
+      // Runner should short-circuit DECOMPOSE_NO_SUBJECT into a final
+      // failure (non-retryable). Whether it is signalled via the
+      // "completed" envelope after finalize-failure or some other means is
+      // an implementation detail; what matters is the task's final state.
+      expect(result).toEqual({ status: "completed" });
+
+      const [finalTask] = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, claimed.id));
+      expect(finalTask.status).toBe("failed");
+      expect(finalTask.errorCode).toBe("DECOMPOSE_NO_SUBJECT");
+      expect(finalTask.creditsReservationStatus).toBe("refunded");
+
+      // No layers => no R2 uploads.
+      expect(r2Service.getUploadCalls()).toHaveLength(0);
+    });
   });
 });

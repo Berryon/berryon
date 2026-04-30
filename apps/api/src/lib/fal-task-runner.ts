@@ -1,8 +1,10 @@
-import type { EditVideo, GenerateVideo } from "@repo/shared";
+import type { EditVideo, GenerateVideo, LayerMetadata } from "@repo/shared";
 import { extractImageTaskPayload } from "@repo/shared";
+import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
 import type { TaskExecutionResult } from "../worker/execute-task";
+import { DecomposeNoSubjectError } from "./decompose";
 import type {
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -82,7 +84,12 @@ function getVideoDimensions(aspectRatio?: string) {
 interface CreateTaskRunnerOptions {
   aiService: Pick<
     IAIService,
-    "generateImages" | "generateVideo" | "editVideo" | "upscaleImage" | "removeBackground"
+    | "generateImages"
+    | "generateVideo"
+    | "editVideo"
+    | "upscaleImage"
+    | "removeBackground"
+    | "decomposeImage"
   >;
   r2Service: Pick<IR2Service, "upload" | "generateImageKey" | "delete">;
   providerConcurrency: number;
@@ -100,6 +107,7 @@ async function uploadGeneratedImages(
     height: number;
     fileSize: number;
     mimeType: string;
+    layerMetadata?: LayerMetadata;
   }> = [];
 
   try {
@@ -122,6 +130,9 @@ async function uploadGeneratedImages(
         height: image.height,
         fileSize: image.imageData.length,
         mimeType: image.mimeType,
+        // Conditional spread: omit the field entirely when absent so we never
+        // serialize { layerMetadata: undefined } into JSONB downstream.
+        ...(image.layerMetadata ? { layerMetadata: image.layerMetadata } : {}),
       });
     }
   } catch (error) {
@@ -225,9 +236,74 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             };
           }
 
+          if (tagged.operation === "decompose") {
+            const pipeline = await options.aiService.decomposeImage({
+              imageUrl: tagged.payload.imageUrl,
+            });
+            if (pipeline.layers.length === 0) {
+              // Defense-in-depth — production decomposeImageViaFal already
+              // throws DecomposeNoSubjectError when 0 layers come back from
+              // Qwen, but a mock pipeline can return empty layers and we
+              // want the same DECOMPOSE_NO_SUBJECT mapping in both cases.
+              throw new DecomposeNoSubjectError();
+            }
+            const decomposeImages: GenerateImageResult[] = await Promise.all(
+              pipeline.layers.map(async (layer) => {
+                // The real Qwen pipeline emits valid PNGs, but mock buffers
+                // (used in tests) aren't parseable. Tolerate the failure
+                // and fall back to {0,0} dims rather than crashing the
+                // whole task — width/height are informational on the
+                // aiImages row and the client can re-probe via the R2 URL.
+                let width = 0;
+                let height = 0;
+                try {
+                  const meta = await sharp(layer.imageData).metadata();
+                  width = meta.width ?? 0;
+                  height = meta.height ?? 0;
+                } catch (err) {
+                  // Non-fatal — see comment above. Log so a real Qwen
+                  // regression that ships non-PNG bytes is loud, not silent.
+                  console.warn("[decompose] sharp.metadata failed for layer", {
+                    layerIndex: layer.index,
+                    layerType: layer.type,
+                    err: err instanceof Error ? err.message : String(err),
+                  });
+                }
+                return {
+                  imageData: layer.imageData,
+                  width,
+                  height,
+                  mimeType: layer.mimeType,
+                  durationMs: pipeline.totalDurationMs,
+                  layerMetadata: {
+                    layerType: layer.type,
+                    layerIndex: layer.index,
+                    bbox: layer.bbox,
+                  },
+                };
+              }),
+            );
+            return {
+              images: decomposeImages,
+              totalDurationMs: pipeline.totalDurationMs,
+            };
+          }
+
           return options.aiService.generateImages(tagged.payload);
         });
       } catch (error) {
+        // DECOMPOSE_NO_SUBJECT is a non-retryable user-input failure: the
+        // pipeline confirmed no distinct subjects exist in the source
+        // image. Retrying would just hit the same null result.
+        if (error instanceof DecomposeNoSubjectError) {
+          await finalizeGenerationTaskFailure(task, {
+            errorCode: "DECOMPOSE_NO_SUBJECT",
+            errorMessage: error.message,
+            durationMs: Date.now() - startedAt,
+          });
+          return { status: "completed" };
+        }
+
         if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
           const message =
             error instanceof Error ? error.message : "Retryable provider execution failure";

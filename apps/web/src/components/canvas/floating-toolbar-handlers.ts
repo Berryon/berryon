@@ -1,13 +1,12 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
-import { pickTopSubjectLayer, sortLayersForCreation } from "@/lib/decompose-client";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   getImageDimensions,
   removePlaceholderShape,
 } from "@/lib/image-assets";
-import type { DecomposedLayer } from "@repo/shared";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   AssetRecordType,
   type Editor,
@@ -128,19 +127,21 @@ export async function runUpscale(
   }
 }
 
-// Decompose handler — splits an image into layers on the canvas
+// Decompose handler — submits an async decompose task and drops a placeholder.
+// The actual layer-shape creation happens in `finalizeDecomposeTask` (store
+// side) once the task transitions to `succeeded`.
 export async function runDecompose(
   deps: HandlerDeps,
   opts: {
+    projectId: string;
     assetUrl: string;
     shapeId: string;
     shapeW: number;
     shapeH: number;
-    decomposeImage: (imageUrl: string) => Promise<{ layers: DecomposedLayer[] }>;
   },
 ) {
   const { editor, t } = deps;
-  const { assetUrl, shapeId, shapeW, shapeH, decomposeImage } = opts;
+  const { projectId, assetUrl, shapeId, shapeW, shapeH } = opts;
 
   const pos = placeNextToShape(editor, shapeId, { width: shapeW, height: shapeH });
 
@@ -176,69 +177,12 @@ export async function runDecompose(
   editor.select(placeholderId);
 
   try {
-    const { layers } = await decomposeImage(assetUrl);
-    const ordered = sortLayersForCreation(layers);
-
-    // Each layer is placed at its bbox within the source shape's rectangle.
-    // Background covers the full rectangle (bbox = 0,0,1,1). Subject layers
-    // are pre-cropped server-side to their tight bbox, so the shape w/h
-    // is bbox.w × source w / bbox.h × source h.
-    const createdIds: string[] = [];
-    for (const layer of ordered) {
-      const layerW = Math.max(1, Math.round(layer.bbox.w * shapeW));
-      const layerH = Math.max(1, Math.round(layer.bbox.h * shapeH));
-      const layerX = pos.x + layer.bbox.x * shapeW;
-      const layerY = pos.y + layer.bbox.y * shapeH;
-
-      // Background is the only layer that's still a webp from Qwen; subject
-      // layers come back as PNGs because we re-encode after alpha crop.
-      const isBackground = layer.type === "background";
-      const mimeType = isBackground ? "image/webp" : "image/png";
-      const ext = isBackground ? "webp" : "png";
-
-      const assetId = AssetRecordType.createId();
-      editor.createAssets([
-        {
-          id: assetId,
-          type: "image",
-          typeName: "asset",
-          props: {
-            name: `${layer.type}-layer.${ext}`,
-            src: layer.r2Url,
-            w: layerW,
-            h: layerH,
-            mimeType,
-            isAnimated: false,
-          },
-          meta: {},
-        },
-      ]);
-      const layerShapeId = createShapeId();
-      editor.createShape({
-        id: layerShapeId,
-        type: "image",
-        x: layerX,
-        y: layerY,
-        props: { assetId, w: layerW, h: layerH },
-        meta: sanitizeSerializableMeta({
-          source: "decomposed-layer",
-          layerType: layer.type,
-          layerIndex: layer.index,
-          decompositionSourceId: shapeId,
-        }),
-      });
-      createdIds.push(layerShapeId);
-    }
-
-    removePlaceholderShape(editor, placeholderId);
-
-    // Select the top subject layer
-    const top = pickTopSubjectLayer(layers);
-    if (top) {
-      const index = ordered.findIndex((l) => l.r2Url === top.r2Url);
-      if (index >= 0) editor.select(createdIds[index] as TLShapeId);
-    }
-
+    const store = useGenerationTaskStore.getState();
+    const task = await store.submitDecomposeTask({ projectId, imageUrl: assetUrl });
+    store.setDecomposeContext(task.id, {
+      sourceShapeId: shapeId,
+      placeholderShapeId: placeholderId,
+    });
     requestCanvasSave();
   } catch (error) {
     removePlaceholderShape(editor, placeholderId);
