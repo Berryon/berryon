@@ -20,18 +20,24 @@ import { AssetGrid } from "./asset-grid";
 import { AssetUploadInput, useAssetUpload } from "./asset-upload";
 import { PromptEditorDialog } from "./prompt-editor-dialog";
 import { StorageBar } from "./storage-bar";
-import type { AddAssetToCanvasHandler, InsertAssetsToCanvasHandler } from "./types";
+import type {
+  AddAssetToCanvasHandler,
+  InsertAssetsToCanvasHandler,
+  UsePromptAssetHandler,
+} from "./types";
 
 interface AssetDialogProps {
   mode?: "canvas" | "manage";
   onAddAssetToCanvas?: AddAssetToCanvasHandler;
   onInsertAssetsToCanvas?: InsertAssetsToCanvasHandler;
+  onUsePrompt?: UsePromptAssetHandler;
 }
 
 export function AssetDialog({
   mode = "canvas",
   onAddAssetToCanvas,
   onInsertAssetsToCanvas,
+  onUsePrompt,
 }: AssetDialogProps) {
   const { t } = useTranslation("assets");
 
@@ -153,7 +159,7 @@ export function AssetDialog({
       >
         <DialogContent
           hideCloseButton
-          className="flex h-[80vh] w-[80vw] max-w-none flex-col gap-0 overflow-hidden p-0"
+          className="flex h-[min(84vh,880px)] w-[min(94vw,1360px)] max-w-none flex-col gap-0 overflow-hidden p-0"
         >
           {/* Hidden file input for upload */}
           <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} />
@@ -271,6 +277,7 @@ export function AssetDialog({
                 <AssetGrid
                   onUploadClick={openFilePicker}
                   onAddAssetToCanvas={onAddAssetToCanvas}
+                  onUsePrompt={onUsePrompt}
                   enabled={isOpen}
                 />
               </div>

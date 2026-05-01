@@ -12,6 +12,8 @@ import {
 import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
+  CheckIcon,
+  CopyIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   FolderSimpleIcon,
@@ -24,11 +26,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
-import type { AddAssetToCanvasHandler, AssetLibraryItem } from "./types";
+import type { AddAssetToCanvasHandler, AssetLibraryItem, UsePromptAssetHandler } from "./types";
 
 interface AssetPreviewModalProps {
   asset: AssetLibraryItem | null;
   onAddAssetToCanvas?: AddAssetToCanvasHandler;
+  onUsePrompt?: UsePromptAssetHandler;
   onClose: () => void;
 }
 
@@ -71,7 +74,12 @@ function downloadFile(url: string, filename: string) {
     });
 }
 
-export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetPreviewModalProps) {
+export function AssetPreviewModal({
+  asset,
+  onAddAssetToCanvas,
+  onUsePrompt,
+  onClose,
+}: AssetPreviewModalProps) {
   const { t } = useTranslation("assets");
   const closeAssetDialog = useAssetStore((s) => s.closeDialog);
 
@@ -79,6 +87,7 @@ export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetP
   const prompt = usePrompt();
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
@@ -125,9 +134,42 @@ export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetP
     }
   }, [asset, onAddAssetToCanvas, isAdding, onClose, closeAssetDialog, t]);
 
+  const promptContent = asset?.type === "prompt" ? (asset.content ?? "") : "";
+
+  const handleCopyPrompt = useCallback(async () => {
+    const text = promptContent.trim();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    }
+    setCopied(true);
+    toast.success(t("preview.promptCopied"));
+    window.setTimeout(() => setCopied(false), 1400);
+  }, [promptContent, t]);
+
+  const handleUsePrompt = useCallback(() => {
+    const text = promptContent.trim();
+    if (!text || !onUsePrompt) return;
+    onUsePrompt(text);
+    toast.success(t("preview.promptUsed"));
+    onClose();
+    closeAssetDialog();
+  }, [promptContent, onUsePrompt, t, onClose, closeAssetDialog]);
+
   const isPrompt = asset?.type === "prompt";
   const hasFile = asset?.type === "image" || asset?.type === "video";
   const canAddToCanvas = !isPrompt && Boolean(onAddAssetToCanvas);
+  const canUsePrompt = isPrompt && Boolean(onUsePrompt);
 
   // Keyboard: Esc closes, Enter adds to canvas when opened from canvas.
   useEffect(() => {
@@ -139,11 +181,14 @@ export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetP
       } else if (e.key === "Enter" && canAddToCanvas) {
         e.preventDefault();
         void handleAddToCanvas();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c" && isPrompt) {
+        e.preventDefault();
+        void handleCopyPrompt();
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [asset, canAddToCanvas, onClose, handleAddToCanvas]);
+  }, [asset, canAddToCanvas, onClose, handleAddToCanvas, isPrompt, handleCopyPrompt]);
 
   // Build meta string
   const metaParts: string[] = [];
@@ -171,7 +216,7 @@ export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetP
           srTitle={t("preview.a11yTitle")}
           srDescription={t("preview.a11yDescription")}
           style={{ zIndex: 450 }}
-          className="flex h-[min(86vh,900px)] w-[min(92vw,1120px)] flex-col gap-0 overflow-hidden border border-border bg-[rgba(17,17,20,0.92)] p-0 backdrop-blur-xl sm:max-w-none"
+          className="flex h-[min(80vh,760px)] w-[min(88vw,1040px)] flex-col gap-0 overflow-hidden border border-border bg-[rgba(17,17,20,0.92)] p-0 backdrop-blur-xl sm:max-w-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
@@ -246,7 +291,7 @@ export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetP
               />
             ) : asset?.type === "prompt" ? (
               <div className="flex max-w-2xl flex-col items-center gap-4 overflow-y-auto">
-                <p className="text-center text-lg leading-relaxed text-foreground">
+                <p className="select-text text-center text-lg leading-relaxed text-foreground">
                   {asset.content}
                 </p>
               </div>
@@ -261,6 +306,22 @@ export function AssetPreviewModal({ asset, onAddAssetToCanvas, onClose }: AssetP
                 <Button variant="ghost" size="sm" onClick={handleDownload}>
                   <DownloadSimpleIcon className="mr-1.5 h-3.5 w-3.5" />
                   {t("card.actions.download")}
+                </Button>
+              ) : null}
+              {isPrompt ? (
+                <Button variant="ghost" size="sm" onClick={handleCopyPrompt}>
+                  {copied ? (
+                    <CheckIcon className="mr-1.5 h-3.5 w-3.5" />
+                  ) : (
+                    <CopyIcon className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  {t("preview.copyPrompt")}
+                </Button>
+              ) : null}
+              {canUsePrompt ? (
+                <Button size="sm" onClick={handleUsePrompt}>
+                  <PlusIcon className="mr-1.5 h-3.5 w-3.5" />
+                  {t("preview.usePrompt")}
                 </Button>
               ) : null}
               {canAddToCanvas ? (

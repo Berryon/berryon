@@ -28,11 +28,12 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AssetPreviewModal } from "./asset-preview-modal";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
-import type { AddAssetToCanvasHandler, AssetLibraryItem } from "./types";
+import type { AddAssetToCanvasHandler, AssetLibraryItem, UsePromptAssetHandler } from "./types";
 
 interface AssetCardProps {
   asset: AssetLibraryItem;
   onAddAssetToCanvas?: AddAssetToCanvasHandler;
+  onUsePrompt?: UsePromptAssetHandler;
 }
 
 function downloadFile(url: string, filename: string) {
@@ -50,7 +51,7 @@ function downloadFile(url: string, filename: string) {
     });
 }
 
-export function AssetCard({ asset, onAddAssetToCanvas }: AssetCardProps) {
+export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardProps) {
   const { t } = useTranslation("assets");
 
   // Per-card selection state — only re-renders this card
@@ -299,6 +300,7 @@ export function AssetCard({ asset, onAddAssetToCanvas }: AssetCardProps) {
       <AssetPreviewModal
         asset={previewOpen ? asset : null}
         onAddAssetToCanvas={onAddAssetToCanvas}
+        onUsePrompt={onUsePrompt}
         onClose={() => setPreviewOpen(false)}
       />
     </>

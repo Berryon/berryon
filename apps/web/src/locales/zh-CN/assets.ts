@@ -61,10 +61,21 @@ export const assets = {
   promptDialog: {
     title: "新建 Prompt",
   },
+  promptLibrary: {
+    open: "选择已保存的 Prompt",
+    search: "搜索 Prompt...",
+    loading: "正在加载 Prompt...",
+    empty: "还没有保存的 Prompt",
+    append: "追加 Prompt",
+  },
   preview: {
     close: "关闭",
     a11yTitle: "素材预览",
     a11yDescription: "预览该素材，并可放到画布或进行管理。",
+    copyPrompt: "复制 Prompt",
+    usePrompt: "使用 Prompt",
+    promptCopied: "Prompt 已复制",
+    promptUsed: "Prompt 已填入",
   },
   storage: {
     used: "已使用 {{used}} / {{limit}}",

@@ -13,6 +13,7 @@ import type {
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
+import { PromptLibraryPopover } from "./prompt-library-popover";
 import { type RefImage, ReferenceImageRow } from "./reference-image-row";
 import { SettingsPanel } from "./settings-panel";
 import { StartEndFrameRow } from "./start-end-frame-row";
@@ -187,7 +188,7 @@ export function FloatingActionBarSurface({
 
       {/* Prompt editor with @mention support */}
       <div className="px-3.5 pt-2 pb-1">
-        <div className="rounded-[10px] bg-muted/60 px-3.5 py-2.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)]">
+        <div className="relative rounded-[10px] bg-muted/60 px-3.5 py-2.5 pr-11 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)]">
           <PromptEditor
             value={prompt}
             onChange={setPrompt}
@@ -195,6 +196,15 @@ export function FloatingActionBarSurface({
             placeholder={getPlaceholder()}
             mentionItems={mentionItems}
           />
+          <div className="absolute right-2 top-2">
+            <PromptLibraryPopover
+              currentPrompt={prompt}
+              onSelectPrompt={setPrompt}
+              onAppendPrompt={(assetPrompt) => {
+                setPrompt(`${prompt.trim()}\n\n${assetPrompt}`);
+              }}
+            />
+          </div>
         </div>
       </div>
 

@@ -12,3 +12,4 @@ export interface AssetLibraryItem {
 
 export type AddAssetToCanvasHandler = (asset: AssetLibraryItem) => Promise<void>;
 export type InsertAssetsToCanvasHandler = (assets: AssetLibraryItem[]) => Promise<void>;
+export type UsePromptAssetHandler = (prompt: string) => void;

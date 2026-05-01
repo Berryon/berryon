@@ -61,10 +61,21 @@ export const assets = {
   promptDialog: {
     title: "New Prompt",
   },
+  promptLibrary: {
+    open: "Choose a saved prompt",
+    search: "Search prompts...",
+    loading: "Loading prompts...",
+    empty: "No saved prompts",
+    append: "Append prompt",
+  },
   preview: {
     close: "Close",
     a11yTitle: "Asset preview",
     a11yDescription: "Preview this asset and place it on the canvas or manage it.",
+    copyPrompt: "Copy prompt",
+    usePrompt: "Use prompt",
+    promptCopied: "Prompt copied",
+    promptUsed: "Prompt added",
   },
   storage: {
     used: "{{used}} / {{limit}} used",
