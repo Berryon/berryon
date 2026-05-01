@@ -5,6 +5,7 @@
  */
 
 import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { EyeIcon, EyeSlashIcon, LockIcon, LockOpenIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
@@ -178,12 +179,24 @@ function LayerThumbnail({ item }: { item: LayerItem }) {
   return (
     <div className={frameClass}>
       {hasThumb ? (
-        <CdnImage
-          src={item.thumbnailUrl ?? undefined}
-          alt=""
-          className="h-full w-full object-cover"
-          draggable={false}
-        />
+        item.type === "video" ? (
+          <CdnImage
+            src={item.thumbnailUrl ?? undefined}
+            alt=""
+            className="h-full w-full object-cover"
+            draggable={false}
+          />
+        ) : (
+          <OptimizedCdnImage
+            src={item.thumbnailUrl ?? undefined}
+            preset="tiny"
+            alt=""
+            className="h-full w-full object-cover"
+            draggable={false}
+            loading="lazy"
+            decoding="async"
+          />
+        )
       ) : (
         <span className="text-[10px] font-medium leading-none text-muted-foreground">
           {item.type === "video" ? "VIDEO" : "IMG"}

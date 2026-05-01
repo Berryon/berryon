@@ -6,6 +6,7 @@
  * subscription lifecycles and re-render scheduling.
  */
 
+import { buildCdnVideoPosterUrl } from "@/lib/cdn-transform";
 import type { ImageMeta } from "@/lib/image-assets";
 import type { TFunction } from "i18next";
 import type { Editor, TLAsset, TLAssetId, TLImageShape, TLShape, TLVideoShape } from "tldraw";
@@ -89,7 +90,9 @@ export function getLayerThumbnailUrl(
   if (!asset) return null;
 
   const src = (asset.props as { src?: string | null }).src;
-  return src ?? null;
+  if (!src) return null;
+  if (type === "video") return buildCdnVideoPosterUrl(src, { preset: "tiny" });
+  return src;
 }
 
 /**

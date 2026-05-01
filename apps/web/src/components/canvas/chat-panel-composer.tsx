@@ -1,4 +1,4 @@
-import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -20,13 +20,17 @@ function formatShapeType(type: string): string {
 }
 
 function ContextChip({ item }: { item: import("@/stores/use-agent-store").SelectedShapeItem }) {
+  const Thumbnail = item.type === "video" ? VideoPosterImage : OptimizedCdnImage;
   const chip = (
     <span className="inline-flex cursor-pointer shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
       {item.thumbnailUrl ? (
-        <CdnImage
+        <Thumbnail
           src={item.thumbnailUrl}
+          preset="tiny"
           alt={item.label}
           className="h-5 w-5 shrink-0 rounded-full object-cover"
+          loading="lazy"
+          decoding="async"
         />
       ) : (
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
@@ -47,7 +51,14 @@ function ContextChip({ item }: { item: import("@/stores/use-agent-store").Select
         sideOffset={8}
         className="z-[300] overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
       >
-        <CdnImage src={item.thumbnailUrl} alt={item.label} className="h-32 w-32 object-cover" />
+        <Thumbnail
+          src={item.thumbnailUrl}
+          preset="small"
+          alt={item.label}
+          className="h-32 w-32 object-cover"
+          loading="lazy"
+          decoding="async"
+        />
       </TooltipContent>
     </Tooltip>
   );

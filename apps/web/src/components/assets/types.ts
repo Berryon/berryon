@@ -3,6 +3,7 @@ export interface AssetLibraryItem {
   type: string;
   title: string;
   r2Url?: string | null;
+  thumbnailR2Url?: string | null;
   content?: string | null;
   width?: number | null;
   height?: number | null;

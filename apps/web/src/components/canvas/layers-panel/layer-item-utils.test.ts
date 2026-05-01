@@ -269,13 +269,16 @@ test("getLayerThumbnailUrl: image with matching asset returns asset src", () => 
   assert.equal(getLayerThumbnailUrl(shape, "image", assets), "https://cdn.example/a.png");
 });
 
-test("getLayerThumbnailUrl: video with matching asset returns asset src", () => {
+test("getLayerThumbnailUrl: video with matching R2 asset returns a poster URL", () => {
   const assetId = "asset:vid-1" as TLAssetId;
   const assets = new Map<TLAssetId, TLAsset>([
-    [assetId, makeVideoAsset("asset:vid-1", "https://cdn.example/v.mp4")],
+    [assetId, makeVideoAsset("asset:vid-1", "https://img.berryon.art/projects/p/v.mp4")],
   ]);
   const shape = makeShape({ id: "shape:16", type: "video", props: { assetId } });
-  assert.equal(getLayerThumbnailUrl(shape, "video", assets), "https://cdn.example/v.mp4");
+  assert.equal(
+    getLayerThumbnailUrl(shape, "video", assets),
+    "https://img.berryon.art/cdn-cgi/media/mode=frame,time=1s,width=96,height=96,fit=cover,format=jpg/https://img.berryon.art/projects/p/v.mp4",
+  );
 });
 
 test("getLayerThumbnailUrl: image with no matching asset returns null (no throw)", () => {
@@ -377,8 +380,8 @@ test("buildLayerItems: filters out unsupported shape types", () => {
 });
 
 test("buildLayerItems: populates name and thumbnailUrl correctly per type", () => {
-  const imageAsset = makeImageAsset("asset:img", "https://cdn.example/img.png");
-  const videoAsset = makeVideoAsset("asset:vid", "https://cdn.example/vid.mp4");
+  const imageAsset = makeImageAsset("asset:img", "https://img.berryon.art/projects/p/img.png");
+  const videoAsset = makeVideoAsset("asset:vid", "https://img.berryon.art/projects/p/vid.mp4");
 
   const imgShape = makeShape({
     id: "shape:img",
@@ -410,13 +413,16 @@ test("buildLayerItems: populates name and thumbnailUrl correctly per type", () =
   assert.ok(img, "image item present");
   assert.equal(img.type, "image");
   assert.equal(img.name, "Photo");
-  assert.equal(img.thumbnailUrl, "https://cdn.example/img.png");
+  assert.equal(img.thumbnailUrl, "https://img.berryon.art/projects/p/img.png");
 
   const vid = byId.get("shape:vid");
   assert.ok(vid, "video item present");
   assert.equal(vid.type, "video");
   assert.equal(vid.name, "layers.untitled.video");
-  assert.equal(vid.thumbnailUrl, "https://cdn.example/vid.mp4");
+  assert.equal(
+    vid.thumbnailUrl,
+    "https://img.berryon.art/cdn-cgi/media/mode=frame,time=1s,width=96,height=96,fit=cover,format=jpg/https://img.berryon.art/projects/p/vid.mp4",
+  );
 
   const txt = byId.get("shape:txt");
   assert.ok(txt, "text item present");

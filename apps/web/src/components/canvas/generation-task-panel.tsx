@@ -1,4 +1,4 @@
-import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -35,7 +35,25 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   if (thumbnailUrl && !isActive && !isFailed) {
     return (
       <div className="relative h-full w-full">
-        <CdnImage src={thumbnailUrl} alt="" className="h-full w-full rounded-lg object-cover" />
+        {isVideo ? (
+          <VideoPosterImage
+            src={thumbnailUrl}
+            preset="thumb"
+            alt=""
+            className="h-full w-full rounded-lg object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <OptimizedCdnImage
+            src={thumbnailUrl}
+            preset="thumb"
+            alt=""
+            className="h-full w-full rounded-lg object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
         {extraResultCount > 0 ? (
           <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
             +{extraResultCount}

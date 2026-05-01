@@ -1,5 +1,5 @@
-import { CdnImage } from "@/components/common/cdn-image";
 import { useConfirm, usePrompt } from "@/components/common/dialogs";
+import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -153,11 +153,13 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
             </div>
           ) : asset.type === "video" ? (
             asset.r2Url ? (
-              <video
-                src={asset.r2Url}
+              <VideoPosterImage
+                src={asset.thumbnailR2Url ?? asset.r2Url}
+                preset="assetCard"
+                alt={asset.title}
                 className="h-full w-full object-cover"
-                muted
-                preload="metadata"
+                loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="flex h-full items-center justify-center">
@@ -165,7 +167,14 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
               </div>
             )
           ) : asset.r2Url ? (
-            <CdnImage src={asset.r2Url} alt={asset.title} className="h-full w-full object-cover" />
+            <OptimizedCdnImage
+              src={asset.r2Url}
+              preset="assetCard"
+              alt={asset.title}
+              className="h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
           ) : null}
 
           {asset.type === "video" ? (

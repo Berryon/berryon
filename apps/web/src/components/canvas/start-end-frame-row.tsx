@@ -1,4 +1,4 @@
-import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import {
   CursorClickIcon,
   LockSimpleIcon,
@@ -97,11 +97,14 @@ function FrameSlot({
       {refImage ? (
         <div className="group relative h-10 w-10">
           <div className="h-full w-full overflow-hidden rounded-[7px] bg-accent">
-            <CdnImage
+            <OptimizedCdnImage
               src={refImage.src}
+              preset="thumb"
               alt=""
               draggable={false}
               className="h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
             />
           </div>
           {refImage.locked ? (

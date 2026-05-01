@@ -1,4 +1,4 @@
-import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import { Image } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
@@ -81,10 +81,13 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
             onMouseEnter={() => setSelectedIndex(index)}
           >
             {item.thumbnailUrl ? (
-              <CdnImage
+              <OptimizedCdnImage
                 src={item.thumbnailUrl}
+                preset="thumb"
                 alt={item.name}
                 className="h-6 w-6 shrink-0 rounded object-cover"
+                loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted">

@@ -1,5 +1,5 @@
-import { CdnImage } from "@/components/common/cdn-image";
 import { useConfirm } from "@/components/common/dialogs";
+import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import {
@@ -171,10 +171,15 @@ export function ProjectsPage() {
                 <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
                   <div className="relative aspect-[16/10] bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
-                      <CdnImage
+                      <CdnMediaPreview
                         src={project.images[0].r2Url}
+                        mediaType={project.images[0].mediaType}
+                        imagePreset="projectCard"
+                        videoPreset="assetCard"
                         alt={project.name}
                         className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                        loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center">
