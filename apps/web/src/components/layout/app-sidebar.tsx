@@ -43,13 +43,17 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 interface AppSidebarProps {
   mobile?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
-export function AppSidebar({ mobile = false }: AppSidebarProps) {
+export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSidebarProps) {
   const { data: session } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [internalExpanded, setInternalExpanded] = useState(true);
+  const isExpanded = expanded ?? internalExpanded;
+  const setIsExpanded = onExpandedChange ?? setInternalExpanded;
   const { t, i18n } = useTranslation(["app", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const { data: userData } = useQuery({
