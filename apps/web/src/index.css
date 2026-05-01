@@ -118,38 +118,6 @@
   cursor: auto !important;
 }
 
-.checkout-success-firework {
-  position: absolute;
-}
-
-.checkout-success-particle {
-  position: absolute;
-  width: var(--size);
-  height: var(--size);
-  border-radius: 999px;
-  background: hsl(var(--foreground));
-  box-shadow: 0 0 14px hsl(var(--foreground) / 0.72), 0 0 34px hsl(var(--primary) / 0.34);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.6);
-  animation: checkout-success-particle 1180ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay) forwards;
-}
-
-@keyframes checkout-success-particle {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.5);
-  }
-
-  16% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.12);
-  }
-}
-
 /* tldraw context menu / popover - ensure they appear above our custom floating components */
 .tl-container {
   --tl-layer-menus: 999;

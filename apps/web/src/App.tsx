@@ -64,6 +64,7 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <InviteCodeReconciler />
+        <Toaster position="top-right" richColors closeButton />
         <CheckoutReturnHandler />
         <UpdateNotifier />
         <SettingsProvider>
@@ -121,7 +122,6 @@ function App() {
               {/* 404 */}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-            <Toaster position="top-right" richColors closeButton />
             <RechargeDialog />
           </DialogsProvider>
         </SettingsProvider>
