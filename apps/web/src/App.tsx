@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
 import { RechargeDialog } from "./components/common/recharge-dialog";
+import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
 import { SettingsProvider } from "./components/settings/settings-context";
@@ -64,6 +65,7 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <InviteCodeReconciler />
         <CheckoutReturnHandler />
+        <UpdateNotifier />
         <SettingsProvider>
           <DialogsProvider>
             <Routes>

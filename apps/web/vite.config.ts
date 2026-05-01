@@ -54,6 +54,22 @@ function resolveApiUrl(): string {
 
 const apiUrl = resolveApiUrl();
 
+function resolveAppVersion(): string {
+  if (process.env.VITE_APP_VERSION) return process.env.VITE_APP_VERSION;
+
+  try {
+    return execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+      encoding: "utf-8",
+      timeout: 3000,
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "dev";
+  }
+}
+
+const appVersion = resolveAppVersion();
+
 // Expose derived VITE_API_URL to client code via import.meta.env
 if (!process.env.VITE_API_URL) {
   process.env.VITE_API_URL = apiUrl;
@@ -70,7 +86,28 @@ export default defineConfig({
         }
       },
     },
+    {
+      name: "app-version-manifest",
+      generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "version.json",
+          source: `${JSON.stringify(
+            {
+              version: appVersion,
+              commit: appVersion,
+              builtAt: new Date().toISOString(),
+            },
+            null,
+            2,
+          )}\n`,
+        });
+      },
+    },
   ],
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

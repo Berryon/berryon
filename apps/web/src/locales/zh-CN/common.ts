@@ -42,6 +42,11 @@ export const common = {
     title: "页面出现错误",
     reload: "重新加载页面",
   },
+  updateAvailable: {
+    title: "新版本可用",
+    description: "Berryon 有新版本可用，请重新加载页面以更新。",
+    reload: "重新加载",
+  },
   feedback: {
     send: "发送反馈",
     thanksTitle: "感谢你的反馈！",

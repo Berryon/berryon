@@ -42,6 +42,11 @@ export const common = {
     title: "Something went wrong",
     reload: "Reload page",
   },
+  updateAvailable: {
+    title: "New version available",
+    description: "A new Berryon version is available. Reload the page to update.",
+    reload: "Reload",
+  },
   feedback: {
     send: "Send Feedback",
     thanksTitle: "Thank you for your feedback!",
