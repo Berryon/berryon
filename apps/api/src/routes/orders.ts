@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { ordersQuerySchema } from "@repo/shared";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { orders } from "../db/schema";
@@ -21,16 +21,17 @@ const ordersRoute = new Hono()
 
     const { page, limit } = c.req.valid("query");
     const offset = (page - 1) * limit;
+    const completedUserOrders = and(
+      eq(orders.userId, session.user.id),
+      eq(orders.status, "completed"),
+    );
 
     // Get total count for pagination
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(orders)
-      .where(eq(orders.userId, session.user.id));
+    const [{ total }] = await db.select({ total: count() }).from(orders).where(completedUserOrders);
 
     // Query user's orders with pagination
     const userOrders = await db.query.orders.findMany({
-      where: eq(orders.userId, session.user.id),
+      where: completedUserOrders,
       orderBy: (orders, { desc }) => [desc(orders.createdAt)],
       limit,
       offset,
