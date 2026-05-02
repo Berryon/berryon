@@ -1,15 +1,15 @@
 # Berryon Product Overview
 
-Berryon is an AI-powered infinite canvas editor for creative image and video generation. Users work on a spatial canvas where they can generate, arrange, and refine AI content — images, videos, and character cards — through both direct controls and an AI agent chat.
+Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users work on a spatial canvas where they can generate, compare, arrange, and refine visual assets through both direct controls and an AI agent chat.
 
-**Product positioning:** AI design studio for visual creators. Infinite canvas is the control surface; multi-model generation and AI Agent are the accelerators. Target: graphic designers, VI designers, and brand designers who need to generate, compare, and organize visual assets.
+**Product positioning:** Infinite-canvas AIGC tool for general designers. The canvas is the control surface; multi-model generation and AI Agent are the accelerators. Target: graphic designers, VI designers, brand designers, content designers, and creative professionals who need to generate, compare, organize, and iterate visual assets.
 
 **Product roadmap:** See [`plans/2026-03-09-product-roadmap.md`](plans/2026-03-09-product-roadmap.md) for P0-P3 priorities.
 
 ## Core Concepts
 
 - **Canvas** — an infinite tldraw-based workspace per project, where all content lives as draggable, resizable shapes
-- **Character Card** — a custom shape type that bundles a character's name, description, tags, and reference images for consistent AI generation
+- **Reference Card** — a custom shape type that bundles reusable visual direction, descriptions, tags, and reference images for consistent AI generation
 - **Credits** — the internal currency consumed by AI operations (generation, inpainting, upscaling, video)
 - **Agent** — an AI chat assistant (Claude) that can see the canvas and execute actions on it
 
@@ -43,7 +43,7 @@ The canvas is the core workspace. It extends tldraw with custom shapes, overlays
 #### Toolbar & Controls
 
 - **Vertical toolbar** — standard tldraw tools (select, hand, draw, eraser, text, shapes)
-- **Top bar** — back button, project name, save button, create character card button
+- **Top bar** — back button, project name, save button, create reference card button
 - **Floating Action Bar** — appears when an image/shape is selected; primary AI trigger
   - Text prompt textarea
   - Mode toggle: image / video
@@ -101,9 +101,9 @@ Two models:
 - Aspect ratios: 16:9, 9:16
 - Inline playback: single-click to select, double-click to play
 
-#### Character Cards
+#### Reference Cards
 
-Custom shape type for managing AI characters:
+Custom shape type for managing reusable visual references:
 - Display mode: name, description, tags, up to 4 reference images
 - Edit mode: inline form to edit name/description/tags, upload reference images
 - Can be created via top bar button or through agent chat
@@ -124,14 +124,14 @@ Custom shape type for managing AI characters:
 ### AI Agent Chat
 
 A collapsible chat panel (bottom-right corner) powered by Claude:
-- Canvas-aware: receives all shape data, character cards, and current selection
+- Canvas-aware: receives all shape data, reference cards, and current selection
 - Multi-turn: agent can chain up to 20 turns per user message
 - Streaming SSE responses with real-time action execution
 - Persisted conversation history per project
 
 Agent capabilities:
 - Send text messages (always responds in Chinese)
-- Create/update character cards (with AI-generated reference images)
+- Create/update reference cards (with AI-generated reference images)
 - Move, delete, select shapes
 - Generate images and videos (server-side execution)
 - Arrange/layout shapes in grid, row, column, or free patterns
