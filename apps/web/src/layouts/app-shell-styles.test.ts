@@ -32,8 +32,10 @@ test("app sidebar exposes community entry inside the main workspace", () => {
   assert.match(sidebarSource, /SidebarCommunityLink/);
   assert.match(communitySource, /getCommunityLink/);
   assert.match(communitySource, /sidebar\.community/);
-  assert.match(communitySource, /DiscordLogo/);
+  assert.match(communitySource, /DiscordIcon/);
   assert.match(communitySource, /FeishuIcon/);
+  assert.match(sidebarSource, /<FeedbackDialog[\s\S]*<SidebarCommunityLink \/>/);
+  assert.match(sidebarSource, /<FeedbackDialog[\s\S]*<SidebarCommunityLink collapsed \/>/);
 });
 
 test("app sidebar marks assets active while the asset library dialog is open", () => {

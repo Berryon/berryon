@@ -1,18 +1,9 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
-import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo, LogoIcon } from "@/components/common/logo";
 import { SidebarCommunityLink } from "@/components/layout/sidebar-community-link";
+import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { useSettingsModal } from "@/components/settings/settings-context";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
 import { formatCount } from "@/i18n/format";
@@ -32,10 +23,8 @@ import {
   Lightning,
   Megaphone,
   Plus,
-  ShieldCheck,
   Sidebar,
   SidebarSimple,
-  SignOut,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -139,19 +128,16 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <Link to={ROUTES.HOME}>
                     <Logo size="lg" />
                   </Link>
-                  <div className="flex items-center gap-1">
-                    {env.VITE_BETA_MODE && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                            {t("sidebar.betaBadge")}
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">{t("sidebar.betaTooltip")}</TooltipContent>
-                      </Tooltip>
-                    )}
-                    <SidebarCommunityLink />
-                  </div>
+                  {env.VITE_BETA_MODE && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                          {t("sidebar.betaBadge")}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">{t("sidebar.betaTooltip")}</TooltipContent>
+                    </Tooltip>
+                  )}
                 </div>
 
                 <Link to={ROUTES.HOME} className="block">
@@ -210,13 +196,13 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
             </p>
           ) : null}
           {navItems.map((item) => {
-            const isActive =
-              item.active ??
-              (item.href === undefined
-                ? false
-                : item.href === ROUTES.HOME
-                  ? location.pathname === item.href
-                  : location.pathname.startsWith(item.href));
+            let routeActive = false;
+            if (item.href === ROUTES.HOME) {
+              routeActive = location.pathname === item.href;
+            } else if (item.href !== undefined) {
+              routeActive = location.pathname.startsWith(item.href);
+            }
+            const isActive = item.active ?? routeActive;
 
             if (isExpanded) {
               if (item.href === undefined) {
@@ -225,7 +211,12 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                     key={item.title}
                     type="button"
                     onClick={item.action}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left text-sm font-medium transition-colors",
+                      isActive
+                        ? "border-border bg-accent text-foreground"
+                        : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                    )}
                   >
                     <item.icon className="h-4 w-4 flex-shrink-0" />
                     <span className="truncate">{item.title}</span>
@@ -257,7 +248,12 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                     <button
                       type="button"
                       onClick={item.action}
-                      className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                      className={cn(
+                        "mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors",
+                        isActive
+                          ? "border-border bg-accent text-foreground"
+                          : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                      )}
                     >
                       <item.icon className="h-4 w-4" />
                     </button>
@@ -294,6 +290,15 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <span className="truncate">{t("sidebar.buyCredits")}</span>
                 </button>
 
+                <FeedbackDialog
+                  trigger={
+                    <span className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground">
+                      <ChatDots className="h-4 w-4 flex-shrink-0" />
+                      <span className="truncate">{t("sidebar.feedback")}</span>
+                    </span>
+                  }
+                />
+                <SidebarCommunityLink />
                 <button
                   type="button"
                   onClick={() => openSettingsModal("referral")}
@@ -310,63 +315,15 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <GearSix className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{t("sidebar.settings")}</span>
                 </button>
-                <FeedbackDialog
-                  trigger={
-                    <span className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground">
-                      <ChatDots className="h-4 w-4 flex-shrink-0" />
-                      <span className="truncate">{t("sidebar.feedback")}</span>
-                    </span>
-                  }
-                />
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition-colors hover:bg-accent/55"
-                    >
-                      <Avatar className="h-10 w-10 border border-border/80 bg-secondary/70">
-                        <AvatarFallback className="bg-transparent text-sm font-medium text-foreground">
-                          {userInitials}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-foreground">
-                          {session?.user.name ?? "Berryon"}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {session?.user.email}
-                        </p>
-                      </div>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56">
-                    <DropdownMenuLabel className="font-normal">
-                      <div className="flex flex-col space-y-1">
-                        <p className="text-sm font-medium">{session?.user.name}</p>
-                        <p className="text-xs text-muted-foreground">{session?.user.email}</p>
-                      </div>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {adminData?.isAdmin && (
-                      <DropdownMenuItem asChild>
-                        <Link to={ROUTES.ADMIN}>
-                          <ShieldCheck className="mr-2 h-4 w-4" />
-                          {t("header.admin")}
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuSeparator />
-                    <div className="px-2 py-1.5">
-                      <LanguageSwitcher />
-                    </div>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleSignOut}>
-                      <SignOut className="mr-2 h-4 w-4" />
-                      {t("header.signOut")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <SidebarUserMenu
+                  expanded
+                  userInitials={userInitials}
+                  userName={session?.user.name}
+                  userEmail={session?.user.email}
+                  isAdmin={adminData?.isAdmin}
+                  onSignOut={handleSignOut}
+                />
 
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -399,6 +356,19 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
 
                 <Tooltip>
                   <TooltipTrigger asChild>
+                    <FeedbackDialog
+                      trigger={
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground">
+                          <ChatDots className="h-4 w-4" />
+                        </span>
+                      }
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t("sidebar.feedback")}</TooltipContent>
+                </Tooltip>
+                <SidebarCommunityLink collapsed />
+                <Tooltip>
+                  <TooltipTrigger asChild>
                     <button
                       type="button"
                       onClick={() => openSettingsModal("referral")}
@@ -421,59 +391,15 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   </TooltipTrigger>
                   <TooltipContent side="right">{t("sidebar.settings")}</TooltipContent>
                 </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <FeedbackDialog
-                      trigger={
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground">
-                          <ChatDots className="h-4 w-4" />
-                        </span>
-                      }
-                    />
-                  </TooltipTrigger>
-                  <TooltipContent side="right">{t("sidebar.feedback")}</TooltipContent>
-                </Tooltip>
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl transition-colors hover:bg-accent/55"
-                    >
-                      <Avatar className="h-9 w-9 border border-border/80 bg-secondary/70">
-                        <AvatarFallback className="bg-transparent text-sm font-medium text-foreground">
-                          {userInitials}
-                        </AvatarFallback>
-                      </Avatar>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56">
-                    <DropdownMenuLabel className="font-normal">
-                      <div className="flex flex-col space-y-1">
-                        <p className="text-sm font-medium">{session?.user.name}</p>
-                        <p className="text-xs text-muted-foreground">{session?.user.email}</p>
-                      </div>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {adminData?.isAdmin && (
-                      <DropdownMenuItem asChild>
-                        <Link to={ROUTES.ADMIN}>
-                          <ShieldCheck className="mr-2 h-4 w-4" />
-                          {t("header.admin")}
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuSeparator />
-                    <div className="px-2 py-1.5">
-                      <LanguageSwitcher />
-                    </div>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleSignOut}>
-                      <SignOut className="mr-2 h-4 w-4" />
-                      {t("header.signOut")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <SidebarUserMenu
+                  expanded={false}
+                  userInitials={userInitials}
+                  userName={session?.user.name}
+                  userEmail={session?.user.email}
+                  isAdmin={adminData?.isAdmin}
+                  onSignOut={handleSignOut}
+                />
 
                 <Tooltip>
                   <TooltipTrigger asChild>
