@@ -8,6 +8,7 @@ import checkoutRoute, { buildCheckoutCancelUrl, buildCheckoutSuccessUrl } from "
 
 const mocks = vi.hoisted(() => ({
   getSessionOrMock: vi.fn(),
+  checkoutSessionsCreate: vi.fn(),
   checkoutSessionsRetrieve: vi.fn(),
   billingPortalSessionsCreate: vi.fn(),
 }));
@@ -20,6 +21,7 @@ vi.mock("../lib/stripe", () => ({
   getStripe: () => ({
     checkout: {
       sessions: {
+        create: mocks.checkoutSessionsCreate,
         retrieve: mocks.checkoutSessionsRetrieve,
       },
     },
@@ -37,6 +39,7 @@ describe("checkout route", () => {
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
     mocks.getSessionOrMock.mockResolvedValue(null);
+    mocks.checkoutSessionsCreate.mockReset();
     mocks.checkoutSessionsRetrieve.mockReset();
     mocks.billingPortalSessionsCreate.mockReset();
   });
@@ -99,6 +102,33 @@ describe("checkout route", () => {
     const json: any = await res.json();
     expect(json.success).toBe(false);
     expect(json.error.code).toBe("SUBSCRIPTION_DISABLED");
+  });
+
+  it("lets Stripe dynamically choose checkout payment methods from Dashboard settings", async () => {
+    const account = await createTestUser({ id: "test-user-id" });
+    mocks.getSessionOrMock.mockResolvedValue({
+      session: { id: "test-session-id", userId: account.id },
+      user: { id: account.id, name: account.name, email: account.email },
+    });
+    mocks.checkoutSessionsCreate.mockResolvedValue({
+      id: "cs_test_dynamic_payment_methods",
+      url: "https://checkout.stripe.test/session",
+      amount_total: 499,
+      currency: "gbp",
+    });
+
+    const app = new Hono();
+    app.route("/checkout", checkoutRoute);
+
+    const res = await app.request("/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ packageId: "starter", returnPath: "/pricing" }),
+    });
+
+    expect(res.status).toBe(200);
+    const [sessionCreateParams] = mocks.checkoutSessionsCreate.mock.calls[0];
+    expect(sessionCreateParams).not.toHaveProperty("payment_method_types");
   });
 
   it("backfills a Stripe customer from purchase history before opening the billing portal", async () => {

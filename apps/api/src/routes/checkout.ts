@@ -140,7 +140,6 @@ const checkoutRoute = new Hono()
           };
 
       const checkoutSession = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
         line_items: [lineItem],
         mode: "payment",
         success_url: buildCheckoutSuccessUrl(FRONTEND_URL, returnPath),
