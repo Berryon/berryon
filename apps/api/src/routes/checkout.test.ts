@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
-import checkoutRoute, { buildCheckoutSuccessUrl } from "./checkout";
+import checkoutRoute, { buildCheckoutCancelUrl, buildCheckoutSuccessUrl } from "./checkout";
 
 const mocks = vi.hoisted(() => ({
   getSessionOrMock: vi.fn(),
@@ -55,6 +55,21 @@ describe("checkout route", () => {
     expect(buildCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1?from=billing")).toBe(
       "https://berryon.art/canvas/project-1?from=billing&recharge=success&session_id={CHECKOUT_SESSION_ID}",
     );
+    expect(buildCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1#shape-1")).toBe(
+      "https://berryon.art/canvas/project-1?recharge=success&session_id={CHECKOUT_SESSION_ID}#shape-1",
+    );
+  });
+
+  it("builds checkout cancel urls for home and safe return paths", () => {
+    expect(buildCheckoutCancelUrl("https://berryon.art/")).toBe(
+      "https://berryon.art/home?recharge=cancelled",
+    );
+    expect(buildCheckoutCancelUrl("https://berryon.art", "/canvas/project-1?from=billing")).toBe(
+      "https://berryon.art/canvas/project-1?from=billing&recharge=cancelled",
+    );
+    expect(buildCheckoutCancelUrl("https://berryon.art", "/canvas/project-1#shape-1")).toBe(
+      "https://berryon.art/canvas/project-1?recharge=cancelled#shape-1",
+    );
   });
 
   it("falls back to home for unsafe return paths", () => {
@@ -63,6 +78,9 @@ describe("checkout route", () => {
     );
     expect(buildCheckoutSuccessUrl("https://berryon.art", "/\\evil:test")).toBe(
       "https://berryon.art/home?recharge=success&session_id={CHECKOUT_SESSION_ID}",
+    );
+    expect(buildCheckoutCancelUrl("https://berryon.art", "https://evil.test")).toBe(
+      "https://berryon.art/home?recharge=cancelled",
     );
   });
 

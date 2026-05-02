@@ -60,6 +60,17 @@ const RECHARGE_MODEL_FAMILIES = [
 
 const MODEL_MARQUEE_SPEED_PX_PER_SECOND = 18;
 const MODEL_MARQUEE_EDGE_PAUSE_MS = 900;
+const MAX_CHECKOUT_RETURN_PATH_LENGTH = 200;
+
+function buildCheckoutReturnPath(location: ReturnType<typeof useLocation>): string {
+  const fullPath = `${location.pathname}${location.search}${location.hash}`;
+
+  if (fullPath.length <= MAX_CHECKOUT_RETURN_PATH_LENGTH) {
+    return fullPath;
+  }
+
+  return location.pathname;
+}
 
 export function RechargeDialog() {
   const { isOpen, reason, close } = useRechargeStore();
@@ -80,11 +91,10 @@ export function RechargeDialog() {
 
   const checkout = useMutation({
     mutationFn: async (packageId: string) => {
-      const isCanvas = location.pathname.startsWith("/canvas/");
       const response = await api.api.checkout.$post({
         json: {
           packageId,
-          ...(isCanvas ? { returnPath: location.pathname } : {}),
+          returnPath: buildCheckoutReturnPath(location),
         },
       });
       const json = await response.json();

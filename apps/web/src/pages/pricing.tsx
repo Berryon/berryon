@@ -26,7 +26,9 @@ export function PricingPage() {
 
   const creditCheckout = useMutation({
     mutationFn: async (packageId: string) => {
-      const response = await api.api.checkout.$post({ json: { packageId } });
+      const response = await api.api.checkout.$post({
+        json: { packageId, returnPath: "/pricing" },
+      });
       const json = await response.json();
       if (!json.success) throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
       return json.data;

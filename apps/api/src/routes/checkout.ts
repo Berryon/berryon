@@ -19,11 +19,27 @@ function isSafeReturnPath(returnPath: string | undefined): returnPath is string 
   );
 }
 
+function appendCheckoutQuery(path: string, query: string): string {
+  const hashIndex = path.indexOf("#");
+  const pathBeforeHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path;
+  const hash = hashIndex >= 0 ? path.slice(hashIndex) : "";
+  const separator = pathBeforeHash.includes("?") ? "&" : "?";
+  return `${pathBeforeHash}${separator}${query}${hash}`;
+}
+
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
   const baseUrl = frontendUrl.replace(/\/$/, "");
   const path = isSafeReturnPath(returnPath) ? returnPath : "/home";
-  const separator = path.includes("?") ? "&" : "?";
-  return `${baseUrl}${path}${separator}recharge=success&session_id={CHECKOUT_SESSION_ID}`;
+  return `${baseUrl}${appendCheckoutQuery(
+    path,
+    "recharge=success&session_id={CHECKOUT_SESSION_ID}",
+  )}`;
+}
+
+export function buildCheckoutCancelUrl(frontendUrl: string, returnPath?: string): string {
+  const baseUrl = frontendUrl.replace(/\/$/, "");
+  const path = isSafeReturnPath(returnPath) ? returnPath : "/home";
+  return `${baseUrl}${appendCheckoutQuery(path, "recharge=cancelled")}`;
 }
 
 async function resolveStripeCustomerIdForPortal(
@@ -128,7 +144,7 @@ const checkoutRoute = new Hono()
         line_items: [lineItem],
         mode: "payment",
         success_url: buildCheckoutSuccessUrl(FRONTEND_URL, returnPath),
-        cancel_url: `${FRONTEND_URL.replace(/\/$/, "")}/pricing?canceled=true`,
+        cancel_url: buildCheckoutCancelUrl(FRONTEND_URL, returnPath),
         customer: userData?.stripeCustomerId ?? undefined,
         customer_creation: userData?.stripeCustomerId ? undefined : "always",
         client_reference_id: session.user.id,
