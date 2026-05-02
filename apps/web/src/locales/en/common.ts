@@ -25,6 +25,7 @@ export const common = {
     subscribe: "Subscribe",
     processing: "Processing...",
     currentPlan: "Current Plan",
+    close: "Close",
   },
   status: {
     loading: "Loading...",

@@ -5,6 +5,7 @@ import {
   hasNewAppVersion,
   shouldCheckAppVersion,
 } from "@/lib/app-version";
+import { Info, X } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -45,15 +46,43 @@ export function UpdateNotifier() {
           notifiedVersionRef.current !== manifest.version
         ) {
           notifiedVersionRef.current = manifest.version;
-          toast.info(t("updateAvailable.title"), {
-            id: UPDATE_TOAST_ID,
-            description: t("updateAvailable.description"),
-            duration: Number.POSITIVE_INFINITY,
-            action: {
-              label: t("updateAvailable.reload"),
-              onClick: () => window.location.reload(),
+          toast.custom(
+            (toastId) => (
+              <div className="flex w-[calc(100vw-2rem)] max-w-sm items-start gap-3 rounded-lg border border-border bg-popover/95 p-4 text-foreground shadow-[0_24px_60px_rgba(0,0,0,0.42)] backdrop-blur-xl">
+                <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
+                  <Info size={15} weight="bold" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="text-sm font-semibold leading-none tracking-normal">
+                    {t("updateAvailable.title")}
+                  </div>
+                  <div className="text-sm leading-5 text-muted-foreground">
+                    {t("updateAvailable.description")}
+                  </div>
+                  <button
+                    type="button"
+                    className="mt-2 inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover"
+                    onClick={() => window.location.reload()}
+                  >
+                    {t("updateAvailable.reload")}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover"
+                  aria-label={t("actions.close")}
+                  onClick={() => toast.dismiss(toastId)}
+                >
+                  <X size={15} weight="bold" aria-hidden />
+                </button>
+              </div>
+            ),
+            {
+              id: UPDATE_TOAST_ID,
+              duration: Number.POSITIVE_INFINITY,
+              position: "bottom-right",
             },
-          });
+          );
         }
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;

@@ -25,6 +25,7 @@ export const common = {
     subscribe: "订阅",
     processing: "处理中...",
     currentPlan: "当前方案",
+    close: "关闭",
   },
   status: {
     loading: "加载中...",
