@@ -4,6 +4,7 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { Resend } from "resend";
 import { db } from "./db";
 import { consumeInviteCode } from "./lib/invite-code-service";
+import { grantSignupBonusForNewUser } from "./lib/signup-bonus-service";
 
 /**
  * Pending invite code claims — maps email → invite code.
@@ -132,6 +133,8 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user) => {
+          await grantSignupBonusForNewUser(user.id, user.email);
+
           // Consume pending invite code claim
           const claim = pendingInviteClaims.get(user.email.toLowerCase());
           if (claim) {

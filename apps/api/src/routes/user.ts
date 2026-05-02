@@ -5,10 +5,11 @@ import {
   updateUserSchema,
   updateUserTimezoneSchema,
 } from "@repo/shared";
-import { count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, notInArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
+import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter";
 import { ensureDailyGranted } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
@@ -160,18 +161,19 @@ const userRoute = new Hono()
 
     const { page, limit } = c.req.valid("query");
     const offset = (page - 1) * limit;
+    const visibleCreditRecords = and(
+      eq(creditRecords.userId, session.user.id),
+      notInArray(creditRecords.type, [...DEFAULT_HIDDEN_CREDIT_RECORD_TYPES]),
+    );
 
     const [records, countResult] = await Promise.all([
       db.query.creditRecords.findMany({
-        where: eq(creditRecords.userId, session.user.id),
+        where: visibleCreditRecords,
         orderBy: [desc(creditRecords.createdAt)],
         limit,
         offset,
       }),
-      db
-        .select({ total: count() })
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, session.user.id)),
+      db.select({ total: count() }).from(creditRecords).where(visibleCreditRecords),
     ]);
 
     // Resolve project names from metadata.projectId

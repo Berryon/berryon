@@ -160,6 +160,55 @@ async function blockSignupRewardEvent(input: {
 }
 
 /**
+ * Grants the promised permanent signup bonus at the actual user-creation boundary.
+ *
+ * The prepare/evaluate reward-event flow still records Turnstile/IP context when
+ * available, but it must not be the only path to the product promise: every new
+ * user should receive the permanent signup bonus exactly once.
+ */
+export async function grantSignupBonusForNewUser(userId: string, email: string): Promise<void> {
+  try {
+    const emailHash = hashRewardIdentifier(normalizeEmail(email));
+
+    await db.transaction(async (tx) => {
+      await lockUserForSignupBonusEvaluation(tx, userId);
+      if (await hasSignupBonusCreditRecord(tx, userId)) return;
+
+      const { event } = await findPendingSignupRewardEvent({
+        executor: tx,
+        emailHash,
+      });
+
+      const metadata: Record<string, unknown> = { source: "user_create" };
+      if (event) {
+        metadata.rewardEventId = event.id;
+        if (event.ipHash) {
+          metadata.ipHash = event.ipHash;
+        }
+      }
+
+      await addPermanentCredits(userId, SIGNUP_BONUS_CREDITS, "signup_bonus", metadata, tx);
+
+      if (event) {
+        const grantTime = new Date();
+        await tx
+          .update(rewardEvents)
+          .set({
+            status: "granted",
+            userId,
+            amount: SIGNUP_BONUS_CREDITS,
+            qualifiedAt: grantTime,
+            updatedAt: grantTime,
+          })
+          .where(eq(rewardEvents.id, event.id));
+      }
+    });
+  } catch (error) {
+    console.error(`Failed to grant signup bonus for new user ${userId}:`, error);
+  }
+}
+
+/**
  * Evaluates a prepared signup bonus reward for the current request.
  *
  * This is intentionally fail-closed and non-throwing for auth/user flows:

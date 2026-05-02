@@ -7,7 +7,7 @@ import { creditRecords, rewardEvents, user } from "../../db/schema";
 import { createTestUser } from "../../test/setup";
 import { addPermanentCredits } from "../credits-service";
 import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "../reward-event-service";
-import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
+import { ensureSignupBonusEvaluated, grantSignupBonusForNewUser } from "../signup-bonus-service";
 
 function createTestApp(userId: string, email: string) {
   return new Hono().get("/evaluate", async (c) => {
@@ -77,6 +77,43 @@ async function getSignupBonusRecords(userId: string) {
 }
 
 describe("ensureSignupBonusEvaluated", () => {
+  it("grants permanent signup bonus for a newly created user without a prepared event", async () => {
+    const testUser = await createTestUser({
+      email: "new-direct@example.com",
+      dailyBalance: 0,
+      permanentBalance: 0,
+    });
+
+    await grantSignupBonusForNewUser(testUser.id, testUser.email);
+
+    expect(await getUserBalances(testUser.id)).toEqual({
+      credits: SIGNUP_BONUS_CREDITS,
+      permanentBalance: SIGNUP_BONUS_CREDITS,
+    });
+
+    const records = await getSignupBonusRecords(testUser.id);
+    expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
+  });
+
+  it("does not double-grant permanent signup bonus when new-user grant runs twice", async () => {
+    const testUser = await createTestUser({
+      email: "new-idempotent@example.com",
+      dailyBalance: 0,
+      permanentBalance: 0,
+    });
+
+    await grantSignupBonusForNewUser(testUser.id, testUser.email);
+    await grantSignupBonusForNewUser(testUser.id, testUser.email);
+
+    expect(await getUserBalances(testUser.id)).toEqual({
+      credits: SIGNUP_BONUS_CREDITS,
+      permanentBalance: SIGNUP_BONUS_CREDITS,
+    });
+
+    const records = await getSignupBonusRecords(testUser.id);
+    expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
+  });
+
   it("grants signup bonus once when a valid pending reward event exists and cookie is present", async () => {
     const testUser = await createTestUser({
       email: "creator@example.com",
