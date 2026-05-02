@@ -23,6 +23,7 @@ export const app = {
     inviteAndEarn: "邀请赚取",
     settings: "设置",
     feedback: "反馈",
+    community: "社群",
     betaBadge: "Beta",
     betaTooltip: "Berryon 正在公测中，欢迎随时反馈",
   },

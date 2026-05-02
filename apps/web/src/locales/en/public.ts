@@ -1,6 +1,8 @@
 export const publicMessages = {
   header: {
     pricing: "Pricing",
+    discord: "Discord",
+    community: "Community",
     openMenu: "Open menu",
   },
   footer: {
@@ -8,6 +10,7 @@ export const publicMessages = {
       "Access every top AI model. Generate, compare, and refine your creative work on one infinite canvas.",
     product: "Product",
     community: "Community",
+    joinDiscord: "Join Discord",
     joinCommunity: "Join Beta Community",
     legal: "Legal",
     copyright: "© {{year}} Berryon. All rights reserved.",

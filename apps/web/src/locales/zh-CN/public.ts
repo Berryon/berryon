@@ -1,12 +1,15 @@
 export const publicMessages = {
   header: {
     pricing: "价格",
+    discord: "Discord",
+    community: "社群",
     openMenu: "打开菜单",
   },
   footer: {
     description: "接入所有顶级 AI 模型，在同一块画布上生成、对比、打磨你的创意。",
     product: "产品",
     community: "社群",
+    joinDiscord: "加入 Discord",
     joinCommunity: "加入内测社群",
     legal: "法律",
     copyright: "© {{year}} Berryon。保留所有权利。",

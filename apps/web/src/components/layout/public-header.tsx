@@ -2,8 +2,10 @@ import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { env } from "@/env";
 import { useScroll } from "@/hooks/use-scroll";
 import { useSession } from "@/lib/auth-client";
+import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { List } from "@phosphor-icons/react";
@@ -17,9 +19,13 @@ interface PublicHeaderProps {
 export function PublicHeader({ transparent = false }: PublicHeaderProps) {
   const { data: session, isPending } = useSession();
   const scrolled = useScroll(10);
-  const { t } = useTranslation(["common", "public"]);
+  const { t, i18n } = useTranslation(["common", "public"]);
 
   const showSolid = !transparent || scrolled;
+  const communityLink = getCommunityLink({
+    locale: i18n.resolvedLanguage,
+    discordUrl: env.VITE_DISCORD_URL,
+  });
 
   return (
     <header
@@ -42,6 +48,14 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
           >
             {t("public:header.pricing")}
           </Link>
+          <a
+            href={communityLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t(communityLink.headerLabelKey)}
+          </a>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -79,6 +93,14 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
                 >
                   {t("public:header.pricing")}
                 </Link>
+                <a
+                  href={communityLink.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {t(communityLink.headerLabelKey)}
+                </a>
                 <div className="my-4 h-px bg-white/10" />
                 <div className="pb-2">
                   <LanguageSwitcher />

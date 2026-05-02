@@ -1,6 +1,7 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo, LogoIcon } from "@/components/common/logo";
+import { SidebarCommunityLink } from "@/components/layout/sidebar-community-link";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
   const { t, i18n } = useTranslation(["app", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const isAssetLibraryOpen = useAssetStore((state) => state.open && state.mode === "manage");
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
     queryFn: async () => {
@@ -105,6 +107,7 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
       title: t("sidebar.assets"),
       action: openAssetLibrary,
       icon: FolderSimple,
+      active: isAssetLibraryOpen,
     },
     {
       title: t("sidebar.changelog"),
@@ -136,16 +139,19 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <Link to={ROUTES.HOME}>
                     <Logo size="lg" />
                   </Link>
-                  {env.VITE_BETA_MODE && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                          {t("sidebar.betaBadge")}
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">{t("sidebar.betaTooltip")}</TooltipContent>
-                    </Tooltip>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {env.VITE_BETA_MODE && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                            {t("sidebar.betaBadge")}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">{t("sidebar.betaTooltip")}</TooltipContent>
+                      </Tooltip>
+                    )}
+                    <SidebarCommunityLink />
+                  </div>
                 </div>
 
                 <Link to={ROUTES.HOME} className="block">
@@ -205,11 +211,12 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
           ) : null}
           {navItems.map((item) => {
             const isActive =
-              item.href === undefined
+              item.active ??
+              (item.href === undefined
                 ? false
                 : item.href === ROUTES.HOME
                   ? location.pathname === item.href
-                  : location.pathname.startsWith(item.href);
+                  : location.pathname.startsWith(item.href));
 
             if (isExpanded) {
               if (item.href === undefined) {
@@ -278,7 +285,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
           <div className="mt-auto border-t border-border/70 p-3">
             {isExpanded ? (
               <div className="space-y-1.5">
-                {/* Buy Credits CTA */}
                 <button
                   type="button"
                   onClick={() => useRechargeStore.getState().open()}
@@ -288,7 +294,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <span className="truncate">{t("sidebar.buyCredits")}</span>
                 </button>
 
-                {/* Flat action buttons */}
                 <button
                   type="button"
                   onClick={() => openSettingsModal("referral")}
@@ -314,7 +319,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   }
                 />
 
-                {/* User row with simplified dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
@@ -364,7 +368,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                {/* Collapse toggle */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -381,7 +384,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1.5">
-                {/* Buy Credits CTA - collapsed */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
@@ -395,7 +397,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <TooltipContent side="right">{t("sidebar.buyCredits")}</TooltipContent>
                 </Tooltip>
 
-                {/* Flat action buttons - collapsed */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
@@ -433,7 +434,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <TooltipContent side="right">{t("sidebar.feedback")}</TooltipContent>
                 </Tooltip>
 
-                {/* User avatar - collapsed */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
@@ -475,7 +475,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                {/* Collapse toggle - collapsed */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button

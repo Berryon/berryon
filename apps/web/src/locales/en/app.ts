@@ -23,6 +23,7 @@ export const app = {
     inviteAndEarn: "Invite & Earn",
     settings: "Settings",
     feedback: "Feedback",
+    community: "Community",
     betaBadge: "Beta",
     betaTooltip: "Berryon is in public beta — your feedback is welcome.",
   },

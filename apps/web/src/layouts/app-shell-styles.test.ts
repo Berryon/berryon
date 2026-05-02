@@ -21,6 +21,29 @@ test("app layout shell avoids backdrop blur classes", () => {
   }
 });
 
+test("app sidebar exposes community entry inside the main workspace", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+  const communitySource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-community-link.tsx"),
+    "utf8",
+  );
+
+  assert.match(sidebarSource, /SidebarCommunityLink/);
+  assert.match(communitySource, /getCommunityLink/);
+  assert.match(communitySource, /sidebar\.community/);
+  assert.match(communitySource, /DiscordLogo/);
+  assert.match(communitySource, /FeishuIcon/);
+});
+
+test("app sidebar marks assets active while the asset library dialog is open", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+
+  assert.match(sidebarSource, /isAssetLibraryOpen/);
+  assert.match(sidebarSource, /active: isAssetLibraryOpen/);
+});
+
 function collectTsFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = resolve(directory, entry.name);

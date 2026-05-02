@@ -1,11 +1,16 @@
 import { Logo } from "@/components/common/logo";
 import { env } from "@/env";
+import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 export function PublicFooter() {
-  const { t } = useTranslation(["common", "public"]);
+  const { t, i18n } = useTranslation(["common", "public"]);
+  const communityLink = getCommunityLink({
+    locale: i18n.resolvedLanguage,
+    discordUrl: env.VITE_DISCORD_URL,
+  });
 
   return (
     <footer className="border-t border-white/10 bg-black/25">
@@ -37,25 +42,23 @@ export function PublicFooter() {
           </div>
 
           <div className="space-y-6">
-            {env.VITE_FEISHU_GROUP_URL && (
-              <div>
-                <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                  {t("public:footer.community")}
-                </h3>
-                <ul className="mt-4 space-y-2">
-                  <li>
-                    <a
-                      href={env.VITE_FEISHU_GROUP_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {t("public:footer.joinCommunity")}
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            )}
+            <div>
+              <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                {t("public:footer.community")}
+              </h3>
+              <ul className="mt-4 space-y-2">
+                <li>
+                  <a
+                    href={communityLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {t(communityLink.footerLabelKey)}
+                  </a>
+                </li>
+              </ul>
+            </div>
 
             <div>
               <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">

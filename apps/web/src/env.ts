@@ -14,8 +14,8 @@ const envSchema = z.object({
     .transform((v) => v === "true" || v === "1")
     .optional()
     .default("false"),
-  // Feishu group join URL for community
-  VITE_FEISHU_GROUP_URL: z.string().optional().default(""),
+  // Community join URLs
+  VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_TURNSTILE_SITE_KEY: z.string().optional().default(""),
 });
 

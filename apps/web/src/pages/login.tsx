@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { env } from "@/env";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
+import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { EnvelopeSimple, Ticket } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
@@ -16,7 +17,7 @@ export function LoginPage() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.HOME;
-  const { t } = useTranslation(["common", "auth"]);
+  const { t, i18n } = useTranslation(["common", "auth"]);
   const [email, setEmail] = useState("");
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
@@ -32,6 +33,10 @@ export function LoginPage() {
 
   const isBetaMode = env.VITE_BETA_MODE;
   const isTurnstileRequired = Boolean(env.VITE_TURNSTILE_SITE_KEY);
+  const communityLink = getCommunityLink({
+    locale: i18n.resolvedLanguage,
+    discordUrl: env.VITE_DISCORD_URL,
+  });
 
   const handleTurnstileToken = useCallback((token: string) => {
     setTurnstileToken(token);
@@ -236,18 +241,16 @@ export function LoginPage() {
               </Button>
             </form>
 
-            {env.VITE_FEISHU_GROUP_URL && (
-              <p className="text-center text-xs text-muted-foreground">
-                <a
-                  href={env.VITE_FEISHU_GROUP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline hover:text-foreground"
-                >
-                  {t("auth:inviteCode.getCode")}
-                </a>
-              </p>
-            )}
+            <p className="text-center text-xs text-muted-foreground">
+              <a
+                href={communityLink.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-foreground"
+              >
+                {t("auth:inviteCode.getCode")}
+              </a>
+            </p>
           </CardContent>
         </Card>
       </div>

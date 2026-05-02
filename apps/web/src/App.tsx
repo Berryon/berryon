@@ -18,6 +18,7 @@ import { ROUTES } from "./lib/routes";
 // Layouts
 import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
+import { ContentLayout } from "./layouts/content-layout";
 import { PublicLayout } from "./layouts/public-layout";
 
 // App Pages (protected)
@@ -86,9 +87,13 @@ function App() {
 
               {/* Public routes (marketing / auth) */}
               <Route element={<PublicLayout />}>
-                <Route path={ROUTES.PRICING} element={<PricingPage />} />
                 <Route path={ROUTES.LOGIN} element={<LoginPage />} />
                 <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
+              </Route>
+
+              {/* Low-frequency content pages */}
+              <Route element={<ContentLayout />}>
+                <Route path={ROUTES.PRICING} element={<PricingPage />} />
                 <Route
                   path={ROUTES.CHANGELOG}
                   element={
