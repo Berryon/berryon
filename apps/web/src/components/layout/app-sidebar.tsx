@@ -6,6 +6,7 @@ import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
+import { useChangelogUnread } from "@/hooks/use-changelog-unread";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -46,6 +47,7 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
   const { t, i18n } = useTranslation(["app", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const { hasUnread: hasUnreadChangelog } = useChangelogUnread();
   const isAssetLibraryOpen = useAssetStore((state) => state.open && state.mode === "manage");
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
@@ -102,6 +104,7 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
       title: t("sidebar.changelog"),
       href: ROUTES.CHANGELOG,
       icon: Megaphone,
+      showNew: hasUnreadChangelog,
     },
   ];
 
@@ -216,10 +219,16 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                       isActive
                         ? "border-border bg-accent text-foreground"
                         : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                      item.showNew && "relative",
                     )}
                   >
                     <item.icon className="h-4 w-4 flex-shrink-0" />
                     <span className="truncate">{item.title}</span>
+                    {item.showNew && (
+                      <span className="absolute right-3 top-2 rounded-full border border-yellow-500/35 bg-yellow-500/[0.10] px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-yellow-500">
+                        NEW
+                      </span>
+                    )}
                   </button>
                 );
               }
@@ -233,10 +242,16 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                     isActive
                       ? "border-border bg-accent text-foreground"
                       : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                    item.showNew && "relative",
                   )}
                 >
                   <item.icon className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{item.title}</span>
+                  {item.showNew && (
+                    <span className="absolute right-3 top-2 rounded-full border border-yellow-500/35 bg-yellow-500/[0.10] px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-yellow-500">
+                      NEW
+                    </span>
+                  )}
                 </Link>
               );
             }
@@ -253,9 +268,13 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                         isActive
                           ? "border-border bg-accent text-foreground"
                           : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                        item.showNew && "relative",
                       )}
                     >
                       <item.icon className="h-4 w-4" />
+                      {item.showNew && (
+                        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-yellow-500 ring-2 ring-background" />
+                      )}
                     </button>
                   ) : (
                     <Link
@@ -265,9 +284,13 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                         isActive
                           ? "border-border bg-accent text-foreground"
                           : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                        item.showNew && "relative",
                       )}
                     >
                       <item.icon className="h-4 w-4" />
+                      {item.showNew && (
+                        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-yellow-500 ring-2 ring-background" />
+                      )}
                     </Link>
                   )}
                 </TooltipTrigger>

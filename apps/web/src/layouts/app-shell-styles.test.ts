@@ -46,6 +46,17 @@ test("app sidebar marks assets active while the asset library dialog is open", (
   assert.match(sidebarSource, /active: isAssetLibraryOpen/);
 });
 
+test("app sidebar shows a fixed NEW badge for unread changelog updates", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+  const changelogSource = readFileSync(resolve(appRoot, "pages/changelog/index.tsx"), "utf8");
+
+  assert.match(sidebarSource, /useChangelogUnread/);
+  assert.match(sidebarSource, /showNew: hasUnreadChangelog/);
+  assert.match(sidebarSource, />\s*NEW\s*</);
+  assert.match(changelogSource, /markSeen\(\)/);
+});
+
 function collectTsFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = resolve(directory, entry.name);
