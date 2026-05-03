@@ -32,6 +32,7 @@ test("recharge dialog trust strip shows model families instead of providers", ()
     "SeedDream 5 Lite",
     "Kling 3.0 Pro",
     "SeedDance 1.5 Pro",
+    "Seedance 2.0",
   ]) {
     assert.match(dialogSource, new RegExp(modelName));
   }

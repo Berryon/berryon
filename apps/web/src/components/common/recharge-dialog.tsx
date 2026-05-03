@@ -56,6 +56,7 @@ const RECHARGE_MODEL_FAMILIES = [
   { id: "seedream-5-lite", name: "SeedDream 5 Lite", provider: "fal" },
   { id: "kling-v3-pro", name: "Kling 3.0 Pro", provider: "fal" },
   { id: "seedance-v1.5-pro", name: "SeedDance 1.5 Pro", provider: "fal" },
+  { id: "seedance-2.0", name: "Seedance 2.0", provider: "fal" },
 ] as const;
 
 const MODEL_MARQUEE_SPEED_PX_PER_SECOND = 18;
