@@ -3,7 +3,7 @@
  * Single source of truth for all application routes
  */
 export const ROUTES = {
-  // Public routes (marketing / auth)
+  // Public/session-aware routes (marketing / auth / explore)
   LANDING: "/",
   PRICING: "/pricing",
   IMAGE_TOOLS: "/image-tools",
@@ -11,12 +11,12 @@ export const ROUTES = {
   CHANGELOG: "/changelog",
   PRIVACY: "/privacy",
   TERMS: "/terms",
+  EXPLORE_DETAIL: "/explore/:slugOrId",
 
   // Protected routes - App
   HOME: "/home",
   PROJECTS: "/projects",
   CANVAS: "/canvas/:id",
-  EXPLORE_DETAIL: "/explore/:slugOrId",
   ADMIN: "/admin",
 } as const;
 
@@ -34,5 +34,5 @@ export function getCanvasRoute(projectId: string): string {
  */
 export function getExploreWorkRoute(slugOrId: string, assetId?: string): string {
   const search = assetId ? `?asset=${encodeURIComponent(assetId)}` : "";
-  return `/explore/${slugOrId}${search}`;
+  return `/explore/${encodeURIComponent(slugOrId)}${search}`;
 }

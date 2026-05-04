@@ -92,6 +92,11 @@ export const getExploreWorkDetailSchema = z.object({
 });
 export type GetExploreWorkDetail = z.infer<typeof getExploreWorkDetailSchema>;
 
+export const getExploreWorkDetailResponseSchema = z.object({
+  work: exploreWorkDetailSchema,
+});
+export type GetExploreWorkDetailResponse = z.infer<typeof getExploreWorkDetailResponseSchema>;
+
 export const publishExploreAssetSelectionSchema = z.object({
   taskId: z.string().uuid(),
   mediaId: z.string().uuid(),
@@ -124,6 +129,14 @@ export const saveExploreWorkSchema = z.object({
 });
 export type SaveExploreWork = z.infer<typeof saveExploreWorkSchema>;
 
+export const saveExploreWorkResponseSchema = z.object({
+  saved: z.boolean(),
+  userId: z.string(),
+  workId: z.string().uuid(),
+  assetId: z.string().uuid().nullable(),
+});
+export type SaveExploreWorkResponse = z.infer<typeof saveExploreWorkResponseSchema>;
+
 export const remixExploreAssetSchema = z.object({
   assetId: z.string().uuid(),
 });
@@ -137,3 +150,6 @@ export const remixExploreAssetResponseSchema = z.object({
   providerModel: z.string(),
 });
 export type RemixExploreAssetResponse = z.infer<typeof remixExploreAssetResponseSchema>;
+
+export const openExploreAsCanvasResponseSchema = z.object({});
+export type OpenExploreAsCanvasResponse = z.infer<typeof openExploreAsCanvasResponseSchema>;

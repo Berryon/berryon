@@ -1,28 +1,19 @@
 import { api, unwrap } from "@/lib/api";
 import type {
   ApiSuccess,
-  ExploreWorkDetail,
   GetExploreWorkDetail,
+  GetExploreWorkDetailResponse,
   ListExploreWorks,
   ListExploreWorksResponse,
+  OpenExploreAsCanvasResponse,
   PublishExploreWork,
   PublishExploreWorkResponse,
   RemixExploreAsset,
   RemixExploreAssetResponse,
   SaveExploreWork,
+  SaveExploreWorkResponse,
 } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-type ExploreDetailResponse = {
-  work: ExploreWorkDetail;
-};
-
-type SaveExploreWorkResponse = {
-  saved: boolean;
-  userId: string;
-  workId: string;
-  assetId: string | null;
-};
 
 export const exploreKeys = {
   all: ["explore"] as const,
@@ -44,7 +35,9 @@ export function useExploreWorkDetail(params: GetExploreWorkDetail) {
   return useQuery({
     queryKey: exploreKeys.detail(params),
     queryFn: () =>
-      unwrap<ApiSuccess<ExploreDetailResponse>>(api.api.explore.detail.$post({ json: params })),
+      unwrap<ApiSuccess<GetExploreWorkDetailResponse>>(
+        api.api.explore.detail.$post({ json: params }),
+      ),
     enabled: Boolean(params.slug || params.workId),
   });
 }
@@ -78,6 +71,8 @@ export function useRemixExploreAsset() {
 export function useOpenExploreAsCanvas() {
   return useMutation({
     mutationFn: (data: GetExploreWorkDetail) =>
-      unwrap<ApiSuccess<unknown>>(api.api.explore["open-as-canvas"].$post({ json: data })),
+      unwrap<ApiSuccess<OpenExploreAsCanvasResponse>>(
+        api.api.explore["open-as-canvas"].$post({ json: data }),
+      ),
   });
 }
