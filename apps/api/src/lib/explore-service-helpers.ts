@@ -81,23 +81,38 @@ export function parseCursor(cursor: string | null) {
   return { updatedAt, id };
 }
 
-function sanitizePublicRequestPayload(payload: unknown, referencesArePublic: boolean) {
-  if (payload == null) {
-    return null;
+function stripHiddenReferencePayloadFields(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripHiddenReferencePayloadFields(item));
   }
 
-  if (referencesArePublic || typeof payload !== "object" || Array.isArray(payload)) {
-    return payload;
+  if (!value || typeof value !== "object") {
+    return value;
   }
 
   const sanitized: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(payload)) {
+  for (const [key, nestedValue] of Object.entries(value)) {
     if (!HIDDEN_REFERENCE_PAYLOAD_FIELDS.has(key)) {
-      sanitized[key] = value;
+      sanitized[key] = stripHiddenReferencePayloadFields(nestedValue);
     }
   }
 
   return sanitized;
+}
+
+function sanitizePublicRequestPayload(
+  payload: unknown,
+  referencesArePublic: boolean,
+): ExploreAssetDetail["requestPayload"] {
+  if (payload == null) {
+    return null;
+  }
+
+  if (referencesArePublic) {
+    return payload as ExploreAssetDetail["requestPayload"];
+  }
+
+  return stripHiddenReferencePayloadFields(payload) as ExploreAssetDetail["requestPayload"];
 }
 
 export function buildSummary(params: {

@@ -65,6 +65,53 @@ describe("explore route regressions", () => {
     expect(requestPayload).not.toHaveProperty("imageUrl");
   });
 
+  it("strips hidden reference fields from tagged nested request payloads", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      promptVisibility: "public",
+    });
+    const taggedPayload = {
+      operation: "image_generate",
+      payload: {
+        prompt: seeded.requestPayload.prompt,
+        model: seeded.requestPayload.model,
+        aspectRatio: seeded.requestPayload.aspectRatio,
+        imageSize: seeded.requestPayload.imageSize,
+        referenceImages: ["https://img.berryon.art/references/ref-1.png"],
+        imageUrl: "https://img.berryon.art/references/source.png",
+      },
+    };
+
+    await getDb()
+      .update(exploreAssets)
+      .set({ requestPayloadSnapshot: taggedPayload })
+      .where(eq(exploreAssets.id, seeded.assetId));
+
+    const res = await createTestApp().request("/api/explore/detail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    const requestPayload = json.data.work.assets[0].requestPayload;
+    expect(json.data.work.referencesVisibility).toBe("hidden");
+    expect(json.data.work.assets[0].prompt).toBe(seeded.requestPayload.prompt);
+    expect(requestPayload.operation).toBe("image_generate");
+    expect(requestPayload.payload).toMatchObject({
+      prompt: seeded.requestPayload.prompt,
+      model: seeded.requestPayload.model,
+      aspectRatio: seeded.requestPayload.aspectRatio,
+      imageSize: seeded.requestPayload.imageSize,
+    });
+    expect(requestPayload.payload).not.toHaveProperty("referenceImages");
+    expect(requestPayload.payload).not.toHaveProperty("imageUrl");
+  });
+
   it("uses the last returned work for the next cursor", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
