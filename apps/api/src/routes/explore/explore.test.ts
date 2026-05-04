@@ -434,12 +434,21 @@ describe("explore routes", () => {
     }
   });
 
-  it("requires authentication for save and remix", async () => {
+  it("requires authentication for publish, save, and remix", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
     const seeded = await seedPublicExploreWork({ userId: user.id, projectId: project.id });
 
     const app = createTestApp();
+    const publishRes = await app.request("/api/explore/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: project.id,
+        title: "Requires Auth",
+        selectedAssets: [{ taskId: seeded.taskId, mediaId: seeded.mediaId }],
+      }),
+    });
     const saveRes = await app.request("/api/explore/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -450,6 +459,11 @@ describe("explore routes", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ assetId: seeded.assetId }),
     });
+
+    expect(publishRes.status).toBe(401);
+    const publishJson: any = await publishRes.json();
+    expect(publishJson.success).toBe(false);
+    expect(publishJson.error.code).toBe("UNAUTHORIZED");
 
     expect(saveRes.status).toBe(401);
     const saveJson: any = await saveRes.json();
