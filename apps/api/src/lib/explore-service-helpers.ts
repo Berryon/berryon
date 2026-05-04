@@ -10,6 +10,34 @@ type ExploreWorkRow = typeof exploreWorks.$inferSelect;
 type ExploreAssetRow = typeof exploreAssets.$inferSelect;
 type UserRow = typeof user.$inferSelect;
 
+const HIDDEN_REFERENCE_PAYLOAD_FIELDS = new Set([
+  "endImage",
+  "endImageUrl",
+  "end_image_url",
+  "imageUrl",
+  "imageUrls",
+  "image_url",
+  "image_urls",
+  "inputImage",
+  "inputImageUrl",
+  "maskImage",
+  "maskImageUrl",
+  "maskUrl",
+  "referenceImage",
+  "referenceImageUrl",
+  "referenceImageUrls",
+  "referenceImages",
+  "sourceImage",
+  "sourceImageUrl",
+  "sourceVideo",
+  "sourceVideoUrl",
+  "startImage",
+  "startImageUrl",
+  "start_image_url",
+  "videoUrl",
+  "video_url",
+]);
+
 function toIso(date: Date) {
   return date.toISOString();
 }
@@ -51,6 +79,25 @@ export function parseCursor(cursor: string | null) {
   }
 
   return { updatedAt, id };
+}
+
+function sanitizePublicRequestPayload(payload: unknown, referencesArePublic: boolean) {
+  if (payload == null) {
+    return null;
+  }
+
+  if (referencesArePublic || typeof payload !== "object" || Array.isArray(payload)) {
+    return payload;
+  }
+
+  const sanitized: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (!HIDDEN_REFERENCE_PAYLOAD_FIELDS.has(key)) {
+      sanitized[key] = value;
+    }
+  }
+
+  return sanitized;
 }
 
 export function buildSummary(params: {
@@ -106,7 +153,9 @@ export function buildAssetDetail(params: {
     prompt: promptIsPublic ? params.asset.promptSnapshot : null,
     provider: params.asset.provider,
     providerModel: params.asset.providerModel,
-    requestPayload: promptIsPublic ? (params.asset.requestPayloadSnapshot ?? null) : null,
+    requestPayload: promptIsPublic
+      ? sanitizePublicRequestPayload(params.asset.requestPayloadSnapshot, referencesArePublic)
+      : null,
     references: referencesArePublic ? [] : [],
     createdAt: toIso(params.asset.createdAt),
   };

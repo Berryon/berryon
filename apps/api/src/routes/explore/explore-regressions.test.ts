@@ -1,0 +1,113 @@
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it } from "vitest";
+import { getDb } from "../../db";
+import { exploreAssets, exploreWorks } from "../../db/schema";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import exploreRoute from "./index";
+import { seedExploreWork } from "./explore-test-helpers";
+
+function createTestApp() {
+  const app = new Hono();
+  app.route("/api/explore", exploreRoute);
+  return app;
+}
+
+describe("explore route regressions", () => {
+  beforeEach(async () => {
+    await cleanupDatabase();
+  });
+
+  it("strips hidden reference fields from public detail request payloads", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      promptVisibility: "public",
+    });
+    const payloadWithReferences = {
+      ...seeded.requestPayload,
+      referenceImages: ["https://img.berryon.art/references/ref-1.png"],
+      startImage: "https://img.berryon.art/references/start.png",
+      endImage: "https://img.berryon.art/references/end.png",
+      videoUrl: "https://img.berryon.art/references/source.mp4",
+      imageUrl: "https://img.berryon.art/references/source.png",
+    };
+
+    await getDb()
+      .update(exploreAssets)
+      .set({ requestPayloadSnapshot: payloadWithReferences })
+      .where(eq(exploreAssets.id, seeded.assetId));
+
+    const res = await createTestApp().request("/api/explore/detail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    const requestPayload = json.data.work.assets[0].requestPayload;
+    expect(json.data.work.referencesVisibility).toBe("hidden");
+    expect(json.data.work.assets[0].prompt).toBe(seeded.requestPayload.prompt);
+    expect(requestPayload).toMatchObject({
+      prompt: seeded.requestPayload.prompt,
+      model: seeded.requestPayload.model,
+      aspectRatio: seeded.requestPayload.aspectRatio,
+      imageSize: seeded.requestPayload.imageSize,
+      numberOfImages: seeded.requestPayload.numberOfImages,
+    });
+    expect(requestPayload).not.toHaveProperty("referenceImages");
+    expect(requestPayload).not.toHaveProperty("startImage");
+    expect(requestPayload).not.toHaveProperty("endImage");
+    expect(requestPayload).not.toHaveProperty("videoUrl");
+    expect(requestPayload).not.toHaveProperty("imageUrl");
+  });
+
+  it("uses the last returned work for the next cursor", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const first = await seedExploreWork({ userId: user.id, projectId: project.id, title: "First" });
+    const second = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      title: "Second",
+    });
+    const third = await seedExploreWork({ userId: user.id, projectId: project.id, title: "Third" });
+
+    await getDb()
+      .update(exploreWorks)
+      .set({ updatedAt: new Date("2026-04-23T10:00:00.000Z") })
+      .where(eq(exploreWorks.id, first.workId));
+    await getDb()
+      .update(exploreWorks)
+      .set({ updatedAt: new Date("2026-04-22T10:00:00.000Z") })
+      .where(eq(exploreWorks.id, second.workId));
+    await getDb()
+      .update(exploreWorks)
+      .set({ updatedAt: new Date("2026-04-21T10:00:00.000Z") })
+      .where(eq(exploreWorks.id, third.workId));
+
+    const app = createTestApp();
+    const firstPageRes = await app.request("/api/explore/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ size: 2 }),
+    });
+    const firstPage: any = await firstPageRes.json();
+
+    expect(firstPage.data.works.map((work: any) => work.id)).toEqual([first.workId, second.workId]);
+    expect(firstPage.data.nextCursor).not.toBeNull();
+
+    const secondPageRes = await app.request("/api/explore/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ size: 2, cursor: firstPage.data.nextCursor }),
+    });
+    const secondPage: any = await secondPageRes.json();
+
+    expect(secondPage.data.works.map((work: any) => work.id)).toEqual([third.workId]);
+    expect(secondPage.data.nextCursor).toBeNull();
+  });
+});

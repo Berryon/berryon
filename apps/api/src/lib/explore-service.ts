@@ -134,7 +134,14 @@ export async function listExploreWorks(input: ListExploreWorks): Promise<ListExp
     });
   });
 
-  const nextCursor = rows.length > input.size ? createCursor(rows[input.size].work) : null;
+  let nextCursor: string | null = null;
+  if (rows.length > input.size) {
+    const lastPageRow = pageRows[pageRows.length - 1];
+    if (lastPageRow) {
+      nextCursor = createCursor(lastPageRow.work);
+    }
+  }
+
   return { works, nextCursor };
 }
 
