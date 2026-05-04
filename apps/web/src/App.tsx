@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { type Location, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
@@ -39,6 +39,9 @@ const PricingPage = lazy(() => import("./pages/pricing").then((m) => ({ default:
 const ImageToolsPage = lazy(() =>
   import("./pages/image-tools").then((m) => ({ default: m.ImageToolsPage })),
 );
+const ExploreDetailRoute = lazy(() =>
+  import("./pages/explore/explore-detail-route").then((m) => ({ default: m.ExploreDetailRoute })),
+);
 const PrivacyPage = lazy(async () => {
   const m = await import("./pages/legal");
   return { default: m.PrivacyPage };
@@ -64,6 +67,9 @@ function LegacySettingsRedirect() {
 function App() {
   useCanvasGestureGuard();
   useCaptureInviteCode();
+  const location = useLocation();
+  const locationState = location.state as { backgroundLocation?: Location } | null;
+  const backgroundLocation = locationState?.backgroundLocation;
 
   return (
     <ErrorBoundary>
@@ -73,7 +79,7 @@ function App() {
         <UpdateNotifier />
         <SettingsProvider>
           <DialogsProvider>
-            <Routes>
+            <Routes location={backgroundLocation ?? location}>
               {/* Demo canvas landing — full screen, no layout chrome */}
               <Route
                 path={ROUTES.LANDING}
@@ -147,6 +153,14 @@ function App() {
                   </Suspense>
                 }
               />
+              <Route
+                path={ROUTES.EXPLORE_DETAIL}
+                element={
+                  <Suspense fallback={<LoadingScreen />}>
+                    <ExploreDetailRoute presentation="page" />
+                  </Suspense>
+                }
+              />
 
               {/* Protected routes - App */}
               <Route element={<AppLayout />}>
@@ -184,6 +198,18 @@ function App() {
               {/* 404 */}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            {backgroundLocation ? (
+              <Routes>
+                <Route
+                  path={ROUTES.EXPLORE_DETAIL}
+                  element={
+                    <Suspense fallback={null}>
+                      <ExploreDetailRoute presentation="modal" />
+                    </Suspense>
+                  }
+                />
+              </Routes>
+            ) : null}
             <RechargeDialog />
           </DialogsProvider>
         </SettingsProvider>
