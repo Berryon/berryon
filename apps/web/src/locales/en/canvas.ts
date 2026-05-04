@@ -1,6 +1,7 @@
 import { debugShape } from "./canvas-debug-shape";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
+import { canvasPublish } from "./canvas-publish";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskDetail } from "./canvas-task-detail";
 
@@ -15,6 +16,7 @@ export const canvas = {
     storyboard: "Storyboard",
     clickToRename: "Click to rename",
   },
+  publish: canvasPublish,
   page: {
     loadingProject: "Loading project...",
     loadProjectFailed: "Failed to load project",

@@ -1,0 +1,42 @@
+export const canvasPublish = {
+  button: "Publish",
+  title: "Publish to Explore",
+  description:
+    "Choose generated outputs worth sharing. Each selected output keeps its own Task Detail.",
+  selectedCount: "{{count}} media selected",
+  publishSelected: "Publish selected",
+  promptVisibility: "Prompt visibility",
+  referencesVisibility: "Reference visibility",
+  remixAllowed: "Allow remix",
+  remixAllowedDescription: "Let other creators start from the selected media and task settings.",
+  cancel: "Cancel",
+  success: "Published to Explore",
+  failed: "Failed to publish",
+  loadFailed: "Failed to load generated results",
+  loadingTasks: "Loading generated results...",
+  taskListTitle: "Generated outputs",
+  emptyTitle: "No publishable results yet",
+  emptyDescription: "Successful generation tasks with media results will appear here.",
+  resultCount: "{{count}} results",
+  selectMedia: "Select media {{index}}",
+  taskType: {
+    image: "Image",
+    video: "Video",
+  },
+  fields: {
+    title: "Title",
+    description: "Description",
+    category: "Category",
+    tags: "Tags",
+  },
+  placeholders: {
+    title: "Name this work",
+    description: "Add context for viewers",
+    category: "Concept art, character, product...",
+    tags: "cinematic, portrait, storyboard",
+  },
+  visibility: {
+    public: "Public",
+    hidden: "Hidden",
+  },
+};

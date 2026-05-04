@@ -1,6 +1,7 @@
 import { debugShape } from "./canvas-debug-shape";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
+import { canvasPublish } from "./canvas-publish";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskDetail } from "./canvas-task-detail";
 
@@ -15,6 +16,7 @@ export const canvas = {
     storyboard: "分镜表",
     clickToRename: "点击重命名",
   },
+  publish: canvasPublish,
   page: {
     loadingProject: "加载项目中...",
     loadProjectFailed: "加载项目失败",

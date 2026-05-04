@@ -163,6 +163,7 @@ function InFrontOfTheCanvas() {
       <UploadingOverlay />
       <CanvasAssetDialog />
       <CanvasTopBar
+        projectId={props?.projectId ?? ""}
         projectName={props?.projectName ?? ""}
         onRename={props?.onRename}
         onSave={props?.onSave}
