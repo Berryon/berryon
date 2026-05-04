@@ -26,7 +26,7 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
@@ -273,12 +273,10 @@ export function TldrawCanvas({
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isOnboardingVisible, setIsOnboardingVisible] = useState(showOnboarding);
 
-  // Set generation task store's projectId synchronously during render so it
-  // runs before GenerationTaskSync's child effects fire (child effects run
-  // before parent effects on mount). The store's setProjectId is a no-op
-  // when the id hasn't changed, so this is safe to call on every render.
-  setGenerationTaskProjectId(projectId);
-  setProjectId(projectId);
+  useLayoutEffect(() => {
+    setGenerationTaskProjectId(projectId);
+    setProjectId(projectId);
+  }, [projectId, setGenerationTaskProjectId, setProjectId]);
 
   // Open chat panel by default for new projects (no canvas data yet)
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount only
