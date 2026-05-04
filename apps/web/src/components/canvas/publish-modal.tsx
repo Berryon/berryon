@@ -22,7 +22,7 @@ import type {
   PublishExploreWork,
 } from "@repo/shared";
 import type { WheelEvent } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -143,6 +143,7 @@ export function PublishModal({ projectId, open, onOpenChange }: PublishModalProp
   const [remixAllowed, setRemixAllowed] = useState(true);
   const [selectedAssets, setSelectedAssets] = useState<PublishExploreAssetSelection[]>([]);
   const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+  const loadRequestIdRef = useRef(0);
 
   const projectTasks = useMemo(
     () => tasks.filter((task) => task.projectId === projectId),
@@ -156,6 +157,10 @@ export function PublishModal({ projectId, open, onOpenChange }: PublishModalProp
       return;
     }
 
+    const requestId = loadRequestIdRef.current + 1;
+    loadRequestIdRef.current = requestId;
+    let isStale = false;
+
     setTitle("");
     setDescription("");
     setCategory("");
@@ -166,12 +171,35 @@ export function PublishModal({ projectId, open, onOpenChange }: PublishModalProp
     setSelectedAssets([]);
     setIsLoadingTasks(true);
 
-    browseProjectTasks(projectId)
+    async function loadAllTaskPages() {
+      let cursor: string | null = null;
+
+      do {
+        const result = await browseProjectTasks(projectId, cursor);
+        if (isStale || loadRequestIdRef.current !== requestId) {
+          return;
+        }
+        cursor = result.nextCursor;
+      } while (cursor);
+    }
+
+    loadAllTaskPages()
       .catch((error) => {
+        if (isStale || loadRequestIdRef.current !== requestId) {
+          return;
+        }
         console.error("Failed to load publishable generation tasks", error);
         toast.error(t("publish.loadFailed"));
       })
-      .finally(() => setIsLoadingTasks(false));
+      .finally(() => {
+        if (!isStale && loadRequestIdRef.current === requestId) {
+          setIsLoadingTasks(false);
+        }
+      });
+
+    return () => {
+      isStale = true;
+    };
   }, [browseProjectTasks, open, projectId, t]);
 
   const handleToggleAsset = useCallback(
