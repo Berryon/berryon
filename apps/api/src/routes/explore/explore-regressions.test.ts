@@ -112,6 +112,54 @@ describe("explore route regressions", () => {
     expect(requestPayload.payload).not.toHaveProperty("imageUrl");
   });
 
+  it("strips hidden snake case reference fields from tagged nested request payloads", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      promptVisibility: "public",
+    });
+    const taggedPayload = {
+      operation: "video_generate",
+      payload: {
+        prompt: seeded.requestPayload.prompt,
+        model: seeded.requestPayload.model,
+        duration: 5,
+        reference_image_urls: ["https://img.berryon.art/references/ref-1.png"],
+        reference_image_url: "https://img.berryon.art/references/ref-2.png",
+        input_image_url: "https://img.berryon.art/references/input.png",
+        source_video_url: "https://img.berryon.art/references/source.mp4",
+      },
+    };
+
+    await getDb()
+      .update(exploreAssets)
+      .set({ requestPayloadSnapshot: taggedPayload })
+      .where(eq(exploreAssets.id, seeded.assetId));
+
+    const res = await createTestApp().request("/api/explore/detail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    const requestPayload = json.data.work.assets[0].requestPayload;
+    expect(json.data.work.referencesVisibility).toBe("hidden");
+    expect(requestPayload.operation).toBe("video_generate");
+    expect(requestPayload.payload).toMatchObject({
+      prompt: seeded.requestPayload.prompt,
+      model: seeded.requestPayload.model,
+      duration: 5,
+    });
+    expect(requestPayload.payload).not.toHaveProperty("reference_image_urls");
+    expect(requestPayload.payload).not.toHaveProperty("reference_image_url");
+    expect(requestPayload.payload).not.toHaveProperty("input_image_url");
+    expect(requestPayload.payload).not.toHaveProperty("source_video_url");
+  });
+
   it("strips hidden source data fields from tagged nested request payloads", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
