@@ -9,6 +9,7 @@ import { exploreAssets, exploreWorks, user } from "../db/schema";
 type ExploreWorkRow = typeof exploreWorks.$inferSelect;
 type ExploreAssetRow = typeof exploreAssets.$inferSelect;
 type UserRow = typeof user.$inferSelect;
+type SummaryCoverAsset = Pick<ExploreAssetRow, "id" | "resultUrlSnapshot" | "width" | "height">;
 
 const HIDDEN_REFERENCE_PAYLOAD_FIELDS = new Set([
   "endImage",
@@ -72,12 +73,23 @@ export function asMediaType(value: string): ExploreMediaType {
 }
 
 export function getPromptFromPayload(payload: unknown) {
-  if (!payload || typeof payload !== "object" || !("prompt" in payload)) {
+  if (!payload || typeof payload !== "object") {
     return null;
   }
 
-  const prompt = (payload as { prompt?: unknown }).prompt;
-  return typeof prompt === "string" ? prompt : null;
+  const record = payload as { payload?: unknown; prompt?: unknown };
+  if (typeof record.prompt === "string") {
+    return record.prompt;
+  }
+
+  if (record.payload && typeof record.payload === "object") {
+    const nestedPrompt = (record.payload as { prompt?: unknown }).prompt;
+    if (typeof nestedPrompt === "string") {
+      return nestedPrompt;
+    }
+  }
+
+  return null;
 }
 
 export function createCursor(work: Pick<ExploreWorkRow, "updatedAt" | "id">) {
@@ -122,7 +134,7 @@ function stripHiddenReferencePayloadFields(value: unknown): unknown {
   return sanitized;
 }
 
-function sanitizePublicRequestPayload(
+export function sanitizePublicRequestPayload(
   payload: unknown,
   referencesArePublic: boolean,
 ): ExploreAssetDetail["requestPayload"] {
@@ -141,7 +153,7 @@ export function buildSummary(params: {
   work: ExploreWorkRow;
   author: Pick<UserRow, "id" | "name" | "image">;
   mediaCount: number;
-  coverAsset: ExploreAssetRow | null;
+  coverAsset: SummaryCoverAsset | null;
 }): ExploreWorkSummary {
   const coverAsset = params.coverAsset;
 
@@ -198,8 +210,8 @@ export function buildAssetDetail(params: {
   };
 }
 
-export function groupAssetsByWorkId(assets: ExploreAssetRow[]) {
-  const grouped = new Map<string, ExploreAssetRow[]>();
+export function groupAssetsByWorkId<T extends { workId: string }>(assets: T[]) {
+  const grouped = new Map<string, T[]>();
 
   for (const asset of assets) {
     const current = grouped.get(asset.workId) ?? [];
@@ -210,7 +222,7 @@ export function groupAssetsByWorkId(assets: ExploreAssetRow[]) {
   return grouped;
 }
 
-export function pickCoverAsset(work: ExploreWorkRow, assets: ExploreAssetRow[]) {
+export function pickCoverAsset<T extends { id: string }>(work: ExploreWorkRow, assets: T[]) {
   if (!work.coverAssetId) {
     return null;
   }

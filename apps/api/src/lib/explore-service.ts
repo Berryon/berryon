@@ -29,6 +29,7 @@ import {
   groupAssetsByWorkId,
   parseCursor,
   pickCoverAsset,
+  sanitizePublicRequestPayload,
 } from "./explore-service-helpers";
 
 type GenerationTaskRow = typeof generationTasks.$inferSelect;
@@ -90,8 +91,30 @@ async function getAssetsByWorkIds(workIds: string[]) {
     .orderBy(exploreAssets.sortOrder, exploreAssets.createdAt);
 }
 
+async function getSummaryAssetsByWorkIds(workIds: string[]) {
+  if (workIds.length === 0) {
+    return [];
+  }
+
+  return db
+    .select({
+      id: exploreAssets.id,
+      workId: exploreAssets.workId,
+      resultUrlSnapshot: exploreAssets.resultUrlSnapshot,
+      width: exploreAssets.width,
+      height: exploreAssets.height,
+    })
+    .from(exploreAssets)
+    .where(inArray(exploreAssets.workId, workIds))
+    .orderBy(exploreAssets.sortOrder, exploreAssets.createdAt);
+}
+
 export async function listExploreWorks(input: ListExploreWorks): Promise<ListExploreWorksResponse> {
   const cursor = parseCursor(input.cursor);
+  if (input.cursor != null && !cursor) {
+    throw new ExploreServiceError("Invalid cursor", 400, "BAD_REQUEST");
+  }
+
   const conditions = [eq(exploreWorks.isPublic, true), isNull(exploreWorks.deletedAt)];
 
   if (input.category) {
@@ -121,7 +144,7 @@ export async function listExploreWorks(input: ListExploreWorks): Promise<ListExp
 
   const pageRows = rows.slice(0, input.size);
   const workIds = pageRows.map((row) => row.work.id);
-  const assets = await getAssetsByWorkIds(workIds);
+  const assets = await getSummaryAssetsByWorkIds(workIds);
   const assetsByWorkId = groupAssetsByWorkId(assets);
 
   const works = pageRows.map((row) => {
@@ -382,6 +405,10 @@ export async function saveExploreWork(userId: string, input: SaveExploreWork) {
     throw new ExploreServiceError("Explore work not found", 404, "NOT_FOUND");
   }
 
+  if (input.assetId && !work.assets.some((asset) => asset.id === input.assetId)) {
+    throw new ExploreServiceError("Explore asset not found", 404, "NOT_FOUND");
+  }
+
   return {
     saved: true,
     userId,
@@ -415,7 +442,14 @@ export async function getRemixPayload(
     throw new ExploreServiceError("Remix is not allowed for this work", 403, "FORBIDDEN");
   }
 
-  const requestPayload = row.asset.requestPayloadSnapshot;
+  if (row.work.promptVisibility === "hidden") {
+    throw new ExploreServiceError("Remix is not available for hidden prompts", 403, "FORBIDDEN");
+  }
+
+  const requestPayload = sanitizePublicRequestPayload(
+    row.asset.requestPayloadSnapshot,
+    row.work.referencesVisibility === "public",
+  );
   if (requestPayload == null) {
     throw new ExploreServiceError("Remix payload is not available", 400, "BAD_REQUEST");
   }
@@ -425,7 +459,7 @@ export async function getRemixPayload(
   return {
     assetId: row.asset.id,
     projectId: row.work.projectId,
-    requestPayload,
+    requestPayload: requestPayload as RemixExploreAssetResponse["requestPayload"],
     provider: row.asset.provider,
     providerModel: row.asset.providerModel,
   };

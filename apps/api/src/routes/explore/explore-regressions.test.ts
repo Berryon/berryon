@@ -203,6 +203,19 @@ describe("explore route regressions", () => {
     expect(requestPayload.payload).not.toHaveProperty("maskData");
   });
 
+  it("rejects malformed list cursors", async () => {
+    const res = await createTestApp().request("/api/explore/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ size: 2, cursor: "not-a-valid-cursor" }),
+    });
+
+    expect(res.status).toBe(400);
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.code).toBe("BAD_REQUEST");
+  });
+
   it("uses the last returned work for the next cursor", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
