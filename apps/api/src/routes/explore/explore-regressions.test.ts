@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../db";
 import { exploreAssets, exploreWorks } from "../../db/schema";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
-import exploreRoute from "./index";
 import { seedExploreWork } from "./explore-test-helpers";
+import exploreRoute from "./index";
 
 function createTestApp() {
   const app = new Hono();
