@@ -76,20 +76,28 @@ export const api = hcWithType(env.VITE_API_URL, {
  * Since our API always returns { success: true, data: T } for success responses,
  * this extracts T from ApiSuccess<T>.
  */
-export type ExtractData<T> = T extends ApiSuccess<infer D> ? D : never;
+export type ExtractData<T> = Extract<T, ApiSuccess<unknown>> extends ApiSuccess<infer D>
+  ? D
+  : never;
+
+type JsonResponse = {
+  json: () => Promise<unknown>;
+};
+
+type JsonBody<TResponse extends JsonResponse> = Awaited<ReturnType<TResponse["json"]>>;
 
 /**
  * Helper function to unwrap API response and extract data.
  * Since apiFetch throws on errors, we can safely assume success responses.
  * This provides runtime unwrapping with type inference.
  */
-export async function unwrap<T extends ApiSuccess<unknown>>(
-  responsePromise: Promise<Response>,
-): Promise<ExtractData<T>> {
+export async function unwrap<TResponse extends JsonResponse>(
+  responsePromise: Promise<TResponse>,
+): Promise<ExtractData<JsonBody<TResponse>>> {
   const response = await responsePromise;
-  const json = (await response.json()) as T;
+  const json = (await response.json()) as ApiSuccess<ExtractData<JsonBody<TResponse>>> | ApiFailure;
   if (!json.success) {
-    throw new Error((json as unknown as ApiFailure).error?.message || "Unknown error");
+    throw new Error(json.error?.message || "Unknown error");
   }
-  return json.data as ExtractData<T>;
+  return json.data;
 }
