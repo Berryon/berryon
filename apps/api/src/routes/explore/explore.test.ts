@@ -3,8 +3,9 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../../db/schema";
+import { exploreAssets, exploreWorks } from "../../db/schema";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { seedExploreWork, seedImageTask } from "./explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
 let exploreRoute = new Hono();
@@ -26,26 +27,6 @@ vi.mock("../../lib/mock-session", () => ({
   }),
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
-
-type SeededTaskResult = {
-  taskId: string;
-  mediaId: string;
-  imageUrl: string;
-  requestPayload: {
-    projectId: string;
-    prompt: string;
-    model: string;
-    aspectRatio: string;
-    imageSize: string;
-    numberOfImages: number;
-  };
-};
-
-type SeededExploreWork = SeededTaskResult & {
-  workId: string;
-  assetId: string;
-  slug: string;
-};
 
 function createTestApp() {
   const app = new Hono();
@@ -73,125 +54,6 @@ async function loadExploreRoute() {
   }
 }
 
-async function seedImageTask(options: {
-  userId: string;
-  projectId: string;
-  status?: "succeeded" | "failed" | "running";
-  prompt?: string;
-}): Promise<SeededTaskResult> {
-  const db = getDb();
-  const taskId = randomUUID();
-  const mediaId = randomUUID();
-  const prompt = options.prompt ?? "cinematic glass studio, product render, soft rim light";
-  const imageUrl = `https://img.berryon.art/explore/${mediaId}.png`;
-  const requestPayload = {
-    projectId: options.projectId,
-    prompt,
-    model: "nano-banana-2",
-    aspectRatio: "4:3",
-    imageSize: "1K",
-    numberOfImages: 1,
-  };
-
-  await db.insert(aiImages).values({
-    id: mediaId,
-    projectId: options.projectId,
-    userId: options.userId,
-    source: "ai",
-    mediaType: "image",
-    prompt,
-    model: "nano-banana-2",
-    aspectRatio: "4:3",
-    imageSize: "1K",
-    r2Key: `explore/${mediaId}.png`,
-    r2Url: imageUrl,
-    width: 1024,
-    height: 768,
-    fileSize: 512_000,
-    mimeType: "image/png",
-    creditsUsed: 8,
-    status: "completed",
-  });
-
-  await db.insert(generationTasks).values({
-    id: taskId,
-    projectId: options.projectId,
-    userId: options.userId,
-    type: "image_generate",
-    status: options.status ?? "succeeded",
-    priority: 0,
-    requestPayload,
-    provider: "fal",
-    providerModel: "nano-banana-2",
-    creditsReserved: 8,
-    creditsFromPermanent: 8,
-    creditsReservationStatus: options.status === "failed" ? "refunded" : "consumed",
-    attemptCount: options.status === "running" ? 1 : 0,
-    resultImageId: mediaId,
-    resultImageIds: [mediaId],
-    resultUrls: [imageUrl],
-    results: [{ mediaId, url: imageUrl, mediaType: "image" }],
-    startedAt: new Date("2026-04-20T10:00:00.000Z"),
-    finishedAt: options.status === "running" ? null : new Date("2026-04-20T10:01:00.000Z"),
-  });
-
-  return { taskId, mediaId, imageUrl, requestPayload };
-}
-
-async function seedPublicExploreWork(options: {
-  userId: string;
-  projectId: string;
-  title?: string;
-  promptVisibility?: "public" | "hidden";
-}): Promise<SeededExploreWork> {
-  const db = getDb();
-  const taskResult = await seedImageTask({
-    userId: options.userId,
-    projectId: options.projectId,
-    prompt: "public gallery prompt with detailed lighting instructions",
-  });
-  const workId = randomUUID();
-  const assetId = randomUUID();
-  const slug = `explore-work-${randomUUID()}`;
-
-  await db.insert(exploreWorks).values({
-    id: workId,
-    slug,
-    userId: options.userId,
-    projectId: options.projectId,
-    title: options.title ?? "Cinematic Product Study",
-    description: "A public explore work seeded from a completed generation.",
-    category: "product",
-    tags: ["studio", "lighting"],
-    coverAssetId: assetId,
-    isPublic: true,
-    promptVisibility: options.promptVisibility ?? "public",
-    referencesVisibility: "hidden",
-    remixAllowed: true,
-    createdAt: new Date("2026-04-21T10:00:00.000Z"),
-    updatedAt: new Date("2026-04-21T10:00:00.000Z"),
-  });
-
-  await db.insert(exploreAssets).values({
-    id: assetId,
-    workId,
-    generationTaskId: taskResult.taskId,
-    mediaId: taskResult.mediaId,
-    mediaType: "image",
-    sortOrder: 0,
-    title: "Hero frame",
-    promptSnapshot: taskResult.requestPayload.prompt,
-    requestPayloadSnapshot: taskResult.requestPayload,
-    provider: "fal",
-    providerModel: "nano-banana-2",
-    resultUrlSnapshot: taskResult.imageUrl,
-    width: 1024,
-    height: 768,
-  });
-
-  return { ...taskResult, workId, assetId, slug };
-}
-
 describe("explore routes", () => {
   beforeAll(async () => {
     await loadExploreRoute();
@@ -202,10 +64,26 @@ describe("explore routes", () => {
     await cleanupDatabase();
   });
 
-  it("lists public works without authentication", async () => {
+  it("lists only public non-deleted works without authentication", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
-    const seeded = await seedPublicExploreWork({ userId: user.id, projectId: project.id });
+    const seeded = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      title: "Visible Public Work",
+    });
+    const privateWork = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      title: "Private Work",
+      isPublic: false,
+    });
+    const deletedWork = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      title: "Deleted Work",
+      deletedAt: new Date("2026-04-22T10:00:00.000Z"),
+    });
 
     const app = createTestApp();
     const res = await app.request("/api/explore/list", {
@@ -222,7 +100,7 @@ describe("explore routes", () => {
     expect(json.data.works[0]).toMatchObject({
       id: seeded.workId,
       slug: seeded.slug,
-      title: "Cinematic Product Study",
+      title: "Visible Public Work",
       description: "A public explore work seeded from a completed generation.",
       category: "product",
       tags: ["studio", "lighting"],
@@ -237,12 +115,14 @@ describe("explore routes", () => {
         name: user.name,
       },
     });
+    expect(json.data.works.some((work: any) => work.id === privateWork.workId)).toBe(false);
+    expect(json.data.works.some((work: any) => work.id === deletedWork.workId)).toBe(false);
   });
 
   it("returns detail with public prompt when promptVisibility is public", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
-    const seeded = await seedPublicExploreWork({
+    const seeded = await seedExploreWork({
       userId: user.id,
       projectId: project.id,
       promptVisibility: "public",
@@ -287,7 +167,7 @@ describe("explore routes", () => {
   it("hides prompt when promptVisibility is hidden", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
-    const seeded = await seedPublicExploreWork({
+    const seeded = await seedExploreWork({
       userId: user.id,
       projectId: project.id,
       promptVisibility: "hidden",
@@ -306,6 +186,37 @@ describe("explore routes", () => {
     expect(json.data.work.promptVisibility).toBe("hidden");
     expect(json.data.work.assets).toHaveLength(1);
     expect(json.data.work.assets[0].prompt).toBeNull();
+  });
+
+  it("returns not found for private or deleted work detail", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const privateWork = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      isPublic: false,
+    });
+    const deletedWork = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      deletedAt: new Date("2026-04-22T10:00:00.000Z"),
+    });
+
+    const app = createTestApp();
+
+    for (const work of [privateWork, deletedWork]) {
+      const res = await app.request("/api/explore/detail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workId: work.workId }),
+      });
+
+      expect(res.status).toBe(404);
+      expect(res.headers.get("content-type")).toContain("application/json");
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("NOT_FOUND");
+    }
   });
 
   it("publishes selected succeeded task results for the owner", async () => {
@@ -437,7 +348,7 @@ describe("explore routes", () => {
   it("requires authentication for publish, save, and remix", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
-    const seeded = await seedPublicExploreWork({ userId: user.id, projectId: project.id });
+    const seeded = await seedExploreWork({ userId: user.id, projectId: project.id });
 
     const app = createTestApp();
     const publishRes = await app.request("/api/explore/publish", {

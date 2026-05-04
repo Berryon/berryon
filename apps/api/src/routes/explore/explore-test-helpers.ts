@@ -1,0 +1,156 @@
+import { randomUUID } from "node:crypto";
+import { getDb } from "../../db";
+import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../../db/schema";
+
+export type SeededTaskResult = {
+  taskId: string;
+  mediaId: string;
+  imageUrl: string;
+  requestPayload: {
+    projectId: string;
+    prompt: string;
+    model: string;
+    aspectRatio: string;
+    imageSize: string;
+    numberOfImages: number;
+  };
+};
+
+export type SeededExploreWork = SeededTaskResult & {
+  workId: string;
+  assetId: string;
+  slug: string;
+};
+
+function resolveReservationStatus(status: "succeeded" | "failed" | "running") {
+  if (status === "failed") {
+    return "refunded";
+  }
+  if (status === "running") {
+    return "reserved";
+  }
+  return "consumed";
+}
+
+export async function seedImageTask(options: {
+  userId: string;
+  projectId: string;
+  status?: "succeeded" | "failed" | "running";
+  prompt?: string;
+}): Promise<SeededTaskResult> {
+  const db = getDb();
+  const taskId = randomUUID();
+  const mediaId = randomUUID();
+  const prompt = options.prompt ?? "cinematic glass studio, product render, soft rim light";
+  const status = options.status ?? "succeeded";
+  const imageUrl = `https://img.berryon.art/explore/${mediaId}.png`;
+  const requestPayload = {
+    projectId: options.projectId,
+    prompt,
+    model: "nano-banana-2",
+    aspectRatio: "4:3",
+    imageSize: "1K",
+    numberOfImages: 1,
+  };
+
+  await db.insert(aiImages).values({
+    id: mediaId,
+    projectId: options.projectId,
+    userId: options.userId,
+    source: "ai",
+    mediaType: "image",
+    prompt,
+    model: "nano-banana-2",
+    aspectRatio: "4:3",
+    imageSize: "1K",
+    r2Key: `explore/${mediaId}.png`,
+    r2Url: imageUrl,
+    width: 1024,
+    height: 768,
+    fileSize: 512_000,
+    mimeType: "image/png",
+    creditsUsed: 8,
+    status: "completed",
+  });
+
+  await db.insert(generationTasks).values({
+    id: taskId,
+    projectId: options.projectId,
+    userId: options.userId,
+    type: "image_generate",
+    status,
+    priority: 0,
+    requestPayload,
+    provider: "fal",
+    providerModel: "nano-banana-2",
+    creditsReserved: 8,
+    creditsFromPermanent: 8,
+    creditsReservationStatus: resolveReservationStatus(status),
+    attemptCount: status === "running" ? 1 : 0,
+    resultImageId: mediaId,
+    resultImageIds: [mediaId],
+    resultUrls: [imageUrl],
+    results: [{ mediaId, url: imageUrl, mediaType: "image" }],
+    startedAt: new Date("2026-04-20T10:00:00.000Z"),
+    finishedAt: status === "running" ? null : new Date("2026-04-20T10:01:00.000Z"),
+  });
+
+  return { taskId, mediaId, imageUrl, requestPayload };
+}
+
+export async function seedExploreWork(options: {
+  userId: string;
+  projectId: string;
+  title?: string;
+  promptVisibility?: "public" | "hidden";
+  isPublic?: boolean;
+  deletedAt?: Date | null;
+}): Promise<SeededExploreWork> {
+  const db = getDb();
+  const taskResult = await seedImageTask({
+    userId: options.userId,
+    projectId: options.projectId,
+    prompt: "public gallery prompt with detailed lighting instructions",
+  });
+  const workId = randomUUID();
+  const assetId = randomUUID();
+  const slug = `explore-work-${randomUUID()}`;
+
+  await db.insert(exploreWorks).values({
+    id: workId,
+    slug,
+    userId: options.userId,
+    projectId: options.projectId,
+    title: options.title ?? "Cinematic Product Study",
+    description: "A public explore work seeded from a completed generation.",
+    category: "product",
+    tags: ["studio", "lighting"],
+    coverAssetId: assetId,
+    isPublic: options.isPublic ?? true,
+    promptVisibility: options.promptVisibility ?? "public",
+    referencesVisibility: "hidden",
+    remixAllowed: true,
+    deletedAt: options.deletedAt ?? null,
+    createdAt: new Date("2026-04-21T10:00:00.000Z"),
+    updatedAt: new Date("2026-04-21T10:00:00.000Z"),
+  });
+
+  await db.insert(exploreAssets).values({
+    id: assetId,
+    workId,
+    generationTaskId: taskResult.taskId,
+    mediaId: taskResult.mediaId,
+    mediaType: "image",
+    sortOrder: 0,
+    title: "Hero frame",
+    promptSnapshot: taskResult.requestPayload.prompt,
+    requestPayloadSnapshot: taskResult.requestPayload,
+    provider: "fal",
+    providerModel: "nano-banana-2",
+    resultUrlSnapshot: taskResult.imageUrl,
+    width: 1024,
+    height: 768,
+  });
+
+  return { ...taskResult, workId, assetId, slug };
+}
