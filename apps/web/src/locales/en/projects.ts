@@ -73,8 +73,10 @@ export const projects = {
         remix: "Remix",
         remixUnavailable: "Remix disabled",
         openCanvas: "Open as Canvas",
+        openCanvasUnavailable: "Canvas export coming soon",
         save: "Save to my Board",
       },
+      remixReady: "Remix settings are ready. Project creation is coming soon.",
       sections: {
         prompt: "Prompt",
         task: "Task detail",
@@ -106,6 +108,8 @@ export const projects = {
         inputVideo: "Input video",
       },
       toast: {
+        actionFailed: "Action failed. Please try again.",
+        remixReady: "Remix settings are ready.",
         saved: "Saved to your board.",
       },
     },

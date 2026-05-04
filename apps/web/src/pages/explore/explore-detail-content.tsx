@@ -3,11 +3,9 @@ import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import {
   useExploreWorkDetail,
-  useOpenExploreAsCanvas,
   useRemixExploreAsset,
   useSaveExploreWork,
 } from "@/hooks/use-explore";
-import { getCanvasRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
@@ -103,7 +101,7 @@ export function ExploreDetailContent({
   const { data, isPending, isError } = useExploreWorkDetail(detailParams);
   const saveMutation = useSaveExploreWork();
   const remixMutation = useRemixExploreAsset();
-  const openAsCanvasMutation = useOpenExploreAsCanvas();
+  const [isRemixReady, setIsRemixReady] = useState(false);
   const work = data?.work;
   const assets = work?.assets ?? [];
   const selectedAsset = assets.find((asset) => asset.id === selectedAssetId) ?? assets[0] ?? null;
@@ -160,12 +158,9 @@ export function ExploreDetailContent({
 
   const handleRemix = async () => {
     if (!selectedAsset) return;
-    const result = await remixMutation.mutateAsync({ assetId: selectedAsset.id });
-    navigate(getCanvasRoute(result.projectId));
-  };
-
-  const handleOpenAsCanvas = async () => {
-    await openAsCanvasMutation.mutateAsync(buildExploreDetailParams(slugOrId, selectedAsset?.id));
+    await remixMutation.mutateAsync({ assetId: selectedAsset.id });
+    setIsRemixReady(true);
+    toast.success(t("explore.detail.toast.remixReady"));
   };
 
   if (isPending) {
@@ -187,8 +182,11 @@ export function ExploreDetailContent({
     );
   }
 
+  const Root = isModal ? "section" : "main";
+
   return (
-    <main
+    <Root
+      aria-label={isModal ? t("explore.detail.a11yTitle") : undefined}
       className={cn(
         "min-h-0 bg-background text-foreground",
         isModal ? "max-h-[inherit] overflow-y-auto" : "min-h-screen",
@@ -320,15 +318,16 @@ export function ExploreDetailContent({
                         ? t("explore.detail.actions.remix")
                         : t("explore.detail.actions.remixUnavailable")}
                     </AuthGatedAction>
-                    <AuthGatedAction
+                    <Button
+                      type="button"
                       size="sm"
                       variant="outline"
-                      onAction={handleOpenAsCanvas}
-                      disabled={openAsCanvasMutation.isPending}
+                      disabled
+                      title={t("explore.detail.actions.openCanvasUnavailable")}
                     >
                       <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-                      {t("explore.detail.actions.openCanvas")}
-                    </AuthGatedAction>
+                      {t("explore.detail.actions.openCanvasUnavailable")}
+                    </Button>
                     <AuthGatedAction
                       size="sm"
                       variant="outline"
@@ -339,6 +338,11 @@ export function ExploreDetailContent({
                       {t("explore.detail.actions.save")}
                     </AuthGatedAction>
                   </div>
+                  {isRemixReady ? (
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      {t("explore.detail.remixReady")}
+                    </p>
+                  ) : null}
 
                   <section>
                     <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -415,6 +419,6 @@ export function ExploreDetailContent({
           </aside>
         </div>
       </div>
-    </main>
+    </Root>
   );
 }

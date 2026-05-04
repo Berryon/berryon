@@ -5,16 +5,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
 import { authClient, useSession } from "@/lib/auth-client";
-import { ROUTES } from "@/lib/routes";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router-dom";
+import { getLoginRedirectTarget } from "./login-redirect";
 
 export function LoginPage() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.HOME;
+  const from = getLoginRedirectTarget(
+    (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)
+      ?.from,
+  );
   const { t } = useTranslation(["common", "auth"]);
   const [email, setEmail] = useState("");
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);

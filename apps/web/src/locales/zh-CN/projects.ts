@@ -73,8 +73,10 @@ export const projects = {
         remix: "复用",
         remixUnavailable: "不可复用",
         openCanvas: "打开为画布",
+        openCanvasUnavailable: "画布导出即将推出",
         save: "保存到我的看板",
       },
+      remixReady: "复用参数已准备好。项目创建功能即将推出。",
       sections: {
         prompt: "提示词",
         task: "任务详情",
@@ -106,6 +108,8 @@ export const projects = {
         inputVideo: "输入视频",
       },
       toast: {
+        actionFailed: "操作失败，请重试。",
+        remixReady: "复用参数已准备好。",
         saved: "已保存到你的看板。",
       },
     },
