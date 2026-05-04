@@ -36,6 +36,13 @@
       "when": 1777808338383,
       "tag": "0004_add_generation_task_provider_request_id",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1777961910973,
+      "tag": "0005_explore_publish",
+      "breakpoints": true
     }
   ]
 }

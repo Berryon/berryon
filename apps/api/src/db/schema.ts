@@ -496,3 +496,5 @@ export const aiUsageHistoryRelations = relations(aiUsageHistory, ({ one }) => ({
     references: [aiImages.id],
   }),
 }));
+
+export * from "./schema-explore";
