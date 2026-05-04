@@ -16,6 +16,7 @@ import aiVideosRoute from "./routes/ai-videos/index";
 import { assetsRoute } from "./routes/assets";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
+import exploreRoute from "./routes/explore";
 import generationTasksRoute from "./routes/generation-tasks";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
@@ -150,6 +151,7 @@ const app = baseApp
   .route("/api/webhooks", webhooksRoute)
   .route("/api/user", userRoute)
   .route("/api/feedback", feedbackRoute)
+  .route("/api/explore", exploreRoute)
   .route("/api/referral", referralRoute)
   .route("/api/signup-rewards", signupRewardsRoute)
   .route("/api/admin", adminRoute)
