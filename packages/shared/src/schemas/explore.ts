@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const requiredUnknownSchema = z.unknown().refine((value) => value !== undefined, "Required");
+
 export const exploreMediaTypeSchema = z.enum(["image", "video"]);
 export type ExploreMediaType = z.infer<typeof exploreMediaTypeSchema>;
 
@@ -30,6 +32,7 @@ export const exploreWorkSummarySchema = z.object({
   createdAt: z.string().datetime({ offset: true }),
   updatedAt: z.string().datetime({ offset: true }),
 });
+export type ExploreWorkSummary = z.infer<typeof exploreWorkSummarySchema>;
 
 export const exploreReferenceSummarySchema = z.object({
   mediaId: z.string().uuid(),
@@ -38,6 +41,7 @@ export const exploreReferenceSummarySchema = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
 });
+export type ExploreReferenceSummary = z.infer<typeof exploreReferenceSummarySchema>;
 
 export const exploreAssetDetailSchema = z.object({
   id: z.string().uuid(),
@@ -54,16 +58,18 @@ export const exploreAssetDetailSchema = z.object({
   prompt: z.string().nullable(),
   provider: z.string(),
   providerModel: z.string(),
-  requestPayload: z.unknown().nullable(),
+  requestPayload: requiredUnknownSchema.nullable(),
   references: z.array(exploreReferenceSummarySchema),
   createdAt: z.string().datetime({ offset: true }),
 });
+export type ExploreAssetDetail = z.infer<typeof exploreAssetDetailSchema>;
 
 export const exploreWorkDetailSchema = exploreWorkSummarySchema.extend({
   promptVisibility: explorePromptVisibilitySchema,
   referencesVisibility: exploreReferencesVisibilitySchema,
   assets: z.array(exploreAssetDetailSchema),
 });
+export type ExploreWorkDetail = z.infer<typeof exploreWorkDetailSchema>;
 
 export const listExploreWorksSchema = z.object({
   cursor: z.string().nullable().default(null),
@@ -126,7 +132,7 @@ export type RemixExploreAsset = z.infer<typeof remixExploreAssetSchema>;
 export const remixExploreAssetResponseSchema = z.object({
   assetId: z.string().uuid(),
   projectId: z.string().uuid(),
-  requestPayload: z.unknown(),
+  requestPayload: requiredUnknownSchema,
   provider: z.string(),
   providerModel: z.string(),
 });
