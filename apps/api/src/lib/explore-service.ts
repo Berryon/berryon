@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type {
   ExploreWorkDetail,
   GetExploreWorkDetail,
@@ -10,7 +11,6 @@ import type {
 } from "@repo/shared";
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { randomUUID } from "node:crypto";
 import { db } from "../db";
 import {
   aiImages,
@@ -51,7 +51,7 @@ function slugify(title: string) {
   const base = title
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\p{Mark}/gu, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);

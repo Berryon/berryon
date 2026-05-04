@@ -98,6 +98,12 @@ export const projects = {
         duration: "Duration",
         outputs: "Outputs",
         references: "References",
+        sourceImage: "Source image",
+        sourceVideo: "Source video",
+        startImage: "Start image",
+        endImage: "End image",
+        inputImage: "Input image",
+        inputVideo: "Input video",
       },
       toast: {
         saved: "Saved to your board.",

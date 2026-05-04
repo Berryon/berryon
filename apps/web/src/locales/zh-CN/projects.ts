@@ -98,6 +98,12 @@ export const projects = {
         duration: "时长",
         outputs: "输出数",
         references: "参考数",
+        sourceImage: "源图片",
+        sourceVideo: "源视频",
+        startImage: "首帧图",
+        endImage: "尾帧图",
+        inputImage: "输入图片",
+        inputVideo: "输入视频",
       },
       toast: {
         saved: "已保存到你的看板。",

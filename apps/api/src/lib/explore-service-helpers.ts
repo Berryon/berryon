@@ -1,9 +1,5 @@
-import type {
-  ExploreAssetDetail,
-  ExploreMediaType,
-  ExploreWorkSummary,
-} from "@repo/shared";
-import { exploreAssets, exploreWorks, user } from "../db/schema";
+import type { ExploreAssetDetail, ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
+import type { exploreAssets, exploreWorks, user } from "../db/schema";
 
 type ExploreWorkRow = typeof exploreWorks.$inferSelect;
 type ExploreAssetRow = typeof exploreAssets.$inferSelect;

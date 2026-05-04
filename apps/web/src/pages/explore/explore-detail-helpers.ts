@@ -7,6 +7,33 @@ export interface RequestParamRow {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+const SOURCE_FIELD_GROUPS: Array<{ labelKey: string; keys: string[] }> = [
+  {
+    labelKey: "sourceImage",
+    keys: ["imageUrl", "image_url", "sourceImage", "sourceImageUrl", "source_image_url"],
+  },
+  {
+    labelKey: "sourceVideo",
+    keys: ["videoUrl", "video_url", "sourceVideo", "sourceVideoUrl", "source_video_url"],
+  },
+  {
+    labelKey: "startImage",
+    keys: ["startImage", "startImageUrl", "start_image", "start_image_url"],
+  },
+  {
+    labelKey: "endImage",
+    keys: ["endImage", "endImageUrl", "end_image", "end_image_url"],
+  },
+  {
+    labelKey: "inputImage",
+    keys: ["inputImage", "inputImageUrl", "input_image", "input_image_url"],
+  },
+  {
+    labelKey: "inputVideo",
+    keys: ["inputVideo", "inputVideoUrl", "input_video", "input_video_url"],
+  },
+];
+
 export function buildExploreDetailParams(slugOrId: string, assetId?: string): GetExploreWorkDetail {
   const lookup = UUID_PATTERN.test(slugOrId) ? { workId: slugOrId } : { slug: slugOrId };
   return assetId ? { ...lookup, assetId } : lookup;
@@ -49,6 +76,18 @@ function countReferenceInputs(payload: Record<string, unknown>): number {
   }, 0);
 }
 
+function pushSourceRows(rows: RequestParamRow[], payload: Record<string, unknown>) {
+  for (const group of SOURCE_FIELD_GROUPS) {
+    const value = group.keys
+      .map((key) => payload[key])
+      .find((candidate) => typeof candidate === "string" && candidate.trim());
+
+    if (typeof value === "string") {
+      rows.push({ labelKey: group.labelKey, value });
+    }
+  }
+}
+
 export function getExploreRequestParamRows(payload: unknown): RequestParamRow[] {
   const record = getPayloadObject(payload);
   if (!record) return [];
@@ -75,6 +114,8 @@ export function getExploreRequestParamRows(payload: unknown): RequestParamRow[] 
 
   const references = countReferenceInputs(record);
   if (references > 0) rows.push({ labelKey: "references", value: references });
+
+  pushSourceRows(rows, record);
 
   return rows;
 }

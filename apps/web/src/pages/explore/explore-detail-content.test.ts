@@ -42,3 +42,22 @@ test("getExploreRequestParamRows extracts readable rows without dumping raw JSON
     ],
   );
 });
+
+test("getExploreRequestParamRows extracts source and input fields as readable rows", () => {
+  assert.deepEqual(
+    getExploreRequestParamRows({
+      imageUrl: "https://img.berryon.art/input/source.png",
+      start_image_url: "https://img.berryon.art/input/start.png",
+      endImage: "https://img.berryon.art/input/end.png",
+      input_image_url: "https://img.berryon.art/input/edit.png",
+      source_video_url: "https://img.berryon.art/input/source.mp4",
+    }),
+    [
+      { labelKey: "sourceImage", value: "https://img.berryon.art/input/source.png" },
+      { labelKey: "sourceVideo", value: "https://img.berryon.art/input/source.mp4" },
+      { labelKey: "startImage", value: "https://img.berryon.art/input/start.png" },
+      { labelKey: "endImage", value: "https://img.berryon.art/input/end.png" },
+      { labelKey: "inputImage", value: "https://img.berryon.art/input/edit.png" },
+    ],
+  );
+});
