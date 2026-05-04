@@ -16,6 +16,7 @@ export const ROUTES = {
   HOME: "/home",
   PROJECTS: "/projects",
   CANVAS: "/canvas/:id",
+  EXPLORE_DETAIL: "/explore/:slugOrId",
   ADMIN: "/admin",
 } as const;
 
@@ -26,4 +27,12 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
  */
 export function getCanvasRoute(projectId: string): string {
   return `/canvas/${projectId}`;
+}
+
+/**
+ * Helper to generate explore work route with optional selected asset
+ */
+export function getExploreWorkRoute(slugOrId: string, assetId?: string): string {
+  const search = assetId ? `?asset=${encodeURIComponent(assetId)}` : "";
+  return `/explore/${slugOrId}${search}`;
 }
