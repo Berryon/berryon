@@ -112,6 +112,49 @@ describe("explore route regressions", () => {
     expect(requestPayload.payload).not.toHaveProperty("imageUrl");
   });
 
+  it("strips hidden source data fields from tagged nested request payloads", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      promptVisibility: "public",
+    });
+    const taggedPayload = {
+      operation: "upscale",
+      payload: {
+        prompt: seeded.requestPayload.prompt,
+        imageData: "data:image/png;base64,source-image",
+        maskData: "data:image/png;base64,mask-image",
+        upscaleFactor: 2,
+      },
+    };
+
+    await getDb()
+      .update(exploreAssets)
+      .set({ requestPayloadSnapshot: taggedPayload })
+      .where(eq(exploreAssets.id, seeded.assetId));
+
+    const res = await createTestApp().request("/api/explore/detail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    const requestPayload = json.data.work.assets[0].requestPayload;
+    expect(json.data.work.referencesVisibility).toBe("hidden");
+    expect(json.data.work.assets[0].prompt).toBe(seeded.requestPayload.prompt);
+    expect(requestPayload.operation).toBe("upscale");
+    expect(requestPayload.payload).toMatchObject({
+      prompt: seeded.requestPayload.prompt,
+      upscaleFactor: 2,
+    });
+    expect(requestPayload.payload).not.toHaveProperty("imageData");
+    expect(requestPayload.payload).not.toHaveProperty("maskData");
+  });
+
   it("uses the last returned work for the next cursor", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);
