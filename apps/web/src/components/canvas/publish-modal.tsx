@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useShallow } from "zustand/react/shallow";
 import { PublishTaskList } from "./publish-task-list";
 import {
   getDefaultCoverMediaId,
@@ -130,7 +131,7 @@ function VisibilityControl<TValue extends ExplorePromptVisibility | ExploreRefer
 export function PublishModal({ projectId, open, onOpenChange }: PublishModalProps) {
   const { t } = useTranslation("canvas");
   const navigate = useNavigate();
-  const tasks = useGenerationTaskStore(selectGenerationTasks);
+  const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
   const publishMutation = usePublishExploreWork();
   const [title, setTitle] = useState("");
