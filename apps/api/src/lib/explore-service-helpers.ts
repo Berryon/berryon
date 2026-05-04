@@ -1,7 +1,6 @@
 import type {
   ExploreAssetDetail,
   ExploreMediaType,
-  ExploreWorkDetail,
   ExploreWorkSummary,
 } from "@repo/shared";
 import { exploreAssets, exploreWorks, user } from "../db/schema";
