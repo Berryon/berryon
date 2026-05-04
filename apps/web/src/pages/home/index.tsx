@@ -1,96 +1,89 @@
-import { useCreateProject, useProjects } from "@/hooks/use-projects";
-import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
-import {
-  createGenerationParamsFromMarketingIntent,
-  parseMarketingLaunchIntent,
-} from "@/lib/marketing-launch-intent";
-import { ROUTES, getCanvasRoute } from "@/lib/routes";
-import { useAIStore } from "@/stores/use-ai-store";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { Logo } from "@/components/common/logo";
+import { Button } from "@/components/ui/button";
+import { AppFrame } from "@/layouts/app-frame";
+import { useSession } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
-import { HomePromptPanel } from "./home-prompt-panel";
-import { RecentProjectsSection } from "./recent-projects-section";
+import { Link } from "react-router-dom";
+import { ExploreFeedSection } from "./explore-feed-section";
+import { HomePageContent } from "./home-page-content";
 
-export function HomePage() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 10);
-  const createProject = useCreateProject();
-  const { t } = useTranslation("projects");
-  const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
-  const marketingIntent = useMemo(() => {
-    const params = new URLSearchParams(location.search);
-    return parseMarketingLaunchIntent(params.get("intent"));
-  }, [location.search]);
-  const consumedMarketingIntent = useRef(false);
-  const [generationParams, setGenerationParams] = useState<GenerationParams>(() =>
-    createGenerationParamsFromMarketingIntent(marketingIntent),
-  );
-
-  useEffect(() => {
-    if (!marketingIntent || consumedMarketingIntent.current) {
-      return;
-    }
-
-    consumedMarketingIntent.current = true;
-    if (marketingIntent.prompt) {
-      setCurrentPrompt(marketingIntent.prompt);
-    }
-    setGenerationParams(createGenerationParamsFromMarketingIntent(marketingIntent));
-    navigate(ROUTES.HOME, { replace: true });
-  }, [marketingIntent, navigate, setCurrentPrompt]);
-
-  const handleQuickCreate = async () => {
-    const draft = createPendingGenerationDraft(currentPrompt, generationParams);
-    if (!draft.prompt) return;
-
-    try {
-      const project = await createProject.mutateAsync({
-        name: draft.prompt.slice(0, 50) || t("home.untitled"),
-        description: draft.prompt,
-        isPublic: false,
-      });
-      setPendingGenerationDraft(draft);
-      setCurrentPrompt("");
-      navigate(getCanvasRoute(project.id));
-    } catch {
-      // Error is handled by the mutation
-    }
-  };
-
-  const handleCreateBlank = async () => {
-    try {
-      const project = await createProject.mutateAsync({
-        name: t("home.untitled"),
-        isPublic: false,
-      });
-      navigate(getCanvasRoute(project.id));
-    } catch {
-      // Error is handled by the mutation
-    }
-  };
-
-  const recentProjects = projectsData?.projects || [];
+function PublicHomePage() {
+  const { t } = useTranslation(["projects", "common"]);
 
   return (
-    <div className="flex-1 overflow-auto">
-      <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
-        <HomePromptPanel
-          currentPrompt={currentPrompt}
-          setCurrentPrompt={setCurrentPrompt}
-          generationParams={generationParams}
-          setGenerationParams={setGenerationParams}
-          isCreating={createProject.isPending}
-          onCreate={handleQuickCreate}
-        />
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b border-border/70 bg-background/95">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-6">
+          <Link to={ROUTES.LANDING} aria-label={t("projects:home.public.logoLabel")}>
+            <Logo />
+          </Link>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <Button variant="ghost" size="sm" asChild>
+              <Link to={ROUTES.LOGIN}>{t("common:actions.signIn")}</Link>
+            </Button>
+            <Button size="sm" asChild>
+              <Link to="/register">{t("common:actions.getStarted")}</Link>
+            </Button>
+          </div>
+        </div>
+      </header>
 
-        <RecentProjectsSection
-          isLoadingProjects={isLoadingProjects}
-          recentProjects={recentProjects}
-          onCreateBlank={handleCreateBlank}
-        />
-      </div>
+      <main>
+        <section className="mx-auto w-full max-w-6xl px-5 pb-6 pt-12 sm:px-6 sm:pt-16">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              {t("projects:home.public.eyebrow")}
+            </p>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
+              {t("projects:home.public.title")}
+            </h1>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
+              {t("projects:home.public.description")}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Button asChild>
+                <Link to="/register">{t("projects:home.public.primaryCta")}</Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to={ROUTES.LOGIN}>{t("projects:home.public.secondaryCta")}</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        <div className="mx-auto w-full max-w-6xl px-5 pb-12 sm:px-6">
+          <ExploreFeedSection className="mt-6" />
+        </div>
+      </main>
     </div>
   );
+}
+
+export function HomePage() {
+  const { data: session, isPending } = useSession();
+  const { t } = useTranslation("common");
+
+  if (isPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-muted-foreground">{t("status.loading")}</div>
+      </div>
+    );
+  }
+
+  if (session) {
+    return (
+      <AppFrame>
+        <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
+          <HomePageContent />
+          <ExploreFeedSection />
+        </div>
+      </AppFrame>
+    );
+  }
+
+  return <PublicHomePage />;
 }

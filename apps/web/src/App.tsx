@@ -138,16 +138,18 @@ function App() {
                 />
               </Route>
 
+              {/* Public/session-aware home */}
+              <Route
+                path={ROUTES.HOME}
+                element={
+                  <Suspense fallback={<LoadingScreen />}>
+                    <HomePage />
+                  </Suspense>
+                }
+              />
+
               {/* Protected routes - App */}
               <Route element={<AppLayout />}>
-                <Route
-                  path={ROUTES.HOME}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <HomePage />
-                    </Suspense>
-                  }
-                />
                 <Route
                   path={ROUTES.PROJECTS}
                   element={
