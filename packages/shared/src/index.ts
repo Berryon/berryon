@@ -61,6 +61,9 @@ export * from "./schemas/asset";
 // Storage limits + presign rate limits
 export * from "./schemas/storage";
 
+// Explore schemas
+export * from "./schemas/explore";
+
 // Shared pricing helpers
 export * from "./lib/quote-credits";
 

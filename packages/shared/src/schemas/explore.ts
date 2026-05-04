@@ -1,0 +1,133 @@
+import { z } from "zod";
+
+export const exploreMediaTypeSchema = z.enum(["image", "video"]);
+export type ExploreMediaType = z.infer<typeof exploreMediaTypeSchema>;
+
+export const explorePromptVisibilitySchema = z.enum(["public", "hidden"]);
+export type ExplorePromptVisibility = z.infer<typeof explorePromptVisibilitySchema>;
+
+export const exploreReferencesVisibilitySchema = z.enum(["public", "hidden"]);
+export type ExploreReferencesVisibility = z.infer<typeof exploreReferencesVisibilitySchema>;
+
+export const exploreWorkSummarySchema = z.object({
+  id: z.string().uuid(),
+  slug: z.string().min(1),
+  title: z.string(),
+  description: z.string().nullable(),
+  category: z.string().nullable(),
+  tags: z.array(z.string()),
+  coverAssetId: z.string().uuid().nullable(),
+  coverUrl: z.string().url().nullable(),
+  coverWidth: z.number().int().positive().nullable(),
+  coverHeight: z.number().int().positive().nullable(),
+  mediaCount: z.number().int().nonnegative(),
+  remixAllowed: z.boolean(),
+  author: z.object({
+    id: z.string(),
+    name: z.string().nullable(),
+    image: z.string().url().nullable(),
+  }),
+  createdAt: z.string().datetime({ offset: true }),
+  updatedAt: z.string().datetime({ offset: true }),
+});
+
+export const exploreReferenceSummarySchema = z.object({
+  mediaId: z.string().uuid(),
+  url: z.string().url(),
+  mediaType: exploreMediaTypeSchema,
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+});
+
+export const exploreAssetDetailSchema = z.object({
+  id: z.string().uuid(),
+  workId: z.string().uuid(),
+  generationTaskId: z.string().uuid(),
+  mediaId: z.string().uuid(),
+  mediaType: exploreMediaTypeSchema,
+  url: z.string().url(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  duration: z.number().int().nonnegative().nullable(),
+  title: z.string().nullable(),
+  sortOrder: z.number().int().nonnegative(),
+  prompt: z.string().nullable(),
+  provider: z.string(),
+  providerModel: z.string(),
+  requestPayload: z.unknown().nullable(),
+  references: z.array(exploreReferenceSummarySchema),
+  createdAt: z.string().datetime({ offset: true }),
+});
+
+export const exploreWorkDetailSchema = exploreWorkSummarySchema.extend({
+  promptVisibility: explorePromptVisibilitySchema,
+  referencesVisibility: exploreReferencesVisibilitySchema,
+  assets: z.array(exploreAssetDetailSchema),
+});
+
+export const listExploreWorksSchema = z.object({
+  cursor: z.string().nullable().default(null),
+  size: z.number().int().positive().max(50).default(20),
+  category: z.string().min(1).max(80).optional(),
+  tag: z.string().min(1).max(80).optional(),
+});
+export type ListExploreWorks = z.infer<typeof listExploreWorksSchema>;
+
+export const listExploreWorksResponseSchema = z.object({
+  works: z.array(exploreWorkSummarySchema),
+  nextCursor: z.string().nullable(),
+});
+export type ListExploreWorksResponse = z.infer<typeof listExploreWorksResponseSchema>;
+
+export const getExploreWorkDetailSchema = z.object({
+  workId: z.string().uuid().optional(),
+  slug: z.string().min(1).max(140).optional(),
+  assetId: z.string().uuid().optional(),
+});
+export type GetExploreWorkDetail = z.infer<typeof getExploreWorkDetailSchema>;
+
+export const publishExploreAssetSelectionSchema = z.object({
+  taskId: z.string().uuid(),
+  mediaId: z.string().uuid(),
+  title: z.string().max(120).optional(),
+});
+export type PublishExploreAssetSelection = z.infer<typeof publishExploreAssetSelectionSchema>;
+
+export const publishExploreWorkSchema = z.object({
+  projectId: z.string().uuid(),
+  title: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(500).optional(),
+  category: z.string().trim().max(80).optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
+  promptVisibility: explorePromptVisibilitySchema.default("public"),
+  referencesVisibility: exploreReferencesVisibilitySchema.default("hidden"),
+  remixAllowed: z.boolean().default(true),
+  selectedAssets: z.array(publishExploreAssetSelectionSchema).min(1).max(24),
+  coverMediaId: z.string().uuid().optional(),
+});
+export type PublishExploreWork = z.infer<typeof publishExploreWorkSchema>;
+
+export const publishExploreWorkResponseSchema = z.object({
+  work: exploreWorkDetailSchema,
+});
+export type PublishExploreWorkResponse = z.infer<typeof publishExploreWorkResponseSchema>;
+
+export const saveExploreWorkSchema = z.object({
+  workId: z.string().uuid(),
+  assetId: z.string().uuid().optional(),
+});
+export type SaveExploreWork = z.infer<typeof saveExploreWorkSchema>;
+
+export const remixExploreAssetSchema = z.object({
+  assetId: z.string().uuid(),
+});
+export type RemixExploreAsset = z.infer<typeof remixExploreAssetSchema>;
+
+export const remixExploreAssetResponseSchema = z.object({
+  assetId: z.string().uuid(),
+  projectId: z.string().uuid(),
+  requestPayload: z.unknown(),
+  provider: z.string(),
+  providerModel: z.string(),
+});
+export type RemixExploreAssetResponse = z.infer<typeof remixExploreAssetResponseSchema>;
