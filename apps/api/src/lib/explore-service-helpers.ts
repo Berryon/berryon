@@ -11,6 +11,8 @@ type ExploreAssetRow = typeof exploreAssets.$inferSelect;
 type UserRow = typeof user.$inferSelect;
 type SummaryCoverAsset = Pick<ExploreAssetRow, "id" | "resultUrlSnapshot" | "width" | "height">;
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 const HIDDEN_REFERENCE_PAYLOAD_FIELDS = new Set([
   "endImage",
   "endImageUrl",
@@ -108,7 +110,7 @@ export function parseCursor(cursor: string | null) {
 
   const updatedAt = new Date(cursor.slice(0, separatorIndex));
   const id = cursor.slice(separatorIndex + 1);
-  if (Number.isNaN(updatedAt.getTime()) || !id) {
+  if (Number.isNaN(updatedAt.getTime()) || !UUID_PATTERN.test(id)) {
     return null;
   }
 
