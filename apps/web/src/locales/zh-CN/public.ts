@@ -181,8 +181,10 @@ export const publicMessages = {
     loginDialogCheckEmail: "查看你的邮箱",
     loginDialogCheckEmailDescription: "我们已向 {{email}} 发送了一封登录邮件",
     loginDialogUseAnotherEmail: "使用其他邮箱",
+    loginDialogSendFailed: "发送登录链接失败",
     loginDialogLoggedInTitle: "进入工作台",
     loginDialogLoggedInDescription: "进入你的画布，开始真正的创作",
+    loginDialogVerificationFailed: "验证失败，请重试。",
   },
   notFound: {
     title: "你访问的页面不存在。",

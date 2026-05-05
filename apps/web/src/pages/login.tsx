@@ -95,25 +95,6 @@ export function LoginPage() {
     }
   };
 
-  const prepareSignupReward = async (nextEmail?: string) => {
-    const json: { email?: string; turnstileToken?: string } = {};
-
-    if (nextEmail) {
-      json.email = nextEmail;
-    }
-
-    if (turnstileToken) {
-      json.turnstileToken = turnstileToken;
-    }
-
-    const response = await api.api["signup-rewards"].prepare.$post({ json });
-    const body = await response.json();
-
-    if (!response.ok || !body.success) {
-      throw new Error("Failed to prepare signup reward");
-    }
-  };
-
   const handleGoogleLogin = async () => {
     if (isTurnstileBlocked) return;
 
@@ -121,11 +102,14 @@ export function LoginPage() {
     setIsLoadingGoogle(true);
 
     try {
-      await prepareSignupReward();
-
       await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}${from}`,
+        fetchOptions: {
+          headers: {
+            "x-captcha-response": turnstileToken,
+          },
+        },
       });
     } catch {
       setError(t("common:errors.unexpected"));
@@ -149,11 +133,14 @@ export function LoginPage() {
         });
       }
 
-      await prepareSignupReward(email.trim());
-
       const result = await authClient.signIn.magicLink({
         email: email.trim(),
         callbackURL: `${window.location.origin}${from}`,
+        fetchOptions: {
+          headers: {
+            "x-captcha-response": turnstileToken,
+          },
+        },
       });
       if (result.error) {
         setError(result.error.message || t("common:errors.unexpected"));
@@ -274,6 +261,7 @@ export function LoginPage() {
             <TurnstileWidget
               key={turnstileResetKey}
               siteKey={env.VITE_TURNSTILE_SITE_KEY}
+              action="login"
               onToken={handleTurnstileToken}
               onExpire={handleTurnstileExpire}
               onError={handleTurnstileError}

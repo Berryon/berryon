@@ -190,8 +190,10 @@ export const publicMessages = {
     loginDialogCheckEmail: "Check your inbox",
     loginDialogCheckEmailDescription: "We sent a login link to {{email}}",
     loginDialogUseAnotherEmail: "Use a different email",
+    loginDialogSendFailed: "Failed to send login link",
     loginDialogLoggedInTitle: "Go to workspace",
     loginDialogLoggedInDescription: "Enter your canvas and start creating",
+    loginDialogVerificationFailed: "Verification failed. Please try again.",
   },
   notFound: {
     title: "Oops! The page you're looking for doesn't exist.",

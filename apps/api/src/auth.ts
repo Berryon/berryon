@@ -1,10 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { captcha } from "better-auth/plugins";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { Resend } from "resend";
 import { db } from "./db";
 import { consumeInviteCode } from "./lib/invite-code-service";
 import { grantSignupBonusForNewUser } from "./lib/signup-bonus-service";
+
+const AUTH_CAPTCHA_ENDPOINTS = ["/sign-in/magic-link", "/sign-in/social"];
 
 /**
  * Pending invite code claims — maps email → invite code.
@@ -97,6 +100,39 @@ async function sendEmail(to: string, subject: string, html: string) {
   }
 }
 
+function getTurnstileSecretKey(): string | undefined {
+  const secretKey = process.env.TURNSTILE_SECRET_KEY;
+  if (secretKey) return secretKey;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("TURNSTILE_SECRET_KEY is required in production");
+  }
+
+  return undefined;
+}
+
+function buildAuthPlugins() {
+  const turnstileSecretKey = getTurnstileSecretKey();
+
+  return [
+    ...(turnstileSecretKey
+      ? [
+          captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: turnstileSecretKey,
+            endpoints: AUTH_CAPTCHA_ENDPOINTS,
+          }),
+        ]
+      : []),
+    magicLink({
+      expiresIn: 600, // 10 minutes
+      sendMagicLink: async ({ email, url }) => {
+        await sendEmail(email, "Sign in to Berryon", buildMagicLinkEmail(url));
+      },
+    }),
+  ];
+}
+
 /**
  * Better Auth instance
  * Handles authentication and session management
@@ -121,14 +157,7 @@ export const auth = betterAuth({
           // Traditional localhost with any port
           ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
         ],
-  plugins: [
-    magicLink({
-      expiresIn: 600, // 10 minutes
-      sendMagicLink: async ({ email, url }) => {
-        await sendEmail(email, "Sign in to Berryon", buildMagicLinkEmail(url));
-      },
-    }),
-  ],
+  plugins: buildAuthPlugins(),
   databaseHooks: {
     user: {
       create: {

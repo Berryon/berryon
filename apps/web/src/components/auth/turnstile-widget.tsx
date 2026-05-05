@@ -28,6 +28,7 @@ declare global {
 
 type TurnstileWidgetProps = {
   siteKey: string;
+  action?: string;
   onToken: (token: string) => void;
   onExpire: () => void;
   onError: () => void;
@@ -74,6 +75,7 @@ function loadTurnstileScript(): Promise<void> {
 
 export function TurnstileWidget({
   siteKey,
+  action = "signup",
   onToken,
   onExpire,
   onError,
@@ -105,7 +107,7 @@ export function TurnstileWidget({
 
         widgetIdRef.current = window.turnstile.render(container, {
           sitekey: siteKey,
-          action: "signup",
+          action,
           callback: onToken,
           "expired-callback": () => {
             onExpire();
@@ -136,7 +138,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, onToken, onExpire, onError]);
+  }, [siteKey, action, onToken, onExpire, onError]);
 
   return (
     <div
