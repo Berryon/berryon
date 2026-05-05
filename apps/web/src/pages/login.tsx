@@ -1,4 +1,4 @@
-import { TurnstileWidget } from "@/components/auth/turnstile-widget";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +7,7 @@ import { env } from "@/env";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { EnvelopeSimple } from "@phosphor-icons/react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router-dom";
 
@@ -21,21 +21,17 @@ export function LoginPage() {
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [error, setError] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   const isTurnstileRequired = Boolean(env.VITE_TURNSTILE_SITE_KEY);
 
-  const handleTurnstileToken = useCallback((token: string) => {
-    setTurnstileToken(token);
-  }, []);
+  const handleTurnstileToken = useCallback(() => {}, []);
 
-  const handleTurnstileExpire = useCallback(() => {
-    setTurnstileToken("");
-  }, []);
+  const handleTurnstileExpire = useCallback(() => {}, []);
 
   const resetTurnstile = useCallback(() => {
-    setTurnstileToken("");
+    turnstileRef.current?.reset();
     setTurnstileResetKey((key) => key + 1);
   }, []);
 
@@ -45,7 +41,17 @@ export function LoginPage() {
   }, [resetTurnstile, t]);
 
   const isLoading = isLoadingGoogle || isLoadingMagicLink;
-  const isTurnstileBlocked = isTurnstileRequired && !turnstileToken;
+
+  const getCaptchaToken = useCallback(async () => {
+    if (!isTurnstileRequired) return "";
+
+    const token = await turnstileRef.current?.execute();
+    if (!token) {
+      throw new Error("Turnstile verification failed");
+    }
+
+    return token;
+  }, [isTurnstileRequired]);
 
   // Already logged in — redirect
   if (!isPending && session) {
@@ -53,20 +59,21 @@ export function LoginPage() {
   }
 
   const handleGoogleLogin = async () => {
-    if (isTurnstileBlocked) return;
-
     setError("");
     setIsLoadingGoogle(true);
 
     try {
+      const captchaToken = await getCaptchaToken();
       await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}${from}`,
-        fetchOptions: {
-          headers: {
-            "x-captcha-response": turnstileToken,
-          },
-        },
+        fetchOptions: captchaToken
+          ? {
+              headers: {
+                "x-captcha-response": captchaToken,
+              },
+            }
+          : undefined,
       });
     } catch {
       setError(t("common:errors.unexpected"));
@@ -78,19 +85,21 @@ export function LoginPage() {
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    if (isTurnstileBlocked) return;
 
     setError("");
     setIsLoadingMagicLink(true);
     try {
+      const captchaToken = await getCaptchaToken();
       const result = await authClient.signIn.magicLink({
         email: email.trim(),
         callbackURL: `${window.location.origin}${from}`,
-        fetchOptions: {
-          headers: {
-            "x-captcha-response": turnstileToken,
-          },
-        },
+        fetchOptions: captchaToken
+          ? {
+              headers: {
+                "x-captcha-response": captchaToken,
+              },
+            }
+          : undefined,
       });
       if (result.error) {
         setError(result.error.message || t("common:errors.unexpected"));
@@ -154,12 +163,16 @@ export function LoginPage() {
 
           {isTurnstileRequired && (
             <TurnstileWidget
+              ref={turnstileRef}
               key={turnstileResetKey}
               siteKey={env.VITE_TURNSTILE_SITE_KEY}
               action="login"
+              execution="execute"
+              appearance="interaction-only"
               onToken={handleTurnstileToken}
               onExpire={handleTurnstileExpire}
               onError={handleTurnstileError}
+              className="min-h-0 border-0 bg-transparent p-0"
             />
           )}
 
@@ -174,11 +187,7 @@ export function LoginPage() {
               required
               className="bg-background"
             />
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={isLoading || isTurnstileBlocked || !email.trim()}
-            >
+            <Button type="submit" className="w-full" disabled={isLoading || !email.trim()}>
               {isLoadingMagicLink ? t("common:status.sending") : t("auth:sendMagicLink")}
             </Button>
           </form>
@@ -198,7 +207,7 @@ export function LoginPage() {
             variant="outline"
             className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
             onClick={handleGoogleLogin}
-            disabled={isLoading || isTurnstileBlocked}
+            disabled={isLoading}
           >
             {isLoadingGoogle ? (
               t("common:status.connecting")

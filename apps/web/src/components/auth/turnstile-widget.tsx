@@ -1,21 +1,31 @@
 import { cn } from "@/lib/utils";
-import { useEffect, useRef } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 
-const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+const TURNSTILE_SCRIPT_SRC =
+  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const TURNSTILE_SCRIPT_ID = "cloudflare-turnstile-script";
+const TURNSTILE_EXECUTE_TIMEOUT_MS = 20_000;
 
 let turnstileScriptPromise: Promise<void> | null = null;
 
 type TurnstileRenderOptions = {
   sitekey: string;
   action: string;
+  theme: "dark" | "light" | "auto";
+  execution: "render" | "execute";
+  appearance: "always" | "execute" | "interaction-only";
   callback: (token: string) => void;
   "expired-callback": () => void;
   "error-callback": () => void;
+  "timeout-callback": () => void;
+  "unsupported-callback": () => void;
 };
 
 type TurnstileApi = {
   render: (container: HTMLElement, options: TurnstileRenderOptions) => string;
+  execute: (container: HTMLElement | string) => void;
+  getResponse: (widgetId: string) => string;
+  isExpired: (widgetId: string) => boolean;
   remove: (widgetId: string) => void;
   reset: (widgetId: string) => void;
 };
@@ -29,10 +39,25 @@ declare global {
 type TurnstileWidgetProps = {
   siteKey: string;
   action?: string;
+  theme?: TurnstileRenderOptions["theme"];
+  execution?: TurnstileRenderOptions["execution"];
+  appearance?: TurnstileRenderOptions["appearance"];
   onToken: (token: string) => void;
   onExpire: () => void;
   onError: () => void;
   className?: string;
+};
+
+export type TurnstileWidgetHandle = {
+  execute: () => Promise<string>;
+  reset: () => void;
+};
+
+type PendingExecution = {
+  promise: Promise<string>;
+  resolve: (token: string) => void;
+  reject: (error: Error) => void;
+  timeoutId: number;
 };
 
 function loadTurnstileScript(): Promise<void> {
@@ -73,80 +98,196 @@ function loadTurnstileScript(): Promise<void> {
   return turnstileScriptPromise;
 }
 
-export function TurnstileWidget({
-  siteKey,
-  action = "signup",
-  onToken,
-  onExpire,
-  onError,
-  className,
-}: TurnstileWidgetProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const widgetIdRef = useRef<string | null>(null);
+export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(
+  function TurnstileWidget(
+    {
+      siteKey,
+      action = "signup",
+      theme = "dark",
+      execution = "render",
+      appearance = "always",
+      onToken,
+      onExpire,
+      onError,
+      className,
+    },
+    ref,
+  ) {
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const widgetIdRef = useRef<string | null>(null);
+    const tokenRef = useRef("");
+    const readyPromiseRef = useRef<Promise<string> | null>(null);
+    const pendingExecutionRef = useRef<PendingExecution | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    const container = containerRef.current;
+    const clearPendingExecution = useCallback(() => {
+      const pending = pendingExecutionRef.current;
+      if (!pending) return;
 
-    if (!container || !siteKey) {
-      return;
-    }
+      window.clearTimeout(pending.timeoutId);
+      pendingExecutionRef.current = null;
+    }, []);
 
-    async function renderTurnstile() {
-      try {
-        await loadTurnstileScript();
+    const rejectPendingExecution = useCallback(
+      (message: string) => {
+        const pending = pendingExecutionRef.current;
+        if (!pending) return;
 
-        if (cancelled || !container || !window.turnstile) {
-          return;
+        pending.reject(new Error(message));
+        clearPendingExecution();
+      },
+      [clearPendingExecution],
+    );
+
+    const reset = useCallback(() => {
+      tokenRef.current = "";
+      const widgetId = widgetIdRef.current;
+      if (widgetId && window.turnstile) {
+        window.turnstile.reset(widgetId);
+      }
+    }, []);
+
+    const handleToken = useCallback(
+      (token: string) => {
+        tokenRef.current = token;
+        onToken(token);
+
+        const pending = pendingExecutionRef.current;
+        if (pending) {
+          pending.resolve(token);
+          clearPendingExecution();
         }
+      },
+      [clearPendingExecution, onToken],
+    );
 
-        if (widgetIdRef.current) {
-          window.turnstile.remove(widgetIdRef.current);
-          widgetIdRef.current = null;
-        }
+    const handleExpire = useCallback(() => {
+      tokenRef.current = "";
+      onExpire();
+    }, [onExpire]);
 
-        widgetIdRef.current = window.turnstile.render(container, {
-          sitekey: siteKey,
-          action,
-          callback: onToken,
-          "expired-callback": () => {
-            onExpire();
-            if (widgetIdRef.current && window.turnstile) {
-              window.turnstile.reset(widgetIdRef.current);
-            }
-          },
-          "error-callback": () => {
-            onError();
-            if (widgetIdRef.current && window.turnstile) {
-              window.turnstile.reset(widgetIdRef.current);
-            }
-          },
-        });
-      } catch {
+    const handleFailure = useCallback(() => {
+      tokenRef.current = "";
+      rejectPendingExecution("Turnstile verification failed");
+      onError();
+    }, [onError, rejectPendingExecution]);
+
+    const renderTurnstile = useCallback(async () => {
+      const container = containerRef.current;
+      if (!container || !siteKey) {
+        throw new Error("Turnstile is not ready");
+      }
+
+      await loadTurnstileScript();
+
+      if (!window.turnstile) {
+        throw new Error("Turnstile failed to load");
+      }
+
+      if (widgetIdRef.current) {
+        return widgetIdRef.current;
+      }
+
+      widgetIdRef.current = window.turnstile.render(container, {
+        sitekey: siteKey,
+        action,
+        theme,
+        execution,
+        appearance,
+        callback: handleToken,
+        "expired-callback": handleExpire,
+        "error-callback": handleFailure,
+        "timeout-callback": handleFailure,
+        "unsupported-callback": handleFailure,
+      });
+
+      return widgetIdRef.current;
+    }, [action, appearance, execution, handleExpire, handleFailure, handleToken, siteKey, theme]);
+
+    useEffect(() => {
+      let cancelled = false;
+
+      readyPromiseRef.current = renderTurnstile().catch((error) => {
         if (!cancelled) {
           onError();
         }
-      }
-    }
+        throw error;
+      });
 
-    renderTurnstile();
+      return () => {
+        cancelled = true;
+        clearPendingExecution();
+        if (widgetIdRef.current && window.turnstile) {
+          window.turnstile.remove(widgetIdRef.current);
+          widgetIdRef.current = null;
+        }
+        tokenRef.current = "";
+        readyPromiseRef.current = null;
+      };
+    }, [clearPendingExecution, onError, renderTurnstile]);
 
-    return () => {
-      cancelled = true;
-      if (widgetIdRef.current && window.turnstile) {
-        window.turnstile.remove(widgetIdRef.current);
-        widgetIdRef.current = null;
-      }
-    };
-  }, [siteKey, action, onToken, onExpire, onError]);
+    useImperativeHandle(
+      ref,
+      () => ({
+        execute: async () => {
+          const widgetId = await (readyPromiseRef.current ?? renderTurnstile());
+          if (!window.turnstile) {
+            throw new Error("Turnstile failed to load");
+          }
 
-  return (
-    <div
-      className={cn(
-        "flex min-h-[65px] justify-center rounded-md border border-border bg-background p-2",
-        className,
-      )}
-      ref={containerRef}
-    />
-  );
-}
+          const existingToken = window.turnstile.getResponse(widgetId);
+          if (existingToken && !window.turnstile.isExpired(widgetId)) {
+            tokenRef.current = existingToken;
+            return existingToken;
+          }
+
+          if (pendingExecutionRef.current) {
+            return pendingExecutionRef.current.promise;
+          }
+
+          let resolvePending!: (token: string) => void;
+          let rejectPending!: (error: Error) => void;
+          const promise = new Promise<string>((resolve, reject) => {
+            resolvePending = resolve;
+            rejectPending = reject;
+          });
+          const timeoutId = window.setTimeout(() => {
+            rejectPendingExecution("Turnstile verification timed out");
+            onError();
+          }, TURNSTILE_EXECUTE_TIMEOUT_MS);
+
+          pendingExecutionRef.current = {
+            promise,
+            resolve: resolvePending,
+            reject: rejectPending,
+            timeoutId,
+          };
+
+          try {
+            const container = containerRef.current;
+            if (!container) {
+              throw new Error("Turnstile is not ready");
+            }
+            window.turnstile.execute(container);
+          } catch (error) {
+            clearPendingExecution();
+            throw error;
+          }
+
+          return promise;
+        },
+        reset,
+      }),
+      [clearPendingExecution, onError, rejectPendingExecution, renderTurnstile, reset],
+    );
+
+    return (
+      <div
+        className={cn(
+          "flex min-h-[65px] justify-center rounded-md border border-border bg-background p-2",
+          className,
+        )}
+        ref={containerRef}
+      />
+    );
+  },
+);
