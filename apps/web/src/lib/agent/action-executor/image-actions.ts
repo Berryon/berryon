@@ -83,6 +83,7 @@ export function executeGenerationTaskSubmitted(
         provider: "",
         providerModel: "",
         providerTaskId: null,
+        providerRequestId: null,
         creditsReserved: 0,
         creditsReservationStatus: "pending",
         errorCode: null,

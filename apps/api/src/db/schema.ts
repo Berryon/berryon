@@ -245,6 +245,7 @@ export const generationTasks = pgTable(
       .notNull()
       .default("pending"),
     providerTaskId: text("provider_task_id"),
+    providerRequestId: text("provider_request_id"),
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
     attemptCount: integer("attempt_count").notNull().default(0),
@@ -272,6 +273,7 @@ export const generationTasks = pgTable(
       .on(t.priority, t.createdAt)
       .where(sql`${t.status} = 'queued'`),
     index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
+    index("generation_tasks_provider_request_id_idx").on(t.provider, t.providerRequestId),
     uniqueIndex("generation_tasks_provider_task_id_unique").on(t.providerTaskId),
     check(
       "generation_tasks_request_payload_object_check",

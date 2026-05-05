@@ -58,6 +58,7 @@ export class MockGeminiAIService implements IAIService {
   private _videoCalls: GenerateVideoParams[] = [];
   private _editVideoCalls: EditVideoParams[] = [];
   private _decomposeCalls: Array<{ imageUrl: string }> = [];
+  private _providerRequestId: string | null = null;
   private _decomposeResult: Awaited<ReturnType<IAIService["decomposeImage"]>> =
     DEFAULT_MOCK_DECOMPOSE_RESULT;
 
@@ -67,10 +68,14 @@ export class MockGeminiAIService implements IAIService {
   }
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
-    this._generateCalls.push(params);
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._generateCalls.push(trackedParams);
 
     if (this._shouldFail) {
       throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
     }
 
     // Return mock image results
@@ -92,14 +97,19 @@ export class MockGeminiAIService implements IAIService {
     return {
       images,
       totalDurationMs: 1000,
+      ...(this._providerRequestId ? { providerRequestId: this._providerRequestId } : {}),
     };
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
-    this._inpaintCalls.push(params);
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._inpaintCalls.push(trackedParams);
 
     if (this._shouldFail) {
       throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
     }
 
     // Return a mock inpainted image result
@@ -120,24 +130,33 @@ export class MockGeminiAIService implements IAIService {
   }
 
   async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-    this._upscaleCalls.push(params);
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._upscaleCalls.push(trackedParams);
 
     if (this._shouldFail) {
       throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
     }
 
     return {
       imageData: Buffer.from("mock-upscaled-image-data"),
       mimeType: "image/png",
       durationMs: 2000,
+      ...(this._providerRequestId ? { providerRequestId: this._providerRequestId } : {}),
     };
   }
 
   async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
-    this._removeBgCalls.push(params);
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._removeBgCalls.push(trackedParams);
 
     if (this._shouldFail) {
       throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
     }
 
     return {
@@ -146,6 +165,7 @@ export class MockGeminiAIService implements IAIService {
       width: 1024,
       height: 1024,
       durationMs: 800,
+      ...(this._providerRequestId ? { providerRequestId: this._providerRequestId } : {}),
     };
   }
 
@@ -161,39 +181,59 @@ export class MockGeminiAIService implements IAIService {
     return 30;
   }
 
-  async decomposeImage(params: { imageUrl: string }) {
-    this._decomposeCalls.push(params);
+  async decomposeImage(params: {
+    imageUrl: string;
+    onProviderRequestId?: (requestId: string) => void;
+  }) {
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._decomposeCalls.push(trackedParams);
     if (this._shouldFail) {
       throw new Error(this._failMessage);
     }
-    return this._decomposeResult;
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
+    }
+    return {
+      ...this._decomposeResult,
+      ...(this._providerRequestId ? { providerRequestId: this._providerRequestId } : {}),
+    };
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
-    this._videoCalls.push(params);
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._videoCalls.push(trackedParams);
 
     if (this._shouldFail) {
       throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
     }
 
     return {
       videoData: Buffer.from("mock-video-data"),
       mimeType: "video/mp4",
       durationMs: 5000,
+      ...(this._providerRequestId ? { providerRequestId: this._providerRequestId } : {}),
     };
   }
 
   async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
-    this._editVideoCalls.push(params);
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._editVideoCalls.push(trackedParams);
 
     if (this._shouldFail) {
       throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
     }
 
     return {
       videoData: Buffer.from("mock-edited-video-data"),
       mimeType: "video/mp4",
       durationMs: 5000,
+      ...(this._providerRequestId ? { providerRequestId: this._providerRequestId } : {}),
     };
   }
 
@@ -233,6 +273,10 @@ export class MockGeminiAIService implements IAIService {
     if (message) {
       this._failMessage = message;
     }
+  }
+
+  setProviderRequestId(providerRequestId: string | null): void {
+    this._providerRequestId = providerRequestId;
   }
 
   getGenerateCalls(): GenerateImageParams[] {
@@ -282,6 +326,7 @@ export class MockGeminiAIService implements IAIService {
     this._videoCalls = [];
     this._editVideoCalls = [];
     this._decomposeCalls = [];
+    this._providerRequestId = null;
     this._decomposeResult = DEFAULT_MOCK_DECOMPOSE_RESULT;
   }
 

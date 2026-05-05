@@ -103,6 +103,7 @@ export const generationTaskSummarySchema = z.object({
   provider: z.string().min(1),
   providerModel: z.string().min(1),
   providerTaskId: z.string().min(1).nullable(),
+  providerRequestId: z.string().min(1).nullable(),
   creditsReserved: z.number().int(),
   creditsReservationStatus: generationTaskCreditsReservationStatusSchema,
   errorCode: z.string().min(1).nullable(),

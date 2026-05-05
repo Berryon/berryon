@@ -28,6 +28,7 @@ export function toSummary(
     provider: task.provider,
     providerModel: task.providerModel,
     providerTaskId: task.providerTaskId,
+    providerRequestId: task.providerRequestId,
     creditsReserved: task.creditsReserved,
     creditsReservationStatus: task.creditsReservationStatus,
     errorCode: task.errorCode,

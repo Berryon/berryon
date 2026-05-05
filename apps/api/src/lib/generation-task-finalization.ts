@@ -111,10 +111,12 @@ export async function finalizeGenerationTaskSuccess(
     | {
         providerTaskId?: string | null;
         durationMs: number;
+        providerRequestId?: string | null;
         images: UploadedImageAsset[];
       }
     | {
         providerTaskId?: string | null;
+        providerRequestId?: string | null;
         durationMs: number;
         video: UploadedVideoAsset;
       },
@@ -163,6 +165,7 @@ export async function finalizeGenerationTaskSuccess(
         .set({
           status: "succeeded",
           providerTaskId: input.providerTaskId ?? task.providerTaskId,
+          providerRequestId: input.providerRequestId ?? task.providerRequestId ?? null,
           // Canonical field
           results: input.images.map(
             (img, index): GenerationTaskResult => ({
@@ -261,6 +264,7 @@ export async function finalizeGenerationTaskSuccess(
       .set({
         status: "succeeded",
         providerTaskId: input.providerTaskId ?? task.providerTaskId,
+        providerRequestId: input.providerRequestId ?? task.providerRequestId ?? null,
         // Canonical field
         results: [
           {
@@ -312,12 +316,13 @@ export async function finalizeGenerationTaskFailure(
   claim: TaskClaimFence &
     Pick<
       ClaimedTaskExecutionPayload,
-      "userId" | "projectId" | "type" | "provider" | "providerModel"
+      "userId" | "projectId" | "type" | "provider" | "providerModel" | "providerRequestId"
     >,
   input: {
     errorCode: string;
     errorMessage: string;
     durationMs: number;
+    providerRequestId?: string | null;
   },
 ) {
   const now = new Date();
@@ -327,6 +332,7 @@ export async function finalizeGenerationTaskFailure(
       .update(generationTasks)
       .set({
         status: "failed",
+        providerRequestId: input.providerRequestId ?? claim.providerRequestId ?? null,
         errorCode: input.errorCode,
         errorMessage: input.errorMessage,
         finishedAt: now,
@@ -375,6 +381,33 @@ export async function finalizeGenerationTaskFailure(
 
     return task;
   });
+}
+
+export async function recordGenerationTaskProviderRequestId(
+  claim: TaskClaimFence,
+  providerRequestId: string,
+) {
+  const trimmed = providerRequestId.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const [task] = await db
+    .update(generationTasks)
+    .set({
+      providerRequestId: trimmed,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(generationTasks.id, claim.id),
+        eq(generationTasks.attemptCount, claim.attemptCount),
+        eq(generationTasks.status, "running"),
+      ),
+    )
+    .returning();
+
+  return task ?? null;
 }
 
 export type { UploadedImageAsset, UploadedVideoAsset };

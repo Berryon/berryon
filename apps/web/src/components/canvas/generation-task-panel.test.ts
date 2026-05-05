@@ -20,6 +20,7 @@ function createTask(id: string, overrides: Partial<GenerationTaskSummary>): Gene
     provider: "fal",
     providerModel: "nano-banana-2",
     providerTaskId: null,
+    providerRequestId: null,
     creditsReserved: 50,
     creditsReservationStatus: "reserved",
     errorCode: null,

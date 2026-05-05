@@ -29,6 +29,13 @@
       "when": 1777473828377,
       "tag": "0003_add_video_edit_and_resolution",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1777808338383,
+      "tag": "0004_add_generation_task_provider_request_id",
+      "breakpoints": true
     }
   ]
 }

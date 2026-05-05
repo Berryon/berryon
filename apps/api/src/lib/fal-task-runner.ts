@@ -15,6 +15,7 @@ import {
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 
 class ConcurrencyGate {
   private activeCount = 0;
@@ -189,6 +190,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
 
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
     const startedAt = Date.now();
+    const providerRequest = createProviderRequestIdRecorder(task);
 
     if (task.type === "image_generate") {
       const tagged = extractImageTaskPayload(task.requestPayload);
@@ -200,7 +202,9 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             const result = await options.aiService.upscaleImage({
               imageData: tagged.payload.imageData,
               upscaleFactor: tagged.payload.upscaleFactor,
+              onProviderRequestId: providerRequest.record,
             });
+            providerRequest.record(result.providerRequestId);
             // UpscaleImageResult has no width/height — leave as 0 so downstream
             // aiImages row reflects that we don't know upscaled dimensions
             // until the client probes the R2 URL.
@@ -221,7 +225,9 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           if (tagged.operation === "bg_remove") {
             const result = await options.aiService.removeBackground({
               imageData: tagged.payload.imageData,
+              onProviderRequestId: providerRequest.record,
             });
+            providerRequest.record(result.providerRequestId);
             return {
               images: [
                 {
@@ -239,7 +245,9 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           if (tagged.operation === "decompose") {
             const pipeline = await options.aiService.decomposeImage({
               imageUrl: tagged.payload.imageUrl,
+              onProviderRequestId: providerRequest.record,
             });
+            providerRequest.record(pipeline.providerRequestId);
             if (pipeline.layers.length === 0) {
               // Defense-in-depth — production decomposeImageViaFal already
               // throws DecomposeNoSubjectError when 0 layers come back from
@@ -289,9 +297,15 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             };
           }
 
-          return options.aiService.generateImages(tagged.payload);
+          const result = await options.aiService.generateImages({
+            ...tagged.payload,
+            onProviderRequestId: providerRequest.record,
+          });
+          providerRequest.record(result.providerRequestId);
+          return result;
         });
       } catch (error) {
+        await providerRequest.flush();
         // DECOMPOSE_NO_SUBJECT is a non-retryable user-input failure: the
         // pipeline confirmed no distinct subjects exist in the source
         // image. Retrying would just hit the same null result.
@@ -300,6 +314,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             errorCode: "DECOMPOSE_NO_SUBJECT",
             errorMessage: error.message,
             durationMs: Date.now() - startedAt,
+            providerRequestId: providerRequest.current(),
           });
           return { status: "completed" };
         }
@@ -322,10 +337,12 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           errorCode,
           errorMessage: message,
           durationMs: Date.now() - startedAt,
+          providerRequestId: providerRequest.current(),
         });
 
         return { status: "completed" };
       }
+      await providerRequest.flush();
 
       const uploadedImages = await uploadGeneratedImages(
         task,
@@ -336,6 +353,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       try {
         await finalizeGenerationTaskSuccess(task, {
           durationMs: generation.totalDurationMs,
+          providerRequestId: providerRequest.current(),
           images: uploadedImages,
         });
       } catch (error) {
@@ -354,8 +372,15 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       let generation: GenerateVideoResult;
 
       try {
-        generation = await gate.run(() => options.aiService.editVideo(request));
+        generation = await gate.run(() =>
+          options.aiService.editVideo({
+            ...request,
+            onProviderRequestId: providerRequest.record,
+          }),
+        );
+        providerRequest.record(generation.providerRequestId);
       } catch (error) {
+        await providerRequest.flush();
         if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
           const message =
             error instanceof Error ? error.message : "Retryable provider execution failure";
@@ -374,10 +399,12 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           errorCode,
           errorMessage: message,
           durationMs: Date.now() - startedAt,
+          providerRequestId: providerRequest.current(),
         });
 
         return { status: "completed" };
       }
+      await providerRequest.flush();
 
       const uploadedVideo = await uploadGeneratedVideo(
         task,
@@ -394,6 +421,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       try {
         await finalizeGenerationTaskSuccess(task, {
           durationMs: generation.durationMs,
+          providerRequestId: providerRequest.current(),
           video: uploadedVideo,
         });
       } catch (error) {
@@ -408,8 +436,15 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
     let generation: GenerateVideoResult;
 
     try {
-      generation = await gate.run(() => options.aiService.generateVideo(request));
+      generation = await gate.run(() =>
+        options.aiService.generateVideo({
+          ...request,
+          onProviderRequestId: providerRequest.record,
+        }),
+      );
+      providerRequest.record(generation.providerRequestId);
     } catch (error) {
+      await providerRequest.flush();
       if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
         const message =
           error instanceof Error ? error.message : "Retryable provider execution failure";
@@ -428,10 +463,12 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         errorCode,
         errorMessage: message,
         durationMs: Date.now() - startedAt,
+        providerRequestId: providerRequest.current(),
       });
 
       return { status: "completed" };
     }
+    await providerRequest.flush();
 
     const dimensions = getVideoDimensions(request.aspectRatio);
     const uploadedVideo = await uploadGeneratedVideo(
@@ -449,6 +486,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
     try {
       await finalizeGenerationTaskSuccess(task, {
         durationMs: generation.durationMs,
+        providerRequestId: providerRequest.current(),
         video: uploadedVideo,
       });
     } catch (error) {

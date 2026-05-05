@@ -214,6 +214,7 @@ describe("generation task schema contract", () => {
       provider: "fal",
       providerModel: "nano-banana-2",
       providerTaskId: "provider-task-1",
+      providerRequestId: "fal-request-1",
       creditsReserved: 50,
       creditsReservationStatus: "reserved",
       errorCode: null,
@@ -256,6 +257,7 @@ describe("generation task schema contract", () => {
       creditsReserved: number;
       creditsReservationStatus: "pending" | "reserved" | "consumed" | "refunded" | "failed";
       providerTaskId: string | null;
+      providerRequestId: string | null;
       errorCode: string | null;
       errorMessage: string | null;
       attemptCount: number;

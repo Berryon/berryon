@@ -12,6 +12,7 @@ import {
   resolveVideoToUrl,
   withRetry,
 } from "./fal-ai-utils";
+import { downloadFalVideoResult, subscribeFalVideo } from "./fal-video-subscribe";
 import type {
   EditVideoParams,
   GenerateImageParams,
@@ -41,6 +42,14 @@ export function isFalConfigured(): boolean {
 }
 
 const GENERATE_TIMEOUT_MS = 600_000; // 10 minutes — gpt-image-2 and high-quality models can take 5+ minutes
+
+function notifyProviderRequestId(
+  callback: ((requestId: string) => void) | undefined,
+  requestId: string | undefined,
+) {
+  if (!requestId) return;
+  callback?.(requestId);
+}
 
 export async function generateFalImages(
   params: GenerateImageParams,
@@ -97,9 +106,11 @@ export async function generateFalImages(
       fal.subscribe(endpoint, {
         input,
         timeout: GENERATE_TIMEOUT_MS,
+        onEnqueue: params.onProviderRequestId,
       }),
     `generateImage(${modelId})`,
   );
+  notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
     images: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
@@ -164,7 +175,7 @@ export async function generateFalImages(
     imageCount: images.length,
   });
 
-  return { images, totalDurationMs };
+  return { images, totalDurationMs, providerRequestId: result.requestId };
 }
 
 const FAL_INPAINT_MODEL = "fal-ai/nano-banana-2/edit";
@@ -201,9 +212,11 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
           output_format: "png",
         },
         timeout: INPAINT_TIMEOUT_MS,
+        onEnqueue: params.onProviderRequestId,
       }),
     "inpaint",
   );
+  notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
     images: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
@@ -259,9 +272,11 @@ export async function removeFalBackground(
       fal.subscribe(FAL_REMOVE_BG_MODEL, {
         input: { image_url: imageUrl },
         timeout: REMOVE_BG_TIMEOUT_MS,
+        onEnqueue: params.onProviderRequestId,
       }),
     "removeBackground",
   );
+  notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
     image?: { url: string; width?: number; height?: number; content_type?: string };
@@ -289,6 +304,7 @@ export async function removeFalBackground(
     width: data.image.width ?? 0,
     height: data.image.height ?? 0,
     durationMs,
+    providerRequestId: result.requestId,
   };
 }
 
@@ -324,9 +340,11 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
           output_format: "png",
         },
         timeout: UPSCALE_TIMEOUT_MS,
+        onEnqueue: params.onProviderRequestId,
       }),
     `upscale(${params.upscaleFactor})`,
   );
+  notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
     image?: { url: string; width?: number; height?: number; content_type?: string };
@@ -354,66 +372,7 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
     imageData: buffer,
     mimeType: data.image.content_type || "image/png",
     durationMs,
-  };
-}
-
-const VIDEO_GENERATE_TIMEOUT_MS = 1_200_000; // 20 minutes — fal video tasks frequently exceed 10min
-type FalVideoData = { video: { url: string; content_type?: string; file_size?: number } };
-
-async function subscribeFalVideo(
-  modelId: string,
-  falEndpoint: string,
-  input: Record<string, unknown>,
-  label: string,
-): Promise<FalVideoData> {
-  const result = await withRetry(
-    () =>
-      fal.subscribe(falEndpoint, {
-        input,
-        timeout: VIDEO_GENERATE_TIMEOUT_MS,
-        logs: true,
-        onQueueUpdate: (update) => {
-          if (update.status === "IN_PROGRESS") {
-            for (const log of update.logs || []) {
-              console.log(`[fal.ai] ${modelId}:`, log.message);
-            }
-          }
-        },
-      }),
-    label,
-  );
-
-  return result.data as FalVideoData;
-}
-
-async function downloadFalVideoResult(
-  data: Partial<FalVideoData>,
-  modelId: string,
-  startTime: number,
-  operation: "generation" | "edit",
-): Promise<GenerateVideoResult> {
-  if (!data.video?.url) {
-    throw new Error("No video returned from fal.ai");
-  }
-
-  const response = await downloadFalFile(data.video.url, `video:${modelId}`);
-  if (!response.ok) {
-    throw new Error(`Failed to download fal.ai video: ${response.status}`);
-  }
-  const videoData = Buffer.from(await response.arrayBuffer());
-
-  const durationMs = Date.now() - startTime;
-  console.log(`[fal.ai] Video ${operation} complete`, {
-    model: modelId,
-    operation,
-    durationMs,
-    videoSizeBytes: videoData.length,
-  });
-
-  return {
-    videoData,
-    mimeType: data.video.content_type || "video/mp4",
-    durationMs,
+    providerRequestId: result.requestId,
   };
 }
 
@@ -455,8 +414,14 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     resolution: input.resolution,
   });
 
-  const data = await subscribeFalVideo(modelId, falEndpoint, input, `generateVideo(${modelId})`);
-  return downloadFalVideoResult(data, modelId, startTime, "generation");
+  const result = await subscribeFalVideo(
+    modelId,
+    falEndpoint,
+    input,
+    `generateVideo(${modelId})`,
+    params.onProviderRequestId,
+  );
+  return downloadFalVideoResult(result.data, modelId, startTime, "generation", result.requestId);
 }
 
 export async function editFalVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
@@ -485,6 +450,12 @@ export async function editFalVideo(params: EditVideoParams): Promise<GenerateVid
     referenceImageCount: referenceImageUrls.length,
   });
 
-  const data = await subscribeFalVideo(modelId, falEndpoint, input, `editVideo(${modelId})`);
-  return downloadFalVideoResult(data, modelId, startTime, "edit");
+  const result = await subscribeFalVideo(
+    modelId,
+    falEndpoint,
+    input,
+    `editVideo(${modelId})`,
+    params.onProviderRequestId,
+  );
+  return downloadFalVideoResult(result.data, modelId, startTime, "edit", result.requestId);
 }

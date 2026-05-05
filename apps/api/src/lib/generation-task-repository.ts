@@ -20,7 +20,7 @@ export type ClaimedTaskExecutionPayload = Pick<
   | "creditsReserved"
   | "requestPayload"
   | "attemptCount"
->;
+> & { providerRequestId?: string | null };
 
 type Database = PostgresJsDatabase<typeof schema>;
 
@@ -34,6 +34,7 @@ interface ClaimNextQueuedTaskOptions extends TimestampedOptions {
 
 interface MarkSucceededOptions extends TimestampedOptions {
   providerTaskId?: string | null;
+  providerRequestId?: string | null;
 }
 
 interface MarkFailedOptions extends TimestampedOptions {
@@ -139,6 +140,7 @@ export class GenerationTaskRepository {
       .set({
         status: "succeeded",
         providerTaskId: options.providerTaskId,
+        providerRequestId: options.providerRequestId,
         finishedAt: now,
         updatedAt: now,
       })

@@ -32,6 +32,7 @@ export interface IAIService {
   estimateRemoveBackgroundCredits(): number;
   decomposeImage(params: {
     imageUrl: string;
+    onProviderRequestId?: (requestId: string) => void;
   }): Promise<{
     layers: Array<{
       type: "background" | "subject";
@@ -41,6 +42,7 @@ export interface IAIService {
       bbox: { x: number; y: number; w: number; h: number };
     }>;
     totalDurationMs: number;
+    providerRequestId?: string;
   }>;
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
   editVideo(params: EditVideoParams): Promise<GenerateVideoResult>;

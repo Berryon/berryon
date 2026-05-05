@@ -74,6 +74,71 @@ describe("fal-task-runner", () => {
     expect(storedTask?.creditsReservationStatus).toBe("consumed");
   });
 
+  it("persists the provider request id returned by the AI service", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450 });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
+    const aiService = new MockGeminiAIService();
+    const providerRequestId = "fal-request-123";
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "image_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: {
+        projectId: project.id,
+        prompt: "bind request id",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+      },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      attemptCount: 1,
+      startedAt: new Date("2026-03-22T00:00:00.000Z"),
+      heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
+    });
+
+    aiService.setProviderRequestId(providerRequestId);
+    const runner = createFalTaskRunner({
+      aiService,
+      r2Service: new MockR2Service(),
+      providerConcurrency: 1,
+    });
+
+    await runner({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      status: "running",
+      type: "image_generate",
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      providerTaskId: null,
+      creditsReserved: 50,
+      requestPayload: {
+        projectId: project.id,
+        prompt: "bind request id",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+      },
+      attemptCount: 1,
+    });
+
+    const storedTask = await db.query.generationTasks.findFirst({
+      where: eq(generationTasks.id, taskId),
+    });
+    expect(storedTask?.providerRequestId).toBe(providerRequestId);
+  });
+
   it("surfaces retryable provider failures without finalizing the task", async () => {
     const db = getDb();
     const account = await createTestUser({ credits: 450 });

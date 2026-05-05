@@ -61,6 +61,7 @@ export interface DecomposePipelineResult {
     bbox: LayerBoundingBox;
   }>;
   totalDurationMs: number;
+  providerRequestId?: string;
 }
 
 export class DecomposeNoSubjectError extends Error {
@@ -91,7 +92,10 @@ async function fetchBuffer(url: string): Promise<Buffer> {
  * upscale call fails we fall back to the original URL so a flaky SR step
  * doesn't break the whole decompose.
  */
-async function upscaleLayerTo1080p(layerUrl: string): Promise<Buffer> {
+async function upscaleLayerTo1080p(
+  layerUrl: string,
+  onProviderRequestId?: (requestId: string) => void,
+): Promise<{ buffer: Buffer; providerRequestId?: string }> {
   try {
     ensureFalInitialized();
     const result = await fal.subscribe(SEEDVR_ENDPOINT, {
@@ -101,15 +105,17 @@ async function upscaleLayerTo1080p(layerUrl: string): Promise<Buffer> {
         target_resolution: SEEDVR_TARGET,
         output_format: "png",
       },
+      onEnqueue: onProviderRequestId,
     });
+    onProviderRequestId?.(result.requestId);
     const data = result.data as { image?: { url: string } };
     if (!data.image?.url) {
       throw new Error("SeedVR returned no image");
     }
-    return await fetchBuffer(data.image.url);
+    return { buffer: await fetchBuffer(data.image.url), providerRequestId: result.requestId };
   } catch (err) {
     console.warn("[decompose] background upscale failed, using original", err);
-    return await fetchBuffer(layerUrl);
+    return { buffer: await fetchBuffer(layerUrl) };
   }
 }
 
@@ -211,6 +217,7 @@ async function cropLayerToContent(
 export async function decomposeImageViaFal(params: {
   imageUrl: string;
   numLayers?: number;
+  onProviderRequestId?: (requestId: string) => void;
 }): Promise<DecomposePipelineResult> {
   const start = Date.now();
 
@@ -232,13 +239,15 @@ export async function decomposeImageViaFal(params: {
       // 1080p before it reaches the user; subject layers are kept at Qwen's
       // native resolution (they already look sharp enough, and SR over
       // transparent edges risks halo artefacts). Runs in parallel.
+      let providerRequestId: string | undefined;
       const processed = await Promise.all(
         qwen.layers.map(async (layer, i) => {
           if (i === 0) {
-            const upscaled = await upscaleLayerTo1080p(layer.url);
+            const upscaled = await upscaleLayerTo1080p(layer.url, params.onProviderRequestId);
+            providerRequestId = upscaled.providerRequestId;
             return {
               type: "background" as const,
-              imageData: upscaled,
+              imageData: upscaled.buffer,
               mimeType: "image/png",
               index: 0,
               bbox: { x: 0, y: 0, w: 1, h: 1 },
@@ -265,6 +274,7 @@ export async function decomposeImageViaFal(params: {
       return {
         layers,
         totalDurationMs: Date.now() - start,
+        ...(providerRequestId ? { providerRequestId } : {}),
       };
     })(),
     PIPELINE_TIMEOUT_MS,
