@@ -2,7 +2,7 @@ import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../db";
-import { generationTasks, referrals, user } from "../db/schema";
+import { creditRecords, generationTasks, referrals, user } from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";
 import {
   applyReferral,
@@ -13,10 +13,12 @@ import {
 } from "./referral-service";
 
 async function ageUser(userId: string) {
+  const createdAt = new Date("2026-04-27T00:00:00.000Z");
+  await db.update(user).set({ createdAt }).where(eq(user.id, userId));
   await db
-    .update(user)
-    .set({ createdAt: new Date("2026-04-27T00:00:00.000Z") })
-    .where(eq(user.id, userId));
+    .update(referrals)
+    .set({ createdAt: new Date(createdAt.getTime() + 5 * 60 * 1000) })
+    .where(eq(referrals.referredId, userId));
 }
 
 async function createConsumedSuccessfulGeneration(userId: string) {
@@ -107,6 +109,36 @@ describe("referral-service", () => {
       await expect(applyReferral(testUser.id, data.referralCode!)).rejects.toThrow(
         "Cannot refer yourself",
       );
+    });
+
+    it("should reject referral rewards for already-registered users", async () => {
+      const referrer = await createTestUser({ credits: 100 });
+      const code = await setReferralCode(referrer.id);
+      const existingUser = await createTestUser({ credits: 0 });
+
+      await db
+        .update(user)
+        .set({ createdAt: new Date("2026-04-27T00:00:00.000Z") })
+        .where(eq(user.id, existingUser.id));
+
+      await expect(applyReferral(existingUser.id, code)).rejects.toThrow(
+        "Referral can only be applied during signup",
+      );
+
+      const [updatedExistingUser] = await db
+        .select()
+        .from(user)
+        .where(eq(user.id, existingUser.id));
+      const refs = await db.select().from(referrals);
+      const referralCreditRecords = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.type, "referral"));
+
+      expect(updatedExistingUser.credits).toBe(0);
+      expect(updatedExistingUser.referredBy).toBeNull();
+      expect(refs).toHaveLength(0);
+      expect(referralCreditRecords).toHaveLength(0);
     });
   });
 

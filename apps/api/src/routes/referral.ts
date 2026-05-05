@@ -1,9 +1,54 @@
+import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { setCookie } from "hono/cookie";
+import { z } from "zod";
 import { getSessionOrMock } from "../lib/mock-session";
-import { applyReferral, getReferralStats, setReferralCode } from "../lib/referral-service";
+import {
+  REFERRAL_ATTRIBUTION_COOKIE,
+  getReferralAttributionCookieOptions,
+  normalizeReferralAttributionCode,
+} from "../lib/referral-attribution";
+import {
+  applyReferral,
+  getReferralStats,
+  referralCodeExists,
+  setReferralCode,
+} from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
 
 const referralRoute = new Hono()
+  /**
+   * POST /referral/capture
+   * Capture a referral code before registration.
+   * Public — no auth required.
+   */
+  .post(
+    "/capture",
+    zValidator(
+      "json",
+      z.object({
+        code: z.string().min(4).max(16),
+      }),
+    ),
+    async (c) => {
+      const { code } = c.req.valid("json");
+      const normalizedCode = normalizeReferralAttributionCode(code);
+
+      if (!(await referralCodeExists(normalizedCode))) {
+        return errors.badRequest(c, "Invalid referral code");
+      }
+
+      setCookie(
+        c,
+        REFERRAL_ATTRIBUTION_COOKIE,
+        normalizedCode,
+        getReferralAttributionCookieOptions(),
+      );
+
+      return ok(c, { captured: true });
+    },
+  )
+
   /**
    * GET /referral/stats
    * Get current user's referral code and stats

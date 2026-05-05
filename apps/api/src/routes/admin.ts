@@ -11,11 +11,6 @@ import { z } from "zod";
 import { db } from "../db";
 import { feedback, user } from "../db/schema";
 import { addPermanentCredits } from "../lib/credits-service";
-import {
-  generateInviteCodes,
-  getInviteCodeStats,
-  listInviteCodes,
-} from "../lib/invite-code-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { isAdminEmail, requireAdmin } from "../middleware/admin";
@@ -260,52 +255,6 @@ const adminRoute = new Hono()
         throw error;
       }
     },
-  )
-
-  /**
-   * POST /admin/invite-codes/generate
-   * Generate invite codes in bulk
-   */
-  .post(
-    "/invite-codes/generate",
-    requireAdmin,
-    zValidator(
-      "json",
-      z.object({
-        count: z.number().int().min(1).max(100),
-        maxUses: z.number().int().positive().optional(),
-        expiresAt: z.string().datetime().optional(),
-      }),
-    ),
-    async (c) => {
-      const session = await getSessionOrMock(c);
-      if (!session) return errors.unauthorized(c);
-
-      const { count, maxUses, expiresAt } = c.req.valid("json");
-      const codes = await generateInviteCodes(session.user.id, count, {
-        maxUses,
-        expiresAt: expiresAt ? new Date(expiresAt) : undefined,
-      });
-
-      return ok(c, { codes });
-    },
-  )
-
-  /**
-   * GET /admin/invite-codes
-   * List all invite codes with usage stats
-   */
-  .get("/invite-codes", requireAdmin, async (c) => {
-    const page = Number(c.req.query("page") || "1");
-    const limit = Number(c.req.query("limit") || "20");
-
-    const [list, stats] = await Promise.all([listInviteCodes(page, limit), getInviteCodeStats()]);
-
-    return ok(c, {
-      codes: list.codes,
-      pagination: { page, limit, total: list.total },
-      stats,
-    });
-  });
+  );
 
 export default adminRoute;

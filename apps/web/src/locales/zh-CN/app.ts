@@ -24,8 +24,6 @@ export const app = {
     settings: "设置",
     feedback: "反馈",
     community: "飞书社群",
-    betaBadge: "Beta",
-    betaTooltip: "Berryon 正在公测中，欢迎随时反馈",
   },
   announcement: {
     dismiss: "关闭",

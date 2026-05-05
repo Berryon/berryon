@@ -24,8 +24,6 @@ export const app = {
     settings: "Settings",
     feedback: "Feedback",
     community: "Discord",
-    betaBadge: "Beta",
-    betaTooltip: "Berryon is in public beta — your feedback is welcome.",
   },
   announcement: {
     dismiss: "Dismiss",

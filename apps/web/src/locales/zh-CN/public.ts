@@ -155,8 +155,6 @@ export const publicMessages = {
       professional: "适合稳定复购和日常创作",
       enterprise: "适合高频创作和更大批量使用",
     },
-    betaBanner: "🎉 内测期间每日赠送 {{dailyGrantCredits}} 免费算力",
-    betaFree: "内测免费",
   },
   demoCanvas: {
     navHome: "首页",

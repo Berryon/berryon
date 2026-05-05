@@ -4,11 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
-import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
-import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
-import { EnvelopeSimple, Ticket } from "@phosphor-icons/react";
+import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router-dom";
@@ -17,7 +15,7 @@ export function LoginPage() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.HOME;
-  const { t, i18n } = useTranslation(["common", "auth"]);
+  const { t } = useTranslation(["common", "auth"]);
   const [email, setEmail] = useState("");
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
@@ -26,17 +24,7 @@ export function LoginPage() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
-  // Invite code state (beta mode)
-  const [inviteCode, setInviteCode] = useState("");
-  const [inviteCodeVerified, setInviteCodeVerified] = useState(false);
-  const [isVerifyingCode, setIsVerifyingCode] = useState(false);
-
-  const isBetaMode = env.VITE_BETA_MODE;
   const isTurnstileRequired = Boolean(env.VITE_TURNSTILE_SITE_KEY);
-  const communityLink = getCommunityLink({
-    locale: i18n.resolvedLanguage,
-    discordUrl: env.VITE_DISCORD_URL,
-  });
 
   const handleTurnstileToken = useCallback((token: string) => {
     setTurnstileToken(token);
@@ -63,37 +51,6 @@ export function LoginPage() {
   if (!isPending && session) {
     return <Navigate to={from} replace />;
   }
-
-  const handleVerifyInviteCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inviteCode.trim()) return;
-
-    setError("");
-    setIsVerifyingCode(true);
-    try {
-      const response = await api.api["invite-codes"].validate.$post({
-        json: { code: inviteCode.trim() },
-      });
-      const json = await response.json();
-      if (json.success) {
-        setInviteCodeVerified(true);
-      } else {
-        const reason = (json as { error?: { message?: string } }).error?.message || "invalid_code";
-        let inviteCodeError = t("auth:inviteCode.invalid");
-        if (reason === "expired") {
-          inviteCodeError = t("auth:inviteCode.expired");
-        }
-        if (reason === "fully_used") {
-          inviteCodeError = t("auth:inviteCode.fullyUsed");
-        }
-        setError(inviteCodeError);
-      }
-    } catch {
-      setError(t("auth:inviteCode.invalid"));
-    } finally {
-      setIsVerifyingCode(false);
-    }
-  };
 
   const handleGoogleLogin = async () => {
     if (isTurnstileBlocked) return;
@@ -126,13 +83,6 @@ export function LoginPage() {
     setError("");
     setIsLoadingMagicLink(true);
     try {
-      // Claim invite code before starting auth flow
-      if (isBetaMode && inviteCode.trim()) {
-        await api.api["invite-codes"].claim.$post({
-          json: { code: inviteCode.trim(), email: email.trim() },
-        });
-      }
-
       const result = await authClient.signIn.magicLink({
         email: email.trim(),
         callbackURL: `${window.location.origin}${from}`,
@@ -183,61 +133,6 @@ export function LoginPage() {
             >
               {t("auth:magicLink.useDifferentEmail")}
             </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // Beta mode: invite code gate step
-  if (isBetaMode && !inviteCodeVerified) {
-    return (
-      <div className="container mx-auto flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16 sm:px-6">
-        <Card className="w-full max-w-md border-white/10 bg-card/70 backdrop-blur-xl">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-              <Ticket size={24} weight="duotone" />
-            </div>
-            <CardTitle className="text-2xl font-bold">{t("auth:inviteCode.title")}</CardTitle>
-            <CardDescription>{t("auth:inviteCode.description")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {error && (
-              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleVerifyInviteCode} className="space-y-3">
-              <Input
-                type="text"
-                placeholder={t("auth:inviteCode.placeholder")}
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                disabled={isVerifyingCode}
-                required
-                className="bg-background text-center font-mono text-lg tracking-widest"
-                maxLength={10}
-              />
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={isVerifyingCode || !inviteCode.trim()}
-              >
-                {isVerifyingCode ? t("auth:inviteCode.verifying") : t("auth:inviteCode.submit")}
-              </Button>
-            </form>
-
-            <p className="text-center text-xs text-muted-foreground">
-              <a
-                href={communityLink.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-foreground"
-              >
-                {t("auth:inviteCode.getCode")}
-              </a>
-            </p>
           </CardContent>
         </Card>
       </div>

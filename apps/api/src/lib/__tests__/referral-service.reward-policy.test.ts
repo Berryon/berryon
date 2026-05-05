@@ -12,6 +12,10 @@ import {
 
 async function ageUser(userId: string, createdAt = new Date("2026-04-27T00:00:00.000Z")) {
   await db.update(user).set({ createdAt }).where(eq(user.id, userId));
+  await db
+    .update(referrals)
+    .set({ createdAt: new Date(createdAt.getTime() + 5 * 60 * 1000) })
+    .where(eq(referrals.referredId, userId));
 }
 
 async function createConsumedSuccessfulGeneration(userId: string) {
@@ -256,5 +260,39 @@ describe("referral-service reward policy", () => {
     expect(referral?.referrerCreditsAwarded).toBe(0);
     expect(referral?.referrerRewardBlockedReason).toBe("signup_bonus_blocked");
     expect(updatedReferrer.credits).toBe(referrer.credits);
+  });
+
+  it("blocks pending legacy referrals that were applied after signup", async () => {
+    const referrer = await createTestUser({ credits: 100 });
+    const existingUser = await createTestUser({ credits: 0 });
+    const oldCreatedAt = new Date("2026-04-27T00:00:00.000Z");
+
+    await db
+      .update(user)
+      .set({ createdAt: oldCreatedAt, referredBy: referrer.id })
+      .where(eq(user.id, existingUser.id));
+    await db.insert(referrals).values({
+      referrerId: referrer.id,
+      referredId: existingUser.id,
+      referrerCreditsAwarded: 0,
+      referredCreditsAwarded: REFERRED_REWARD,
+      referrerRewardStatus: "pending",
+    });
+    await createConsumedSuccessfulGeneration(existingUser.id);
+
+    await grantQualifiedReferralRewardsForUser(existingUser.id);
+
+    const referral = await getReferral(existingUser.id);
+    const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
+    const referralCreditRecords = await db
+      .select()
+      .from(creditRecords)
+      .where(and(eq(creditRecords.userId, referrer.id), eq(creditRecords.type, "referral")));
+
+    expect(referral?.referrerRewardStatus).toBe("blocked");
+    expect(referral?.referrerCreditsAwarded).toBe(0);
+    expect(referral?.referrerRewardBlockedReason).toBe("applied_after_signup_window");
+    expect(updatedReferrer.credits).toBe(referrer.credits);
+    expect(referralCreditRecords).toHaveLength(0);
   });
 });

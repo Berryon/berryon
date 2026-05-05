@@ -8,12 +8,6 @@ const envSchema = z.object({
     .transform((v) => v === "true" || v === "1")
     .optional()
     .default("false"),
-  // Beta mode: enables invite code gate and disables payment
-  VITE_BETA_MODE: z
-    .string()
-    .transform((v) => v === "true" || v === "1")
-    .optional()
-    .default("false"),
   // Community join URLs
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_TURNSTILE_SITE_KEY: z.string().optional().default(""),

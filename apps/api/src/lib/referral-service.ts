@@ -9,6 +9,12 @@ import { db } from "../db";
 import { generationTasks, referrals, rewardEvents, user } from "../db/schema";
 import { type CreditExecutor, addPermanentCredits } from "./credits-service";
 
+const REFERRAL_SIGNUP_APPLY_WINDOW_MS = 15 * 60 * 1000;
+
+function isWithinReferralSignupApplyWindow(userCreatedAt: Date, appliedAt: Date): boolean {
+  return appliedAt.getTime() - userCreatedAt.getTime() <= REFERRAL_SIGNUP_APPLY_WINDOW_MS;
+}
+
 /**
  * Generate a random 8-character referral code.
  */
@@ -42,32 +48,56 @@ export async function setReferralCode(userId: string): Promise<string> {
   throw new Error("Failed to generate unique referral code");
 }
 
+export async function referralCodeExists(referralCode: string): Promise<boolean> {
+  const [referrer] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.referralCode, referralCode.trim().toUpperCase()))
+    .limit(1);
+
+  return !!referrer;
+}
+
 /**
  * Apply a referral: awards credits to the referred user immediately.
  */
 export async function applyReferral(referredUserId: string, referralCode: string): Promise<void> {
-  // Idempotency: if this user has already been bound to a referrer, silently return.
-  const [existing] = await db
-    .select({ referredBy: user.referredBy })
-    .from(user)
-    .where(eq(user.id, referredUserId));
-  if (existing?.referredBy) return;
-
-  // Find referrer by code
-  const [referrer] = await db
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.referralCode, referralCode));
-
-  if (!referrer) {
-    throw new Error("Invalid referral code");
-  }
-
-  if (referrer.id === referredUserId) {
-    throw new Error("Cannot refer yourself");
-  }
-
   await db.transaction(async (tx) => {
+    const now = new Date();
+    const normalizedReferralCode = referralCode.trim().toUpperCase();
+
+    const [referredUser] = await tx
+      .select({ id: user.id, referredBy: user.referredBy, createdAt: user.createdAt })
+      .from(user)
+      .where(eq(user.id, referredUserId))
+      .for("update");
+
+    if (!referredUser) {
+      throw new Error("User not found");
+    }
+
+    // Idempotency: if this user has already been bound to a referrer, silently return.
+    if (referredUser.referredBy) return;
+
+    // Referral rewards are signup-only. The post-login apply endpoint exists to bridge
+    // OAuth/magic-link redirects, so keep a short grace window after account creation.
+    if (!isWithinReferralSignupApplyWindow(referredUser.createdAt, now)) {
+      throw new Error("Referral can only be applied during signup");
+    }
+
+    const [referrer] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.referralCode, normalizedReferralCode));
+
+    if (!referrer) {
+      throw new Error("Invalid referral code");
+    }
+
+    if (referrer.id === referredUserId) {
+      throw new Error("Cannot refer yourself");
+    }
+
     // Record the referral
     await tx.insert(referrals).values({
       referrerId: referrer.id,
@@ -80,7 +110,7 @@ export async function applyReferral(referredUserId: string, referralCode: string
     // Mark referred user
     await tx
       .update(user)
-      .set({ referredBy: referrer.id, updatedAt: new Date() })
+      .set({ referredBy: referrer.id, updatedAt: now })
       .where(eq(user.id, referredUserId));
 
     // Award credits to the referred user. The referrer reward is delayed until qualification.
@@ -194,6 +224,34 @@ async function executeGrantQualifiedReferralRewardsForUser(
 
   const now = new Date();
 
+  const [referredUser] = await executor
+    .select({ createdAt: user.createdAt })
+    .from(user)
+    .where(eq(user.id, referredUserId))
+    .limit(1);
+
+  if (!referredUser) return;
+
+  const eligibleReferrals: typeof pendingReferrals = [];
+  for (const referral of pendingReferrals) {
+    if (isWithinReferralSignupApplyWindow(referredUser.createdAt, referral.createdAt)) {
+      eligibleReferrals.push(referral);
+      continue;
+    }
+
+    await executor
+      .update(referrals)
+      .set({
+        referrerRewardStatus: "blocked",
+        referrerRewardQualifiedAt: now,
+        referrerRewardBlockedReason: "applied_after_signup_window",
+        referrerCreditsAwarded: 0,
+      })
+      .where(and(eq(referrals.id, referral.id), eq(referrals.referrerRewardStatus, "pending")));
+  }
+
+  if (eligibleReferrals.length === 0) return;
+
   if (await hasBlockedSignupBonus(executor, referredUserId)) {
     await executor
       .update(referrals)
@@ -212,20 +270,12 @@ async function executeGrantQualifiedReferralRewardsForUser(
     return;
   }
 
-  const [referredUser] = await executor
-    .select({ createdAt: user.createdAt })
-    .from(user)
-    .where(eq(user.id, referredUserId))
-    .limit(1);
-
-  if (!referredUser) return;
-
   const accountAgeMs = now.getTime() - referredUser.createdAt.getTime();
   if (accountAgeMs < 24 * 60 * 60 * 1000) return;
 
   if (!(await hasConsumedSuccessfulGeneration(executor, referredUserId))) return;
 
-  for (const referral of pendingReferrals) {
+  for (const referral of eligibleReferrals) {
     await lockReferrerRewardCap(executor, referral.referrerId);
 
     const awardedThisWeek = await getReferralCreditsAwardedThisWeek(

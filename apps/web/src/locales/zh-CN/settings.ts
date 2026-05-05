@@ -117,7 +117,10 @@ export const settings = {
   referral: {
     shareTitle: "分享邀请链接",
     shareDescription:
-      "把这个链接发给朋友。对方通过链接注册可得 {{referredRewardCredits}} 算力；符合条件后，你可得 {{referrerRewardCredits}} 算力。",
+      "把这个链接发给还没有 Berryon 账号的新用户。对方通过链接注册后，立即获得 {{referredRewardCredits}} 算力。",
+    qualificationRule:
+      "对方注册满 24 小时并完成首次成功生成后，你将获得 {{referrerRewardCredits}} 算力。",
+    weeklyCapRule: "邀请奖励每周最多 {{weeklyReferralCapCredits}} 算力；异常或重复注册不计入奖励。",
     linkLabel: "邀请链接",
     copyLink: "复制链接",
     copyLinkSuccess: "链接已复制",

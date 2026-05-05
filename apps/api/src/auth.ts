@@ -4,29 +4,15 @@ import { captcha } from "better-auth/plugins";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { Resend } from "resend";
 import { db } from "./db";
-import { consumeInviteCode } from "./lib/invite-code-service";
+import {
+  REFERRAL_ATTRIBUTION_COOKIE,
+  getClearReferralAttributionCookieOptions,
+  readReferralAttributionCookie,
+} from "./lib/referral-attribution";
+import { applyReferral } from "./lib/referral-service";
 import { grantSignupBonusForNewUser } from "./lib/signup-bonus-service";
 
 const AUTH_CAPTCHA_ENDPOINTS = ["/sign-in/magic-link", "/sign-in/social"];
-
-/**
- * Pending invite code claims — maps email → invite code.
- * Set before auth signup, consumed in databaseHooks.user.create.after.
- * Entries are cleaned up after consumption or after 10 minutes.
- */
-export const pendingInviteClaims = new Map<string, { code: string; timestamp: number }>();
-
-/** Register an invite code claim for an email (called from invite-codes route) */
-export function claimInviteCode(email: string, code: string): void {
-  pendingInviteClaims.set(email.toLowerCase(), { code, timestamp: Date.now() });
-  // Clean up stale claims older than 10 minutes
-  const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
-  for (const [key, val] of pendingInviteClaims) {
-    if (val.timestamp < tenMinutesAgo) {
-      pendingInviteClaims.delete(key);
-    }
-  }
-}
 
 /**
  * Build social providers config based on available environment variables
@@ -161,19 +147,21 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async (user) => {
+        after: async (user, context) => {
           await grantSignupBonusForNewUser(user.id, user.email);
 
-          // Consume pending invite code claim
-          const claim = pendingInviteClaims.get(user.email.toLowerCase());
-          if (claim) {
-            try {
-              await consumeInviteCode(claim.code);
-              pendingInviteClaims.delete(user.email.toLowerCase());
-              console.log(`✅ Invite code consumed for ${user.id}: ${claim.code}`);
-            } catch (error) {
-              console.error(`Failed to consume invite code for ${user.id}:`, error);
-            }
+          const referralCode = readReferralAttributionCookie(context?.headers);
+          if (!referralCode) return;
+
+          try {
+            await applyReferral(user.id, referralCode);
+            context?.setCookie(
+              REFERRAL_ATTRIBUTION_COOKIE,
+              "",
+              getClearReferralAttributionCookieOptions(),
+            );
+          } catch (error) {
+            console.error(`Failed to apply referral attribution for ${user.id}:`, error);
           }
         },
       },

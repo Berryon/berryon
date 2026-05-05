@@ -17,7 +17,6 @@ import { assetsRoute } from "./routes/assets";
 import checkoutRoute from "./routes/checkout";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
-import inviteCodesRoute from "./routes/invite-codes";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import projectsRoute from "./routes/projects";
@@ -155,8 +154,7 @@ const app = baseApp
   .route("/api/signup-rewards", signupRewardsRoute)
   .route("/api/admin", adminRoute)
   .route("/api/assets", assetsRoute)
-  .route("/api/agent", agentRoute)
-  .route("/api/invite-codes", inviteCodesRoute);
+  .route("/api/agent", agentRoute);
 
 /**
  * Export the app type for frontend type inference

@@ -7,12 +7,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { env } from "@/env";
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import { rewardPolicyI18nValues } from "@/lib/reward-policy-i18n";
-import { Check, Gift } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -46,28 +44,13 @@ export function PricingPage() {
     cb();
   };
 
-  const isBetaMode = env.VITE_BETA_MODE;
   let checkoutButtonLabel = t("common:actions.purchase");
   if (creditCheckout.isPending) {
     checkoutButtonLabel = t("common:actions.processing");
   }
-  if (isBetaMode) {
-    checkoutButtonLabel = t("public:pricingPage.betaFree");
-  }
 
   return (
     <div className="container mx-auto px-4 py-12 sm:px-6">
-      {isBetaMode && (
-        <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
-          <div className="flex items-center justify-center gap-2">
-            <Gift size={20} weight="duotone" className="text-yellow-500" />
-            <span className="text-sm font-medium">
-              {t("public:pricingPage.betaBanner", rewardPolicyI18nValues)}
-            </span>
-          </div>
-        </div>
-      )}
-
       <div className="mx-auto mb-10 max-w-3xl rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center sm:p-8">
         <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
           {t("public:pricingPage.eyebrow")}
@@ -152,7 +135,7 @@ export function PricingPage() {
                 <Button
                   className="w-full"
                   variant={pkg.popular ? "default" : "outline"}
-                  disabled={isBetaMode || creditCheckout.isPending}
+                  disabled={creditCheckout.isPending}
                   onClick={() => requireAuth(() => creditCheckout.mutate(pkg.id))}
                 >
                   {checkoutButtonLabel}

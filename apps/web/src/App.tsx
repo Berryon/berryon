@@ -9,7 +9,6 @@ import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
 import { SettingsProvider } from "./components/settings/settings-context";
-import { useApplyPendingInviteCode } from "./hooks/use-apply-pending-invite-code";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { useCaptureInviteCode } from "./hooks/use-capture-invite-code";
 import { queryClient } from "./lib/query-client";
@@ -43,11 +42,6 @@ import { NotFoundPage } from "./pages/not-found";
 import { OAuthCallbackPage } from "./pages/oauth-callback";
 import { PricingPage } from "./pages/pricing";
 
-function InviteCodeReconciler() {
-  useApplyPendingInviteCode();
-  return null;
-}
-
 function LegacySettingsRedirect() {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
@@ -64,7 +58,6 @@ function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <InviteCodeReconciler />
         <Toaster position="top-right" richColors closeButton />
         <CheckoutReturnHandler />
         <UpdateNotifier />

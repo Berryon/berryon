@@ -4,9 +4,9 @@
  */
 
 /** Credits awarded to new users on signup.
- * 200 credits gives new users enough room to try several core generation flows
+ * 100 credits gives new users enough room to try core generation flows
  * before their first purchase. */
-export const SIGNUP_BONUS_CREDITS = 200;
+export const SIGNUP_BONUS_CREDITS = 100;
 
 /** Credits granted to each user at the start of their local day. */
 export const DAILY_GRANT_CREDITS = 50;

@@ -164,8 +164,6 @@ export const publicMessages = {
       professional: "Balanced pack for repeat usage",
       enterprise: "High-volume pack for power users",
     },
-    betaBanner: "🎉 {{dailyGrantCredits}} free daily credits during beta",
-    betaFree: "Free in Beta",
   },
   demoCanvas: {
     navHome: "Home",

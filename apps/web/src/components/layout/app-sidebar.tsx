@@ -5,7 +5,6 @@ import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { env } from "@/env";
 import { useChangelogUnread } from "@/hooks/use-changelog-unread";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
@@ -131,16 +130,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <Link to={ROUTES.HOME}>
                     <Logo size="lg" />
                   </Link>
-                  {env.VITE_BETA_MODE && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                          {t("sidebar.betaBadge")}
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">{t("sidebar.betaTooltip")}</TooltipContent>
-                    </Tooltip>
-                  )}
                 </div>
 
                 <Link to={ROUTES.HOME} className="block">
