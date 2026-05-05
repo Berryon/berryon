@@ -311,6 +311,8 @@ export function useGenerationHandlers({
               modelName: currentVideoModel.name,
               aspectRatio: videoAspectRatio,
               imageSize: "1K",
+              duration: videoDuration,
+              resolution: requestResolution,
               mediaType: "video",
               name: generateNameFromPrompt(currentPrompt, t("actionBar.videoCardName")),
             },
@@ -332,6 +334,8 @@ export function useGenerationHandlers({
           modelName: currentVideoModel.name,
           prompt: currentPrompt,
           imageSize: "1K",
+          duration: videoDuration,
+          resolution: requestResolution,
           mediaType: "video",
           source: "generating",
           position: {
