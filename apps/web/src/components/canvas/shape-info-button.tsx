@@ -1,10 +1,24 @@
+import { api } from "@/lib/api";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor } from "tldraw";
+import { ShapeDebugDialog } from "./shape-debug-dialog";
 import { InfoPopover } from "./toolbar-info-popover";
 
 type InfoShape = TLImageShape | TLVideoShape;
+
+function isLocalDebugHost() {
+  if (typeof window === "undefined") return false;
+  const { hostname } = window.location;
+  return (
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1"
+  );
+}
 
 // Info button anchored to the top-left corner of the currently selected
 // image/video shape. Clicking it opens a view-mode info panel that broadcasts
@@ -20,6 +34,20 @@ export function ShapeInfoButton() {
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   const [scale, setScale] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
+  const isLocalhost = isLocalDebugHost();
+
+  const { data: adminData } = useQuery({
+    queryKey: ["admin", "check"],
+    queryFn: async () => {
+      const res = await api.api.admin.check.$get();
+      const json = await res.json();
+      if (!json.success) return { isAdmin: false };
+      return json.data;
+    },
+    enabled: !isLocalhost,
+    retry: false,
+    staleTime: 60_000,
+  });
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -99,11 +127,16 @@ export function ShapeInfoButton() {
 
   const meta = (shape.meta as unknown as ImageMeta) || null;
   // Hide during placeholder states to avoid showing empty info.
-  if (meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing")
+  const isPlaceholderState =
+    meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing";
+  const showDebug = isLocalhost || adminData?.isAdmin === true;
+  if (isPlaceholderState && !showDebug) {
     return null;
+  }
 
   const isVideo = shape.type === "video";
-  const showInfo = infoShapeId === shapeId;
+  const canShowInfo = !isPlaceholderState;
+  const showInfo = canShowInfo && infoShapeId === shapeId;
 
   // When the panel is open, force full size — the user explicitly engaged with
   // it, and a readable panel matters more than preserving the shape's surface.
@@ -126,17 +159,22 @@ export function ShapeInfoButton() {
         zIndex: showInfo ? 300 : 40,
       }}
     >
-      <InfoPopover
-        meta={meta}
-        isVideo={isVideo}
-        showInfo={showInfo}
-        onToggle={() => {
-          if (showInfo) closeInfoPanel();
-          else openInfoPanel(shape.id);
-        }}
-        onClose={closeInfoPanel}
-        placement="left"
-      />
+      <div className="flex items-start gap-1.5">
+        {canShowInfo ? (
+          <InfoPopover
+            meta={meta}
+            isVideo={isVideo}
+            showInfo={showInfo}
+            onToggle={() => {
+              if (showInfo) closeInfoPanel();
+              else openInfoPanel(shape.id);
+            }}
+            onClose={closeInfoPanel}
+            placement="left"
+          />
+        ) : null}
+        {showDebug ? <ShapeDebugDialog editor={editor} shape={shape} /> : null}
+      </div>
     </div>
   );
 }

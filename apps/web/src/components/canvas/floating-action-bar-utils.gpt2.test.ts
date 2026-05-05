@@ -35,14 +35,42 @@ test("deriveInitialParams: gpt-image-2 with requestedWidth/Height meta preserves
   assert.equal(params.quality, "high");
 });
 
-test("deriveInitialParams: gpt-image-2 without requestedWidth/Height meta defaults to 1024x1024", () => {
+test("deriveInitialParams: gpt-image-2 without requestedWidth/Height meta uses original dimensions", () => {
   const meta: ImageMeta = {
     source: "ai-generated",
     modelId: "gpt-image-2",
+    aspectRatio: "3:4",
+    originalWidth: 960,
+    originalHeight: 1280,
   };
   const params = deriveInitialParams(makeSingleImage("shape-1", meta));
-  assert.equal(params.width, 1024);
-  assert.equal(params.height, 1024);
+  assert.equal(params.width, 960);
+  assert.equal(params.height, 1280);
+});
+
+test("deriveInitialParams: gpt-image-2 without dimension meta falls back to aspect preset", () => {
+  const meta: ImageMeta = {
+    source: "ai-generated",
+    modelId: "gpt-image-2",
+    aspectRatio: "3:4",
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.width, 960);
+  assert.equal(params.height, 1280);
+});
+
+test("deriveInitialParams: gpt-image-2 requested dimensions win over original dimensions", () => {
+  const meta: ImageMeta = {
+    source: "ai-generated",
+    modelId: "gpt-image-2",
+    requestedWidth: 1536,
+    requestedHeight: 864,
+    originalWidth: 960,
+    originalHeight: 1280,
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.width, 1536);
+  assert.equal(params.height, 864);
 });
 
 test("clampImageParamsForModel: gpt-image-2 passes through valid width/height", () => {

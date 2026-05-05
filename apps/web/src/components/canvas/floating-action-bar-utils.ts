@@ -10,6 +10,7 @@ import type { EditMode } from "@/stores/ai-store-constants";
 import type { AIModel, AspectRatio, ImageQuality, ImageSize } from "@repo/shared";
 import { IMAGE_MODEL_REGISTRY, getImageModelConfig } from "@repo/shared";
 import type { TFunction } from "i18next";
+import { GPT2_PRESETS } from "./gpt-image-size-input-utils";
 
 export function getSelectedImageIds(selection: SelectionState): string[] {
   if (selection.type === "single-image") return [selection.shapeId];
@@ -118,6 +119,41 @@ function isKnownImageModelId(id: string): id is AIModel {
   return id in IMAGE_MODEL_REGISTRY;
 }
 
+function getFiniteDimension(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function getGptImage2AspectDimensions(aspectRatio: unknown): {
+  width: number;
+  height: number;
+} | null {
+  if (typeof aspectRatio !== "string") return null;
+  const preset = GPT2_PRESETS.find((item) => item.label === aspectRatio);
+  return preset ? { width: preset.width, height: preset.height } : null;
+}
+
+function getCustomDimensionsFromMeta(meta: ImageMeta): {
+  width: number | undefined;
+  height: number | undefined;
+} {
+  const requestedWidth = getFiniteDimension(meta.requestedWidth);
+  const requestedHeight = getFiniteDimension(meta.requestedHeight);
+  if (requestedWidth && requestedHeight) {
+    return { width: requestedWidth, height: requestedHeight };
+  }
+
+  const originalWidth = getFiniteDimension(meta.originalWidth);
+  const originalHeight = getFiniteDimension(meta.originalHeight);
+  if (originalWidth && originalHeight) {
+    return { width: originalWidth, height: originalHeight };
+  }
+
+  return {
+    width: getGptImage2AspectDimensions(meta.aspectRatio)?.width,
+    height: getGptImage2AspectDimensions(meta.aspectRatio)?.height,
+  };
+}
+
 /**
  * Clamp an ImageMeta to what the given image model supports. Delegates to
  * `clampImageParamsForModel` so there's exactly one fallback policy in the
@@ -135,8 +171,9 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
       ? (meta.quality as ImageQuality)
       : undefined;
 
-  const metaWidth = typeof meta.requestedWidth === "number" ? meta.requestedWidth : undefined;
-  const metaHeight = typeof meta.requestedHeight === "number" ? meta.requestedHeight : undefined;
+  const metaDimensions = model.supportsCustomDimensions
+    ? getCustomDimensionsFromMeta(meta)
+    : { width: undefined, height: undefined };
 
   const clamped = clampImageParamsForModel(model, {
     aspectRatio:
@@ -144,8 +181,8 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
     imageSize: typeof meta.imageSize === "string" ? (meta.imageSize as ImageSize) : undefined,
     numberOfImages: typeof meta.numberOfImages === "number" ? meta.numberOfImages : undefined,
     quality: metaQuality,
-    width: metaWidth,
-    height: metaHeight,
+    width: metaDimensions.width,
+    height: metaDimensions.height,
   });
 
   return {

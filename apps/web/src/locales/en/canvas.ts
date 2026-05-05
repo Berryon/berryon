@@ -1,3 +1,4 @@
+import { debugShape } from "./canvas-debug-shape";
 import { canvasErrors } from "./canvas-errors";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskDetail } from "./canvas-task-detail";
@@ -279,6 +280,7 @@ export const canvas = {
       daysAgo: "{{count}}d ago",
     },
   },
+  debugShape,
   unifiedBar: {
     backToToolbar: "Back",
     lockedRef: "Selected (locked)",

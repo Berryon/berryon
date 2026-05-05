@@ -19,6 +19,9 @@ export interface PlaceholderOptions {
   modelName: string;
   prompt: string;
   imageSize: string;
+  quality?: string;
+  requestedWidth?: number;
+  requestedHeight?: number;
   mediaType?: "image" | "video";
   source?: "draft" | "generating";
   name?: string;
@@ -37,6 +40,9 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
     modelName,
     prompt,
     imageSize,
+    quality,
+    requestedWidth,
+    requestedHeight,
     mediaType = "image",
     source = "generating",
     name,
@@ -118,6 +124,9 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
       prompt,
       aspectRatio: normalizedAspectRatio,
       imageSize,
+      quality,
+      requestedWidth,
+      requestedHeight,
       duration,
       resolution,
       sourceVideoUrl,
