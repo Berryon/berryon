@@ -60,7 +60,7 @@ export function AdminPage() {
           </TabsTrigger>
           <TabsTrigger value="pricing" className="gap-2">
             <Calculator className="h-4 w-4" />
-            定价
+            {t("page.tabs.pricing")}
           </TabsTrigger>
         </TabsList>
 

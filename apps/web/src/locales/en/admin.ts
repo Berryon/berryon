@@ -6,6 +6,7 @@ export const admin = {
     tabs: {
       users: "Users",
       feedback: "Feedback",
+      pricing: "Pricing",
     },
   },
   users: {
@@ -52,5 +53,43 @@ export const admin = {
     fetchFailed: "Failed to fetch feedback",
     updateFailed: "Failed to update feedback",
     updateSuccess: "Feedback updated",
+  },
+  pricing: {
+    calculator: {
+      title: "Pricing Calculator",
+      description:
+        "Adjust package configuration and review credits/USD, £/credit, gross margin, and bonus in real time. The lowest tier should stay above 30% gross margin.",
+      creditsPerUsd: "Cost anchor (credits / USD)",
+      creditsPerUsdHint: "Current: $1 = {{credits}} credits; 1 credit = {{usdPerCredit}} fal cost",
+      usdToGbp: "Market FX (USD → GBP)",
+      usdToGbpHint: "External FX rate, only used to convert USD model cost into GBP cost.",
+      costBasis: "GBP cost basis",
+      costBasisHint: "{{usdPerCredit}} × {{usdToGbp}}",
+    },
+    packages: {
+      title: "Credit package configuration",
+      credits: "Credits",
+      priceGbp: "Price (GBP)",
+    },
+    table: {
+      package: "Package",
+      creditsPerUsd: "Sale credits/$",
+      pricePerCredit: "£/credit",
+      profit: "Package profit",
+      margin: "Gross margin",
+      bonus: "Bonus",
+    },
+    units: {
+      perCredit: "/ credit",
+    },
+    validation: {
+      creditsMultiple: "Credits should be a multiple of 100",
+    },
+    rules: {
+      title: "Pricing rules",
+      margin: "Gross margin floor: ≥ 30% (highlighted red when breached)",
+      creditsMultiple: "Credits must be a multiple of 100",
+      bonus: "Bonus = (Starter £/credit − current package £/credit) / Starter £/credit",
+    },
   },
 } as const;

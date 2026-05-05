@@ -6,6 +6,7 @@ export const admin = {
     tabs: {
       users: "用户",
       feedback: "反馈",
+      pricing: "定价",
     },
   },
   users: {
@@ -52,5 +53,43 @@ export const admin = {
     fetchFailed: "获取反馈失败",
     updateFailed: "更新反馈失败",
     updateSuccess: "反馈已更新",
+  },
+  pricing: {
+    calculator: {
+      title: "定价计算器",
+      description:
+        "调整包配置，实时查看 credits/USD、£/credit、毛利率和 Bonus。最低档毛利率不应低于 30%。",
+      creditsPerUsd: "成本锚点（credits / USD）",
+      creditsPerUsdHint: "当前：$1 = {{credits}} credits；1 credit = {{usdPerCredit}} fal 成本",
+      usdToGbp: "市场汇率（USD → GBP）",
+      usdToGbpHint: "外部汇率，只用于把美元成本折算成英镑成本。",
+      costBasis: "英镑成本基准",
+      costBasisHint: "{{usdPerCredit}} × {{usdToGbp}}",
+    },
+    packages: {
+      title: "充值包配置",
+      credits: "Credits",
+      priceGbp: "价格（GBP）",
+    },
+    table: {
+      package: "包",
+      creditsPerUsd: "售卖 credits/$",
+      pricePerCredit: "£/credit",
+      profit: "单包利润",
+      margin: "毛利率",
+      bonus: "Bonus",
+    },
+    units: {
+      perCredit: "/ credit",
+    },
+    validation: {
+      creditsMultiple: "Credits 应该是 100 的倍数",
+    },
+    rules: {
+      title: "定价规则",
+      margin: "毛利率红线：≥ 30%（破线时标红）",
+      creditsMultiple: "Credits 必须是 100 的倍数",
+      bonus: "Bonus = (Starter £/credit − 当前包 £/credit) / Starter £/credit",
+    },
   },
 } as const;
