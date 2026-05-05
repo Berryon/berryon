@@ -2,7 +2,6 @@ import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
   CheckCircleIcon,
   CircleNotchIcon,
-  RobotIcon,
   SpinnerGapIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
@@ -11,6 +10,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AgentIcon } from "./agent-icon";
 
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
@@ -194,7 +194,7 @@ export function ChatPanelContent() {
   if (chatHistory.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
-        <RobotIcon className="h-10 w-10 text-muted-foreground" />
+        <AgentIcon className="h-10 w-10 text-muted-foreground" />
         <div>
           <p className="text-sm font-medium text-foreground">{t("chat.assistantName")}</p>
           <p className="mt-1 text-xs">{t("chat.emptyDescription")}</p>

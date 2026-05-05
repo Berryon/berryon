@@ -1,9 +1,10 @@
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { RobotIcon, SpinnerGapIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { SpinnerGapIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentIcon } from "./agent-icon";
 import { ChatPanelComposer } from "./chat-panel-composer";
 import { ChatPanelContent } from "./chat-panel-content";
 
@@ -18,7 +19,7 @@ function ChatTriggerButton() {
       className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-popover text-foreground transition-all hover:bg-accent active:scale-95"
       aria-label={t("chat.openAssistant")}
     >
-      <RobotIcon className="h-6 w-6" />
+      <AgentIcon className="h-6 w-6" />
     </button>
   );
 }
@@ -62,7 +63,7 @@ function ChatPanelExpanded() {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">
-          <RobotIcon className="h-5 w-5 text-foreground" />
+          <AgentIcon className="h-5 w-5 text-foreground" />
           <span className="text-sm font-semibold text-foreground">{t("chat.assistantName")}</span>
           {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
