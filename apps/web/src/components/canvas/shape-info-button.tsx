@@ -4,7 +4,7 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor } from "tldraw";
-import { ShapeDebugDialog } from "./shape-debug-dialog";
+import { ShapeDebugPopover } from "./shape-debug-popover";
 import { InfoPopover } from "./toolbar-info-popover";
 
 type InfoShape = TLImageShape | TLVideoShape;
@@ -173,7 +173,7 @@ export function ShapeInfoButton() {
             placement="left"
           />
         ) : null}
-        {showDebug ? <ShapeDebugDialog editor={editor} shape={shape} /> : null}
+        {showDebug ? <ShapeDebugPopover shape={shape} /> : null}
       </div>
     </div>
   );
