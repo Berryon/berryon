@@ -8,6 +8,8 @@ export const ROUTES = {
   PRICING: "/pricing",
   LOGIN: "/login",
   CHANGELOG: "/changelog",
+  PRIVACY: "/privacy",
+  TERMS: "/terms",
 
   // Protected routes - App
   HOME: "/home",

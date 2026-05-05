@@ -37,6 +37,7 @@ const ChangelogPage = lazy(() =>
 );
 
 // Public Pages
+import { PrivacyPage, TermsPage } from "./pages/legal";
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { OAuthCallbackPage } from "./pages/oauth-callback";
@@ -95,6 +96,8 @@ function App() {
                     </Suspense>
                   }
                 />
+                <Route path={ROUTES.PRIVACY} element={<PrivacyPage />} />
+                <Route path={ROUTES.TERMS} element={<TermsPage />} />
               </Route>
 
               {/* Protected routes - App */}

@@ -5,6 +5,7 @@ import { auth as authEn } from "@/locales/en/auth";
 import { canvas as canvasEn } from "@/locales/en/canvas";
 import { changelog as changelogEn } from "@/locales/en/changelog";
 import { common as commonEn } from "@/locales/en/common";
+import { legal as legalEn } from "@/locales/en/legal";
 import { projects as projectsEn } from "@/locales/en/projects";
 import { publicMessages as publicEn } from "@/locales/en/public";
 import { settings as settingsEn } from "@/locales/en/settings";
@@ -15,6 +16,7 @@ import { auth as authZh } from "@/locales/zh-CN/auth";
 import { canvas as canvasZh } from "@/locales/zh-CN/canvas";
 import { changelog as changelogZh } from "@/locales/zh-CN/changelog";
 import { common as commonZh } from "@/locales/zh-CN/common";
+import { legal as legalZh } from "@/locales/zh-CN/legal";
 import { projects as projectsZh } from "@/locales/zh-CN/projects";
 import { publicMessages as publicZh } from "@/locales/zh-CN/public";
 import { settings as settingsZh } from "@/locales/zh-CN/settings";
@@ -35,6 +37,7 @@ const resources = {
     settings: settingsEn,
     projects: projectsEn,
     changelog: changelogEn,
+    legal: legalEn,
   },
   "zh-CN": {
     common: commonZh,
@@ -47,6 +50,7 @@ const resources = {
     settings: settingsZh,
     projects: projectsZh,
     changelog: changelogZh,
+    legal: legalZh,
   },
 } as const;
 
@@ -75,6 +79,7 @@ void i18n.use(initReactI18next).init({
     "canvas",
     "changelog",
     "assets",
+    "legal",
   ],
   interpolation: {
     escapeValue: false,

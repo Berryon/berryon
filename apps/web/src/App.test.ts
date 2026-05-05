@@ -14,10 +14,10 @@ test("toaster mounts before checkout return handler so redirect toasts are not m
   assert.ok(toasterIndex < checkoutHandlerIndex);
 });
 
-test("pricing and changelog use content chrome instead of public marketing chrome", () => {
+test("pricing, changelog, and legal pages use content chrome instead of public marketing chrome", () => {
   assert.match(appSource, /import \{ ContentLayout \} from "\.\/layouts\/content-layout";/);
   assert.match(
     appSource,
-    /<Route element=\{<ContentLayout \/>\}>[\s\S]*path=\{ROUTES\.PRICING\}[\s\S]*path=\{ROUTES\.CHANGELOG\}/,
+    /<Route element=\{<ContentLayout \/>\}>[\s\S]*path=\{ROUTES\.PRICING\}[\s\S]*path=\{ROUTES\.CHANGELOG\}[\s\S]*path=\{ROUTES\.PRIVACY\}[\s\S]*path=\{ROUTES\.TERMS\}/,
   );
 });

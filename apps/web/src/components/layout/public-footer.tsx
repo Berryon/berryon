@@ -66,10 +66,20 @@ export function PublicFooter() {
               </h3>
               <ul className="mt-4 space-y-2">
                 <li>
-                  <span className="text-sm text-muted-foreground">{t("common:legal.privacy")}</span>
+                  <Link
+                    to={ROUTES.PRIVACY}
+                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {t("common:legal.privacy")}
+                  </Link>
                 </li>
                 <li>
-                  <span className="text-sm text-muted-foreground">{t("common:legal.terms")}</span>
+                  <Link
+                    to={ROUTES.TERMS}
+                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {t("common:legal.terms")}
+                  </Link>
                 </li>
               </ul>
             </div>
