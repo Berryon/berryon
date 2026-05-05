@@ -113,14 +113,86 @@ export type DerivedParams = GenerationParams;
 export { clampImageParamsForModel, clampVideoParamsForModel };
 
 const HARDCODED_DEFAULTS: DerivedParams = createDefaultGenerationParams();
+const DERIVABLE_ASPECT_RATIOS: readonly AspectRatio[] = [
+  "1:1",
+  "3:2",
+  "2:3",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+  "21:9",
+];
+const ALL_ASPECT_RATIOS: readonly AspectRatio[] = ["auto", ...DERIVABLE_ASPECT_RATIOS];
 
 /** True when `id` is a real entry in IMAGE_MODEL_REGISTRY. */
 function isKnownImageModelId(id: string): id is AIModel {
   return id in IMAGE_MODEL_REGISTRY;
 }
 
+function isAspectRatio(value: unknown): value is AspectRatio {
+  return typeof value === "string" && ALL_ASPECT_RATIOS.includes(value as AspectRatio);
+}
+
 function getFiniteDimension(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function getMetaDimensions(meta: ImageMeta): { width: number; height: number } | null {
+  const requestedWidth = getFiniteDimension(meta.requestedWidth);
+  const requestedHeight = getFiniteDimension(meta.requestedHeight);
+  if (requestedWidth && requestedHeight) {
+    return { width: requestedWidth, height: requestedHeight };
+  }
+
+  const originalWidth = getFiniteDimension(meta.originalWidth);
+  const originalHeight = getFiniteDimension(meta.originalHeight);
+  if (originalWidth && originalHeight) {
+    return { width: originalWidth, height: originalHeight };
+  }
+
+  return null;
+}
+
+function parseAspectRatio(value: AspectRatio): { width: number; height: number } | null {
+  if (value === "auto") return null;
+  const [widthPart, heightPart] = value.split(":");
+  const width = Number(widthPart);
+  const height = Number(heightPart);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return null;
+  }
+  return { width, height };
+}
+
+function deriveNearestAspectRatio(width: number, height: number): AspectRatio | undefined {
+  const targetRatio = width / height;
+  let bestRatio: AspectRatio | undefined;
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (const candidate of DERIVABLE_ASPECT_RATIOS) {
+    const parsed = parseAspectRatio(candidate);
+    if (!parsed) continue;
+    const candidateRatio = parsed.width / parsed.height;
+    const distance = Math.abs(Math.log(targetRatio / candidateRatio));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestRatio = candidate;
+    }
+  }
+
+  return bestRatio;
+}
+
+function getAspectRatioFromMeta(meta: ImageMeta): AspectRatio | undefined {
+  if (isAspectRatio(meta.aspectRatio)) {
+    return meta.aspectRatio;
+  }
+
+  const dimensions = getMetaDimensions(meta);
+  return dimensions ? deriveNearestAspectRatio(dimensions.width, dimensions.height) : undefined;
 }
 
 function getGptImage2AspectDimensions(aspectRatio: unknown): {
@@ -136,16 +208,9 @@ function getCustomDimensionsFromMeta(meta: ImageMeta): {
   width: number | undefined;
   height: number | undefined;
 } {
-  const requestedWidth = getFiniteDimension(meta.requestedWidth);
-  const requestedHeight = getFiniteDimension(meta.requestedHeight);
-  if (requestedWidth && requestedHeight) {
-    return { width: requestedWidth, height: requestedHeight };
-  }
-
-  const originalWidth = getFiniteDimension(meta.originalWidth);
-  const originalHeight = getFiniteDimension(meta.originalHeight);
-  if (originalWidth && originalHeight) {
-    return { width: originalWidth, height: originalHeight };
+  const dimensions = getMetaDimensions(meta);
+  if (dimensions) {
+    return dimensions;
   }
 
   return {
@@ -161,10 +226,10 @@ function getCustomDimensionsFromMeta(meta: ImageMeta): {
  */
 function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
   const modelId = meta.modelId;
-  if (!modelId || typeof modelId !== "string" || !isKnownImageModelId(modelId)) {
-    return HARDCODED_DEFAULTS;
-  }
-  const model = getImageModelConfig(modelId);
+  const model =
+    modelId && typeof modelId === "string" && isKnownImageModelId(modelId)
+      ? getImageModelConfig(modelId)
+      : HARDCODED_DEFAULTS.currentModel;
 
   const metaQuality =
     typeof meta.quality === "string" && ["low", "medium", "high"].includes(meta.quality)
@@ -174,10 +239,10 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
   const metaDimensions = model.supportsCustomDimensions
     ? getCustomDimensionsFromMeta(meta)
     : { width: undefined, height: undefined };
+  const metaAspectRatio = getAspectRatioFromMeta(meta);
 
   const clamped = clampImageParamsForModel(model, {
-    aspectRatio:
-      typeof meta.aspectRatio === "string" ? (meta.aspectRatio as AspectRatio) : undefined,
+    aspectRatio: metaAspectRatio,
     imageSize: typeof meta.imageSize === "string" ? (meta.imageSize as ImageSize) : undefined,
     numberOfImages: typeof meta.numberOfImages === "number" ? meta.numberOfImages : undefined,
     quality: metaQuality,

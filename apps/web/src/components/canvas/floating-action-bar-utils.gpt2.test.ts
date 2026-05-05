@@ -73,6 +73,96 @@ test("deriveInitialParams: gpt-image-2 requested dimensions win over original di
   assert.equal(params.height, 864);
 });
 
+test("deriveInitialParams: uploaded image without modelId uses original dimensions", () => {
+  const meta: ImageMeta = {
+    source: "uploaded",
+    mediaType: "image",
+    originalWidth: 1024,
+    originalHeight: 1536,
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.currentModel.id, "gpt-image-2");
+  assert.equal(params.width, 1024);
+  assert.equal(params.height, 1536);
+  assert.equal(params.aspectRatio, "2:3");
+});
+
+test("deriveInitialParams: nano-banana-2 without aspectRatio derives nearest ratio", () => {
+  const meta: ImageMeta = {
+    source: "ai-generated",
+    mediaType: "image",
+    modelId: "nano-banana-2",
+    originalWidth: 213,
+    originalHeight: 320,
+  };
+  const params = deriveInitialParams(makeSingleImage("shape-1", meta));
+  assert.equal(params.currentModel.id, "nano-banana-2");
+  assert.equal(params.aspectRatio, "2:3");
+  assert.equal(params.width, undefined);
+  assert.equal(params.height, undefined);
+});
+
+test("deriveInitialParams: uploaded derived ratio survives switching to nano-banana-2", () => {
+  const meta: ImageMeta = {
+    source: "uploaded",
+    mediaType: "image",
+    originalWidth: 1024,
+    originalHeight: 1536,
+  };
+  const initial = deriveInitialParams(makeSingleImage("shape-1", meta));
+  const nano = getImageModelConfig("nano-banana-2");
+  const switched = clampImageParamsForModel(nano, {
+    aspectRatio: initial.aspectRatio,
+    imageSize: initial.imageSize,
+    numberOfImages: initial.numberOfImages,
+    quality: initial.quality,
+    width: initial.width,
+    height: initial.height,
+  });
+  assert.equal(switched.aspectRatio, "2:3");
+});
+
+test("clampImageParamsForModel: gpt-image-2 derives W/H from aspect ratio when dimensions are missing", () => {
+  const gpt2 = getImageModelConfig("gpt-image-2");
+  const clamped = clampImageParamsForModel(gpt2, {
+    aspectRatio: "2:3",
+    width: undefined,
+    height: undefined,
+  });
+  assert.equal(clamped.aspectRatio, "2:3");
+  assert.equal(clamped.width, 1024);
+  assert.equal(clamped.height, 1536);
+});
+
+test("deriveInitialParams: uploaded ratio survives nano-banana-2 back to gpt-image-2", () => {
+  const meta: ImageMeta = {
+    source: "uploaded",
+    mediaType: "image",
+    originalWidth: 1024,
+    originalHeight: 1536,
+  };
+  const initial = deriveInitialParams(makeSingleImage("shape-1", meta));
+  const nano = getImageModelConfig("nano-banana-2");
+  const gpt2 = getImageModelConfig("gpt-image-2");
+  const nanoParams = clampImageParamsForModel(nano, {
+    aspectRatio: initial.aspectRatio,
+    imageSize: initial.imageSize,
+    numberOfImages: initial.numberOfImages,
+    quality: initial.quality,
+    width: initial.width,
+    height: initial.height,
+  });
+  const gpt2Params = clampImageParamsForModel(gpt2, {
+    ...nanoParams,
+  });
+  assert.equal(nanoParams.aspectRatio, "2:3");
+  assert.equal(nanoParams.width, undefined);
+  assert.equal(nanoParams.height, undefined);
+  assert.equal(gpt2Params.aspectRatio, "2:3");
+  assert.equal(gpt2Params.width, 1024);
+  assert.equal(gpt2Params.height, 1536);
+});
+
 test("clampImageParamsForModel: gpt-image-2 passes through valid width/height", () => {
   const gpt2 = getImageModelConfig("gpt-image-2");
   const clamped = clampImageParamsForModel(gpt2, {

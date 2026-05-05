@@ -1,4 +1,6 @@
 import {
+  DEFAULT_GPT2_HEIGHT,
+  DEFAULT_GPT2_WIDTH,
   DEFAULT_MODEL,
   DEFAULT_NUMBER_OF_IMAGES,
   DEFAULT_VIDEO_ASPECT_RATIO,
@@ -61,6 +63,29 @@ export interface VideoParamsWish {
   videoResolution?: VideoResolution;
 }
 
+const GPT2_DIMENSIONS_BY_RATIO: Partial<Record<AspectRatio, { width: number; height: number }>> = {
+  "1:1": { width: 1024, height: 1024 },
+  "3:2": { width: 1536, height: 1024 },
+  "2:3": { width: 1024, height: 1536 },
+  "4:3": { width: 1280, height: 960 },
+  "3:4": { width: 960, height: 1280 },
+  "16:9": { width: 1536, height: 864 },
+  "9:16": { width: 864, height: 1536 },
+};
+
+function getCustomDimensionsWish(wish: ImageParamsWish): { width: number; height: number } {
+  if (wish.width && wish.height && validateGptImage2Dimensions(wish.width, wish.height) === null) {
+    return { width: wish.width, height: wish.height };
+  }
+
+  if (wish.aspectRatio) {
+    const dimensions = GPT2_DIMENSIONS_BY_RATIO[wish.aspectRatio];
+    if (dimensions) return dimensions;
+  }
+
+  return { width: DEFAULT_GPT2_WIDTH, height: DEFAULT_GPT2_HEIGHT };
+}
+
 export function clampImageParamsForModel(
   model: ImageModel,
   wish: ImageParamsWish,
@@ -72,10 +97,14 @@ export function clampImageParamsForModel(
   width: number | undefined;
   height: number | undefined;
 } {
-  const aspectRatio =
-    wish.aspectRatio && model.supportedAspectRatios.includes(wish.aspectRatio)
-      ? wish.aspectRatio
-      : (model.supportedAspectRatios[0] as AspectRatio);
+  let aspectRatio: AspectRatio;
+  if (model.supportsCustomDimensions && wish.aspectRatio) {
+    aspectRatio = wish.aspectRatio;
+  } else if (wish.aspectRatio && model.supportedAspectRatios.includes(wish.aspectRatio)) {
+    aspectRatio = wish.aspectRatio;
+  } else {
+    aspectRatio = model.supportedAspectRatios[0] as AspectRatio;
+  }
 
   const imageSize =
     wish.imageSize && model.supportedSizes.includes(wish.imageSize)
@@ -91,11 +120,9 @@ export function clampImageParamsForModel(
   let width: number | undefined;
   let height: number | undefined;
   if (model.supportsCustomDimensions) {
-    const wishW = wish.width ?? 1024;
-    const wishH = wish.height ?? 1024;
-    const ok = validateGptImage2Dimensions(wishW, wishH) === null;
-    width = ok ? wishW : 1024;
-    height = ok ? wishH : 1024;
+    const dimensions = getCustomDimensionsWish(wish);
+    width = dimensions.width;
+    height = dimensions.height;
   }
 
   return { aspectRatio, imageSize, numberOfImages, quality, width, height };
