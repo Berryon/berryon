@@ -5,12 +5,14 @@ node_modules
 
 # Testing
 coverage
+test-results
 
 # Production
 dist
 build
 .next
 .turbo
+.astro
 
 # Logs
 logs
