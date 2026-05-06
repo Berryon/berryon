@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  createGenerationParamsFromMarketingIntent,
+  parseMarketingLaunchIntent,
+} from "./marketing-launch-intent";
+
+function encodeIntent(value: unknown) {
+  return encodeURIComponent(JSON.stringify(value));
+}
+
+test("parses valid marketing launch intent", () => {
+  const intent = parseMarketingLaunchIntent(
+    encodeIntent({
+      source: "marketing",
+      toolSlug: "ai-product-photo-editor",
+      prompt: "Create a product photo.",
+      modelId: "gpt-image-2",
+      params: { aspectRatio: "4:5", outputs: 4 },
+    }),
+  );
+
+  assert.equal(intent?.toolSlug, "ai-product-photo-editor");
+  assert.equal(intent?.prompt, "Create a product photo.");
+  assert.equal(intent?.modelId, "gpt-image-2");
+});
+
+test("rejects invalid encoded intent", () => {
+  assert.equal(parseMarketingLaunchIntent("%7Bnot-json"), null);
+});
+
+test("rejects file-like payloads", () => {
+  const intent = parseMarketingLaunchIntent(
+    encodeIntent({
+      source: "marketing",
+      prompt: "Unsafe",
+      file: { name: "image.png" },
+    }),
+  );
+
+  assert.equal(intent, null);
+});
+
+test("preserves tool mode and maps model params into generation params", () => {
+  const intent = parseMarketingLaunchIntent(
+    encodeIntent({
+      source: "marketing",
+      toolSlug: "ai-video-generator",
+      prompt: "Create a motion test.",
+      modelId: "seedance-2.0",
+      requiresUpload: true,
+      params: { aspectRatio: "16:9", duration: 5, resolution: "720p" },
+    }),
+  );
+  assert.equal(intent?.toolSlug, "ai-video-generator");
+  assert.equal(intent?.requiresUpload, true);
+
+  const params = createGenerationParamsFromMarketingIntent(intent);
+  assert.equal(params.mediaMode, "video");
+  assert.equal(params.currentVideoModel.id, "seedance-2.0");
+  assert.equal(params.videoAspectRatio, "16:9");
+  assert.equal(params.videoDuration, 5);
+  assert.equal(params.videoResolution, "720p");
+});
