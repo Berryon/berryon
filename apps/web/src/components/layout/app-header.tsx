@@ -18,7 +18,16 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { CreditCard, GearSix, Lightning, List, ShieldCheck, SignOut } from "@phosphor-icons/react";
+import {
+  CreditCard,
+  FileText,
+  GearSix,
+  Lightning,
+  List,
+  LockKey,
+  ShieldCheck,
+  SignOut,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
@@ -180,6 +189,19 @@ export function AppHeader() {
                   </Link>
                 </DropdownMenuItem>
               )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to={ROUTES.PRIVACY}>
+                  <LockKey className="mr-2 h-4 w-4" />
+                  {t("common:legal.privacy")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to={ROUTES.TERMS}>
+                  <FileText className="mr-2 h-4 w-4" />
+                  {t("common:legal.terms")}
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={handleSignOut}
