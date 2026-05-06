@@ -188,42 +188,35 @@ export function ExploreDetailContent({
     <Root
       aria-label={isModal ? t("explore.detail.a11yTitle") : undefined}
       className={cn(
-        "min-h-0 bg-background text-foreground",
-        isModal ? "max-h-[inherit] overflow-y-auto" : "min-h-screen",
+        "bg-background text-foreground",
+        isModal ? "h-[min(92vh,860px)] min-h-0 overflow-hidden" : "min-h-screen px-4 py-6 sm:px-6",
       )}
     >
-      <div className={cn("mx-auto w-full", isModal ? "" : "max-w-7xl px-4 py-6 sm:px-6 lg:px-8")}>
+      <div className={cn("mx-auto w-full", isModal ? "h-full" : "max-w-7xl")}>
+        {!isModal ? (
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
+              <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+              {t("explore.detail.actions.back")}
+            </Button>
+          </div>
+        ) : null}
+
         <div
           className={cn(
-            "grid min-h-0 grid-cols-1",
+            "grid min-h-0 grid-cols-1 overflow-hidden border border-border/80 bg-card/80 shadow-[0_28px_60px_rgba(0,0,0,0.36)]",
             isModal
-              ? "lg:grid-cols-[minmax(0,1fr)_360px]"
-              : "gap-5 lg:grid-cols-[minmax(0,1fr)_380px]",
+              ? "h-full rounded-2xl lg:grid-cols-[minmax(0,1fr)_420px]"
+              : "rounded-2xl lg:min-h-[min(760px,calc(100vh-7rem))] lg:grid-cols-[minmax(0,1fr)_420px]",
           )}
         >
-          <section className="flex min-h-[420px] flex-col bg-background">
-            <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">
-                  {t("explore.detail.byAuthor", { author: authorName })}
-                </p>
-                <h1 className="mt-1 line-clamp-1 text-sm font-semibold text-foreground">
-                  {work.title}
-                </h1>
-              </div>
-              {onClose ? (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={t("explore.detail.actions.close")}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <XIcon className="h-4 w-4" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-
-            <div className="relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden bg-[#0C0C0E] p-4 sm:p-6">
+          <section className="flex min-h-0 flex-col bg-[#0C0C0E]">
+            <div
+              className={cn(
+                "relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden p-4 sm:p-6",
+                isModal ? "lg:min-h-0" : "lg:min-h-[560px]",
+              )}
+            >
               {selectedAsset ? (
                 <MediaStage asset={selectedAsset} title={selectedAsset.title || work.title} />
               ) : (
@@ -258,7 +251,7 @@ export function ExploreDetailContent({
             </div>
 
             {assets.length > 1 ? (
-              <div className="flex gap-2 overflow-x-auto border-t border-border/70 bg-card/70 p-3">
+              <div className="flex shrink-0 gap-2 overflow-x-auto border-t border-border/70 bg-background/75 p-3">
                 {assets.map((asset, index) => (
                   <button
                     key={asset.id}
@@ -287,63 +280,88 @@ export function ExploreDetailContent({
             ) : null}
           </section>
 
-          <aside className="min-h-0 border-t border-border/70 bg-card/80 lg:border-l lg:border-t-0">
-            <div className="space-y-5 p-4 sm:p-5">
-              <div>
-                <div className="mb-3 flex flex-wrap gap-2">
-                  {work.category ? (
-                    <span className="rounded-full border border-border/70 px-2 py-1 text-[11px] text-muted-foreground">
-                      {work.category}
-                    </span>
-                  ) : null}
-                  <span className="rounded-full border border-border/70 px-2 py-1 text-[11px] text-muted-foreground">
-                    {t("explore.detail.mediaCount", { count: assets.length })}
-                  </span>
+          <aside className="flex min-h-0 flex-col border-t border-border/70 bg-card/95 lg:border-l lg:border-t-0">
+            <div className="shrink-0 border-b border-border/70 p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">
+                    {t("explore.detail.byAuthor", { author: authorName })}
+                  </p>
+                  <h1 className="mt-2 break-words text-xl font-semibold leading-tight text-foreground">
+                    {work.title}
+                  </h1>
                 </div>
-                {work.description ? (
-                  <p className="text-sm leading-6 text-muted-foreground">{work.description}</p>
+                {onClose ? (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label={t("explore.detail.actions.close")}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <XIcon className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 ) : null}
               </div>
 
+              <div className="mt-4 flex flex-wrap gap-2">
+                {work.category ? (
+                  <span className="rounded-full border border-border/70 px-2 py-1 text-[11px] text-muted-foreground">
+                    {work.category}
+                  </span>
+                ) : null}
+                <span className="rounded-full border border-border/70 px-2 py-1 text-[11px] text-muted-foreground">
+                  {t("explore.detail.mediaCount", { count: assets.length })}
+                </span>
+              </div>
+
+              {work.description ? (
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">{work.description}</p>
+              ) : null}
+
+              {selectedAsset ? (
+                <div className="mt-4 grid grid-cols-1 gap-2">
+                  <AuthGatedAction
+                    size="sm"
+                    onAction={handleRemix}
+                    disabled={!work.remixAllowed || remixMutation.isPending}
+                  >
+                    <SparkleIcon className="h-4 w-4" aria-hidden="true" />
+                    {work.remixAllowed
+                      ? t("explore.detail.actions.remix")
+                      : t("explore.detail.actions.remixUnavailable")}
+                  </AuthGatedAction>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled
+                    title={t("explore.detail.actions.openCanvasUnavailable")}
+                  >
+                    <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                    {t("explore.detail.actions.openCanvas")}
+                  </Button>
+                  <AuthGatedAction
+                    size="sm"
+                    variant="outline"
+                    onAction={handleSave}
+                    disabled={saveMutation.isPending}
+                  >
+                    <BookmarkSimpleIcon className="h-4 w-4" aria-hidden="true" />
+                    {t("explore.detail.actions.save")}
+                  </AuthGatedAction>
+                </div>
+              ) : null}
+
+              {isRemixReady ? (
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                  {t("explore.detail.remixReady")}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-5">
               {selectedAsset ? (
                 <>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-                    <AuthGatedAction
-                      size="sm"
-                      onAction={handleRemix}
-                      disabled={!work.remixAllowed || remixMutation.isPending}
-                    >
-                      <SparkleIcon className="h-4 w-4" aria-hidden="true" />
-                      {work.remixAllowed
-                        ? t("explore.detail.actions.remix")
-                        : t("explore.detail.actions.remixUnavailable")}
-                    </AuthGatedAction>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled
-                      title={t("explore.detail.actions.openCanvasUnavailable")}
-                    >
-                      <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-                      {t("explore.detail.actions.openCanvasUnavailable")}
-                    </Button>
-                    <AuthGatedAction
-                      size="sm"
-                      variant="outline"
-                      onAction={handleSave}
-                      disabled={saveMutation.isPending}
-                    >
-                      <BookmarkSimpleIcon className="h-4 w-4" aria-hidden="true" />
-                      {t("explore.detail.actions.save")}
-                    </AuthGatedAction>
-                  </div>
-                  {isRemixReady ? (
-                    <p className="text-xs leading-5 text-muted-foreground">
-                      {t("explore.detail.remixReady")}
-                    </p>
-                  ) : null}
-
                   <section>
                     <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                       {t("explore.detail.sections.prompt")}
@@ -414,7 +432,9 @@ export function ExploreDetailContent({
                     </section>
                   ) : null}
                 </>
-              ) : null}
+              ) : (
+                <div className="text-sm text-muted-foreground">{t("explore.detail.noMedia")}</div>
+              )}
             </div>
           </aside>
         </div>
