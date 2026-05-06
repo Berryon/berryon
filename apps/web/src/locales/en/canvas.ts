@@ -1,8 +1,8 @@
 import { debugShape } from "./canvas-debug-shape";
 import { canvasErrors } from "./canvas-errors";
+import { floatingToolbar } from "./canvas-floating-toolbar";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskDetail } from "./canvas-task-detail";
-import { toolbarExtras } from "./canvas-toolbar-extras";
 
 export const canvas = {
   topBar: {
@@ -302,39 +302,17 @@ export const canvas = {
     instruction: "Paint the area on the image that you want to redraw",
     cancel: "Cancel (Esc)",
   },
-  floatingToolbar: {
-    duplicate: "Duplicate",
-    duplicateVideo: "Duplicate video",
-    duplicateImage: "Duplicate image",
-    download: "Download",
-    downloadVideo: "Download video",
-    downloadImage: "Download image",
-    inpaint: "Inpaint",
-    inpaintUnavailableGenerating: "Please wait for the image to finish generating",
-    inpaintUnavailableUploading: "Please wait for the image to finish uploading",
-    upscale: "Upscale",
-    upscaling: "Upscaling...",
-    selectUpscale: "Choose upscale factor",
-    upscaleFailed: "Upscaling failed",
-    upscaleDisabledReason: "Output {{megapixels}}MP exceeds the {{limit}}MP limit",
-    upscaleDescription: "{{width}}×{{height}} -> {{outWidth}}×{{outHeight}}",
-    upscaleCost: "{{count}} credits",
-    upscale2x: "Upscale 2x",
-    upscale4x: "Upscale 4x",
-    removeBackground: "Remove Background",
-    removeBackgroundTitle: "Remove Background",
-    removeBackgroundCost: "{{count}} credits",
-    removeBackgroundFailed: "Failed to remove background",
-    removeBackgroundUnavailableGenerating: "Please wait for the image to finish generating",
-    removeBackgroundUnavailableUploading: "Please wait for the image to finish uploading",
-    generateFromThis: "Generate",
-    selectedCount: "{{count}} selected",
-    batchDownload: "Download all",
-    downloading: "Downloading...",
-    ...toolbarExtras,
-    saveToAssets: "Save to Assets",
-    savedToAssets: "Saved to assets",
+  crop: {
+    title: "Crop image",
+    cancel: "Cancel",
+    reset: "Reset",
+    confirm: "Confirm",
+    processing: "Cropping...",
+    success: "Image cropped",
+    failed: "Crop failed",
+    dragHandle: "Drag crop handle",
   },
+  floatingToolbar,
   shapeStyleToolbar: {
     controls: {
       color: "Color",

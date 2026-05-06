@@ -1,8 +1,8 @@
 import { debugShape } from "./canvas-debug-shape";
 import { canvasErrors } from "./canvas-errors";
+import { floatingToolbar } from "./canvas-floating-toolbar";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskDetail } from "./canvas-task-detail";
-import { toolbarExtras } from "./canvas-toolbar-extras";
 
 export const canvas = {
   topBar: {
@@ -299,39 +299,17 @@ export const canvas = {
     instruction: "在图片上绘制需要重绘的区域",
     cancel: "取消 (Esc)",
   },
-  floatingToolbar: {
-    duplicate: "复制",
-    duplicateVideo: "复制视频",
-    duplicateImage: "复制图片",
-    download: "下载",
-    downloadVideo: "下载视频",
-    downloadImage: "下载图片",
-    inpaint: "局部重绘",
-    inpaintUnavailableGenerating: "请等待图片生成完成",
-    inpaintUnavailableUploading: "请等待图片上传完成",
-    upscale: "放大",
-    upscaling: "放大中...",
-    selectUpscale: "选择放大倍数",
-    upscaleFailed: "放大失败",
-    upscaleDisabledReason: "输出 {{megapixels}}MP，超过 {{limit}}MP 限制",
-    upscaleDescription: "{{width}}×{{height}} -> {{outWidth}}×{{outHeight}}",
-    upscaleCost: "{{count}} 算力",
-    upscale2x: "2x 放大",
-    upscale4x: "4x 放大",
-    removeBackground: "移除背景",
-    removeBackgroundTitle: "移除背景",
-    removeBackgroundCost: "{{count}} 算力",
-    removeBackgroundFailed: "背景移除失败",
-    removeBackgroundUnavailableGenerating: "请等待图片生成完成",
-    removeBackgroundUnavailableUploading: "请等待图片上传完成",
-    generateFromThis: "生成",
-    selectedCount: "已选 {{count}} 个",
-    batchDownload: "批量下载",
-    downloading: "下载中...",
-    ...toolbarExtras,
-    saveToAssets: "保存到资产",
-    savedToAssets: "已保存到资产库",
+  crop: {
+    title: "裁剪图片",
+    cancel: "取消",
+    reset: "重置",
+    confirm: "确认",
+    processing: "裁剪中...",
+    success: "图片已裁剪",
+    failed: "裁剪失败",
+    dragHandle: "拖动裁剪控制点",
   },
+  floatingToolbar,
   shapeStyleToolbar: {
     controls: {
       color: "颜色",

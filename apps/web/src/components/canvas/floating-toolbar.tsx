@@ -8,6 +8,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   CopyIcon,
   CornersOutIcon,
+  CropIcon,
   DownloadIcon,
   FloppyDisk,
   PaintBrushIcon,
@@ -34,7 +35,11 @@ import { useToolbarUpscale } from "./use-toolbar-upscale";
 // Shape types that show the floating toolbar
 type ToolbarShape = TLImageShape | TLVideoShape;
 
-export function FloatingToolbar() {
+interface FloatingToolbarProps {
+  onStartCrop?: (shapeId: TLShapeId) => void;
+}
+
+export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { editMode, enterInpaintMode } = useAIStore();
@@ -280,6 +285,12 @@ export function FloatingToolbar() {
     );
   };
 
+  const handleCrop = () => {
+    const shape = getSelectedShape();
+    if (!shape || shape.type !== "image") return;
+    onStartCrop?.(shape.id);
+  };
+
   // Save selected image to asset library
   const handleSaveToAssets = () => {
     const meta = getSelectedImageMeta();
@@ -371,7 +382,6 @@ export function FloatingToolbar() {
         transform: "translateX(-50%)",
       }}
     >
-      {/* CopyIcon */}
       <button
         type="button"
         onClick={handleCopy}
@@ -382,7 +392,6 @@ export function FloatingToolbar() {
         <span>{t("floatingToolbar.duplicate")}</span>
       </button>
 
-      {/* DownloadIcon */}
       <button
         type="button"
         onClick={handleDownload}
@@ -423,6 +432,16 @@ export function FloatingToolbar() {
           >
             <PaintBrushIcon className="h-4 w-4" />
             <span>{t("floatingToolbar.inpaint")}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCrop}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
+            title={t("floatingToolbar.crop")}
+          >
+            <CropIcon className="h-4 w-4" />
+            <span>{t("floatingToolbar.crop")}</span>
           </button>
 
           {/* Split Layers (Qwen-Image-Layered via Replicate) */}
