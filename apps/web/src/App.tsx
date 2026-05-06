@@ -20,12 +20,12 @@ import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";
 import { PublicLayout } from "./layouts/public-layout";
 
-// App Pages (protected)
-import { AdminPage } from "./pages/admin";
-import { ProjectsPage } from "./pages/dashboard/projects";
-import { HomePage } from "./pages/home/index";
-
 // Canvas Pages (lazy-loaded to keep tldraw out of initial bundle)
+const HomePage = lazy(() => import("./pages/home/index").then((m) => ({ default: m.HomePage })));
+const ProjectsPage = lazy(() =>
+  import("./pages/dashboard/projects").then((m) => ({ default: m.ProjectsPage })),
+);
+const AdminPage = lazy(() => import("./pages/admin").then((m) => ({ default: m.AdminPage })));
 const CanvasPage = lazy(() =>
   import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage })),
 );
@@ -35,13 +35,19 @@ const LandingPage = lazy(() =>
 const ChangelogPage = lazy(() =>
   import("./pages/changelog/index").then((m) => ({ default: m.ChangelogPage })),
 );
+const PricingPage = lazy(() => import("./pages/pricing").then((m) => ({ default: m.PricingPage })));
+const PrivacyPage = lazy(async () => {
+  const m = await import("./pages/legal");
+  return { default: m.PrivacyPage };
+});
+const TermsPage = lazy(async () => {
+  const m = await import("./pages/legal");
+  return { default: m.TermsPage };
+});
 
-// Public Pages
-import { PrivacyPage, TermsPage } from "./pages/legal";
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { OAuthCallbackPage } from "./pages/oauth-callback";
-import { PricingPage } from "./pages/pricing";
 
 function LegacySettingsRedirect() {
   const location = useLocation();
@@ -87,7 +93,14 @@ function App() {
 
               {/* Low-frequency content pages */}
               <Route element={<ContentLayout />}>
-                <Route path={ROUTES.PRICING} element={<PricingPage />} />
+                <Route
+                  path={ROUTES.PRICING}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <PricingPage />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path={ROUTES.CHANGELOG}
                   element={
@@ -96,15 +109,50 @@ function App() {
                     </Suspense>
                   }
                 />
-                <Route path={ROUTES.PRIVACY} element={<PrivacyPage />} />
-                <Route path={ROUTES.TERMS} element={<TermsPage />} />
+                <Route
+                  path={ROUTES.PRIVACY}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <PrivacyPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.TERMS}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <TermsPage />
+                    </Suspense>
+                  }
+                />
               </Route>
 
               {/* Protected routes - App */}
               <Route element={<AppLayout />}>
-                <Route path={ROUTES.HOME} element={<HomePage />} />
-                <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
-                <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+                <Route
+                  path={ROUTES.HOME}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <HomePage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.PROJECTS}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <ProjectsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.ADMIN}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <AdminPage />
+                    </Suspense>
+                  }
+                />
               </Route>
               <Route path="/settings" element={<LegacySettingsRedirect />} />
 

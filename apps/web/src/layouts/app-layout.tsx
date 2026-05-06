@@ -1,19 +1,24 @@
-import { AssetDialog } from "@/components/assets/asset-dialog";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useAssetStore } from "@/stores/use-asset-store";
+import { Suspense, lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+
+const ManageAssetDialog = lazy(() =>
+  import("@/components/assets/asset-dialog").then((m) => ({ default: m.AssetDialog })),
+);
 
 export function AppLayout() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
   const { t } = useTranslation("common");
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const isManageAssetDialogOpen = useAssetStore((state) => state.open && state.mode === "manage");
 
   // Show loading while checking auth
   if (isPending) {
@@ -61,7 +66,11 @@ export function AppLayout() {
           </main>
         </div>
       </div>
-      <AssetDialog mode="manage" />
+      {isManageAssetDialogOpen ? (
+        <Suspense fallback={null}>
+          <ManageAssetDialog mode="manage" />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

@@ -2,8 +2,6 @@
  * Utility functions for downloading files from the canvas.
  */
 
-import JSZip from "jszip";
-
 /**
  * Fetch a file as blob. Works with data URLs and remote URLs.
  */
@@ -71,6 +69,7 @@ export async function downloadFilesAsZip(
   files: FileToDownload[],
   zipFileName: string,
 ): Promise<{ success: boolean; failedCount: number }> {
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   let failedCount = 0;
 

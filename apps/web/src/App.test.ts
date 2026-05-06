@@ -21,3 +21,32 @@ test("pricing, changelog, and legal pages use content chrome instead of public m
     /<Route element=\{<ContentLayout \/>\}>[\s\S]*path=\{ROUTES\.PRICING\}[\s\S]*path=\{ROUTES\.CHANGELOG\}[\s\S]*path=\{ROUTES\.PRIVACY\}[\s\S]*path=\{ROUTES\.TERMS\}/,
   );
 });
+
+test("remaining app and content pages are lazy-loaded", () => {
+  assert.match(
+    appSource,
+    /const HomePage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/home\/index"\)/,
+  );
+  assert.match(
+    appSource,
+    /const ProjectsPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/dashboard\/projects"\)/,
+  );
+  assert.match(appSource, /const AdminPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/admin"\)/);
+  assert.match(
+    appSource,
+    /const PricingPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/pricing"\)/,
+  );
+  assert.match(
+    appSource,
+    /const PrivacyPage = lazy\(async \(\) =>[\s\S]*import\("\.\/pages\/legal"\)/,
+  );
+  assert.match(
+    appSource,
+    /const TermsPage = lazy\(async \(\) =>[\s\S]*import\("\.\/pages\/legal"\)/,
+  );
+  assert.doesNotMatch(appSource, /import \{ AdminPage \} from "\.\/pages\/admin";/);
+  assert.doesNotMatch(appSource, /import \{ ProjectsPage \} from "\.\/pages\/dashboard\/projects";/);
+  assert.doesNotMatch(appSource, /import \{ HomePage \} from "\.\/pages\/home\/index";/);
+  assert.doesNotMatch(appSource, /import \{ PrivacyPage, TermsPage \} from "\.\/pages\/legal";/);
+  assert.doesNotMatch(appSource, /import \{ PricingPage \} from "\.\/pages\/pricing";/);
+});

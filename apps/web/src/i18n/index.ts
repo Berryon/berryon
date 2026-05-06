@@ -1,58 +1,62 @@
-import { admin as adminEn } from "@/locales/en/admin";
-import { app as appEn } from "@/locales/en/app";
-import { assets as assetsEn } from "@/locales/en/assets";
-import { auth as authEn } from "@/locales/en/auth";
-import { canvas as canvasEn } from "@/locales/en/canvas";
-import { changelog as changelogEn } from "@/locales/en/changelog";
-import { common as commonEn } from "@/locales/en/common";
-import { legal as legalEn } from "@/locales/en/legal";
-import { projects as projectsEn } from "@/locales/en/projects";
-import { publicMessages as publicEn } from "@/locales/en/public";
-import { settings as settingsEn } from "@/locales/en/settings";
-import { admin as adminZh } from "@/locales/zh-CN/admin";
-import { app as appZh } from "@/locales/zh-CN/app";
-import { assets as assetsZh } from "@/locales/zh-CN/assets";
-import { auth as authZh } from "@/locales/zh-CN/auth";
-import { canvas as canvasZh } from "@/locales/zh-CN/canvas";
-import { changelog as changelogZh } from "@/locales/zh-CN/changelog";
-import { common as commonZh } from "@/locales/zh-CN/common";
-import { legal as legalZh } from "@/locales/zh-CN/legal";
-import { projects as projectsZh } from "@/locales/zh-CN/projects";
-import { publicMessages as publicZh } from "@/locales/zh-CN/public";
-import { settings as settingsZh } from "@/locales/zh-CN/settings";
-import i18n from "i18next";
+import i18n, { type BackendModule, type ResourceKey } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { type AppLanguage, DEFAULT_LANGUAGE, FALLBACK_LANGUAGE } from "./config";
-import { detectInitialLanguage, persistLanguage } from "./language";
+import { detectInitialLanguage, normalizeLanguage, persistLanguage } from "./language";
 
-const resources = {
+const ALL_NAMESPACES = [
+  "common",
+  "public",
+  "auth",
+  "app",
+  "settings",
+  "projects",
+  "admin",
+  "canvas",
+  "changelog",
+  "assets",
+  "legal",
+] as const;
+
+const CORE_NAMESPACES = ["common", "public", "auth", "app"] as const;
+
+type AppNamespace = (typeof ALL_NAMESPACES)[number];
+
+type NamespaceLoader = () => Promise<ResourceKey>;
+
+const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader>> = {
   en: {
-    common: commonEn,
-    public: publicEn,
-    auth: authEn,
-    canvas: canvasEn,
-    app: appEn,
-    admin: adminEn,
-    assets: assetsEn,
-    settings: settingsEn,
-    projects: projectsEn,
-    changelog: changelogEn,
-    legal: legalEn,
+    common: () => import("../locales/en/common").then((m) => m.common),
+    public: () => import("../locales/en/public").then((m) => m.publicMessages),
+    auth: () => import("../locales/en/auth").then((m) => m.auth),
+    app: () => import("../locales/en/app").then((m) => m.app),
+    settings: () => import("../locales/en/settings").then((m) => m.settings),
+    projects: () => import("../locales/en/projects").then((m) => m.projects),
+    admin: () => import("../locales/en/admin").then((m) => m.admin),
+    canvas: () => import("../locales/en/canvas").then((m) => m.canvas),
+    changelog: () => import("../locales/en/changelog").then((m) => m.changelog),
+    assets: () => import("../locales/en/assets").then((m) => m.assets),
+    legal: () => import("../locales/en/legal").then((m) => m.legal),
   },
   "zh-CN": {
-    common: commonZh,
-    public: publicZh,
-    auth: authZh,
-    canvas: canvasZh,
-    app: appZh,
-    admin: adminZh,
-    assets: assetsZh,
-    settings: settingsZh,
-    projects: projectsZh,
-    changelog: changelogZh,
-    legal: legalZh,
+    common: () => import("../locales/zh-CN/common").then((m) => m.common),
+    public: () => import("../locales/zh-CN/public").then((m) => m.publicMessages),
+    auth: () => import("../locales/zh-CN/auth").then((m) => m.auth),
+    app: () => import("../locales/zh-CN/app").then((m) => m.app),
+    settings: () => import("../locales/zh-CN/settings").then((m) => m.settings),
+    projects: () => import("../locales/zh-CN/projects").then((m) => m.projects),
+    admin: () => import("../locales/zh-CN/admin").then((m) => m.admin),
+    canvas: () => import("../locales/zh-CN/canvas").then((m) => m.canvas),
+    changelog: () => import("../locales/zh-CN/changelog").then((m) => m.changelog),
+    assets: () => import("../locales/zh-CN/assets").then((m) => m.assets),
+    legal: () => import("../locales/zh-CN/legal").then((m) => m.legal),
   },
-} as const;
+};
+
+const namespaceCache = new Map<string, Promise<ResourceKey>>();
+
+function isAppNamespace(value: string): value is AppNamespace {
+  return (ALL_NAMESPACES as readonly string[]).includes(value);
+}
 
 function syncDocumentLanguage(language: string) {
   if (typeof document === "undefined") {
@@ -62,35 +66,70 @@ function syncDocumentLanguage(language: string) {
   document.documentElement.lang = language;
 }
 
-void i18n.use(initReactI18next).init({
-  resources,
-  lng: detectInitialLanguage(),
-  fallbackLng: FALLBACK_LANGUAGE,
-  supportedLngs: [DEFAULT_LANGUAGE, "zh-CN"],
-  defaultNS: "common",
-  ns: [
-    "common",
-    "public",
-    "auth",
-    "app",
-    "settings",
-    "projects",
-    "admin",
-    "canvas",
-    "changelog",
-    "assets",
-    "legal",
-  ],
-  interpolation: {
-    escapeValue: false,
+async function loadNamespace(language: AppLanguage, namespace: AppNamespace): Promise<ResourceKey> {
+  const cacheKey = `${language}:${namespace}`;
+  const cached = namespaceCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const loader = namespaceLoaders[language][namespace];
+  const promise = loader();
+  namespaceCache.set(cacheKey, promise);
+  return promise;
+}
+
+async function loadNamespaces(language: AppLanguage, namespaces: readonly AppNamespace[]) {
+  const entries = await Promise.all(
+    namespaces.map(async (namespace) => [namespace, await loadNamespace(language, namespace)] as const),
+  );
+
+  return Object.fromEntries(entries);
+}
+
+const dynamicNamespaceBackend: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, namespace, callback) {
+    const normalizedLanguage = normalizeLanguage(language);
+    if (!isAppNamespace(namespace)) {
+      callback(new Error(`Unknown i18n namespace: ${namespace}`), false);
+      return;
+    }
+
+    void loadNamespace(normalizedLanguage, namespace)
+      .then((resource) => callback(null, resource))
+      .catch((error) => callback(error instanceof Error ? error : new Error(String(error)), false));
   },
-});
+};
 
-syncDocumentLanguage(i18n.language);
+async function initializeI18n() {
+  const initialLanguage = detectInitialLanguage();
+  const initialResources = await loadNamespaces(initialLanguage, CORE_NAMESPACES);
 
-i18n.on("languageChanged", (language) => {
-  persistLanguage(language as AppLanguage);
-  syncDocumentLanguage(language);
-});
+  await i18n.use(dynamicNamespaceBackend).use(initReactI18next).init({
+    resources: {
+      [initialLanguage]: initialResources,
+    },
+    lng: initialLanguage,
+    fallbackLng: FALLBACK_LANGUAGE,
+    supportedLngs: [DEFAULT_LANGUAGE, "zh-CN"],
+    defaultNS: "common",
+    ns: CORE_NAMESPACES,
+    partialBundledLanguages: true,
+    interpolation: {
+      escapeValue: false,
+    },
+  });
 
-export { i18n };
+  syncDocumentLanguage(i18n.language);
+
+  i18n.on("languageChanged", (language) => {
+    persistLanguage(language as AppLanguage);
+    syncDocumentLanguage(language);
+  });
+}
+
+const i18nReady = initializeI18n();
+
+export { i18n, i18nReady };

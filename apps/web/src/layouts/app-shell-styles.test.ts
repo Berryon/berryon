@@ -80,3 +80,13 @@ test("app-level asset library stays independent from tldraw runtime", () => {
     assert.equal(source.includes("from 'tldraw'"), false, `tldraw import found in ${file}`);
   }
 });
+
+test("app layout lazy-loads the manage asset dialog only when opened", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const source = readFileSync(resolve(appRoot, "layouts/app-layout.tsx"), "utf8");
+
+  assert.match(source, /const ManageAssetDialog = lazy\(\(\) =>/);
+  assert.match(source, /const isManageAssetDialogOpen = useAssetStore/);
+  assert.match(source, /\{isManageAssetDialogOpen \? \(/);
+  assert.doesNotMatch(source, /<AssetDialog mode="manage" \/>/);
+});
