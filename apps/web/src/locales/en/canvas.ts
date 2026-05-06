@@ -459,9 +459,7 @@ export const canvas = {
     },
   },
   storyboardTable,
-  scriptShape: {
-    untitled: "Untitled script",
-  },
+  scriptShape: { untitled: "Untitled script" },
   layers: {
     untitled: {
       image: "Untitled image",

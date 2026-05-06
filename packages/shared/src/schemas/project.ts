@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationSchema } from "./common";
 
 /**
  * Project schemas
@@ -28,6 +29,44 @@ export const updateProjectSchema = z.object({
 });
 
 export type UpdateProject = z.infer<typeof updateProjectSchema>;
+
+export const listProjectsSchema = paginationSchema;
+
+export type ListProjects = z.infer<typeof listProjectsSchema>;
+
+export const projectListImageSchema = z.object({
+  id: z.string().uuid(),
+  r2Url: z.string().url(),
+  mediaType: z.string(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
+export type ProjectListImage = z.infer<typeof projectListImageSchema>;
+
+export const projectSummarySchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  thumbnail: z.string().url().nullable(),
+  isPublic: z.boolean(),
+  createdAt: z.string().datetime({ offset: true }),
+  updatedAt: z.string().datetime({ offset: true }),
+  images: z.array(projectListImageSchema),
+});
+
+export type ProjectSummary = z.infer<typeof projectSummarySchema>;
+
+export const listProjectsResponseSchema = z.object({
+  projects: z.array(projectSummarySchema),
+  pagination: z.object({
+    page: z.number().int().positive(),
+    limit: z.number().int().positive(),
+  }),
+});
+
+export type ListProjectsResponse = z.infer<typeof listProjectsResponseSchema>;
 
 /**
  * Schema for project ID parameter

@@ -1,7 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+  type ListProjects,
   createProjectSchema,
-  paginationSchema,
+  listProjectsSchema,
   projectIdSchema,
   updateProjectSchema,
 } from "@repo/shared";
@@ -12,32 +13,72 @@ import { projects } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
+async function listUserProjects(userId: string, { page, limit }: ListProjects) {
+  const offset = (page - 1) * limit;
+
+  return db.query.projects.findMany({
+    columns: {
+      id: true,
+      userId: true,
+      name: true,
+      description: true,
+      thumbnail: true,
+      isPublic: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    where: and(eq(projects.userId, userId), isNull(projects.deletedAt)),
+    limit,
+    offset,
+    orderBy: [desc(projects.updatedAt)],
+    with: {
+      images: {
+        columns: {
+          id: true,
+          r2Url: true,
+          mediaType: true,
+          width: true,
+          height: true,
+        },
+        limit: 1,
+        orderBy: (images, { desc }) => [desc(images.createdAt)],
+      },
+    },
+  });
+}
+
 const projectsRoute = new Hono()
   /**
-   * GET /projects
-   * List user's projects with pagination
+   * POST /projects/list
+   * List user's project summaries with pagination.
    */
-  .get("/", zValidator("query", paginationSchema), async (c) => {
+  .post("/list", zValidator("json", listProjectsSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) {
+      return errors.unauthorized(c);
+    }
+
+    const { page, limit } = c.req.valid("json");
+    const userProjects = await listUserProjects(session.user.id, { page, limit });
+
+    return ok(c, {
+      projects: userProjects,
+      pagination: { page, limit },
+    });
+  })
+
+  /**
+   * GET /projects
+   * Deprecated compatibility route. Use POST /projects/list for new clients.
+   */
+  .get("/", zValidator("query", listProjectsSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);
     }
 
     const { page, limit } = c.req.valid("query");
-    const offset = (page - 1) * limit;
-
-    const userProjects = await db.query.projects.findMany({
-      where: and(eq(projects.userId, session.user.id), isNull(projects.deletedAt)),
-      limit,
-      offset,
-      orderBy: [desc(projects.updatedAt)],
-      with: {
-        images: {
-          limit: 1,
-          orderBy: (images, { desc }) => [desc(images.createdAt)],
-        },
-      },
-    });
+    const userProjects = await listUserProjects(session.user.id, { page, limit });
 
     return ok(c, {
       projects: userProjects,

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { CreateProject, UpdateProject } from "@repo/shared";
+import type { ApiResponse, CreateProject, ListProjectsResponse, UpdateProject } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const projectKeys = {
@@ -17,10 +17,10 @@ export function useProjects(page = 1, limit = 20) {
   return useQuery({
     queryKey: projectKeys.list({ page, limit }),
     queryFn: async () => {
-      const response = await api.api.projects.$get({
-        query: { page: String(page), limit: String(limit) },
+      const response = await api.api.projects.list.$post({
+        json: { page, limit },
       });
-      const json = await response.json();
+      const json = (await response.json()) as ApiResponse<ListProjectsResponse>;
       if (!json.success) {
         throw new Error(json.error?.message || "Failed to fetch projects");
       }
