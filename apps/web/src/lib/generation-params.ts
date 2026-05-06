@@ -69,8 +69,11 @@ const GPT2_DIMENSIONS_BY_RATIO: Partial<Record<AspectRatio, { width: number; hei
   "2:3": { width: 1024, height: 1536 },
   "4:3": { width: 1280, height: 960 },
   "3:4": { width: 960, height: 1280 },
+  "5:4": { width: 1280, height: 1024 },
+  "4:5": { width: 1024, height: 1280 },
   "16:9": { width: 1536, height: 864 },
   "9:16": { width: 864, height: 1536 },
+  "21:9": { width: 1344, height: 576 },
 };
 
 function getCustomDimensionsWish(wish: ImageParamsWish): { width: number; height: number } {

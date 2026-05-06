@@ -134,6 +134,26 @@ test("clampImageParamsForModel: gpt-image-2 derives W/H from aspect ratio when d
   assert.equal(clamped.height, 1536);
 });
 
+test("clampImageParamsForModel: gpt-image-2 derives W/H for non-square supported ratios", () => {
+  const gpt2 = getImageModelConfig("gpt-image-2");
+
+  const portrait = clampImageParamsForModel(gpt2, {
+    aspectRatio: "4:5",
+    width: undefined,
+    height: undefined,
+  });
+  assert.equal(portrait.width, 1024);
+  assert.equal(portrait.height, 1280);
+
+  const landscape = clampImageParamsForModel(gpt2, {
+    aspectRatio: "5:4",
+    width: undefined,
+    height: undefined,
+  });
+  assert.equal(landscape.width, 1280);
+  assert.equal(landscape.height, 1024);
+});
+
 test("deriveInitialParams: uploaded ratio survives nano-banana-2 back to gpt-image-2", () => {
   const meta: ImageMeta = {
     source: "uploaded",
@@ -161,6 +181,34 @@ test("deriveInitialParams: uploaded ratio survives nano-banana-2 back to gpt-ima
   assert.equal(gpt2Params.aspectRatio, "2:3");
   assert.equal(gpt2Params.width, 1024);
   assert.equal(gpt2Params.height, 1536);
+});
+
+test("deriveInitialParams: ultrawide uploaded ratio survives nano-banana-2 back to gpt-image-2", () => {
+  const meta: ImageMeta = {
+    source: "uploaded",
+    mediaType: "image",
+    originalWidth: 2100,
+    originalHeight: 900,
+  };
+  const initial = deriveInitialParams(makeSingleImage("shape-1", meta));
+  const nano = getImageModelConfig("nano-banana-2");
+  const gpt2 = getImageModelConfig("gpt-image-2");
+  const nanoParams = clampImageParamsForModel(nano, {
+    aspectRatio: initial.aspectRatio,
+    imageSize: initial.imageSize,
+    numberOfImages: initial.numberOfImages,
+    quality: initial.quality,
+    width: initial.width,
+    height: initial.height,
+  });
+  const gpt2Params = clampImageParamsForModel(gpt2, {
+    ...nanoParams,
+  });
+  assert.equal(initial.aspectRatio, "21:9");
+  assert.equal(nanoParams.aspectRatio, "21:9");
+  assert.equal(gpt2Params.aspectRatio, "21:9");
+  assert.equal(gpt2Params.width, 1344);
+  assert.equal(gpt2Params.height, 576);
 });
 
 test("clampImageParamsForModel: gpt-image-2 passes through valid width/height", () => {
