@@ -313,7 +313,7 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const surfaceClass =
     surface === "solid"
-      ? "border-border bg-popover shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+      ? "border-border bg-[hsl(var(--popover))] shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
       : "border-border/80 bg-popover/95 backdrop-blur-xl";
 
   return (

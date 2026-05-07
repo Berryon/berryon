@@ -61,7 +61,7 @@ export function ModelSelect({
   const ActiveIcon = activeIcon.Color;
   const menuSurfaceClass =
     surface === "solid"
-      ? "border-border bg-popover shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+      ? "border-border bg-[hsl(var(--popover))] shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
       : "border-border/80 bg-popover/95 backdrop-blur-xl";
 
   const mediaTabs: { value: MediaMode; label: string; icon: typeof ImageIcon }[] = [
@@ -70,7 +70,7 @@ export function ModelSelect({
   ];
 
   return (
-    <div className="relative" ref={ref}>
+    <div className={cn("relative", open && "z-[260]")} ref={ref}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -90,7 +90,7 @@ export function ModelSelect({
 
       {open && (
         <div
-          className={`absolute right-0 z-[200] min-w-[240px] rounded-[12px] border ${menuSurfaceClass} ${
+          className={`isolate absolute right-0 z-[260] min-w-[240px] overflow-hidden rounded-[12px] border text-popover-foreground ${menuSurfaceClass} ${
             placement === "top" ? "bottom-full mb-3" : "top-full mt-3"
           }`}
         >

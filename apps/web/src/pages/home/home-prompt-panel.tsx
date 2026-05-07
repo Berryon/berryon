@@ -162,7 +162,7 @@ export function HomePromptPanel({
 
       {/* Prompt input */}
       <div className="mx-auto max-w-2xl">
-        <div className="rounded-2xl border border-border/80 bg-card/90 p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+        <div className="relative z-20 rounded-2xl border border-border/80 bg-card/90 p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl">
           <div className="relative">
             <textarea
               value={currentPrompt}
