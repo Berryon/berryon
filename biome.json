@@ -36,7 +36,9 @@
       ".turbo",
       "coverage",
       "drizzle",
-      "graphify-out"
+      "graphify-out",
+      "src/data/archive-prompts.generated.ts",
+      "apps/marketing/src/data/archive-prompts.generated.ts"
     ]
   }
 }
