@@ -117,12 +117,14 @@ export const WEBHOOK_LIMIT: RateLimitConfig = {
 };
 
 /**
- * AI image generation rate limit per user
- * 10 generations per hour
+ * AI generation burst guard per user.
+ * Cost and queue pressure are primarily controlled by credits + active task
+ * limits; this only stops runaway request loops and accidental rapid-fire
+ * submits.
  */
 export const AI_GENERATION_LIMIT: RateLimitConfig = {
-  windowMs: 60 * 60 * 1000, // 1 hour
-  maxRequests: 10,
+  windowMs: 60 * 1000, // 1 minute
+  maxRequests: 12,
 };
 
 /**
