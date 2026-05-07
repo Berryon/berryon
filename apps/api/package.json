@@ -30,6 +30,7 @@
     "db:push": "drizzle-kit push",
     "db:push:test": "tsx src/test/push-schema.ts",
     "db:studio": "drizzle-kit studio",
+    "marketing:generate-assets": "tsx scripts/generate-marketing-assets.ts",
     "stripe:reconcile": "tsx --import ./src/bootstrap.ts scripts/reconcile-stripe-checkout.ts"
   },
   "dependencies": {
