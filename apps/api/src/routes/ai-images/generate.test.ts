@@ -482,18 +482,18 @@ describe("AI Image Generation Route", () => {
           projectId: testProject.id,
           prompt: "a cat",
           model: "gpt-image-2",
-          aspectRatio: "16:9",
+          aspectRatio: "1:1",
           quality: "high",
-          width: 1536,
-          height: 864,
+          width: 864,
+          height: 1536,
           numberOfImages: 1,
         }),
       });
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.data.task.creditsReserved).toBe(18); // high @ 1536×864 rounds to 1,572,864 px bucket
-      expect(json.data.task.providerModel).toBe("gpt-image-2");
+      expect(json.data.task.creditsReserved).toBe(18); // high @ 864×1536 rounds to 1,572,864 px bucket
+      expect(json.data.task.requestPayload.payload).toMatchObject({ aspectRatio: "9:16" });
     });
   });
 });

@@ -6,6 +6,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   type AIModel,
+  type AspectRatio,
   generateImageSchema,
   getImageModelConfig,
   validateGptImage2Dimensions,
@@ -19,6 +20,37 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "./helpers";
+
+const DIMENSION_ASPECT_RATIOS: readonly AspectRatio[] = [
+  "1:1",
+  "3:2",
+  "2:3",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+  "21:9",
+];
+
+function deriveAspectRatioFromDimensions(width: number, height: number): AspectRatio {
+  const targetRatio = width / height;
+  let bestRatio: AspectRatio = "1:1";
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (const candidate of DIMENSION_ASPECT_RATIOS) {
+    const [candidateWidth, candidateHeight] = candidate.split(":").map(Number);
+    const candidateRatio = candidateWidth / candidateHeight;
+    const distance = Math.abs(Math.log(targetRatio / candidateRatio));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestRatio = candidate;
+    }
+  }
+
+  return bestRatio;
+}
 
 const generateRoute = new Hono().post("/", zValidator("json", generateImageSchema), async (c) => {
   const session = await getSessionOrMock(c);
@@ -37,6 +69,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
 
   const modelConfig = getImageModelConfig(model as AIModel);
   const imageCount = numberOfImages || 1;
+  let requestAspectRatio = aspectRatio;
 
   if (!modelConfig.supportedSizes.includes(imageSize)) {
     return errors.badRequest(
@@ -84,6 +117,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     if (dimErr) {
       return errors.badRequest(c, dimErr);
     }
+    requestAspectRatio = deriveAspectRatioFromDimensions(data.width, data.height);
   }
 
   const rateLimitError = checkAIRateLimit(c, session.user.id);
@@ -99,7 +133,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
         projectId,
         prompt,
         negativePrompt,
-        aspectRatio,
+        aspectRatio: requestAspectRatio,
         imageSize,
         model,
         numberOfImages: imageCount,
