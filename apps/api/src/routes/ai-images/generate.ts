@@ -45,7 +45,10 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     );
   }
 
-  if (!modelConfig.supportedAspectRatios.includes(aspectRatio)) {
+  if (
+    !modelConfig.supportsCustomDimensions &&
+    !modelConfig.supportedAspectRatios.includes(aspectRatio)
+  ) {
     return errors.badRequest(
       c,
       `Model ${modelConfig.name} does not support aspect ratio ${aspectRatio}`,

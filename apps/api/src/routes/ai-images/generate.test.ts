@@ -473,9 +473,8 @@ describe("AI Image Generation Route", () => {
       expect(json.error.message).toBe("errors.gptImage2.maxRatio");
     });
 
-    it("reserves pixel-bucket credits for gpt-image-2 high@1536x1024 = 18", async () => {
+    it("accepts preset aspect ratio with gpt-image-2 custom dimensions", async () => {
       const { app } = createTestApp();
-
       const res = await app.request("/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -483,16 +482,17 @@ describe("AI Image Generation Route", () => {
           projectId: testProject.id,
           prompt: "a cat",
           model: "gpt-image-2",
+          aspectRatio: "16:9",
           quality: "high",
           width: 1536,
-          height: 1024,
+          height: 864,
           numberOfImages: 1,
         }),
       });
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.data.task.creditsReserved).toBe(18); // high @ 1536×1024 = 1,572,864 px bucket
+      expect(json.data.task.creditsReserved).toBe(18); // high @ 1536×864 rounds to 1,572,864 px bucket
       expect(json.data.task.providerModel).toBe("gpt-image-2");
     });
   });
