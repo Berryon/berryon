@@ -130,6 +130,7 @@ function TaskRow({
     imageReady: t("rail.taskResults.imageReady"),
     videoReady: t("rail.taskResults.videoReady"),
     cancelled: t("rail.taskResults.cancelled"),
+    contentPolicy: t("errors.provider.contentPolicy"),
   });
 
   const canPreview = task.status === "succeeded" && (task.results?.length ?? 0) > 0;

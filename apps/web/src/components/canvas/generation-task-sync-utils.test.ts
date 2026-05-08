@@ -13,6 +13,7 @@ const copy = {
   cancelled: "Task cancelled",
   imageFailed: "Image task failed",
   videoFailed: "Video task failed",
+  contentPolicy: "This prompt was blocked by the provider safety policy.",
 };
 
 // Stable UUIDs for test data
@@ -138,6 +139,29 @@ test("getGenerationTaskResolutionToasts falls back to generic failure copy when 
       taskId: TASK_FAILED_VIDEO,
       status: "failed",
       message: "Video task failed",
+    },
+  ]);
+});
+
+test("getGenerationTaskResolutionToasts localizes fal content policy failures", () => {
+  const previousStatuses = new Map<string, GenerationTaskSummary["status"]>([
+    [TASK_FAILED, "running"],
+  ]);
+  const tasks = [
+    createTask(TASK_FAILED, {
+      status: "failed",
+      errorCode: "PROVIDER_CONTENT_POLICY",
+      errorMessage: "Unprocessable Entity",
+    }),
+  ];
+
+  const toasts = getGenerationTaskResolutionToasts(tasks, previousStatuses, copy);
+
+  assert.deepEqual(toasts, [
+    {
+      taskId: TASK_FAILED,
+      status: "failed",
+      message: "This prompt was blocked by the provider safety policy.",
     },
   ]);
 });

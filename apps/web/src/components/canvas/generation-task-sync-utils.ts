@@ -1,5 +1,6 @@
 import { readGenerationBinding } from "@/lib/generation-binding";
 import type { GenerationTaskSummary } from "@repo/shared";
+import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 
 type ResolutionStatus = Extract<
   GenerationTaskSummary["status"],
@@ -89,6 +90,7 @@ export function getGenerationTaskResolutionToasts(
     cancelled: string;
     imageFailed: string;
     videoFailed: string;
+    contentPolicy: string;
   },
 ): GenerationTaskResolutionToast[] {
   const toasts: GenerationTaskResolutionToast[] = [];
@@ -117,10 +119,11 @@ export function getGenerationTaskResolutionToasts(
     }
 
     if (task.status === "failed") {
+      const errorMessage = getGenerationTaskErrorMessage(task, copy);
       toasts.push({
         taskId: task.id,
         status: "failed",
-        message: task.errorMessage || (isVideoTask(task) ? copy.videoFailed : copy.imageFailed),
+        message: errorMessage || (isVideoTask(task) ? copy.videoFailed : copy.imageFailed),
       });
       continue;
     }

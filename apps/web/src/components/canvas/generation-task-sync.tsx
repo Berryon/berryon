@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
+import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 import {
   collectPendingGenerationBindings,
   getGenerationTaskResolutionToasts,
@@ -83,6 +84,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       cancelled: t("rail.taskResults.cancelled"),
       imageFailed: t("rail.taskResults.imageFailed"),
       videoFailed: t("rail.taskResults.videoFailed"),
+      contentPolicy: t("errors.provider.contentPolicy"),
     });
 
     for (const item of toasts) {
@@ -104,9 +106,12 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       if (task.status === "succeeded") {
         useAgentStore.getState().updateActionByTaskId(task.id, { status: "success" });
       } else if (task.status === "failed") {
+        const errorMessage = getGenerationTaskErrorMessage(task, {
+          contentPolicy: t("errors.provider.contentPolicy"),
+        });
         useAgentStore.getState().updateActionByTaskId(task.id, {
           status: "error",
-          error: task.errorMessage || "Generation failed",
+          error: errorMessage || t("rail.taskResults.imageFailed"),
         });
       }
     }

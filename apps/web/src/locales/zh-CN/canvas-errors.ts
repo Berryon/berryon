@@ -13,6 +13,9 @@ export const canvasErrors = {
   uploadFailed: "上传失败，请重试",
   uploadUnsupportedType: "不支持的文件类型",
   generateStoryboardFailed: "生成分镜表失败",
+  provider: {
+    contentPolicy: "该 Prompt 被生成服务的安全策略拦截了。请调整描述后再试。",
+  },
   gptImage2: {
     integer: "宽高必须为整数",
     multipleOf16: "宽度和高度必须是 16 的倍数",

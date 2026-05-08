@@ -1,5 +1,6 @@
 import {
   type AIModel,
+  ERROR_CODES,
   type GenerationTaskSummary,
   IMAGE_MODEL_REGISTRY,
   VIDEO_MODEL_REGISTRY,
@@ -107,16 +108,31 @@ export function getGenerationTaskModelDisplay(
   return task.providerModel;
 }
 
+export function getGenerationTaskErrorMessage(
+  task: Pick<GenerationTaskSummary, "errorCode" | "errorMessage">,
+  copy: {
+    contentPolicy: string;
+  },
+) {
+  if (task.errorCode === ERROR_CODES.PROVIDER_CONTENT_POLICY) {
+    return copy.contentPolicy;
+  }
+
+  return task.errorMessage;
+}
+
 export function getRecentTaskSummary(
-  task: Pick<GenerationTaskSummary, "status" | "type" | "errorMessage">,
+  task: Pick<GenerationTaskSummary, "status" | "type" | "errorCode" | "errorMessage">,
   copy: {
     imageReady: string;
     videoReady: string;
     cancelled: string;
+    contentPolicy: string;
   },
 ) {
-  if (task.status === "failed" && task.errorMessage) {
-    return task.errorMessage;
+  const errorMessage = getGenerationTaskErrorMessage(task, copy);
+  if (task.status === "failed" && errorMessage) {
+    return errorMessage;
   }
 
   if (task.status === "cancelled") {

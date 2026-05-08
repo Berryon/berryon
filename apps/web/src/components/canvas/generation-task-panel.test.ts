@@ -3,6 +3,7 @@ import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   getGenerationTaskActionKind,
+  getGenerationTaskErrorMessage,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
 } from "./generation-task-panel-utils";
@@ -54,6 +55,7 @@ test("recent task summaries prefer explicit outcome details", () => {
         imageReady: "Image ready on canvas",
         videoReady: "Video ready on canvas",
         cancelled: "Task cancelled",
+        contentPolicy: "This prompt was blocked by the provider safety policy.",
       },
     ),
     "provider timeout",
@@ -64,6 +66,7 @@ test("recent task summaries prefer explicit outcome details", () => {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",
       cancelled: "Task cancelled",
+      contentPolicy: "This prompt was blocked by the provider safety policy.",
     }),
     "Task cancelled",
   );
@@ -73,8 +76,24 @@ test("recent task summaries prefer explicit outcome details", () => {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",
       cancelled: "Task cancelled",
+      contentPolicy: "This prompt was blocked by the provider safety policy.",
     }),
     "Video ready on canvas",
+  );
+});
+
+test("generation task error messages localize known provider error codes", () => {
+  const task = createTask("failed-policy", {
+    status: "failed",
+    errorCode: "PROVIDER_CONTENT_POLICY",
+    errorMessage: "Unprocessable Entity",
+  });
+
+  assert.equal(
+    getGenerationTaskErrorMessage(task, {
+      contentPolicy: "This prompt was blocked by the provider safety policy.",
+    }),
+    "This prompt was blocked by the provider safety policy.",
   );
 });
 

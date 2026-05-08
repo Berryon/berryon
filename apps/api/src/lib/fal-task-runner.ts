@@ -15,6 +15,7 @@ import {
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 
 class ConcurrencyGate {
@@ -329,13 +330,12 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           };
         }
 
-        const message = error instanceof Error ? error.message : "Provider execution failed";
-        const errorCode = isRetryableProviderError(error)
-          ? "PROVIDER_MAX_RETRIES_EXCEEDED"
-          : "PROVIDER_EXECUTION_FAILED";
+        const failure = getProviderTaskFailure(error, {
+          retryable: isRetryableProviderError(error),
+        });
         await finalizeGenerationTaskFailure(task, {
-          errorCode,
-          errorMessage: message,
+          errorCode: failure.errorCode,
+          errorMessage: failure.errorMessage,
           durationMs: Date.now() - startedAt,
           providerRequestId: providerRequest.current(),
         });
@@ -391,13 +391,12 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           };
         }
 
-        const message = error instanceof Error ? error.message : "Provider execution failed";
-        const errorCode = isRetryableProviderError(error)
-          ? "PROVIDER_MAX_RETRIES_EXCEEDED"
-          : "PROVIDER_EXECUTION_FAILED";
+        const failure = getProviderTaskFailure(error, {
+          retryable: isRetryableProviderError(error),
+        });
         await finalizeGenerationTaskFailure(task, {
-          errorCode,
-          errorMessage: message,
+          errorCode: failure.errorCode,
+          errorMessage: failure.errorMessage,
           durationMs: Date.now() - startedAt,
           providerRequestId: providerRequest.current(),
         });
@@ -455,13 +454,12 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         };
       }
 
-      const message = error instanceof Error ? error.message : "Provider execution failed";
-      const errorCode = isRetryableProviderError(error)
-        ? "PROVIDER_MAX_RETRIES_EXCEEDED"
-        : "PROVIDER_EXECUTION_FAILED";
+      const failure = getProviderTaskFailure(error, {
+        retryable: isRetryableProviderError(error),
+      });
       await finalizeGenerationTaskFailure(task, {
-        errorCode,
-        errorMessage: message,
+        errorCode: failure.errorCode,
+        errorMessage: failure.errorMessage,
         durationMs: Date.now() - startedAt,
         providerRequestId: providerRequest.current(),
       });
