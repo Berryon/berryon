@@ -36,6 +36,9 @@ const ChangelogPage = lazy(() =>
   import("./pages/changelog/index").then((m) => ({ default: m.ChangelogPage })),
 );
 const PricingPage = lazy(() => import("./pages/pricing").then((m) => ({ default: m.PricingPage })));
+const ImageToolsPage = lazy(() =>
+  import("./pages/image-tools").then((m) => ({ default: m.ImageToolsPage })),
+);
 const PrivacyPage = lazy(async () => {
   const m = await import("./pages/legal");
   return { default: m.PrivacyPage };
@@ -87,6 +90,14 @@ function App() {
 
               {/* Public routes (marketing / auth) */}
               <Route element={<PublicLayout />}>
+                <Route
+                  path={ROUTES.IMAGE_TOOLS}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <ImageToolsPage />
+                    </Suspense>
+                  }
+                />
                 <Route path={ROUTES.LOGIN} element={<LoginPage />} />
                 <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
               </Route>

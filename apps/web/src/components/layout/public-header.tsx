@@ -43,6 +43,12 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
 
         <nav className="hidden items-center gap-6 md:flex">
           <Link
+            to={ROUTES.IMAGE_TOOLS}
+            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t("public:header.imageTools")}
+          </Link>
+          <Link
             to={ROUTES.PRICING}
             className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
           >
@@ -87,6 +93,12 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
               className="w-[300px] border-white/10 bg-card/95 p-5 sm:w-[360px]"
             >
               <nav className="flex flex-col gap-4 pt-10">
+                <Link
+                  to={ROUTES.IMAGE_TOOLS}
+                  className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {t("public:header.imageTools")}
+                </Link>
                 <Link
                   to={ROUTES.PRICING}
                   className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"

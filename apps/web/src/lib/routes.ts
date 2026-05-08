@@ -6,6 +6,7 @@ export const ROUTES = {
   // Public routes (marketing / auth)
   LANDING: "/",
   PRICING: "/pricing",
+  IMAGE_TOOLS: "/image-tools",
   LOGIN: "/login",
   CHANGELOG: "/changelog",
   PRIVACY: "/privacy",

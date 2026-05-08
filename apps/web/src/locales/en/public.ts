@@ -1,6 +1,7 @@
 export const publicMessages = {
   header: {
     pricing: "Pricing",
+    imageTools: "Image Tools",
     discord: "Discord",
     community: "Community",
     openMenu: "Open menu",
@@ -163,6 +164,74 @@ export const publicMessages = {
       starter: "Low-friction first purchase for trying the platform",
       professional: "Balanced pack for repeat usage",
       enterprise: "High-volume pack for power users",
+    },
+  },
+  imageTools: {
+    eyebrow: "Free image tools",
+    title: "Long Image Slicer and Format Converter",
+    description:
+      "Upload an image and process it locally in your browser. Slice tall images into multiple parts by width and height, or convert between PNG, JPG, and WebP.",
+    uploadTitle: "Drop an image here, or click to upload",
+    uploadDescription:
+      "Supports common image formats such as PNG, JPG, and WebP. Files stay in your browser.",
+    sourcePreviewAlt: "Source image preview",
+    sourceInfo: "{{width}} × {{height}} · {{size}}",
+    modes: {
+      slice: "Long image slicing",
+      convert: "Format conversion",
+    },
+    fields: {
+      width: "Source width",
+      height: "Part height",
+      format: "Output format",
+    },
+    widthLockedHint: "Slicing always uses the full source width, so there is no horizontal gap.",
+    heightPresets: "Generate by ratio",
+    presetNames: {
+      square: "Square",
+      portrait: "Portrait",
+      post: "Tall post",
+      story: "Full-screen",
+    },
+    sliceHint:
+      "Enter a height or choose a ratio to generate equal cut lines. You can still click or drag lines afterward.",
+    freeCrop: {
+      empty: "Upload a long image first, then add cut lines.",
+      hint: "Click the long image to add horizontal cut lines. Drag a line to refine it. Every segment exports at full source width.",
+      addMiddle: "Add middle",
+      clear: "Clear lines",
+      previewAlt: "Free crop preview",
+      dragLine: "Drag cut line {{index}}",
+      deleteLine: "Delete cut line {{index}}",
+      segments: "{{count}} segments planned",
+      segmentTitle: "Segment {{index}}",
+    },
+    convertHint:
+      "Format conversion keeps the original dimensions and only changes the output type.",
+    outputPlan: "Output will use {{format}} files with .{{extension}} extension.",
+    outputTitle: "Output",
+    outputCount: "{{count}} files generated",
+    outputInfo: "{{width}} × {{height}} · {{size}}",
+    outputPreviewAlt: "{{name}} preview",
+    emptyTitle: "No output yet",
+    emptyDescription:
+      "Upload an image and run the tool. Slices or converted images will appear here.",
+    actions: {
+      run: "Process image",
+      processing: "Processing...",
+      reset: "Clear",
+      download: "Download",
+      downloadAll: "Download all",
+      downloading: "Zipping...",
+    },
+    errors: {
+      invalidFile: "Please upload an image file.",
+      loadFailed: "Could not read this image. Try another file.",
+      missingFile: "Upload an image first.",
+      invalidDimensions: "Width and height must be numbers greater than 0.",
+      processFailed: "Processing failed. Try smaller dimensions or another format.",
+      noOutputs: "Generate output files first.",
+      downloadFailed: "Could not create the zip. Download files one by one.",
     },
   },
   demoCanvas: {

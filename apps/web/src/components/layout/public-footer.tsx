@@ -32,6 +32,14 @@ export function PublicFooter() {
             <ul className="mt-4 space-y-2">
               <li>
                 <Link
+                  to={ROUTES.IMAGE_TOOLS}
+                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {t("public:header.imageTools")}
+                </Link>
+              </li>
+              <li>
+                <Link
                   to={ROUTES.PRICING}
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
