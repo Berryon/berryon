@@ -7,7 +7,6 @@ import { AspectRatioIcon } from "./aspect-ratio-icon";
 import {
   GPT2_PRESETS,
   type GptPresetLabel,
-  getGptPresetByLabel,
   isGptPresetActive,
   scaleLockedHeight,
   scaleLockedWidth,
@@ -15,7 +14,6 @@ import {
 } from "./gpt-image-size-input-utils";
 
 export interface GptImageSizeInputProps {
-  aspectRatio: AspectRatio;
   width: number;
   height: number;
   onChange: (width: number, height: number) => void;
@@ -23,7 +21,6 @@ export interface GptImageSizeInputProps {
 }
 
 export function GptImageSizeInput({
-  aspectRatio,
   width,
   height,
   onChange,
@@ -31,9 +28,7 @@ export function GptImageSizeInput({
 }: GptImageSizeInputProps) {
   const { t } = useTranslation("canvas");
   const [locked, setLocked] = useState(false);
-  const [selectedPresetLabel, setSelectedPresetLabel] = useState<GptPresetLabel | null>(
-    getGptPresetByLabel(aspectRatio)?.label ?? null,
-  );
+  const [selectedPresetLabel, setSelectedPresetLabel] = useState<GptPresetLabel | null>(null);
   // Local string state lets the user type freely without flooding the store
   // with invalid intermediate values like "" or "0" or "16384".
   const [widthRaw, setWidthRaw] = useState(String(width));
@@ -46,14 +41,11 @@ export function GptImageSizeInput({
   useEffect(() => {
     setHeightRaw(String(height));
   }, [height]);
-  useEffect(() => {
-    setSelectedPresetLabel(getGptPresetByLabel(aspectRatio)?.label ?? null);
-  }, [aspectRatio]);
 
   const err = validateGptImage2Dimensions(width, height);
 
   function commitWidth() {
-    const result = tryCommitDimension({ raw: widthRaw, partner: height });
+    const result = tryCommitDimension({ raw: widthRaw });
     if (!result.ok) {
       setWidthRaw(String(width));
       return;
@@ -71,7 +63,7 @@ export function GptImageSizeInput({
   }
 
   function commitHeight() {
-    const result = tryCommitDimension({ raw: heightRaw, partner: width });
+    const result = tryCommitDimension({ raw: heightRaw });
     if (!result.ok) {
       setHeightRaw(String(height));
       return;

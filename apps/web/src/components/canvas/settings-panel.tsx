@@ -129,7 +129,6 @@ function ImageSettings({
         <div className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}>
           <SectionLabel>{t("settings.size")}</SectionLabel>
           <GptImageSizeInput
-            aspectRatio={aspectRatio}
             width={width ?? 1024}
             height={height ?? 1024}
             onPresetChange={(ratio) =>

@@ -82,42 +82,42 @@ test("isGptPresetActive: active state is selected-label driven, not dimension dr
 
 describe("tryCommitDimension", () => {
   it("commits a valid integer string", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "1024", partner: 1024 }), { ok: true, value: 1024 });
+    assert.deepEqual(tryCommitDimension({ raw: "1024" }), { ok: true, value: 1024 });
   });
 
   it("rejects empty string", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "", partner: 1024 }), { ok: false });
+    assert.deepEqual(tryCommitDimension({ raw: "" }), { ok: false });
   });
 
   it("rejects whitespace-only string", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "   ", partner: 1024 }), { ok: false });
+    assert.deepEqual(tryCommitDimension({ raw: "   " }), { ok: false });
   });
 
   it("rejects zero", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "0", partner: 1024 }), { ok: false });
+    assert.deepEqual(tryCommitDimension({ raw: "0" }), { ok: false });
   });
 
   it("rejects non-finite values like NaN strings", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "abc", partner: 1024 }), { ok: false });
+    assert.deepEqual(tryCommitDimension({ raw: "abc" }), { ok: false });
   });
 
-  it("rejects values that fail validateGptImage2Dimensions (4096 > 3840)", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "4096", partner: 1024 }), { ok: false });
+  it("rejects values above the max edge", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "4096" }), { ok: false });
   });
 
   it("rejects non-multiple-of-16", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "1000", partner: 1024 }), { ok: false });
+    assert.deepEqual(tryCommitDimension({ raw: "1000" }), { ok: false });
   });
 
-  it("commits when partner currently violates max-edge but candidate alone is fine", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "1024", partner: 4096 }), { ok: true, value: 1024 });
+  it("commits based on the candidate axis only", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "1024" }), { ok: true, value: 1024 });
   });
 
-  it("rejects dimensions that fail validateGptImage2Dimensions minPixels (16x16)", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "16", partner: 1024 }), { ok: false });
+  it("commits an axis value when the final pair can be valid, even if its square would be too small", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "768" }), { ok: true, value: 768 });
   });
 
   it("rejects non-integer float string", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "1024.5", partner: 1024 }), { ok: false });
+    assert.deepEqual(tryCommitDimension({ raw: "1024.5" }), { ok: false });
   });
 });
