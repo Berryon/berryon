@@ -48,3 +48,27 @@ test("getNextPlaceholderDraftState updates aspect ratio metadata with resized fr
     meta: { aspectRatio: "16:9", mediaType: "image", source: "draft" },
   });
 });
+
+test("getNextPlaceholderDraftState preserves explicit requested dimensions for custom image sizes", () => {
+  const next = getNextPlaceholderDraftState(
+    {
+      frame: { x: 0, y: 0, w: 320, h: 320 },
+      meta: { aspectRatio: "1:1", mediaType: "image", source: "draft" },
+    },
+    {
+      aspectRatio: "1536:1280",
+      mediaType: "image",
+      baseSize: 320,
+      requestedWidth: 1536,
+      requestedHeight: 1280,
+    },
+  );
+
+  assert.deepEqual(next.meta, {
+    aspectRatio: "1536:1280",
+    mediaType: "image",
+    requestedWidth: 1536,
+    requestedHeight: 1280,
+    source: "draft",
+  });
+});
