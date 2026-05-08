@@ -15,6 +15,7 @@ export const canvasErrors = {
   generateStoryboardFailed: "生成分镜表失败",
   gptImage2: {
     integer: "宽高必须为整数",
+    positive: "宽度和高度必须大于 0",
     multipleOf16: "宽度和高度必须是 16 的倍数",
     maxEdge: "最长边不能超过 3840",
     minPixels: "总像素不能低于 655,360",

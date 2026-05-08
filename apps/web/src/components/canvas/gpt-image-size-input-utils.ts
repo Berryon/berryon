@@ -28,14 +28,9 @@ export function isGptPresetActive(
   return selectedPresetLabel === presetLabel;
 }
 
-/** Snap to nearest multiple of 16. Floors at 16 (never returns 0 or negative). */
-export function roundTo16(n: number): number {
-  return Math.max(16, Math.round(n / 16) * 16);
-}
-
 /**
  * Given current W/H and a new width, compute the new height that preserves
- * the current aspect ratio, rounded to a multiple of 16.
+ * the current aspect ratio.
  *
  * Defensive: if currentWidth is 0, returns newWidth (square fallback).
  */
@@ -44,14 +39,14 @@ export function scaleLockedHeight(input: {
   currentHeight: number;
   newWidth: number;
 }): number {
-  if (input.currentWidth <= 0) return roundTo16(input.newWidth);
+  if (input.currentWidth <= 0) return input.newWidth;
   const ratio = input.currentHeight / input.currentWidth;
-  return roundTo16(input.newWidth * ratio);
+  return input.newWidth * ratio;
 }
 
 /**
  * Given current W/H and a new height, compute the new width that preserves
- * the current aspect ratio, rounded to a multiple of 16.
+ * the current aspect ratio.
  *
  * Defensive: if currentHeight is 0, returns newHeight (square fallback).
  */
@@ -60,25 +55,18 @@ export function scaleLockedWidth(input: {
   currentHeight: number;
   newHeight: number;
 }): number {
-  if (input.currentHeight <= 0) return roundTo16(input.newHeight);
+  if (input.currentHeight <= 0) return input.newHeight;
   const ratio = input.currentWidth / input.currentHeight;
-  return roundTo16(input.newHeight * ratio);
+  return input.newHeight * ratio;
 }
 
 export type CommitResult = { ok: true; value: number } | { ok: false };
 
-/**
- * Parse a raw input string and decide whether to commit it as a width or height.
- * Validates only the candidate axis. Full W/H pair validation belongs to the
- * visible error state, not to input blur rollback.
- */
+/** Parse a raw input string. Full validation belongs to the visible error state. */
 export function tryCommitDimension(input: { raw: string }): CommitResult {
   const trimmed = input.raw.trim();
   if (trimmed.length === 0) return { ok: false };
   const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed <= 0) return { ok: false };
-  if (!Number.isInteger(parsed)) return { ok: false };
-  if (parsed % 16 !== 0) return { ok: false };
-  if (parsed > 3840) return { ok: false };
+  if (!Number.isFinite(parsed)) return { ok: false };
   return { ok: true, value: parsed };
 }

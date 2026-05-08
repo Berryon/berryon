@@ -13,6 +13,9 @@ export function validateGptImage2Dimensions(width: number, height: number): stri
   if (!Number.isInteger(width) || !Number.isInteger(height)) {
     return "errors.gptImage2.integer";
   }
+  if (width <= 0 || height <= 0) {
+    return "errors.gptImage2.positive";
+  }
   if (width % 16 !== 0 || height % 16 !== 0) {
     return "errors.gptImage2.multipleOf16";
   }

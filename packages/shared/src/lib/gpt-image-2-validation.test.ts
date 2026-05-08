@@ -25,6 +25,12 @@ describe("validateGptImage2Dimensions", () => {
     expect(validateGptImage2Dimensions(1024.5, 1024)).toBe("errors.gptImage2.integer");
   });
 
+  it("rejects zero or negative dimensions", () => {
+    expect(validateGptImage2Dimensions(0, 1024)).toBe("errors.gptImage2.positive");
+    expect(validateGptImage2Dimensions(1024, -1024)).toBe("errors.gptImage2.positive");
+    expect(validateGptImage2Dimensions(-1024, -1024)).toBe("errors.gptImage2.positive");
+  });
+
   it("rejects non-multiples of 16", () => {
     expect(validateGptImage2Dimensions(1000, 1024)).toBe("errors.gptImage2.multipleOf16");
     expect(validateGptImage2Dimensions(1024, 1000)).toBe("errors.gptImage2.multipleOf16");

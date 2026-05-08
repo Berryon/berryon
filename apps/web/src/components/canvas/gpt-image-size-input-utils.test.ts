@@ -4,44 +4,31 @@ import {
   GPT2_PRESETS,
   getGptPresetByLabel,
   isGptPresetActive,
-  roundTo16,
   scaleLockedHeight,
   scaleLockedWidth,
   tryCommitDimension,
 } from "./gpt-image-size-input-utils";
 
-test("roundTo16: snaps to nearest multiple of 16, floor 16", () => {
-  assert.equal(roundTo16(0), 16);
-  assert.equal(roundTo16(8), 16);
-  assert.equal(roundTo16(15), 16);
-  assert.equal(roundTo16(16), 16);
-  assert.equal(roundTo16(17), 16);
-  assert.equal(roundTo16(24), 32);
-  assert.equal(roundTo16(1024), 1024);
-  assert.equal(roundTo16(1000), 1008);
-});
-
-test("scaleLockedHeight: given new W, produces H that preserves input aspect (rounded to 16)", () => {
-  // current 1024x1024 (1:1), new W 1536 → new H = round16(1536 * 1024/1024) = 1536
+test("scaleLockedHeight: given new W, produces H that preserves input aspect without snapping", () => {
   assert.equal(
-    scaleLockedHeight({ currentWidth: 1024, currentHeight: 1024, newWidth: 1536 }),
-    1536,
+    scaleLockedHeight({ currentWidth: 1024, currentHeight: 1024, newWidth: 1000 }),
+    1000,
   );
-  // current 1536x1024 (3:2), new W 2048 → new H = round16(2048 * 1024/1536) = round16(1365.33) = 1360
   assert.equal(
     scaleLockedHeight({ currentWidth: 1536, currentHeight: 1024, newWidth: 2048 }),
-    1360,
+    1365.3333333333333,
   );
 });
 
-test("scaleLockedWidth: given new H, produces W that preserves input aspect (rounded to 16)", () => {
-  // current 1024x1024 (1:1), new H 1536 → new W = 1536
+test("scaleLockedWidth: given new H, produces W that preserves input aspect without snapping", () => {
   assert.equal(
-    scaleLockedWidth({ currentWidth: 1024, currentHeight: 1024, newHeight: 1536 }),
-    1536,
+    scaleLockedWidth({ currentWidth: 1024, currentHeight: 1024, newHeight: 1000 }),
+    1000,
   );
-  // current 1024x1536 (2:3), new H 1024 → new W = round16(1024 * 1024/1536) = 688 (round16(682.67))
-  assert.equal(scaleLockedWidth({ currentWidth: 1024, currentHeight: 1536, newHeight: 1024 }), 688);
+  assert.equal(
+    scaleLockedWidth({ currentWidth: 1024, currentHeight: 1536, newHeight: 1024 }),
+    682.6666666666666,
+  );
 });
 
 test("scaleLockedHeight: handles zero current width defensively", () => {
@@ -93,20 +80,24 @@ describe("tryCommitDimension", () => {
     assert.deepEqual(tryCommitDimension({ raw: "   " }), { ok: false });
   });
 
-  it("rejects zero", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "0" }), { ok: false });
+  it("commits zero so validation can show an error without reverting the field", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "0" }), { ok: true, value: 0 });
   });
 
   it("rejects non-finite values like NaN strings", () => {
     assert.deepEqual(tryCommitDimension({ raw: "abc" }), { ok: false });
   });
 
-  it("rejects values above the max edge", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "4096" }), { ok: false });
+  it("commits negative values so validation can show an error without reverting the field", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "-1024" }), { ok: true, value: -1024 });
   });
 
-  it("rejects non-multiple-of-16", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "1000" }), { ok: false });
+  it("commits values above the max edge so validation can show an error", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "4096" }), { ok: true, value: 4096 });
+  });
+
+  it("commits non-multiples of 16 so validation can show an error", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "1000" }), { ok: true, value: 1000 });
   });
 
   it("commits based on the candidate axis only", () => {
@@ -117,7 +108,7 @@ describe("tryCommitDimension", () => {
     assert.deepEqual(tryCommitDimension({ raw: "768" }), { ok: true, value: 768 });
   });
 
-  it("rejects non-integer float string", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "1024.5" }), { ok: false });
+  it("commits floats so validation can show an integer error", () => {
+    assert.deepEqual(tryCommitDimension({ raw: "1024.5" }), { ok: true, value: 1024.5 });
   });
 });

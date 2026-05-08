@@ -42,14 +42,16 @@ export function GptImageSizeInput({
     setHeightRaw(String(height));
   }, [height]);
 
-  const err = validateGptImage2Dimensions(width, height);
+  const widthDraft = tryCommitDimension({ raw: widthRaw });
+  const heightDraft = tryCommitDimension({ raw: heightRaw });
+  const err =
+    widthDraft.ok && heightDraft.ok
+      ? validateGptImage2Dimensions(widthDraft.value, heightDraft.value)
+      : "errors.gptImage2.integer";
 
   function commitWidth() {
-    const result = tryCommitDimension({ raw: widthRaw });
-    if (!result.ok) {
-      setWidthRaw(String(width));
-      return;
-    }
+    const result = widthDraft;
+    if (!result.ok) return;
     if (locked) {
       setSelectedPresetLabel(null);
       onChange(
@@ -63,11 +65,8 @@ export function GptImageSizeInput({
   }
 
   function commitHeight() {
-    const result = tryCommitDimension({ raw: heightRaw });
-    if (!result.ok) {
-      setHeightRaw(String(height));
-      return;
-    }
+    const result = heightDraft;
+    if (!result.ok) return;
     if (locked) {
       setSelectedPresetLabel(null);
       onChange(
