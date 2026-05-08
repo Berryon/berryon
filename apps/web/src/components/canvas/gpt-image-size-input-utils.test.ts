@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it, test } from "node:test";
 import {
   GPT2_PRESETS,
+  getGptPresetByLabel,
+  isGptPresetActive,
   roundTo16,
   scaleLockedHeight,
   scaleLockedWidth,
@@ -64,6 +66,18 @@ test("GPT2_PRESETS: contains 7 entries with exact W/H values", () => {
     assert.equal(found!.width, e.width, `preset ${e.label} width`);
     assert.equal(found!.height, e.height, `preset ${e.label} height`);
   }
+});
+
+test("getGptPresetByLabel: returns a preset only for explicit preset labels", () => {
+  assert.deepEqual(getGptPresetByLabel("1:1"), { label: "1:1", width: 1024, height: 1024 });
+  assert.equal(getGptPresetByLabel("1024:1024"), null);
+  assert.equal(getGptPresetByLabel(undefined), null);
+});
+
+test("isGptPresetActive: active state is selected-label driven, not dimension driven", () => {
+  assert.equal(isGptPresetActive("1:1", "1:1"), true);
+  assert.equal(isGptPresetActive(null, "1:1"), false);
+  assert.equal(isGptPresetActive("3:2", "1:1"), false);
 });
 
 describe("tryCommitDimension", () => {

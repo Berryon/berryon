@@ -5,7 +5,7 @@
  */
 import { validateGptImage2Dimensions } from "@repo/shared";
 
-export const GPT2_PRESETS: ReadonlyArray<{ label: string; width: number; height: number }> = [
+export const GPT2_PRESETS = [
   { label: "1:1", width: 1024, height: 1024 },
   { label: "3:2", width: 1536, height: 1024 },
   { label: "2:3", width: 1024, height: 1536 },
@@ -13,7 +13,22 @@ export const GPT2_PRESETS: ReadonlyArray<{ label: string; width: number; height:
   { label: "3:4", width: 960, height: 1280 },
   { label: "16:9", width: 1536, height: 864 },
   { label: "9:16", width: 864, height: 1536 },
-];
+] as const;
+
+export type GptPresetLabel = (typeof GPT2_PRESETS)[number]["label"];
+
+export function getGptPresetByLabel(
+  label: string | undefined | null,
+): (typeof GPT2_PRESETS)[number] | null {
+  return GPT2_PRESETS.find((preset) => preset.label === label) ?? null;
+}
+
+export function isGptPresetActive(
+  selectedPresetLabel: GptPresetLabel | null,
+  presetLabel: GptPresetLabel,
+): boolean {
+  return selectedPresetLabel === presetLabel;
+}
 
 /** Snap to nearest multiple of 16. Floors at 16 (never returns 0 or negative). */
 export function roundTo16(n: number): number {

@@ -1,24 +1,39 @@
 import { Link, LinkBreak } from "@phosphor-icons/react";
 import { validateGptImage2Dimensions } from "@repo/shared";
+import type { AspectRatio } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 import {
   GPT2_PRESETS,
+  type GptPresetLabel,
+  getGptPresetByLabel,
+  isGptPresetActive,
   scaleLockedHeight,
   scaleLockedWidth,
   tryCommitDimension,
 } from "./gpt-image-size-input-utils";
 
 export interface GptImageSizeInputProps {
+  aspectRatio: AspectRatio;
   width: number;
   height: number;
   onChange: (width: number, height: number) => void;
+  onPresetChange: (ratio: AspectRatio) => void;
 }
 
-export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInputProps) {
+export function GptImageSizeInput({
+  aspectRatio,
+  width,
+  height,
+  onChange,
+  onPresetChange,
+}: GptImageSizeInputProps) {
   const { t } = useTranslation("canvas");
   const [locked, setLocked] = useState(false);
+  const [selectedPresetLabel, setSelectedPresetLabel] = useState<GptPresetLabel | null>(
+    getGptPresetByLabel(aspectRatio)?.label ?? null,
+  );
   // Local string state lets the user type freely without flooding the store
   // with invalid intermediate values like "" or "0" or "16384".
   const [widthRaw, setWidthRaw] = useState(String(width));
@@ -31,6 +46,9 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
   useEffect(() => {
     setHeightRaw(String(height));
   }, [height]);
+  useEffect(() => {
+    setSelectedPresetLabel(getGptPresetByLabel(aspectRatio)?.label ?? null);
+  }, [aspectRatio]);
 
   const err = validateGptImage2Dimensions(width, height);
 
@@ -41,11 +59,13 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
       return;
     }
     if (locked) {
+      setSelectedPresetLabel(null);
       onChange(
         result.value,
         scaleLockedHeight({ currentWidth: width, currentHeight: height, newWidth: result.value }),
       );
     } else {
+      setSelectedPresetLabel(null);
       onChange(result.value, height);
     }
   }
@@ -57,11 +77,13 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
       return;
     }
     if (locked) {
+      setSelectedPresetLabel(null);
       onChange(
         scaleLockedWidth({ currentWidth: width, currentHeight: height, newHeight: result.value }),
         result.value,
       );
     } else {
+      setSelectedPresetLabel(null);
       onChange(width, result.value);
     }
   }
@@ -92,9 +114,14 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
         <button
           type="button"
           onClick={() => setLocked((v) => !v)}
+          aria-pressed={locked}
           aria-label={t("settings.lockRatio")}
           title={t("settings.lockRatio")}
-          className="rounded-[6px] border border-border/80 bg-background p-1.5 hover:bg-accent/80"
+          className={`rounded-[6px] border border-border/80 p-1.5 transition-colors ${
+            locked
+              ? "bg-background/95 text-foreground"
+              : "bg-background text-muted-foreground hover:bg-accent/80 hover:text-foreground"
+          }`}
         >
           {locked ? <Link size={14} /> : <LinkBreak size={14} />}
         </button>
@@ -124,12 +151,16 @@ export function GptImageSizeInput({ width, height, onChange }: GptImageSizeInput
 
       <div className="grid grid-cols-4 gap-1.5">
         {GPT2_PRESETS.map((p) => {
-          const active = width === p.width && height === p.height;
+          const active = isGptPresetActive(selectedPresetLabel, p.label);
           return (
             <button
               type="button"
               key={p.label}
-              onClick={() => onChange(p.width, p.height)}
+              onClick={() => {
+                setSelectedPresetLabel(p.label);
+                onPresetChange(p.label);
+                onChange(p.width, p.height);
+              }}
               className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
                 active
                   ? "border-border bg-background/95 text-foreground"
