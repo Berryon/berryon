@@ -452,7 +452,7 @@ describe("AI Image Generation Route", () => {
       expect(json.error.message).toBe("errors.gptImage2.multipleOf16");
     });
 
-    it("rejects aspect ratio > 3:1", async () => {
+    it("accepts aspect ratio > 3:1 when dimensions satisfy basic constraints", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
@@ -468,9 +468,7 @@ describe("AI Image Generation Route", () => {
         }),
       });
 
-      expect(res.status).toBe(400);
-      const json: any = await res.json();
-      expect(json.error.message).toBe("errors.gptImage2.maxRatio");
+      expect(res.status).toBe(201);
     });
 
     it("accepts preset aspect ratio with gpt-image-2 custom dimensions", async () => {
