@@ -40,16 +40,16 @@ describe("validateGptImage2Dimensions", () => {
     expect(validateGptImage2Dimensions(3856, 1024)).toBe("errors.gptImage2.maxEdge");
   });
 
-  it("accepts small total pixel counts when basic constraints are satisfied", () => {
-    expect(validateGptImage2Dimensions(992, 128)).toBeNull();
+  it("rejects too-small total pixel counts", () => {
+    expect(validateGptImage2Dimensions(992, 128)).toBe("errors.gptImage2.minPixels");
   });
 
-  it("accepts large total pixel counts when basic constraints are satisfied", () => {
-    expect(validateGptImage2Dimensions(3840, 2304)).toBeNull();
+  it("rejects too-large total pixel counts", () => {
+    expect(validateGptImage2Dimensions(3840, 2304)).toBe("errors.gptImage2.maxPixels");
   });
 
-  it("accepts aspect ratios above 3:1 when basic constraints are satisfied", () => {
-    expect(validateGptImage2Dimensions(3072, 960)).toBeNull();
+  it("rejects aspect ratios above 3:1", () => {
+    expect(validateGptImage2Dimensions(3072, 960)).toBe("errors.gptImage2.maxRatio");
   });
 
   it("rule order: integer check runs first", () => {
