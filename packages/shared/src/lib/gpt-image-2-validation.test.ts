@@ -25,6 +25,12 @@ describe("validateGptImage2Dimensions", () => {
     expect(validateGptImage2Dimensions(1024.5, 1024)).toBe("errors.gptImage2.integer");
   });
 
+  it("rejects zero or negative dimensions", () => {
+    expect(validateGptImage2Dimensions(0, 1024)).toBe("errors.gptImage2.positive");
+    expect(validateGptImage2Dimensions(1024, -1024)).toBe("errors.gptImage2.positive");
+    expect(validateGptImage2Dimensions(-1024, -1024)).toBe("errors.gptImage2.positive");
+  });
+
   it("rejects non-multiples of 16", () => {
     expect(validateGptImage2Dimensions(1000, 1024)).toBe("errors.gptImage2.multipleOf16");
     expect(validateGptImage2Dimensions(1024, 1000)).toBe("errors.gptImage2.multipleOf16");
@@ -34,15 +40,15 @@ describe("validateGptImage2Dimensions", () => {
     expect(validateGptImage2Dimensions(3856, 1024)).toBe("errors.gptImage2.maxEdge");
   });
 
-  it("rejects pixels < 655,360", () => {
-    expect(validateGptImage2Dimensions(640, 512)).toBe("errors.gptImage2.minPixels");
+  it("rejects too-small total pixel counts", () => {
+    expect(validateGptImage2Dimensions(992, 128)).toBe("errors.gptImage2.minPixels");
   });
 
-  it("rejects pixels > 8,294,400", () => {
+  it("rejects too-large total pixel counts", () => {
     expect(validateGptImage2Dimensions(3840, 2304)).toBe("errors.gptImage2.maxPixels");
   });
 
-  it("rejects aspect ratio > 3:1", () => {
+  it("rejects aspect ratios above 3:1", () => {
     expect(validateGptImage2Dimensions(3072, 960)).toBe("errors.gptImage2.maxRatio");
   });
 

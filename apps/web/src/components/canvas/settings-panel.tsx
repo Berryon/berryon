@@ -73,6 +73,7 @@ interface ImageSettingsProps {
   /** Custom dimensions for models with supportsCustomDimensions (e.g. gpt-image-2). */
   width: number | undefined;
   height: number | undefined;
+  setDimensions?: (w: number, h: number) => void;
   setWidth: (w: number) => void;
   setHeight: (h: number) => void;
 }
@@ -90,6 +91,7 @@ function ImageSettings({
   setQuality,
   width,
   height,
+  setDimensions,
   setWidth,
   setHeight,
 }: ImageSettingsProps) {
@@ -127,13 +129,16 @@ function ImageSettings({
         <div className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}>
           <SectionLabel>{t("settings.size")}</SectionLabel>
           <GptImageSizeInput
-            aspectRatio={aspectRatio}
             width={width ?? 1024}
             height={height ?? 1024}
             onPresetChange={(ratio) =>
               onAspectRatioChange ? onAspectRatioChange(ratio) : setAspectRatio(ratio)
             }
             onChange={(w, h) => {
+              if (setDimensions) {
+                setDimensions(w, h);
+                return;
+              }
               setWidth(w);
               setHeight(h);
             }}

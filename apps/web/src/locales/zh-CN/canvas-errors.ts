@@ -18,10 +18,11 @@ export const canvasErrors = {
   },
   gptImage2: {
     integer: "宽高必须为整数",
+    positive: "宽度和高度必须大于 0",
     multipleOf16: "宽度和高度必须是 16 的倍数",
     maxEdge: "最长边不能超过 3840",
-    minPixels: "总像素不能低于 655,360",
-    maxPixels: "总像素不能超过 8,294,400",
+    minPixels: "图片至少需要 655,360 像素",
+    maxPixels: "图片不能超过 8,294,400 像素",
     maxRatio: "宽高比不能超过 3:1",
   },
   shapeRenderFailed: "渲染失败",

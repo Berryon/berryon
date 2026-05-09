@@ -19,10 +19,11 @@ export const canvasErrors = {
   },
   gptImage2: {
     integer: "Width and height must be integers",
+    positive: "Width and height must be greater than 0",
     multipleOf16: "Width and height must be multiples of 16",
     maxEdge: "Longest edge cannot exceed 3840",
-    minPixels: "Total pixels must be at least 655,360",
-    maxPixels: "Total pixels cannot exceed 8,294,400",
+    minPixels: "Image must be at least 655,360 pixels",
+    maxPixels: "Image cannot exceed 8,294,400 pixels",
     maxRatio: "Aspect ratio cannot exceed 3:1",
   },
   shapeRenderFailed: "Render failed",

@@ -14,6 +14,8 @@ export const resizePlaceholderShape = (
     aspectRatio: string;
     mediaType?: PlaceholderMediaType;
     baseSize?: number;
+    requestedWidth?: number;
+    requestedHeight?: number;
   },
 ): void => {
   const shape = editor.getShape(shapeId as TLShapeId);
@@ -52,6 +54,8 @@ export const syncDraftPlaceholderAspectRatio = (
     aspectRatio: string;
     mediaType?: PlaceholderMediaType;
     baseSize?: number;
+    requestedWidth?: number;
+    requestedHeight?: number;
   },
 ): void => {
   const shape = editor.getShape(shapeId as TLShapeId);
@@ -71,6 +75,8 @@ export const syncDraftPlaceholderAspectRatio = (
       aspectRatio: options.aspectRatio,
       mediaType: options.mediaType ?? "image",
       baseSize: options.baseSize,
+      requestedWidth: options.requestedWidth,
+      requestedHeight: options.requestedHeight,
     },
   );
 

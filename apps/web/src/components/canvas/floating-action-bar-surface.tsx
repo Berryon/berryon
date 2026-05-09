@@ -39,6 +39,7 @@ interface FloatingActionBarSurfaceProps {
   setQuality: (q: ImageQuality | undefined) => void;
   width: number | undefined;
   height: number | undefined;
+  setDimensions: (w: number, h: number) => void;
   setWidth: (w: number) => void;
   setHeight: (h: number) => void;
   dimsInvalid: boolean;
@@ -93,6 +94,7 @@ export function FloatingActionBarSurface({
   setQuality,
   width,
   height,
+  setDimensions,
   setWidth,
   setHeight,
   dimsInvalid,
@@ -240,6 +242,7 @@ export function FloatingActionBarSurface({
                   setQuality,
                   width,
                   height,
+                  setDimensions,
                   setWidth,
                   setHeight,
                 }}

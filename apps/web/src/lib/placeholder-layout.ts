@@ -11,11 +11,15 @@ export interface PlaceholderResizeOptions {
   aspectRatio: string;
   mediaType: PlaceholderMediaType;
   baseSize?: number;
+  requestedWidth?: number;
+  requestedHeight?: number;
 }
 
 export interface PlaceholderDraftMeta {
   aspectRatio?: string;
   mediaType?: PlaceholderMediaType;
+  requestedWidth?: number;
+  requestedHeight?: number;
   [key: string]: string | number | boolean | undefined;
 }
 
@@ -81,12 +85,21 @@ export function getNextPlaceholderDraftState(
     }
   }
 
+  const requestedDimensions: Pick<PlaceholderDraftMeta, "requestedWidth" | "requestedHeight"> = {};
+  if (typeof options.requestedWidth === "number" && Number.isFinite(options.requestedWidth)) {
+    requestedDimensions.requestedWidth = options.requestedWidth;
+  }
+  if (typeof options.requestedHeight === "number" && Number.isFinite(options.requestedHeight)) {
+    requestedDimensions.requestedHeight = options.requestedHeight;
+  }
+
   return {
     frame: getResizedPlaceholderFrame(current.frame, options),
     meta: {
       ...sanitizedMeta,
       aspectRatio: options.aspectRatio,
       mediaType: options.mediaType,
+      ...requestedDimensions,
     },
   };
 }

@@ -21,6 +21,7 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
+import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
   type DerivedParams,
@@ -145,18 +146,20 @@ export function FloatingActionBar({
   const setQuality = useCallback((q: ImageQuality | undefined) => {
     setParams((prev) => ({ ...prev, quality: q }));
   }, []);
+  const setDimensions = useCallback(
+    (w: number, h: number) => {
+      syncSelectedImagePlaceholderDimensions(editor, selection, w, h);
+      setParams((prev) => ({ ...prev, width: w, height: h }));
+    },
+    [editor, selection],
+  );
   const setWidth = useCallback(
     (w: number) => {
       setParams((prev) => {
         // Mirror handleImageAspectRatioChange: live-resize a selected empty
         // placeholder so the preview box follows the new dimensions.
-        if (selection.type === "single-placeholder" && selection.mediaType === "image") {
-          const h = prev.height ?? 1024;
-          syncDraftPlaceholderAspectRatio(editor, selection.shapeId, {
-            aspectRatio: `${w}:${h}`,
-            mediaType: "image",
-          });
-        }
+        const h = prev.height ?? 1024;
+        syncSelectedImagePlaceholderDimensions(editor, selection, w, h);
         return { ...prev, width: w };
       });
     },
@@ -165,13 +168,8 @@ export function FloatingActionBar({
   const setHeight = useCallback(
     (h: number) => {
       setParams((prev) => {
-        if (selection.type === "single-placeholder" && selection.mediaType === "image") {
-          const w = prev.width ?? 1024;
-          syncDraftPlaceholderAspectRatio(editor, selection.shapeId, {
-            aspectRatio: `${w}:${h}`,
-            mediaType: "image",
-          });
-        }
+        const w = prev.width ?? 1024;
+        syncSelectedImagePlaceholderDimensions(editor, selection, w, h);
         return { ...prev, height: h };
       });
     },
@@ -460,6 +458,7 @@ export function FloatingActionBar({
         setQuality={setQuality}
         width={width}
         height={height}
+        setDimensions={setDimensions}
         setWidth={setWidth}
         setHeight={setHeight}
         dimsInvalid={dimsInvalid}
