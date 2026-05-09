@@ -1,0 +1,15 @@
+export const taskCenter = {
+  title: "任务",
+  description: "查看生成历史、审阅输出结果，并把媒体重新放回画布。",
+  close: "关闭任务",
+  emptyTitle: "暂无任务",
+  emptyDescription: "这个项目里的生成任务会显示在这里。",
+  noSelection: "选择一个任务来查看输出和设置。",
+  resultCount: "{{count}} 个结果",
+  referenceCount: "{{count}} 个参考",
+  selectedInTask: "已选 {{count}} 个",
+  selectResult: "选择第 {{index}} 个结果",
+  totalCount: "{{count}} 个任务",
+  retryRequested: "已开始重新生成",
+  cancelRequested: "已取消任务",
+};

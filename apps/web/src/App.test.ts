@@ -32,10 +32,7 @@ test("remaining app and content pages are lazy-loaded", () => {
     /const ProjectsPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/dashboard\/projects"\)/,
   );
   assert.match(appSource, /const AdminPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/admin"\)/);
-  assert.match(
-    appSource,
-    /const PricingPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/pricing"\)/,
-  );
+  assert.match(appSource, /const PricingPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/pricing"\)/);
   assert.match(
     appSource,
     /const PrivacyPage = lazy\(async \(\) =>[\s\S]*import\("\.\/pages\/legal"\)/,
@@ -45,7 +42,10 @@ test("remaining app and content pages are lazy-loaded", () => {
     /const TermsPage = lazy\(async \(\) =>[\s\S]*import\("\.\/pages\/legal"\)/,
   );
   assert.doesNotMatch(appSource, /import \{ AdminPage \} from "\.\/pages\/admin";/);
-  assert.doesNotMatch(appSource, /import \{ ProjectsPage \} from "\.\/pages\/dashboard\/projects";/);
+  assert.doesNotMatch(
+    appSource,
+    /import \{ ProjectsPage \} from "\.\/pages\/dashboard\/projects";/,
+  );
   assert.doesNotMatch(appSource, /import \{ HomePage \} from "\.\/pages\/home\/index";/);
   assert.doesNotMatch(appSource, /import \{ PrivacyPage, TermsPage \} from "\.\/pages\/legal";/);
   assert.doesNotMatch(appSource, /import \{ PricingPage \} from "\.\/pages\/pricing";/);

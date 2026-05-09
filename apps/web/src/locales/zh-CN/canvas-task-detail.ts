@@ -10,6 +10,8 @@ export const taskDetail = {
     quality: "质量",
     size: "尺寸",
     aspectRatio: "比例",
+    duration: "时长",
+    outputs: "输出数",
     refImages: "参考图",
     refImagesCount: "{{count}} 张",
   },

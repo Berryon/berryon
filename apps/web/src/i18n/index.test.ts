@@ -7,7 +7,10 @@ const source = readFileSync(resolve(import.meta.dirname, "./index.ts"), "utf8");
 
 test("i18n preloads only core namespaces and uses dynamic locale loaders", () => {
   assert.match(source, /const CORE_NAMESPACES = \["common", "public", "auth", "app"\] as const;/);
-  assert.match(source, /const initialResources = await loadNamespaces\(initialLanguage, CORE_NAMESPACES\);/);
+  assert.match(
+    source,
+    /const initialResources = await loadNamespaces\(initialLanguage, CORE_NAMESPACES\);/,
+  );
   assert.match(source, /partialBundledLanguages: true,/);
   assert.match(source, /read\(language, namespace, callback\)/);
 

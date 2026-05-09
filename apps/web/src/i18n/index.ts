@@ -81,7 +81,9 @@ async function loadNamespace(language: AppLanguage, namespace: AppNamespace): Pr
 
 async function loadNamespaces(language: AppLanguage, namespaces: readonly AppNamespace[]) {
   const entries = await Promise.all(
-    namespaces.map(async (namespace) => [namespace, await loadNamespace(language, namespace)] as const),
+    namespaces.map(
+      async (namespace) => [namespace, await loadNamespace(language, namespace)] as const,
+    ),
   );
 
   return Object.fromEntries(entries);
@@ -107,20 +109,23 @@ async function initializeI18n() {
   const initialLanguage = detectInitialLanguage();
   const initialResources = await loadNamespaces(initialLanguage, CORE_NAMESPACES);
 
-  await i18n.use(dynamicNamespaceBackend).use(initReactI18next).init({
-    resources: {
-      [initialLanguage]: initialResources,
-    },
-    lng: initialLanguage,
-    fallbackLng: FALLBACK_LANGUAGE,
-    supportedLngs: [DEFAULT_LANGUAGE, "zh-CN"],
-    defaultNS: "common",
-    ns: CORE_NAMESPACES,
-    partialBundledLanguages: true,
-    interpolation: {
-      escapeValue: false,
-    },
-  });
+  await i18n
+    .use(dynamicNamespaceBackend)
+    .use(initReactI18next)
+    .init({
+      resources: {
+        [initialLanguage]: initialResources,
+      },
+      lng: initialLanguage,
+      fallbackLng: FALLBACK_LANGUAGE,
+      supportedLngs: [DEFAULT_LANGUAGE, "zh-CN"],
+      defaultNS: "common",
+      ns: CORE_NAMESPACES,
+      partialBundledLanguages: true,
+      interpolation: {
+        escapeValue: false,
+      },
+    });
 
   syncDocumentLanguage(i18n.language);
 

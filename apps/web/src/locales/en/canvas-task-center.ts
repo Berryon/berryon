@@ -1,0 +1,15 @@
+export const taskCenter = {
+  title: "Tasks",
+  description: "Review generation history, inspect outputs, and recover media back to the canvas.",
+  close: "Close tasks",
+  emptyTitle: "No tasks yet",
+  emptyDescription: "Generation tasks for this project will appear here.",
+  noSelection: "Select a task to inspect its output and settings.",
+  resultCount: "{{count}} results",
+  referenceCount: "{{count}} references",
+  selectedInTask: "{{count}} selected",
+  selectResult: "Select result {{index}}",
+  totalCount: "{{count}} tasks",
+  retryRequested: "Regeneration started",
+  cancelRequested: "Task cancelled",
+};

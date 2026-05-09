@@ -70,6 +70,7 @@ function collectTsFiles(directory: string): string[] {
 test("app-level asset library stays independent from tldraw runtime", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const filesToCheck = [
+    resolve(appRoot, "layouts/app-frame.tsx"),
     resolve(appRoot, "layouts/app-layout.tsx"),
     ...collectTsFiles(resolve(appRoot, "components/assets")),
   ];
@@ -81,9 +82,9 @@ test("app-level asset library stays independent from tldraw runtime", () => {
   }
 });
 
-test("app layout lazy-loads the manage asset dialog only when opened", () => {
+test("app frame lazy-loads the manage asset dialog only when opened", () => {
   const appRoot = resolve(import.meta.dirname, "..");
-  const source = readFileSync(resolve(appRoot, "layouts/app-layout.tsx"), "utf8");
+  const source = readFileSync(resolve(appRoot, "layouts/app-frame.tsx"), "utf8");
 
   assert.match(source, /const ManageAssetDialog = lazy\(\(\) =>/);
   assert.match(source, /const isManageAssetDialogOpen = useAssetStore/);

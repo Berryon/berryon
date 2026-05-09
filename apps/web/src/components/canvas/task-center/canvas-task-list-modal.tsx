@@ -1,0 +1,306 @@
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { usePublishExploreWork } from "@/hooks/use-explore";
+import { getExploreWorkRoute } from "@/lib/routes";
+import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
+import type { PublishExploreWork } from "@repo/shared";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { useShallow } from "zustand/react/shallow";
+import {
+  getDefaultCoverMediaId,
+  parsePublishTags,
+  togglePublishAsset,
+} from "../publish-task-list-utils";
+import { type PublishDraft, PublishSettingsStep } from "./publish-settings-step";
+import type { PublishStep, TaskCenterPurpose, TaskSelectionState } from "./task-center-types";
+import {
+  getInitialTaskSelection,
+  getTaskResult,
+  getTaskResults,
+  getTaskSelectionForTaskClick,
+} from "./task-center-utils";
+import { TaskGroupList } from "./task-group-list";
+import { TaskInspector } from "./task-inspector";
+
+interface CanvasTaskListModalProps {
+  projectId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  purpose?: TaskCenterPurpose;
+  initialTaskId?: string | null;
+  initialMediaId?: string | null;
+}
+
+function createInitialDraft(): PublishDraft {
+  return {
+    title: "",
+    description: "",
+    category: "",
+    tagsInput: "",
+    promptVisibility: "public",
+    referencesVisibility: "hidden",
+    remixAllowed: true,
+  };
+}
+
+export function CanvasTaskListModal({
+  projectId,
+  open,
+  onOpenChange,
+  purpose = "browse",
+  initialTaskId = null,
+  initialMediaId = null,
+}: CanvasTaskListModalProps) {
+  const { t } = useTranslation("canvas");
+  const navigate = useNavigate();
+  const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
+  const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
+  const publishMutation = usePublishExploreWork();
+  const [selection, setSelection] = useState<TaskSelectionState>({ taskId: null, mediaId: null });
+  const [selectedAssets, setSelectedAssets] = useState<PublishExploreWork["selectedAssets"]>([]);
+  const [publishStep, setPublishStep] = useState<PublishStep>("select");
+  const [draft, setDraft] = useState<PublishDraft>(() => createInitialDraft());
+  const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+  const loadRequestIdRef = useRef(0);
+
+  const projectTasks = useMemo(
+    () => tasks.filter((task) => task.projectId === projectId),
+    [projectId, tasks],
+  );
+  const selectedTask = useMemo(
+    () => projectTasks.find((task) => task.id === selection.taskId) ?? null,
+    [projectTasks, selection.taskId],
+  );
+  const selectedCount = selectedAssets.length;
+  const canSubmit =
+    draft.title.trim().length > 0 && selectedCount > 0 && !publishMutation.isPending;
+  const isPublish = purpose === "publish";
+  const isSettingsStep = isPublish && publishStep === "settings";
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const requestId = loadRequestIdRef.current + 1;
+    loadRequestIdRef.current = requestId;
+    let isStale = false;
+
+    setSelection({ taskId: initialTaskId, mediaId: initialMediaId });
+    setSelectedAssets([]);
+    setPublishStep("select");
+    setDraft(createInitialDraft());
+    setIsLoadingTasks(true);
+
+    async function loadAllTaskPages() {
+      let cursor: string | null = null;
+      do {
+        const result = await browseProjectTasks(projectId, cursor);
+        if (isStale || loadRequestIdRef.current !== requestId) {
+          return;
+        }
+        cursor = result.nextCursor;
+      } while (cursor);
+    }
+
+    loadAllTaskPages()
+      .catch((error) => {
+        if (isStale || loadRequestIdRef.current !== requestId) {
+          return;
+        }
+        console.error("Failed to load project generation tasks", error);
+        toast.error(t("publish.loadFailed"));
+      })
+      .finally(() => {
+        if (!isStale && loadRequestIdRef.current === requestId) {
+          setIsLoadingTasks(false);
+        }
+      });
+
+    return () => {
+      isStale = true;
+    };
+  }, [browseProjectTasks, initialMediaId, initialTaskId, open, projectId, t]);
+
+  useEffect(() => {
+    if (!open || projectTasks.length === 0) {
+      return;
+    }
+
+    setSelection((current) => {
+      const currentTask = projectTasks.find((task) => task.id === current.taskId);
+      if (currentTask) {
+        const mediaStillExists = getTaskResult(currentTask, current.mediaId);
+        const fallbackMediaId = getTaskResults(currentTask)[0]?.mediaId ?? null;
+        const nextMediaId = mediaStillExists?.mediaId ?? fallbackMediaId;
+        if (current.mediaId === nextMediaId) {
+          return current;
+        }
+        return { taskId: currentTask.id, mediaId: nextMediaId };
+      }
+      return getInitialTaskSelection(projectTasks, initialTaskId, initialMediaId);
+    });
+  }, [initialMediaId, initialTaskId, open, projectTasks]);
+
+  const handleSelectTask = useCallback(
+    (taskId: string) => {
+      setSelection(getTaskSelectionForTaskClick(projectTasks, taskId));
+    },
+    [projectTasks],
+  );
+
+  const handleSelectMedia = useCallback((taskId: string, mediaId: string) => {
+    setSelection({ taskId, mediaId });
+  }, []);
+
+  const handleToggleAsset = useCallback(
+    (taskId: string, mediaId: string) => {
+      setSelectedAssets((current) => togglePublishAsset(projectTasks, current, taskId, mediaId));
+      setSelection({ taskId, mediaId });
+    },
+    [projectTasks],
+  );
+
+  const handleSubmit = async () => {
+    if (!canSubmit) {
+      return;
+    }
+
+    const payload: PublishExploreWork = {
+      projectId,
+      title: draft.title.trim(),
+      description: draft.description.trim() || undefined,
+      category: draft.category.trim() || undefined,
+      tags: parsePublishTags(draft.tagsInput),
+      promptVisibility: draft.promptVisibility,
+      referencesVisibility: draft.referencesVisibility,
+      remixAllowed: draft.remixAllowed,
+      selectedAssets,
+      coverMediaId: getDefaultCoverMediaId(selectedAssets),
+    };
+
+    try {
+      const response = await publishMutation.mutateAsync(payload);
+      toast.success(t("publish.success"));
+      onOpenChange(false);
+      navigate(getExploreWorkRoute(response.work.slug));
+    } catch (error) {
+      console.error("Failed to publish explore work", error);
+      toast.error(error instanceof Error ? error.message : t("publish.failed"));
+    }
+  };
+
+  const title = isPublish ? t("publish.title") : t("rail.taskCenter.title");
+  let description = t("rail.taskCenter.description");
+  if (isPublish && publishStep === "settings") {
+    description = t("publish.settingsDescription");
+  } else if (isPublish) {
+    description = t("publish.selectionDescription");
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        hideCloseButton
+        srTitle={title}
+        srDescription={description}
+        style={{ zIndex: 400 }}
+        className="flex h-[min(88vh,860px)] w-[min(94vw,1280px)] flex-col gap-0 overflow-hidden border border-border bg-popover/95 p-0 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:max-w-none"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label={t("rail.taskCenter.close")}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <XIcon className="h-4 w-4" />
+          </button>
+        </div>
+
+        {isSettingsStep ? (
+          <PublishSettingsStep
+            tasks={projectTasks}
+            selectedAssets={selectedAssets}
+            draft={draft}
+            onDraftChange={setDraft}
+            onBack={() => setPublishStep("select")}
+            onSubmit={handleSubmit}
+            canSubmit={canSubmit}
+            isSubmitting={publishMutation.isPending}
+          />
+        ) : (
+          <>
+            <div className="grid min-h-0 flex-1 gap-4 overflow-hidden p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="min-h-0 overflow-y-auto pr-1">
+                {isLoadingTasks && projectTasks.length === 0 ? (
+                  <div className="flex min-h-64 items-center justify-center rounded-lg border border-border bg-card/60 text-sm text-muted-foreground">
+                    <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
+                    {t("publish.loadingTasks")}
+                  </div>
+                ) : (
+                  <TaskGroupList
+                    tasks={projectTasks}
+                    selectedTaskId={selection.taskId}
+                    selectedMediaId={selection.mediaId}
+                    selection={
+                      isPublish
+                        ? {
+                            enabled: true,
+                            selectedAssets,
+                            onToggleAsset: handleToggleAsset,
+                          }
+                        : undefined
+                    }
+                    onSelectTask={handleSelectTask}
+                    onSelectMedia={handleSelectMedia}
+                  />
+                )}
+              </div>
+              <TaskInspector
+                task={selectedTask}
+                mediaId={selection.mediaId}
+                showCanvasActions={!isPublish}
+                onSelectMedia={(mediaId) => {
+                  if (selection.taskId) {
+                    handleSelectMedia(selection.taskId, mediaId);
+                  }
+                }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
+              <div className="text-sm text-muted-foreground">
+                {isPublish
+                  ? t("publish.selectedCount", { count: selectedCount })
+                  : t("rail.taskCenter.totalCount", { count: projectTasks.length })}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+                  {t("publish.cancel")}
+                </Button>
+                {isPublish ? (
+                  <Button
+                    type="button"
+                    disabled={selectedCount === 0}
+                    onClick={() => setPublishStep("settings")}
+                  >
+                    {t("publish.next")}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

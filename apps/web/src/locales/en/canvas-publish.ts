@@ -3,7 +3,12 @@ export const canvasPublish = {
   title: "Publish to Explore",
   description:
     "Choose generated outputs worth sharing. Each selected output keeps its own Task Detail.",
+  selectionDescription: "Select the generated media you want to publish.",
+  settingsDescription: "Add the public title, context, visibility, and remix settings.",
   selectedCount: "{{count}} media selected",
+  next: "Next",
+  backToSelection: "Back to selection",
+  selectedMedia: "Selected media",
   publishSelected: "Publish selected",
   promptVisibility: "Prompt visibility",
   referencesVisibility: "Reference visibility",
@@ -33,7 +38,7 @@ export const canvasPublish = {
     title: "Name this work",
     description: "Add context for viewers",
     category: "Concept art, character, product...",
-    tags: "cinematic, portrait, storyboard",
+    tags: "brand, product, portrait",
   },
   visibility: {
     public: "Public",

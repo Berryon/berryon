@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ExploreAssetDetail, ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
 import type { exploreAssets, exploreWorks, user } from "../db/schema";
 
@@ -57,6 +58,51 @@ const HIDDEN_REFERENCE_PAYLOAD_FIELDS = new Set([
   "videoUrl",
   "video_url",
 ]);
+
+const IMAGE_REFERENCE_PAYLOAD_FIELDS = new Set([
+  "endImage",
+  "endImageUrl",
+  "end_image",
+  "end_image_url",
+  "imageUrl",
+  "imageUrls",
+  "image_url",
+  "image_urls",
+  "inputImage",
+  "inputImageUrl",
+  "input_image",
+  "input_image_url",
+  "input_image_urls",
+  "referenceImage",
+  "referenceImageUrl",
+  "referenceImageUrls",
+  "referenceImages",
+  "reference_image",
+  "reference_image_url",
+  "reference_image_urls",
+  "reference_images",
+  "sourceImage",
+  "sourceImageUrl",
+  "source_image",
+  "source_image_url",
+  "source_image_urls",
+  "startImage",
+  "startImageUrl",
+  "start_image",
+  "start_image_url",
+]);
+
+const VIDEO_REFERENCE_PAYLOAD_FIELDS = new Set([
+  "sourceVideo",
+  "sourceVideoUrl",
+  "source_video",
+  "source_video_url",
+  "source_video_urls",
+  "videoUrl",
+  "video_url",
+]);
+
+type PublicReferenceSummary = ExploreAssetDetail["references"][number];
 
 function toIso(date: Date) {
   return date.toISOString();
@@ -146,6 +192,130 @@ export function sanitizePublicRequestPayload(
   return stripHiddenReferencePayloadFields(payload) as ExploreAssetDetail["requestPayload"];
 }
 
+function createStableReferenceMediaId(url: string) {
+  const bytes = Buffer.from(createHash("sha1").update(url).digest("hex").slice(0, 32), "hex");
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join("-");
+}
+
+function getPublicUrl(value: unknown) {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function inferMediaType(url: string, fallback: ExploreMediaType): ExploreMediaType {
+  const pathname = new URL(url).pathname.toLowerCase();
+  if (
+    pathname.endsWith(".mp4") ||
+    pathname.endsWith(".mov") ||
+    pathname.endsWith(".webm") ||
+    pathname.endsWith(".m4v")
+  ) {
+    return "video";
+  }
+  return fallback;
+}
+
+function collectUrlsFromValue(
+  value: unknown,
+  fallbackMediaType: ExploreMediaType,
+  references: PublicReferenceSummary[],
+  seenUrls: Set<string>,
+) {
+  const url = getPublicUrl(value);
+  if (url) {
+    if (!seenUrls.has(url)) {
+      seenUrls.add(url);
+      references.push({
+        mediaId: createStableReferenceMediaId(url),
+        url,
+        mediaType: inferMediaType(url, fallbackMediaType),
+        width: null,
+        height: null,
+      });
+    }
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectUrlsFromValue(item, fallbackMediaType, references, seenUrls);
+    }
+    return;
+  }
+
+  if (!value || typeof value !== "object") {
+    return;
+  }
+
+  const record = value as Record<string, unknown>;
+  collectUrlsFromValue(record.url, fallbackMediaType, references, seenUrls);
+  collectUrlsFromValue(record.src, fallbackMediaType, references, seenUrls);
+  collectUrlsFromValue(record.r2Url, fallbackMediaType, references, seenUrls);
+}
+
+function getReferenceFieldMediaType(key: string): ExploreMediaType | null {
+  if (IMAGE_REFERENCE_PAYLOAD_FIELDS.has(key)) {
+    return "image";
+  }
+  if (VIDEO_REFERENCE_PAYLOAD_FIELDS.has(key)) {
+    return "video";
+  }
+  return null;
+}
+
+function collectReferenceMedia(
+  value: unknown,
+  references: PublicReferenceSummary[],
+  seenUrls: Set<string>,
+) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectReferenceMedia(item, references, seenUrls);
+    }
+    return;
+  }
+
+  if (!value || typeof value !== "object") {
+    return;
+  }
+
+  for (const [key, nestedValue] of Object.entries(value)) {
+    const mediaType = getReferenceFieldMediaType(key);
+    if (mediaType) {
+      collectUrlsFromValue(nestedValue, mediaType, references, seenUrls);
+    }
+    collectReferenceMedia(nestedValue, references, seenUrls);
+  }
+}
+
+export function extractPublicReferencesFromPayload(
+  payload: unknown,
+): ExploreAssetDetail["references"] {
+  const references: PublicReferenceSummary[] = [];
+  collectReferenceMedia(payload, references, new Set());
+  return references;
+}
+
 export function buildSummary(params: {
   work: ExploreWorkRow;
   author: Pick<UserRow, "id" | "name" | "image">;
@@ -202,7 +372,9 @@ export function buildAssetDetail(params: {
     requestPayload: promptIsPublic
       ? sanitizePublicRequestPayload(params.asset.requestPayloadSnapshot, referencesArePublic)
       : null,
-    references: referencesArePublic ? [] : [],
+    references: referencesArePublic
+      ? extractPublicReferencesFromPayload(params.asset.requestPayloadSnapshot)
+      : [],
     createdAt: toIso(params.asset.createdAt),
   };
 }

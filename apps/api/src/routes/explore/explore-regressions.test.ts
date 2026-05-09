@@ -203,6 +203,75 @@ describe("explore route regressions", () => {
     expect(requestPayload.payload).not.toHaveProperty("maskData");
   });
 
+  it("returns public reference media even when the prompt is hidden", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      promptVisibility: "hidden",
+    });
+    const taggedPayload = {
+      operation: "video_generate",
+      payload: {
+        prompt: seeded.requestPayload.prompt,
+        model: seeded.requestPayload.model,
+        referenceImages: ["https://img.berryon.art/references/ref-1.png"],
+        startImageUrl: "https://img.berryon.art/references/start.png",
+        end_image_url: "https://img.berryon.art/references/end.png",
+        videoUrl: "https://img.berryon.art/references/source.mp4",
+      },
+    };
+
+    await getDb()
+      .update(exploreWorks)
+      .set({ referencesVisibility: "public" })
+      .where(eq(exploreWorks.id, seeded.workId));
+    await getDb()
+      .update(exploreAssets)
+      .set({ requestPayloadSnapshot: taggedPayload })
+      .where(eq(exploreAssets.id, seeded.assetId));
+
+    const res = await createTestApp().request("/api/explore/detail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    const asset = json.data.work.assets[0];
+    expect(json.data.work.referencesVisibility).toBe("public");
+    expect(asset.prompt).toBeNull();
+    expect(asset.requestPayload).toBeNull();
+    expect(asset.references).toHaveLength(4);
+    expect(asset.references).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          mediaId: expect.stringMatching(
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+          ),
+          mediaType: "image",
+          url: "https://img.berryon.art/references/ref-1.png",
+          width: null,
+          height: null,
+        }),
+        expect.objectContaining({
+          mediaType: "image",
+          url: "https://img.berryon.art/references/start.png",
+        }),
+        expect.objectContaining({
+          mediaType: "image",
+          url: "https://img.berryon.art/references/end.png",
+        }),
+        expect.objectContaining({
+          mediaType: "video",
+          url: "https://img.berryon.art/references/source.mp4",
+        }),
+      ]),
+    );
+  });
+
   it("rejects malformed list cursors", async () => {
     const res = await createTestApp().request("/api/explore/list", {
       method: "POST",

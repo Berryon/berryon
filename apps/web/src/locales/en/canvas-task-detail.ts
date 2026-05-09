@@ -10,6 +10,8 @@ export const taskDetail = {
     quality: "Quality",
     size: "Size",
     aspectRatio: "Aspect ratio",
+    duration: "Duration",
+    outputs: "Outputs",
     refImages: "References",
     refImagesCount: "{{count}} images",
   },

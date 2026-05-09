@@ -21,8 +21,7 @@ import {
   getGenerationTaskTitle,
   getRecentTaskSummary,
 } from "./generation-task-panel-utils";
-import { MediaPreviewModal } from "./media-preview-modal";
-import { TaskDetailModal } from "./task-detail-modal";
+import { CanvasTaskListModal } from "./task-center/canvas-task-list-modal";
 
 function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   const isActive = task.status === "queued" || task.status === "running";
@@ -55,7 +54,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
           />
         )}
         {extraResultCount > 0 ? (
-          <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
+          <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-background/80 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
             +{extraResultCount}
           </span>
         ) : null}
@@ -73,8 +72,8 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
 
   if (isFailed) {
     return (
-      <div className="flex h-full w-full items-center justify-center rounded-lg bg-[#3b1616]/40">
-        <WarningCircleIcon className="h-5 w-5 text-[#ff9c9c]" />
+      <div className="flex h-full w-full items-center justify-center rounded-lg bg-destructive/[0.08]">
+        <WarningCircleIcon className="h-5 w-5 text-destructive" />
       </div>
     );
   }
@@ -95,9 +94,9 @@ function TaskStatusIndicator({
   const { t } = useTranslation("canvas");
   const config: Record<GenerationTaskSummary["status"], { dot: string; text: string }> = {
     queued: { dot: "bg-muted-foreground", text: "text-muted-foreground" },
-    running: { dot: "bg-[#7ce6a6]", text: "text-[#7ce6a6]" },
-    succeeded: { dot: "bg-[#7dc2ff]", text: "text-[#7dc2ff]" },
-    failed: { dot: "bg-[#ff9c9c]", text: "text-[#ff9c9c]" },
+    running: { dot: "bg-muted-foreground", text: "text-muted-foreground" },
+    succeeded: { dot: "bg-muted-foreground", text: "text-muted-foreground" },
+    failed: { dot: "bg-destructive", text: "text-destructive" },
     cancelled: { dot: "bg-muted-foreground/60", text: "text-muted-foreground/60" },
   };
 
@@ -134,6 +133,7 @@ function TaskRow({
   });
 
   const canPreview = task.status === "succeeded" && (task.results?.length ?? 0) > 0;
+  const openTask = canPreview ? onPreview : onDetail;
 
   const handleAction = async () => {
     if (!actionKind || isMutating) {
@@ -158,83 +158,79 @@ function TaskRow({
   });
 
   return (
-    <div className="flex gap-2.5 rounded-[10px] bg-muted/35 p-2">
+    <div className="group relative">
       <button
         type="button"
-        onClick={canPreview ? onPreview : onDetail}
-        aria-label={
-          canPreview ? t("rail.preview.placeOnCanvas") : t("rail.taskDetail.section.prompt")
-        }
-        className="h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg transition-opacity hover:opacity-90"
+        onClick={openTask}
+        aria-label={title}
+        className="flex w-full cursor-pointer gap-2.5 rounded-[10px] bg-muted/35 p-2 text-left transition-colors hover:bg-muted/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <TaskThumbnail task={task} />
-      </button>
-
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-0.5 py-0.5">
-        <div className="flex items-start justify-between gap-1.5">
-          <button
-            type="button"
-            onClick={onDetail}
-            className="min-w-0 flex-1 cursor-pointer text-left"
-            aria-label={t("rail.taskDetail.section.prompt")}
-          >
-            <p className="line-clamp-2 text-[11px] leading-4 text-foreground hover:text-foreground">
-              {title}
-            </p>
-          </button>
-          {actionKind ? (
-            <button
-              type="button"
-              onClick={handleAction}
-              disabled={isMutating}
-              aria-label={
-                actionKind === "cancel" ? t("rail.taskActions.cancel") : t("rail.taskActions.retry")
-              }
-              className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {actionKind === "cancel" ? (
-                <XIcon className="h-3.5 w-3.5" />
-              ) : (
-                <ArrowClockwiseIcon className="h-3.5 w-3.5" />
-              )}
-            </button>
-          ) : null}
+        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg transition-opacity group-hover:opacity-90">
+          <TaskThumbnail task={task} />
         </div>
 
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-          <span className="truncate">{getGenerationTaskModelDisplay(task)}</span>
-          <TaskStatusIndicator status={task.status} />
-          {task.creditsReservationStatus === "consumed" && task.creditsReserved > 0 ? (
-            <span
-              className="ml-auto flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground"
-              title={t("rail.taskCredits", { count: task.creditsReserved })}
-            >
-              <LightningIcon className="h-3 w-3 text-yellow-500" weight="fill" />
-              {task.creditsReserved}
-            </span>
-          ) : null}
-        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-0.5 py-0.5">
+          <div className="flex items-start justify-between gap-1.5">
+            <div className="min-w-0 flex-1 pr-5">
+              <p className="line-clamp-2 text-[11px] leading-4 text-foreground hover:text-foreground">
+                {title}
+              </p>
+            </div>
+          </div>
 
-        {recentSummary && task.status === "failed" ? (
-          <button
-            type="button"
-            onClick={onDetail}
-            className="cursor-pointer text-left"
-            aria-label={t("rail.taskDetail.section.error")}
-          >
-            <p className="line-clamp-1 text-[10px] leading-3 text-[#ff9c9c]/80 hover:text-[#ff9c9c]">
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+            <span className="truncate">{getGenerationTaskModelDisplay(task)}</span>
+            <TaskStatusIndicator status={task.status} />
+            {task.creditsReservationStatus === "consumed" && task.creditsReserved > 0 ? (
+              <span
+                className="ml-auto flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground"
+                title={t("rail.taskCredits", { count: task.creditsReserved })}
+              >
+                <LightningIcon className="h-3 w-3 text-yellow-500" weight="fill" />
+                {task.creditsReserved}
+              </span>
+            ) : null}
+          </div>
+
+          {recentSummary && task.status === "failed" ? (
+            <p className="line-clamp-1 text-[10px] leading-3 text-destructive/80 group-hover:text-destructive">
               {recentSummary}
             </p>
-          </button>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      </button>
+      {actionKind ? (
+        <button
+          type="button"
+          onClick={() => void handleAction()}
+          disabled={isMutating}
+          aria-label={
+            actionKind === "cancel" ? t("rail.taskActions.cancel") : t("rail.taskActions.retry")
+          }
+          className="absolute right-2 top-2 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {actionKind === "cancel" ? (
+            <XIcon className="h-3.5 w-3.5" />
+          ) : (
+            <ArrowClockwiseIcon className="h-3.5 w-3.5" />
+          )}
+        </button>
+      ) : null}
     </div>
   );
 }
 
 export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }) {
-  const [previewTask, setPreviewTask] = useState<CanvasGenerationTask | null>(null);
-  const [detailTask, setDetailTask] = useState<CanvasGenerationTask | null>(null);
+  const projectId = tasks[0]?.projectId ?? null;
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [initialTaskId, setInitialTaskId] = useState<string | null>(null);
+  const [initialMediaId, setInitialMediaId] = useState<string | null>(null);
+
+  const openTaskModal = (task: CanvasGenerationTask, mediaId: string | null) => {
+    setInitialTaskId(task.id);
+    setInitialMediaId(mediaId);
+    setIsTaskModalOpen(true);
+  };
 
   return (
     <>
@@ -243,13 +239,21 @@ export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }
           <TaskRow
             key={task.id}
             task={task}
-            onPreview={() => setPreviewTask(task)}
-            onDetail={() => setDetailTask(task)}
+            onPreview={() => openTaskModal(task, task.results?.[0]?.mediaId ?? null)}
+            onDetail={() => openTaskModal(task, null)}
           />
         ))}
       </div>
-      <MediaPreviewModal task={previewTask} onClose={() => setPreviewTask(null)} />
-      <TaskDetailModal task={detailTask} onClose={() => setDetailTask(null)} />
+      {projectId ? (
+        <CanvasTaskListModal
+          projectId={projectId}
+          open={isTaskModalOpen}
+          onOpenChange={setIsTaskModalOpen}
+          purpose="browse"
+          initialTaskId={initialTaskId}
+          initialMediaId={initialMediaId}
+        />
+      ) : null}
     </>
   );
 }

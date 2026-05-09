@@ -1,20 +1,15 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
-import {
-  useExploreWorkDetail,
-  useRemixExploreAsset,
-  useSaveExploreWork,
-} from "@/hooks/use-explore";
+import { Textarea } from "@/components/ui/textarea";
+import { useExploreWorkDetail } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
-  ArrowRightIcon,
-  BookmarkSimpleIcon,
   CaretLeftIcon,
   CaretRightIcon,
+  CopyIcon,
   ImageIcon,
-  SparkleIcon,
   SpinnerGapIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -23,7 +18,6 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { AuthGatedAction } from "./auth-gated-action";
 import { buildExploreDetailParams, getExploreRequestParamRows } from "./explore-detail-helpers";
 
 interface ExploreDetailContentProps {
@@ -85,6 +79,43 @@ function LoadingState() {
   );
 }
 
+function PromptReadOnlyBox({ prompt }: { prompt: string | null }) {
+  const { t } = useTranslation("projects");
+  const hasPrompt = Boolean(prompt);
+
+  const handleCopyPrompt = async () => {
+    if (!prompt) return;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      toast.success(t("explore.detail.toast.promptCopied"));
+    } catch {
+      toast.error(t("explore.detail.toast.actionFailed"));
+    }
+  };
+
+  return (
+    <div className="mt-3 overflow-hidden rounded-lg border border-input bg-background">
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-2">
+        <span className="text-xs text-muted-foreground">
+          {hasPrompt ? t("explore.detail.promptReadonly") : t("explore.detail.promptHidden")}
+        </span>
+        {hasPrompt ? (
+          <Button type="button" variant="ghost" size="sm" onClick={handleCopyPrompt}>
+            <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("explore.detail.actions.copyPrompt")}
+          </Button>
+        ) : null}
+      </div>
+      <Textarea
+        readOnly
+        value={prompt ?? ""}
+        placeholder={t("explore.detail.promptHidden")}
+        className="min-h-32 resize-none border-0 bg-background text-sm leading-6 text-foreground shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+      />
+    </div>
+  );
+}
+
 export function ExploreDetailContent({
   slugOrId,
   initialAssetId,
@@ -99,9 +130,6 @@ export function ExploreDetailContent({
     [slugOrId, initialAssetId],
   );
   const { data, isPending, isError } = useExploreWorkDetail(detailParams);
-  const saveMutation = useSaveExploreWork();
-  const remixMutation = useRemixExploreAsset();
-  const [isRemixReady, setIsRemixReady] = useState(false);
   const work = data?.work;
   const assets = work?.assets ?? [];
   const selectedAsset = assets.find((asset) => asset.id === selectedAssetId) ?? assets[0] ?? null;
@@ -148,19 +176,6 @@ export function ExploreDetailContent({
   const handleNext = () => {
     if (!hasMultipleAssets) return;
     selectAssetAt((selectedIndex + 1) % assets.length);
-  };
-
-  const handleSave = async () => {
-    if (!work || !selectedAsset) return;
-    await saveMutation.mutateAsync({ workId: work.id, assetId: selectedAsset.id });
-    toast.success(t("explore.detail.toast.saved"));
-  };
-
-  const handleRemix = async () => {
-    if (!selectedAsset) return;
-    await remixMutation.mutateAsync({ assetId: selectedAsset.id });
-    setIsRemixReady(true);
-    toast.success(t("explore.detail.toast.remixReady"));
   };
 
   if (isPending) {
@@ -317,46 +332,6 @@ export function ExploreDetailContent({
               {work.description ? (
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">{work.description}</p>
               ) : null}
-
-              {selectedAsset ? (
-                <div className="mt-4 grid grid-cols-1 gap-2">
-                  <AuthGatedAction
-                    size="sm"
-                    onAction={handleRemix}
-                    disabled={!work.remixAllowed || remixMutation.isPending}
-                  >
-                    <SparkleIcon className="h-4 w-4" aria-hidden="true" />
-                    {work.remixAllowed
-                      ? t("explore.detail.actions.remix")
-                      : t("explore.detail.actions.remixUnavailable")}
-                  </AuthGatedAction>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    title={t("explore.detail.actions.openCanvasUnavailable")}
-                  >
-                    <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-                    {t("explore.detail.actions.openCanvas")}
-                  </Button>
-                  <AuthGatedAction
-                    size="sm"
-                    variant="outline"
-                    onAction={handleSave}
-                    disabled={saveMutation.isPending}
-                  >
-                    <BookmarkSimpleIcon className="h-4 w-4" aria-hidden="true" />
-                    {t("explore.detail.actions.save")}
-                  </AuthGatedAction>
-                </div>
-              ) : null}
-
-              {isRemixReady ? (
-                <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                  {t("explore.detail.remixReady")}
-                </p>
-              ) : null}
             </div>
 
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-5">
@@ -366,13 +341,7 @@ export function ExploreDetailContent({
                     <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                       {t("explore.detail.sections.prompt")}
                     </h2>
-                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
-                      {selectedAsset.prompt ?? (
-                        <span className="text-muted-foreground">
-                          {t("explore.detail.promptHidden")}
-                        </span>
-                      )}
-                    </p>
+                    <PromptReadOnlyBox prompt={selectedAsset.prompt} />
                   </section>
 
                   <section>

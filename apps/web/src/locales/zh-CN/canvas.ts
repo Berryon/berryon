@@ -1,8 +1,10 @@
 import { debugShape } from "./canvas-debug-shape";
+import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
 import { canvasPublish } from "./canvas-publish";
 import { storyboardTable } from "./canvas-storyboard";
+import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 
 export const canvas = {
@@ -214,6 +216,7 @@ export const canvas = {
     },
     taskQueuePosition: "前方 {{count}} 个",
     taskCredits: "{{count}} 算力",
+    taskCenter,
     taskDetail,
     shapeSections: {
       tools: "工具",
@@ -466,11 +469,5 @@ export const canvas = {
       text: "空文本",
     },
   },
-  defaults: {
-    storyboard: "分镜表",
-    script: "脚本",
-    inpaint: "局部重绘",
-    generatingSuffix: "生成中...",
-    image: "图片",
-  },
+  defaults: canvasDefaults,
 } as const;

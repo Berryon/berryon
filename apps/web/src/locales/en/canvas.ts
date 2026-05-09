@@ -1,8 +1,10 @@
 import { debugShape } from "./canvas-debug-shape";
+import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
 import { canvasPublish } from "./canvas-publish";
 import { storyboardTable } from "./canvas-storyboard";
+import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 
 export const canvas = {
@@ -217,6 +219,7 @@ export const canvas = {
     },
     taskQueuePosition: "{{count}} ahead",
     taskCredits: "{{count}} credits",
+    taskCenter,
     taskDetail,
     shapeSections: {
       tools: "Tools",
@@ -467,11 +470,5 @@ export const canvas = {
       text: "Empty text",
     },
   },
-  defaults: {
-    storyboard: "Storyboard",
-    script: "Script",
-    inpaint: "Inpaint",
-    generatingSuffix: "Generating...",
-    image: "Image",
-  },
+  defaults: canvasDefaults,
 } as const;

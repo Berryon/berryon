@@ -1,8 +1,5 @@
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
-import {
-  type GenerationParams,
-  createPendingGenerationDraft,
-} from "@/lib/generation-params";
+import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
 import {
   createGenerationParamsFromMarketingIntent,
   parseMarketingLaunchIntent,

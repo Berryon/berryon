@@ -2,7 +2,7 @@ import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { useExploreWorks } from "@/hooks/use-explore";
 import { getExploreWorkRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { Image, Sparkle } from "@phosphor-icons/react";
+import { Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -73,12 +73,6 @@ function ExploreCard({ work }: { work: ExploreWorkSummary }) {
                 {t("home.explore.byAuthor", { author: authorName })}
               </p>
             </div>
-            {work.remixAllowed ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/70 bg-secondary/50 px-2 py-1 text-[11px] font-medium text-muted-foreground">
-                <Sparkle className="h-3 w-3" aria-hidden="true" />
-                {t("home.explore.remixable")}
-              </span>
-            ) : null}
           </div>
           <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
             <span>{t("home.explore.mediaCount", { count: work.mediaCount })}</span>
