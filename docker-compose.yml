@@ -1,3 +1,5 @@
+name: berryon
+
 services:
   db:
     image: postgres:16-alpine
@@ -19,3 +21,4 @@ services:
 
 volumes:
   berryon_db_data:
+    name: berryon_db_data
