@@ -21,4 +21,3 @@ services:
 
 volumes:
   berryon_db_data:
-    name: berryon_db_data
