@@ -149,7 +149,7 @@ export function GptImageSizeInput({
               key={p.label}
               onClick={() => {
                 setSelectedPresetLabel(p.label);
-                onPresetChange(p.label);
+                onPresetChange(p.ratio);
                 onChange(p.width, p.height);
               }}
               className={`flex flex-col items-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
@@ -158,7 +158,7 @@ export function GptImageSizeInput({
                   : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/85 hover:text-foreground"
               }`}
             >
-              <AspectRatioIcon ratio={p.label} size={24} active={active} />
+              <AspectRatioIcon ratio={p.ratio} size={24} active={active} />
               <span className="text-[10px] font-medium leading-none">{p.label}</span>
             </button>
           );

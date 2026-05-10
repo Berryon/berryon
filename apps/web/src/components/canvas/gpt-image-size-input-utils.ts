@@ -3,21 +3,33 @@
  * node:test (apps/web has no jsdom setup).
  */
 
+import type { AspectRatio } from "@repo/shared";
+
+export type GptImageSizePreset = {
+  label: string;
+  ratio: AspectRatio;
+  width: number;
+  height: number;
+};
+
 export const GPT2_PRESETS = [
-  { label: "1:1", width: 1024, height: 1024 },
-  { label: "3:2", width: 1536, height: 1024 },
-  { label: "2:3", width: 1024, height: 1536 },
-  { label: "4:3", width: 1280, height: 960 },
-  { label: "3:4", width: 960, height: 1280 },
-  { label: "16:9", width: 1536, height: 864 },
-  { label: "9:16", width: 864, height: 1536 },
+  { label: "1:1", ratio: "1:1", width: 1024, height: 1024 },
+  { label: "3:2", ratio: "3:2", width: 1536, height: 1024 },
+  { label: "2:3", ratio: "2:3", width: 1024, height: 1536 },
+  { label: "4:3", ratio: "4:3", width: 1280, height: 960 },
+  { label: "3:4", ratio: "3:4", width: 960, height: 1280 },
+  { label: "16:9", ratio: "16:9", width: 1536, height: 864 },
+  { label: "9:16", ratio: "9:16", width: 864, height: 1536 },
+  { label: "1:1 4K", ratio: "1:1", width: 2880, height: 2880 },
+  { label: "3:2 4K", ratio: "3:2", width: 3504, height: 2336 },
+  { label: "2:3 4K", ratio: "2:3", width: 2336, height: 3504 },
+  { label: "16:9 4K", ratio: "16:9", width: 3840, height: 2160 },
+  { label: "9:16 4K", ratio: "9:16", width: 2160, height: 3840 },
 ] as const;
 
 export type GptPresetLabel = (typeof GPT2_PRESETS)[number]["label"];
 
-export function getGptPresetByLabel(
-  label: string | undefined | null,
-): (typeof GPT2_PRESETS)[number] | null {
+export function getGptPresetByLabel(label: string | undefined | null): GptImageSizePreset | null {
   return GPT2_PRESETS.find((preset) => preset.label === label) ?? null;
 }
 

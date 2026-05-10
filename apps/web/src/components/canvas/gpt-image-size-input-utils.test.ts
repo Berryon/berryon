@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, test } from "node:test";
+import { validateGptImage2Dimensions } from "@repo/shared";
 import {
   GPT2_PRESETS,
   getGptPresetByLabel,
@@ -36,27 +37,57 @@ test("scaleLockedHeight: handles zero current width defensively", () => {
   assert.equal(scaleLockedHeight({ currentWidth: 0, currentHeight: 1024, newWidth: 1536 }), 1536);
 });
 
-test("GPT2_PRESETS: contains 7 entries with exact W/H values", () => {
-  const expected: Array<{ label: string; width: number; height: number }> = [
-    { label: "1:1", width: 1024, height: 1024 },
-    { label: "3:2", width: 1536, height: 1024 },
-    { label: "2:3", width: 1024, height: 1536 },
-    { label: "4:3", width: 1280, height: 960 },
-    { label: "3:4", width: 960, height: 1280 },
-    { label: "16:9", width: 1536, height: 864 },
-    { label: "9:16", width: 864, height: 1536 },
+test("GPT2_PRESETS: contains standard entries with exact W/H values", () => {
+  const expected: Array<{ label: string; ratio: string; width: number; height: number }> = [
+    { label: "1:1", ratio: "1:1", width: 1024, height: 1024 },
+    { label: "3:2", ratio: "3:2", width: 1536, height: 1024 },
+    { label: "2:3", ratio: "2:3", width: 1024, height: 1536 },
+    { label: "4:3", ratio: "4:3", width: 1280, height: 960 },
+    { label: "3:4", ratio: "3:4", width: 960, height: 1280 },
+    { label: "16:9", ratio: "16:9", width: 1536, height: 864 },
+    { label: "9:16", ratio: "9:16", width: 864, height: 1536 },
   ];
-  assert.equal(GPT2_PRESETS.length, 7);
   for (const e of expected) {
     const found = GPT2_PRESETS.find((p) => p.label === e.label);
     assert.ok(found, `preset ${e.label} exists`);
+    assert.equal(found!.ratio, e.ratio, `preset ${e.label} ratio`);
     assert.equal(found!.width, e.width, `preset ${e.label} width`);
     assert.equal(found!.height, e.height, `preset ${e.label} height`);
   }
 });
 
+test("GPT2_PRESETS: includes quick 4K presets inside gpt-image-2 limits", () => {
+  const expected: Array<{ label: string; ratio: string; width: number; height: number }> = [
+    { label: "1:1 4K", ratio: "1:1", width: 2880, height: 2880 },
+    { label: "3:2 4K", ratio: "3:2", width: 3504, height: 2336 },
+    { label: "2:3 4K", ratio: "2:3", width: 2336, height: 3504 },
+    { label: "16:9 4K", ratio: "16:9", width: 3840, height: 2160 },
+    { label: "9:16 4K", ratio: "9:16", width: 2160, height: 3840 },
+  ];
+
+  for (const e of expected) {
+    const found = GPT2_PRESETS.find((p) => p.label === e.label);
+    assert.ok(found, `preset ${e.label} exists`);
+    assert.equal(found!.ratio, e.ratio, `preset ${e.label} ratio`);
+    assert.equal(found!.width, e.width, `preset ${e.label} width`);
+    assert.equal(found!.height, e.height, `preset ${e.label} height`);
+    assert.equal(validateGptImage2Dimensions(found!.width, found!.height), null);
+  }
+});
+
 test("getGptPresetByLabel: returns a preset only for explicit preset labels", () => {
-  assert.deepEqual(getGptPresetByLabel("1:1"), { label: "1:1", width: 1024, height: 1024 });
+  assert.deepEqual(getGptPresetByLabel("1:1"), {
+    label: "1:1",
+    ratio: "1:1",
+    width: 1024,
+    height: 1024,
+  });
+  assert.deepEqual(getGptPresetByLabel("16:9 4K"), {
+    label: "16:9 4K",
+    ratio: "16:9",
+    width: 3840,
+    height: 2160,
+  });
   assert.equal(getGptPresetByLabel("1024:1024"), null);
   assert.equal(getGptPresetByLabel(undefined), null);
 });
