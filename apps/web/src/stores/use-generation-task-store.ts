@@ -1,5 +1,6 @@
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
+import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
 import { queryClient } from "@/lib/query-client";
 import type {
   DecomposeImageRequest,
@@ -18,15 +19,6 @@ import {
 } from "./generation-task-finalize";
 
 const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
-
-function didSettleCredits(
-  prev: GenerationTaskSummary | undefined,
-  next: GenerationTaskSummary,
-): boolean {
-  const wasActive = prev ? ACTIVE_STATUSES.has(prev.status) : true;
-  const isFinal = !ACTIVE_STATUSES.has(next.status);
-  return wasActive && isFinal;
-}
 
 export interface CanvasGenerationTask extends GenerationTaskSummary {
   shapeIds: string[];
@@ -252,7 +244,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
           continue;
         }
         const existing = next.get(task.id);
-        if (didSettleCredits(existing, task)) {
+        if (shouldRefreshUserCreditsForTaskUpdate(existing, task)) {
           creditsMayHaveChanged = true;
         }
         if (justSucceeded(existing, task)) {
