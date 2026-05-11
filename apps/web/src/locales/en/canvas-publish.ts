@@ -16,6 +16,7 @@ export const canvasPublish = {
   remixAllowedDescription: "Let other creators start from the selected media and task settings.",
   cancel: "Cancel",
   success: "Published to Explore",
+  viewPost: "View post",
   failed: "Failed to publish",
   loadFailed: "Failed to load generated results",
   loadingTasks: "Loading generated results...",

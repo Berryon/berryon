@@ -15,6 +15,7 @@ export const canvasPublish = {
   remixAllowedDescription: "允许其他创作者基于所选媒体和任务设置继续创作。",
   cancel: "取消",
   success: "已发布到 Explore",
+  viewPost: "查看帖子",
   failed: "发布失败",
   loadFailed: "加载生成结果失败",
   loadingTasks: "正在加载生成结果...",

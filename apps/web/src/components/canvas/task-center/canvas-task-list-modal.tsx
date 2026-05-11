@@ -185,9 +185,13 @@ export function CanvasTaskListModal({
 
     try {
       const response = await publishMutation.mutateAsync(payload);
-      toast.success(t("publish.success"));
+      toast.success(t("publish.success"), {
+        action: {
+          label: t("publish.viewPost"),
+          onClick: () => navigate(getExploreWorkRoute(response.work.slug)),
+        },
+      });
       onOpenChange(false);
-      navigate(getExploreWorkRoute(response.work.slug));
     } catch (error) {
       console.error("Failed to publish explore work", error);
       toast.error(error instanceof Error ? error.message : t("publish.failed"));
