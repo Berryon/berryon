@@ -178,6 +178,19 @@ export async function submitGenerationTask(
       );
     }
 
+    await tx.insert(generationTasks).values({
+      id: taskId,
+      projectId: input.projectId,
+      userId: input.userId,
+      type: dbTaskType,
+      source: input.source ?? "ui",
+      status: "queued",
+      priority: 0,
+      requestPayload: requestPayload as Record<string, unknown>,
+      provider,
+      providerModel,
+    });
+
     try {
       await reserveCreditsForTaskTx(tx, {
         userId: input.userId,
@@ -204,22 +217,9 @@ export async function submitGenerationTask(
     }
 
     const [taskRecord] = await tx
-      .insert(generationTasks)
-      .values({
-        id: taskId,
-        projectId: input.projectId,
-        userId: input.userId,
-        type: dbTaskType,
-        source: input.source ?? "ui",
-        status: "queued",
-        priority: 0,
-        requestPayload: requestPayload as Record<string, unknown>,
-        provider,
-        providerModel,
-        creditsReserved: creditsToReserve,
-        creditsReservationStatus: "reserved",
-      })
-      .returning();
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, taskId));
 
     return taskRecord;
   });
