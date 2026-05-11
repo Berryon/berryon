@@ -43,7 +43,8 @@
 berryon/
 ├── apps/
 │   ├── api/             # Hono backend — routes, services, DB, auth
-│   └── web/             # Vite + React frontend — pages, canvas, stores
+│   ├── web/             # Vite + React frontend — app shell, canvas, stores
+│   └── marketing/       # Astro static marketing site — public pages, launch intents
 ├── packages/
 │   └── shared/          # Zod schemas, types, config (pricing, models, credits)
 ├── scripts/             # check-file-lines.ts (pre-commit: max 500 lines/file)
@@ -51,6 +52,27 @@ berryon/
 ├── biome.json           # Lint/format config
 └── pnpm-workspace.yaml  # Workspace definition
 ```
+
+## Development Topology
+
+Local development uses portless to give each app a stable `.localhost` domain and an
+automatically assigned port per git worktree.
+
+| App | Dev command | Main worktree URL | Branch worktree URL example |
+|-----|-------------|-------------------|-----------------------------|
+| API | `portless run --name api.berryon ...` | `https://api.berryon.localhost` | `https://fix-ui.api.berryon.localhost` |
+| Web app | `portless run --name berryon vite` | `https://berryon.localhost` | `https://fix-ui.berryon.localhost` |
+| Marketing | `portless run --name marketing.berryon astro dev` | `https://marketing.berryon.localhost` | `https://fix-ui.marketing.berryon.localhost` |
+
+`PORTLESS_URL` is the canonical local public URL for a running app:
+- `apps/api/src/env.ts` derives `BETTER_AUTH_URL` and `FRONTEND_URL` from it.
+- `apps/web/vite.config.ts` derives the API proxy target from it when possible.
+- `apps/marketing/astro.config.mjs` reads the injected `PORT` and `HOST` so Astro binds to
+  the portless-assigned listener rather than its default port.
+
+The marketing app is static and does not call the API directly. It transfers user intent to
+the web app through URL launch payloads, which `apps/web` validates before pre-filling
+generation settings.
 
 ## R2 CDN Media Delivery
 
