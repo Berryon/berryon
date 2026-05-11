@@ -9,6 +9,8 @@ const workerEnvSchema = z.object({
   GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
   // fal.ai
   FAL_KEY: z.string().optional(),
+  // Replicate API token for layer decomposition
+  REPLICATE_API_TOKEN: z.string().optional(),
   // Cloudflare R2
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

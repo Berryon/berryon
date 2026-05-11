@@ -28,19 +28,29 @@ export interface QwenLayeredResult {
 }
 
 let client: Replicate | null = null;
+let clientToken: string | null = null;
+
+function getReplicateApiToken(): string | undefined {
+  const token = process.env.REPLICATE_API_TOKEN || env.REPLICATE_API_TOKEN;
+  const trimmed = token?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
 function getClient(): Replicate {
-  if (client) return client;
-  if (!env.REPLICATE_API_TOKEN) {
+  const token = getReplicateApiToken();
+  if (!token) {
     throw new Error(
       "Replicate not configured. Set REPLICATE_API_TOKEN to enable layer decomposition.",
     );
   }
-  client = new Replicate({ auth: env.REPLICATE_API_TOKEN });
+  if (client && clientToken === token) return client;
+  client = new Replicate({ auth: token });
+  clientToken = token;
   return client;
 }
 
 export function isReplicateConfigured(): boolean {
-  return !!env.REPLICATE_API_TOKEN;
+  return !!getReplicateApiToken();
 }
 
 export async function runQwenLayered(

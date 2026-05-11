@@ -8,7 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { aiImages, generationTasks } from "../../db/schema";
 import { createFalTaskRunner } from "../../lib/fal-task-runner";
@@ -59,6 +59,7 @@ function createTestApp(overrides?: {
 
 const imageUrl = "https://img.berryon.art/projects/p/images/orig.png";
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+const originalReplicateApiToken = process.env.REPLICATE_API_TOKEN;
 
 describe("AI Image Decompose Route", () => {
   let testUser: { id: string; credits: number };
@@ -73,6 +74,15 @@ describe("AI Image Decompose Route", () => {
       dailyGrantedAt: TODAY_LOCAL,
     });
     testProject = await createTestProject(testUser.id);
+    process.env.REPLICATE_API_TOKEN = "replicate-test-token";
+  });
+
+  afterEach(() => {
+    if (originalReplicateApiToken === undefined) {
+      Reflect.deleteProperty(process.env, "REPLICATE_API_TOKEN");
+      return;
+    }
+    process.env.REPLICATE_API_TOKEN = originalReplicateApiToken;
   });
 
   describe("POST /decompose", () => {
@@ -137,6 +147,19 @@ describe("AI Image Decompose Route", () => {
       const { aiService, r2Service } = createMockServices();
       aiService.setConfigured(false);
       const { app } = createTestApp({ aiService, r2Service });
+
+      const res = await app.request("/decompose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      });
+
+      expect(res.status).toBe(503);
+    });
+
+    it("returns 503 when Replicate is not configured", async () => {
+      Reflect.deleteProperty(process.env, "REPLICATE_API_TOKEN");
+      const { app } = createTestApp();
 
       const res = await app.request("/decompose", {
         method: "POST",

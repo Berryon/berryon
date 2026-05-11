@@ -17,6 +17,7 @@ import {
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { isReplicateConfigured } from "../../lib/replicate-decompose-adapter";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "./helpers";
@@ -32,7 +33,7 @@ const decomposeRoute = new Hono().post(
 
     const aiService = c.var.aiService;
 
-    if (!aiService.isConfigured()) {
+    if (!aiService.isConfigured() || !isReplicateConfigured()) {
       return errors.serviceUnavailable(c, "AI image decompose is not configured");
     }
 
