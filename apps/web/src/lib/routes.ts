@@ -12,6 +12,7 @@ export const ROUTES = {
   PRIVACY: "/privacy",
   TERMS: "/terms",
   EXPLORE_DETAIL: "/explore/:slugOrId",
+  PROFILE: "/u/:handle",
 
   // Protected routes - App
   HOME: "/home",
@@ -35,4 +36,11 @@ export function getCanvasRoute(projectId: string): string {
 export function getExploreWorkRoute(slugOrId: string, assetId?: string): string {
   const search = assetId ? `?asset=${encodeURIComponent(assetId)}` : "";
   return `/explore/${encodeURIComponent(slugOrId)}${search}`;
+}
+
+/**
+ * Helper to generate public profile route with creator handle
+ */
+export function getProfileRoute(handle: string): string {
+  return `/u/${encodeURIComponent(handle)}`;
 }

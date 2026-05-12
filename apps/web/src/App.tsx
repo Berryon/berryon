@@ -42,6 +42,9 @@ const ImageToolsPage = lazy(() =>
 const ExploreDetailRoute = lazy(() =>
   import("./pages/explore/explore-detail-route").then((m) => ({ default: m.ExploreDetailRoute })),
 );
+const ProfileRoute = lazy(() =>
+  import("./pages/profile/profile-route").then((m) => ({ default: m.ProfileRoute })),
+);
 const PrivacyPage = lazy(async () => {
   const m = await import("./pages/legal");
   return { default: m.PrivacyPage };
@@ -139,6 +142,14 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <TermsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.PROFILE}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <ProfileRoute />
                     </Suspense>
                   }
                 />
