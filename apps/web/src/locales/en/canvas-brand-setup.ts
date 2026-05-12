@@ -29,4 +29,16 @@ export const brandSetup = {
       "I can help turn these fields into a stable prompt prefix and reference strategy. The first version only suggests summaries; you stay in control of the structured fields.",
     applySummary: "Generate suggested summary",
   },
+  drawer: {
+    title: "Brand Kit",
+    description: "Edit the project-level Brand Kit that follows this canvas.",
+    fallbackName: "Brand Kit",
+    agentSection: "Agent summary",
+    cancel: "Cancel",
+    save: "Save",
+    saveSuccess: "Brand Kit saved",
+  },
+  chat: {
+    contextStrip: "Using Brand Kit: {{brandName}}",
+  },
 };

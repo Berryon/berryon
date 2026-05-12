@@ -1,12 +1,23 @@
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { SpinnerGapIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { SparkleIcon, SpinnerGapIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import type { BrandContext } from "@repo/shared";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentIcon } from "./agent-icon";
 import { ChatPanelComposer } from "./chat-panel-composer";
 import { ChatPanelContent } from "./chat-panel-content";
+
+interface ChatPanelProps {
+  brandContext: BrandContext | null;
+}
+
+function preventHorizontalSwipe(event: React.WheelEvent) {
+  if (event.deltaX > 0) {
+    event.preventDefault();
+  }
+}
 
 function ChatTriggerButton() {
   const { openPanel } = useAgentStore();
@@ -24,7 +35,21 @@ function ChatTriggerButton() {
   );
 }
 
-function ChatPanelExpanded() {
+function BrandContextStrip({ brandContext }: ChatPanelProps) {
+  const { t } = useTranslation("canvas");
+  if (!brandContext) return null;
+
+  return (
+    <div className="mx-3 mb-2 flex items-center gap-2 rounded-[12px] border border-border/70 bg-background/55 px-3 py-2 text-xs text-muted-foreground">
+      <SparkleIcon className="h-3.5 w-3.5 shrink-0 text-foreground" />
+      <span className="min-w-0 truncate">
+        {t("brandSetup.chat.contextStrip", { brandName: brandContext.brandName })}
+      </span>
+    </div>
+  );
+}
+
+function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
   const { closePanel, clearHistory, hydrateMessages, isWorking, chatHistory } = useAgentStore();
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
@@ -59,7 +84,10 @@ function ChatPanelExpanded() {
   }, [clearHistory, clearMutation]);
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] select-text flex-col rounded-[18px] border border-border/80 bg-popover/75 backdrop-blur-md">
+    <div
+      onWheelCapture={preventHorizontalSwipe}
+      className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] select-text flex-col rounded-[18px] border border-border/80 bg-popover/75 backdrop-blur-md overscroll-contain"
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">
@@ -94,15 +122,16 @@ function ChatPanelExpanded() {
       <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
         <div className="relative">
-          <ChatPanelComposer />
+          <BrandContextStrip brandContext={brandContext} />
+          <ChatPanelComposer brandContext={brandContext} />
         </div>
       </div>
     </div>
   );
 }
 
-export function ChatPanel() {
+export function ChatPanel({ brandContext }: ChatPanelProps) {
   const isOpen = useAgentStore((s) => s.isOpen);
 
-  return isOpen ? <ChatPanelExpanded /> : <ChatTriggerButton />;
+  return isOpen ? <ChatPanelExpanded brandContext={brandContext} /> : <ChatTriggerButton />;
 }

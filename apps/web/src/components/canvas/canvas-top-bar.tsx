@@ -12,10 +12,13 @@ import {
   ShareNetworkIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
+import type { BrandBrief } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { BrandKitDrawer } from "./brand-kit-drawer";
+import { BrandKitPill } from "./brand-kit-pill";
 import { PublishModal } from "./publish-modal";
 
 type SaveStatus = "idle" | "saving" | "saved";
@@ -27,6 +30,7 @@ interface CanvasTopBarProps {
   onSave?: () => void;
   isSaving: boolean;
   saveStatus: SaveStatus;
+  brandBrief?: (BrandBrief & { status: "ready" }) | null;
 }
 
 function SurfaceButton({ className, ...props }: ComponentProps<typeof Button>) {
@@ -203,11 +207,13 @@ export function CanvasTopBar({
   onSave,
   isSaving,
   saveStatus,
+  brandBrief = null,
 }: CanvasTopBarProps) {
   const { t } = useTranslation("canvas");
   const navigate = useNavigate();
   const location = useLocation();
   const [isPublishOpen, setIsPublishOpen] = useState(false);
+  const [isBrandDrawerOpen, setIsBrandDrawerOpen] = useState(false);
 
   const handleBack = useCallback(() => {
     // location.key === "default" means this is the initial history entry
@@ -232,6 +238,12 @@ export function CanvasTopBar({
               <EditableProjectName name={projectName} onRename={onRename} />
               <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
             </div>
+            {brandBrief ? (
+              <BrandKitPill
+                brandName={brandBrief.identity.name || t("brandSetup.drawer.fallbackName")}
+                onClick={() => setIsBrandDrawerOpen(true)}
+              />
+            ) : null}
           </div>
           <div className="pointer-events-auto flex items-center gap-2">
             <SurfaceButton onClick={() => setIsPublishOpen(true)}>
@@ -243,6 +255,11 @@ export function CanvasTopBar({
         </div>
       </div>
       <PublishModal projectId={projectId} open={isPublishOpen} onOpenChange={setIsPublishOpen} />
+      <BrandKitDrawer
+        brandBrief={brandBrief}
+        open={isBrandDrawerOpen}
+        onOpenChange={setIsBrandDrawerOpen}
+      />
     </>
   );
 }

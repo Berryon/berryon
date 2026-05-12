@@ -26,6 +26,7 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import type { BrandBrief, BrandContext } from "@repo/shared";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -61,6 +62,8 @@ interface TldrawCanvasProps {
   onRename?: (newName: string) => void;
   isSaving: boolean;
   showOnboarding?: boolean;
+  brandBrief?: (BrandBrief & { status: "ready" }) | null;
+  brandContext?: BrandContext | null;
 }
 
 type SaveStatus = "idle" | "saving" | "saved";
@@ -74,6 +77,8 @@ let canvasPropsStore: {
   saveStatus: SaveStatus;
   showOnboarding: boolean;
   onDismissOnboarding: () => void;
+  brandBrief: (BrandBrief & { status: "ready" }) | null;
+  brandContext: BrandContext | null;
 } | null = null;
 
 function CanvasEventHandler() {
@@ -169,6 +174,7 @@ function InFrontOfTheCanvas() {
         onSave={props?.onSave}
         isSaving={props?.isSaving ?? false}
         saveStatus={props?.saveStatus ?? "idle"}
+        brandBrief={props?.brandBrief ?? null}
       />
       <CanvasOnboardingGuide
         visible={props?.showOnboarding ?? false}
@@ -259,6 +265,8 @@ export function TldrawCanvas({
   onRename,
   isSaving,
   showOnboarding = false,
+  brandBrief = null,
+  brandContext = null,
 }: TldrawCanvasProps) {
   const { setProjectId } = useAIStore();
   const hasPendingGenerationDraft = useAIStore((state) => state.pendingGenerationDraft !== null);
@@ -447,6 +455,8 @@ export function TldrawCanvas({
     saveStatus,
     showOnboarding: isOnboardingVisible,
     onDismissOnboarding: () => setIsOnboardingVisible(false),
+    brandBrief,
+    brandContext,
   };
 
   const [containerElement, setContainerElement] = useState<HTMLDivElement | null>(null);
@@ -463,7 +473,7 @@ export function TldrawCanvas({
       >
         <CanvasInner canvasData={canvasData} onSave={onSave} />
       </Tldraw>
-      <ChatPanel />
+      <ChatPanel brandContext={brandContext} />
     </div>
   );
 }

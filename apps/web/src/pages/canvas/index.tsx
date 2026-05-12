@@ -1,27 +1,36 @@
 import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { Button } from "@/components/ui/button";
+import { useBrandBrief } from "@/hooks/use-brand-brief";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
+import { buildBrandContextForAgent, isReadyBrandBrief } from "@/lib/brand-brief";
 import { getProjectOnboardingStatus, setProjectOnboardingStatus } from "@/lib/project-onboarding";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, getBrandSetupRoute } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 export function CanvasPage() {
   const { t } = useTranslation(["canvas", "common"]);
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { data: project, isLoading, error } = useProject(id || "");
+  const { data: brandBriefData, isLoading: isBrandBriefLoading } = useBrandBrief(project?.id);
   const updateProject = useUpdateProject();
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
   const rechargeSuccess = searchParams.get("recharge") === "success";
   const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
     onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
   );
+  const readyBrandBrief =
+    brandBriefData?.exists && isReadyBrandBrief(brandBriefData.brief) ? brandBriefData.brief : null;
+  const brandContext = useMemo(() => buildBrandContextForAgent(readyBrandBrief), [readyBrandBrief]);
+  const shouldRedirectToBrandSetup =
+    !!project && brandBriefData?.exists === true && !readyBrandBrief;
 
   useEffect(() => {
     if (onboardingFromQuery) {
@@ -46,6 +55,11 @@ export function CanvasPage() {
     next.delete("onboarding");
     setSearchParams(next, { replace: true });
   }, [onboardingFromQuery, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!project || !shouldRedirectToBrandSetup) return;
+    navigate(getBrandSetupRoute(project.id), { replace: true });
+  }, [navigate, project, shouldRedirectToBrandSetup]);
 
   // Save canvas data (document + session)
   const handleSave = useCallback(
@@ -76,10 +90,18 @@ export function CanvasPage() {
     [id, updateProject, t],
   );
 
-  if (isLoading) {
+  if (isLoading || (!!project && isBrandBriefLoading)) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-muted-foreground">{t("page.loadingProject")}</div>
+      </div>
+    );
+  }
+
+  if (shouldRedirectToBrandSetup) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-muted-foreground">{t("brandSetup.loading")}</div>
       </div>
     );
   }
@@ -107,6 +129,8 @@ export function CanvasPage() {
       onRename={handleRename}
       isSaving={updateProject.isPending}
       showOnboarding={shouldShowOnboarding}
+      brandBrief={readyBrandBrief}
+      brandContext={brandContext}
     />
   );
 }

@@ -4,10 +4,15 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { FileTextIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
+import type { BrandContext } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
+
+interface ChatPanelComposerProps {
+  brandContext?: BrandContext | null;
+}
 
 function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
@@ -66,11 +71,15 @@ function ContextChip({ item }: { item: import("@/stores/use-agent-store").Select
 
 function ComposerContextRow() {
   const selectedInfo = useAgentStore((s) => s.selectedShapeInfo);
+  const { t } = useTranslation("canvas");
   if (!selectedInfo) return null;
 
   return (
     <TooltipProvider>
-      <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-2 pb-2">
+      <div
+        aria-label={t("chat.selectedContextLabel")}
+        className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-2 pb-2"
+      >
         {selectedInfo.items.map((item) => (
           <ContextChip key={item.id} item={item} />
         ))}
@@ -125,7 +134,7 @@ function ComposerControlRow() {
   );
 }
 
-export function ChatPanelComposer() {
+export function ChatPanelComposer({ brandContext = null }: ChatPanelComposerProps) {
   const editorRef = useAgentStore((s) => s.editorRef);
   const composerDraft = useAgentStore((s) => s.composerDraft);
   const projectId = useAIStore((s) => s.projectId);
@@ -185,6 +194,7 @@ export function ChatPanelComposer() {
       editor: editorRef,
       projectId,
       message: trimmed,
+      brandContext,
     });
 
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
@@ -193,6 +203,7 @@ export function ChatPanelComposer() {
     draftStorageKey,
     editorRef,
     isWorking,
+    brandContext,
     projectId,
     queryClient,
     setComposerDraft,

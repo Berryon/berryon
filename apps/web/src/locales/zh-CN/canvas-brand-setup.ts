@@ -29,4 +29,16 @@ export const brandSetup = {
       "我会帮你把这些字段整理成稳定的 prompt 前缀和参考图策略。第一版只提供摘要建议，结构化字段仍由你确认。",
     applySummary: "生成建议摘要",
   },
+  drawer: {
+    title: "Brand Kit",
+    description: "编辑绑定在这个项目上的品牌规范，它会跟随整张画布。",
+    fallbackName: "Brand Kit",
+    agentSection: "Agent 摘要",
+    cancel: "取消",
+    save: "保存",
+    saveSuccess: "Brand Kit 已保存",
+  },
+  chat: {
+    contextStrip: "正在使用 Brand Kit：{{brandName}}",
+  },
 };
