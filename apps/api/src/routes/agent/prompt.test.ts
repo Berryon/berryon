@@ -11,6 +11,31 @@ const emptyCanvasContext = {
   viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
 };
 
+const brandContext = {
+  brandName: "Nova Labs",
+  positioning: "Premium AI workspace for visual directors",
+  audience: "Design teams",
+  keywords: ["cinematic", "precise"],
+  styleSummary: "Dark cinematic workstation with restrained contrast",
+  colors: [
+    { name: "Void", hex: "#09090B", usage: "background" },
+    { name: "Signal", hex: "#FAFAFA", usage: "foreground" },
+  ],
+  typography: {
+    fontFamilies: ["Inter", "Suisse Intl"],
+    personality: "clean, editorial, technical",
+    hierarchyNotes: "Use compact command surfaces",
+  },
+  references: [],
+  mustUse: ["thin borders", "frosted glass"],
+  avoid: ["playful gradients", "oversized cards"],
+  agentSummary: {
+    promptPrefix: "Brand style: black and white cinematic workstation, precise UI chrome.",
+    referenceStrategy: "Use references as mood and composition guidance, not literal copies.",
+    updatedAt: "2026-05-12T00:00:00.000Z",
+  },
+};
+
 describe("buildSystemPrompt", () => {
   it("should include role definition", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
@@ -100,6 +125,23 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).not.toContain("Phase 1");
     expect(prompt).not.toContain("coming soon");
+  });
+
+  it("should include dynamic brand context guidance when provided", () => {
+    const prompt = buildSystemPrompt(emptyCanvasContext, brandContext);
+
+    expect(prompt).toContain("Brand Context");
+    expect(prompt).toContain("Nova Labs");
+    expect(prompt).toContain("Premium AI workspace for visual directors");
+    expect(prompt).toContain("#09090B");
+    expect(prompt).toContain("#FAFAFA");
+    expect(prompt).toContain("Inter");
+    expect(prompt).toContain("thin borders");
+    expect(prompt).toContain("playful gradients");
+    expect(prompt).toContain("Use references as mood and composition guidance");
+    expect(prompt).toContain("Brand style: black and white cinematic workstation");
+    expect(prompt).toContain("Do not repeat large brand settings");
+    expect(prompt).toContain("prioritize the user's explicit request");
   });
 });
 

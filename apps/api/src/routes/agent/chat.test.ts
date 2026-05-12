@@ -76,11 +76,17 @@ function createMockXMLStream(xmlText: string) {
 }
 
 const mockMessagesStream = vi.fn();
+const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
     messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
+}));
+
+vi.mock("../../lib/generation-task-service", () => ({
+  GenerationTaskSubmissionError: class GenerationTaskSubmissionError extends Error {},
+  submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
 }));
 
 import chatRoute from "./chat";
@@ -114,6 +120,24 @@ const validRequestBody = {
   },
 };
 
+const brandContext = {
+  brandName: "Nova Labs",
+  positioning: "Premium AI workspace for visual directors",
+  audience: "Design teams",
+  keywords: ["cinematic", "precise"],
+  styleSummary: "Dark cinematic workstation with restrained contrast",
+  colors: [{ name: "Void", hex: "#09090B", usage: "background" }],
+  typography: { fontFamilies: ["Inter"], personality: "clean, editorial, technical" },
+  references: [],
+  mustUse: ["thin borders"],
+  avoid: ["playful gradients"],
+  agentSummary: {
+    promptPrefix: "Brand style: black and white cinematic workstation, precise UI chrome.",
+    referenceStrategy: "Use references as mood and composition guidance, not literal copies.",
+    updatedAt: "2026-05-12T00:00:00.000Z",
+  },
+};
+
 describe("Agent Chat Route", () => {
   let testUser: { id: string };
   let testProject: { id: string };
@@ -128,6 +152,8 @@ describe("Agent Chat Route", () => {
     mockMessagesStream.mockImplementation(() =>
       createMockXMLStream("<message>I can see your canvas!</message>"),
     );
+    mockSubmitGenerationTask.mockReset();
+    mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context" });
   });
 
   describe("POST /chat", () => {
@@ -333,6 +359,47 @@ describe("Agent Chat Route", () => {
       // Messages should include user message
       const lastMessage = call.messages[call.messages.length - 1];
       expect(lastMessage.content).toContain("What do you see on my canvas?");
+    });
+
+    it("should accept brand context and merge its prompt prefix into generated image prompts", async () => {
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockStreamWithTools(
+          "<message>Generating a branded image.</message>",
+          [
+            {
+              id: "toolu_01",
+              name: "generate_image",
+              input: {
+                prompt: "A premium workstation hero image",
+                aspectRatio: "16:9",
+              },
+            },
+          ],
+          "tool_use",
+        ),
+      );
+
+      const app = createTestApp();
+      const res = await app.request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...validRequestBody, brandContext }),
+      });
+
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      expect(text).toContain("generation_task_submitted");
+
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+      const submitted = mockSubmitGenerationTask.mock.calls[0][0];
+      expect(submitted.request.prompt).toBe(
+        "A premium workstation hero image\n\nBrand style: black and white cinematic workstation, precise UI chrome.",
+      );
+      expect(submitted.request.aspectRatio).toBe("16:9");
+
+      const firstLlmCall = mockMessagesStream.mock.calls[0][0];
+      expect(firstLlmCall.system[1].text).toContain("Brand Context");
+      expect(firstLlmCall.system[1].text).toContain("Nova Labs");
     });
 
     it("should handle empty canvas context", async () => {

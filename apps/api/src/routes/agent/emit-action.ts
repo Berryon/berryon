@@ -18,12 +18,19 @@ export interface GenerationOverrides {
   videoModelId?: string;
 }
 
+interface BrandContext {
+  agentSummary: {
+    promptPrefix: string;
+  };
+}
+
 export interface EmitActionContext {
   aiService: IAIService;
   userId: string;
   projectId: string;
   extraMessageTexts: string[];
   generationOverrides?: GenerationOverrides;
+  brandContext?: BrandContext;
 }
 
 type SSEStream = {
@@ -161,7 +168,7 @@ async function handleGenerateImage(
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<void> {
-  const prompt = String(input.prompt || "");
+  const prompt = mergeBrandPromptPrefix(String(input.prompt || ""), ctx.brandContext);
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = String(input.aspectRatio || "1:1");
   const imageSize = "1K";
@@ -224,7 +231,7 @@ async function handleGenerateVideo(
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<void> {
-  const prompt = String(input.prompt || "");
+  const prompt = mergeBrandPromptPrefix(String(input.prompt || ""), ctx.brandContext);
   const model = (ctx.generationOverrides?.videoModelId ?? DEFAULT_VIDEO_MODEL) as VideoModel;
   const aspectRatio = String(input.aspectRatio || "16:9");
   const duration = Number(input.duration || 5);
@@ -287,7 +294,7 @@ async function handleCreateCharacter(
   ctx: EmitActionContext,
 ): Promise<void> {
   const name = String(input.name || "");
-  const imagePrompt = String(input.imagePrompt || "");
+  const imagePrompt = mergeBrandPromptPrefix(String(input.imagePrompt || ""), ctx.brandContext);
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = String(input.aspectRatio || "3:4");
   const imageSize = "1K";
@@ -344,4 +351,11 @@ async function handleCreateCharacter(
     });
     ctx.extraMessageTexts.push(`[create_character] Error: ${errorMessage}`);
   }
+}
+
+function mergeBrandPromptPrefix(prompt: string, brandContext?: BrandContext): string {
+  const promptPrefix = brandContext?.agentSummary.promptPrefix.trim();
+  if (!promptPrefix || prompt.includes(promptPrefix)) return prompt;
+  if (!prompt.trim()) return promptPrefix;
+  return `${prompt}\n\n${promptPrefix}`;
 }

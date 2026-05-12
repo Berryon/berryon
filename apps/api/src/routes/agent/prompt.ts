@@ -5,6 +5,22 @@
 
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
 
+interface BrandContext {
+  brandName: string;
+  positioning: string;
+  colors: Array<{ name?: string; hex: string; usage?: string }>;
+  typography: {
+    fontFamilies?: string[];
+    personality: string;
+  };
+  mustUse: string[];
+  avoid: string[];
+  agentSummary: {
+    promptPrefix: string;
+    referenceStrategy: string;
+  };
+}
+
 export interface SimpleShape {
   id: string;
   type: string;
@@ -114,7 +130,10 @@ export function buildStaticSystemBlock(): TextBlockParam {
 /**
  * Dynamic system block: canvas shapes, selected elements
  */
-export function buildDynamicSystemBlock(canvasContext: CanvasContext): TextBlockParam {
+export function buildDynamicSystemBlock(
+  canvasContext: CanvasContext,
+  brandContext?: BrandContext,
+): TextBlockParam {
   const parts: string[] = [];
 
   if (canvasContext.shapes.length > 0) {
@@ -129,6 +148,10 @@ export function buildDynamicSystemBlock(canvasContext: CanvasContext): TextBlock
     );
   }
 
+  if (brandContext) {
+    parts.push(formatBrandContext(brandContext));
+  }
+
   return {
     type: "text",
     text: parts.join("\n"),
@@ -138,8 +161,11 @@ export function buildDynamicSystemBlock(canvasContext: CanvasContext): TextBlock
 /**
  * Build system prompt as plain string (for tests and backward compat)
  */
-export function buildSystemPrompt(canvasContext: CanvasContext): string {
-  return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext).text}`;
+export function buildSystemPrompt(
+  canvasContext: CanvasContext,
+  brandContext?: BrandContext,
+): string {
+  return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext, brandContext).text}`;
 }
 
 function formatShapesSummary(shapes: SimpleShape[]): string {
@@ -163,6 +189,34 @@ function formatShapesSummary(shapes: SimpleShape[]): string {
     .join("\n");
 
   return `\n## Current Canvas\nTotal: ${shapes.length} shapes (${summary})\n${shapeList}`;
+}
+
+function formatBrandContext(brandContext: BrandContext): string {
+  const colors = brandContext.colors
+    .map((color) => {
+      const label = color.name ? `${color.name}: ${color.hex}` : color.hex;
+      return color.usage ? `${label} (${color.usage})` : label;
+    })
+    .join(", ");
+  const fonts = brandContext.typography.fontFamilies?.join(", ") || "Not specified";
+  const mustUse = brandContext.mustUse.length > 0 ? brandContext.mustUse.join("; ") : "None";
+  const avoid = brandContext.avoid.length > 0 ? brandContext.avoid.join("; ") : "None";
+
+  return `\n## Brand Context
+Apply this brand context by default when writing prompts for image or video generation.
+- Brand name: ${brandContext.brandName}
+- Positioning: ${brandContext.positioning}
+- Colors: ${colors || "Not specified"}
+- Typography: ${fonts}; ${brandContext.typography.personality}
+- Must use: ${mustUse}
+- Avoid: ${avoid}
+- Reference strategy: ${brandContext.agentSummary.referenceStrategy}
+- Prompt prefix: ${brandContext.agentSummary.promptPrefix}
+
+Brand rules:
+- Default to this brand context for generated image and video prompts.
+- Do not repeat large brand settings back to the user; summarize only what is relevant.
+- If the user's explicit request conflicts with the brand context, prioritize the user's explicit request and briefly mention the deviation.`;
 }
 
 /**

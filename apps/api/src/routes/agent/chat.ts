@@ -34,6 +34,44 @@ const generationOverridesSchema = z
   })
   .optional();
 
+const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
+const brandColorSchema = z.object({
+  name: z.string().optional(),
+  hex: hexColorSchema,
+  usage: z.string().optional(),
+});
+
+const brandReferenceSchema = z.object({
+  id: z.string().min(1),
+  type: z.enum(["logo", "product", "mood", "layout", "other"]),
+  url: z.string().min(1),
+  note: z.string().optional(),
+  useAsGenerationReference: z.boolean(),
+});
+
+const brandContextSchema = z.object({
+  brandName: z.string(),
+  positioning: z.string(),
+  audience: z.string().optional(),
+  keywords: z.array(z.string()),
+  styleSummary: z.string(),
+  colors: z.array(brandColorSchema),
+  typography: z.object({
+    fontFamilies: z.array(z.string()).optional(),
+    personality: z.string(),
+    hierarchyNotes: z.string().optional(),
+  }),
+  references: z.array(brandReferenceSchema),
+  mustUse: z.array(z.string()),
+  avoid: z.array(z.string()),
+  agentSummary: z.object({
+    promptPrefix: z.string(),
+    referenceStrategy: z.string(),
+    updatedAt: z.string().datetime(),
+  }),
+});
+
 const chatRequestSchema = z.object({
   projectId: z.string().min(1),
   message: z.string().min(1).max(10000),
@@ -58,6 +96,7 @@ const chatRequestSchema = z.object({
     }),
   }),
   generationOverrides: generationOverridesSchema,
+  brandContext: brandContextSchema.optional(),
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
@@ -114,7 +153,10 @@ chatRoute.post("/", async (c) => {
     content: [{ type: "text", content: body.message }],
   });
 
-  const systemBlocks = [buildStaticSystemBlock(), buildDynamicSystemBlock(body.canvasContext)];
+  const systemBlocks = [
+    buildStaticSystemBlock(),
+    buildDynamicSystemBlock(body.canvasContext, body.brandContext),
+  ];
   const messages = buildMessages(chatHistory, body.message, body.canvasContext);
 
   const llm = createLLMProvider(env);
@@ -147,6 +189,7 @@ chatRoute.post("/", async (c) => {
         projectId: body.projectId,
         extraMessageTexts: [],
         generationOverrides: body.generationOverrides,
+        brandContext: body.brandContext,
       };
 
       let currentMessages: Array<{
