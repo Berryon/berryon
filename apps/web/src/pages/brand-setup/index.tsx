@@ -1,5 +1,5 @@
+import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useBrandBrief, useSaveBrandBrief } from "@/hooks/use-brand-brief";
@@ -18,15 +18,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-function splitLines(value: string) {
-  return value
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function joinLines(values: string[] | undefined) {
-  return (values ?? []).join("\n");
+function toEditableBrief(brief: BrandBrief | null, projectId: string) {
+  return brief ?? createDraftBrandBrief(projectId);
 }
 
 function Field({
@@ -42,10 +35,6 @@ function Field({
       {children}
     </div>
   );
-}
-
-function toEditableBrief(brief: BrandBrief | null, projectId: string) {
-  return brief ?? createDraftBrandBrief(projectId);
 }
 
 export function BrandSetupPage() {
@@ -126,167 +115,12 @@ export function BrandSetupPage() {
       </header>
 
       <main className="mx-auto grid max-w-7xl gap-5 px-6 py-6 lg:grid-cols-[1fr_360px]">
-        <section className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-border bg-card p-4">
-            <h2 className="mb-4 text-sm font-semibold">{t("brandSetup.sections.identity")}</h2>
-            <div className="space-y-4">
-              <Field label={t("brandSetup.fields.name")}>
-                <Input
-                  value={brief.identity.name}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      identity: { ...current.identity, name: event.target.value },
-                    }))
-                  }
-                />
-              </Field>
-              <Field label={t("brandSetup.fields.positioning")}>
-                <Textarea
-                  value={brief.identity.positioning}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      identity: { ...current.identity, positioning: event.target.value },
-                    }))
-                  }
-                />
-              </Field>
-              <Field label={t("brandSetup.fields.audience")}>
-                <Input
-                  value={brief.identity.audience ?? ""}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      identity: { ...current.identity, audience: event.target.value },
-                    }))
-                  }
-                />
-              </Field>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border bg-card p-4">
-            <h2 className="mb-4 text-sm font-semibold">{t("brandSetup.sections.visual")}</h2>
-            <div className="space-y-4">
-              <Field label={t("brandSetup.fields.keywords")}>
-                <Textarea
-                  value={joinLines(brief.visualDirection.keywords)}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      visualDirection: {
-                        ...current.visualDirection,
-                        keywords: splitLines(event.target.value),
-                      },
-                    }))
-                  }
-                />
-              </Field>
-              <Field label={t("brandSetup.fields.styleSummary")}>
-                <Textarea
-                  value={brief.visualDirection.styleSummary}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      visualDirection: {
-                        ...current.visualDirection,
-                        styleSummary: event.target.value,
-                      },
-                    }))
-                  }
-                />
-              </Field>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border bg-card p-4">
-            <h2 className="mb-4 text-sm font-semibold">{t("brandSetup.sections.system")}</h2>
-            <div className="space-y-4">
-              <Field label={t("brandSetup.fields.primaryColor")}>
-                <Input
-                  value={brief.visualDirection.primaryColors[0]?.hex ?? ""}
-                  placeholder="#F8F5EF"
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      visualDirection: {
-                        ...current.visualDirection,
-                        primaryColors: [{ hex: event.target.value }],
-                      },
-                    }))
-                  }
-                />
-              </Field>
-              <Field label={t("brandSetup.fields.secondaryColor")}>
-                <Input
-                  value={brief.visualDirection.secondaryColors[0]?.hex ?? ""}
-                  placeholder="#9EB7AA"
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      visualDirection: {
-                        ...current.visualDirection,
-                        secondaryColors: [{ hex: event.target.value }],
-                      },
-                    }))
-                  }
-                />
-              </Field>
-              <Field label={t("brandSetup.fields.typography")}>
-                <Textarea
-                  value={brief.visualDirection.typography.personality}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      visualDirection: {
-                        ...current.visualDirection,
-                        typography: {
-                          ...current.visualDirection.typography,
-                          personality: event.target.value,
-                        },
-                      },
-                    }))
-                  }
-                />
-              </Field>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border bg-card p-4">
-            <h2 className="mb-4 text-sm font-semibold">{t("brandSetup.sections.constraints")}</h2>
-            <div className="space-y-4">
-              <Field label={t("brandSetup.fields.mustUse")}>
-                <Textarea
-                  value={joinLines(brief.constraints.mustUse)}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      constraints: {
-                        ...current.constraints,
-                        mustUse: splitLines(event.target.value),
-                      },
-                    }))
-                  }
-                />
-              </Field>
-              <Field label={t("brandSetup.fields.avoid")}>
-                <Textarea
-                  value={joinLines(brief.constraints.avoid)}
-                  onChange={(event) =>
-                    updateBrief((current) => ({
-                      ...current,
-                      constraints: {
-                        ...current.constraints,
-                        avoid: splitLines(event.target.value),
-                      },
-                    }))
-                  }
-                />
-              </Field>
-            </div>
-          </div>
-        </section>
+        <BrandBriefForm
+          brief={brief}
+          onChange={updateBrief}
+          onApplySuggestedSummary={applySuggestedSummary}
+          showAgentSummary={false}
+        />
 
         <aside className="rounded-lg border border-border bg-card p-4">
           <div className="mb-4 flex items-center gap-2">

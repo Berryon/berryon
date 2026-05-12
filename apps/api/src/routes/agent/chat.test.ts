@@ -1,8 +1,3 @@
-/**
- * Agent Chat Route Tests
- * Tests for POST /api/agent/chat SSE endpoint using XML + tool_use format
- */
-
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,10 +20,6 @@ vi.mock("../../lib/mock-session", () => ({
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
 
-/**
- * Creates a mock Anthropic stream that yields XML text + optional tool_use blocks.
- * Simulates the XML (message tags) + tool_use (actions) response format.
- */
 function createMockStreamWithTools(
   xmlText: string,
   tools: Array<{ id: string; name: string; input: Record<string, unknown> }> = [],
@@ -90,7 +81,6 @@ vi.mock("../../lib/generation-task-service", () => ({
 }));
 
 import chatRoute from "./chat";
-
 function createTestApp() {
   const { aiService, r2Service } = createMockServices();
   const app = new Hono();
@@ -119,7 +109,6 @@ const validRequestBody = {
     viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
   },
 };
-
 const brandContext = {
   brandName: "Nova Labs",
   positioning: "Premium AI workspace for visual directors",
@@ -128,7 +117,15 @@ const brandContext = {
   styleSummary: "Dark cinematic workstation with restrained contrast",
   colors: [{ name: "Void", hex: "#09090B", usage: "background" }],
   typography: { fontFamilies: ["Inter"], personality: "clean, editorial, technical" },
-  references: [],
+  references: [
+    {
+      id: "logo-ref",
+      type: "logo" as const,
+      url: "data:image/png;base64,abc",
+      note: "Primary logo",
+      useAsGenerationReference: true,
+    },
+  ],
   mustUse: ["thin borders"],
   avoid: ["playful gradients"],
   agentSummary: {
@@ -396,10 +393,13 @@ describe("Agent Chat Route", () => {
         "A premium workstation hero image\n\nBrand style: black and white cinematic workstation, precise UI chrome.",
       );
       expect(submitted.request.aspectRatio).toBe("16:9");
+      expect(submitted.request.referenceImages).toEqual(["data:image/png;base64,abc"]);
 
       const firstLlmCall = mockMessagesStream.mock.calls[0][0];
       expect(firstLlmCall.system[1].text).toContain("Brand Context");
       expect(firstLlmCall.system[1].text).toContain("Nova Labs");
+      expect(firstLlmCall.system[1].text).toContain("Visual references: logo: Primary logo");
+      expect(firstLlmCall.system[1].text).not.toContain("base64,abc");
     });
 
     it("should handle empty canvas context", async () => {

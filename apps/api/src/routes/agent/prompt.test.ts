@@ -26,12 +26,22 @@ const brandContext = {
     personality: "clean, editorial, technical",
     hierarchyNotes: "Use compact command surfaces",
   },
-  references: [],
+  references: [
+    {
+      id: "logo-ref",
+      type: "logo" as const,
+      url: "data:image/png;base64,abc",
+      note: "Primary logo",
+      useAsGenerationReference: true,
+    },
+  ],
   mustUse: ["thin borders", "frosted glass"],
   avoid: ["playful gradients", "oversized cards"],
   agentSummary: {
-    promptPrefix: "Brand style: black and white cinematic workstation, precise UI chrome.",
-    referenceStrategy: "Use references as mood and composition guidance, not literal copies.",
+    promptPrefix:
+      "Brand style: black and white cinematic workstation, precise UI chrome. data:image/png;base64,ghi",
+    referenceStrategy:
+      "Use references as mood and composition guidance, not literal copies. data:image/png;base64,def",
     updatedAt: "2026-05-12T00:00:00.000Z",
   },
 };
@@ -138,6 +148,10 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Inter");
     expect(prompt).toContain("thin borders");
     expect(prompt).toContain("playful gradients");
+    expect(prompt).toContain("Visual references: logo: Primary logo");
+    expect(prompt).not.toContain("base64,abc");
+    expect(prompt).not.toContain("base64,def");
+    expect(prompt).not.toContain("base64,ghi");
     expect(prompt).toContain("Use references as mood and composition guidance");
     expect(prompt).toContain("Brand style: black and white cinematic workstation");
     expect(prompt).toContain("Do not repeat large brand settings");

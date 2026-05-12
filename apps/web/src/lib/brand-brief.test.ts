@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildBrandContextForAgent,
+  buildReferenceStrategy,
   createDraftBrandBrief,
   mergeBrandPromptPrefix,
   normalizeBrandBrief,
@@ -30,6 +31,15 @@ function makeReadyBrief() {
         hierarchyNotes: "Medium weight headings",
       },
     },
+    references: [
+      {
+        id: "logo-ref",
+        type: "logo" as const,
+        url: "data:image/png;base64,abc",
+        note: "Primary logo",
+        useAsGenerationReference: true,
+      },
+    ],
     constraints: {
       mustUse: ["clean composition"],
       avoid: ["cheap e-commerce look", "neon"],
@@ -60,7 +70,28 @@ test("buildBrandContextForAgent includes ready brand facts", () => {
     ["#F8F5EF", "#9EB7AA"],
   );
   assert.ok(context.avoid.includes("cheap e-commerce look"));
+  assert.equal(context.references[0].note, "Primary logo");
   assert.match(context.agentSummary.promptPrefix, /premium clinical skincare/);
+});
+
+test("buildReferenceStrategy summarizes references without dumping image data", () => {
+  const strategy = buildReferenceStrategy(makeReadyBrief());
+  assert.equal(strategy, "logo: Primary logo");
+  assert.doesNotMatch(strategy, /base64/);
+});
+
+test("buildBrandContextForAgent removes embedded image data from agent summaries", () => {
+  const context = buildBrandContextForAgent({
+    ...makeReadyBrief(),
+    agentSummary: {
+      promptPrefix: "Use data:image/png;base64,abc as logo.",
+      referenceStrategy: "Follow data:image/png;base64,def.",
+      updatedAt: "2026-05-12T00:00:00.000Z",
+    },
+  });
+  assert.ok(context);
+  assert.doesNotMatch(context.agentSummary.promptPrefix, /base64/);
+  assert.doesNotMatch(context.agentSummary.referenceStrategy, /base64/);
 });
 
 test("buildBrandContextForAgent ignores draft briefs", () => {

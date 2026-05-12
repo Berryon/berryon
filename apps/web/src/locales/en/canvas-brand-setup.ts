@@ -7,6 +7,8 @@ export const brandSetup = {
     identity: "Identity",
     visual: "Visual direction",
     system: "Color and typography",
+    logos: "Logo assets",
+    references: "Visual references",
     constraints: "Rules",
   },
   fields: {
@@ -22,6 +24,30 @@ export const brandSetup = {
     avoid: "Avoid, one per line",
     promptPrefix: "Prompt prefix",
     referenceStrategy: "Reference strategy",
+  },
+  referenceTypes: {
+    logo: "Logo",
+    product: "Product",
+    mood: "Mood",
+    layout: "Layout",
+    other: "Other",
+  },
+  references: {
+    logoDescription:
+      "Upload primary marks, horizontal marks, reversed logos, or app icons. Agent treats logos as priority brand identity assets.",
+    referenceDescription:
+      "Upload product images, examples, mood references, or layout references. Checked images become reference context for Agent-generated assets.",
+    uploadLogo: "Upload logos",
+    uploadReference: "Upload references",
+    emptyLogoTitle: "No logos yet",
+    emptyLogoDescription: "A brand system should show real marks instead of describing logos only.",
+    emptyReferenceTitle: "No visual references yet",
+    emptyReferenceDescription:
+      "Add product images, examples, or layout references so Agent can understand the brand's actual look.",
+    notePlaceholder: "Note, e.g. primary logo, detail-page reference, poster layout",
+    useForGeneration: "Use as generation reference",
+    delete: "Delete image",
+    fileTooLarge: "Image is too large. Please upload an image under {{size}}MB.",
   },
   agent: {
     title: "Setup Agent",

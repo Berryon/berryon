@@ -13,6 +13,10 @@ function cleanList(values: string[]) {
   return values.map((value) => value.trim()).filter(Boolean);
 }
 
+function stripEmbeddedImageData(value: string) {
+  return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
+}
+
 export function createDraftBrandBrief(projectId: string): BrandBrief {
   return {
     version: 1,
@@ -77,13 +81,17 @@ export function normalizeBrandBrief(raw: unknown): BrandBrief | null {
         hierarchyNotes: brief.visualDirection.typography.hierarchyNotes?.trim(),
       },
     },
+    references: brief.references.map((reference) => ({
+      ...reference,
+      note: reference.note?.trim(),
+    })),
     constraints: {
       mustUse: brief.constraints.mustUse ? cleanList(brief.constraints.mustUse) : undefined,
       avoid: cleanList(brief.constraints.avoid),
     },
     agentSummary: {
-      promptPrefix: brief.agentSummary.promptPrefix.trim(),
-      referenceStrategy: brief.agentSummary.referenceStrategy.trim(),
+      promptPrefix: stripEmbeddedImageData(brief.agentSummary.promptPrefix).trim(),
+      referenceStrategy: stripEmbeddedImageData(brief.agentSummary.referenceStrategy).trim(),
       updatedAt: brief.agentSummary.updatedAt,
     },
   };
@@ -119,10 +127,13 @@ export function buildPromptPrefix(brief: BrandBrief): string {
 export function buildReferenceStrategy(brief: BrandBrief): string {
   const usableRefs = brief.references.filter((reference) => reference.useAsGenerationReference);
   if (usableRefs.length === 0) {
-    return "No generation reference images are marked for automatic use.";
+    return "";
   }
   return usableRefs
-    .map((reference) => `${reference.type}: ${reference.note || reference.url}`)
+    .map((reference) => {
+      const label = reference.note?.trim() || reference.type;
+      return `${reference.type}: ${label}`;
+    })
     .join("; ");
 }
 
@@ -140,8 +151,11 @@ export function buildBrandContextForAgent(brief: BrandBrief | null): BrandContex
     mustUse: brief.constraints.mustUse ?? [],
     avoid: brief.constraints.avoid,
     agentSummary: {
-      promptPrefix: brief.agentSummary.promptPrefix || buildPromptPrefix(brief),
-      referenceStrategy: brief.agentSummary.referenceStrategy || buildReferenceStrategy(brief),
+      promptPrefix:
+        stripEmbeddedImageData(brief.agentSummary.promptPrefix) || buildPromptPrefix(brief),
+      referenceStrategy:
+        stripEmbeddedImageData(brief.agentSummary.referenceStrategy) ||
+        buildReferenceStrategy(brief),
       updatedAt: brief.agentSummary.updatedAt,
     },
   };

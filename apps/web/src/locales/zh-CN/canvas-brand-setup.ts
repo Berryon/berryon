@@ -7,6 +7,8 @@ export const brandSetup = {
     identity: "品牌身份",
     visual: "视觉方向",
     system: "颜色与字体",
+    logos: "Logo 资产",
+    references: "视觉参考图",
     constraints: "使用规则",
   },
   fields: {
@@ -22,6 +24,28 @@ export const brandSetup = {
     avoid: "禁用项，每行一个",
     promptPrefix: "Prompt 前缀",
     referenceStrategy: "参考图策略",
+  },
+  referenceTypes: {
+    logo: "Logo",
+    product: "产品图",
+    mood: "风格图",
+    layout: "版式图",
+    other: "其他",
+  },
+  references: {
+    logoDescription: "上传主标、横版标、反白标或图标。Logo 会作为品牌识别资产被 Agent 优先参考。",
+    referenceDescription:
+      "上传产品图、示例图、风格图或版式参考。被勾选的图片会作为 Agent 生成物料时的参考上下文。",
+    uploadLogo: "上传 Logo",
+    uploadReference: "上传参考图",
+    emptyLogoTitle: "还没有 Logo",
+    emptyLogoDescription: "品牌规范应该能看见真实标识，而不是只用文字描述 Logo。",
+    emptyReferenceTitle: "还没有视觉参考",
+    emptyReferenceDescription: "加入产品图、示例图或版式参考，Agent 才能理解品牌实际长相。",
+    notePlaceholder: "备注，例如：主 Logo、详情页参考、海报版式",
+    useForGeneration: "作为生成参考图",
+    delete: "删除图片",
+    fileTooLarge: "图片过大，请上传 {{size}}MB 以内的图片。",
   },
   agent: {
     title: "Setup Agent",

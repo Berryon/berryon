@@ -4,7 +4,12 @@
  * Generation actions submit tasks to the async queue via submitGenerationTask().
  */
 
-import type { AIModel, BrandContext, VideoModel } from "@repo/shared";
+import {
+  type AIModel,
+  type BrandContext,
+  type VideoModel,
+  getVideoModelConfig,
+} from "@repo/shared";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -166,6 +171,7 @@ async function handleGenerateImage(
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = String(input.aspectRatio || "1:1");
   const imageSize = "1K";
+  const referenceImages = getBrandReferenceImages(ctx.brandContext, 14);
 
   try {
     const task = await submitGenerationTask({
@@ -181,6 +187,7 @@ async function handleGenerateImage(
         imageSize,
         model,
         numberOfImages: 1, // Agent generates one image per tool call
+        referenceImages,
       },
     });
 
@@ -229,6 +236,9 @@ async function handleGenerateVideo(
   const model = (ctx.generationOverrides?.videoModelId ?? DEFAULT_VIDEO_MODEL) as VideoModel;
   const aspectRatio = String(input.aspectRatio || "16:9");
   const duration = Number(input.duration || 5);
+  const modelConfig = getVideoModelConfig(model);
+  const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
+  const referenceImages = getBrandReferenceImages(ctx.brandContext, maxReferenceImages);
 
   try {
     const task = await submitGenerationTask({
@@ -243,6 +253,7 @@ async function handleGenerateVideo(
         aspectRatio: aspectRatio as "16:9",
         model,
         duration,
+        referenceImages,
       },
     });
 
@@ -292,6 +303,7 @@ async function handleCreateCharacter(
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = String(input.aspectRatio || "3:4");
   const imageSize = "1K";
+  const referenceImages = getBrandReferenceImages(ctx.brandContext, 14);
 
   try {
     const task = await submitGenerationTask({
@@ -307,6 +319,7 @@ async function handleCreateCharacter(
         imageSize: imageSize as "1K",
         model,
         numberOfImages: 1,
+        referenceImages,
       },
     });
 
@@ -348,8 +361,21 @@ async function handleCreateCharacter(
 }
 
 function mergeBrandPromptPrefix(prompt: string, brandContext?: BrandContext): string {
-  const promptPrefix = brandContext?.agentSummary.promptPrefix.trim();
+  const promptPrefix = stripEmbeddedImageData(brandContext?.agentSummary.promptPrefix.trim() ?? "");
   if (!promptPrefix || prompt.includes(promptPrefix)) return prompt;
   if (!prompt.trim()) return promptPrefix;
   return `${prompt}\n\n${promptPrefix}`;
+}
+
+function stripEmbeddedImageData(value: string) {
+  return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
+}
+
+function getBrandReferenceImages(brandContext: BrandContext | undefined, limit: number): string[] {
+  if (!brandContext) return [];
+  return brandContext.references
+    .filter((reference) => reference.useAsGenerationReference)
+    .map((reference) => reference.url)
+    .filter(Boolean)
+    .slice(0, limit);
 }

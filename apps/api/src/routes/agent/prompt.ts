@@ -186,6 +186,9 @@ function formatBrandContext(brandContext: BrandContext): string {
   const fonts = brandContext.typography.fontFamilies?.join(", ") || "Not specified";
   const mustUse = brandContext.mustUse.length > 0 ? brandContext.mustUse.join("; ") : "None";
   const avoid = brandContext.avoid.length > 0 ? brandContext.avoid.join("; ") : "None";
+  const references = formatBrandReferences(brandContext);
+  const referenceStrategy = stripEmbeddedImageData(brandContext.agentSummary.referenceStrategy);
+  const promptPrefix = stripEmbeddedImageData(brandContext.agentSummary.promptPrefix);
 
   return `\n## Brand Context
 Apply this brand context by default when writing prompts for image or video generation.
@@ -195,13 +198,32 @@ Apply this brand context by default when writing prompts for image or video gene
 - Typography: ${fonts}; ${brandContext.typography.personality}
 - Must use: ${mustUse}
 - Avoid: ${avoid}
-- Reference strategy: ${brandContext.agentSummary.referenceStrategy}
-- Prompt prefix: ${brandContext.agentSummary.promptPrefix}
+- Visual references: ${references}
+- Reference strategy: ${referenceStrategy}
+- Prompt prefix: ${promptPrefix}
 
 Brand rules:
 - Default to this brand context for generated image and video prompts.
+- If visual references are marked for generation, they will be attached automatically; use them as logo/style/layout guidance.
 - Do not repeat large brand settings back to the user; summarize only what is relevant.
 - If the user's explicit request conflicts with the brand context, prioritize the user's explicit request and briefly mention the deviation.`;
+}
+
+function formatBrandReferences(brandContext: BrandContext): string {
+  const usableReferences = brandContext.references.filter(
+    (reference) => reference.useAsGenerationReference,
+  );
+  if (usableReferences.length === 0) return "None";
+  return usableReferences
+    .map((reference) => {
+      const label = stripEmbeddedImageData(reference.note?.trim() || reference.type);
+      return `${reference.type}: ${label}`;
+    })
+    .join("; ");
+}
+
+function stripEmbeddedImageData(value: string) {
+  return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
 }
 
 /**
