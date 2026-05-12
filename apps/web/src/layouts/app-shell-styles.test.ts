@@ -91,3 +91,13 @@ test("app frame lazy-loads the manage asset dialog only when opened", () => {
   assert.match(source, /\{isManageAssetDialogOpen \? \(/);
   assert.doesNotMatch(source, /<AssetDialog mode="manage" \/>/);
 });
+
+test("asset dialog does not clear open state when the lazy dialog mounts", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const source = readFileSync(resolve(appRoot, "components/assets/asset-dialog.tsx"), "utf8");
+
+  assert.doesNotMatch(
+    source,
+    /useEffect\(\(\) => \{\s*useAssetStore\.getState\(\)\.closeDialog\(\);\s*\}, \[\]\);/,
+  );
+});

@@ -100,12 +100,18 @@ export function AssetDialog({
     return () => clearTimeout(debounceRef.current);
   }, []);
 
-  // Reset dialog state on mount. The Zustand store is a module-level singleton
-  // that survives route transitions, so a previous session's `open: true`
-  // would make the dialog appear automatically on the next canvas entry.
+  // The Zustand store is a module-level singleton that survives route
+  // transitions. Clear this dialog's open state when its owning route unmounts,
+  // but do not clear on mount because the app-level manage dialog is lazy-loaded
+  // only after the sidebar click has already opened it.
   useEffect(() => {
-    useAssetStore.getState().closeDialog();
-  }, []);
+    return () => {
+      const state = useAssetStore.getState();
+      if (state.open && state.mode === mode) {
+        state.closeDialog();
+      }
+    };
+  }, [mode]);
 
   // Esc key: exit selection mode if active; otherwise let Dialog handle close
   useEffect(() => {
