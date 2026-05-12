@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useSaveBrandBrief } from "@/hooks/use-brand-brief";
 import {
   useCreateProject,
   useDeleteProject,
@@ -25,11 +26,13 @@ import {
   useUpdateProject,
 } from "@/hooks/use-projects";
 import { formatDate } from "@/i18n/format";
-import { getCanvasRoute } from "@/lib/routes";
+import { createDraftBrandBrief } from "@/lib/brand-brief";
+import { getBrandSetupRoute, getCanvasRoute } from "@/lib/routes";
 import {
   DotsThreeVertical,
   FolderPlus,
   Image,
+  PaintBrush,
   PencilSimple,
   Plus,
   Trash,
@@ -38,6 +41,7 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -53,6 +57,7 @@ export function ProjectsPage() {
   const [renameValue, setRenameValue] = useState("");
   const { data, isLoading } = useProjects();
   const createProject = useCreateProject();
+  const saveBrandBrief = useSaveBrandBrief();
   const deleteProject = useDeleteProject();
   const updateProject = useUpdateProject();
   const { t, i18n } = useTranslation("projects");
@@ -68,6 +73,22 @@ export function ProjectsPage() {
       navigate(getCanvasRoute(project.id));
     } catch {
       // Error is handled by the mutation
+    }
+  };
+
+  const handleCreateBrandCanvas = async () => {
+    try {
+      const project = await createProject.mutateAsync({
+        name: t("home.untitledBrandCanvas"),
+        isPublic: false,
+      });
+      await saveBrandBrief.mutateAsync({
+        projectId: project.id,
+        brief: createDraftBrandBrief(project.id),
+      });
+      navigate(getBrandSetupRoute(project.id));
+    } catch {
+      toast.error(t("home.createBrandCanvasFailed"));
     }
   };
 
@@ -120,14 +141,25 @@ export function ProjectsPage() {
             <h1 className="mt-3 text-4xl font-semibold tracking-tight">{t("page.title")}</h1>
           </div>
 
-          <Button
-            className="h-10 px-4 text-sm"
-            onClick={handleCreateBlank}
-            disabled={createProject.isPending}
-          >
-            <Plus className="mr-1 h-5 w-5" />
-            {createProject.isPending ? t("page.creating") : t("page.newProject")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              className="h-10 px-4 text-sm"
+              onClick={handleCreateBrandCanvas}
+              disabled={createProject.isPending || saveBrandBrief.isPending}
+            >
+              <PaintBrush className="mr-1 h-5 w-5" />
+              {saveBrandBrief.isPending ? t("page.creating") : t("page.newBrandCanvas")}
+            </Button>
+            <Button
+              className="h-10 px-4 text-sm"
+              onClick={handleCreateBlank}
+              disabled={createProject.isPending || saveBrandBrief.isPending}
+            >
+              <Plus className="mr-1 h-5 w-5" />
+              {createProject.isPending ? t("page.creating") : t("page.newProject")}
+            </Button>
+          </div>
         </div>
       </motion.div>
 

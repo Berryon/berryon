@@ -1,4 +1,6 @@
+import { useSaveBrandBrief } from "@/hooks/use-brand-brief";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
+import { createDraftBrandBrief } from "@/lib/brand-brief";
 import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
 import {
   type HomeCreativeRecipe,
@@ -8,11 +10,12 @@ import {
   createGenerationParamsFromMarketingIntent,
   parseMarketingLaunchIntent,
 } from "@/lib/marketing-launch-intent";
-import { ROUTES, getCanvasRoute } from "@/lib/routes";
+import { ROUTES, getBrandSetupRoute, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { RecentProjectsSection } from "./recent-projects-section";
@@ -22,6 +25,7 @@ export function HomePageContent() {
   const location = useLocation();
   const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 10);
   const createProject = useCreateProject();
+  const saveBrandBrief = useSaveBrandBrief();
   const { t } = useTranslation("projects");
   const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
   const marketingIntent = useMemo(() => {
@@ -113,7 +117,24 @@ export function HomePageContent() {
     }
   };
 
+  const handleCreateBrandCanvas = async () => {
+    try {
+      const project = await createProject.mutateAsync({
+        name: t("home.untitledBrandCanvas"),
+        isPublic: false,
+      });
+      await saveBrandBrief.mutateAsync({
+        projectId: project.id,
+        brief: createDraftBrandBrief(project.id),
+      });
+      navigate(getBrandSetupRoute(project.id));
+    } catch {
+      toast.error(t("home.createBrandCanvasFailed"));
+    }
+  };
+
   const recentProjects = projectsData?.projects || [];
+  const isCreatingProject = createProject.isPending || saveBrandBrief.isPending;
 
   return (
     <>
@@ -122,13 +143,13 @@ export function HomePageContent() {
         setCurrentPrompt={handlePromptChange}
         generationParams={generationParams}
         setGenerationParams={setGenerationParams}
-        isCreating={createProject.isPending}
+        isCreating={isCreatingProject}
         onCreate={handleQuickCreate}
       />
 
       <CreativeRecipesSection
         selectedRecipeId={selectedRecipe?.id ?? null}
-        isCreating={createProject.isPending}
+        isCreating={isCreatingProject}
         onSelectRecipe={handleSelectRecipe}
         onStartRecipe={handleStartRecipe}
       />
@@ -137,6 +158,8 @@ export function HomePageContent() {
         isLoadingProjects={isLoadingProjects}
         recentProjects={recentProjects}
         onCreateBlank={handleCreateBlank}
+        onCreateBrandCanvas={handleCreateBrandCanvas}
+        isCreatingProject={isCreatingProject}
       />
     </>
   );
