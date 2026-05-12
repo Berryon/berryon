@@ -50,6 +50,7 @@ export function BrandKitDrawer({ brandBrief, open, onOpenChange }: BrandKitDrawe
     updateDraft((current) => ({
       ...current,
       agentSummary: {
+        ...current.agentSummary,
         promptPrefix: buildPromptPrefix(current),
         referenceStrategy: buildReferenceStrategy(current),
         updatedAt: new Date().toISOString(),

@@ -25,6 +25,28 @@ const brandContext = {
     fontFamilies: ["Inter", "Suisse Intl"],
     personality: "clean, editorial, technical",
     hierarchyNotes: "Use compact command surfaces",
+    headlineFont: "Inter Display",
+    bodyFont: "Inter",
+    numericFont: "Inter",
+  },
+  graphicLanguage: {
+    shapes: ["thin rectangles", "precise frames"],
+    iconStyle: "linear system icons",
+    textureNotes: "subtle glass and metal",
+    illustrationStyle: "minimal technical diagrams",
+  },
+  layoutSystem: {
+    preferredFormats: ["16:9 hero", "9:16 short video"],
+    composition: "dense workstation layout with disciplined whitespace",
+    density: "medium",
+    logoPlacement: "top left or closing frame",
+  },
+  voice: {
+    tone: ["precise", "direct"],
+    commonWords: ["control", "cinematic"],
+    forbiddenWords: ["cute"],
+    headlineStyle: "short confident headlines",
+    ctaStyle: "direct action labels",
   },
   references: [
     {
@@ -37,11 +59,14 @@ const brandContext = {
   ],
   mustUse: ["thin borders", "frosted glass"],
   avoid: ["playful gradients", "oversized cards"],
+  priorityRules: ["preserve brand contrast before decorative effects"],
   agentSummary: {
     promptPrefix:
       "Brand style: black and white cinematic workstation, precise UI chrome. data:image/png;base64,ghi",
     referenceStrategy:
       "Use references as mood and composition guidance, not literal copies. data:image/png;base64,def",
+    negativePrompt: "cute stickers data:image/png;base64,jkl",
+    missingInfoPolicy: "Ask only when the output format is unclear.",
     updatedAt: "2026-05-12T00:00:00.000Z",
   },
 };
@@ -146,12 +171,15 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("#09090B");
     expect(prompt).toContain("#FAFAFA");
     expect(prompt).toContain("Inter");
+    expect(prompt).toContain("dense workstation layout");
+    expect(prompt).toContain("short confident headlines");
     expect(prompt).toContain("thin borders");
     expect(prompt).toContain("playful gradients");
     expect(prompt).toContain("Visual references: logo: Primary logo");
     expect(prompt).not.toContain("base64,abc");
     expect(prompt).not.toContain("base64,def");
     expect(prompt).not.toContain("base64,ghi");
+    expect(prompt).not.toContain("base64,jkl");
     expect(prompt).toContain("Use references as mood and composition guidance");
     expect(prompt).toContain("Brand style: black and white cinematic workstation");
     expect(prompt).toContain("Do not repeat large brand settings");

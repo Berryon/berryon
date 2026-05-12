@@ -5,6 +5,7 @@ import { getDb } from "../../db";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { testBrandContext } from "./brand-context.fixture";
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -109,31 +110,7 @@ const validRequestBody = {
     viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
   },
 };
-const brandContext = {
-  brandName: "Nova Labs",
-  positioning: "Premium AI workspace for visual directors",
-  audience: "Design teams",
-  keywords: ["cinematic", "precise"],
-  styleSummary: "Dark cinematic workstation with restrained contrast",
-  colors: [{ name: "Void", hex: "#09090B", usage: "background" }],
-  typography: { fontFamilies: ["Inter"], personality: "clean, editorial, technical" },
-  references: [
-    {
-      id: "logo-ref",
-      type: "logo" as const,
-      url: "data:image/png;base64,abc",
-      note: "Primary logo",
-      useAsGenerationReference: true,
-    },
-  ],
-  mustUse: ["thin borders"],
-  avoid: ["playful gradients"],
-  agentSummary: {
-    promptPrefix: "Brand style: black and white cinematic workstation, precise UI chrome.",
-    referenceStrategy: "Use references as mood and composition guidance, not literal copies.",
-    updatedAt: "2026-05-12T00:00:00.000Z",
-  },
-};
+const brandContext = testBrandContext;
 
 describe("Agent Chat Route", () => {
   let testUser: { id: string };

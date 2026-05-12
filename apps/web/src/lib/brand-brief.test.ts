@@ -19,17 +19,41 @@ function makeReadyBrief() {
       name: "Luma Skin",
       positioning: "Premium clinical skincare",
       audience: "Young professional women",
+      personality: ["premium", "clinical"],
     },
     visualDirection: {
       keywords: ["premium", "clean"],
       styleSummary: "Warm off-white, restrained black typography",
       primaryColors: [{ name: "Warm white", hex: "#F8F5EF", usage: "background" }],
       secondaryColors: [{ name: "Sage", hex: "#9EB7AA", usage: "accent" }],
+      neutralColors: [{ name: "Ink", hex: "#09090B", usage: "text" }],
       typography: {
         fontFamilies: ["Inter"],
         personality: "Modern sans-serif",
         hierarchyNotes: "Medium weight headings",
+        headlineFont: "Inter Display",
+        bodyFont: "Inter",
+        numericFont: "Inter",
       },
+      graphicLanguage: {
+        shapes: ["soft rectangles"],
+        iconStyle: "fine line icons",
+        textureNotes: "smooth clinical surfaces",
+        illustrationStyle: "minimal product diagrams",
+      },
+      layoutSystem: {
+        preferredFormats: ["Taobao detail image", "4:5 social post"],
+        composition: "large product image with editorial whitespace",
+        density: "medium",
+        logoPlacement: "top left or closing frame",
+      },
+    },
+    voice: {
+      tone: ["precise", "calm"],
+      commonWords: ["clinical", "restorative"],
+      forbiddenWords: ["cheap"],
+      headlineStyle: "short benefit-led headlines",
+      ctaStyle: "direct but restrained",
     },
     references: [
       {
@@ -43,10 +67,13 @@ function makeReadyBrief() {
     constraints: {
       mustUse: ["clean composition"],
       avoid: ["cheap e-commerce look", "neon"],
+      priorityRules: ["preserve logo integrity before layout experiments"],
     },
     agentSummary: {
       promptPrefix: "Brand context: premium clinical skincare, warm off-white.",
       referenceStrategy: "Use logo for identity.",
+      negativePrompt: "no neon, no cheap e-commerce look",
+      missingInfoPolicy: "Ask only when the requested asset format is unclear.",
       updatedAt: "2026-05-12T00:00:00.000Z",
     },
   };
@@ -67,9 +94,11 @@ test("buildBrandContextForAgent includes ready brand facts", () => {
   assert.equal(context.positioning, "Premium clinical skincare");
   assert.deepEqual(
     context.colors.map((color) => color.hex),
-    ["#F8F5EF", "#9EB7AA"],
+    ["#F8F5EF", "#9EB7AA", "#09090B"],
   );
   assert.ok(context.avoid.includes("cheap e-commerce look"));
+  assert.equal(context.layoutSystem.density, "medium");
+  assert.ok(context.voice.tone.includes("calm"));
   assert.equal(context.references[0].note, "Primary logo");
   assert.match(context.agentSummary.promptPrefix, /premium clinical skincare/);
 });
@@ -86,12 +115,15 @@ test("buildBrandContextForAgent removes embedded image data from agent summaries
     agentSummary: {
       promptPrefix: "Use data:image/png;base64,abc as logo.",
       referenceStrategy: "Follow data:image/png;base64,def.",
+      negativePrompt: "Avoid data:image/png;base64,ghi.",
+      missingInfoPolicy: "Ask when format is unclear.",
       updatedAt: "2026-05-12T00:00:00.000Z",
     },
   });
   assert.ok(context);
   assert.doesNotMatch(context.agentSummary.promptPrefix, /base64/);
   assert.doesNotMatch(context.agentSummary.referenceStrategy, /base64/);
+  assert.doesNotMatch(context.agentSummary.negativePrompt, /base64/);
 });
 
 test("buildBrandContextForAgent ignores draft briefs", () => {

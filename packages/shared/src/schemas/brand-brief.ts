@@ -25,26 +25,75 @@ export const brandBriefSchema = z.object({
     name: z.string(),
     positioning: z.string(),
     audience: z.string().optional(),
+    personality: z.array(z.string()).default([]),
   }),
   visualDirection: z.object({
     keywords: z.array(z.string()),
     styleSummary: z.string(),
     primaryColors: z.array(brandColorSchema),
     secondaryColors: z.array(brandColorSchema),
+    neutralColors: z.array(brandColorSchema).default([]),
     typography: z.object({
       fontFamilies: z.array(z.string()).optional(),
       personality: z.string(),
       hierarchyNotes: z.string().optional(),
+      headlineFont: z.string().optional(),
+      bodyFont: z.string().optional(),
+      numericFont: z.string().optional(),
     }),
+    graphicLanguage: z
+      .object({
+        shapes: z.array(z.string()).default([]),
+        iconStyle: z.string().default(""),
+        textureNotes: z.string().default(""),
+        illustrationStyle: z.string().default(""),
+      })
+      .default({
+        shapes: [],
+        iconStyle: "",
+        textureNotes: "",
+        illustrationStyle: "",
+      }),
+    layoutSystem: z
+      .object({
+        preferredFormats: z.array(z.string()).default([]),
+        composition: z.string().default(""),
+        density: z.string().default(""),
+        logoPlacement: z.string().default(""),
+      })
+      .default({
+        preferredFormats: [],
+        composition: "",
+        density: "",
+        logoPlacement: "",
+      }),
   }),
+  voice: z
+    .object({
+      tone: z.array(z.string()).default([]),
+      commonWords: z.array(z.string()).default([]),
+      forbiddenWords: z.array(z.string()).default([]),
+      headlineStyle: z.string().default(""),
+      ctaStyle: z.string().default(""),
+    })
+    .default({
+      tone: [],
+      commonWords: [],
+      forbiddenWords: [],
+      headlineStyle: "",
+      ctaStyle: "",
+    }),
   references: z.array(brandReferenceSchema),
   constraints: z.object({
     mustUse: z.array(z.string()).optional(),
     avoid: z.array(z.string()),
+    priorityRules: z.array(z.string()).default([]),
   }),
   agentSummary: z.object({
     promptPrefix: z.string(),
     referenceStrategy: z.string(),
+    negativePrompt: z.string().default(""),
+    missingInfoPolicy: z.string().default(""),
     updatedAt: z.string().datetime(),
   }),
 });
@@ -60,13 +109,38 @@ export const brandContextSchema = z.object({
     fontFamilies: z.array(z.string()).optional(),
     personality: z.string(),
     hierarchyNotes: z.string().optional(),
+    headlineFont: z.string().optional(),
+    bodyFont: z.string().optional(),
+    numericFont: z.string().optional(),
+  }),
+  graphicLanguage: z.object({
+    shapes: z.array(z.string()),
+    iconStyle: z.string(),
+    textureNotes: z.string(),
+    illustrationStyle: z.string(),
+  }),
+  layoutSystem: z.object({
+    preferredFormats: z.array(z.string()),
+    composition: z.string(),
+    density: z.string(),
+    logoPlacement: z.string(),
+  }),
+  voice: z.object({
+    tone: z.array(z.string()),
+    commonWords: z.array(z.string()),
+    forbiddenWords: z.array(z.string()),
+    headlineStyle: z.string(),
+    ctaStyle: z.string(),
   }),
   references: z.array(brandReferenceSchema),
   mustUse: z.array(z.string()),
   avoid: z.array(z.string()),
+  priorityRules: z.array(z.string()),
   agentSummary: z.object({
     promptPrefix: z.string(),
     referenceStrategy: z.string(),
+    negativePrompt: z.string(),
+    missingInfoPolicy: z.string(),
     updatedAt: z.string().datetime(),
   }),
 });

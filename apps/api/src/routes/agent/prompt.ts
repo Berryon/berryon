@@ -186,9 +186,13 @@ function formatBrandContext(brandContext: BrandContext): string {
   const fonts = brandContext.typography.fontFamilies?.join(", ") || "Not specified";
   const mustUse = brandContext.mustUse.length > 0 ? brandContext.mustUse.join("; ") : "None";
   const avoid = brandContext.avoid.length > 0 ? brandContext.avoid.join("; ") : "None";
+  const priorityRules =
+    brandContext.priorityRules.length > 0 ? brandContext.priorityRules.join("; ") : "None";
   const references = formatBrandReferences(brandContext);
   const referenceStrategy = stripEmbeddedImageData(brandContext.agentSummary.referenceStrategy);
   const promptPrefix = stripEmbeddedImageData(brandContext.agentSummary.promptPrefix);
+  const negativePrompt = stripEmbeddedImageData(brandContext.agentSummary.negativePrompt);
+  const missingInfoPolicy = brandContext.agentSummary.missingInfoPolicy || "Ask only when needed.";
 
   return `\n## Brand Context
 Apply this brand context by default when writing prompts for image or video generation.
@@ -196,17 +200,74 @@ Apply this brand context by default when writing prompts for image or video gene
 - Positioning: ${brandContext.positioning}
 - Colors: ${colors || "Not specified"}
 - Typography: ${fonts}; ${brandContext.typography.personality}
+- Type hierarchy: ${brandContext.typography.hierarchyNotes || "Not specified"}
+- Graphic language: ${formatGraphicLanguage(brandContext)}
+- Layout system: ${formatLayoutSystem(brandContext)}
+- Voice: ${formatVoice(brandContext)}
 - Must use: ${mustUse}
 - Avoid: ${avoid}
+- Priority rules: ${priorityRules}
 - Visual references: ${references}
 - Reference strategy: ${referenceStrategy}
 - Prompt prefix: ${promptPrefix}
+- Negative prompt guidance: ${negativePrompt || "None"}
+- Missing-info policy: ${missingInfoPolicy}
 
 Brand rules:
 - Default to this brand context for generated image and video prompts.
 - If visual references are marked for generation, they will be attached automatically; use them as logo/style/layout guidance.
+- For text-heavy assets, apply the voice, headline style, forbidden words, and CTA guidance.
 - Do not repeat large brand settings back to the user; summarize only what is relevant.
 - If the user's explicit request conflicts with the brand context, prioritize the user's explicit request and briefly mention the deviation.`;
+}
+
+function formatGraphicLanguage(brandContext: BrandContext): string {
+  const parts = [
+    brandContext.graphicLanguage.shapes.length
+      ? `shapes: ${brandContext.graphicLanguage.shapes.join(", ")}`
+      : "",
+    brandContext.graphicLanguage.iconStyle
+      ? `icons: ${brandContext.graphicLanguage.iconStyle}`
+      : "",
+    brandContext.graphicLanguage.textureNotes
+      ? `textures: ${brandContext.graphicLanguage.textureNotes}`
+      : "",
+    brandContext.graphicLanguage.illustrationStyle
+      ? `illustration: ${brandContext.graphicLanguage.illustrationStyle}`
+      : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join("; ") : "Not specified";
+}
+
+function formatLayoutSystem(brandContext: BrandContext): string {
+  const parts = [
+    brandContext.layoutSystem.preferredFormats.length
+      ? `formats: ${brandContext.layoutSystem.preferredFormats.join(", ")}`
+      : "",
+    brandContext.layoutSystem.composition
+      ? `composition: ${brandContext.layoutSystem.composition}`
+      : "",
+    brandContext.layoutSystem.density ? `density: ${brandContext.layoutSystem.density}` : "",
+    brandContext.layoutSystem.logoPlacement
+      ? `logo placement: ${brandContext.layoutSystem.logoPlacement}`
+      : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join("; ") : "Not specified";
+}
+
+function formatVoice(brandContext: BrandContext): string {
+  const parts = [
+    brandContext.voice.tone.length ? `tone: ${brandContext.voice.tone.join(", ")}` : "",
+    brandContext.voice.commonWords.length
+      ? `common words: ${brandContext.voice.commonWords.join(", ")}`
+      : "",
+    brandContext.voice.forbiddenWords.length
+      ? `forbidden words: ${brandContext.voice.forbiddenWords.join(", ")}`
+      : "",
+    brandContext.voice.headlineStyle ? `headline: ${brandContext.voice.headlineStyle}` : "",
+    brandContext.voice.ctaStyle ? `CTA: ${brandContext.voice.ctaStyle}` : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join("; ") : "Not specified";
 }
 
 function formatBrandReferences(brandContext: BrandContext): string {

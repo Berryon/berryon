@@ -72,6 +72,7 @@ export function BrandSetupPage() {
     updateBrief((current) => ({
       ...current,
       agentSummary: {
+        ...current.agentSummary,
         promptPrefix: suggestedSummary.promptPrefix,
         referenceStrategy: suggestedSummary.referenceStrategy,
         updatedAt: new Date().toISOString(),
@@ -158,6 +159,36 @@ export function BrandSetupPage() {
                     agentSummary: {
                       ...current.agentSummary,
                       referenceStrategy: event.target.value,
+                      updatedAt: new Date().toISOString(),
+                    },
+                  }))
+                }
+              />
+            </Field>
+            <Field label={t("brandSetup.fields.negativePrompt")}>
+              <Textarea
+                value={brief.agentSummary.negativePrompt}
+                onChange={(event) =>
+                  updateBrief((current) => ({
+                    ...current,
+                    agentSummary: {
+                      ...current.agentSummary,
+                      negativePrompt: event.target.value,
+                      updatedAt: new Date().toISOString(),
+                    },
+                  }))
+                }
+              />
+            </Field>
+            <Field label={t("brandSetup.fields.missingInfoPolicy")}>
+              <Textarea
+                value={brief.agentSummary.missingInfoPolicy}
+                onChange={(event) =>
+                  updateBrief((current) => ({
+                    ...current,
+                    agentSummary: {
+                      ...current.agentSummary,
+                      missingInfoPolicy: event.target.value,
                       updatedAt: new Date().toISOString(),
                     },
                   }))
