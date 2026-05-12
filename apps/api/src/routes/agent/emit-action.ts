@@ -4,7 +4,7 @@
  * Generation actions submit tasks to the async queue via submitGenerationTask().
  */
 
-import type { AIModel, VideoModel } from "@repo/shared";
+import type { AIModel, BrandContext, VideoModel } from "@repo/shared";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -16,12 +16,6 @@ import type { ToolUseAction } from "./tool-result";
 export interface GenerationOverrides {
   imageModelId?: string;
   videoModelId?: string;
-}
-
-interface BrandContext {
-  agentSummary: {
-    promptPrefix: string;
-  };
 }
 
 export interface EmitActionContext {

@@ -4,22 +4,7 @@
  */
 
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
-
-interface BrandContext {
-  brandName: string;
-  positioning: string;
-  colors: Array<{ name?: string; hex: string; usage?: string }>;
-  typography: {
-    fontFamilies?: string[];
-    personality: string;
-  };
-  mustUse: string[];
-  avoid: string[];
-  agentSummary: {
-    promptPrefix: string;
-    referenceStrategy: string;
-  };
-}
+import type { BrandContext } from "@repo/shared";
 
 export interface SimpleShape {
   id: string;

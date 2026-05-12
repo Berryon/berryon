@@ -6,6 +6,7 @@
  */
 
 import type Anthropic from "@anthropic-ai/sdk";
+import { brandContextSchema } from "@repo/shared";
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
@@ -33,44 +34,6 @@ const generationOverridesSchema = z
     videoModelId: z.string().optional(),
   })
   .optional();
-
-const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
-
-const brandColorSchema = z.object({
-  name: z.string().optional(),
-  hex: hexColorSchema,
-  usage: z.string().optional(),
-});
-
-const brandReferenceSchema = z.object({
-  id: z.string().min(1),
-  type: z.enum(["logo", "product", "mood", "layout", "other"]),
-  url: z.string().min(1),
-  note: z.string().optional(),
-  useAsGenerationReference: z.boolean(),
-});
-
-const brandContextSchema = z.object({
-  brandName: z.string(),
-  positioning: z.string(),
-  audience: z.string().optional(),
-  keywords: z.array(z.string()),
-  styleSummary: z.string(),
-  colors: z.array(brandColorSchema),
-  typography: z.object({
-    fontFamilies: z.array(z.string()).optional(),
-    personality: z.string(),
-    hierarchyNotes: z.string().optional(),
-  }),
-  references: z.array(brandReferenceSchema),
-  mustUse: z.array(z.string()),
-  avoid: z.array(z.string()),
-  agentSummary: z.object({
-    promptPrefix: z.string(),
-    referenceStrategy: z.string(),
-    updatedAt: z.string().datetime(),
-  }),
-});
 
 const chatRequestSchema = z.object({
   projectId: z.string().min(1),
