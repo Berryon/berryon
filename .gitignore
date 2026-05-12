@@ -55,3 +55,4 @@ baryon-*.json
 .gstack/
 .wrangler/
 .superpowers/
+apps/api/.local/

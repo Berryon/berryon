@@ -55,6 +55,9 @@ export * from "./config/referrals";
 // Agent schemas
 export * from "./schemas/agent";
 
+// Brand Brief schemas
+export * from "./schemas/brand-brief";
+
 // Asset schemas
 export * from "./schemas/asset";
 
