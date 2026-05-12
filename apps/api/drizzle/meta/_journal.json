@@ -43,6 +43,13 @@
       "when": 1777961910973,
       "tag": "0005_explore_publish",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1778578285283,
+      "tag": "0006_creator_profile",
+      "breakpoints": true
     }
   ]
 }

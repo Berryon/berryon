@@ -50,9 +50,9 @@ export const exploreAssets = pgTable(
     workId: uuid("work_id")
       .notNull()
       .references(() => exploreWorks.id, { onDelete: "cascade" }),
-    generationTaskId: uuid("generation_task_id")
-      .notNull()
-      .references(() => generationTasks.id, { onDelete: "cascade" }),
+    generationTaskId: uuid("generation_task_id").references(() => generationTasks.id, {
+      onDelete: "cascade",
+    }),
     mediaId: uuid("media_id")
       .notNull()
       .references(() => aiImages.id, { onDelete: "cascade" }),
