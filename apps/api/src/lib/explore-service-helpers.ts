@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import type { ExploreAssetDetail, ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
-import type { exploreAssets, exploreWorks, user } from "../db/schema";
+import { inArray } from "drizzle-orm";
+import { db } from "../db";
+import { exploreAssets, type exploreWorks } from "../db/schema";
+import type { user } from "../db/schema";
 
 type ExploreWorkRow = typeof exploreWorks.$inferSelect;
 type ExploreAssetRow = typeof exploreAssets.$inferSelect;
@@ -9,98 +12,23 @@ type SummaryCoverAsset = Pick<ExploreAssetRow, "id" | "resultUrlSnapshot" | "wid
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const HIDDEN_REFERENCE_PAYLOAD_FIELDS = new Set([
-  "endImage",
-  "endImageUrl",
-  "end_image",
-  "end_image_url",
-  "imageUrl",
-  "imageUrls",
-  "imageData",
-  "image_data",
-  "image_url",
-  "image_urls",
-  "inputImage",
-  "inputImageUrl",
-  "input_image",
-  "input_image_url",
-  "input_image_urls",
-  "maskImage",
-  "maskData",
-  "mask_data",
-  "maskImageUrl",
-  "maskUrl",
-  "mask_image",
-  "mask_image_url",
-  "mask_url",
-  "referenceImage",
-  "referenceImageUrl",
-  "referenceImageUrls",
-  "referenceImages",
-  "reference_image",
-  "reference_image_url",
-  "reference_image_urls",
-  "reference_images",
-  "sourceImage",
-  "sourceImageUrl",
-  "source_image",
-  "source_image_url",
-  "source_image_urls",
-  "sourceVideo",
-  "sourceVideoUrl",
-  "source_video",
-  "source_video_url",
-  "source_video_urls",
-  "startImage",
-  "startImageUrl",
-  "start_image",
-  "start_image_url",
-  "videoUrl",
-  "video_url",
-]);
+const HIDDEN_REFERENCE_PAYLOAD_FIELDS = new Set(
+  "endImage endImageUrl end_image end_image_url imageUrl imageUrls imageData image_data image_url image_urls inputImage inputImageUrl input_image input_image_url input_image_urls maskImage maskData mask_data maskImageUrl maskUrl mask_image mask_image_url mask_url referenceImage referenceImageUrl referenceImageUrls referenceImages reference_image reference_image_url reference_image_urls reference_images sourceImage sourceImageUrl source_image source_image_url source_image_urls sourceVideo sourceVideoUrl source_video source_video_url source_video_urls startImage startImageUrl start_image start_image_url videoUrl video_url".split(
+    " ",
+  ),
+);
 
-const IMAGE_REFERENCE_PAYLOAD_FIELDS = new Set([
-  "endImage",
-  "endImageUrl",
-  "end_image",
-  "end_image_url",
-  "imageUrl",
-  "imageUrls",
-  "image_url",
-  "image_urls",
-  "inputImage",
-  "inputImageUrl",
-  "input_image",
-  "input_image_url",
-  "input_image_urls",
-  "referenceImage",
-  "referenceImageUrl",
-  "referenceImageUrls",
-  "referenceImages",
-  "reference_image",
-  "reference_image_url",
-  "reference_image_urls",
-  "reference_images",
-  "sourceImage",
-  "sourceImageUrl",
-  "source_image",
-  "source_image_url",
-  "source_image_urls",
-  "startImage",
-  "startImageUrl",
-  "start_image",
-  "start_image_url",
-]);
+const IMAGE_REFERENCE_PAYLOAD_FIELDS = new Set(
+  "endImage endImageUrl end_image end_image_url imageUrl imageUrls image_url image_urls inputImage inputImageUrl input_image input_image_url input_image_urls referenceImage referenceImageUrl referenceImageUrls referenceImages reference_image reference_image_url reference_image_urls reference_images sourceImage sourceImageUrl source_image source_image_url source_image_urls startImage startImageUrl start_image start_image_url".split(
+    " ",
+  ),
+);
 
-const VIDEO_REFERENCE_PAYLOAD_FIELDS = new Set([
-  "sourceVideo",
-  "sourceVideoUrl",
-  "source_video",
-  "source_video_url",
-  "source_video_urls",
-  "videoUrl",
-  "video_url",
-]);
+const VIDEO_REFERENCE_PAYLOAD_FIELDS = new Set(
+  "sourceVideo sourceVideoUrl source_video source_video_url source_video_urls videoUrl video_url".split(
+    " ",
+  ),
+);
 
 type PublicReferenceSummary = ExploreAssetDetail["references"][number];
 
@@ -156,6 +84,36 @@ export function parseCursor(cursor: string | null) {
   }
 
   return { updatedAt, id };
+}
+
+export async function getAssetsByWorkIds(workIds: string[]) {
+  if (workIds.length === 0) {
+    return [];
+  }
+
+  return db
+    .select()
+    .from(exploreAssets)
+    .where(inArray(exploreAssets.workId, workIds))
+    .orderBy(exploreAssets.sortOrder, exploreAssets.createdAt);
+}
+
+export async function getSummaryAssetsByWorkIds(workIds: string[]) {
+  if (workIds.length === 0) {
+    return [];
+  }
+
+  return db
+    .select({
+      id: exploreAssets.id,
+      workId: exploreAssets.workId,
+      resultUrlSnapshot: exploreAssets.resultUrlSnapshot,
+      width: exploreAssets.width,
+      height: exploreAssets.height,
+    })
+    .from(exploreAssets)
+    .where(inArray(exploreAssets.workId, workIds))
+    .orderBy(exploreAssets.sortOrder, exploreAssets.createdAt);
 }
 
 function stripHiddenReferencePayloadFields(value: unknown): unknown {
