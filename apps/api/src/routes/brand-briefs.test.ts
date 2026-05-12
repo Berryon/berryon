@@ -1,8 +1,8 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import type { BrandBrief } from "@repo/shared";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrandBrief } from "@repo/shared";
 import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
 import brandBriefsRoute from "./brand-briefs";
 

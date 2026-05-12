@@ -18,6 +18,7 @@ export const ROUTES = {
   HOME: "/home",
   PROJECTS: "/projects",
   CANVAS: "/canvas/:id",
+  BRAND_SETUP: "/brand-setup/:projectId",
   ADMIN: "/admin",
 } as const;
 
@@ -28,6 +29,10 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
  */
 export function getCanvasRoute(projectId: string): string {
   return `/canvas/${projectId}`;
+}
+
+export function getBrandSetupRoute(projectId: string): string {
+  return `/brand-setup/${projectId}`;
 }
 
 /**

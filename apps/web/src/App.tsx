@@ -29,6 +29,9 @@ const AdminPage = lazy(() => import("./pages/admin").then((m) => ({ default: m.A
 const CanvasPage = lazy(() =>
   import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage })),
 );
+const BrandSetupPage = lazy(() =>
+  import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
+);
 const LandingPage = lazy(() =>
   import("./pages/landing-page").then((m) => ({ default: m.LandingPage })),
 );
@@ -196,6 +199,14 @@ function App() {
 
               {/* Protected routes - Canvas (full screen) */}
               <Route element={<CanvasLayout />}>
+                <Route
+                  path={ROUTES.BRAND_SETUP}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <BrandSetupPage />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path={ROUTES.CANVAS}
                   element={

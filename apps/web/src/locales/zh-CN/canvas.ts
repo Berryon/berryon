@@ -1,3 +1,4 @@
+import { brandSetup } from "./canvas-brand-setup";
 import { debugShape } from "./canvas-debug-shape";
 import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
@@ -44,6 +45,7 @@ export const canvas = {
     close: "关闭",
     skip: "跳过",
   },
+  brandSetup,
   chat: {
     openAssistant: "打开 AI 助手",
     stopGeneration: "停止生成",

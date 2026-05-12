@@ -1,3 +1,4 @@
+import { brandSetup } from "./canvas-brand-setup";
 import { debugShape } from "./canvas-debug-shape";
 import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
@@ -46,6 +47,7 @@ export const canvas = {
     close: "Close",
     skip: "Skip",
   },
+  brandSetup,
   chat: {
     openAssistant: "Open AI assistant",
     stopGeneration: "Stop generation",
