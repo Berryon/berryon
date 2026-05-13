@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const optionalUrlEnv = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().url().optional(),
+);
+
 const envSchema = z.object({
   VITE_API_URL: z.string().url().default("http://localhost:3060"),
   // Development mock session (set to "true" to enable)
@@ -12,7 +17,7 @@ const envSchema = z.object({
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_TURNSTILE_SITE_KEY: z.string().optional().default(""),
   // Sentry error monitoring (optional; disabled when DSN is unset)
-  VITE_SENTRY_DSN: z.string().url().optional(),
+  VITE_SENTRY_DSN: optionalUrlEnv,
   VITE_SENTRY_ENVIRONMENT: z.string().optional(),
   VITE_SENTRY_RELEASE: z.string().optional(),
   VITE_SENTRY_TRACES_SAMPLE_RATE: z.string().optional(),
