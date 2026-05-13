@@ -108,6 +108,47 @@ export const projects = {
       },
     },
   },
+  profile: {
+    loading: "Loading profile",
+    header: {
+      eyebrow: "Creator profile",
+      avatarAlt: "{{name}} avatar",
+      postCount: "{{count}} posts",
+      openWebsite: "Open website",
+    },
+    owner: {
+      menu: "Profile actions",
+      editProfile: "Edit profile",
+      managePosts: "Manage posts",
+      copyLink: "Copy profile link",
+      copySuccess: "Profile link copied.",
+      copyFailed: "Could not copy profile link.",
+      pending: "Profile editing is coming later.",
+    },
+    grid: {
+      label: "Public posts",
+      eyebrow: "Published work",
+      title: "Public posts",
+      count: "{{count}} shown",
+      publicEmptyTitle: "No public posts yet",
+      publicEmptyDescription: "This creator has not published any public work.",
+      ownerEmptyTitle: "No public posts yet",
+      ownerEmptyDescription:
+        "Publish work from a canvas task to start building your public profile.",
+    },
+    notFound: {
+      eyebrow: "Profile",
+      title: "Profile not found",
+      description: "This creator profile may not exist yet or is no longer available.",
+      back: "Back to home",
+    },
+    error: {
+      eyebrow: "Profile",
+      title: "Profile unavailable",
+      description: "We could not load this creator profile. Please try again later.",
+      back: "Back to home",
+    },
+  },
   page: {
     title: "All Projects",
     newProject: "New Project",
