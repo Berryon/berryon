@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pickTopSubjectLayer, sortLayersForCreation } from "./decompose-client";
+import { pickTopSubjectLayer, sortLayersForCreation } from "./decompose-layer-utils";
 
 const fullBbox = { x: 0, y: 0, w: 1, h: 1 };
 const layers = [
