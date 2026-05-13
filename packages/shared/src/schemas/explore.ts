@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { profileHandleSchema } from "./user";
+import { profileHandleSchema, profileWebsiteSchema } from "./user";
 
 const requiredUnknownSchema = z.unknown().refine((value) => value !== undefined, "Required");
 
@@ -100,7 +100,7 @@ export const profileDetailSchema = z.object({
   name: z.string().nullable(),
   image: z.string().url().nullable(),
   bio: z.string().nullable(),
-  website: z.string().url().nullable(),
+  website: profileWebsiteSchema.nullable(),
   postCount: z.number().int().nonnegative(),
   isOwner: z.boolean(),
   works: z.array(exploreWorkSummarySchema),

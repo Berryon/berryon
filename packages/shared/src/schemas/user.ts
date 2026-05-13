@@ -54,10 +54,18 @@ export const updateUserTimezoneSchema = z.object({
 
 export type UpdateUserTimezone = z.infer<typeof updateUserTimezoneSchema>;
 
+export const profileWebsiteSchema = z
+  .string()
+  .url("Website must be a valid URL")
+  .refine((value) => {
+    const protocol = new URL(value).protocol;
+    return protocol === "https:" || protocol === "http:";
+  }, "Website must use http or https");
+
 export const updatePublicProfileSchema = z.object({
   handle: profileHandleSchema.optional(),
   bio: z.string().max(280, "Bio must be 280 characters or less").nullable().optional(),
-  website: z.string().url("Website must be a valid URL").nullable().optional(),
+  website: profileWebsiteSchema.nullable().optional(),
 });
 
 export type UpdatePublicProfile = z.infer<typeof updatePublicProfileSchema>;

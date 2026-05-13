@@ -111,6 +111,19 @@ describe("profiles routes", () => {
     expect(json.error.code).toBe("CONFLICT");
   });
 
+  it("rejects non-web profile website URLs", async () => {
+    currentSessionUserId = `profile-update-user-${randomUUID()}`;
+    await createTestUser({ id: currentSessionUserId, credits: 1000 });
+
+    const res = await createTestApp().request("/api/profiles/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handle: "safe_handle", website: "javascript:alert(1)" }),
+    });
+
+    expect(res.status).toBe(400);
+  });
+
   it("returns public profile fields and public posts only", async () => {
     const profileUser = await createTestUser({ credits: 1000, name: "Profile Owner" });
     await setPublicProfile(profileUser.id, {
