@@ -3,6 +3,7 @@ import { getExploreWorkRoute } from "@/lib/routes";
 import { Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
 import { motion } from "framer-motion";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -10,6 +11,7 @@ interface ExploreWorkCardProps {
   work: ExploreWorkSummary;
   showAuthor?: boolean;
   className?: string;
+  actions?: ReactNode;
 }
 
 function ExploreCover({ work }: { work: ExploreWorkSummary }) {
@@ -38,7 +40,12 @@ function ExploreCover({ work }: { work: ExploreWorkSummary }) {
   );
 }
 
-export function ExploreWorkCard({ work, showAuthor = true, className }: ExploreWorkCardProps) {
+export function ExploreWorkCard({
+  work,
+  showAuthor = true,
+  className,
+  actions,
+}: ExploreWorkCardProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation("projects");
@@ -57,37 +64,40 @@ export function ExploreWorkCard({ work, showAuthor = true, className }: ExploreW
       transition={{ duration: 0.28 }}
       className={className}
     >
-      <button
-        type="button"
-        onClick={handleOpen}
-        aria-label={t("home.explore.openWork", { title: work.title })}
-        className="group block h-full w-full overflow-hidden rounded-xl border border-border/80 bg-card/80 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-      >
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted/30">
-          <ExploreCover work={work} />
-        </div>
-        <div className="p-3">
-          <div className="flex min-w-0 items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
-              {showAuthor ? (
-                <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                  {t("home.explore.byAuthor", { author: authorName })}
-                </p>
+      <div className="relative h-full">
+        <button
+          type="button"
+          onClick={handleOpen}
+          aria-label={t("home.explore.openWork", { title: work.title })}
+          className="group block h-full w-full overflow-hidden rounded-xl border border-border/80 bg-card/80 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <div className="relative aspect-[4/3] overflow-hidden bg-muted/30">
+            <ExploreCover work={work} />
+          </div>
+          <div className="p-3">
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
+                {showAuthor ? (
+                  <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
+                    {t("home.explore.byAuthor", { author: authorName })}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <span>{t("home.explore.mediaCount", { count: work.mediaCount })}</span>
+              {work.category ? (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="line-clamp-1">{work.category}</span>
+                </>
               ) : null}
             </div>
           </div>
-          <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{t("home.explore.mediaCount", { count: work.mediaCount })}</span>
-            {work.category ? (
-              <>
-                <span aria-hidden="true">/</span>
-                <span className="line-clamp-1">{work.category}</span>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </button>
+        </button>
+        {actions ? <div className="absolute right-2 top-2 z-10">{actions}</div> : null}
+      </div>
     </motion.article>
   );
 }

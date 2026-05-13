@@ -1,6 +1,11 @@
+import { ExplorePostDeleteDialog } from "@/components/explore/explore-post-delete-dialog";
+import { ExplorePostEditDialog } from "@/components/explore/explore-post-edit-dialog";
+import { ExplorePostMediaDialog } from "@/components/explore/explore-post-media-dialog";
 import { ExploreWorkCard } from "@/components/explore/explore-work-card";
+import { ExploreWorkOwnerActions } from "@/components/explore/explore-work-owner-actions";
 import { Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface ProfilePostGridProps {
@@ -30,32 +35,73 @@ function EmptyState({ isOwner }: { isOwner: boolean }) {
 
 export function ProfilePostGrid({ works, isOwner }: ProfilePostGridProps) {
   const { t } = useTranslation("projects");
+  const [editingWork, setEditingWork] = useState<ExploreWorkSummary | null>(null);
+  const [managingMediaWork, setManagingMediaWork] = useState<ExploreWorkSummary | null>(null);
+  const [deletingWork, setDeletingWork] = useState<ExploreWorkSummary | null>(null);
 
   if (works.length === 0) {
     return <EmptyState isOwner={isOwner} />;
   }
 
   return (
-    <section aria-label={t("profile.grid.label")}>
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {t("profile.grid.eyebrow")}
+    <>
+      <section aria-label={t("profile.grid.label")}>
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              {t("profile.grid.eyebrow")}
+            </p>
+            <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground">
+              {t("profile.grid.title")}
+            </h2>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {t("profile.grid.count", { count: works.length })}
           </p>
-          <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground">
-            {t("profile.grid.title")}
-          </h2>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {t("profile.grid.count", { count: works.length })}
-        </p>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {works.map((work) => (
-          <ExploreWorkCard key={work.id} work={work} showAuthor={false} />
-        ))}
-      </div>
-    </section>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {works.map((work) => (
+            <ExploreWorkCard
+              key={work.id}
+              work={work}
+              showAuthor={false}
+              actions={
+                isOwner ? (
+                  <ExploreWorkOwnerActions
+                    work={work}
+                    onEdit={setEditingWork}
+                    onManageMedia={setManagingMediaWork}
+                    onDelete={setDeletingWork}
+                  />
+                ) : null
+              }
+            />
+          ))}
+        </div>
+      </section>
+
+      <ExplorePostEditDialog
+        work={editingWork}
+        open={Boolean(editingWork)}
+        onOpenChange={(open) => {
+          if (!open) setEditingWork(null);
+        }}
+      />
+      <ExplorePostMediaDialog
+        work={managingMediaWork}
+        open={Boolean(managingMediaWork)}
+        onOpenChange={(open) => {
+          if (!open) setManagingMediaWork(null);
+        }}
+      />
+      <ExplorePostDeleteDialog
+        work={deletingWork}
+        open={Boolean(deletingWork)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingWork(null);
+        }}
+      />
+    </>
   );
 }
