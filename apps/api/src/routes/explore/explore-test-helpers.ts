@@ -98,6 +98,46 @@ export async function seedImageTask(options: {
   return { taskId, mediaId, imageUrl, requestPayload };
 }
 
+export async function seedProjectMedia(options: {
+  userId: string;
+  projectId: string;
+  mediaType?: "image" | "video" | "audio";
+  status?: string;
+  r2Url?: string;
+  width?: number;
+  height?: number;
+  source?: string;
+  prompt?: string | null;
+  model?: string | null;
+}) {
+  const db = getDb();
+  const mediaId = randomUUID();
+  const mediaType = options.mediaType ?? "image";
+  const extension = mediaType === "video" ? "mp4" : "png";
+  const r2Url = options.r2Url ?? `https://img.berryon.art/explore/${mediaId}.${extension}`;
+
+  await db.insert(aiImages).values({
+    id: mediaId,
+    projectId: options.projectId,
+    userId: options.userId,
+    source: options.source ?? "upload",
+    mediaType,
+    prompt: options.prompt ?? null,
+    model: options.model ?? null,
+    r2Key: `explore/${mediaId}.${extension}`,
+    r2Url,
+    width: options.width ?? 1024,
+    height: options.height ?? 768,
+    fileSize: 512_000,
+    mimeType: mediaType === "video" ? "video/mp4" : "image/png",
+    duration: mediaType === "video" ? 5 : null,
+    creditsUsed: 0,
+    status: options.status ?? "completed",
+  });
+
+  return { mediaId, r2Url, mediaType };
+}
+
 export async function seedExploreWork(options: {
   userId: string;
   projectId: string;

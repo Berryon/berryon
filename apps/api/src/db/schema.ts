@@ -29,17 +29,17 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  handle: text("handle").unique(),
+  bio: text("bio"),
+  website: text("website"),
   credits: integer("credits").notNull().default(0),
-  // New pool-separation fields
   dailyBalance: integer("daily_balance").notNull().default(0),
   permanentBalance: integer("permanent_balance").notNull().default(0),
   timezone: text("timezone").notNull().default("UTC"),
-  // Stored as YYYY-MM-DD in the user's local timezone; null = never granted.
   dailyGrantedAt: date("daily_granted_at", { mode: "string" }),
   stripeCustomerId: text("stripe_customer_id"),
   storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" }),
   canvasStorageLimitBytes: bigint("canvas_storage_limit_bytes", { mode: "number" }),
-  // Referral fields
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),

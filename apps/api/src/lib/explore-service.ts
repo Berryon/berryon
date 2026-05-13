@@ -1,15 +1,19 @@
 import { randomUUID } from "node:crypto";
 import type {
+  DeleteExploreWork,
   ExploreWorkDetail,
   GetExploreWorkDetail,
+  ListExploreProjectMedia,
   ListExploreWorks,
   ListExploreWorksResponse,
   PublishExploreWork,
   RemixExploreAsset,
   RemixExploreAssetResponse,
   SaveExploreWork,
+  UpdateExploreAssets,
+  UpdateExploreWork,
 } from "@repo/shared";
-import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { db } from "../db";
 import {
@@ -25,12 +29,20 @@ import {
   buildAssetDetail,
   buildSummary,
   createCursor,
+  getAssetsByWorkIds,
   getPromptFromPayload,
+  getSummaryAssetsByWorkIds,
   groupAssetsByWorkId,
   parseCursor,
   pickCoverAsset,
   sanitizePublicRequestPayload,
 } from "./explore-service-helpers";
+import {
+  deleteExploreWorkRecord,
+  listExploreProjectMediaForWork,
+  updateExploreAssetsForWork,
+  updateExploreWorkRecord,
+} from "./explore-service-management";
 
 type GenerationTaskRow = typeof generationTasks.$inferSelect;
 
@@ -77,36 +89,6 @@ async function createUniqueSlug(title: string) {
   }
 
   return `${base}-${randomUUID().replace(/-/g, "").slice(0, 12)}`;
-}
-
-async function getAssetsByWorkIds(workIds: string[]) {
-  if (workIds.length === 0) {
-    return [];
-  }
-
-  return db
-    .select()
-    .from(exploreAssets)
-    .where(inArray(exploreAssets.workId, workIds))
-    .orderBy(exploreAssets.sortOrder, exploreAssets.createdAt);
-}
-
-async function getSummaryAssetsByWorkIds(workIds: string[]) {
-  if (workIds.length === 0) {
-    return [];
-  }
-
-  return db
-    .select({
-      id: exploreAssets.id,
-      workId: exploreAssets.workId,
-      resultUrlSnapshot: exploreAssets.resultUrlSnapshot,
-      width: exploreAssets.width,
-      height: exploreAssets.height,
-    })
-    .from(exploreAssets)
-    .where(inArray(exploreAssets.workId, workIds))
-    .orderBy(exploreAssets.sortOrder, exploreAssets.createdAt);
 }
 
 export async function listExploreWorks(input: ListExploreWorks): Promise<ListExploreWorksResponse> {
@@ -397,6 +379,44 @@ export async function publishExploreWork(
   }
 
   return detail;
+}
+
+const makeExploreError = (
+  message: string,
+  status: number,
+  code: ExploreErrorCode,
+): ExploreServiceError => new ExploreServiceError(message, status as ContentfulStatusCode, code);
+
+export async function updateExploreWork(
+  userId: string,
+  input: UpdateExploreWork,
+): Promise<ExploreWorkDetail> {
+  const workId = await updateExploreWorkRecord(userId, input, makeExploreError);
+  const detail = await getExploreWorkDetail({ workId });
+  if (!detail) {
+    throw new ExploreServiceError("Explore work not found", 404, "NOT_FOUND");
+  }
+  return detail;
+}
+
+export async function listExploreProjectMedia(userId: string, input: ListExploreProjectMedia) {
+  return listExploreProjectMediaForWork(userId, input, makeExploreError);
+}
+
+export async function updateExploreAssets(
+  userId: string,
+  input: UpdateExploreAssets,
+): Promise<ExploreWorkDetail> {
+  const workId = await updateExploreAssetsForWork(userId, input, makeExploreError);
+  const detail = await getExploreWorkDetail({ workId });
+  if (!detail) {
+    throw new ExploreServiceError("Explore work not found", 404, "NOT_FOUND");
+  }
+  return detail;
+}
+
+export async function deleteExploreWork(userId: string, workId: DeleteExploreWork["workId"]) {
+  return deleteExploreWorkRecord(userId, workId, makeExploreError);
 }
 
 export async function saveExploreWork(userId: string, input: SaveExploreWork) {

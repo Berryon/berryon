@@ -1,0 +1,259 @@
+import type { ListExploreProjectMedia, UpdateExploreAssets, UpdateExploreWork } from "@repo/shared";
+import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { db } from "../db";
+import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../db/schema";
+import { asMediaType, getPromptFromPayload, parseCursor } from "./explore-service-helpers";
+
+type ErrorCode = "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND";
+type MakeExploreError = (message: string, status: number, code: ErrorCode) => Error;
+
+function toIso(date: Date) {
+  return date.toISOString();
+}
+
+function createMediaCursor(media: Pick<typeof aiImages.$inferSelect, "createdAt" | "id">) {
+  return `${media.createdAt.toISOString()}|${media.id}`;
+}
+
+async function getOwnedActiveWork(userId: string, workId: string, makeError: MakeExploreError) {
+  const [work] = await db
+    .select()
+    .from(exploreWorks)
+    .where(and(eq(exploreWorks.id, workId), isNull(exploreWorks.deletedAt)))
+    .limit(1);
+
+  if (!work) {
+    throw makeError("Explore work not found", 404, "NOT_FOUND");
+  }
+  if (work.userId !== userId) {
+    throw makeError("You do not have access to this work", 403, "FORBIDDEN");
+  }
+  return work;
+}
+
+const validProjectMediaConditions = (userId: string, projectId: string) => [
+  eq(aiImages.userId, userId),
+  eq(aiImages.projectId, projectId),
+  eq(aiImages.status, "completed"),
+  inArray(aiImages.mediaType, ["image", "video"]),
+  sql<boolean>`${aiImages.r2Url} <> ''`,
+  gt(aiImages.width, 0),
+  gt(aiImages.height, 0),
+];
+
+export async function updateExploreWorkRecord(
+  userId: string,
+  input: UpdateExploreWork,
+  makeError: MakeExploreError,
+) {
+  const work = await getOwnedActiveWork(userId, input.workId, makeError);
+
+  if (input.coverAssetId) {
+    const [coverAsset] = await db
+      .select({ id: exploreAssets.id })
+      .from(exploreAssets)
+      .where(and(eq(exploreAssets.id, input.coverAssetId), eq(exploreAssets.workId, work.id)))
+      .limit(1);
+    if (!coverAsset) {
+      throw makeError("Cover asset must belong to this work", 400, "BAD_REQUEST");
+    }
+  }
+
+  await db
+    .update(exploreWorks)
+    .set({
+      ...(input.title !== undefined && { title: input.title }),
+      ...(input.description !== undefined && { description: input.description }),
+      ...(input.category !== undefined && { category: input.category }),
+      ...(input.tags !== undefined && { tags: input.tags }),
+      ...(input.promptVisibility !== undefined && { promptVisibility: input.promptVisibility }),
+      ...(input.referencesVisibility !== undefined && {
+        referencesVisibility: input.referencesVisibility,
+      }),
+      ...(input.remixAllowed !== undefined && { remixAllowed: input.remixAllowed }),
+      ...(input.coverAssetId !== undefined && { coverAssetId: input.coverAssetId }),
+      updatedAt: new Date(),
+    })
+    .where(eq(exploreWorks.id, work.id));
+
+  return work.id;
+}
+
+export async function listExploreProjectMediaForWork(
+  userId: string,
+  input: ListExploreProjectMedia,
+  makeError: MakeExploreError,
+) {
+  const work = await getOwnedActiveWork(userId, input.workId, makeError);
+  const cursor = parseCursor(input.cursor);
+  if (input.cursor != null && !cursor) {
+    throw makeError("Invalid cursor", 400, "BAD_REQUEST");
+  }
+
+  const conditions = validProjectMediaConditions(userId, work.projectId);
+  if (cursor) {
+    conditions.push(
+      or(
+        lt(aiImages.createdAt, cursor.updatedAt),
+        and(eq(aiImages.createdAt, cursor.updatedAt), sql`${aiImages.id} < ${cursor.id}`),
+      )!,
+    );
+  }
+
+  const [currentAssets, mediaRows] = await Promise.all([
+    db
+      .select()
+      .from(exploreAssets)
+      .where(eq(exploreAssets.workId, work.id))
+      .orderBy(exploreAssets.sortOrder, exploreAssets.createdAt),
+    db
+      .select()
+      .from(aiImages)
+      .where(and(...conditions))
+      .orderBy(desc(aiImages.createdAt), desc(aiImages.id))
+      .limit(input.size + 1),
+  ]);
+  const pageRows = mediaRows.slice(0, input.size);
+  const assetsByMediaId = new Map(currentAssets.map((asset) => [asset.mediaId, asset]));
+
+  return {
+    work: { id: work.id, projectId: work.projectId, coverAssetId: work.coverAssetId },
+    currentAssets: currentAssets.map((asset) => ({
+      assetId: asset.id,
+      mediaId: asset.mediaId,
+      mediaType: asMediaType(asset.mediaType),
+      url: asset.resultUrlSnapshot,
+      width: asset.width,
+      height: asset.height,
+      duration: asset.duration,
+      title: asset.title,
+      sortOrder: asset.sortOrder,
+    })),
+    media: pageRows.map((media) => {
+      const selectedAsset = assetsByMediaId.get(media.id);
+      return {
+        id: media.id,
+        projectId: media.projectId,
+        mediaType: asMediaType(media.mediaType),
+        url: media.r2Url,
+        width: media.width,
+        height: media.height,
+        duration: media.duration,
+        source: media.source,
+        prompt: media.prompt,
+        model: media.model,
+        createdAt: toIso(media.createdAt),
+        assetId: selectedAsset?.id ?? null,
+        isSelected: Boolean(selectedAsset),
+        sortOrder: selectedAsset?.sortOrder ?? null,
+        title: selectedAsset?.title ?? media.originalFileName ?? null,
+      };
+    }),
+    nextCursor:
+      mediaRows.length > input.size ? createMediaCursor(pageRows[pageRows.length - 1]!) : null,
+  };
+}
+
+function taskMatchesMedia(task: typeof generationTasks.$inferSelect, mediaId: string) {
+  return (
+    task.resultImageId === mediaId ||
+    task.resultVideoId === mediaId ||
+    task.resultImageIds?.includes(mediaId) ||
+    task.results?.some((result) => result.mediaId === mediaId)
+  );
+}
+
+export async function updateExploreAssetsForWork(
+  userId: string,
+  input: UpdateExploreAssets,
+  makeError: MakeExploreError,
+) {
+  const mediaIds = input.selectedMedia.map((media) => media.mediaId);
+  if (new Set(mediaIds).size !== mediaIds.length) {
+    throw makeError("Selected media must be unique", 400, "BAD_REQUEST");
+  }
+
+  return db.transaction(async (tx) => {
+    const [work] = await tx
+      .select()
+      .from(exploreWorks)
+      .where(and(eq(exploreWorks.id, input.workId), isNull(exploreWorks.deletedAt)))
+      .for("update");
+
+    if (!work) {
+      throw makeError("Explore work not found", 404, "NOT_FOUND");
+    }
+    if (work.userId !== userId) {
+      throw makeError("You do not have access to this work", 403, "FORBIDDEN");
+    }
+
+    const mediaRows = await tx
+      .select()
+      .from(aiImages)
+      .where(
+        and(...validProjectMediaConditions(userId, work.projectId), inArray(aiImages.id, mediaIds)),
+      );
+    if (mediaRows.length !== mediaIds.length) {
+      throw makeError("Selected media must belong to this work project", 400, "BAD_REQUEST");
+    }
+
+    const tasks = await tx
+      .select()
+      .from(generationTasks)
+      .where(
+        and(
+          eq(generationTasks.userId, userId),
+          eq(generationTasks.projectId, work.projectId),
+          eq(generationTasks.status, "succeeded"),
+        ),
+      );
+    const mediaById = new Map(mediaRows.map((media) => [media.id, media]));
+
+    await tx.delete(exploreAssets).where(eq(exploreAssets.workId, work.id));
+    const insertedAssets = await tx
+      .insert(exploreAssets)
+      .values(
+        input.selectedMedia.map((selection, index) => {
+          const media = mediaById.get(selection.mediaId)!;
+          const task = tasks.find((candidate) => taskMatchesMedia(candidate, media.id));
+          return {
+            workId: work.id,
+            generationTaskId: task?.id ?? null,
+            mediaId: media.id,
+            mediaType: asMediaType(media.mediaType),
+            sortOrder: index,
+            title: selection.title ?? null,
+            promptSnapshot: task ? getPromptFromPayload(task.requestPayload) : media.prompt,
+            requestPayloadSnapshot: task?.requestPayload ?? null,
+            provider: task?.provider ?? (media.source === "upload" ? "upload" : "unknown"),
+            providerModel: task?.providerModel ?? media.model ?? "unknown",
+            resultUrlSnapshot: media.r2Url,
+            width: media.width,
+            height: media.height,
+            duration: media.duration,
+          };
+        }),
+      )
+      .returning();
+    const coverMediaId = input.coverMediaId ?? input.selectedMedia[0]?.mediaId;
+    const coverAsset = insertedAssets.find((asset) => asset.mediaId === coverMediaId);
+    await tx
+      .update(exploreWorks)
+      .set({ coverAssetId: coverAsset?.id ?? null, updatedAt: new Date() })
+      .where(eq(exploreWorks.id, work.id));
+    return work.id;
+  });
+}
+
+export async function deleteExploreWorkRecord(
+  userId: string,
+  workId: string,
+  makeError: MakeExploreError,
+) {
+  const work = await getOwnedActiveWork(userId, workId, makeError);
+  await db
+    .update(exploreWorks)
+    .set({ deletedAt: new Date(), updatedAt: new Date() })
+    .where(eq(exploreWorks.id, work.id));
+  return { deleted: true, workId: work.id };
+}
