@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { safeDeleteShape } from "@/lib/safe-tldraw";
+import { captureException } from "@/lib/sentry";
 import { CopyIcon, WarningIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -70,6 +71,13 @@ const ShapeErrorFallback: NonNullable<TLEditorComponents["ShapeErrorFallback"]> 
   useEffect(() => {
     const message = error instanceof Error ? error.message : String(error);
     console.error("[tldraw] Shape render failed", error);
+    captureException(error, {
+      contexts: {
+        tldraw: {
+          surface: "shape",
+        },
+      },
+    });
     maybeToastOnce(`shape:${message}`, tCommon("errors.operationFailed"));
   }, [error, tCommon]);
 
@@ -98,6 +106,13 @@ const ErrorFallback: NonNullable<TLEditorComponents["ErrorFallback"]> = ({ error
 
   useEffect(() => {
     console.error("[tldraw] Editor crashed", error);
+    captureException(error, {
+      contexts: {
+        tldraw: {
+          surface: "editor",
+        },
+      },
+    });
   }, [error]);
 
   return (

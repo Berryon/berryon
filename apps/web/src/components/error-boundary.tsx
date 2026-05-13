@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { i18n } from "@/i18n";
 import { APP_VERSION } from "@/lib/app-version";
 import { getCurrentReloadPath, shouldReloadForChunkLoadError } from "@/lib/chunk-load-recovery";
+import { captureException } from "@/lib/sentry";
 import { Component, type ReactNode } from "react";
 
 interface Props {
@@ -23,6 +24,13 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("ErrorBoundary caught an error:", error, errorInfo);
+    captureException(error, {
+      contexts: {
+        react: {
+          componentStack: errorInfo.componentStack,
+        },
+      },
+    });
 
     if (
       shouldReloadForChunkLoadError(error, {

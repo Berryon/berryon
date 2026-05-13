@@ -6,8 +6,10 @@
  * Production never uses this — Zeabur injects env vars directly into
  * process.env before the Node process starts.
  *
- * Keep this file minimal: a single `import "dotenv/config"` avoids the
- * ESM hoisting foot-gun where dotenv.config() appears to run first but
- * is actually preceded by hoisted module imports.
+ * Keep this file minimal: dotenv must be imported before anything that reads
+ * process.env, then runtime instrumentation can initialize before app modules.
  */
 import "dotenv/config";
+import { initSentry } from "./sentry";
+
+initSentry();

@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -69,10 +70,35 @@ function resolveAppVersion(): string {
 }
 
 const appVersion = resolveAppVersion();
+const sentrySourcemapsEnabled = Boolean(
+  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
+);
 
 // Expose derived VITE_API_URL to client code via import.meta.env
 if (!process.env.VITE_API_URL) {
   process.env.VITE_API_URL = apiUrl;
+}
+
+function getSentryPlugins() {
+  if (!sentrySourcemapsEnabled) return [];
+
+  return [
+    sentryVitePlugin({
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      release: {
+        name: process.env.SENTRY_RELEASE || appVersion,
+      },
+      sourcemaps: {
+        filesToDeleteAfterUpload: "dist/**/*.map",
+      },
+      telemetry: false,
+      errorHandler: (error) => {
+        console.warn("[Sentry] Source map upload failed:", error.message);
+      },
+    }),
+  ];
 }
 
 export default defineConfig({
@@ -104,7 +130,11 @@ export default defineConfig({
         });
       },
     },
+    ...getSentryPlugins(),
   ],
+  build: {
+    sourcemap: sentrySourcemapsEnabled,
+  },
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },

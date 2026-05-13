@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import type { ServerType } from "@hono/node-server";
+import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
@@ -25,6 +26,7 @@ import referralRoute from "./routes/referral";
 import signupRewardsRoute from "./routes/signup-rewards";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
+import { Sentry, isSentryConfigured } from "./sentry";
 
 // Configure HTTP proxy for Node.js fetch (useful for local development).
 // Runs here, not at file top, so the proxy env vars are read only after
@@ -70,6 +72,10 @@ const getAllowedOrigins = () => {
  * We use a separate base app for middleware that doesn't need type inference
  */
 const baseApp = new Hono();
+
+if (isSentryConfigured()) {
+  baseApp.use("*", sentry(baseApp));
+}
 
 // Global error handler - catches unhandled errors to prevent crashes
 baseApp.onError((err, c) => {
@@ -209,6 +215,10 @@ async function gracefulShutdown(signal: string) {
   console.log("[Shutdown] Closing database connections...");
   await closeDatabase();
   console.log("[Shutdown] Database connections closed");
+
+  if (isSentryConfigured()) {
+    await Sentry.flush(2000);
+  }
 
   console.log("[Shutdown] Graceful shutdown complete");
   process.exit(0);

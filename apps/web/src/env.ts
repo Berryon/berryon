@@ -11,6 +11,11 @@ const envSchema = z.object({
   // Community join URLs
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_TURNSTILE_SITE_KEY: z.string().optional().default(""),
+  // Sentry error monitoring (optional; disabled when DSN is unset)
+  VITE_SENTRY_DSN: z.string().url().optional(),
+  VITE_SENTRY_ENVIRONMENT: z.string().optional(),
+  VITE_SENTRY_RELEASE: z.string().optional(),
+  VITE_SENTRY_TRACES_SAMPLE_RATE: z.string().optional(),
 });
 
 export type ClientEnv = z.infer<typeof envSchema>;
