@@ -88,6 +88,7 @@ export function AssetDialog({
   // Debounced search: local state + timer
   const [searchInput, setSearchInput] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const unmountCloseRef = useRef<ReturnType<typeof setTimeout>>();
 
   const handleSearchChange = (value: string) => {
     setSearchInput(value);
@@ -103,13 +104,17 @@ export function AssetDialog({
   // The Zustand store is a module-level singleton that survives route
   // transitions. Clear this dialog's open state when its owning route unmounts,
   // but do not clear on mount because the app-level manage dialog is lazy-loaded
-  // only after the sidebar click has already opened it.
+  // only after the sidebar click has already opened it. Defer the cleanup by a
+  // tick so React StrictMode's mount probe can remount and cancel it.
   useEffect(() => {
+    clearTimeout(unmountCloseRef.current);
     return () => {
-      const state = useAssetStore.getState();
-      if (state.open && state.mode === mode) {
-        state.closeDialog();
-      }
+      unmountCloseRef.current = setTimeout(() => {
+        const state = useAssetStore.getState();
+        if (state.open && state.mode === mode) {
+          state.closeDialog();
+        }
+      }, 0);
     };
   }, [mode]);
 

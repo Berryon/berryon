@@ -101,3 +101,14 @@ test("asset dialog does not clear open state when the lazy dialog mounts", () =>
     /useEffect\(\(\) => \{\s*useAssetStore\.getState\(\)\.closeDialog\(\);\s*\}, \[\]\);/,
   );
 });
+
+test("asset dialog defers route-unmount close so StrictMode remount can cancel it", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const source = readFileSync(resolve(appRoot, "components/assets/asset-dialog.tsx"), "utf8");
+
+  assert.match(source, /const unmountCloseRef = useRef<ReturnType<typeof setTimeout>>\(\);/);
+  assert.match(source, /clearTimeout\(unmountCloseRef\.current\);/);
+  assert.match(source, /unmountCloseRef\.current = setTimeout\(\(\) => \{/);
+  assert.match(source, /state\.closeDialog\(\);/);
+  assert.match(source, /\}, 0\);/);
+});
