@@ -13,6 +13,81 @@ export const projects = {
     promptPlaceholder: "Describe what you want to create...",
     promptHint: "Press Enter to start creating, Shift + Enter for new line",
     poweredBy: "Powered by leading models",
+    creativeRecipes: {
+      eyebrow: "Creative recipes",
+      title: "Start from a good example",
+      description:
+        "Choose a structured example, and Berryon prepares the prompt, ratio, and canvas launch path.",
+      useRecipe: "Use recipe",
+      startSelected: "Start selected recipe",
+      openCanvas: "Open canvas",
+      loadedTitle: "Loaded into the prompt above",
+      inputLabels: {
+        "image-required": "Needs image upload",
+        "text-only": "Ready to generate",
+        guided: "Needs a choice",
+        research: "Needs a topic",
+      },
+      inputHelp: {
+        "image-required":
+          "This recipe depends on a reference image. After the canvas opens, the prompt is placed in the Agent panel; upload your material first, then continue generating.",
+        "text-only": "This recipe can be submitted directly, or you can rewrite the prompt first.",
+        guided:
+          "This recipe needs a direction from you. Add the choice to the prompt after opening the canvas.",
+        research:
+          "This recipe needs a clear subject. Add the animal, field, or topic you want to explore before generating.",
+      },
+      tags: {
+        imageUpload: "Upload",
+        infographic: "Infographic",
+        firstRun: "First run",
+        collage: "Collage",
+        personal: "Personal",
+        redraw: "Redraw",
+        playful: "Stylized",
+        research: "Research",
+        poster: "Poster",
+        sticker: "Sticker",
+        portrait: "Portrait",
+      },
+      items: {
+        deskSetup: {
+          title: "Desk setup audit",
+          description:
+            "Turn a desk photo into a visual audit with fix priority, impact ranking, and focus forecast.",
+          prompt:
+            "Create a visual-first editorial infographic that evaluates the desk setup in the attached image. Show the current setup beside an optimized version, with callouts for monitor height, chair position, lighting, cable management, and clutter. Rate each issue with labels such as fix first, normal, acceptable, energy drain, and health risk, then connect those issues to outcomes like back pain, eye strain, and reduced focus. Rank the improvements by impact and group them into free fixes, under $50, and worth investing in. Add a focus forecast dashboard estimating daily deep-work hours for the current setup versus after completing the top three fixes. Keep the layout clean, concise, and visual; do not use paragraph text.",
+        },
+        wanderlust: {
+          title: "Wanderlust keepsake",
+          description:
+            "Place a photo inside a personal travel collage with a postcard, mementos, and natural light.",
+          prompt:
+            "Use this image to create a travel collage. Place the original subject inside a Polaroid-style photo, then set that photo within a travel destination scene whose atmosphere matches the place; the Polaroid lighting, color, and texture should apply only to the photo. Add a postcard from a lesser-known destination with a short handwritten encouragement in blue ink about going somewhere new. The overall result should feel intimate, personal, clean, and carefully arranged. Include souvenirs and small details, using natural light and a balanced layout so it feels like a collected travel keepsake.",
+        },
+        scribble: {
+          title: "Scribble redraw",
+          description:
+            "Redraw a reference as awkward, low-res, old-computer mouse art with intentionally rough charm.",
+          prompt:
+            "Redraw the attached image with the largest color blocks and a heavier scribble feel, making it as hilariously rough as possible. Use a white background and make it look like it was drawn with a mouse in an old computer paint program. It should vaguely resemble the original, but also feel slightly wrong everywhere, awkward enough to be confusing. Emphasize the low-resolution, pixel-by-pixel dragged quality and how absurdly bad it is. Actually, do whatever feels right for that effect.",
+        },
+        animalInfographic: {
+          title: "Animal infographic",
+          description:
+            "Build a dense, annotated, graphic poster around an endangered animal subject.",
+          prompt:
+            "Create a visually rich infographic about an endangered animal. First choose a specific animal, then research its habitat, diet, and distinctive traits. Present the information through annotated visual elements and structured callouts rather than ordinary column blocks. The style should feel like bold graphic illustration: a detailed, photorealistic animal as the focal point, supported by diagrams, labels, and concise text elements. Use a clean background and combine photorealism with strong graphic elements such as shapes, icons, and color blocks in a layered composition. The image should be information-dense, tactile, and professionally designed.",
+        },
+        chibiSticker: {
+          title: "Chibi sticker pack",
+          description:
+            "Generate a cute chibi expression sticker sheet from a portrait, pet, or character photo.",
+          prompt:
+            "Using the uploaded photo, create a cute chibi illustration sticker pack. Use a clean white background, vertical output, and thick white sticker borders. Create many adorable expressions: laughing, crying, sleepy, surprised, confused, eating, pouting, acting cute, and more. Pair every expression with cute short text, such as: Good morning! / What?! / Huh? / I am reminding you! / So sleepy / Wow! Approved! / Nice! / Hey you! Achoo! / I am mad! / Huh??? / Good night :3 / Too cute / Am I cool enough now?!",
+        },
+      },
+    },
     updated: "Updated",
     emptyTitle: "No projects yet",
     emptyDescription: "Start by describing what you want to create above",

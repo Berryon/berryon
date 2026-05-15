@@ -8,6 +8,7 @@ import {
   getAllowedVideoInputModes,
   getGenerationSettingsSummary,
   getVideoRequestResolution,
+  shouldAutoSubmitPendingGenerationDraft,
 } from "./generation-params";
 
 test("createDefaultGenerationParams mirrors the canvas default image model constraints", () => {
@@ -57,6 +58,46 @@ test("createPendingGenerationDraft trims prompt and snapshots params", () => {
   assert.equal(draft.prompt, "cinematic product launch");
   assert.notEqual(draft.params, params);
   assert.equal(draft.params.currentModel.id, params.currentModel.id);
+});
+
+test("createPendingGenerationDraft preserves optional creative recipe launch metadata", () => {
+  const params = createDefaultGenerationParams();
+  const draft = createPendingGenerationDraft("prompt", params, {
+    recipeId: "desk-setup-audit",
+    inputKind: "image-required",
+  });
+
+  assert.deepEqual(draft.recipe, {
+    id: "desk-setup-audit",
+    inputKind: "image-required",
+  });
+});
+
+test("shouldAutoSubmitPendingGenerationDraft blocks recipe drafts that need user input first", () => {
+  const params = createDefaultGenerationParams();
+
+  assert.equal(
+    shouldAutoSubmitPendingGenerationDraft(createPendingGenerationDraft("plain prompt", params)),
+    true,
+  );
+  assert.equal(
+    shouldAutoSubmitPendingGenerationDraft(
+      createPendingGenerationDraft("upload prompt", params, {
+        recipeId: "desk-setup-audit",
+        inputKind: "image-required",
+      }),
+    ),
+    false,
+  );
+  assert.equal(
+    shouldAutoSubmitPendingGenerationDraft(
+      createPendingGenerationDraft("research prompt", params, {
+        recipeId: "animal-infographic",
+        inputKind: "research",
+      }),
+    ),
+    false,
+  );
 });
 
 test("getVideoRequestResolution returns selected resolution for any model that supports it", () => {

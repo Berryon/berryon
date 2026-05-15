@@ -45,6 +45,17 @@ export interface GenerationParams {
 export interface PendingGenerationDraft {
   prompt: string;
   params: GenerationParams;
+  recipe?: PendingGenerationRecipe;
+}
+
+export interface PendingGenerationRecipe {
+  id: string;
+  inputKind: "image-required" | "text-only" | "guided" | "research";
+}
+
+export interface PendingGenerationRecipeInput {
+  recipeId: string;
+  inputKind: PendingGenerationRecipe["inputKind"];
 }
 
 export interface ImageParamsWish {
@@ -250,9 +261,23 @@ export function getGenerationSettingsSummary(params: GenerationParams): string {
 export function createPendingGenerationDraft(
   prompt: string,
   params: GenerationParams,
+  recipe?: PendingGenerationRecipeInput,
 ): PendingGenerationDraft {
-  return {
+  const draft: PendingGenerationDraft = {
     prompt: prompt.trim(),
     params: { ...params },
   };
+
+  if (recipe) {
+    draft.recipe = {
+      id: recipe.recipeId,
+      inputKind: recipe.inputKind,
+    };
+  }
+
+  return draft;
+}
+
+export function shouldAutoSubmitPendingGenerationDraft(draft: PendingGenerationDraft): boolean {
+  return !draft.recipe || draft.recipe.inputKind === "text-only";
 }
