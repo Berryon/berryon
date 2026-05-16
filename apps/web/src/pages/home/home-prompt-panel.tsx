@@ -9,7 +9,15 @@ import {
   getVideoRequestResolution,
 } from "@/lib/generation-params";
 import { getModelIcon } from "@/lib/model-icons";
-import { ArrowUp, CaretDownIcon, LightningIcon, Sparkle } from "@phosphor-icons/react";
+import {
+  ArrowUp,
+  CaretDownIcon,
+  ImageSquare,
+  LightningIcon,
+  Plus,
+  Sparkle,
+  X,
+} from "@phosphor-icons/react";
 import {
   type AspectRatio,
   type ImageQuality,
@@ -21,7 +29,7 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { motion } from "framer-motion";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, DragEvent, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -32,6 +40,16 @@ interface HomePromptPanelProps {
   setGenerationParams: Dispatch<SetStateAction<GenerationParams>>;
   isCreating: boolean;
   onCreate: () => void;
+  referenceFile: HomePromptReferenceFile | null;
+  requiresReference: boolean;
+  onPickReferenceFile: () => void;
+  onReferenceFileDrop: (file: File) => void;
+  onClearReferenceFile: () => void;
+}
+
+interface HomePromptReferenceFile {
+  file: File;
+  previewUrl: string;
 }
 
 const FEATURED_MODELS: { id: string; provider: string; label: string }[] = [
@@ -50,10 +68,16 @@ export function HomePromptPanel({
   setGenerationParams,
   isCreating,
   onCreate,
+  referenceFile,
+  requiresReference,
+  onPickReferenceFile,
+  onReferenceFileDrop,
+  onClearReferenceFile,
 }: HomePromptPanelProps) {
   const { t } = useTranslation("projects");
   const { t: tCanvas } = useTranslation("canvas");
   const [showSettings, setShowSettings] = useState(false);
+  const [isDraggingReference, setIsDraggingReference] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const {
     currentModel,
@@ -146,6 +170,35 @@ export function HomePromptPanel({
     (!width || !height || validateGptImage2Dimensions(width, height) !== null);
   const canCreate = currentPrompt.trim().length > 0 && !isCreating && !dimsInvalid;
   const settingsSummary = getGenerationSettingsSummary(generationParams);
+  const promptSurfaceClass = isDraggingReference
+    ? "border-ring bg-card"
+    : "border-border/80 bg-card/90";
+
+  const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
+    const hasImage = Array.from(event.dataTransfer.items).some((item) =>
+      item.type.startsWith("image/"),
+    );
+    if (!hasImage) return;
+    event.preventDefault();
+    setIsDraggingReference(true);
+  }, []);
+
+  const handleDragLeave = useCallback(() => {
+    setIsDraggingReference(false);
+  }, []);
+
+  const handleDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      const file = Array.from(event.dataTransfer.files).find((item) =>
+        item.type.startsWith("image/"),
+      );
+      if (!file) return;
+      event.preventDefault();
+      setIsDraggingReference(false);
+      onReferenceFileDrop(file);
+    },
+    [onReferenceFileDrop],
+  );
 
   return (
     <motion.div
@@ -162,7 +215,12 @@ export function HomePromptPanel({
 
       {/* Prompt input */}
       <div className="mx-auto max-w-2xl">
-        <div className="relative z-20 rounded-2xl border border-border/80 bg-card/90 p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+        <div
+          className={`relative z-20 rounded-2xl border p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-colors ${promptSurfaceClass}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
           <div className="relative">
             <textarea
               value={currentPrompt}
@@ -184,6 +242,13 @@ export function HomePromptPanel({
               <MediaModeSelect
                 mediaMode={mediaMode}
                 setMediaMode={(mode) => updateParam("mediaMode", mode)}
+              />
+
+              <ReferenceUploadControl
+                referenceFile={referenceFile}
+                requiresReference={requiresReference}
+                onPickReferenceFile={onPickReferenceFile}
+                onClearReferenceFile={onClearReferenceFile}
               />
 
               <div className="relative" ref={settingsRef}>
@@ -303,5 +368,66 @@ export function HomePromptPanel({
         </div>
       </div>
     </motion.div>
+  );
+}
+
+function ReferenceUploadControl({
+  referenceFile,
+  requiresReference,
+  onPickReferenceFile,
+  onClearReferenceFile,
+}: {
+  referenceFile: HomePromptReferenceFile | null;
+  requiresReference: boolean;
+  onPickReferenceFile: () => void;
+  onClearReferenceFile: () => void;
+}) {
+  const { t } = useTranslation("projects");
+
+  if (referenceFile) {
+    return (
+      <div className="flex h-8 max-w-full items-center gap-2 rounded-[9px] border border-border bg-background/85 py-1 pl-1 pr-1.5 sm:max-w-[15rem]">
+        <div
+          role="img"
+          aria-label={t("home.referenceUpload.previewAlt")}
+          className="h-6 w-6 shrink-0 rounded-[6px] bg-cover bg-center"
+          style={{ backgroundImage: `url(${referenceFile.previewUrl})` }}
+        />
+        <span className="min-w-0 max-w-[9rem] truncate text-xs font-medium text-foreground">
+          {referenceFile.file.name}
+        </span>
+        <button
+          type="button"
+          onClick={onClearReferenceFile}
+          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label={t("home.referenceUpload.remove")}
+        >
+          <X className="h-3.5 w-3.5" weight="bold" />
+        </button>
+      </div>
+    );
+  }
+
+  const uploadLabel = requiresReference
+    ? t("home.referenceUpload.requiredCta")
+    : t("home.referenceUpload.addCta");
+  const buttonClass = requiresReference
+    ? "border-foreground/45 bg-background text-foreground hover:bg-muted"
+    : "border-border bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
+
+  return (
+    <button
+      type="button"
+      onClick={onPickReferenceFile}
+      className={`flex h-8 items-center gap-1.5 rounded-[9px] border px-2.5 text-xs font-medium transition-colors ${buttonClass}`}
+      title={uploadLabel}
+    >
+      {requiresReference ? (
+        <Plus className="h-3.5 w-3.5" weight="bold" />
+      ) : (
+        <ImageSquare className="h-3.5 w-3.5" />
+      )}
+      <span>{uploadLabel}</span>
+    </button>
   );
 }

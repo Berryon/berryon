@@ -12,7 +12,7 @@ import {
 } from "@/lib/marketing-launch-intent";
 import { ROUTES, getBrandSetupRoute, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -23,6 +23,19 @@ import { RecentProjectsSection } from "./recent-projects-section";
 interface HomePageContentProps {
   isAuthenticated: boolean;
 }
+
+interface HomeReferenceFile {
+  file: File;
+  previewUrl: string;
+}
+
+const HOME_REFERENCE_IMAGE_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+];
 
 export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   const navigate = useNavigate();
@@ -43,6 +56,8 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     createGenerationParamsFromMarketingIntent(marketingIntent),
   );
   const [selectedRecipe, setSelectedRecipe] = useState<HomeCreativeRecipe | null>(null);
+  const [referenceFile, setReferenceFile] = useState<HomeReferenceFile | null>(null);
+  const referenceInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!marketingIntent || consumedMarketingIntent.current) {
@@ -65,10 +80,41 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     navigate(ROUTES.LOGIN, { state: { from: location } });
   };
 
+  useEffect(() => {
+    return () => {
+      if (referenceFile) {
+        URL.revokeObjectURL(referenceFile.previewUrl);
+      }
+    };
+  }, [referenceFile]);
+
+  const clearReferenceFile = useCallback(() => {
+    setReferenceFile(null);
+  }, []);
+
+  const acceptReferenceFile = useCallback(
+    (file: File) => {
+      if (!HOME_REFERENCE_IMAGE_TYPES.includes(file.type)) {
+        toast.error(t("home.referenceUpload.unsupported"));
+        return;
+      }
+      setReferenceFile({
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
+    },
+    [t],
+  );
+
+  const openReferencePicker = useCallback(() => {
+    referenceInputRef.current?.click();
+  }, []);
+
   const createProjectFromDraft = async (
     prompt: string,
     params: GenerationParams,
     recipe: HomeCreativeRecipe | null,
+    reference: HomeReferenceFile | null,
   ) => {
     const recipeInput = recipe
       ? {
@@ -76,7 +122,10 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
           inputKind: recipe.inputKind,
         }
       : undefined;
-    const draft = createPendingGenerationDraft(prompt, params, recipeInput);
+    const draft = createPendingGenerationDraft(prompt, params, {
+      recipe: recipeInput,
+      referenceFile: reference?.file ?? null,
+    });
     if (!draft.prompt) return;
     if (!isAuthenticated) {
       requireLogin();
@@ -92,6 +141,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       setPendingGenerationDraft(draft);
       setCurrentPrompt("");
       setSelectedRecipe(null);
+      clearReferenceFile();
       navigate(getCanvasRoute(project.id));
     } catch {
       // Error is handled by the mutation
@@ -99,7 +149,11 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   };
 
   const handleQuickCreate = async () => {
-    await createProjectFromDraft(currentPrompt, generationParams, selectedRecipe);
+    if (selectedRecipe?.inputKind === "image-required" && !referenceFile) {
+      openReferencePicker();
+      return;
+    }
+    await createProjectFromDraft(currentPrompt, generationParams, selectedRecipe, referenceFile);
   };
 
   const handlePromptChange = (value: string) => {
@@ -112,15 +166,12 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     setSelectedRecipe(recipe);
     setCurrentPrompt(prompt);
     setGenerationParams(buildCreativeRecipeGenerationParams(recipe));
-  };
 
-  const handleStartRecipe = async (recipe: HomeCreativeRecipe) => {
-    const prompt = t(recipe.promptKey);
-    const params = buildCreativeRecipeGenerationParams(recipe);
-    setSelectedRecipe(recipe);
-    setCurrentPrompt(prompt);
-    setGenerationParams(params);
-    await createProjectFromDraft(prompt, params, recipe);
+    if (recipe.inputKind === "image-required") {
+      openReferencePicker();
+      return;
+    }
+    clearReferenceFile();
   };
 
   const handleCreateBlank = async () => {
@@ -166,6 +217,19 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
 
   return (
     <>
+      <input
+        ref={referenceInputRef}
+        type="file"
+        accept={HOME_REFERENCE_IMAGE_TYPES.join(",")}
+        className="hidden"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) {
+            acceptReferenceFile(file);
+          }
+        }}
+      />
       <HomePromptPanel
         currentPrompt={currentPrompt}
         setCurrentPrompt={handlePromptChange}
@@ -173,13 +237,16 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         setGenerationParams={setGenerationParams}
         isCreating={isCreatingProject}
         onCreate={handleQuickCreate}
+        referenceFile={referenceFile}
+        requiresReference={selectedRecipe?.inputKind === "image-required"}
+        onPickReferenceFile={openReferencePicker}
+        onReferenceFileDrop={acceptReferenceFile}
+        onClearReferenceFile={clearReferenceFile}
       />
 
       <CreativeRecipesSection
         selectedRecipeId={selectedRecipe?.id ?? null}
-        isCreating={isCreatingProject}
         onSelectRecipe={handleSelectRecipe}
-        onStartRecipe={handleStartRecipe}
       />
 
       <RecentProjectsSection

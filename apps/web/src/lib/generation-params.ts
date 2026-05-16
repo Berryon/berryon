@@ -46,6 +46,7 @@ export interface PendingGenerationDraft {
   prompt: string;
   params: GenerationParams;
   recipe?: PendingGenerationRecipe;
+  referenceFile?: File;
 }
 
 export interface PendingGenerationRecipe {
@@ -56,6 +57,11 @@ export interface PendingGenerationRecipe {
 export interface PendingGenerationRecipeInput {
   recipeId: string;
   inputKind: PendingGenerationRecipe["inputKind"];
+}
+
+export interface PendingGenerationDraftOptions {
+  recipe?: PendingGenerationRecipeInput;
+  referenceFile?: File | null;
 }
 
 export interface ImageParamsWish {
@@ -261,23 +267,29 @@ export function getGenerationSettingsSummary(params: GenerationParams): string {
 export function createPendingGenerationDraft(
   prompt: string,
   params: GenerationParams,
-  recipe?: PendingGenerationRecipeInput,
+  options: PendingGenerationDraftOptions = {},
 ): PendingGenerationDraft {
   const draft: PendingGenerationDraft = {
     prompt: prompt.trim(),
     params: { ...params },
   };
 
-  if (recipe) {
+  if (options.recipe) {
     draft.recipe = {
-      id: recipe.recipeId,
-      inputKind: recipe.inputKind,
+      id: options.recipe.recipeId,
+      inputKind: options.recipe.inputKind,
     };
+  }
+
+  if (options.referenceFile) {
+    draft.referenceFile = options.referenceFile;
   }
 
   return draft;
 }
 
 export function shouldAutoSubmitPendingGenerationDraft(draft: PendingGenerationDraft): boolean {
-  return !draft.recipe || draft.recipe.inputKind === "text-only";
+  if (!draft.recipe) return true;
+  if (draft.recipe.inputKind === "text-only") return true;
+  return draft.recipe.inputKind === "image-required" && Boolean(draft.referenceFile);
 }

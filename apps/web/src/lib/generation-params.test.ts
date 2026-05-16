@@ -63,8 +63,10 @@ test("createPendingGenerationDraft trims prompt and snapshots params", () => {
 test("createPendingGenerationDraft preserves optional creative recipe launch metadata", () => {
   const params = createDefaultGenerationParams();
   const draft = createPendingGenerationDraft("prompt", params, {
-    recipeId: "desk-setup-audit",
-    inputKind: "image-required",
+    recipe: {
+      recipeId: "desk-setup-audit",
+      inputKind: "image-required",
+    },
   });
 
   assert.deepEqual(draft.recipe, {
@@ -73,8 +75,17 @@ test("createPendingGenerationDraft preserves optional creative recipe launch met
   });
 });
 
+test("createPendingGenerationDraft preserves a home-uploaded reference file", () => {
+  const params = createDefaultGenerationParams();
+  const referenceFile = { name: "desk.png", type: "image/png", size: 1024 } as File;
+  const draft = createPendingGenerationDraft("prompt", params, { referenceFile });
+
+  assert.equal(draft.referenceFile, referenceFile);
+});
+
 test("shouldAutoSubmitPendingGenerationDraft blocks recipe drafts that need user input first", () => {
   const params = createDefaultGenerationParams();
+  const referenceFile = { name: "desk.png", type: "image/png", size: 1024 } as File;
 
   assert.equal(
     shouldAutoSubmitPendingGenerationDraft(createPendingGenerationDraft("plain prompt", params)),
@@ -83,17 +94,33 @@ test("shouldAutoSubmitPendingGenerationDraft blocks recipe drafts that need user
   assert.equal(
     shouldAutoSubmitPendingGenerationDraft(
       createPendingGenerationDraft("upload prompt", params, {
-        recipeId: "desk-setup-audit",
-        inputKind: "image-required",
+        recipe: {
+          recipeId: "desk-setup-audit",
+          inputKind: "image-required",
+        },
       }),
     ),
     false,
   );
   assert.equal(
     shouldAutoSubmitPendingGenerationDraft(
+      createPendingGenerationDraft("upload prompt", params, {
+        recipe: {
+          recipeId: "desk-setup-audit",
+          inputKind: "image-required",
+        },
+        referenceFile,
+      }),
+    ),
+    true,
+  );
+  assert.equal(
+    shouldAutoSubmitPendingGenerationDraft(
       createPendingGenerationDraft("research prompt", params, {
-        recipeId: "animal-infographic",
-        inputKind: "research",
+        recipe: {
+          recipeId: "animal-infographic",
+          inputKind: "research",
+        },
       }),
     ),
     false,

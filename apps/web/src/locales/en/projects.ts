@@ -21,6 +21,13 @@ export const projects = {
     promptPlaceholder: "Describe what you want to create...",
     promptHint: "Press Enter to start creating, Shift + Enter for new line",
     poweredBy: "Powered by leading models",
+    referenceUpload: {
+      addCta: "Add image",
+      requiredCta: "Upload image",
+      remove: "Remove uploaded image",
+      previewAlt: "Uploaded reference preview",
+      unsupported: "Please upload an image file.",
+    },
     creativeRecipes: {
       eyebrow: "Creative recipes",
       title: "Start from a good example",
@@ -38,7 +45,7 @@ export const projects = {
       },
       inputHelp: {
         "image-required":
-          "This recipe depends on a reference image. After the canvas opens, the prompt is placed in the Agent panel; upload your material first, then continue generating.",
+          "This recipe depends on a reference image. Upload it in the prompt box before creating the canvas.",
         "text-only": "This recipe can be submitted directly, or you can rewrite the prompt first.",
         guided:
           "This recipe needs a direction from you. Add the choice to the prompt after opening the canvas.",

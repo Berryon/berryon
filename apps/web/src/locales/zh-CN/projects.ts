@@ -21,6 +21,13 @@ export const projects = {
     promptPlaceholder: "描述你想创作的画面...",
     promptHint: "按 Enter 开始创作，Shift + Enter 换行",
     poweredBy: "由顶尖模型驱动",
+    referenceUpload: {
+      addCta: "添加图片",
+      requiredCta: "上传素材图",
+      remove: "移除已上传图片",
+      previewAlt: "已上传的参考图预览",
+      unsupported: "请上传图片文件。",
+    },
     creativeRecipes: {
       eyebrow: "创作配方",
       title: "从一个好例子开始",
@@ -36,8 +43,7 @@ export const projects = {
         research: "需要补充主题",
       },
       inputHelp: {
-        "image-required":
-          "这个配方依赖参考图片。进入画布后，Prompt 会打开在 Agent 面板里；先上传素材，再继续生成。",
+        "image-required": "这个配方依赖参考图片。先在输入框里上传素材图，再创建画布。",
         "text-only": "这个配方可以直接提交生成，也可以先改写 Prompt。",
         guided: "这个配方需要你先补充方向。进入画布后先把选项写进 Prompt。",
         research: "这个配方需要明确主题。进入画布后先补充你想研究的对象或领域。",

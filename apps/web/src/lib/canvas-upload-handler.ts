@@ -40,6 +40,13 @@ export interface Dimensions {
   height: number;
 }
 
+interface CreatedImageUploadShape {
+  assetId: TLAssetId;
+  shapeId: TLShapeId;
+  objectUrl: string;
+  dimensions: Dimensions;
+}
+
 function readDimensions(file: File): Promise<Dimensions> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -66,15 +73,11 @@ export function fitPlacedSize({ width, height }: Dimensions): Dimensions {
   };
 }
 
-/**
- * Handles a single image file dropped onto the canvas. Returns after the shape
- * is created — the R2 upload continues in the background.
- */
-export async function handleCanvasImageUpload(
+async function createImageUploadShape(
   editor: Editor,
   file: File,
   point: VecLike,
-): Promise<void> {
+): Promise<CreatedImageUploadShape> {
   if (!ALLOWED_IMAGE_MIME.has(file.type)) {
     throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
   }
@@ -91,7 +94,7 @@ export async function handleCanvasImageUpload(
   // Register a temporary blob: preview against this asset id. tldraw returns
   // the objectURL and auto-revokes it after 3 minutes. We keep our own handle
   // so the subscribe cleanup path can release it early on cancel/completion.
-  const objectUrl = editor.createTemporaryAssetPreview(assetId, file);
+  const objectUrl = editor.createTemporaryAssetPreview(assetId, file) ?? "";
   editor.createAssets([
     {
       id: assetId,
@@ -133,36 +136,27 @@ export async function handleCanvasImageUpload(
     } satisfies Partial<ImageMeta>),
   });
 
-  // Kick off the upload. We don't await — the subscription below handles the
-  // result so the drop flow can finish synchronously and the user sees the
-  // shape immediately.
-  store.uploadImage(file, shapeId).catch(() => {
-    // Errors are surfaced via the failed task state + UploadingOverlay's
-    // retry/cancel UI. Nothing to do here.
-  });
+  return { assetId, shapeId, objectUrl, dimensions };
+}
 
-  // The taskId is assigned synchronously inside uploadImage → startUpload; we
-  // need to read it back from the store. Find by shapeId.
+function getUploadingTaskId(shapeId: TLShapeId): string | undefined {
   const tasks = useAIStore.getState().uploadTasks;
-  let taskId: string | undefined;
   for (const t of tasks.values()) {
     if (t.shapeId === shapeId && t.status === "uploading") {
-      taskId = t.id;
-      break;
+      return t.id;
     }
   }
-  if (!taskId) {
-    // Upload was rejected before a task record was created (e.g. concurrent cap
-    // reached). Clean up the shape so we don't leave a dangling placeholder.
-    // tldraw revokes the temporary preview URL on its own 3-min timer.
-    editor.deleteShape(shapeId);
-    editor.deleteAssets([assetId]);
-    throw new Error(
-      i18n.t("canvas:errors.maxConcurrentUploads", { count: MAX_CONCURRENT_UPLOADS }),
-    );
-  }
+  return undefined;
+}
 
-  // Write the taskId back onto the shape meta so UploadingOverlay can find it.
+function writeUploadTaskMeta(
+  editor: Editor,
+  shapeId: TLShapeId,
+  taskId: string,
+  file: File,
+  objectUrl: string,
+  dimensions: Dimensions,
+): void {
   editor.updateShape({
     id: shapeId,
     type: "image",
@@ -176,8 +170,94 @@ export async function handleCanvasImageUpload(
       originalHeight: dimensions.height,
     } satisfies Partial<ImageMeta>),
   });
+}
+
+/**
+ * Handles a single image file dropped onto the canvas. Returns after the shape
+ * is created — the R2 upload continues in the background.
+ */
+export async function handleCanvasImageUpload(
+  editor: Editor,
+  file: File,
+  point: VecLike,
+): Promise<void> {
+  const store = useAIStore.getState();
+  const { assetId, shapeId, objectUrl, dimensions } = await createImageUploadShape(
+    editor,
+    file,
+    point,
+  );
+
+  // Kick off the upload. We don't await — the subscription below handles the
+  // result so the drop flow can finish synchronously and the user sees the
+  // shape immediately.
+  store.uploadImage(file, shapeId).catch(() => {
+    // Errors are surfaced via the failed task state + UploadingOverlay's
+    // retry/cancel UI. Nothing to do here.
+  });
+
+  // The taskId is assigned synchronously inside uploadImage → startUpload; we
+  // need to read it back from the store. Find by shapeId.
+  const taskId = getUploadingTaskId(shapeId);
+  if (!taskId) {
+    // Upload was rejected before a task record was created (e.g. concurrent cap
+    // reached). Clean up the shape so we don't leave a dangling placeholder.
+    // tldraw revokes the temporary preview URL on its own 3-min timer.
+    editor.deleteShape(shapeId);
+    editor.deleteAssets([assetId]);
+    throw new Error(
+      i18n.t("canvas:errors.maxConcurrentUploads", { count: MAX_CONCURRENT_UPLOADS }),
+    );
+  }
+
+  // Write the taskId back onto the shape meta so UploadingOverlay can find it.
+  writeUploadTaskMeta(editor, shapeId, taskId, file, objectUrl, dimensions);
 
   subscribeToTaskCompletion(editor, assetId, shapeId, taskId);
+}
+
+/**
+ * Places a home-supplied reference image on the blank canvas, waits for the R2
+ * upload, then returns the uploaded URL so generation can use it immediately.
+ */
+export async function placeAndUploadCanvasImage(
+  editor: Editor,
+  file: File,
+  point: VecLike,
+): Promise<{ shapeId: TLShapeId; r2Url: string; imageId: string }> {
+  const store = useAIStore.getState();
+  const { assetId, shapeId, objectUrl, dimensions } = await createImageUploadShape(
+    editor,
+    file,
+    point,
+  );
+  const uploadPromise = store.uploadImage(file, shapeId);
+  const taskId = getUploadingTaskId(shapeId);
+
+  if (!taskId) {
+    editor.deleteShape(shapeId);
+    editor.deleteAssets([assetId]);
+    const confirmed = await uploadPromise;
+    return { shapeId, r2Url: confirmed.r2Url, imageId: confirmed.id };
+  }
+
+  writeUploadTaskMeta(editor, shapeId, taskId, file, objectUrl, dimensions);
+  const confirmed = await uploadPromise;
+  swapAssetSrc(editor, assetId, shapeId, {
+    id: taskId,
+    shapeId,
+    file,
+    fileName: file.name,
+    fileSize: file.size,
+    progress: 100,
+    status: "completed",
+    startedAt: Date.now(),
+    mediaType: "image",
+    r2Url: confirmed.r2Url,
+    imageId: confirmed.id,
+  });
+
+  return { shapeId, r2Url: confirmed.r2Url, imageId: confirmed.id };
 }
 
 /**

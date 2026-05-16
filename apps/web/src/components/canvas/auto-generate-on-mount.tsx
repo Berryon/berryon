@@ -1,4 +1,6 @@
+import type { RefImage } from "@/components/canvas/reference-image-row";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
+import { placeAndUploadCanvasImage } from "@/lib/canvas-upload-handler";
 import {
   type PendingGenerationDraft,
   shouldAutoSubmitPendingGenerationDraft,
@@ -6,6 +8,8 @@ import {
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useEditor } from "tldraw";
 
 /**
  * Consumes home-page generation intent on mount. New quick-create projects
@@ -47,29 +51,67 @@ export function AutoGenerateOnMount() {
 }
 
 function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }) {
-  const consumed = useRef(false);
+  const phase = useRef<"idle" | "uploading" | "generated" | "opened">("idle");
+  const editor = useEditor();
   const [prompt, setPrompt] = useState(draft.prompt);
+  const [uploadedReference, setUploadedReference] = useState<RefImage | null>(null);
   const clearPendingGenerationDraft = useAIStore((state) => state.clearPendingGenerationDraft);
   const { openPanel, setComposerDraft } = useAgentStore();
   const { handleGenerate } = useGenerationHandlers({
     selection: { type: "none" },
     prompt,
     setPrompt,
-    manualRefImages: [],
+    manualRefImages: uploadedReference ? [uploadedReference] : [],
     generationParams: draft.params,
   });
 
   useEffect(() => {
-    if (consumed.current) return;
-    consumed.current = true;
-    clearPendingGenerationDraft();
+    if (phase.current === "generated" || phase.current === "opened") return;
     if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
+      phase.current = "opened";
+      clearPendingGenerationDraft();
       setComposerDraft(draft.prompt);
       openPanel();
       return;
     }
+    if (draft.referenceFile && !uploadedReference) {
+      if (phase.current === "uploading") return;
+      phase.current = "uploading";
+      const point = editor.getViewportPageBounds().center;
+
+      void placeAndUploadCanvasImage(editor, draft.referenceFile, point)
+        .then((uploaded) => {
+          setUploadedReference({
+            id: `home-upload-${uploaded.imageId}`,
+            src: uploaded.r2Url,
+            locked: false,
+          });
+          phase.current = "idle";
+        })
+        .catch((error) => {
+          phase.current = "opened";
+          clearPendingGenerationDraft();
+          setComposerDraft(draft.prompt);
+          openPanel();
+          if (error instanceof Error) {
+            toast.error(error.message);
+          }
+        });
+      return;
+    }
+
+    phase.current = "generated";
+    clearPendingGenerationDraft();
     void handleGenerate();
-  }, [clearPendingGenerationDraft, draft, handleGenerate, openPanel, setComposerDraft]);
+  }, [
+    clearPendingGenerationDraft,
+    draft,
+    editor,
+    handleGenerate,
+    openPanel,
+    setComposerDraft,
+    uploadedReference,
+  ]);
 
   return null;
 }
