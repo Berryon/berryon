@@ -19,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { isValidProfileWebsiteInput } from "./account-profile-validation";
 
 export function AccountTab() {
   const { data: session, refetch: refetchSession } = useSession();
@@ -137,9 +138,7 @@ export function AccountTab() {
     }
 
     if (trimmedWebsite) {
-      try {
-        new URL(trimmedWebsite);
-      } catch {
+      if (!isValidProfileWebsiteInput(trimmedWebsite)) {
         showSaveError(t("account.invalidWebsite"));
         return;
       }
