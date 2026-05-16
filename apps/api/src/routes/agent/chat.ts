@@ -122,7 +122,7 @@ chatRoute.post("/", async (c) => {
   ];
   const messages = buildMessages(chatHistory, body.message, body.canvasContext);
 
-  const llm = createLLMProvider(env);
+  const llm = createLLMProvider({ ...env, ANTHROPIC_API_KEY: anthropicApiKey });
   const { client, model: modelName } = llm;
 
   const agentTools = buildAgentTools({
