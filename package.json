@@ -16,6 +16,8 @@
     "check:lines": "npx tsx scripts/check-file-lines.ts",
     "check:cdn-image": "npx tsx scripts/check-cdn-image.ts",
     "check:shape-meta": "npx tsx scripts/check-shape-meta.ts",
+    "env:backup": "tsx scripts/env-1password.ts backup",
+    "env:restore": "tsx scripts/env-1password.ts restore",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
     "db:generate": "pnpm --filter @repo/api db:generate",
