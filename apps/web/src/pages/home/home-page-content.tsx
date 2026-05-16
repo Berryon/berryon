@@ -45,7 +45,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   });
   const createProject = useCreateProject();
   const saveBrandBrief = useSaveBrandBrief();
-  const { t } = useTranslation("projects");
+  const { t } = useTranslation(["projects", "homeCreativeRecipes"]);
   const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
   const marketingIntent = useMemo(() => {
     const params = new URLSearchParams(location.search);

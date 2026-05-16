@@ -36,6 +36,9 @@ export const projects = {
       startSelected: "用选中配方开始",
       openCanvas: "进入画布",
       loadedTitle: "已载入到上方输入框",
+      carouselLabel: "创作配方示例",
+      scrollPrevious: "向左查看更多示例",
+      scrollNext: "向右查看更多示例",
       inputLabels: {
         "image-required": "需要上传图片",
         "text-only": "可直接生成",
@@ -57,6 +60,7 @@ export const projects = {
         redraw: "重绘",
         playful: "风格化",
         research: "研究",
+        guided: "引导",
         poster: "海报",
         sticker: "贴纸",
         portrait: "人像",

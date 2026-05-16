@@ -37,6 +37,9 @@ export const projects = {
       startSelected: "Start selected recipe",
       openCanvas: "Open canvas",
       loadedTitle: "Loaded into the prompt above",
+      carouselLabel: "Creative recipe examples",
+      scrollPrevious: "Scroll examples left",
+      scrollNext: "Scroll examples right",
       inputLabels: {
         "image-required": "Needs image upload",
         "text-only": "Ready to generate",
@@ -61,6 +64,7 @@ export const projects = {
         redraw: "Redraw",
         playful: "Stylized",
         research: "Research",
+        guided: "Guided",
         poster: "Poster",
         sticker: "Sticker",
         portrait: "Portrait",
