@@ -4,7 +4,8 @@
  */
 export const ROUTES = {
   // Public/session-aware routes (marketing / auth / explore)
-  LANDING: "/",
+  HOME: "/",
+  LANDING: "/landing",
   PRICING: "/pricing",
   IMAGE_TOOLS: "/image-tools",
   LOGIN: "/login",
@@ -15,7 +16,6 @@ export const ROUTES = {
   PROFILE: "/u/:handle",
 
   // Protected routes - App
-  HOME: "/home",
   PROJECTS: "/projects",
   CANVAS: "/canvas/:id",
   BRAND_SETUP: "/brand-setup/:projectId",

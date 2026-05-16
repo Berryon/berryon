@@ -13,7 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { getModelIcon } from "@/lib/model-icons";
+import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
 import { LockKeyIcon } from "@phosphor-icons/react";
@@ -21,11 +23,8 @@ import { CREDIT_PACKAGES, type CreditPackage } from "@repo/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
-// FAQ ordered by user decision flow:
-// payment method clarity first, then risk concerns (refund / expire / failure / delivery / tier-diff),
-// usage estimates last (image / video / edit cost).
 const FAQ_KEYS = [
   "paymentMethods",
   "refund",
@@ -38,8 +37,6 @@ const FAQ_KEYS = [
   "editCost",
 ] as const;
 
-// Image-count translation: standard model ≈ 8 cr/image, premium ≈ 16 cr/image.
-// {{hi}} from standard divisor, {{lo}} from premium divisor.
 const STD_CREDITS_PER_IMAGE = 8;
 const PREMIUM_CREDITS_PER_IMAGE = 16;
 
@@ -78,6 +75,9 @@ export function RechargeDialog() {
   const { t, i18n } = useTranslation(["common", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const location = useLocation();
+  const navigate = useNavigate();
+  const { data: session } = useSession();
+  const isAuthenticated = Boolean(session);
   const isInsufficient = reason === "insufficient_credits";
 
   const { data: userData } = useQuery({
@@ -88,6 +88,7 @@ export function RechargeDialog() {
       if (!json.success) throw new Error(json.error?.message);
       return json.data;
     },
+    enabled: isOpen && isAuthenticated,
   });
 
   const checkout = useMutation({
@@ -107,6 +108,16 @@ export function RechargeDialog() {
     },
   });
 
+  const handleSelectPackage = (packageId: string) => {
+    if (!isAuthenticated) {
+      close();
+      navigate(ROUTES.LOGIN, { state: { from: location } });
+      return;
+    }
+
+    checkout.mutate(packageId);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent
@@ -116,7 +127,6 @@ export function RechargeDialog() {
           "[background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.04),transparent_70%),hsl(var(--card))]",
         )}
       >
-        {/* ─── Header ─── */}
         <DialogHeader className="space-y-0 px-7 pt-9 pb-7 sm:px-8">
           <div className="flex items-start justify-between gap-6">
             <div>
@@ -150,7 +160,6 @@ export function RechargeDialog() {
           </div>
         </DialogHeader>
 
-        {/* ─── Packages ─── */}
         <div className="grid gap-4 px-7 pt-3 sm:grid-cols-3 sm:px-8">
           {CREDIT_PACKAGES.map((pkg, idx) => (
             <PackageCard
@@ -159,14 +168,13 @@ export function RechargeDialog() {
               index={idx + 1}
               language={language}
               loading={checkout.isPending}
-              onSelect={() => checkout.mutate(pkg.id)}
+              onSelect={() => handleSelectPackage(pkg.id)}
             />
           ))}
         </div>
 
         <RechargeTrustStrip />
 
-        {/* ─── FAQ (inline, no redirect) ─── */}
         <section className="mx-7 mt-5 mb-7 rounded-xl border border-border sm:mx-8">
           <header className="flex items-center justify-between px-5 py-3">
             <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
@@ -199,9 +207,6 @@ export function RechargeDialog() {
     </Dialog>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Trust strip
 
 function RechargeTrustStrip() {
   const { t } = useTranslation("common");
@@ -338,9 +343,6 @@ function StripeWordmark({ className }: { className?: string }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Package card
-
 type PackageCardProps = {
   pkg: CreditPackage;
   index: number;
@@ -435,11 +437,6 @@ function PackageCard({ pkg, index, language, loading, onSelect }: PackageCardPro
     </article>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Bonus stamp — circular, tilted, dashed inner ring.
-// `primary` variant: solid yellow on the featured card (Hero).
-// `outline` variant: dark fill with primary border on side cards (Featured).
 
 type BonusStampProps = {
   percent: number;

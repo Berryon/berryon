@@ -20,7 +20,7 @@ export function ContentLayout() {
       <header className="border-b border-border/60 bg-background">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
-            to={session ? ROUTES.HOME : ROUTES.LANDING}
+            to={ROUTES.HOME}
             className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Logo />

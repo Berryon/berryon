@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { SettingsModal, type SettingsTab } from "./settings-modal";
 
 interface SettingsContextValue {
@@ -18,6 +19,8 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 let externalOpenSettingsModal: ((tab?: SettingsTab) => void) | null = null;
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SettingsTab>("account");
 
@@ -36,6 +39,25 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
     };
   }, [openSettingsModal]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("tab") !== "billing") {
+      return;
+    }
+
+    openSettingsModal("billing");
+    params.delete("tab");
+    const search = params.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: search ? `?${search}` : "",
+        hash: location.hash,
+      },
+      { replace: true },
+    );
+  }, [location.hash, location.pathname, location.search, navigate, openSettingsModal]);
 
   return (
     <SettingsContext.Provider value={value}>

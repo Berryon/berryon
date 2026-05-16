@@ -29,7 +29,7 @@ function appendCheckoutQuery(path: string, query: string): string {
 
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
   const baseUrl = frontendUrl.replace(/\/$/, "");
-  const path = isSafeReturnPath(returnPath) ? returnPath : "/home";
+  const path = isSafeReturnPath(returnPath) ? returnPath : "/";
   return `${baseUrl}${appendCheckoutQuery(
     path,
     "recharge=success&session_id={CHECKOUT_SESSION_ID}",
@@ -38,7 +38,7 @@ export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string
 
 export function buildCheckoutCancelUrl(frontendUrl: string, returnPath?: string): string {
   const baseUrl = frontendUrl.replace(/\/$/, "");
-  const path = isSafeReturnPath(returnPath) ? returnPath : "/home";
+  const path = isSafeReturnPath(returnPath) ? returnPath : "/";
   return `${baseUrl}${appendCheckoutQuery(path, "recharge=cancelled")}`;
 }
 
@@ -224,7 +224,7 @@ const checkoutRoute = new Hono()
 
       const portalSession = await stripe.billingPortal.sessions.create({
         customer: stripeCustomerId,
-        return_url: `${FRONTEND_URL.replace(/\/$/, "")}/home?tab=billing`,
+        return_url: `${FRONTEND_URL.replace(/\/$/, "")}/?tab=billing`,
       });
 
       return ok(c, { portalUrl: portalSession.url });

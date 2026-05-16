@@ -20,10 +20,16 @@ import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { RecentProjectsSection } from "./recent-projects-section";
 
-export function HomePageContent() {
+interface HomePageContentProps {
+  isAuthenticated: boolean;
+}
+
+export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 10);
+  const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 10, {
+    enabled: isAuthenticated,
+  });
   const createProject = useCreateProject();
   const saveBrandBrief = useSaveBrandBrief();
   const { t } = useTranslation("projects");
@@ -43,13 +49,21 @@ export function HomePageContent() {
       return;
     }
 
-    consumedMarketingIntent.current = true;
     if (marketingIntent.prompt) {
       setCurrentPrompt(marketingIntent.prompt);
     }
     setGenerationParams(createGenerationParamsFromMarketingIntent(marketingIntent));
+    if (!isAuthenticated) {
+      return;
+    }
+
+    consumedMarketingIntent.current = true;
     navigate(ROUTES.HOME, { replace: true });
-  }, [marketingIntent, navigate, setCurrentPrompt]);
+  }, [isAuthenticated, marketingIntent, navigate, setCurrentPrompt]);
+
+  const requireLogin = () => {
+    navigate(ROUTES.LOGIN, { state: { from: location } });
+  };
 
   const createProjectFromDraft = async (
     prompt: string,
@@ -64,6 +78,10 @@ export function HomePageContent() {
       : undefined;
     const draft = createPendingGenerationDraft(prompt, params, recipeInput);
     if (!draft.prompt) return;
+    if (!isAuthenticated) {
+      requireLogin();
+      return;
+    }
 
     try {
       const project = await createProject.mutateAsync({
@@ -106,6 +124,11 @@ export function HomePageContent() {
   };
 
   const handleCreateBlank = async () => {
+    if (!isAuthenticated) {
+      requireLogin();
+      return;
+    }
+
     try {
       const project = await createProject.mutateAsync({
         name: t("home.untitled"),
@@ -118,6 +141,11 @@ export function HomePageContent() {
   };
 
   const handleCreateBrandCanvas = async () => {
+    if (!isAuthenticated) {
+      requireLogin();
+      return;
+    }
+
     try {
       const project = await createProject.mutateAsync({
         name: t("home.untitledBrandCanvas"),
@@ -160,6 +188,7 @@ export function HomePageContent() {
         onCreateBlank={handleCreateBlank}
         onCreateBrandCanvas={handleCreateBrandCanvas}
         isCreatingProject={isCreatingProject}
+        isAuthenticated={isAuthenticated}
       />
     </>
   );

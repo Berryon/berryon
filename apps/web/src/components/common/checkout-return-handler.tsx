@@ -1,3 +1,4 @@
+import { useSession } from "@/lib/auth-client";
 import { runCheckoutConfettiFireworks } from "@/lib/checkout-confetti";
 import { cleanCheckoutReturnSearch, getCheckoutReturnState } from "@/lib/checkout-return";
 import { showCheckoutSuccessToast } from "@/lib/checkout-success-feedback";
@@ -14,6 +15,8 @@ export function CheckoutReturnHandler() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { t } = useTranslation("common");
+  const { data: session, isPending } = useSession();
+  const isAuthenticated = Boolean(session);
 
   useEffect(() => {
     const returnState = getCheckoutReturnState(location.search);
@@ -26,7 +29,24 @@ export function CheckoutReturnHandler() {
       return;
     }
 
+    if (isPending) {
+      return;
+    }
+
     handledSearchRef.current = location.search;
+    if (!isAuthenticated) {
+      const nextSearch = cleanCheckoutReturnSearch(location.search);
+      navigate(
+        {
+          pathname: location.pathname,
+          search: nextSearch ? `?${nextSearch}` : "",
+          hash: location.hash,
+        },
+        { replace: true },
+      );
+      return;
+    }
+
     if (returnState === "success") {
       showCheckoutSuccessToast(t("recharge.paymentSuccess"));
       queryClient.invalidateQueries({ queryKey: ["user", "me"] });
@@ -49,7 +69,16 @@ export function CheckoutReturnHandler() {
       },
       { replace: true },
     );
-  }, [location.hash, location.pathname, location.search, navigate, queryClient, t]);
+  }, [
+    isAuthenticated,
+    isPending,
+    location.hash,
+    location.pathname,
+    location.search,
+    navigate,
+    queryClient,
+    t,
+  ]);
 
   return null;
 }

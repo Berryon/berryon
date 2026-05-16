@@ -10,15 +10,17 @@ import {
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/routes";
 import { Check } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 export function PricingPage() {
   const { data: session } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
   const { t, i18n } = useTranslation(["common", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
@@ -38,7 +40,7 @@ export function PricingPage() {
 
   const requireAuth = (cb: () => void) => {
     if (!session) {
-      navigate("/login");
+      navigate(ROUTES.LOGIN, { state: { from: location } });
       return;
     }
     cb();

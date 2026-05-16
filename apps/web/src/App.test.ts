@@ -50,3 +50,9 @@ test("remaining app and content pages are lazy-loaded", () => {
   assert.doesNotMatch(appSource, /import \{ PrivacyPage, TermsPage \} from "\.\/pages\/legal";/);
   assert.doesNotMatch(appSource, /import \{ PricingPage \} from "\.\/pages\/pricing";/);
 });
+
+test("home page is only registered at the root route", () => {
+  assert.doesNotMatch(appSource, /function LegacyHomeRedirect\(\)/);
+  assert.doesNotMatch(appSource, /path="\/home"/);
+  assert.match(appSource, /path=\{ROUTES\.HOME\}/);
+});

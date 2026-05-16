@@ -17,7 +17,7 @@ export function PublicFooter() {
       <div className="container mx-auto px-4 py-12 sm:px-6">
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
-            <Link to={ROUTES.LANDING}>
+            <Link to={ROUTES.HOME}>
               <Logo />
             </Link>
             <p className="mt-4 max-w-xs text-sm text-muted-foreground">

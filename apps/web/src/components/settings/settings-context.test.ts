@@ -25,3 +25,9 @@ test("settings context error points portal and tldraw callers to the bridge", ()
 test("settings bridge documents why it exists", () => {
   assert.match(settingsContextSource, /Bridge for tldraw injected components and portals/);
 });
+
+test("settings context consumes billing tab return URLs", () => {
+  assert.match(settingsContextSource, /params\.get\("tab"\) !== "billing"/);
+  assert.match(settingsContextSource, /openSettingsModal\("billing"\)/);
+  assert.match(settingsContextSource, /params\.delete\("tab"\)/);
+});

@@ -13,7 +13,7 @@ export const projectKeys = {
 /**
  * Hook to fetch paginated project list
  */
-export function useProjects(page = 1, limit = 20) {
+export function useProjects(page = 1, limit = 20, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: projectKeys.list({ page, limit }),
     queryFn: async () => {
@@ -26,6 +26,7 @@ export function useProjects(page = 1, limit = 20) {
       }
       return json.data;
     },
+    enabled: options?.enabled ?? true,
   });
 }
 

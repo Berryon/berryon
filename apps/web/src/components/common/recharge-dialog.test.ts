@@ -17,6 +17,13 @@ test("recharge dialog places payment methods first in FAQ", () => {
   assert.match(dialogSource, /const FAQ_KEYS = \[\s*"paymentMethods",/);
 });
 
+test("recharge dialog does not fetch private user or checkout data while signed out", () => {
+  assert.match(dialogSource, /useSession/);
+  assert.match(dialogSource, /enabled: isOpen && isAuthenticated/);
+  assert.match(dialogSource, /if \(!isAuthenticated\) \{/);
+  assert.match(dialogSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
+});
+
 test("recharge dialog includes model provider and Stripe trust proof", () => {
   assert.match(dialogSource, /RECHARGE_MODEL_FAMILIES/);
   assert.match(dialogSource, /RechargeModelMarquee/);
