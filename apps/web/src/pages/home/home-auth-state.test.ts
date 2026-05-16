@@ -8,10 +8,6 @@ const homeContentSource = readFileSync(
   resolve(import.meta.dirname, "./home-page-content.tsx"),
   "utf8",
 );
-const recentProjectsSource = readFileSync(
-  resolve(import.meta.dirname, "./recent-projects-section.tsx"),
-  "utf8",
-);
 const useProjectsSource = readFileSync(
   resolve(import.meta.dirname, "../../hooks/use-projects.ts"),
   "utf8",
@@ -29,8 +25,10 @@ test("home skips private project fetching while signed out", () => {
 
 test("signed-out project actions on home route through login", () => {
   assert.match(homeContentSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
-  assert.match(recentProjectsSource, /signedOutTitle/);
-  assert.match(recentProjectsSource, /signedOutDescription/);
+});
+
+test("signed-out home does not render recent projects before community work", () => {
+  assert.match(homeContentSource, /isAuthenticated && \(\s*<RecentProjectsSection/);
 });
 
 test("signed-out marketing launch intent remains in the URL until login", () => {

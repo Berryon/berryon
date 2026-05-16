@@ -249,14 +249,16 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onSelectRecipe={handleSelectRecipe}
       />
 
-      <RecentProjectsSection
-        isLoadingProjects={isLoadingProjects}
-        recentProjects={recentProjects}
-        onCreateBlank={handleCreateBlank}
-        onCreateBrandCanvas={handleCreateBrandCanvas}
-        isCreatingProject={isCreatingProject}
-        isAuthenticated={isAuthenticated}
-      />
+      {isAuthenticated && (
+        <RecentProjectsSection
+          isLoadingProjects={isLoadingProjects}
+          recentProjects={recentProjects}
+          onCreateBlank={handleCreateBlank}
+          onCreateBrandCanvas={handleCreateBrandCanvas}
+          isCreatingProject={isCreatingProject}
+          isAuthenticated={isAuthenticated}
+        />
+      )}
     </>
   );
 }

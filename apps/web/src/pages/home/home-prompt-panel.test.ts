@@ -5,8 +5,7 @@ import test from "node:test";
 
 const source = readFileSync(resolve(import.meta.dirname, "./home-prompt-panel.tsx"), "utf8");
 
-test("home featured model strip includes Seedance 2.0", () => {
-  assert.match(source, /FEATURED_MODELS/);
-  assert.match(source, /id: "seedance-2\.0"/);
-  assert.match(source, /label: "Seedance 2\.0"/);
+test("home prompt panel keeps the composer clean without a featured model strip", () => {
+  assert.doesNotMatch(source, /FEATURED_MODELS/);
+  assert.doesNotMatch(source, /home\.poweredBy/);
 });
