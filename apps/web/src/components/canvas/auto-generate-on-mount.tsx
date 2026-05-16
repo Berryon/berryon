@@ -1,5 +1,8 @@
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
-import type { PendingGenerationDraft } from "@/lib/generation-params";
+import {
+  type PendingGenerationDraft,
+  shouldAutoSubmitPendingGenerationDraft,
+} from "@/lib/generation-params";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useEffect, useRef, useState } from "react";
@@ -47,6 +50,7 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
   const consumed = useRef(false);
   const [prompt, setPrompt] = useState(draft.prompt);
   const clearPendingGenerationDraft = useAIStore((state) => state.clearPendingGenerationDraft);
+  const { openPanel, setComposerDraft } = useAgentStore();
   const { handleGenerate } = useGenerationHandlers({
     selection: { type: "none" },
     prompt,
@@ -59,8 +63,13 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
     if (consumed.current) return;
     consumed.current = true;
     clearPendingGenerationDraft();
+    if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
+      setComposerDraft(draft.prompt);
+      openPanel();
+      return;
+    }
     void handleGenerate();
-  }, [clearPendingGenerationDraft, handleGenerate]);
+  }, [clearPendingGenerationDraft, draft, handleGenerate, openPanel, setComposerDraft]);
 
   return null;
 }
