@@ -7,7 +7,7 @@
 
 import { env } from "@/env";
 import { useAgentStore } from "@/stores/use-agent-store";
-import type { ActionStatus, AgentAction, BrandContext } from "@repo/shared";
+import type { ActionStatus, AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
 import { buildCanvasContext } from "./serialize-shapes";
@@ -16,7 +16,6 @@ interface SendMessageOptions {
   editor: Editor;
   projectId: string;
   message: string;
-  brandContext?: BrandContext | null;
 }
 
 /**
@@ -26,7 +25,6 @@ export async function sendAgentMessage({
   editor,
   projectId,
   message,
-  brandContext = null,
 }: SendMessageOptions): Promise<void> {
   const store = useAgentStore.getState();
 
@@ -59,7 +57,6 @@ export async function sendAgentMessage({
         message,
         canvasContext,
         generationOverrides,
-        brandContext: brandContext ?? undefined,
       }),
     });
 

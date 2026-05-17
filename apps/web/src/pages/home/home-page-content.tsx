@@ -1,6 +1,4 @@
-import { useSaveBrandBrief } from "@/hooks/use-brand-brief";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
-import { createDraftBrandBrief } from "@/lib/brand-brief";
 import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
 import {
   type HomeCreativeRecipe,
@@ -10,7 +8,7 @@ import {
   createGenerationParamsFromMarketingIntent,
   parseMarketingLaunchIntent,
 } from "@/lib/marketing-launch-intent";
-import { ROUTES, getBrandSetupRoute, getCanvasRoute } from "@/lib/routes";
+import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,7 +42,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     enabled: isAuthenticated,
   });
   const createProject = useCreateProject();
-  const saveBrandBrief = useSaveBrandBrief();
   const { t } = useTranslation(["projects", "homeCreativeRecipes"]);
   const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
   const marketingIntent = useMemo(() => {
@@ -191,29 +188,8 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     }
   };
 
-  const handleCreateBrandCanvas = async () => {
-    if (!isAuthenticated) {
-      requireLogin();
-      return;
-    }
-
-    try {
-      const project = await createProject.mutateAsync({
-        name: t("home.untitledBrandCanvas"),
-        isPublic: false,
-      });
-      await saveBrandBrief.mutateAsync({
-        projectId: project.id,
-        brief: createDraftBrandBrief(project.id),
-      });
-      navigate(getBrandSetupRoute(project.id));
-    } catch {
-      toast.error(t("home.createBrandCanvasFailed"));
-    }
-  };
-
   const recentProjects = projectsData?.projects || [];
-  const isCreatingProject = createProject.isPending || saveBrandBrief.isPending;
+  const isCreatingProject = createProject.isPending;
 
   return (
     <>
@@ -254,7 +230,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
           isLoadingProjects={isLoadingProjects}
           recentProjects={recentProjects}
           onCreateBlank={handleCreateBlank}
-          onCreateBrandCanvas={handleCreateBrandCanvas}
           isCreatingProject={isCreatingProject}
           isAuthenticated={isAuthenticated}
         />

@@ -14,6 +14,7 @@ import { z } from "zod";
 import { db } from "../../db";
 import { agentMessages } from "../../db/schema";
 import { env } from "../../env";
+import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
 import { createLLMProvider } from "../../lib/llm-provider";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
@@ -66,6 +67,15 @@ export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 const chatRoute = new Hono();
 
+async function loadServerBrandContext(projectId: string) {
+  try {
+    return buildBrandContextForAgent(await readBrandBrief(projectId));
+  } catch (error) {
+    console.warn("[Agent] Failed to load brand brief:", error);
+    return null;
+  }
+}
+
 chatRoute.post("/", async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
@@ -116,9 +126,10 @@ chatRoute.post("/", async (c) => {
     content: [{ type: "text", content: body.message }],
   });
 
+  const brandContext = body.brandContext ?? (await loadServerBrandContext(body.projectId));
   const systemBlocks = [
     buildStaticSystemBlock(),
-    buildDynamicSystemBlock(body.canvasContext, body.brandContext),
+    buildDynamicSystemBlock(body.canvasContext, brandContext ?? undefined),
   ];
   const messages = buildMessages(chatHistory, body.message, body.canvasContext);
 
@@ -152,7 +163,7 @@ chatRoute.post("/", async (c) => {
         projectId: body.projectId,
         extraMessageTexts: [],
         generationOverrides: body.generationOverrides,
-        brandContext: body.brandContext,
+        brandContext: brandContext ?? undefined,
       };
 
       let currentMessages: Array<{

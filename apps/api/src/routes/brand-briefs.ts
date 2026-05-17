@@ -1,31 +1,10 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { zValidator } from "@hono/zod-validator";
-import { brandBriefSchema, getBrandBriefSchema, saveBrandBriefSchema } from "@repo/shared";
+import { getBrandBriefSchema, saveBrandBriefSchema } from "@repo/shared";
 import { Hono } from "hono";
+import { readBrandBrief, writeBrandBrief } from "../lib/brand-brief-store";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { verifyProjectAccess } from "./ai-images/helpers";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const BRAND_BRIEF_STORAGE_DIR = resolve(__dirname, "../../.local/brand-briefs");
-
-function getBrandBriefPath(projectId: string) {
-  return resolve(BRAND_BRIEF_STORAGE_DIR, `${projectId}.json`);
-}
-
-async function readBrandBrief(projectId: string) {
-  try {
-    const raw = await readFile(getBrandBriefPath(projectId), "utf8");
-    return brandBriefSchema.parse(JSON.parse(raw));
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-      return null;
-    }
-    throw error;
-  }
-}
 
 const brandBriefsRoute = new Hono()
   .post("/get", zValidator("json", getBrandBriefSchema), async (c) => {
@@ -56,8 +35,7 @@ const brandBriefsRoute = new Hono()
     if (error) return error;
 
     try {
-      await mkdir(BRAND_BRIEF_STORAGE_DIR, { recursive: true });
-      await writeFile(getBrandBriefPath(projectId), `${JSON.stringify(brief, null, 2)}\n`, "utf8");
+      await writeBrandBrief(projectId, brief);
       return ok(c, { exists: true, brief });
     } catch {
       return errors.internal(c, "Failed to save brand brief");

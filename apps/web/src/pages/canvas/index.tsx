@@ -19,7 +19,7 @@ export function CanvasPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { data: project, isLoading, error } = useProject(id || "");
-  const { data: brandBriefData, isLoading: isBrandBriefLoading } = useBrandBrief(project?.id);
+  const { data: brandBriefData } = useBrandBrief(id);
   const updateProject = useUpdateProject();
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
   const rechargeSuccess = searchParams.get("recharge") === "success";
@@ -90,7 +90,7 @@ export function CanvasPage() {
     [id, updateProject, t],
   );
 
-  if (isLoading || (!!project && isBrandBriefLoading)) {
+  if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-muted-foreground">{t("page.loadingProject")}</div>

@@ -123,7 +123,7 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
         <div className="relative">
           <BrandContextStrip brandContext={brandContext} />
-          <ChatPanelComposer brandContext={brandContext} />
+          <ChatPanelComposer />
         </div>
       </div>
     </div>

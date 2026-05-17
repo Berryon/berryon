@@ -4,15 +4,10 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { FileTextIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
-import type { BrandContext } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
-
-interface ChatPanelComposerProps {
-  brandContext?: BrandContext | null;
-}
 
 function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
@@ -134,7 +129,7 @@ function ComposerControlRow() {
   );
 }
 
-export function ChatPanelComposer({ brandContext = null }: ChatPanelComposerProps) {
+export function ChatPanelComposer() {
   const editorRef = useAgentStore((s) => s.editorRef);
   const composerDraft = useAgentStore((s) => s.composerDraft);
   const projectId = useAIStore((s) => s.projectId);
@@ -194,7 +189,6 @@ export function ChatPanelComposer({ brandContext = null }: ChatPanelComposerProp
       editor: editorRef,
       projectId,
       message: trimmed,
-      brandContext,
     });
 
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
@@ -203,7 +197,6 @@ export function ChatPanelComposer({ brandContext = null }: ChatPanelComposerProp
     draftStorageKey,
     editorRef,
     isWorking,
-    brandContext,
     projectId,
     queryClient,
     setComposerDraft,
