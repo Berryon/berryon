@@ -3,6 +3,7 @@ import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   getInitialTaskSelection,
+  getTaskInspectorActionBarClassName,
   getTaskReferenceCount,
   getTaskResult,
   getTaskResults,
@@ -126,4 +127,13 @@ test("shouldPreventHorizontalSwipeNavigation keeps vertical scrolling available"
   assert.equal(shouldPreventHorizontalSwipeNavigation(28, 8), true);
   assert.equal(shouldPreventHorizontalSwipeNavigation(-28, 8), true);
   assert.equal(shouldPreventHorizontalSwipeNavigation(0, 30), false);
+});
+
+test("task inspector action bar remains visible while preview content scrolls", () => {
+  const className = getTaskInspectorActionBarClassName();
+
+  assert.match(className, /\bsticky\b/);
+  assert.match(className, /\btop-0\b/);
+  assert.match(className, /\bz-10\b/);
+  assert.match(className, /\bborder-b\b/);
 });

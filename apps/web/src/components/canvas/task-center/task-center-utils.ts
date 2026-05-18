@@ -201,6 +201,10 @@ export function shouldPreventHorizontalSwipeNavigation(deltaX: number, deltaY: n
   return Math.abs(deltaX) > Math.abs(deltaY);
 }
 
+export function getTaskInspectorActionBarClassName(): string {
+  return "sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur";
+}
+
 export function slugifyFileName(input: string): string {
   return input
     .trim()
