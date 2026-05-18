@@ -91,10 +91,19 @@ function assertTaskCanPublish(
     throw makeError("Only succeeded tasks can be published", 400, "BAD_REQUEST");
   }
 
-  const result = params.task.results?.find((item) => item.mediaId === params.mediaId);
-  if (!result) {
+  if (!taskHasMediaResult(params.task, params.mediaId)) {
     throw makeError("Selected media is not in task results", 400, "BAD_REQUEST");
   }
+}
+
+function taskHasMediaResult(task: GenerationTaskRow, mediaId: string) {
+  return (
+    task.results?.some((item) => item.mediaId === mediaId) ||
+    task.resultImageId === mediaId ||
+    task.resultVideoId === mediaId ||
+    task.resultImageIds?.includes(mediaId) ||
+    false
+  );
 }
 
 async function getPublishRows(input: {

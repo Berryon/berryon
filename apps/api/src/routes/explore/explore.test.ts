@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { exploreAssets, exploreWorks, projects } from "../../db/schema";
+import { exploreAssets, exploreWorks, generationTasks, projects } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -314,6 +314,40 @@ describe("explore routes", () => {
     expect(detailAfterSourceDelete.status).toBe(200);
     const detailJson: any = await detailAfterSourceDelete.json();
     expect(detailJson.data.work.coverUrl).toBe(`https://img.berryon.art/${expectedPublishedKey}`);
+  });
+
+  it("publishes legacy succeeded task results without canonical results JSON", async () => {
+    currentSessionUserId = `explore-legacy-publish-user-${randomUUID()}`;
+    const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedImageTask({ userId: user.id, projectId: project.id });
+
+    await getDb()
+      .update(generationTasks)
+      .set({ results: null })
+      .where(eq(generationTasks.id, seeded.taskId));
+
+    const app = createTestApp();
+    const res = await app.request("/api/explore/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: project.id,
+        title: "Published Legacy Explore Work",
+        selectedAssets: [{ taskId: seeded.taskId, mediaId: seeded.mediaId, title: "Legacy frame" }],
+        coverMediaId: seeded.mediaId,
+      }),
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.work.assets[0]).toMatchObject({
+      generationTaskId: seeded.taskId,
+      mediaId: seeded.mediaId,
+      title: "Legacy frame",
+      url: expect.stringMatching(/^https:\/\/img\.berryon\.art\/explore\//),
+    });
   });
 
   it("rejects publishing another user's task", async () => {
