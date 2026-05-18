@@ -5,6 +5,7 @@ import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../../db
 export type SeededTaskResult = {
   taskId: string;
   mediaId: string;
+  r2Key: string;
   imageUrl: string;
   requestPayload: {
     projectId: string;
@@ -43,7 +44,8 @@ export async function seedImageTask(options: {
   const mediaId = randomUUID();
   const prompt = options.prompt ?? "cinematic glass studio, product render, soft rim light";
   const status = options.status ?? "succeeded";
-  const imageUrl = `https://img.berryon.art/explore/${mediaId}.png`;
+  const r2Key = `projects/${options.projectId}/images/${mediaId}.png`;
+  const imageUrl = `https://img.berryon.art/${r2Key}`;
   const requestPayload = {
     projectId: options.projectId,
     prompt,
@@ -63,7 +65,7 @@ export async function seedImageTask(options: {
     model: "nano-banana-2",
     aspectRatio: "4:3",
     imageSize: "1K",
-    r2Key: `explore/${mediaId}.png`,
+    r2Key,
     r2Url: imageUrl,
     width: 1024,
     height: 768,
@@ -95,7 +97,7 @@ export async function seedImageTask(options: {
     finishedAt: status === "running" ? null : new Date("2026-04-20T10:01:00.000Z"),
   });
 
-  return { taskId, mediaId, imageUrl, requestPayload };
+  return { taskId, mediaId, r2Key, imageUrl, requestPayload };
 }
 
 export async function seedProjectMedia(options: {
@@ -114,7 +116,8 @@ export async function seedProjectMedia(options: {
   const mediaId = randomUUID();
   const mediaType = options.mediaType ?? "image";
   const extension = mediaType === "video" ? "mp4" : "png";
-  const r2Url = options.r2Url ?? `https://img.berryon.art/explore/${mediaId}.${extension}`;
+  const r2Key = `projects/${options.projectId}/${mediaType}s/${mediaId}.${extension}`;
+  const r2Url = options.r2Url ?? `https://img.berryon.art/${r2Key}`;
 
   await db.insert(aiImages).values({
     id: mediaId,
@@ -124,7 +127,7 @@ export async function seedProjectMedia(options: {
     mediaType,
     prompt: options.prompt ?? null,
     model: options.model ?? null,
-    r2Key: `explore/${mediaId}.${extension}`,
+    r2Key,
     r2Url,
     width: options.width ?? 1024,
     height: options.height ?? 768,
@@ -135,7 +138,7 @@ export async function seedProjectMedia(options: {
     status: options.status ?? "completed",
   });
 
-  return { mediaId, r2Url, mediaType };
+  return { mediaId, r2Key, r2Url, mediaType };
 }
 
 export async function seedExploreWork(options: {
@@ -155,6 +158,8 @@ export async function seedExploreWork(options: {
   const workId = randomUUID();
   const assetId = randomUUID();
   const slug = `explore-work-${randomUUID()}`;
+  const publishedR2Key = `explore/${workId}/assets/${assetId}.png`;
+  const publishedUrl = `https://img.berryon.art/${publishedR2Key}`;
 
   await db.insert(exploreWorks).values({
     id: workId,
@@ -187,10 +192,11 @@ export async function seedExploreWork(options: {
     requestPayloadSnapshot: taskResult.requestPayload,
     provider: "fal",
     providerModel: "nano-banana-2",
-    resultUrlSnapshot: taskResult.imageUrl,
+    r2Key: publishedR2Key,
+    resultUrlSnapshot: publishedUrl,
     width: 1024,
     height: 768,
   });
 
-  return { ...taskResult, workId, assetId, slug };
+  return { ...taskResult, imageUrl: publishedUrl, workId, assetId, slug };
 }

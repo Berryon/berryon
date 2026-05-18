@@ -316,7 +316,7 @@ export function buildAssetDetail(params: {
     id: params.asset.id,
     workId: params.asset.workId,
     generationTaskId: params.asset.generationTaskId,
-    mediaId: params.asset.mediaId,
+    mediaId: params.asset.mediaId ?? params.asset.id,
     mediaType: asMediaType(params.asset.mediaType),
     url: params.asset.resultUrlSnapshot,
     width: params.asset.width,

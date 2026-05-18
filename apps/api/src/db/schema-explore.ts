@@ -20,9 +20,7 @@ export const exploreWorks = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    projectId: uuid("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
     title: text("title").notNull(),
     description: text("description"),
     category: text("category"),
@@ -51,11 +49,9 @@ export const exploreAssets = pgTable(
       .notNull()
       .references(() => exploreWorks.id, { onDelete: "cascade" }),
     generationTaskId: uuid("generation_task_id").references(() => generationTasks.id, {
-      onDelete: "cascade",
+      onDelete: "set null",
     }),
-    mediaId: uuid("media_id")
-      .notNull()
-      .references(() => aiImages.id, { onDelete: "cascade" }),
+    mediaId: uuid("media_id").references(() => aiImages.id, { onDelete: "set null" }),
     mediaType: text("media_type").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     title: text("title"),
@@ -63,6 +59,7 @@ export const exploreAssets = pgTable(
     requestPayloadSnapshot: jsonb("request_payload_snapshot"),
     provider: text("provider").notNull(),
     providerModel: text("provider_model").notNull(),
+    r2Key: text("r2_key").notNull(),
     resultUrlSnapshot: text("result_url_snapshot").notNull(),
     width: integer("width").notNull(),
     height: integer("height").notNull(),

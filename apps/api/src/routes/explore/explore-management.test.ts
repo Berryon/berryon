@@ -4,11 +4,14 @@ import { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { exploreAssets, exploreWorks } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { seedExploreWork, seedProjectMedia } from "./explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
 let exploreRoute = new Hono();
+let r2Service = new MockR2Service();
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockImplementation(async () => {
@@ -30,6 +33,7 @@ vi.mock("../../lib/mock-session", () => ({
 
 function createTestApp() {
   const app = new Hono();
+  app.use("*", servicesMiddleware({ r2Service }));
   app.route("/api/explore", exploreRoute);
   return app;
 }
@@ -46,6 +50,7 @@ describe("explore management routes", () => {
 
   beforeEach(async () => {
     currentSessionUserId = null;
+    r2Service = new MockR2Service();
     await cleanupDatabase();
   });
 
@@ -221,6 +226,7 @@ describe("explore management routes", () => {
       prompt: null,
       model: null,
     });
+    const copySpy = vi.spyOn(r2Service, "copyObject");
 
     const res = await createTestApp().request("/api/explore/update-assets", {
       method: "POST",
@@ -236,14 +242,17 @@ describe("explore management routes", () => {
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(json.data.work.assets).toHaveLength(1);
+    const [publishedAsset] = json.data.work.assets;
+    const expectedPublishedKey = `explore/${target.workId}/assets/${publishedAsset.id}.png`;
     expect(json.data.work.assets[0]).toMatchObject({
       generationTaskId: null,
       mediaId: upload.mediaId,
       title: "Uploaded frame",
       provider: "upload",
       providerModel: "unknown",
-      url: upload.r2Url,
+      url: `https://img.berryon.art/${expectedPublishedKey}`,
     });
+    expect(copySpy).toHaveBeenCalledWith(upload.r2Key, expectedPublishedKey);
     expect(json.data.work.coverAssetId).toBe(json.data.work.assets[0].id);
 
     const targetAssets = await getDb()
@@ -260,6 +269,7 @@ describe("explore management routes", () => {
       mediaId: upload.mediaId,
       provider: "upload",
       providerModel: "unknown",
+      resultUrlSnapshot: `https://img.berryon.art/${expectedPublishedKey}`,
     });
     expect(untouchedAssets).toHaveLength(1);
     expect(untouchedAssets[0].mediaId).toBe(untouched.mediaId);

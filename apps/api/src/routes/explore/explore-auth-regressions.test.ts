@@ -4,11 +4,14 @@ import { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { exploreAssets, generationTasks } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { seedExploreWork, seedImageTask } from "./explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
 let exploreRoute = new Hono();
+let r2Service = new MockR2Service();
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockImplementation(async () => {
@@ -30,6 +33,7 @@ vi.mock("../../lib/mock-session", () => ({
 
 function createTestApp() {
   const app = new Hono();
+  app.use("*", servicesMiddleware({ r2Service }));
   app.route("/api/explore", exploreRoute);
   return app;
 }
@@ -47,6 +51,7 @@ describe("explore authenticated route regressions", () => {
 
   beforeEach(async () => {
     currentSessionUserId = null;
+    r2Service = new MockR2Service();
     await cleanupDatabase();
   });
 

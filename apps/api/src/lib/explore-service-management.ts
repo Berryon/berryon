@@ -1,11 +1,22 @@
+import { randomUUID } from "node:crypto";
 import type { ListExploreProjectMedia, UpdateExploreAssets, UpdateExploreWork } from "@repo/shared";
 import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../db/schema";
+import type { IR2Service } from "../services/types";
+import { copyExploreAssetSnapshot } from "./explore-published-assets";
 import { asMediaType, getPromptFromPayload, parseCursor } from "./explore-service-helpers";
 
 type ErrorCode = "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND";
 type MakeExploreError = (message: string, status: number, code: ErrorCode) => Error;
+type ExploreR2Service = Pick<IR2Service, "copyObject">;
+type PreparedExploreAsset = {
+  selection: UpdateExploreAssets["selectedMedia"][number];
+  media: typeof aiImages.$inferSelect;
+  assetId: string;
+  r2Key: string;
+  r2Url: string;
+};
 
 function toIso(date: Date) {
   return date.toISOString();
@@ -85,6 +96,9 @@ export async function listExploreProjectMediaForWork(
   makeError: MakeExploreError,
 ) {
   const work = await getOwnedActiveWork(userId, input.workId, makeError);
+  if (!work.projectId) {
+    throw makeError("Source project is no longer available", 400, "BAD_REQUEST");
+  }
   const cursor = parseCursor(input.cursor);
   if (input.cursor != null && !cursor) {
     throw makeError("Invalid cursor", 400, "BAD_REQUEST");
@@ -114,13 +128,18 @@ export async function listExploreProjectMediaForWork(
       .limit(input.size + 1),
   ]);
   const pageRows = mediaRows.slice(0, input.size);
-  const assetsByMediaId = new Map(currentAssets.map((asset) => [asset.mediaId, asset]));
+  const assetsByMediaId = new Map<string, (typeof currentAssets)[number]>();
+  for (const asset of currentAssets) {
+    if (asset.mediaId) {
+      assetsByMediaId.set(asset.mediaId, asset);
+    }
+  }
 
   return {
     work: { id: work.id, projectId: work.projectId, coverAssetId: work.coverAssetId },
     currentAssets: currentAssets.map((asset) => ({
       assetId: asset.id,
-      mediaId: asset.mediaId,
+      mediaId: asset.mediaId ?? asset.id,
       mediaType: asMediaType(asset.mediaType),
       url: asset.resultUrlSnapshot,
       width: asset.width,
@@ -167,56 +186,78 @@ export async function updateExploreAssetsForWork(
   userId: string,
   input: UpdateExploreAssets,
   makeError: MakeExploreError,
+  r2Service: ExploreR2Service,
 ) {
   const mediaIds = input.selectedMedia.map((media) => media.mediaId);
   if (new Set(mediaIds).size !== mediaIds.length) {
     throw makeError("Selected media must be unique", 400, "BAD_REQUEST");
   }
 
+  const work = await getOwnedActiveWork(userId, input.workId, makeError);
+  if (!work.projectId) {
+    throw makeError("Source project is no longer available", 400, "BAD_REQUEST");
+  }
+
+  const mediaRows = await db
+    .select()
+    .from(aiImages)
+    .where(
+      and(...validProjectMediaConditions(userId, work.projectId), inArray(aiImages.id, mediaIds)),
+    );
+  if (mediaRows.length !== mediaIds.length) {
+    throw makeError("Selected media must belong to this work project", 400, "BAD_REQUEST");
+  }
+
+  const tasks = await db
+    .select()
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, userId),
+        eq(generationTasks.projectId, work.projectId),
+        eq(generationTasks.status, "succeeded"),
+      ),
+    );
+  const mediaById = new Map(mediaRows.map((media) => [media.id, media]));
+  const preparedAssets: PreparedExploreAsset[] = [];
+  for (const selection of input.selectedMedia) {
+    const media = mediaById.get(selection.mediaId)!;
+    const assetId = randomUUID();
+    const copied = await copyExploreAssetSnapshot({
+      r2Service,
+      workId: work.id,
+      assetId,
+      media,
+    });
+    preparedAssets.push({ selection, media, assetId, ...copied });
+  }
+
   return db.transaction(async (tx) => {
-    const [work] = await tx
+    const [lockedWork] = await tx
       .select()
       .from(exploreWorks)
       .where(and(eq(exploreWorks.id, input.workId), isNull(exploreWorks.deletedAt)))
       .for("update");
 
-    if (!work) {
+    if (!lockedWork) {
       throw makeError("Explore work not found", 404, "NOT_FOUND");
     }
-    if (work.userId !== userId) {
+    if (lockedWork.userId !== userId) {
       throw makeError("You do not have access to this work", 403, "FORBIDDEN");
     }
-
-    const mediaRows = await tx
-      .select()
-      .from(aiImages)
-      .where(
-        and(...validProjectMediaConditions(userId, work.projectId), inArray(aiImages.id, mediaIds)),
-      );
-    if (mediaRows.length !== mediaIds.length) {
-      throw makeError("Selected media must belong to this work project", 400, "BAD_REQUEST");
+    if (lockedWork.projectId !== work.projectId) {
+      throw makeError("Source project changed while updating assets", 400, "BAD_REQUEST");
     }
-
-    const tasks = await tx
-      .select()
-      .from(generationTasks)
-      .where(
-        and(
-          eq(generationTasks.userId, userId),
-          eq(generationTasks.projectId, work.projectId),
-          eq(generationTasks.status, "succeeded"),
-        ),
-      );
-    const mediaById = new Map(mediaRows.map((media) => [media.id, media]));
 
     await tx.delete(exploreAssets).where(eq(exploreAssets.workId, work.id));
     const insertedAssets = await tx
       .insert(exploreAssets)
       .values(
-        input.selectedMedia.map((selection, index) => {
-          const media = mediaById.get(selection.mediaId)!;
+        preparedAssets.map((prepared, index) => {
+          const { media, selection } = prepared;
           const task = tasks.find((candidate) => taskMatchesMedia(candidate, media.id));
           return {
+            id: prepared.assetId,
             workId: work.id,
             generationTaskId: task?.id ?? null,
             mediaId: media.id,
@@ -227,7 +268,8 @@ export async function updateExploreAssetsForWork(
             requestPayloadSnapshot: task?.requestPayload ?? null,
             provider: task?.provider ?? (media.source === "upload" ? "upload" : "unknown"),
             providerModel: task?.providerModel ?? media.model ?? "unknown",
-            resultUrlSnapshot: media.r2Url,
+            r2Key: prepared.r2Key,
+            resultUrlSnapshot: prepared.r2Url,
             width: media.width,
             height: media.height,
             duration: media.duration,

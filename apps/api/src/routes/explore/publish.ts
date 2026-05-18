@@ -16,7 +16,7 @@ const publishRoute = new Hono().post(
     }
 
     try {
-      const work = await publishExploreWork(session.user.id, c.req.valid("json"));
+      const work = await publishExploreWork(session.user.id, c.req.valid("json"), c.var.r2Service);
       return ok(c, { work }, 201);
     } catch (error) {
       return handleExploreServiceError(c, error);

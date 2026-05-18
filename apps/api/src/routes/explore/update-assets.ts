@@ -16,7 +16,7 @@ const updateAssetsRoute = new Hono().post(
     }
 
     try {
-      const work = await updateExploreAssets(session.user.id, c.req.valid("json"));
+      const work = await updateExploreAssets(session.user.id, c.req.valid("json"), c.var.r2Service);
       return ok(c, { work });
     } catch (error) {
       return handleExploreServiceError(c, error);

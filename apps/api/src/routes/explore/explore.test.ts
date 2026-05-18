@@ -3,12 +3,15 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { exploreAssets, exploreWorks } from "../../db/schema";
+import { exploreAssets, exploreWorks, projects } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { seedExploreWork, seedImageTask } from "./explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
 let exploreRoute = new Hono();
+let r2Service = new MockR2Service();
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockImplementation(async () => {
@@ -30,6 +33,7 @@ vi.mock("../../lib/mock-session", () => ({
 
 function createTestApp() {
   const app = new Hono();
+  app.use("*", servicesMiddleware({ r2Service }));
   app.route("/api/explore", exploreRoute);
   return app;
 }
@@ -61,6 +65,7 @@ describe("explore routes", () => {
 
   beforeEach(async () => {
     currentSessionUserId = null;
+    r2Service = new MockR2Service();
     await cleanupDatabase();
   });
 
@@ -224,6 +229,7 @@ describe("explore routes", () => {
     const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
     const project = await createTestProject(user.id);
     const seeded = await seedImageTask({ userId: user.id, projectId: project.id });
+    const copySpy = vi.spyOn(r2Service, "copyObject");
 
     const app = createTestApp();
     const res = await app.request("/api/explore/publish", {
@@ -255,9 +261,14 @@ describe("explore routes", () => {
       referencesVisibility: "hidden",
       remixAllowed: true,
       mediaCount: 1,
-      coverUrl: seeded.imageUrl,
     });
+    expect(json.data.work.coverUrl).toMatch(
+      new RegExp(`^https://img\\.berryon\\.art/explore/${json.data.work.id}/assets/`),
+    );
+    expect(json.data.work.coverUrl).not.toBe(seeded.imageUrl);
     expect(json.data.work.assets).toHaveLength(1);
+    const [publishedAsset] = json.data.work.assets;
+    const expectedPublishedKey = `explore/${json.data.work.id}/assets/${publishedAsset.id}.png`;
     expect(json.data.work.assets[0]).toMatchObject({
       generationTaskId: seeded.taskId,
       mediaId: seeded.mediaId,
@@ -266,8 +277,9 @@ describe("explore routes", () => {
       requestPayload: seeded.requestPayload,
       provider: "fal",
       providerModel: "nano-banana-2",
-      url: seeded.imageUrl,
+      url: `https://img.berryon.art/${expectedPublishedKey}`,
     });
+    expect(copySpy).toHaveBeenCalledWith(seeded.r2Key, expectedPublishedKey);
 
     const works = await getDb().select().from(exploreWorks).where(eq(exploreWorks.userId, user.id));
     expect(works).toHaveLength(1);
@@ -287,10 +299,21 @@ describe("explore routes", () => {
       generationTaskId: seeded.taskId,
       mediaId: seeded.mediaId,
       promptSnapshot: seeded.requestPayload.prompt,
-      resultUrlSnapshot: seeded.imageUrl,
+      resultUrlSnapshot: `https://img.berryon.art/${expectedPublishedKey}`,
       width: 1024,
       height: 768,
     });
+
+    await getDb().delete(projects).where(eq(projects.id, project.id));
+
+    const detailAfterSourceDelete = await app.request("/api/explore/detail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: json.data.work.id }),
+    });
+    expect(detailAfterSourceDelete.status).toBe(200);
+    const detailJson: any = await detailAfterSourceDelete.json();
+    expect(detailJson.data.work.coverUrl).toBe(`https://img.berryon.art/${expectedPublishedKey}`);
   });
 
   it("rejects publishing another user's task", async () => {
