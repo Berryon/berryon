@@ -36,6 +36,7 @@ import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
+import { CanvasStarterCaseSeeder } from "./canvas-starter-case-seeder";
 import { CanvasTopBar } from "./canvas-top-bar";
 import { getDefaultCanvasUserPreferences } from "./canvas-user-preferences";
 import { ChatPanel } from "./chat-panel";
@@ -62,6 +63,8 @@ interface TldrawCanvasProps {
   onRename?: (newName: string) => void;
   isSaving: boolean;
   showOnboarding?: boolean;
+  starterCaseId?: string | null;
+  onStarterCaseSeeded?: () => void;
   brandBrief?: (BrandBrief & { status: "ready" }) | null;
   brandContext?: BrandContext | null;
 }
@@ -77,6 +80,8 @@ let canvasPropsStore: {
   saveStatus: SaveStatus;
   showOnboarding: boolean;
   onDismissOnboarding: () => void;
+  starterCaseId: string | null;
+  onStarterCaseSeeded: () => void;
   brandBrief: (BrandBrief & { status: "ready" }) | null;
   brandContext: BrandContext | null;
 } | null = null;
@@ -155,6 +160,10 @@ function InFrontOfTheCanvas() {
     <>
       {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
       <AutoGenerateOnMount />
+      <CanvasStarterCaseSeeder
+        starterCaseId={props?.starterCaseId}
+        onSeeded={props?.onStarterCaseSeeded}
+      />
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
@@ -265,6 +274,8 @@ export function TldrawCanvas({
   onRename,
   isSaving,
   showOnboarding = false,
+  starterCaseId = null,
+  onStarterCaseSeeded,
   brandBrief = null,
   brandContext = null,
 }: TldrawCanvasProps) {
@@ -455,6 +466,8 @@ export function TldrawCanvas({
     saveStatus,
     showOnboarding: isOnboardingVisible,
     onDismissOnboarding: () => setIsOnboardingVisible(false),
+    starterCaseId,
+    onStarterCaseSeeded: onStarterCaseSeeded ?? (() => undefined),
     brandBrief,
     brandContext,
   };

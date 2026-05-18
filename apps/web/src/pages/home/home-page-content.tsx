@@ -1,4 +1,5 @@
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
+import { type CanvasStarterCase, buildCanvasStarterRoute } from "@/lib/canvas-starter-cases";
 import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
 import {
   type HomeCreativeRecipe,
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { CanvasStarterCasesSection } from "./canvas-starter-cases-section";
 import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { RecentProjectsSection } from "./recent-projects-section";
@@ -43,6 +45,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   });
   const createProject = useCreateProject();
   const { t } = useTranslation(["projects", "homeCreativeRecipes"]);
+  const { t: tStarterCases } = useTranslation("starterCases");
   const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
   const marketingIntent = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -188,6 +191,27 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     }
   };
 
+  const handleCreateStarterCase = async (starterCase: CanvasStarterCase) => {
+    if (!isAuthenticated) {
+      requireLogin();
+      return;
+    }
+
+    try {
+      const project = await createProject.mutateAsync({
+        name: tStarterCases(starterCase.projectNameKey),
+        description: tStarterCases(starterCase.descriptionKey),
+        isPublic: false,
+      });
+      setCurrentPrompt("");
+      setSelectedRecipe(null);
+      clearReferenceFile();
+      navigate(buildCanvasStarterRoute(project.id, starterCase.id));
+    } catch {
+      // Error is handled by the mutation
+    }
+  };
+
   const recentProjects = projectsData?.projects || [];
   const isCreatingProject = createProject.isPending;
 
@@ -218,6 +242,11 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onPickReferenceFile={openReferencePicker}
         onReferenceFileDrop={acceptReferenceFile}
         onClearReferenceFile={clearReferenceFile}
+      />
+
+      <CanvasStarterCasesSection
+        isCreating={isCreatingProject}
+        onCreateStarterCase={handleCreateStarterCase}
       />
 
       <CreativeRecipesSection

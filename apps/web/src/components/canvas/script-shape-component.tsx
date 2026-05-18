@@ -1,3 +1,4 @@
+import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,20 +44,17 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     }
   }, [editingTitle]);
 
-  // Intercept wheel events: prevent browser pinch-to-zoom, swipe-back
-  // navigation, and stop tldraw from zooming/panning when scrolling
-  // inside the script.
+  // Keep browser swipe-back/zoom guarded, but only capture wheel while
+  // the script is selected and can actually scroll internally.
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
-      // Prevent browser zoom (pinch) and swipe-back navigation (horizontal scroll)
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > 0) e.preventDefault();
-      e.stopPropagation();
+      handleEmbeddedCanvasWheel(el, e, { interactive: isSelected });
     };
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
-  }, []);
+  }, [isSelected]);
 
   const handleContentUpdate = useCallback(
     (markdown: string) => {
@@ -158,7 +156,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: content area only focuses the editor when clicking empty space */}
         <div
           ref={contentRef}
-          className="h-full overflow-y-auto px-5 py-4"
+          className="h-full overflow-y-auto overscroll-contain px-5 py-4"
           onClick={(e) => {
             // Click on empty area (not on tiptap content) → focus editor at end
             if (isSelected && tiptapEditor && e.target === e.currentTarget) {
