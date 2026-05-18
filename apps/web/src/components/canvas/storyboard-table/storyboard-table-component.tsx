@@ -1,3 +1,4 @@
+import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import {
   STORYBOARD_SHOT_TYPE_OPTIONS,
   getStoryboardShotTypeLabelKey,
@@ -51,13 +52,12 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
 
-  // Prevent macOS trackpad swipe-back navigation
+  // Let wheel reach tldraw unless the table can consume it as internal scroll.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > 0) e.preventDefault();
-      e.stopPropagation();
+      handleEmbeddedCanvasWheel(el, e, { interactive: true });
     };
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
@@ -112,7 +112,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
 
         {/* Scrollable body */}
         <InteractiveZone className="min-h-0 flex-1">
-          <div ref={scrollRef} className="h-full overflow-y-auto">
+          <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
             {rows.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                 {t("storyboardTable.empty")}

@@ -22,6 +22,7 @@ export function CanvasPage() {
   const { data: brandBriefData } = useBrandBrief(id);
   const updateProject = useUpdateProject();
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
+  const starterCaseId = searchParams.get("starterCase");
   const rechargeSuccess = searchParams.get("recharge") === "success";
   const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
     onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
@@ -55,6 +56,13 @@ export function CanvasPage() {
     next.delete("onboarding");
     setSearchParams(next, { replace: true });
   }, [onboardingFromQuery, searchParams, setSearchParams]);
+
+  const clearStarterCaseParam = useCallback(() => {
+    if (!starterCaseId) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("starterCase");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, starterCaseId]);
 
   useEffect(() => {
     if (!project || !shouldRedirectToBrandSetup) return;
@@ -129,6 +137,8 @@ export function CanvasPage() {
       onRename={handleRename}
       isSaving={updateProject.isPending}
       showOnboarding={shouldShowOnboarding}
+      starterCaseId={starterCaseId}
+      onStarterCaseSeeded={clearStarterCaseParam}
       brandBrief={readyBrandBrief}
       brandContext={brandContext}
     />

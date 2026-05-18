@@ -4,14 +4,10 @@ import {
   type TLUiComponents,
   Tldraw,
   getSnapshot,
-  loadSnapshot,
-  useEditor,
 } from "tldraw";
 import "tldraw/tldraw.css";
-import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { onCanvasSaveRequest } from "@/lib/canvas-events";
-import { migrateVideoShapes } from "@/lib/canvas-migration";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
@@ -33,9 +29,11 @@ import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { CanvasContextMenu } from "./canvas-context-menu";
+import { CanvasInner, isValidSnapshot } from "./canvas-inner";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
+import { CanvasStarterCaseSeeder } from "./canvas-starter-case-seeder";
 import { CanvasTopBar } from "./canvas-top-bar";
 import { getDefaultCanvasUserPreferences } from "./canvas-user-preferences";
 import { ChatPanel } from "./chat-panel";
@@ -62,6 +60,8 @@ interface TldrawCanvasProps {
   onRename?: (newName: string) => void;
   isSaving: boolean;
   showOnboarding?: boolean;
+  starterCaseId?: string | null;
+  onStarterCaseSeeded?: () => void;
   brandBrief?: (BrandBrief & { status: "ready" }) | null;
   brandContext?: BrandContext | null;
 }
@@ -77,76 +77,12 @@ let canvasPropsStore: {
   saveStatus: SaveStatus;
   showOnboarding: boolean;
   onDismissOnboarding: () => void;
+  starterCaseId: string | null;
+  canSeedStarterCase: boolean;
+  onStarterCaseSeeded: () => void;
   brandBrief: (BrandBrief & { status: "ready" }) | null;
   brandContext: BrandContext | null;
 } | null = null;
-
-function CanvasEventHandler() {
-  const editor = useEditor();
-  const { cancelUpload } = useAIStore();
-  useKeyboardShortcuts(editor);
-
-  useEffect(() => {
-    const unsubscribe = editor.store.listen(
-      (entry) => {
-        for (const record of Object.values(entry.changes.removed)) {
-          if (record.typeName === "shape" && "meta" in record) {
-            const meta = record.meta as unknown as ImageMeta;
-            if (meta?.source === "uploading" && meta.uploadTaskId) {
-              cancelUpload(meta.uploadTaskId);
-            }
-          }
-        }
-      },
-      { source: "user", scope: "document" },
-    );
-    return unsubscribe;
-  }, [editor, cancelUpload]);
-
-  useEffect(() => {
-    function syncSelection() {
-      const ids = editor.getSelectedShapeIds();
-      if (ids.length === 0) {
-        useAgentStore.getState().setSelectedShapeInfo(null);
-        return;
-      }
-      const items: import("@/stores/use-agent-store").SelectedShapeItem[] = [];
-      for (const id of ids) {
-        const shape = editor.getShape(id);
-        if (!shape) continue;
-        const item: import("@/stores/use-agent-store").SelectedShapeItem = {
-          id: shape.id,
-          type: shape.type,
-          label: shape.type,
-        };
-        // Resolve thumbnail URL based on shape type
-        if (shape.type === "image" || shape.type === "video") {
-          const assetId = (shape.props as { assetId?: string }).assetId;
-          if (assetId) {
-            const asset = editor.getAsset(assetId as any);
-            if (asset && "props" in asset) {
-              item.thumbnailUrl = (asset.props as { src?: string }).src ?? undefined;
-            }
-          }
-          const meta = shape.meta as ImageMeta | undefined;
-          if (meta?.name) {
-            item.label = meta.name;
-          }
-        } else if (shape.type === "storyboard-table") {
-          const props = shape.props as { characters?: Array<{ thumbnailUrl?: string }> };
-          item.thumbnailUrl = props.characters?.[0]?.thumbnailUrl ?? undefined;
-        }
-        items.push(item);
-      }
-      useAgentStore.getState().setSelectedShapeInfo({ count: ids.length, items });
-    }
-    syncSelection();
-    const unsub = editor.store.listen(syncSelection, { source: "user", scope: "session" });
-    return unsub;
-  }, [editor]);
-
-  return null;
-}
 
 function InFrontOfTheCanvas() {
   const props = canvasPropsStore;
@@ -155,6 +91,11 @@ function InFrontOfTheCanvas() {
     <>
       {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
       <AutoGenerateOnMount />
+      <CanvasStarterCaseSeeder
+        starterCaseId={props?.starterCaseId}
+        canSeed={props?.canSeedStarterCase}
+        onSeeded={props?.onStarterCaseSeeded}
+      />
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
@@ -203,60 +144,6 @@ const customShapeUtils = [
 
 const customTools = [StickyNoteTool];
 
-function isValidSnapshot(data: unknown): data is { document: unknown } {
-  return (
-    data !== null &&
-    typeof data === "object" &&
-    "document" in data &&
-    data.document !== null &&
-    typeof data.document === "object"
-  );
-}
-
-function CanvasInner({
-  canvasData,
-  onSave,
-}: {
-  canvasData?: unknown;
-  onSave: (data: { document: unknown; session: unknown }) => Promise<void>;
-}) {
-  const editor = useEditor();
-  const hasLoadedRef = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoadedRef.current && isValidSnapshot(canvasData)) {
-      try {
-        loadSnapshot(editor.store, canvasData as Parameters<typeof loadSnapshot>[1]);
-        hasLoadedRef.current = true;
-        migrateVideoShapes(editor);
-        // @ts-expect-error -- history.clear() is protected in tldraw types but needed here
-        editor.history.clear();
-      } catch (e) {
-        console.error("Failed to load canvas data:", e);
-      }
-    }
-  }, [editor, canvasData]);
-
-  useEffect(() => {
-    const handleSave = async () => {
-      const { document, session } = getSnapshot(editor.store);
-      await onSave({ document, session });
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-      const modifier = isMac ? e.metaKey : e.ctrlKey;
-      if (modifier && e.key === "s") {
-        e.preventDefault();
-        handleSave();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editor, onSave]);
-
-  return <CanvasEventHandler />;
-}
-
 export function TldrawCanvas({
   projectId,
   projectName,
@@ -265,6 +152,8 @@ export function TldrawCanvas({
   onRename,
   isSaving,
   showOnboarding = false,
+  starterCaseId = null,
+  onStarterCaseSeeded,
   brandBrief = null,
   brandContext = null,
 }: TldrawCanvasProps) {
@@ -274,6 +163,8 @@ export function TldrawCanvas({
   const { resolvedTheme } = useTheme();
   const { t } = useTranslation("canvas");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [starterSeedReadyKey, setStarterSeedReadyKey] = useState<string | null>(null);
+  const starterSeedKey = `${projectId}:${isValidSnapshot(canvasData) ? "snapshot" : "empty"}`;
 
   const editorRef = useRef<Editor | null>(null);
   const hasUnsavedChangesRef = useRef(false);
@@ -455,6 +346,9 @@ export function TldrawCanvas({
     saveStatus,
     showOnboarding: isOnboardingVisible,
     onDismissOnboarding: () => setIsOnboardingVisible(false),
+    starterCaseId,
+    canSeedStarterCase: starterSeedReadyKey === starterSeedKey,
+    onStarterCaseSeeded: onStarterCaseSeeded ?? (() => undefined),
     brandBrief,
     brandContext,
   };
@@ -471,7 +365,12 @@ export function TldrawCanvas({
         components={{ InFrontOfTheCanvas, ...tldrawErrorComponents, ...uiComponents }}
         onMount={handleMount}
       >
-        <CanvasInner canvasData={canvasData} onSave={onSave} />
+        <CanvasInner
+          key={starterSeedKey}
+          canvasData={canvasData}
+          onSave={onSave}
+          onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
+        />
       </Tldraw>
       <ChatPanel brandContext={brandContext} />
     </div>
