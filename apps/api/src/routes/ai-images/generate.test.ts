@@ -56,6 +56,14 @@ function createTestApp(overrides?: {
   };
 }
 
+function requestGenerate(app: Hono, body: Record<string, unknown>) {
+  return app.request("/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 async function seedActiveTasks(projectId: string, userId: string, count: number) {
   const db = getDb();
 
@@ -413,38 +421,45 @@ describe("AI Image Generation Route", () => {
   });
 
   describe("POST /generate — gpt-image-2", () => {
-    it("rejects request without width/height", async () => {
-      const { app } = createTestApp();
+    const gpt2Base = () => ({
+      projectId: testProject.id,
+      prompt: "a cat",
+      model: "gpt-image-2",
+      quality: "medium",
+    });
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "gpt-image-2",
-          quality: "medium",
-          // no width/height
-        }),
+    it("rejects non-auto request without width/height", async () => {
+      const { app } = createTestApp();
+      const res = await requestGenerate(app, {
+        ...gpt2Base(),
+        aspectRatio: "1:1",
+        // no width/height
       });
 
       expect(res.status).toBe(400);
     });
 
+    it("accepts auto aspect ratio without width/height", async () => {
+      const { app } = createTestApp();
+      const res = await requestGenerate(app, {
+        ...gpt2Base(),
+        aspectRatio: "auto",
+        numberOfImages: 1,
+      });
+
+      expect(res.status).toBe(201);
+      const json: any = await res.json();
+      expect(json.data.task.requestPayload.payload).toMatchObject({ aspectRatio: "auto" });
+      expect(json.data.task.requestPayload.payload.width).toBeUndefined();
+      expect(json.data.task.requestPayload.payload.height).toBeUndefined();
+    });
+
     it("rejects non-multiple-of-16 width", async () => {
       const { app } = createTestApp();
-
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "gpt-image-2",
-          quality: "medium",
-          width: 1000,
-          height: 1024,
-        }),
+      const res = await requestGenerate(app, {
+        ...gpt2Base(),
+        width: 1000,
+        height: 1024,
       });
 
       expect(res.status).toBe(400);
@@ -454,18 +469,10 @@ describe("AI Image Generation Route", () => {
 
     it("rejects aspect ratio > 3:1", async () => {
       const { app } = createTestApp();
-
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "gpt-image-2",
-          quality: "medium",
-          width: 3072,
-          height: 960,
-        }),
+      const res = await requestGenerate(app, {
+        ...gpt2Base(),
+        width: 3072,
+        height: 960,
       });
 
       expect(res.status).toBe(400);
@@ -475,21 +482,14 @@ describe("AI Image Generation Route", () => {
 
     it("accepts preset aspect ratio with gpt-image-2 custom dimensions", async () => {
       const { app } = createTestApp();
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "gpt-image-2",
-          aspectRatio: "1:1",
-          quality: "high",
-          width: 864,
-          height: 1536,
-          numberOfImages: 1,
-        }),
+      const res = await requestGenerate(app, {
+        ...gpt2Base(),
+        aspectRatio: "1:1",
+        quality: "high",
+        width: 864,
+        height: 1536,
+        numberOfImages: 1,
       });
-
       expect(res.status).toBe(201);
       const json: any = await res.json();
       expect(json.data.task.creditsReserved).toBe(18); // high @ 864×1536 rounds to 1,572,864 px bucket

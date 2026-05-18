@@ -70,6 +70,8 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   const modelConfig = getImageModelConfig(model as AIModel);
   const imageCount = numberOfImages || 1;
   let requestAspectRatio = aspectRatio;
+  let requestWidth = data.width;
+  let requestHeight = data.height;
 
   if (!modelConfig.supportedSizes.includes(imageSize)) {
     return errors.badRequest(
@@ -107,17 +109,23 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   }
   const quality = modelConfig.supportsQuality ? data.quality : undefined;
 
-  // Custom dimensions: required for supportsCustomDimensions models; run the
+  // Custom dimensions: supportsCustomDimensions models accept either
+  // `aspectRatio: "auto"` or a concrete W/H pair. Concrete dimensions run the
   // shared validator (same rules as the frontend component).
   if (modelConfig.supportsCustomDimensions) {
-    if (!data.width || !data.height) {
+    if (aspectRatio === "auto") {
+      requestAspectRatio = "auto";
+      requestWidth = undefined;
+      requestHeight = undefined;
+    } else if (!data.width || !data.height) {
       return errors.badRequest(c, "width and height are required for this model");
+    } else {
+      const dimErr = validateGptImage2Dimensions(data.width, data.height);
+      if (dimErr) {
+        return errors.badRequest(c, dimErr);
+      }
+      requestAspectRatio = deriveAspectRatioFromDimensions(data.width, data.height);
     }
-    const dimErr = validateGptImage2Dimensions(data.width, data.height);
-    if (dimErr) {
-      return errors.badRequest(c, dimErr);
-    }
-    requestAspectRatio = deriveAspectRatioFromDimensions(data.width, data.height);
   }
 
   const rateLimitError = checkAIRateLimit(c, session.user.id);
@@ -139,8 +147,8 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
         numberOfImages: imageCount,
         referenceImages: data.referenceImages,
         quality,
-        width: data.width,
-        height: data.height,
+        width: requestWidth,
+        height: requestHeight,
       },
     });
 

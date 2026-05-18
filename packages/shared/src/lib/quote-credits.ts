@@ -73,11 +73,12 @@ export function quoteImageCredits(input: {
   // the nearest fal-documented bucket by total pixel count.
   if (profile.sizeQualityMatrix) {
     const quality = input.quality ?? "medium";
-    const width = input.width ?? 1024;
-    const height = input.height ?? 1024;
-    const pixels = width * height;
     const buckets = profile.sizeQualityMatrix.buckets;
-    const bucket = buckets.find((b) => pixels <= b.maxPixels) ?? buckets[buckets.length - 1];
+    const bucket =
+      input.aspectRatio === "auto"
+        ? buckets[buckets.length - 1]
+        : (buckets.find((b) => (input.width ?? 1024) * (input.height ?? 1024) <= b.maxPixels) ??
+          buckets[buckets.length - 1]);
     const perImageCredits = bucket.credits[quality];
     return buildQuote({
       profileId: binding.profileId,

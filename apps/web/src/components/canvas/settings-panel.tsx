@@ -73,7 +73,7 @@ interface ImageSettingsProps {
   /** Custom dimensions for models with supportsCustomDimensions (e.g. gpt-image-2). */
   width: number | undefined;
   height: number | undefined;
-  setDimensions?: (w: number, h: number) => void;
+  setDimensions?: (w: number | undefined, h: number | undefined) => void;
   setWidth: (w: number) => void;
   setHeight: (h: number) => void;
 }
@@ -131,6 +131,12 @@ function ImageSettings({
           <GptImageSizeInput
             width={width ?? 1024}
             height={height ?? 1024}
+            isAuto={aspectRatio === "auto"}
+            onAutoChange={() => {
+              if (onAspectRatioChange) onAspectRatioChange("auto");
+              else setAspectRatio("auto");
+              setDimensions?.(undefined, undefined);
+            }}
             onPresetChange={(ratio) =>
               onAspectRatioChange ? onAspectRatioChange(ratio) : setAspectRatio(ratio)
             }

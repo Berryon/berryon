@@ -134,6 +134,18 @@ test("clampImageParamsForModel: gpt-image-2 derives W/H from aspect ratio when d
   assert.equal(clamped.height, 1536);
 });
 
+test("clampImageParamsForModel: gpt-image-2 preserves auto without width/height", () => {
+  const gpt2 = getImageModelConfig("gpt-image-2");
+  const clamped = clampImageParamsForModel(gpt2, {
+    aspectRatio: "auto",
+    width: undefined,
+    height: undefined,
+  });
+  assert.equal(clamped.aspectRatio, "auto");
+  assert.equal(clamped.width, undefined);
+  assert.equal(clamped.height, undefined);
+});
+
 test("clampImageParamsForModel: gpt-image-2 derives W/H for non-square supported ratios", () => {
   const gpt2 = getImageModelConfig("gpt-image-2");
 

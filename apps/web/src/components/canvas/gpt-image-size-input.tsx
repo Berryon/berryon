@@ -16,14 +16,18 @@ import {
 export interface GptImageSizeInputProps {
   width: number;
   height: number;
+  isAuto: boolean;
   onChange: (width: number, height: number) => void;
+  onAutoChange: () => void;
   onPresetChange: (ratio: AspectRatio) => void;
 }
 
 export function GptImageSizeInput({
   width,
   height,
+  isAuto,
   onChange,
+  onAutoChange,
   onPresetChange,
 }: GptImageSizeInputProps) {
   const { t } = useTranslation("canvas");
@@ -44,12 +48,17 @@ export function GptImageSizeInput({
 
   const widthDraft = tryCommitDimension({ raw: widthRaw });
   const heightDraft = tryCommitDimension({ raw: heightRaw });
-  const err =
-    widthDraft.ok && heightDraft.ok
-      ? validateGptImage2Dimensions(widthDraft.value, heightDraft.value)
-      : "errors.gptImage2.integer";
+  let err: string | null = null;
+  if (!isAuto) {
+    if (widthDraft.ok && heightDraft.ok) {
+      err = validateGptImage2Dimensions(widthDraft.value, heightDraft.value);
+    } else {
+      err = "errors.gptImage2.integer";
+    }
+  }
 
   function commitWidth() {
+    if (isAuto) return;
     const result = widthDraft;
     if (!result.ok) return;
     if (locked) {
@@ -65,6 +74,7 @@ export function GptImageSizeInput({
   }
 
   function commitHeight() {
+    if (isAuto) return;
     const result = heightDraft;
     if (!result.ok) return;
     if (locked) {
@@ -90,6 +100,7 @@ export function GptImageSizeInput({
               type="number"
               aria-label={t("settings.width")}
               value={widthRaw}
+              disabled={isAuto}
               onChange={(e) => setWidthRaw(e.target.value)}
               onBlur={commitWidth}
               onKeyDown={(e) => {
@@ -98,17 +109,18 @@ export function GptImageSizeInput({
                   (e.target as HTMLInputElement).blur();
                 }
               }}
-              className="w-full bg-transparent text-xs outline-none"
+              className="w-full bg-transparent text-xs outline-none disabled:cursor-not-allowed disabled:text-muted-foreground/70"
             />
           </div>
         </label>
         <button
           type="button"
+          disabled={isAuto}
           onClick={() => setLocked((v) => !v)}
           aria-pressed={locked}
           aria-label={t("settings.lockRatio")}
           title={t("settings.lockRatio")}
-          className={`rounded-[6px] border border-border/80 p-1.5 transition-colors ${
+          className={`rounded-[6px] border border-border/80 p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             locked
               ? "bg-background/95 text-foreground"
               : "bg-background text-muted-foreground hover:bg-accent/80 hover:text-foreground"
@@ -124,6 +136,7 @@ export function GptImageSizeInput({
               type="number"
               aria-label={t("settings.height")}
               value={heightRaw}
+              disabled={isAuto}
               onChange={(e) => setHeightRaw(e.target.value)}
               onBlur={commitHeight}
               onKeyDown={(e) => {
@@ -132,7 +145,7 @@ export function GptImageSizeInput({
                   (e.target as HTMLInputElement).blur();
                 }
               }}
-              className="w-full bg-transparent text-xs outline-none"
+              className="w-full bg-transparent text-xs outline-none disabled:cursor-not-allowed disabled:text-muted-foreground/70"
             />
           </div>
         </label>
@@ -141,6 +154,22 @@ export function GptImageSizeInput({
       {err && <p className="text-[11px] text-destructive">{t(err)}</p>}
 
       <div className="grid grid-cols-4 gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedPresetLabel(null);
+            onAutoChange();
+          }}
+          className={`flex flex-col items-center justify-center gap-1 rounded-[7px] border px-1 py-2 transition-colors ${
+            isAuto
+              ? "border-border bg-background/95 text-foreground"
+              : "border-border/80 bg-background/80 text-muted-foreground hover:border-border hover:bg-accent/85 hover:text-foreground"
+          }`}
+        >
+          <span className="flex h-6 items-center text-[10px] font-medium leading-none">
+            {t("settings.auto")}
+          </span>
+        </button>
         {GPT2_PRESETS.map((p) => {
           const active = isGptPresetActive(selectedPresetLabel, p.label);
           return (

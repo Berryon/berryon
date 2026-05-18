@@ -72,3 +72,29 @@ test("getNextPlaceholderDraftState preserves explicit requested dimensions for c
     source: "draft",
   });
 });
+
+test("getNextPlaceholderDraftState clears requested dimensions for auto size", () => {
+  const next = getNextPlaceholderDraftState(
+    {
+      frame: { x: 0, y: 0, w: 320, h: 320 },
+      meta: {
+        aspectRatio: "1536:1280",
+        mediaType: "image",
+        requestedWidth: 1536,
+        requestedHeight: 1280,
+        source: "draft",
+      },
+    },
+    {
+      aspectRatio: "auto",
+      mediaType: "image",
+      baseSize: 320,
+    },
+  );
+
+  assert.deepEqual(next.meta, {
+    aspectRatio: "auto",
+    mediaType: "image",
+    source: "draft",
+  });
+});
