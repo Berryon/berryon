@@ -104,7 +104,7 @@ export function RechargeDialog() {
       return json.data;
     },
     onSuccess: (data) => {
-      window.location.href = data.checkoutUrl;
+      window.location.replace(data.checkoutUrl);
     },
   });
 

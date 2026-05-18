@@ -129,7 +129,7 @@ export function BillingTab() {
       if (!json.success) {
         throw new Error(json.error?.message || t("settings:billing.billingPortalFailed"));
       }
-      window.location.href = json.data.portalUrl;
+      window.location.replace(json.data.portalUrl);
     } catch {
       setIsOpeningPortal(false);
       toast.error(t("settings:billing.billingPortalFailed"));

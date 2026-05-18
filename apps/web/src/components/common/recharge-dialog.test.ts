@@ -24,6 +24,11 @@ test("recharge dialog does not fetch private user or checkout data while signed 
   assert.match(dialogSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
 });
 
+test("recharge dialog replaces history when redirecting to Stripe checkout", () => {
+  assert.match(dialogSource, /window\.location\.replace\(data\.checkoutUrl\)/);
+  assert.doesNotMatch(dialogSource, /window\.location\.href = data\.checkoutUrl/);
+});
+
 test("recharge dialog includes model provider and Stripe trust proof", () => {
   assert.match(dialogSource, /RECHARGE_MODEL_FAMILIES/);
   assert.match(dialogSource, /RechargeModelMarquee/);

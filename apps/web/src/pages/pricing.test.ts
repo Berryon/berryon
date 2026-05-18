@@ -9,3 +9,8 @@ test("pricing login redirect preserves the selected return page", () => {
   assert.match(pricingSource, /useLocation\(\)/);
   assert.match(pricingSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
 });
+
+test("pricing replaces history when redirecting to Stripe checkout", () => {
+  assert.match(pricingSource, /window\.location\.replace\(data\.checkoutUrl\)/);
+  assert.doesNotMatch(pricingSource, /window\.location\.href = data\.checkoutUrl/);
+});
