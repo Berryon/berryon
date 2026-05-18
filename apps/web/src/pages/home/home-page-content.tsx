@@ -38,7 +38,7 @@ const HOME_REFERENCE_IMAGE_TYPES = [
 export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: projectsData, isLoading: isLoadingProjects } = useProjects(1, 10, {
+  const { data: projectsData } = useProjects(1, 10, {
     enabled: isAuthenticated,
   });
   const createProject = useCreateProject();
@@ -190,6 +190,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
 
   const recentProjects = projectsData?.projects || [];
   const isCreatingProject = createProject.isPending;
+  const shouldShowRecentProjects = isAuthenticated && recentProjects.length > 0;
 
   return (
     <>
@@ -225,13 +226,11 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onSelectRecipe={handleSelectRecipe}
       />
 
-      {isAuthenticated && (
+      {shouldShowRecentProjects && (
         <RecentProjectsSection
-          isLoadingProjects={isLoadingProjects}
           recentProjects={recentProjects}
           onCreateBlank={handleCreateBlank}
           isCreatingProject={isCreatingProject}
-          isAuthenticated={isAuthenticated}
         />
       )}
     </>

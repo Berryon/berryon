@@ -28,7 +28,11 @@ test("signed-out project actions on home route through login", () => {
 });
 
 test("signed-out home does not render recent projects before community work", () => {
-  assert.match(homeContentSource, /isAuthenticated && \(\s*<RecentProjectsSection/);
+  assert.match(
+    homeContentSource,
+    /const shouldShowRecentProjects = isAuthenticated && recentProjects\.length > 0;/,
+  );
+  assert.match(homeContentSource, /shouldShowRecentProjects && \(\s*<RecentProjectsSection/);
 });
 
 test("signed-out marketing launch intent remains in the URL until login", () => {
