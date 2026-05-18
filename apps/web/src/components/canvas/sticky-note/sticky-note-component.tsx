@@ -1,3 +1,4 @@
+import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { STICKY_NOTE_COLORS } from "@/lib/shapes/sticky-note/sticky-note-colors";
 import type { TLStickyNoteShape } from "@/lib/shapes/sticky-note/sticky-note-types";
@@ -67,17 +68,16 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
     }
   }, [isEditing, tiptapEditor]);
 
-  // Intercept wheel events: prevent swipe-back navigation and tldraw zoom
+  // Capture wheel only while editing and while the note can scroll internally.
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > 0) e.preventDefault();
-      e.stopPropagation();
+      handleEmbeddedCanvasWheel(el, e, { interactive: isEditing });
     };
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
-  }, []);
+  }, [isEditing]);
 
   return (
     <div
@@ -98,7 +98,7 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
         <div
           ref={contentRef}
           style={{ fontSize }}
-          className="h-full overflow-y-auto p-4"
+          className="h-full overflow-y-auto overscroll-contain p-4"
           onClick={(e) => {
             if (isEditing && tiptapEditor && e.target === e.currentTarget) {
               tiptapEditor.commands.focus("end");
