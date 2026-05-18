@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "@/stores/ai-store-constants";
 import {
+  clampImageParamsForModel,
   clampVideoInputModeForModel,
   createDefaultGenerationParams,
   createPendingGenerationDraft,
@@ -38,6 +39,30 @@ test("getGenerationSettingsSummary describes image custom dimensions and count",
   };
 
   assert.equal(getGenerationSettingsSummary(params), "1536x1024 x2");
+});
+
+test("getGenerationSettingsSummary describes gpt-image-2 auto size and count", () => {
+  const params = {
+    ...createDefaultGenerationParams(),
+    aspectRatio: "auto" as const,
+    width: undefined,
+    height: undefined,
+    numberOfImages: 2,
+  };
+
+  assert.equal(getGenerationSettingsSummary(params), "Auto x2");
+});
+
+test("clampImageParamsForModel allows gpt-image-2 auto without dimensions", () => {
+  const clamped = clampImageParamsForModel(DEFAULT_MODEL, {
+    aspectRatio: "auto",
+    width: undefined,
+    height: undefined,
+  });
+
+  assert.equal(clamped.aspectRatio, "auto");
+  assert.equal(clamped.width, undefined);
+  assert.equal(clamped.height, undefined);
 });
 
 test("getGenerationSettingsSummary describes video ratio and duration", () => {

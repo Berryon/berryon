@@ -78,9 +78,13 @@ export function getNextPlaceholderDraftState(
   // Strip undefined values from meta — tldraw validates that all meta values
   // are JSON-serializable. Spreading shape.meta can include undefined fields.
   const sanitizedMeta: PlaceholderDraftMeta = {};
+  const clearRequestedDimensions = options.aspectRatio === "auto";
   const source = current.meta ?? {};
   for (const [key, value] of Object.entries(source)) {
-    if (value !== undefined) {
+    if (
+      value !== undefined &&
+      (!clearRequestedDimensions || (key !== "requestedWidth" && key !== "requestedHeight"))
+    ) {
       sanitizedMeta[key] = value;
     }
   }

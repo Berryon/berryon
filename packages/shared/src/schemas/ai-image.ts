@@ -93,9 +93,9 @@ export const generateImageSchema = z.object({
     .optional(),
   // Quality tier (only used by models with supportsQuality; ignored otherwise)
   quality: imageQualitySchema.optional(),
-  // Custom pixel dimensions. Required when model uses supportsCustomDimensions
-  // (currently only gpt-image-2). Route handler enforces the requirement and
-  // runs validateGptImage2Dimensions.
+  // Custom pixel dimensions for supportsCustomDimensions models
+  // (currently gpt-image-2). Omitted when aspectRatio is "auto"; otherwise
+  // the route enforces both values and runs validateGptImage2Dimensions.
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 });

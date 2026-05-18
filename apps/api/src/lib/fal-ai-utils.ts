@@ -479,7 +479,8 @@ export function buildFalInput(
       if (quality) input.quality = quality;
       break;
     case "custom-wh":
-      input.image_size = { width: width ?? 1024, height: height ?? 1024 };
+      input.image_size =
+        aspectRatio === "auto" ? "auto" : { width: width ?? 1024, height: height ?? 1024 };
       if (quality) input.quality = quality;
       break;
   }

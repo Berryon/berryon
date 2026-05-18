@@ -147,8 +147,10 @@ export function FloatingActionBar({
     setParams((prev) => ({ ...prev, quality: q }));
   }, []);
   const setDimensions = useCallback(
-    (w: number, h: number) => {
-      syncSelectedImagePlaceholderDimensions(editor, selection, w, h);
+    (w: number | undefined, h: number | undefined) => {
+      if (w && h) {
+        syncSelectedImagePlaceholderDimensions(editor, selection, w, h);
+      }
       setParams((prev) => ({ ...prev, width: w, height: h }));
     },
     [editor, selection],
@@ -391,12 +393,10 @@ export function FloatingActionBar({
 
   const dimsInvalid =
     currentModel.supportsCustomDimensions === true &&
+    aspectRatio !== "auto" &&
     (!width || !height || validateGptImage2Dimensions(width, height) !== null);
 
-  // Only show fields the user can actually change. Hide fixed values to avoid
-  // confusing users (e.g. "2K" shown for seedream-4.5 which has only one size).
-  // For supportsCustomDimensions models (gpt-image-2), show the current W×H
-  // instead of aspectRatio/imageSize (which are vestigial for those models).
+  // Only show fields the user can actually change; hide fixed values.
   let settingsSummary: string;
   if (isVideo) {
     const videoParts: string[] = [videoAspectRatio];
@@ -408,7 +408,8 @@ export function FloatingActionBar({
     }
     settingsSummary = videoParts.join(" \u00B7 ");
   } else if (currentModel.supportsCustomDimensions) {
-    settingsSummary = `${width ?? 1024}\u00D7${height ?? 1024}`;
+    settingsSummary =
+      aspectRatio === "auto" ? t("settings.auto") : `${width ?? 1024}\u00D7${height ?? 1024}`;
     if (numberOfImages > 1) {
       settingsSummary += ` x${numberOfImages}`;
     }

@@ -272,7 +272,10 @@ export function HomePromptPanel({
                       setQuality: (q: ImageQuality | undefined) => updateParam("quality", q),
                       width,
                       height,
-                      setDimensions: (nextWidth: number, nextHeight: number) =>
+                      setDimensions: (
+                        nextWidth: number | undefined,
+                        nextHeight: number | undefined,
+                      ) =>
                         setGenerationParams((prev) => ({
                           ...prev,
                           width: nextWidth,

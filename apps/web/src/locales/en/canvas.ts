@@ -374,6 +374,7 @@ export const canvas = {
       high: "High",
     },
     size: "Size",
+    auto: "Auto",
     width: "W",
     height: "H",
     lockRatio: "Lock ratio",

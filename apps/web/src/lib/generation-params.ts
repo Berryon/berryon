@@ -93,9 +93,16 @@ const GPT2_DIMENSIONS_BY_RATIO: Partial<Record<AspectRatio, { width: number; hei
   "21:9": { width: 1344, height: 576 },
 };
 
-function getCustomDimensionsWish(wish: ImageParamsWish): { width: number; height: number } {
+function getCustomDimensionsWish(wish: ImageParamsWish): {
+  width: number | undefined;
+  height: number | undefined;
+} {
   if (wish.width && wish.height && validateGptImage2Dimensions(wish.width, wish.height) === null) {
     return { width: wish.width, height: wish.height };
+  }
+
+  if (wish.aspectRatio === "auto") {
+    return { width: undefined, height: undefined };
   }
 
   if (wish.aspectRatio) {
@@ -254,6 +261,9 @@ export function getGenerationSettingsSummary(params: GenerationParams): string {
   }
 
   if (params.currentModel.supportsCustomDimensions) {
+    if (params.aspectRatio === "auto") {
+      return `Auto${params.numberOfImages > 1 ? ` x${params.numberOfImages}` : ""}`;
+    }
     const width = params.width ?? 1024;
     const height = params.height ?? 1024;
     return `${width}x${height}${params.numberOfImages > 1 ? ` x${params.numberOfImages}` : ""}`;

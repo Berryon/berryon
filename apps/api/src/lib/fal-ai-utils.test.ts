@@ -261,6 +261,12 @@ describe("buildFalInput — gpt-image-2", () => {
     expect(input.image_size).toEqual({ width: 1024, height: 1024 });
   });
 
+  it("emits image_size auto for gpt-image-2 auto size", () => {
+    const input = buildFalInput("gpt-image-2", "a cat", "auto", "1K", 1, undefined, "medium");
+    expect(input.image_size).toBe("auto");
+    expect(input.quality).toBe("medium");
+  });
+
   it("does not emit quality when omitted", () => {
     const input = buildFalInput(
       "gpt-image-2",

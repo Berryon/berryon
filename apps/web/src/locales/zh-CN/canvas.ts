@@ -371,6 +371,7 @@ export const canvas = {
       high: "高",
     },
     size: "尺寸",
+    auto: "自动",
     width: "宽",
     height: "高",
     lockRatio: "锁定比例",
