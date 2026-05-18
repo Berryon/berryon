@@ -159,6 +159,7 @@ export function TaskInspector({
   const errorMessage = task?.errorMessage ?? "";
   const canRetry = task?.status === "failed" || task?.status === "cancelled";
   const canCancel = task?.status === "queued";
+  const hasInspectorActions = Boolean(selectedResult) || canRetry;
 
   const copyText = async (text: string, message: string) => {
     try {
@@ -265,6 +266,44 @@ export function TaskInspector({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {hasInspectorActions ? (
+          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
+            {selectedResult ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void downloadTaskResult(selectedResult, Math.max(0, selectedIndex))}
+              >
+                <DownloadSimpleIcon className="h-3.5 w-3.5" />
+                {t("rail.preview.download")}
+              </Button>
+            ) : null}
+            {results.length > 1 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleDownloadAll}
+                disabled={isDownloadingAll}
+              >
+                <PackageIcon className="h-3.5 w-3.5" />
+                {t("rail.preview.downloadAll", { count: results.length })}
+              </Button>
+            ) : null}
+            {showCanvasActions && selectedResult ? (
+              <Button size="sm" onClick={handlePlace} disabled={isPlacing}>
+                <PushPinIcon className="h-3.5 w-3.5" />
+                {t("rail.preview.placeOnCanvas")}
+              </Button>
+            ) : null}
+            {canRetry ? (
+              <Button size="sm" onClick={handleRetry} disabled={isRetrying}>
+                <ArrowClockwiseIcon className="h-3.5 w-3.5" />
+                {t("rail.taskDetail.action.retry")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="flex h-[clamp(360px,52vh,560px)] items-center justify-center bg-background p-4">
           <div
             key={selectedResult?.mediaId ?? task.id}
@@ -309,42 +348,6 @@ export function TaskInspector({
             ))}
           </div>
         ) : null}
-
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-          {selectedResult ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void downloadTaskResult(selectedResult, Math.max(0, selectedIndex))}
-            >
-              <DownloadSimpleIcon className="h-3.5 w-3.5" />
-              {t("rail.preview.download")}
-            </Button>
-          ) : null}
-          {results.length > 1 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleDownloadAll}
-              disabled={isDownloadingAll}
-            >
-              <PackageIcon className="h-3.5 w-3.5" />
-              {t("rail.preview.downloadAll", { count: results.length })}
-            </Button>
-          ) : null}
-          {showCanvasActions && selectedResult ? (
-            <Button size="sm" onClick={handlePlace} disabled={isPlacing}>
-              <PushPinIcon className="h-3.5 w-3.5" />
-              {t("rail.preview.placeOnCanvas")}
-            </Button>
-          ) : null}
-          {canRetry ? (
-            <Button size="sm" onClick={handleRetry} disabled={isRetrying}>
-              <ArrowClockwiseIcon className="h-3.5 w-3.5" />
-              {t("rail.taskDetail.action.retry")}
-            </Button>
-          ) : null}
-        </div>
 
         <div className="space-y-5 px-4 py-4">
           {task.status === "failed" && errorMessage ? (
