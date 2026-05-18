@@ -25,12 +25,12 @@ import {
   type VideoResolution,
   quoteImageCredits,
   quoteVideoCredits,
-  validateGptImage2Dimensions,
 } from "@repo/shared";
 import { motion } from "framer-motion";
 import type { Dispatch, DragEvent, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isHomePromptDimensionsInvalid } from "./home-prompt-panel-utils";
 
 interface HomePromptPanelProps {
   currentPrompt: string;
@@ -155,9 +155,12 @@ export function HomePromptPanel({
         height,
       }).finalCredits;
 
-  const dimsInvalid =
-    currentModel.supportsCustomDimensions === true &&
-    (!width || !height || validateGptImage2Dimensions(width, height) !== null);
+  const dimsInvalid = isHomePromptDimensionsInvalid({
+    supportsCustomDimensions: currentModel.supportsCustomDimensions === true,
+    aspectRatio,
+    width,
+    height,
+  });
   const canCreate = currentPrompt.trim().length > 0 && !isCreating && !dimsInvalid;
   const settingsSummary = getGenerationSettingsSummary(generationParams);
   const promptSurfaceClass = isDraggingReference
