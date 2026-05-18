@@ -28,12 +28,7 @@ import {
   getGenerationTaskTitle,
 } from "../generation-task-panel-utils";
 import type { TaskResult } from "./task-center-types";
-import {
-  getReadableTaskParams,
-  getTaskInspectorActionBarClassName,
-  getTaskResult,
-  getTaskResults,
-} from "./task-center-utils";
+import { getReadableTaskParams, getTaskResult, getTaskResults } from "./task-center-utils";
 import {
   downloadAllTaskResults,
   downloadTaskResult,
@@ -272,7 +267,7 @@ export function TaskInspector({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {hasInspectorActions ? (
-          <div className={getTaskInspectorActionBarClassName()}>
+          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
             {selectedResult ? (
               <Button
                 variant="ghost"
