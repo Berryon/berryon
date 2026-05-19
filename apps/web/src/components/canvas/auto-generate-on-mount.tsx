@@ -7,7 +7,6 @@ import {
   shouldAutoSubmitPendingGenerationDraft,
 } from "@/lib/generation-params";
 import { takePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
-import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -16,19 +15,12 @@ import { useEditor } from "tldraw";
 /**
  * Consumes home-page generation intent on mount. New quick-create projects
  * carry a full generation draft and submit it directly on the blank canvas.
- * Older prompt-only entry points still fall back to opening the chat composer.
+ * Prompt-only fallbacks are restored into the canvas generation input, not
+ * the agent chat panel.
  */
 export function AutoGenerateOnMount() {
-  const consumed = useRef(false);
-
-  const {
-    currentPrompt,
-    setCurrentPrompt,
-    pendingGenerationDraft,
-    projectId,
-    setPendingGenerationDraft,
-  } = useAIStore();
-  const { openPanel, setComposerDraft } = useAgentStore();
+  const { setCurrentPrompt, pendingGenerationDraft, projectId, setPendingGenerationDraft } =
+    useAIStore();
 
   useEffect(() => {
     if (pendingGenerationDraft || !projectId) return;
@@ -41,45 +33,31 @@ export function AutoGenerateOnMount() {
     setPendingGenerationDraft(restoredDraft);
   }, [pendingGenerationDraft, projectId, setPendingGenerationDraft]);
 
-  useEffect(() => {
-    if (pendingGenerationDraft || !projectId) return;
-    if (consumed.current || !currentPrompt.trim()) return;
-    consumed.current = true;
-
-    const prompt = currentPrompt.trim();
-    // Clear the store prompt so it doesn't fire again
-    setCurrentPrompt("");
-
-    // Fill prompt into chat composer and open panel
-    setComposerDraft(prompt);
-    openPanel();
-  }, [
-    currentPrompt,
-    openPanel,
-    pendingGenerationDraft,
-    projectId,
-    setComposerDraft,
-    setCurrentPrompt,
-  ]);
-
   if (pendingGenerationDraft && projectId) {
     logAutoGeneration("submitting pending draft from store", {
       projectId,
       promptLength: pendingGenerationDraft.prompt.length,
     });
-    return <PendingGenerationSubmitter draft={pendingGenerationDraft} />;
+    return (
+      <PendingGenerationSubmitter draft={pendingGenerationDraft} restorePrompt={setCurrentPrompt} />
+    );
   }
 
   return null;
 }
 
-function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }) {
-  const phase = useRef<"idle" | "uploading" | "generated" | "opened">("idle");
+function PendingGenerationSubmitter({
+  draft,
+  restorePrompt,
+}: {
+  draft: PendingGenerationDraft;
+  restorePrompt: (prompt: string) => void;
+}) {
+  const phase = useRef<"idle" | "uploading" | "generated" | "restored">("idle");
   const editor = useEditor();
   const [prompt, setPrompt] = useState(draft.prompt);
   const [uploadedReference, setUploadedReference] = useState<RefImage | null>(null);
   const clearPendingGenerationDraft = useAIStore((state) => state.clearPendingGenerationDraft);
-  const { openPanel, setComposerDraft } = useAgentStore();
   const { handleGenerate } = useGenerationHandlers({
     selection: { type: "none" },
     prompt,
@@ -89,12 +67,11 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
   });
 
   useEffect(() => {
-    if (phase.current === "generated" || phase.current === "opened") return;
+    if (phase.current === "generated" || phase.current === "restored") return;
     if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
-      phase.current = "opened";
+      phase.current = "restored";
       clearPendingGenerationDraft();
-      setComposerDraft(draft.prompt);
-      openPanel();
+      restorePrompt(draft.prompt);
       return;
     }
     if (draft.referenceFile && !uploadedReference) {
@@ -112,10 +89,9 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
           phase.current = "idle";
         })
         .catch((error) => {
-          phase.current = "opened";
+          phase.current = "restored";
           clearPendingGenerationDraft();
-          setComposerDraft(draft.prompt);
-          openPanel();
+          restorePrompt(draft.prompt);
           if (error instanceof Error) {
             toast.error(error.message);
           }
@@ -128,8 +104,7 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
       draft,
       clearPendingGenerationDraft,
       handleGenerate,
-      setComposerDraft,
-      openPanel,
+      restorePrompt,
     }).then((result) => {
       logAutoGeneration("pending draft submit finished", { result });
     });
@@ -138,8 +113,7 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
     draft,
     editor,
     handleGenerate,
-    openPanel,
-    setComposerDraft,
+    restorePrompt,
     uploadedReference,
   ]);
 

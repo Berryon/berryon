@@ -4,20 +4,17 @@ export async function submitPendingGenerationDraft({
   draft,
   clearPendingGenerationDraft,
   handleGenerate,
-  setComposerDraft,
-  openPanel,
+  restorePrompt,
 }: {
   draft: Pick<PendingGenerationDraft, "prompt">;
   clearPendingGenerationDraft: () => void;
   handleGenerate: () => Promise<boolean>;
-  setComposerDraft: (prompt: string) => void;
-  openPanel: () => void;
-}): Promise<"submitted" | "opened"> {
+  restorePrompt: (prompt: string) => void;
+}): Promise<"submitted" | "restored"> {
   clearPendingGenerationDraft();
   const submitted = await handleGenerate();
   if (submitted) return "submitted";
 
-  setComposerDraft(draft.prompt);
-  openPanel();
-  return "opened";
+  restorePrompt(draft.prompt);
+  return "restored";
 }

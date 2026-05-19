@@ -71,6 +71,8 @@ export function FloatingActionBar({
   // Generation lifecycle + inpaint + pick state still lives in useAIStore —
   // only the per-selection generation params move to local state below.
   const { editMode, enterPickRefImageModeForGeneration } = useAIStore();
+  const restoredPrompt = useAIStore((s) => s.currentPrompt);
+  const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
 
   // All 8 generation params are now component-local state, initialized
@@ -199,6 +201,13 @@ export function FloatingActionBar({
   const [refImageOrderIds, setRefImageOrderIds] = useState<string[]>([]);
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const nextPrompt = restoredPrompt.trim();
+    if (!nextPrompt) return;
+    setPrompt((prev) => (prev.trim() ? prev : nextPrompt));
+    setRestoredPrompt("");
+  }, [restoredPrompt, setRestoredPrompt]);
 
   // Close settings on outside click
   useEffect(() => {
