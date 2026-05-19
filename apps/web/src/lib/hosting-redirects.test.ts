@@ -2,18 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-interface VercelRedirect {
-  destination?: string;
-  permanent?: boolean;
-  source?: string;
-}
-
-interface VercelConfig {
-  headers?: Array<{ headers?: Array<{ key?: string; value?: string }>; source?: string }>;
-  redirects?: VercelRedirect[];
-  rewrites?: Array<{ destination?: string; source?: string }>;
-}
-
 interface StaticRedirect {
   destination: string;
   source: string;
@@ -29,12 +17,6 @@ const legacyPublicRoutes = [
   ["/terms", "https://berryon.art/terms"],
 ] as const;
 
-function readVercelConfig() {
-  return JSON.parse(
-    readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"),
-  ) as VercelConfig;
-}
-
 function readStaticRedirects() {
   const source = readFileSync(new URL("../../public/_redirects", import.meta.url), "utf8");
   return source
@@ -47,22 +29,7 @@ function readStaticRedirects() {
     });
 }
 
-test("app host redirects legacy public growth paths at the edge", () => {
-  const redirects = readVercelConfig().redirects ?? [];
-
-  for (const [source, destination] of legacyPublicRoutes) {
-    assert.deepEqual(
-      redirects.find((redirect) => redirect.source === source),
-      {
-        source,
-        destination,
-        permanent: true,
-      },
-    );
-  }
-});
-
-test("Zeabur static redirects mirror legacy app public routes", () => {
+test("static redirects mirror legacy app public routes", () => {
   const redirects = readStaticRedirects();
 
   for (const [source, destination] of legacyPublicRoutes) {
@@ -79,15 +46,10 @@ test("Zeabur static redirects mirror legacy app public routes", () => {
   }
 });
 
-test("app host remains noindex while preserving SPA fallback", () => {
-  const config = readVercelConfig();
-  assert.deepEqual(config.rewrites, [{ source: "/(.*)", destination: "/index.html" }]);
-  assert.equal(
-    config.headers?.some((entry) =>
-      entry.headers?.some(
-        (header) => header.key === "X-Robots-Tag" && header.value === "noindex, nofollow",
-      ),
-    ),
-    true,
-  );
+test("app host ships crawler noindex directives in static artifacts", () => {
+  const headers = readFileSync(new URL("../../public/_headers", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+
+  assert.match(headers, /X-Robots-Tag:\s*noindex,\s*nofollow/);
+  assert.match(html, /<meta name="robots" content="noindex,nofollow" \/>/);
 });
