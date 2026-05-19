@@ -33,6 +33,9 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
+const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
+const MARKETING_TERMS_URL = "https://berryon.art/terms";
+
 export function AppHeader() {
   const { data: session } = useSession();
   const navigate = useNavigate();
@@ -191,16 +194,16 @@ export function AppHeader() {
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link to={ROUTES.PRIVACY}>
+                <a href={MARKETING_PRIVACY_URL}>
                   <LockKey className="mr-2 h-4 w-4" />
                   {t("common:legal.privacy")}
-                </Link>
+                </a>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link to={ROUTES.TERMS}>
+                <a href={MARKETING_TERMS_URL}>
                   <FileText className="mr-2 h-4 w-4" />
                   {t("common:legal.terms")}
-                </Link>
+                </a>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

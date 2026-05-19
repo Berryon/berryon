@@ -49,7 +49,7 @@ test("recharge dialog trust strip shows model families instead of providers", ()
     assert.match(dialogSource, new RegExp(modelName));
   }
 
-  assert.doesNotMatch(dialogSource, /AI_MODEL_BRANDS/);
+  assert.doesNotMatch(dialogSource, /@lobehub\/icons/);
   assert.doesNotMatch(dialogSource, /name: "Fal"/);
   assert.doesNotMatch(dialogSource, /name: "Google"/);
 });

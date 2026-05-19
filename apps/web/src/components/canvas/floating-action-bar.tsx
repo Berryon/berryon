@@ -85,10 +85,7 @@ export function FloatingActionBar({
   } = params;
   const isVideo = mediaMode === "video";
 
-  // Typed local setters. Switching image models can leave the current
-  // aspect/size/numberOfImages invalid for the new model; `clampImageParamsForModel`
-  // is the single source of truth for that policy and is shared with
-  // `deriveInitialParams` so initial derivation and runtime switching agree.
+  // Switching models can invalidate params; clamp through the shared policy.
   const setCurrentModel = useCallback((model: ImageModel) => {
     setParams((prev) => {
       const clamped = clampImageParamsForModel(model, {
@@ -195,7 +192,6 @@ export function FloatingActionBar({
     setRestoredPrompt("");
   }, [restoredPrompt, setRestoredPrompt]);
 
-  // Close settings on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
@@ -206,7 +202,6 @@ export function FloatingActionBar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // --- Build ref images list ---
   const refImages = useMemo<RefImage[]>(() => {
     const locked: RefImage[] = [];
     if (selection.type === "single-image") {
@@ -307,9 +302,7 @@ export function FloatingActionBar({
     });
   }, [refImages]);
 
-  // --- Aspect ratio change handlers ---
-  // Both handlers update local state AND nudge the selected placeholder
-  // shape on canvas so the preview box resizes to match the new ratio.
+  // Keep selected placeholder previews in sync with aspect changes.
   const handleImageAspectRatioChange = useCallback(
     (nextAspectRatio: AspectRatio) => {
       setAspectRatio(nextAspectRatio);
@@ -334,9 +327,6 @@ export function FloatingActionBar({
     [editor, selection, setVideoAspectRatio],
   );
 
-  // Hide the action bar while any part of the selection is still uploading.
-  // `selection` is guaranteed to reflect the current shapes (parent remounts
-  // via `key={selectionKey}`).
   const selectionIsUploading = (() => {
     if (selection.type === "single-placeholder") {
       return selection.meta?.source === "uploading";

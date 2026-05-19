@@ -3,15 +3,10 @@
  * Single source of truth for all application routes
  */
 export const ROUTES = {
-  // Public/session-aware routes (marketing / auth / explore)
+  // App/session-aware routes
   HOME: "/",
-  LANDING: "/landing",
   PRICING: "/pricing",
-  IMAGE_TOOLS: "/image-tools",
   LOGIN: "/login",
-  CHANGELOG: "/changelog",
-  PRIVACY: "/privacy",
-  TERMS: "/terms",
   EXPLORE_DETAIL: "/explore/:slugOrId",
   PROFILE: "/u/:handle",
 

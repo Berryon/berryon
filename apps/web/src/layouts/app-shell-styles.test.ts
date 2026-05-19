@@ -46,15 +46,16 @@ test("app sidebar marks assets active while the asset library dialog is open", (
   assert.match(sidebarSource, /active: isAssetLibraryOpen/);
 });
 
-test("app sidebar shows a fixed NEW badge for unread changelog updates", () => {
+test("app sidebar links product updates to the marketing apex", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
-  const changelogSource = readFileSync(resolve(appRoot, "pages/changelog/index.tsx"), "utf8");
 
-  assert.match(sidebarSource, /useChangelogUnread/);
-  assert.match(sidebarSource, /showNew: hasUnreadChangelog/);
-  assert.match(sidebarSource, />\s*NEW\s*</);
-  assert.match(changelogSource, /markSeen\(\)/);
+  assert.match(sidebarSource, /MARKETING_CHANGELOG_URL = "https:\/\/berryon\.art\/changelog"/);
+  assert.match(sidebarSource, /href: MARKETING_CHANGELOG_URL/);
+  assert.match(sidebarSource, /external: true/);
+  assert.doesNotMatch(sidebarSource, /useChangelogUnread/);
+  assert.doesNotMatch(sidebarSource, /showNew/);
+  assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
 });
 
 function collectTsFiles(directory: string): string[] {

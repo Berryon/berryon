@@ -5,6 +5,11 @@ import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
+const MARKETING_PRICING_URL = "https://berryon.art/pricing";
+const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
+const MARKETING_TERMS_URL = "https://berryon.art/terms";
+
 export function PublicFooter() {
   const { t, i18n } = useTranslation(["common", "public"]);
   const communityLink = getCommunityLink({
@@ -31,20 +36,20 @@ export function PublicFooter() {
             </h3>
             <ul className="mt-4 space-y-2">
               <li>
-                <Link
-                  to={ROUTES.IMAGE_TOOLS}
+                <a
+                  href={MARKETING_IMAGE_TOOLS_URL}
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t("public:header.imageTools")}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link
-                  to={ROUTES.PRICING}
+                <a
+                  href={MARKETING_PRICING_URL}
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t("public:header.pricing")}
-                </Link>
+                </a>
               </li>
             </ul>
           </div>
@@ -74,20 +79,20 @@ export function PublicFooter() {
               </h3>
               <ul className="mt-4 space-y-2">
                 <li>
-                  <Link
-                    to={ROUTES.PRIVACY}
+                  <a
+                    href={MARKETING_PRIVACY_URL}
                     className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {t("common:legal.privacy")}
-                  </Link>
+                  </a>
                 </li>
                 <li>
-                  <Link
-                    to={ROUTES.TERMS}
+                  <a
+                    href={MARKETING_TERMS_URL}
                     className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {t("common:legal.terms")}
-                  </Link>
+                  </a>
                 </li>
               </ul>
             </div>

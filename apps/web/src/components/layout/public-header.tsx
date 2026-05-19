@@ -12,6 +12,9 @@ import { List } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
+const MARKETING_PRICING_URL = "https://berryon.art/pricing";
+
 interface PublicHeaderProps {
   transparent?: boolean;
 }
@@ -42,18 +45,18 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
-          <Link
-            to={ROUTES.IMAGE_TOOLS}
+          <a
+            href={MARKETING_IMAGE_TOOLS_URL}
             className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
           >
             {t("public:header.imageTools")}
-          </Link>
-          <Link
-            to={ROUTES.PRICING}
+          </a>
+          <a
+            href={MARKETING_PRICING_URL}
             className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
           >
             {t("public:header.pricing")}
-          </Link>
+          </a>
           <a
             href={communityLink.href}
             target="_blank"
@@ -93,18 +96,18 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
               className="w-[300px] border-white/10 bg-card/95 p-5 sm:w-[360px]"
             >
               <nav className="flex flex-col gap-4 pt-10">
-                <Link
-                  to={ROUTES.IMAGE_TOOLS}
+                <a
+                  href={MARKETING_IMAGE_TOOLS_URL}
                   className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t("public:header.imageTools")}
-                </Link>
-                <Link
-                  to={ROUTES.PRICING}
+                </a>
+                <a
+                  href={MARKETING_PRICING_URL}
                   className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t("public:header.pricing")}
-                </Link>
+                </a>
                 <a
                   href={communityLink.href}
                   target="_blank"

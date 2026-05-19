@@ -22,12 +22,13 @@ test("Google One Tap prompt mounts inside the SPA shell", () => {
   assert.match(appSource, /<GoogleOneTapPrompt \/>[\s\S]*<CheckoutReturnHandler \/>/);
 });
 
-test("pricing, changelog, and legal pages use content chrome instead of public marketing chrome", () => {
+test("app pricing uses content chrome instead of public marketing chrome", () => {
   assert.match(appSource, /import \{ ContentLayout \} from "\.\/layouts\/content-layout";/);
-  assert.match(
-    appSource,
-    /<Route element=\{<ContentLayout \/>\}>[\s\S]*path=\{ROUTES\.PRICING\}[\s\S]*path=\{ROUTES\.CHANGELOG\}[\s\S]*path=\{ROUTES\.PRIVACY\}[\s\S]*path=\{ROUTES\.TERMS\}/,
-  );
+  assert.match(appSource, /<Route element=\{<ContentLayout \/>\}>[\s\S]*path=\{ROUTES\.PRICING\}/);
+  assert.doesNotMatch(appSource, /path=\{ROUTES\.CHANGELOG\}/);
+  assert.doesNotMatch(appSource, /path=\{ROUTES\.IMAGE_TOOLS\}/);
+  assert.doesNotMatch(appSource, /path=\{ROUTES\.PRIVACY\}/);
+  assert.doesNotMatch(appSource, /path=\{ROUTES\.TERMS\}/);
 });
 
 test("remaining app and content pages are lazy-loaded", () => {
@@ -41,26 +42,86 @@ test("remaining app and content pages are lazy-loaded", () => {
   );
   assert.match(appSource, /const AdminPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/admin"\)/);
   assert.match(appSource, /const PricingPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/pricing"\)/);
-  assert.match(
-    appSource,
-    /const PrivacyPage = lazy\(async \(\) =>[\s\S]*import\("\.\/pages\/legal"\)/,
-  );
-  assert.match(
-    appSource,
-    /const TermsPage = lazy\(async \(\) =>[\s\S]*import\("\.\/pages\/legal"\)/,
-  );
   assert.doesNotMatch(appSource, /import \{ AdminPage \} from "\.\/pages\/admin";/);
   assert.doesNotMatch(
     appSource,
     /import \{ ProjectsPage \} from "\.\/pages\/dashboard\/projects";/,
   );
   assert.doesNotMatch(appSource, /import \{ HomePage \} from "\.\/pages\/home\/index";/);
+  assert.doesNotMatch(appSource, /import\("\.\/pages\/image-tools"\)/);
+  assert.doesNotMatch(appSource, /import\("\.\/pages\/legal"\)/);
   assert.doesNotMatch(appSource, /import \{ PrivacyPage, TermsPage \} from "\.\/pages\/legal";/);
   assert.doesNotMatch(appSource, /import \{ PricingPage \} from "\.\/pages\/pricing";/);
+});
+
+test("legacy SPA landing route redirects to the marketing apex", () => {
+  assert.doesNotMatch(appSource, /const LandingPage = lazy/);
+  assert.doesNotMatch(appSource, /import\("\.\/pages\/landing-page"\)/);
+  assert.match(appSource, /const MARKETING_HOME_URL = "https:\/\/berryon\.art\/";/);
+  assert.match(appSource, /path="\/landing"[\s\S]*<ExternalRedirect to=\{MARKETING_HOME_URL\} \/>/);
+  assert.match(appSource, /path="\/welcome"[\s\S]*<ExternalRedirect to=\{MARKETING_HOME_URL\} \/>/);
+});
+
+test("legacy SPA changelog route redirects to the marketing changelog", () => {
+  assert.doesNotMatch(appSource, /const ChangelogPage = lazy/);
+  assert.doesNotMatch(appSource, /import\("\.\/pages\/changelog\/index"\)/);
+  assert.match(appSource, /const MARKETING_CHANGELOG_URL = "https:\/\/berryon\.art\/changelog";/);
+  assert.match(
+    appSource,
+    /path="\/changelog"[\s\S]*<ExternalRedirect to=\{MARKETING_CHANGELOG_URL\} \/>/,
+  );
+});
+
+test("legacy SPA image tools and legal routes redirect to the marketing apex", () => {
+  assert.match(
+    appSource,
+    /const MARKETING_IMAGE_TOOLS_URL = "https:\/\/berryon\.art\/image-tools";/,
+  );
+  assert.match(appSource, /const MARKETING_PRIVACY_URL = "https:\/\/berryon\.art\/privacy";/);
+  assert.match(appSource, /const MARKETING_TERMS_URL = "https:\/\/berryon\.art\/terms";/);
+  assert.match(
+    appSource,
+    /path="\/image-tools"[\s\S]*<ExternalRedirect to=\{MARKETING_IMAGE_TOOLS_URL\} \/>/,
+  );
+  assert.match(
+    appSource,
+    /path="\/privacy"[\s\S]*<ExternalRedirect to=\{MARKETING_PRIVACY_URL\} \/>/,
+  );
+  assert.match(appSource, /path="\/terms"[\s\S]*<ExternalRedirect to=\{MARKETING_TERMS_URL\} \/>/);
 });
 
 test("home page is only registered at the root route", () => {
   assert.doesNotMatch(appSource, /function LegacyHomeRedirect\(\)/);
   assert.doesNotMatch(appSource, /path="\/home"/);
   assert.match(appSource, /path=\{ROUTES\.HOME\}/);
+});
+
+test("app-owned base paths redirect to live app routes", () => {
+  assert.match(
+    appSource,
+    /path="\/canvas"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  );
+  assert.match(
+    appSource,
+    /path="\/brand-setup"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  );
+  assert.match(appSource, /path="\/explore"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
+  assert.match(appSource, /path="\/u"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
+});
+
+test("invalid nested app paths redirect to live app routes", () => {
+  assert.match(
+    appSource,
+    /path="\/projects\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  );
+  assert.match(
+    appSource,
+    /path="\/canvas\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  );
+  assert.match(
+    appSource,
+    /path="\/brand-setup\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  );
+  assert.match(appSource, /path="\/explore\/\*"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
+  assert.match(appSource, /path="\/u\/\*"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
 });

@@ -8,7 +8,7 @@ import { Link, Outlet } from "react-router-dom";
 
 /**
  * Lightweight chrome for low-frequency content pages.
- * Keeps pricing and changelog out of the marketing header/footer model without
+ * Keeps app-hosted content out of the marketing header/footer model without
  * adding app navigation to pages that can still be visited while signed out.
  */
 export function ContentLayout() {

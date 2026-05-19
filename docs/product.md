@@ -17,16 +17,22 @@ Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users wor
 
 | Page | Path | Purpose |
 |------|------|---------|
-| Landing | `/welcome` | Marketing homepage |
-| Pricing | `/pricing` | Plan & package comparison |
+| Marketing homepage | `https://berryon.art/` | Public, indexable Astro brand homepage |
+| Pricing | `https://berryon.art/pricing` | Public credit package comparison; checkout continues in the app |
+| Image Tools | `https://berryon.art/image-tools` | Public browser utility and SEO tool route |
+| Changelog | `https://berryon.art/changelog` | Public product updates and model launch history |
 | Login / Register | `/login`, `/register` | Authentication |
-| Home | `/` | Dashboard: quick-create via prompt, recent projects grid |
+| Home | `https://app.berryon.art/` | App dashboard: quick-create via prompt, recent projects grid |
+| Credits Checkout | `https://app.berryon.art/pricing` | App-native credit purchase flow after public pricing discovery |
 | Projects | `/projects` | Full project list |
-| Settings | `/settings` | Account, billing, usage history, referral (tabs) |
+| Settings | `/settings` | Legacy alias back to the app home; account and billing live in app surfaces |
 | Admin | `/admin` | User management, credit grants, feedback review (email-gated) |
 | Canvas | `/canvas/:id` | Full-screen canvas editor |
 
-Three layouts: `PublicLayout` (marketing), `AppLayout` (sidebar nav), `CanvasLayout` (full-screen, no chrome).
+Astro marketing owns public discovery on `berryon.art`. The React SPA is served from
+`app.berryon.art`, is marked `noindex`, and owns authenticated creation, projects, account flows,
+and canvas editing. App layouts: `PublicLayout` for auth/noindex utility pages, `AppLayout`
+(sidebar nav), and `CanvasLayout` (full-screen, no chrome).
 
 ## Feature Inventory
 

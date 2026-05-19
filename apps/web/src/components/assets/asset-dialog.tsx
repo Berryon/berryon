@@ -202,7 +202,7 @@ export function AssetDialog({
                   {t("dialog.title")}
                 </span>
                 <div className="flex items-center gap-2">
-                  {/* "+ 新建 ▾" dropdown */}
+                  {/* New asset dropdown */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button

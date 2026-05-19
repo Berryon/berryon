@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
@@ -33,34 +33,31 @@ const CanvasPage = lazy(() =>
 const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
 );
-const LandingPage = lazy(() =>
-  import("./pages/landing-page").then((m) => ({ default: m.LandingPage })),
-);
-const ChangelogPage = lazy(() =>
-  import("./pages/changelog/index").then((m) => ({ default: m.ChangelogPage })),
-);
 const PricingPage = lazy(() => import("./pages/pricing").then((m) => ({ default: m.PricingPage })));
-const ImageToolsPage = lazy(() =>
-  import("./pages/image-tools").then((m) => ({ default: m.ImageToolsPage })),
-);
 const ExploreDetailRoute = lazy(() =>
   import("./pages/explore/explore-detail-route").then((m) => ({ default: m.ExploreDetailRoute })),
 );
 const ProfileRoute = lazy(() =>
   import("./pages/profile/profile-route").then((m) => ({ default: m.ProfileRoute })),
 );
-const PrivacyPage = lazy(async () => {
-  const m = await import("./pages/legal");
-  return { default: m.PrivacyPage };
-});
-const TermsPage = lazy(async () => {
-  const m = await import("./pages/legal");
-  return { default: m.TermsPage };
-});
 
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { OAuthCallbackPage } from "./pages/oauth-callback";
+
+const MARKETING_HOME_URL = "https://berryon.art/";
+const MARKETING_CHANGELOG_URL = "https://berryon.art/changelog";
+const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
+const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
+const MARKETING_TERMS_URL = "https://berryon.art/terms";
+
+function ExternalRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+
+  return <LoadingScreen />;
+}
 
 function LegacySettingsRedirect() {
   const location = useLocation();
@@ -88,30 +85,24 @@ function App() {
         <SettingsProvider>
           <DialogsProvider>
             <Routes location={backgroundLocation ?? location}>
-              {/* Demo canvas landing — full screen, no layout chrome */}
+              <Route path="/landing" element={<ExternalRedirect to={MARKETING_HOME_URL} />} />
+              <Route path="/welcome" element={<ExternalRedirect to={MARKETING_HOME_URL} />} />
               <Route
-                path={ROUTES.LANDING}
-                element={
-                  <Suspense fallback={<LoadingScreen />}>
-                    <LandingPage />
-                  </Suspense>
-                }
+                path="/changelog"
+                element={<ExternalRedirect to={MARKETING_CHANGELOG_URL} />}
               />
-              <Route path="/welcome" element={<Navigate to={ROUTES.LANDING} replace />} />
+              <Route
+                path="/image-tools"
+                element={<ExternalRedirect to={MARKETING_IMAGE_TOOLS_URL} />}
+              />
+              <Route path="/privacy" element={<ExternalRedirect to={MARKETING_PRIVACY_URL} />} />
+              <Route path="/terms" element={<ExternalRedirect to={MARKETING_TERMS_URL} />} />
 
               {/* OAuth popup callback — standalone, no layout */}
               <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
 
-              {/* Public routes (marketing / auth) */}
+              {/* Auth routes */}
               <Route element={<PublicLayout />}>
-                <Route
-                  path={ROUTES.IMAGE_TOOLS}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <ImageToolsPage />
-                    </Suspense>
-                  }
-                />
                 <Route path={ROUTES.LOGIN} element={<LoginPage />} />
                 <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
               </Route>
@@ -123,30 +114,6 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <PricingPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.CHANGELOG}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <ChangelogPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.PRIVACY}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <PrivacyPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.TERMS}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <TermsPage />
                     </Suspense>
                   }
                 />
@@ -188,6 +155,7 @@ function App() {
                     </Suspense>
                   }
                 />
+                <Route path="/projects/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
                 <Route
                   path={ROUTES.ADMIN}
                   element={
@@ -198,6 +166,14 @@ function App() {
                 />
               </Route>
               <Route path="/settings" element={<LegacySettingsRedirect />} />
+              <Route path="/canvas" element={<Navigate to={ROUTES.PROJECTS} replace />} />
+              <Route path="/brand-setup" element={<Navigate to={ROUTES.PROJECTS} replace />} />
+              <Route path="/explore" element={<Navigate to={ROUTES.HOME} replace />} />
+              <Route path="/u" element={<Navigate to={ROUTES.HOME} replace />} />
+              <Route path="/canvas/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
+              <Route path="/brand-setup/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
+              <Route path="/explore/*" element={<Navigate to={ROUTES.HOME} replace />} />
+              <Route path="/u/*" element={<Navigate to={ROUTES.HOME} replace />} />
 
               {/* Protected routes - Canvas (full screen) */}
               <Route element={<CanvasLayout />}>

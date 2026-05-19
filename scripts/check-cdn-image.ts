@@ -26,9 +26,6 @@ const WHITELIST = new Set([
   "lib/cdn-image.ts", // the helper itself
   "lib/image-assets.ts", // already sets crossOrigin="anonymous"
   "components/common/logo.tsx", // local /assets/logo.png
-  "components/landing/hero.tsx", // local landing asset
-  "components/landing/showcase-section.tsx", // local landing asset
-  "pages/landing-page.tsx", // local landing asset
   "components/canvas/canvas-context-menu.tsx", // blob: URL from fetch()
   "stores/upload-slice.ts", // blob: URL from File
   "components/canvas/video-shape-component.tsx", // poster is data: URL; video element already sets crossOrigin

@@ -16,6 +16,7 @@ test("i18n preloads only core namespaces and uses dynamic locale loaders", () =>
 
   assert.doesNotMatch(source, /import \{ legal as legalEn \} from "@\/locales\/en\/legal";/);
   assert.doesNotMatch(source, /import \{ legal as legalZh \} from "@\/locales\/zh-CN\/legal";/);
+  assert.doesNotMatch(source, /"legal"/);
   assert.doesNotMatch(source, /import \{ canvas as canvasEn \} from "@\/locales\/en\/canvas";/);
   assert.doesNotMatch(source, /import \{ canvas as canvasZh \} from "@\/locales\/zh-CN\/canvas";/);
 });

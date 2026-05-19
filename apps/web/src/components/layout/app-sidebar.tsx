@@ -5,7 +5,6 @@ import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useChangelogUnread } from "@/hooks/use-changelog-unread";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -31,6 +30,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+const MARKETING_CHANGELOG_URL = "https://berryon.art/changelog";
+
 interface AppSidebarProps {
   mobile?: boolean;
   expanded?: boolean;
@@ -46,7 +47,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
   const { t, i18n } = useTranslation(["app", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const { hasUnread: hasUnreadChangelog } = useChangelogUnread();
   const isAssetLibraryOpen = useAssetStore((state) => state.open && state.mode === "manage");
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
@@ -101,9 +101,9 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
     },
     {
       title: t("sidebar.changelog"),
-      href: ROUTES.CHANGELOG,
+      href: MARKETING_CHANGELOG_URL,
       icon: Megaphone,
-      showNew: hasUnreadChangelog,
+      external: true,
     },
   ];
 
@@ -188,10 +188,11 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
             </p>
           ) : null}
           {navItems.map((item) => {
+            const isExternal = "external" in item && item.external === true;
             let routeActive = false;
-            if (item.href === ROUTES.HOME) {
+            if (!isExternal && item.href === ROUTES.HOME) {
               routeActive = location.pathname === item.href;
-            } else if (item.href !== undefined) {
+            } else if (!isExternal && item.href !== undefined) {
               routeActive = location.pathname.startsWith(item.href);
             }
             const isActive = item.active ?? routeActive;
@@ -208,42 +209,44 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                       isActive
                         ? "border-border bg-accent text-foreground"
                         : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                      item.showNew && "relative",
                     )}
                   >
                     <item.icon className="h-4 w-4 flex-shrink-0" />
                     <span className="truncate">{item.title}</span>
-                    {item.showNew && (
-                      <span className="absolute right-3 top-2 rounded-full border border-yellow-500/35 bg-yellow-500/[0.10] px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-yellow-500">
-                        NEW
-                      </span>
-                    )}
                   </button>
                 );
               }
 
+              const navClassName = cn(
+                "flex items-center gap-3 rounded-2xl border px-3 py-3 text-sm font-medium transition-colors",
+                isActive
+                  ? "border-border bg-accent text-foreground"
+                  : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+              );
+
+              if (isExternal) {
+                return (
+                  <a key={item.href} href={item.href} className={navClassName}>
+                    <item.icon className="h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">{item.title}</span>
+                  </a>
+                );
+              }
+
               return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  className={cn(
-                    "flex items-center gap-3 rounded-2xl border px-3 py-3 text-sm font-medium transition-colors",
-                    isActive
-                      ? "border-border bg-accent text-foreground"
-                      : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                    item.showNew && "relative",
-                  )}
-                >
+                <Link key={item.href} to={item.href} className={navClassName}>
                   <item.icon className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{item.title}</span>
-                  {item.showNew && (
-                    <span className="absolute right-3 top-2 rounded-full border border-yellow-500/35 bg-yellow-500/[0.10] px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-yellow-500">
-                      NEW
-                    </span>
-                  )}
                 </Link>
               );
             }
+
+            const collapsedClassName = cn(
+              "mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors",
+              isActive
+                ? "border-border bg-accent text-foreground"
+                : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+            );
 
             return (
               <Tooltip key={item.href ?? item.title}>
@@ -257,29 +260,17 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                         isActive
                           ? "border-border bg-accent text-foreground"
                           : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                        item.showNew && "relative",
                       )}
                     >
                       <item.icon className="h-4 w-4" />
-                      {item.showNew && (
-                        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-yellow-500 ring-2 ring-background" />
-                      )}
                     </button>
-                  ) : (
-                    <Link
-                      to={item.href}
-                      className={cn(
-                        "mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors",
-                        isActive
-                          ? "border-border bg-accent text-foreground"
-                          : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                        item.showNew && "relative",
-                      )}
-                    >
+                  ) : isExternal ? (
+                    <a href={item.href} className={collapsedClassName}>
                       <item.icon className="h-4 w-4" />
-                      {item.showNew && (
-                        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-yellow-500 ring-2 ring-background" />
-                      )}
+                    </a>
+                  ) : (
+                    <Link to={item.href} className={collapsedClassName}>
+                      <item.icon className="h-4 w-4" />
                     </Link>
                   )}
                 </TooltipTrigger>
