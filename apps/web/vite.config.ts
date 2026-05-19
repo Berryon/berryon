@@ -3,6 +3,11 @@ import path from "node:path";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import {
+  handleSentrySourcemapUploadError,
+  resolveSentryRelease,
+  shouldUploadSentrySourcemaps,
+} from "./src/lib/sentry-build";
 
 /**
  * Resolve the API server URL for local development.
@@ -70,16 +75,13 @@ function resolveAppVersion(): string {
 }
 
 const appVersion = resolveAppVersion();
-const sentrySourcemapsEnabled = Boolean(
-  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
-);
 
 // Expose derived VITE_API_URL to client code via import.meta.env
 if (!process.env.VITE_API_URL) {
   process.env.VITE_API_URL = apiUrl;
 }
 
-function getSentryPlugins() {
+function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
   if (!sentrySourcemapsEnabled) return [];
 
   return [
@@ -88,73 +90,75 @@ function getSentryPlugins() {
       project: process.env.SENTRY_PROJECT,
       authToken: process.env.SENTRY_AUTH_TOKEN,
       release: {
-        name: process.env.SENTRY_RELEASE || appVersion,
+        name: resolveSentryRelease(appVersion),
       },
       sourcemaps: {
         filesToDeleteAfterUpload: "dist/**/*.map",
       },
       telemetry: false,
-      errorHandler: (error) => {
-        console.warn("[Sentry] Source map upload failed:", error.message);
-      },
+      errorHandler: handleSentrySourcemapUploadError,
     }),
   ];
 }
 
-export default defineConfig({
-  plugins: [
-    react(),
-    {
-      name: "portless-url",
-      configureServer() {
-        if (process.env.PORTLESS_URL) {
-          console.log(`\n  ➜  Portless: ${process.env.PORTLESS_URL}\n`);
-        }
+export default defineConfig(({ command }) => {
+  const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, process.env);
+
+  return {
+    plugins: [
+      react(),
+      {
+        name: "portless-url",
+        configureServer() {
+          if (process.env.PORTLESS_URL) {
+            console.log(`\n  ➜  Portless: ${process.env.PORTLESS_URL}\n`);
+          }
+        },
+      },
+      {
+        name: "app-version-manifest",
+        generateBundle() {
+          this.emitFile({
+            type: "asset",
+            fileName: "version.json",
+            source: `${JSON.stringify(
+              {
+                version: appVersion,
+                commit: appVersion,
+                builtAt: new Date().toISOString(),
+              },
+              null,
+              2,
+            )}\n`,
+          });
+        },
+      },
+      ...getSentryPlugins(sentrySourcemapsEnabled),
+    ],
+    build: {
+      sourcemap: sentrySourcemapsEnabled,
+    },
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+    },
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+        "@repo/api/client": path.resolve(__dirname, "../api/src/client.ts"),
+        "@repo/api": path.resolve(__dirname, "../api/src/index.ts"),
+        "@repo/shared": path.resolve(__dirname, "../../packages/shared/src/index.ts"),
       },
     },
-    {
-      name: "app-version-manifest",
-      generateBundle() {
-        this.emitFile({
-          type: "asset",
-          fileName: "version.json",
-          source: `${JSON.stringify(
-            {
-              version: appVersion,
-              commit: appVersion,
-              builtAt: new Date().toISOString(),
-            },
-            null,
-            2,
-          )}\n`,
-        });
+    server: {
+      // Port is injected by portless via --port flag; fallback to 5174 for non-portless use
+      port: Number(process.env.PORT) || 5174,
+      proxy: {
+        "/api": {
+          target: apiUrl,
+          changeOrigin: true,
+          ws: true,
+        },
       },
     },
-    ...getSentryPlugins(),
-  ],
-  build: {
-    sourcemap: sentrySourcemapsEnabled,
-  },
-  define: {
-    __APP_VERSION__: JSON.stringify(appVersion),
-  },
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-      "@repo/api/client": path.resolve(__dirname, "../api/src/client.ts"),
-      "@repo/api": path.resolve(__dirname, "../api/src/index.ts"),
-      "@repo/shared": path.resolve(__dirname, "../../packages/shared/src/index.ts"),
-    },
-  },
-  server: {
-    // Port is injected by portless via --port flag; fallback to 5174 for non-portless use
-    port: Number(process.env.PORT) || 5174,
-    proxy: {
-      "/api": {
-        target: apiUrl,
-        changeOrigin: true,
-        ws: true,
-      },
-    },
-  },
+  };
 });

@@ -19,7 +19,6 @@ const envSchema = z.object({
   // Sentry error monitoring (optional; disabled when DSN is unset)
   VITE_SENTRY_DSN: optionalUrlEnv,
   VITE_SENTRY_ENVIRONMENT: z.string().optional(),
-  VITE_SENTRY_RELEASE: z.string().optional(),
   VITE_SENTRY_TRACES_SAMPLE_RATE: z.string().optional(),
 });
 

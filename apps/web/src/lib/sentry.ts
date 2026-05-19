@@ -21,7 +21,7 @@ export function initSentry(): void {
   Sentry.init({
     dsn: env.VITE_SENTRY_DSN,
     environment: env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,
-    release: env.VITE_SENTRY_RELEASE || APP_VERSION,
+    release: APP_VERSION,
     tracesSampleRate: parseSampleRate(env.VITE_SENTRY_TRACES_SAMPLE_RATE),
     tracePropagationTargets: [/^\//, env.VITE_API_URL],
     sendDefaultPii: false,
