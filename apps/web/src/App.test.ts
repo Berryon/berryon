@@ -97,10 +97,7 @@ test("home page is only registered at the root route", () => {
 });
 
 test("app-owned base paths redirect to live app routes", () => {
-  assert.match(
-    appSource,
-    /path="\/canvas"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
-  );
+  assert.match(appSource, /path="\/canvas"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/);
   assert.match(
     appSource,
     /path="\/brand-setup"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
