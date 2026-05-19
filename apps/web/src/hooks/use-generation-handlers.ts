@@ -13,6 +13,7 @@ import {
   getVideoInputReferenceLimit,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
+import { logHomeGenerationHandoff } from "@/lib/home-generation-handoff-debug";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
   type ImageMeta,
@@ -86,7 +87,19 @@ export function useGenerationHandlers({
   const isVideo = mediaMode === "video";
 
   const handleGenerateImage = async (): Promise<boolean> => {
-    if (!prompt.trim() || !projectId) return false;
+    logHomeGenerationHandoff("handleGenerate.image.enter", {
+      mediaMode,
+      modelId: currentModel.id,
+      projectId,
+      promptLength: prompt.trim().length,
+    });
+    if (!prompt.trim() || !projectId) {
+      logHomeGenerationHandoff("handleGenerate.image.blocked", {
+        hasProjectId: Boolean(projectId),
+        promptLength: prompt.trim().length,
+      });
+      return false;
+    }
 
     const currentPrompt = prompt.trim();
     const currentAspectRatio = aspectRatio;
@@ -115,6 +128,11 @@ export function useGenerationHandlers({
       const lockedUrls = getSelectedImageUrls(selection);
       const manualUrls = manualRefImages.map((r) => r.src);
       const referenceImages = [...lockedUrls, ...manualUrls];
+      logHomeGenerationHandoff("handleGenerate.image.references", {
+        lockedCount: lockedUrls.length,
+        manualCount: manualUrls.length,
+        projectId,
+      });
 
       // Pre-compute layout before async gap
       const { width: placeholderWidth, height: placeholderHeight } =
@@ -132,6 +150,15 @@ export function useGenerationHandlers({
       );
 
       // Submit first — get real UUID from server
+      logHomeGenerationHandoff("handleGenerate.image.submitTask", {
+        aspectRatio: currentAspectRatio,
+        imageSize,
+        modelId: currentModel.id,
+        numberOfImages: currentNumberOfImages,
+        projectId,
+        quality: currentQuality ?? null,
+        referenceCount: referenceImages.length,
+      });
       const task = await submitImageTask({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
@@ -143,6 +170,11 @@ export function useGenerationHandlers({
         quality: currentQuality,
         width: currentWidth,
         height: currentHeight,
+      });
+      logHomeGenerationHandoff("handleGenerate.image.submitTask.success", {
+        projectId,
+        status: task.status,
+        taskId: task.id,
       });
 
       // Now create shapes with real task ID
@@ -219,6 +251,10 @@ export function useGenerationHandlers({
       editor.selectNone();
       return true;
     } catch (err) {
+      logHomeGenerationHandoff("handleGenerate.image.error", {
+        error: err instanceof Error ? err.message : String(err),
+        projectId,
+      });
       console.error("Failed to generate images:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
@@ -229,7 +265,19 @@ export function useGenerationHandlers({
   };
 
   const handleGenerateVideo = async (): Promise<boolean> => {
-    if (!prompt.trim() || !projectId) return false;
+    logHomeGenerationHandoff("handleGenerate.video.enter", {
+      mediaMode,
+      modelId: currentVideoModel.id,
+      projectId,
+      promptLength: prompt.trim().length,
+    });
+    if (!prompt.trim() || !projectId) {
+      logHomeGenerationHandoff("handleGenerate.video.blocked", {
+        hasProjectId: Boolean(projectId),
+        promptLength: prompt.trim().length,
+      });
+      return false;
+    }
 
     const currentPrompt = prompt.trim();
     const fallbackRefImages = [
@@ -276,6 +324,15 @@ export function useGenerationHandlers({
       const requestResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
 
       // Submit first — get real UUID from server
+      logHomeGenerationHandoff("handleGenerate.video.submitTask", {
+        aspectRatio: videoAspectRatio,
+        duration: videoDuration,
+        inputMode: videoInputMode,
+        modelId: currentVideoModel.id,
+        projectId,
+        referenceCount: referenceImages.length,
+        resolution: requestResolution ?? null,
+      });
       const task = await submitVideoTask({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
@@ -287,6 +344,11 @@ export function useGenerationHandlers({
         startImage: videoInputMode === "start-end" ? limitedReferenceImages[0] : undefined,
         endImage: videoInputMode === "start-end" ? limitedReferenceImages[1] : undefined,
         ...(requestResolution ? { resolution: requestResolution } : {}),
+      });
+      logHomeGenerationHandoff("handleGenerate.video.submitTask.success", {
+        projectId,
+        status: task.status,
+        taskId: task.id,
       });
 
       // Check if reusable draft still exists after async gap
@@ -355,6 +417,10 @@ export function useGenerationHandlers({
       editor.selectNone();
       return true;
     } catch (err) {
+      logHomeGenerationHandoff("handleGenerate.video.error", {
+        error: err instanceof Error ? err.message : String(err),
+        projectId,
+      });
       console.error("Failed to generate video:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {
@@ -368,6 +434,12 @@ export function useGenerationHandlers({
   // to completion, but no component state is touched after submit returns.
   // Errors surface via toast.error from inside the submit functions.
   const handleGenerate = async (): Promise<boolean> => {
+    logHomeGenerationHandoff("handleGenerate.enter", {
+      isVideo,
+      mediaMode,
+      projectId,
+      promptLength: prompt.trim().length,
+    });
     if (isVideo) {
       return await handleGenerateVideo();
     }

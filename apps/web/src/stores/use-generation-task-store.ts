@@ -1,6 +1,7 @@
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
+import { logHomeGenerationHandoff } from "@/lib/home-generation-handoff-debug";
 import { queryClient } from "@/lib/query-client";
 import type {
   DecomposeImageRequest,
@@ -288,38 +289,93 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
   submitImageTask: async (input) => {
     try {
+      logHomeGenerationHandoff("taskStore.submitImage.request", {
+        aspectRatio: input.aspectRatio,
+        imageSize: input.imageSize,
+        model: input.model,
+        numberOfImages: input.numberOfImages,
+        projectId: input.projectId,
+        referenceCount: input.referenceImages?.length ?? 0,
+      });
       const response = await api.api["ai-images"].generate.$post({
         json: input,
+      });
+      logHomeGenerationHandoff("taskStore.submitImage.response", {
+        ok: response.ok,
+        projectId: input.projectId,
+        status: response.status,
       });
       const json = await response.json();
 
       if (!json.success) {
+        logHomeGenerationHandoff("taskStore.submitImage.apiFailure", {
+          code: json.error?.code ?? null,
+          message: json.error?.message ?? null,
+          projectId: input.projectId,
+        });
         throw new Error(json.error?.message || i18n.t("canvas:actionBar.generateFailed"));
       }
 
       const task = json.data.task;
+      logHomeGenerationHandoff("taskStore.submitImage.success", {
+        projectId: input.projectId,
+        status: task.status,
+        taskId: task.id,
+      });
       get().upsertTasks([task]);
       return task;
     } catch (error) {
+      logHomeGenerationHandoff("taskStore.submitImage.error", {
+        error: toErrorMessage(error, i18n.t("canvas:actionBar.generateFailed")),
+        projectId: input.projectId,
+      });
       throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateFailed")));
     }
   },
 
   submitVideoTask: async (input) => {
     try {
+      logHomeGenerationHandoff("taskStore.submitVideo.request", {
+        aspectRatio: input.aspectRatio,
+        duration: input.duration,
+        inputMode: input.videoInputMode,
+        model: input.model,
+        projectId: input.projectId,
+        referenceCount: input.referenceImages?.length ?? 0,
+        resolution: input.resolution ?? null,
+      });
       const response = await api.api["ai-images"].video.$post({
         json: input,
+      });
+      logHomeGenerationHandoff("taskStore.submitVideo.response", {
+        ok: response.ok,
+        projectId: input.projectId,
+        status: response.status,
       });
       const json = await response.json();
 
       if (!json.success) {
+        logHomeGenerationHandoff("taskStore.submitVideo.apiFailure", {
+          code: json.error?.code ?? null,
+          message: json.error?.message ?? null,
+          projectId: input.projectId,
+        });
         throw new Error(json.error?.message || i18n.t("canvas:actionBar.generateVideoFailed"));
       }
 
       const task = json.data.task;
+      logHomeGenerationHandoff("taskStore.submitVideo.success", {
+        projectId: input.projectId,
+        status: task.status,
+        taskId: task.id,
+      });
       get().upsertTasks([task]);
       return task;
     } catch (error) {
+      logHomeGenerationHandoff("taskStore.submitVideo.error", {
+        error: toErrorMessage(error, i18n.t("canvas:actionBar.generateVideoFailed")),
+        projectId: input.projectId,
+      });
       throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateVideoFailed")));
     }
   },

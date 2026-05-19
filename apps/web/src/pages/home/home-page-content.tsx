@@ -4,6 +4,7 @@ import {
   type HomeCreativeRecipe,
   buildCreativeRecipeGenerationParams,
 } from "@/lib/home-creative-recipes";
+import { logHomeGenerationHandoff } from "@/lib/home-generation-handoff-debug";
 import {
   createGenerationParamsFromMarketingIntent,
   parseMarketingLaunchIntent,
@@ -125,20 +126,47 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       recipe: recipeInput,
       referenceFile: reference?.file ?? null,
     });
-    if (!draft.prompt) return;
+    logHomeGenerationHandoff("home.createDraft", {
+      hasReferenceFile: Boolean(reference?.file),
+      isAuthenticated,
+      mediaMode: params.mediaMode,
+      modelId: params.currentModel.id,
+      promptLength: draft.prompt.length,
+      recipeId: recipeInput?.recipeId ?? null,
+      recipeInputKind: recipeInput?.inputKind ?? null,
+      videoModelId: params.currentVideoModel.id,
+    });
+    if (!draft.prompt) {
+      logHomeGenerationHandoff("home.createDraft.emptyPrompt", {});
+      return;
+    }
     if (!isAuthenticated) {
+      logHomeGenerationHandoff("home.createDraft.redirectLogin", {
+        promptLength: draft.prompt.length,
+      });
       requireLogin();
       return;
     }
 
     try {
+      const description = createProjectDescriptionPreview(draft.prompt);
+      const name = draft.prompt.slice(0, 50) || t("home.untitled");
+      logHomeGenerationHandoff("home.projectCreate.request", {
+        descriptionLength: description?.length ?? 0,
+        nameLength: name.length,
+        promptLength: draft.prompt.length,
+      });
       const project = await createProject.mutateAsync({
-        name: draft.prompt.slice(0, 50) || t("home.untitled"),
-        description: createProjectDescriptionPreview(draft.prompt),
+        name,
+        description,
         isPublic: false,
       });
+      logHomeGenerationHandoff("home.projectCreate.success", {
+        projectId: project.id,
+        promptLength: draft.prompt.length,
+      });
       savePendingGenerationDraft(project.id, draft);
-      logHomeGenerationHandoff("saved pending draft", {
+      logHomeGenerationHandoff("home.navigate.canvas", {
         projectId: project.id,
         promptLength: draft.prompt.length,
       });
@@ -146,13 +174,27 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       setSelectedRecipe(null);
       clearReferenceFile();
       navigate(getCanvasRoute(project.id));
-    } catch {
+    } catch (error) {
+      logHomeGenerationHandoff("home.projectCreate.error", {
+        error: error instanceof Error ? error.message : String(error),
+        promptLength: draft.prompt.length,
+      });
       // Error is handled by the mutation
     }
   };
 
   const handleQuickCreate = async () => {
+    logHomeGenerationHandoff("home.quickCreate.click", {
+      hasReferenceFile: Boolean(referenceFile?.file),
+      mediaMode: generationParams.mediaMode,
+      promptLength: currentPrompt.trim().length,
+      recipeId: selectedRecipe?.id ?? null,
+      recipeInputKind: selectedRecipe?.inputKind ?? null,
+    });
     if (selectedRecipe?.inputKind === "image-required" && !referenceFile) {
+      logHomeGenerationHandoff("home.quickCreate.referenceRequired", {
+        recipeId: selectedRecipe.id,
+      });
       openReferencePicker();
       return;
     }
@@ -241,9 +283,4 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       )}
     </>
   );
-}
-
-function logHomeGenerationHandoff(message: string, details?: Record<string, unknown>) {
-  if (!import.meta.env.DEV) return;
-  console.debug("[home-generation-handoff]", message, details ?? {});
 }

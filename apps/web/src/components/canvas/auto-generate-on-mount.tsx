@@ -6,6 +6,7 @@ import {
   type PendingGenerationDraft,
   shouldAutoSubmitPendingGenerationDraft,
 } from "@/lib/generation-params";
+import { logHomeGenerationHandoff } from "@/lib/home-generation-handoff-debug";
 import {
   discardPendingGenerationDraft,
   takePendingGenerationDraft,
@@ -27,13 +28,37 @@ export function AutoGenerateOnMount() {
   const consumedProjectId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!projectId || draft || consumedProjectId.current === projectId) return;
+    logHomeGenerationHandoff("canvas.autoMount.effect", {
+      consumedProjectId: consumedProjectId.current,
+      hasLocalDraft: Boolean(draft),
+      projectId,
+    });
+    if (!projectId) {
+      logHomeGenerationHandoff("canvas.autoMount.noProjectId", {});
+      return;
+    }
+    if (draft) {
+      logHomeGenerationHandoff("canvas.autoMount.localDraftAlreadyLoaded", {
+        projectId,
+        promptLength: draft.prompt.length,
+      });
+      return;
+    }
+    if (consumedProjectId.current === projectId) {
+      logHomeGenerationHandoff("canvas.autoMount.alreadyConsumedProject", { projectId });
+      return;
+    }
     const restoredDraft = takePendingGenerationDraft(projectId);
-    if (!restoredDraft) return;
+    if (!restoredDraft) {
+      logHomeGenerationHandoff("canvas.autoMount.noStoredDraft", { projectId });
+      return;
+    }
     consumedProjectId.current = projectId;
-    logAutoGeneration("restored pending draft from sessionStorage", {
+    logHomeGenerationHandoff("canvas.autoMount.restoredDraft", {
+      mediaMode: restoredDraft.params.mediaMode,
       projectId,
       promptLength: restoredDraft.prompt.length,
+      recipeInputKind: restoredDraft.recipe?.inputKind ?? null,
     });
     setDraft(restoredDraft);
   }, [draft, projectId]);
@@ -80,12 +105,26 @@ function PendingGenerationSubmitter({
   });
 
   useEffect(() => {
-    if (phase.current === "generated" || phase.current === "restored") return;
+    logHomeGenerationHandoff("canvas.submitter.effect", {
+      mediaMode: draft.params.mediaMode,
+      phase: phase.current,
+      projectId,
+      promptLength: draft.prompt.length,
+      recipeInputKind: draft.recipe?.inputKind ?? null,
+    });
+    if (phase.current === "generated" || phase.current === "restored") {
+      logHomeGenerationHandoff("canvas.submitter.phaseAlreadyDone", {
+        phase: phase.current,
+        projectId,
+      });
+      return;
+    }
     if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
       phase.current = "restored";
-      logAutoGeneration("restoring pending draft into canvas prompt", {
+      logHomeGenerationHandoff("canvas.submitter.restorePrompt", {
         projectId,
         promptLength: draft.prompt.length,
+        recipeInputKind: draft.recipe?.inputKind ?? null,
       });
       discardPendingGenerationDraft(projectId);
       restorePrompt(draft.prompt);
@@ -95,7 +134,7 @@ function PendingGenerationSubmitter({
     if (draft.referenceFile && !uploadedReference) {
       if (phase.current === "uploading") return;
       phase.current = "uploading";
-      logAutoGeneration("uploading reference before pending draft submit", {
+      logHomeGenerationHandoff("canvas.submitter.uploadReference", {
         projectId,
         promptLength: draft.prompt.length,
       });
@@ -123,7 +162,8 @@ function PendingGenerationSubmitter({
     }
 
     phase.current = "generated";
-    logAutoGeneration("submitting pending draft", {
+    logHomeGenerationHandoff("canvas.submitter.submitDraft", {
+      mediaMode: draft.params.mediaMode,
       projectId,
       promptLength: draft.prompt.length,
     });
@@ -133,15 +173,10 @@ function PendingGenerationSubmitter({
       handleGenerate,
       restorePrompt,
     }).then((result) => {
-      logAutoGeneration("pending draft submit finished", { result });
+      logHomeGenerationHandoff("canvas.submitter.submitFinished", { projectId, result });
       onDone();
     });
   }, [draft, editor, handleGenerate, onDone, projectId, restorePrompt, uploadedReference]);
 
   return null;
-}
-
-function logAutoGeneration(message: string, details?: Record<string, unknown>) {
-  if (!import.meta.env.DEV) return;
-  console.debug("[home-auto-generate]", message, details ?? {});
 }
