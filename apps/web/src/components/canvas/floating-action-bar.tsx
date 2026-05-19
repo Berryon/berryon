@@ -46,7 +46,7 @@ function orderRefImages(refs: RefImage[], orderIds: string[]): RefImage[] {
 }
 
 interface FloatingActionBarProps {
-  // Owned by the parent so remounts derive params from the concrete selection.
+  // Parent-owned selection lets the first mount derive params from the real shape state.
   selection: SelectionState;
   screenPosition: SelectionScreenPosition | null;
   isDragging: boolean;
@@ -66,12 +66,7 @@ export function FloatingActionBar({
   const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
 
-  // All 8 generation params are now component-local state, initialized
-  // once per mount from the current selection. The parent wraps this
-  // component in <FloatingActionBar key={selectionKey} /> (Unit 4) so a
-  // fresh selection produces a fresh instance with freshly-derived params.
-  // Prior cross-selection pollution effects are gone — state is reset by
-  // remount, not by useEffect.
+  // Params reset by remount because the parent keys this component by selection.
   const [params, setParams] = useState<DerivedParams>(() => deriveInitialParams(selection));
   const {
     currentModel,

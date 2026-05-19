@@ -275,6 +275,50 @@ describe("explore management routes", () => {
     expect(untouchedAssets[0].mediaId).toBe(untouched.mediaId);
   });
 
+  it("reuses existing published asset snapshots when media stays selected", async () => {
+    currentSessionUserId = `explore-reuse-owner-${randomUUID()}`;
+    const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({ userId: user.id, projectId: project.id });
+    const copySpy = vi.spyOn(r2Service, "copyObject");
+
+    const res = await createTestApp().request("/api/explore/update-assets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        workId: seeded.workId,
+        selectedMedia: [{ mediaId: seeded.mediaId, title: "Retitled hero" }],
+        coverMediaId: seeded.mediaId,
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(copySpy).not.toHaveBeenCalled();
+    expect(json.data.work.assets).toHaveLength(1);
+    expect(json.data.work.assets[0]).toMatchObject({
+      id: seeded.assetId,
+      mediaId: seeded.mediaId,
+      title: "Retitled hero",
+      url: seeded.imageUrl,
+    });
+
+    const targetAssets = await getDb()
+      .select()
+      .from(exploreAssets)
+      .where(eq(exploreAssets.workId, seeded.workId));
+
+    expect(targetAssets).toHaveLength(1);
+    expect(targetAssets[0]).toMatchObject({
+      id: seeded.assetId,
+      mediaId: seeded.mediaId,
+      title: "Retitled hero",
+      r2Key: `explore/${seeded.workId}/assets/${seeded.assetId}.png`,
+      resultUrlSnapshot: seeded.imageUrl,
+    });
+  });
+
   it("soft-deletes a work and hides it from public list and detail", async () => {
     currentSessionUserId = `explore-delete-owner-${randomUUID()}`;
     const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });

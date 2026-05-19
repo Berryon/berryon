@@ -14,6 +14,14 @@ test("toaster mounts before checkout return handler so redirect toasts are not m
   assert.ok(toasterIndex < checkoutHandlerIndex);
 });
 
+test("Google One Tap prompt mounts inside the SPA shell", () => {
+  assert.match(
+    appSource,
+    /import \{ GoogleOneTapPrompt \} from "\.\/components\/auth\/google-one-tap-prompt";/,
+  );
+  assert.match(appSource, /<GoogleOneTapPrompt \/>[\s\S]*<CheckoutReturnHandler \/>/);
+});
+
 test("pricing, changelog, and legal pages use content chrome instead of public marketing chrome", () => {
   assert.match(appSource, /import \{ ContentLayout \} from "\.\/layouts\/content-layout";/);
   assert.match(

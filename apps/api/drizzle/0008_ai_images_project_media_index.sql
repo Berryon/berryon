@@ -1,0 +1,1 @@
+CREATE INDEX "ai_images_project_media_created_idx" ON "ai_images" USING btree ("user_id","project_id","created_at","id") WHERE "ai_images"."status" = 'completed' AND "ai_images"."media_type" IN ('image', 'video') AND "ai_images"."r2_url" <> '' AND "ai_images"."width" > 0 AND "ai_images"."height" > 0;

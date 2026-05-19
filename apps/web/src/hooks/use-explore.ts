@@ -19,8 +19,9 @@ export const exploreKeys = {
   list: (params: ListExploreWorks) => [...exploreKeys.lists(), params] as const,
   details: () => [...exploreKeys.all, "detail"] as const,
   detail: (params: GetExploreWorkDetail) => [...exploreKeys.details(), params] as const,
+  projectMediaLists: () => [...exploreKeys.all, "project-media"] as const,
   projectMedia: (params: ListExploreProjectMedia) =>
-    [...exploreKeys.all, "project-media", params] as const,
+    [...exploreKeys.projectMediaLists(), params] as const,
 };
 
 export function useExploreWorks(params: ListExploreWorks) {
@@ -93,13 +94,10 @@ export function useUpdateExploreAssets() {
   return useMutation({
     mutationFn: (data: UpdateExploreAssets) =>
       unwrap(api.api.explore["update-assets"].$post({ json: data })),
-    onSuccess: (_data, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: exploreKeys.lists() });
       queryClient.invalidateQueries({ queryKey: exploreKeys.details() });
-      queryClient.invalidateQueries({ queryKey: exploreKeys.all });
-      queryClient.invalidateQueries({
-        queryKey: exploreKeys.detail({ workId: variables.workId }),
-      });
+      queryClient.invalidateQueries({ queryKey: exploreKeys.projectMediaLists() });
       invalidateProfileQueries(queryClient);
     },
   });

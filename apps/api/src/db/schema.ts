@@ -145,53 +145,50 @@ export const projects = pgTable("projects", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Images table
- * Tracks all images within projects (both AI-generated and user-uploaded)
- */
-export const aiImages = pgTable("ai_images", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  projectId: uuid("project_id")
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade" }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  // Source: "ai" for AI-generated, "upload" for user-uploaded
-  source: text("source").notNull().default("ai"),
-  // Media type: "image" or "video"
-  mediaType: text("media_type").notNull().default("image"),
-  // Generation parameters (null for uploaded images)
-  prompt: text("prompt"),
-  negativePrompt: text("negative_prompt"),
-  model: text("model"),
-  aspectRatio: text("aspect_ratio"),
-  resolution: text("resolution"),
-  // Image size/resolution: 1K (1024px), 2K (2048px), 4K (4096px)
-  imageSize: text("image_size"),
-  sourceVideoId: uuid("source_video_id").references((): AnyPgColumn => aiImages.id, {
-    onDelete: "set null",
-  }),
-  // Upload info (null for AI-generated images)
-  originalFileName: text("original_file_name"),
-  // Storage info
-  r2Key: text("r2_key").notNull().unique(),
-  r2Url: text("r2_url").notNull(),
-  width: integer("width").notNull(),
-  height: integer("height").notNull(),
-  fileSize: integer("file_size").notNull(),
-  mimeType: text("mime_type").notNull().default("image/png"),
-  // Video duration in seconds (null for images)
-  duration: integer("duration"),
-  // Cost tracking (0 for uploaded images)
-  creditsUsed: integer("credits_used").notNull().default(0),
-  inputTokens: integer("input_tokens"),
-  outputTokens: integer("output_tokens"),
-  // Status
-  status: text("status").notNull().default("completed"),
-  error: text("error"),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-});
+export const aiImages = pgTable(
+  "ai_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    source: text("source").notNull().default("ai"),
+    mediaType: text("media_type").notNull().default("image"),
+    prompt: text("prompt"),
+    negativePrompt: text("negative_prompt"),
+    model: text("model"),
+    aspectRatio: text("aspect_ratio"),
+    resolution: text("resolution"),
+    imageSize: text("image_size"),
+    sourceVideoId: uuid("source_video_id").references((): AnyPgColumn => aiImages.id, {
+      onDelete: "set null",
+    }),
+    originalFileName: text("original_file_name"),
+    r2Key: text("r2_key").notNull().unique(),
+    r2Url: text("r2_url").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    fileSize: integer("file_size").notNull(),
+    mimeType: text("mime_type").notNull().default("image/png"),
+    duration: integer("duration"),
+    creditsUsed: integer("credits_used").notNull().default(0),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    status: text("status").notNull().default("completed"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ai_images_project_media_created_idx")
+      .on(t.userId, t.projectId, t.createdAt, t.id)
+      .where(
+        sql`${t.status} = 'completed' AND ${t.mediaType} IN ('image', 'video') AND ${t.r2Url} <> '' AND ${t.width} > 0 AND ${t.height} > 0`,
+      ),
+  ],
+);
 
 /**
  * Generation task enums

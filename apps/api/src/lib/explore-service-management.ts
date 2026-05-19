@@ -16,6 +16,14 @@ type PreparedExploreAsset = {
   assetId: string;
   r2Key: string;
   r2Url: string;
+  generationTaskId: string | null;
+  promptSnapshot: string | null;
+  requestPayloadSnapshot: unknown;
+  provider: string;
+  providerModel: string;
+  width: number;
+  height: number;
+  duration: number | null;
 };
 
 function toIso(date: Date) {
@@ -173,7 +181,19 @@ export async function listExploreProjectMediaForWork(
   };
 }
 
-function taskMatchesMedia(task: typeof generationTasks.$inferSelect, mediaId: string) {
+type GenerationTaskSnapshot = Pick<
+  typeof generationTasks.$inferSelect,
+  | "id"
+  | "requestPayload"
+  | "provider"
+  | "providerModel"
+  | "resultImageId"
+  | "resultVideoId"
+  | "resultImageIds"
+  | "results"
+>;
+
+function taskMatchesMedia(task: GenerationTaskSnapshot, mediaId: string) {
   return (
     task.resultImageId === mediaId ||
     task.resultVideoId === mediaId ||
@@ -208,20 +228,66 @@ export async function updateExploreAssetsForWork(
     throw makeError("Selected media must belong to this work project", 400, "BAD_REQUEST");
   }
 
-  const tasks = await db
+  const existingAssets = await db
     .select()
-    .from(generationTasks)
-    .where(
-      and(
-        eq(generationTasks.userId, userId),
-        eq(generationTasks.projectId, work.projectId),
-        eq(generationTasks.status, "succeeded"),
-      ),
-    );
+    .from(exploreAssets)
+    .where(and(eq(exploreAssets.workId, work.id), inArray(exploreAssets.mediaId, mediaIds)));
+  const existingAssetByMediaId = new Map<string, (typeof existingAssets)[number]>();
+  for (const asset of existingAssets) {
+    if (asset.mediaId) {
+      existingAssetByMediaId.set(asset.mediaId, asset);
+    }
+  }
+
+  const mediaIdsNeedingSnapshots = mediaIds.filter(
+    (mediaId) => !existingAssetByMediaId.has(mediaId),
+  );
+  const tasks: GenerationTaskSnapshot[] =
+    mediaIdsNeedingSnapshots.length === 0
+      ? []
+      : await db
+          .select({
+            id: generationTasks.id,
+            requestPayload: generationTasks.requestPayload,
+            provider: generationTasks.provider,
+            providerModel: generationTasks.providerModel,
+            resultImageId: generationTasks.resultImageId,
+            resultVideoId: generationTasks.resultVideoId,
+            resultImageIds: generationTasks.resultImageIds,
+            results: generationTasks.results,
+          })
+          .from(generationTasks)
+          .where(
+            and(
+              eq(generationTasks.userId, userId),
+              eq(generationTasks.projectId, work.projectId),
+              eq(generationTasks.status, "succeeded"),
+            ),
+          );
   const mediaById = new Map(mediaRows.map((media) => [media.id, media]));
   const preparedAssets: PreparedExploreAsset[] = [];
   for (const selection of input.selectedMedia) {
     const media = mediaById.get(selection.mediaId)!;
+    const existingAsset = existingAssetByMediaId.get(media.id);
+    if (existingAsset) {
+      preparedAssets.push({
+        selection,
+        media,
+        assetId: existingAsset.id,
+        generationTaskId: existingAsset.generationTaskId,
+        promptSnapshot: existingAsset.promptSnapshot,
+        requestPayloadSnapshot: existingAsset.requestPayloadSnapshot,
+        provider: existingAsset.provider,
+        providerModel: existingAsset.providerModel,
+        r2Key: existingAsset.r2Key,
+        r2Url: existingAsset.resultUrlSnapshot,
+        width: existingAsset.width,
+        height: existingAsset.height,
+        duration: existingAsset.duration,
+      });
+      continue;
+    }
+
     const assetId = randomUUID();
     const copied = await copyExploreAssetSnapshot({
       r2Service,
@@ -229,7 +295,22 @@ export async function updateExploreAssetsForWork(
       assetId,
       media,
     });
-    preparedAssets.push({ selection, media, assetId, ...copied });
+    const task = tasks.find((candidate) => taskMatchesMedia(candidate, media.id));
+    preparedAssets.push({
+      selection,
+      media,
+      assetId,
+      generationTaskId: task?.id ?? null,
+      promptSnapshot: task ? getPromptFromPayload(task.requestPayload) : media.prompt,
+      requestPayloadSnapshot: task?.requestPayload ?? null,
+      provider: task?.provider ?? (media.source === "upload" ? "upload" : "unknown"),
+      providerModel: task?.providerModel ?? media.model ?? "unknown",
+      r2Key: copied.r2Key,
+      r2Url: copied.r2Url,
+      width: media.width,
+      height: media.height,
+      duration: media.duration,
+    });
   }
 
   return db.transaction(async (tx) => {
@@ -255,24 +336,23 @@ export async function updateExploreAssetsForWork(
       .values(
         preparedAssets.map((prepared, index) => {
           const { media, selection } = prepared;
-          const task = tasks.find((candidate) => taskMatchesMedia(candidate, media.id));
           return {
             id: prepared.assetId,
             workId: work.id,
-            generationTaskId: task?.id ?? null,
+            generationTaskId: prepared.generationTaskId,
             mediaId: media.id,
             mediaType: asMediaType(media.mediaType),
             sortOrder: index,
             title: selection.title ?? null,
-            promptSnapshot: task ? getPromptFromPayload(task.requestPayload) : media.prompt,
-            requestPayloadSnapshot: task?.requestPayload ?? null,
-            provider: task?.provider ?? (media.source === "upload" ? "upload" : "unknown"),
-            providerModel: task?.providerModel ?? media.model ?? "unknown",
+            promptSnapshot: prepared.promptSnapshot,
+            requestPayloadSnapshot: prepared.requestPayloadSnapshot,
+            provider: prepared.provider,
+            providerModel: prepared.providerModel,
             r2Key: prepared.r2Key,
             resultUrlSnapshot: prepared.r2Url,
-            width: media.width,
-            height: media.height,
-            duration: media.duration,
+            width: prepared.width,
+            height: prepared.height,
+            duration: prepared.duration,
           };
         }),
       )

@@ -29,3 +29,15 @@ describe("auth captcha protection", () => {
     expect(captchaPlugin).toBeUndefined();
   });
 });
+
+describe("auth Google One Tap", () => {
+  it("registers the One Tap callback plugin when Google auth is configured", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "google-client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "google-client-secret");
+
+    const { auth } = await import("./auth");
+    const oneTapPlugin = auth.options.plugins?.find((plugin) => plugin.id === "one-tap");
+
+    expect(oneTapPlugin).toBeDefined();
+  });
+});

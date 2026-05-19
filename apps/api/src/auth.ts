@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { captcha } from "better-auth/plugins";
+import { captcha, oneTap } from "better-auth/plugins";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { Resend } from "resend";
 import { db } from "./db";
@@ -99,8 +99,10 @@ function getTurnstileSecretKey(): string | undefined {
 
 function buildAuthPlugins() {
   const turnstileSecretKey = getTurnstileSecretKey();
+  const googleClientId = process.env.GOOGLE_CLIENT_ID;
 
   return [
+    ...(googleClientId ? [oneTap({ clientId: googleClientId })] : []),
     ...(turnstileSecretKey
       ? [
           captcha({
