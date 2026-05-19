@@ -190,22 +190,25 @@ export function ProjectsPage() {
                     )}
 
                     {/* Actions Dropdown */}
-                    <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100">
-                      <DropdownMenu>
+                    <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100 has-[[data-state=open]]:opacity-100">
+                      <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                           <Button
                             variant="secondary"
                             size="icon"
                             className="h-9 w-9 border border-white/10 bg-black/55 hover:bg-black/70"
-                            onClick={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
                           >
                             <DotsThreeVertical className="h-5 w-5" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent align="end" side="bottom" sideOffset={4}>
                           <DropdownMenuItem
                             onClick={(e) => {
-                              e.preventDefault();
+                              e.stopPropagation();
                               handleStartRename(project.id, project.name);
                             }}
                           >
@@ -216,7 +219,7 @@ export function ProjectsPage() {
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onClick={(e) => {
-                              e.preventDefault();
+                              e.stopPropagation();
                               handleDelete(project.id);
                             }}
                           >

@@ -1,14 +1,13 @@
 import { api } from "@/lib/api";
 import type { ApiResponse, CreateProject, ListProjectsResponse, UpdateProject } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  optimisticRemoveProjectFromProjectLists,
+  projectKeys,
+  restoreProjectListSnapshots,
+} from "./project-cache";
 
-export const projectKeys = {
-  all: ["projects"] as const,
-  lists: () => [...projectKeys.all, "list"] as const,
-  list: (params: { page?: number; limit?: number }) => [...projectKeys.lists(), params] as const,
-  details: () => [...projectKeys.all, "detail"] as const,
-  detail: (id: string) => [...projectKeys.details(), id] as const,
-};
+export { projectKeys };
 
 /**
  * Hook to fetch paginated project list
@@ -113,8 +112,24 @@ export function useDeleteProject() {
       }
       return json.data;
     },
+    onMutate: async (deletedId) => {
+      await queryClient.cancelQueries({ queryKey: projectKeys.lists() });
+      const previousLists = optimisticRemoveProjectFromProjectLists(queryClient, deletedId);
+      const previousDetail = queryClient.getQueryData(projectKeys.detail(deletedId));
+      queryClient.removeQueries({ queryKey: projectKeys.detail(deletedId) });
+      return { previousLists, previousDetail };
+    },
+    onError: (_error, deletedId, context) => {
+      if (!context) return;
+      restoreProjectListSnapshots(queryClient, context.previousLists);
+      if (context.previousDetail !== undefined) {
+        queryClient.setQueryData(projectKeys.detail(deletedId), context.previousDetail);
+      }
+    },
     onSuccess: (_, deletedId) => {
       queryClient.removeQueries({ queryKey: projectKeys.detail(deletedId) });
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
     },
   });
