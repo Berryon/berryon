@@ -1,10 +1,4 @@
-import {
-  type Editor,
-  type TLAssetId,
-  type TLUiComponents,
-  Tldraw,
-  getSnapshot,
-} from "tldraw";
+import { type Editor, type TLAssetId, type TLUiComponents, Tldraw, getSnapshot } from "tldraw";
 import "tldraw/tldraw.css";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import { onCanvasSaveRequest } from "@/lib/canvas-events";
@@ -13,6 +7,7 @@ import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
 import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
+import { hasPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
 import { StickyNoteShapeUtil } from "@/lib/shapes/sticky-note/sticky-note-util";
@@ -158,7 +153,6 @@ export function TldrawCanvas({
   brandContext = null,
 }: TldrawCanvasProps) {
   const { setProjectId } = useAIStore();
-  const hasPendingGenerationDraft = useAIStore((state) => state.pendingGenerationDraft !== null);
   const setGenerationTaskProjectId = useGenerationTaskStore((state) => state.setProjectId);
   const { resolvedTheme } = useTheme();
   const { t } = useTranslation("canvas");
@@ -167,6 +161,7 @@ export function TldrawCanvas({
   const starterSeedKey = `${projectId}:${isValidSnapshot(canvasData) ? "snapshot" : "empty"}`;
 
   const editorRef = useRef<Editor | null>(null);
+  const hasInitialPendingGenerationDraftRef = useRef(hasPendingGenerationDraft(projectId));
   const hasUnsavedChangesRef = useRef(false);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -180,7 +175,7 @@ export function TldrawCanvas({
   // Open chat panel by default for new projects (no canvas data yet)
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount only
   useEffect(() => {
-    if (!canvasData && !hasPendingGenerationDraft) {
+    if (!canvasData && !hasInitialPendingGenerationDraftRef.current) {
       useAgentStore.getState().openPanel();
     }
   }, []);

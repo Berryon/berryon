@@ -30,7 +30,7 @@ export function savePendingGenerationDraft(
   draft: PendingGenerationDraft,
   storage = getSessionStorage(),
 ) {
-  if (!storage || draft.referenceFile) return;
+  if (!storage) return;
 
   const storedDraft: StoredPendingGenerationDraft = {
     prompt: draft.prompt,
@@ -43,6 +43,11 @@ export function savePendingGenerationDraft(
   } catch {
     // Session storage may be unavailable in private or constrained contexts.
   }
+}
+
+export function hasPendingGenerationDraft(projectId: string, storage = getSessionStorage()) {
+  if (!storage) return false;
+  return storage.getItem(getStorageKey(projectId)) !== null;
 }
 
 export function takePendingGenerationDraft(

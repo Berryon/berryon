@@ -1,6 +1,5 @@
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
-import type { PendingGenerationDraft } from "@/lib/generation-params";
 import { create } from "zustand";
 import type { EditMode } from "./ai-store-constants";
 import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
@@ -56,7 +55,6 @@ interface AIStoreCore {
   // State
   generatingTasks: Map<string, GeneratingTask>;
   currentPrompt: string;
-  pendingGenerationDraft: PendingGenerationDraft | null;
   projectId: string | null;
   editMode: EditMode;
   inpaintTarget: InpaintTarget | null;
@@ -77,8 +75,6 @@ interface AIStoreCore {
   // Actions
   setProjectId: (projectId: string) => void;
   setCurrentPrompt: (prompt: string) => void;
-  setPendingGenerationDraft: (draft: PendingGenerationDraft) => void;
-  clearPendingGenerationDraft: () => void;
   setAssetStyleId: (id: string) => void;
   startGenerating: (
     taskId: string,
@@ -108,7 +104,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   // Core state
   generatingTasks: new Map(),
   currentPrompt: "",
-  pendingGenerationDraft: null,
   projectId: null,
   editMode: "normal",
   inpaintTarget: null,
@@ -135,9 +130,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       return { projectId };
     }),
   setCurrentPrompt: (prompt: string) => set({ currentPrompt: prompt }),
-  setPendingGenerationDraft: (draft: PendingGenerationDraft) =>
-    set({ pendingGenerationDraft: draft }),
-  clearPendingGenerationDraft: () => set({ pendingGenerationDraft: null }),
   setAssetStyleId: (id: string) => set({ assetStyleId: id }),
   startGenerating: (
     taskId: string,

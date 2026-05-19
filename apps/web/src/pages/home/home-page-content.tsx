@@ -45,7 +45,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   });
   const createProject = useCreateProject();
   const { t } = useTranslation(["projects", "homeCreativeRecipes"]);
-  const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
+  const { currentPrompt, setCurrentPrompt } = useAIStore();
   const marketingIntent = useMemo(() => {
     const params = new URLSearchParams(location.search);
     return parseMarketingLaunchIntent(params.get("intent"));
@@ -137,7 +137,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         description: createProjectDescriptionPreview(draft.prompt),
         isPublic: false,
       });
-      setPendingGenerationDraft(draft);
       savePendingGenerationDraft(project.id, draft);
       logHomeGenerationHandoff("saved pending draft", {
         projectId: project.id,

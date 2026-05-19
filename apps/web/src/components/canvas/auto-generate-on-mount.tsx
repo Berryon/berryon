@@ -11,7 +11,7 @@ import {
   takePendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 
@@ -22,24 +22,31 @@ import { useEditor } from "tldraw";
  * the agent chat panel.
  */
 export function AutoGenerateOnMount() {
-  const { setCurrentPrompt, pendingGenerationDraft, projectId, setPendingGenerationDraft } =
-    useAIStore();
+  const { setCurrentPrompt, projectId } = useAIStore();
+  const [draft, setDraft] = useState<PendingGenerationDraft | null>(null);
+  const consumedProjectId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (pendingGenerationDraft || !projectId) return;
+    if (!projectId || draft || consumedProjectId.current === projectId) return;
     const restoredDraft = takePendingGenerationDraft(projectId);
     if (!restoredDraft) return;
+    consumedProjectId.current = projectId;
     logAutoGeneration("restored pending draft from sessionStorage", {
       projectId,
       promptLength: restoredDraft.prompt.length,
     });
-    setPendingGenerationDraft(restoredDraft);
-  }, [pendingGenerationDraft, projectId, setPendingGenerationDraft]);
+    setDraft(restoredDraft);
+  }, [draft, projectId]);
 
-  if (pendingGenerationDraft && projectId) {
+  const handleDone = useCallback(() => {
+    setDraft(null);
+  }, []);
+
+  if (draft && projectId) {
     return (
       <PendingGenerationSubmitter
-        draft={pendingGenerationDraft}
+        draft={draft}
+        onDone={handleDone}
         projectId={projectId}
         restorePrompt={setCurrentPrompt}
       />
@@ -51,10 +58,12 @@ export function AutoGenerateOnMount() {
 
 function PendingGenerationSubmitter({
   draft,
+  onDone,
   projectId,
   restorePrompt,
 }: {
   draft: PendingGenerationDraft;
+  onDone: () => void;
   projectId: string;
   restorePrompt: (prompt: string) => void;
 }) {
@@ -62,7 +71,6 @@ function PendingGenerationSubmitter({
   const editor = useEditor();
   const [prompt, setPrompt] = useState(draft.prompt);
   const [uploadedReference, setUploadedReference] = useState<RefImage | null>(null);
-  const clearPendingGenerationDraft = useAIStore((state) => state.clearPendingGenerationDraft);
   const { handleGenerate } = useGenerationHandlers({
     selection: { type: "none" },
     prompt,
@@ -80,8 +88,8 @@ function PendingGenerationSubmitter({
         promptLength: draft.prompt.length,
       });
       discardPendingGenerationDraft(projectId);
-      clearPendingGenerationDraft();
       restorePrompt(draft.prompt);
+      onDone();
       return;
     }
     if (draft.referenceFile && !uploadedReference) {
@@ -105,8 +113,8 @@ function PendingGenerationSubmitter({
         .catch((error) => {
           phase.current = "restored";
           discardPendingGenerationDraft(projectId);
-          clearPendingGenerationDraft();
           restorePrompt(draft.prompt);
+          onDone();
           if (error instanceof Error) {
             toast.error(error.message);
           }
@@ -122,21 +130,13 @@ function PendingGenerationSubmitter({
     discardPendingGenerationDraft(projectId);
     void submitPendingGenerationDraft({
       draft,
-      clearPendingGenerationDraft,
       handleGenerate,
       restorePrompt,
     }).then((result) => {
       logAutoGeneration("pending draft submit finished", { result });
+      onDone();
     });
-  }, [
-    clearPendingGenerationDraft,
-    draft,
-    editor,
-    handleGenerate,
-    projectId,
-    restorePrompt,
-    uploadedReference,
-  ]);
+  }, [draft, editor, handleGenerate, onDone, projectId, restorePrompt, uploadedReference]);
 
   return null;
 }

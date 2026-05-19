@@ -7,13 +7,12 @@ test("submitPendingGenerationDraft restores the canvas prompt when auto-submit f
 
   const result = await submitPendingGenerationDraft({
     draft: { prompt: "make a cinematic product board" },
-    clearPendingGenerationDraft: () => calls.push("clear"),
     handleGenerate: async () => false,
     restorePrompt: (prompt) => calls.push(`prompt:${prompt}`),
   });
 
   assert.equal(result, "restored");
-  assert.deepEqual(calls, ["clear", "prompt:make a cinematic product board"]);
+  assert.deepEqual(calls, ["prompt:make a cinematic product board"]);
 });
 
 test("submitPendingGenerationDraft leaves the canvas prompt empty after submit succeeds", async () => {
@@ -21,11 +20,10 @@ test("submitPendingGenerationDraft leaves the canvas prompt empty after submit s
 
   const result = await submitPendingGenerationDraft({
     draft: { prompt: "make a cinematic product board" },
-    clearPendingGenerationDraft: () => calls.push("clear"),
     handleGenerate: async () => true,
     restorePrompt: (prompt) => calls.push(`prompt:${prompt}`),
   });
 
   assert.equal(result, "submitted");
-  assert.deepEqual(calls, ["clear"]);
+  assert.deepEqual(calls, []);
 });

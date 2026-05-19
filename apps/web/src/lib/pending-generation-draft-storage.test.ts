@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createDefaultGenerationParams, createPendingGenerationDraft } from "./generation-params";
 import {
   discardPendingGenerationDraft,
+  hasPendingGenerationDraft,
   savePendingGenerationDraft,
   takePendingGenerationDraft,
 } from "./pending-generation-draft-storage";
@@ -32,25 +33,31 @@ test("pending generation drafts survive a route reload boundary once", () => {
 
   savePendingGenerationDraft("project-1", draft, storage);
 
+  assert.equal(hasPendingGenerationDraft("project-1", storage), true);
   const restored = takePendingGenerationDraft("project-1", storage);
   assert.equal(restored?.prompt, draft.prompt);
   assert.equal(restored?.params.currentModel.id, draft.params.currentModel.id);
+  assert.equal(hasPendingGenerationDraft("project-1", storage), false);
   assert.equal(takePendingGenerationDraft("project-1", storage), null);
 });
 
-test("pending generation draft storage skips file-backed drafts", () => {
+test("pending generation draft storage drops files but keeps serializable draft data", () => {
   const storage = new MemoryStorage();
   const draft = createPendingGenerationDraft(
     "use this reference",
     createDefaultGenerationParams(),
     {
+      recipe: { recipeId: "recipe-1", inputKind: "image-required" },
       referenceFile: { name: "reference.png" } as File,
     },
   );
 
   savePendingGenerationDraft("project-1", draft, storage);
 
-  assert.equal(takePendingGenerationDraft("project-1", storage), null);
+  const restored = takePendingGenerationDraft("project-1", storage);
+  assert.equal(restored?.prompt, draft.prompt);
+  assert.equal(restored?.recipe?.inputKind, "image-required");
+  assert.equal(restored?.referenceFile, undefined);
 });
 
 test("pending generation drafts can be discarded before route restoration", () => {
