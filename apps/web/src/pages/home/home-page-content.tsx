@@ -9,6 +9,7 @@ import {
   createGenerationParamsFromMarketingIntent,
   parseMarketingLaunchIntent,
 } from "@/lib/marketing-launch-intent";
+import { createProjectDescriptionPreview } from "@/lib/project-fields";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -135,7 +136,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     try {
       const project = await createProject.mutateAsync({
         name: draft.prompt.slice(0, 50) || t("home.untitled"),
-        description: draft.prompt,
+        description: createProjectDescriptionPreview(draft.prompt),
         isPublic: false,
       });
       setPendingGenerationDraft(draft);
