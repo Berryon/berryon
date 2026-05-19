@@ -6,7 +6,10 @@ import {
   type PendingGenerationDraft,
   shouldAutoSubmitPendingGenerationDraft,
 } from "@/lib/generation-params";
-import { takePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
+import {
+  discardPendingGenerationDraft,
+  takePendingGenerationDraft,
+} from "@/lib/pending-generation-draft-storage";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -34,12 +37,12 @@ export function AutoGenerateOnMount() {
   }, [pendingGenerationDraft, projectId, setPendingGenerationDraft]);
 
   if (pendingGenerationDraft && projectId) {
-    logAutoGeneration("submitting pending draft from store", {
-      projectId,
-      promptLength: pendingGenerationDraft.prompt.length,
-    });
     return (
-      <PendingGenerationSubmitter draft={pendingGenerationDraft} restorePrompt={setCurrentPrompt} />
+      <PendingGenerationSubmitter
+        draft={pendingGenerationDraft}
+        projectId={projectId}
+        restorePrompt={setCurrentPrompt}
+      />
     );
   }
 
@@ -48,9 +51,11 @@ export function AutoGenerateOnMount() {
 
 function PendingGenerationSubmitter({
   draft,
+  projectId,
   restorePrompt,
 }: {
   draft: PendingGenerationDraft;
+  projectId: string;
   restorePrompt: (prompt: string) => void;
 }) {
   const phase = useRef<"idle" | "uploading" | "generated" | "restored">("idle");
@@ -70,6 +75,11 @@ function PendingGenerationSubmitter({
     if (phase.current === "generated" || phase.current === "restored") return;
     if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
       phase.current = "restored";
+      logAutoGeneration("restoring pending draft into canvas prompt", {
+        projectId,
+        promptLength: draft.prompt.length,
+      });
+      discardPendingGenerationDraft(projectId);
       clearPendingGenerationDraft();
       restorePrompt(draft.prompt);
       return;
@@ -77,6 +87,10 @@ function PendingGenerationSubmitter({
     if (draft.referenceFile && !uploadedReference) {
       if (phase.current === "uploading") return;
       phase.current = "uploading";
+      logAutoGeneration("uploading reference before pending draft submit", {
+        projectId,
+        promptLength: draft.prompt.length,
+      });
       const point = editor.getViewportPageBounds().center;
 
       void placeAndUploadCanvasImage(editor, draft.referenceFile, point)
@@ -90,6 +104,7 @@ function PendingGenerationSubmitter({
         })
         .catch((error) => {
           phase.current = "restored";
+          discardPendingGenerationDraft(projectId);
           clearPendingGenerationDraft();
           restorePrompt(draft.prompt);
           if (error instanceof Error) {
@@ -100,6 +115,11 @@ function PendingGenerationSubmitter({
     }
 
     phase.current = "generated";
+    logAutoGeneration("submitting pending draft", {
+      projectId,
+      promptLength: draft.prompt.length,
+    });
+    discardPendingGenerationDraft(projectId);
     void submitPendingGenerationDraft({
       draft,
       clearPendingGenerationDraft,
@@ -113,6 +133,7 @@ function PendingGenerationSubmitter({
     draft,
     editor,
     handleGenerate,
+    projectId,
     restorePrompt,
     uploadedReference,
   ]);

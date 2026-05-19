@@ -64,3 +64,8 @@ export function takePendingGenerationDraft(
     return null;
   }
 }
+
+export function discardPendingGenerationDraft(projectId: string, storage = getSessionStorage()) {
+  if (!storage) return;
+  storage.removeItem(getStorageKey(projectId));
+}

@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { createDefaultGenerationParams, createPendingGenerationDraft } from "./generation-params";
 import {
+  discardPendingGenerationDraft,
   savePendingGenerationDraft,
   takePendingGenerationDraft,
 } from "./pending-generation-draft-storage";
@@ -48,6 +49,19 @@ test("pending generation draft storage skips file-backed drafts", () => {
   );
 
   savePendingGenerationDraft("project-1", draft, storage);
+
+  assert.equal(takePendingGenerationDraft("project-1", storage), null);
+});
+
+test("pending generation drafts can be discarded before route restoration", () => {
+  const storage = new MemoryStorage();
+  const draft = createPendingGenerationDraft(
+    "make a cinematic product board",
+    createDefaultGenerationParams(),
+  );
+
+  savePendingGenerationDraft("project-1", draft, storage);
+  discardPendingGenerationDraft("project-1", storage);
 
   assert.equal(takePendingGenerationDraft("project-1", storage), null);
 });
