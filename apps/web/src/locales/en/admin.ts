@@ -8,6 +8,7 @@ export const admin = {
       feedback: "Feedback",
       pricing: "Pricing",
     },
+    sentryTest: "Break the world",
   },
   users: {
     searchPlaceholder: "Search by name or email...",

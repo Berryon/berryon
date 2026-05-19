@@ -8,6 +8,7 @@ export const admin = {
       feedback: "反馈",
       pricing: "定价",
     },
+    sentryTest: "打爆世界",
   },
   users: {
     searchPlaceholder: "按名称或邮箱搜索...",

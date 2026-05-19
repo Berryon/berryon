@@ -140,6 +140,9 @@ let isShuttingDown = false;
 
 const app = baseApp
   .get("/", (c) => c.notFound())
+  .get("/debug-sentry", () => {
+    throw new Error("My first Sentry error!");
+  })
   // Unguessable health path. Zeabur probes TCP, not HTTP, so this is reserved
   // for external monitoring (UptimeRobot / Better Stack) we may add later.
   .get("/__health", async (c) => {

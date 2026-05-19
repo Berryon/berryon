@@ -1,7 +1,9 @@
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
-import { Calculator, Chat, ShieldCheck, Users } from "@phosphor-icons/react";
+import { Bug, Calculator, Chat, ShieldCheck, Users } from "@phosphor-icons/react";
+import * as Sentry from "@sentry/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
@@ -22,6 +24,26 @@ function useAdminCheck() {
   });
 }
 
+function ErrorButton() {
+  const { t } = useTranslation("admin");
+
+  return (
+    <Button
+      type="button"
+      variant="destructive"
+      size="sm"
+      onClick={() => {
+        const error = new Error("This is your first error!");
+        Sentry.captureException(error);
+        throw error;
+      }}
+    >
+      <Bug className="h-4 w-4" />
+      {t("page.sentryTest")}
+    </Button>
+  );
+}
+
 export function AdminPage() {
   const { data, isLoading } = useAdminCheck();
   const { t } = useTranslation("admin");
@@ -40,12 +62,15 @@ export function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex items-center gap-3">
-        <ShieldCheck className="h-7 w-7" />
-        <div>
-          <h1 className="text-3xl font-bold">{t("page.title")}</h1>
-          <p className="text-muted-foreground">{t("page.description")}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <ShieldCheck className="h-7 w-7" />
+          <div>
+            <h1 className="text-3xl font-bold">{t("page.title")}</h1>
+            <p className="text-muted-foreground">{t("page.description")}</p>
+          </div>
         </div>
+        <ErrorButton />
       </div>
 
       <Tabs defaultValue="users">
