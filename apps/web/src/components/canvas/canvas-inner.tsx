@@ -4,7 +4,7 @@ import type { ImageMeta } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useRef } from "react";
-import { getSnapshot, loadSnapshot, type TLAssetId, useEditor } from "tldraw";
+import { type TLAssetId, getSnapshot, loadSnapshot, useEditor } from "tldraw";
 
 export function isValidSnapshot(data: unknown): data is { document: unknown } {
   return (

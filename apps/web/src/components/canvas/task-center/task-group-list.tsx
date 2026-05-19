@@ -15,7 +15,12 @@ import {
   getGenerationTaskTitle,
 } from "../generation-task-panel-utils";
 import type { TaskSelectionConfig } from "./task-center-types";
-import { getTaskReferenceCount, getTaskResults, relativeTime } from "./task-center-utils";
+import {
+  getTaskActivityTimestamp,
+  getTaskReferenceCount,
+  getTaskResults,
+  relativeTime,
+} from "./task-center-utils";
 import { TaskMediaStrip } from "./task-media-strip";
 
 const STATUS_STYLES = {
@@ -55,7 +60,7 @@ function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
       <span>{getGenerationTaskModelDisplay(task)}</span>
       <span className="inline-flex items-center gap-1">
         <ClockIcon className="h-3 w-3" />
-        {relativeTime(task.updatedAt, i18n.resolvedLanguage ?? "en")}
+        {relativeTime(getTaskActivityTimestamp(task), i18n.resolvedLanguage ?? "en")}
       </span>
       {results.length > 0 ? (
         <span>{t("rail.taskCenter.resultCount", { count: results.length })}</span>

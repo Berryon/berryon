@@ -46,16 +46,7 @@ function orderRefImages(refs: RefImage[], orderIds: string[]): RefImage[] {
 }
 
 interface FloatingActionBarProps {
-  /**
-   * Current selection, owned by the parent (InFrontOfTheCanvas). Passing it
-   * as a prop — rather than calling useSelectionState() inside this
-   * component — guarantees the `useState` initializer below sees the *real*
-   * selection on first mount, not the `{ type: "none" }` stub that
-   * useSelectionState yields before its first effect fires. That distinction
-   * matters because the parent wraps this component in
-   * `<FloatingActionBar key={selectionKey} />`, so a new mount must derive
-   * params from the concrete selection immediately or R4/R6 break.
-   */
+  // Owned by the parent so remounts derive params from the concrete selection.
   selection: SelectionState;
   screenPosition: SelectionScreenPosition | null;
   isDragging: boolean;

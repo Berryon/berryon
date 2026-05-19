@@ -3,6 +3,7 @@ import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   getInitialTaskSelection,
+  getTaskActivityTimestamp,
   getTaskReferenceCount,
   getTaskResult,
   getTaskResults,
@@ -119,6 +120,33 @@ test("getTaskReferenceCount counts common flat and tagged payload fields", () =>
 
   assert.equal(getTaskReferenceCount(flat), 5);
   assert.equal(getTaskReferenceCount(tagged), 4);
+});
+
+test("getTaskActivityTimestamp keeps active task time stable across refreshes", () => {
+  const running = createTask("0197d936-0d17-7d1d-a910-94642e2597f6", {
+    status: "running",
+    startedAt: "2026-05-04T08:00:10.000Z",
+    createdAt: "2026-05-04T08:00:00.000Z",
+    updatedAt: "2026-05-04T08:02:30.000Z",
+    finishedAt: null,
+  });
+  const queued = createTask("0197d936-0d17-7d1d-a910-94642e2597f7", {
+    status: "queued",
+    startedAt: null,
+    createdAt: "2026-05-04T08:00:00.000Z",
+    updatedAt: "2026-05-04T08:02:30.000Z",
+    finishedAt: null,
+  });
+  const succeeded = createTask("0197d936-0d17-7d1d-a910-94642e2597f8", {
+    status: "succeeded",
+    startedAt: "2026-05-04T08:00:10.000Z",
+    updatedAt: "2026-05-04T08:02:30.000Z",
+    finishedAt: "2026-05-04T08:01:40.000Z",
+  });
+
+  assert.equal(getTaskActivityTimestamp(running), "2026-05-04T08:00:10.000Z");
+  assert.equal(getTaskActivityTimestamp(queued), "2026-05-04T08:00:00.000Z");
+  assert.equal(getTaskActivityTimestamp(succeeded), "2026-05-04T08:01:40.000Z");
 });
 
 test("shouldPreventHorizontalSwipeNavigation keeps vertical scrolling available", () => {

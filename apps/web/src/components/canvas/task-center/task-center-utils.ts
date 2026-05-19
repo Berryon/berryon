@@ -177,6 +177,23 @@ export function getReadableTaskParams(
   return rows;
 }
 
+export function getTaskActivityTimestamp(
+  task: Pick<
+    GenerationTaskSummary,
+    "status" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt"
+  >,
+): string {
+  if (task.status === "queued") {
+    return task.createdAt;
+  }
+
+  if (task.status === "running") {
+    return task.startedAt ?? task.createdAt;
+  }
+
+  return task.finishedAt ?? task.updatedAt;
+}
+
 export function relativeTime(iso: string, language: string): string {
   const delta = Date.now() - new Date(iso).getTime();
   const seconds = Math.max(0, Math.round(delta / 1000));
