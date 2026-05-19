@@ -5,7 +5,6 @@ import { onCanvasSaveRequest } from "@/lib/canvas-events";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
-import { logHomeGenerationHandoff } from "@/lib/home-generation-handoff-debug";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
 import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
 import { hasPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
@@ -176,11 +175,6 @@ export function TldrawCanvas({
   // Open chat panel by default for new projects (no canvas data yet)
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount only
   useEffect(() => {
-    logHomeGenerationHandoff("canvas.tldraw.initialPanelDecision", {
-      hasCanvasData: Boolean(canvasData),
-      hasInitialPendingDraft: hasInitialPendingGenerationDraftRef.current,
-      projectId,
-    });
     if (!canvasData && !hasInitialPendingGenerationDraftRef.current) {
       useAgentStore.getState().openPanel();
     }
