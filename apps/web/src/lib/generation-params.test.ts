@@ -108,7 +108,7 @@ test("createPendingGenerationDraft preserves a home-uploaded reference file", ()
   assert.equal(draft.referenceFile, referenceFile);
 });
 
-test("shouldAutoSubmitPendingGenerationDraft blocks recipe drafts that need user input first", () => {
+test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", () => {
   const params = createDefaultGenerationParams();
   const referenceFile = { name: "desk.png", type: "image/png", size: 1024 } as File;
 
@@ -148,7 +148,18 @@ test("shouldAutoSubmitPendingGenerationDraft blocks recipe drafts that need user
         },
       }),
     ),
-    false,
+    true,
+  );
+  assert.equal(
+    shouldAutoSubmitPendingGenerationDraft(
+      createPendingGenerationDraft("guided prompt", params, {
+        recipe: {
+          recipeId: "brand-system",
+          inputKind: "guided",
+        },
+      }),
+    ),
+    true,
   );
 });
 

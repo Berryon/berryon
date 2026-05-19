@@ -300,6 +300,6 @@ export function createPendingGenerationDraft(
 
 export function shouldAutoSubmitPendingGenerationDraft(draft: PendingGenerationDraft): boolean {
   if (!draft.recipe) return true;
-  if (draft.recipe.inputKind === "text-only") return true;
-  return draft.recipe.inputKind === "image-required" && Boolean(draft.referenceFile);
+  if (draft.recipe.inputKind === "image-required") return Boolean(draft.referenceFile);
+  return true;
 }
