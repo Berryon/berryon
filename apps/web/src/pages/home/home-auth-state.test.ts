@@ -35,6 +35,10 @@ test("signed-out home does not render recent projects before community work", ()
   assert.match(homeContentSource, /shouldShowRecentProjects && \(\s*<RecentProjectsSection/);
 });
 
+test("home hides canvas starter cases while the entrypoint is paused", () => {
+  assert.doesNotMatch(homeContentSource, /<CanvasStarterCasesSection/);
+});
+
 test("signed-out marketing launch intent remains in the URL until login", () => {
   assert.match(homeContentSource, /if \(!isAuthenticated\) \{\s*return;\s*\}/);
   assert.match(

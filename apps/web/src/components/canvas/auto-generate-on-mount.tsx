@@ -1,10 +1,12 @@
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
+import { submitPendingGenerationDraft } from "@/lib/auto-generation-submit";
 import { placeAndUploadCanvasImage } from "@/lib/canvas-upload-handler";
 import {
   type PendingGenerationDraft,
   shouldAutoSubmitPendingGenerationDraft,
 } from "@/lib/generation-params";
+import { takePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useEffect, useRef, useState } from "react";
@@ -19,8 +21,25 @@ import { useEditor } from "tldraw";
 export function AutoGenerateOnMount() {
   const consumed = useRef(false);
 
-  const { currentPrompt, setCurrentPrompt, pendingGenerationDraft, projectId } = useAIStore();
+  const {
+    currentPrompt,
+    setCurrentPrompt,
+    pendingGenerationDraft,
+    projectId,
+    setPendingGenerationDraft,
+  } = useAIStore();
   const { openPanel, setComposerDraft } = useAgentStore();
+
+  useEffect(() => {
+    if (pendingGenerationDraft || !projectId) return;
+    const restoredDraft = takePendingGenerationDraft(projectId);
+    if (!restoredDraft) return;
+    logAutoGeneration("restored pending draft from sessionStorage", {
+      projectId,
+      promptLength: restoredDraft.prompt.length,
+    });
+    setPendingGenerationDraft(restoredDraft);
+  }, [pendingGenerationDraft, projectId, setPendingGenerationDraft]);
 
   useEffect(() => {
     if (pendingGenerationDraft || !projectId) return;
@@ -44,6 +63,10 @@ export function AutoGenerateOnMount() {
   ]);
 
   if (pendingGenerationDraft && projectId) {
+    logAutoGeneration("submitting pending draft from store", {
+      projectId,
+      promptLength: pendingGenerationDraft.prompt.length,
+    });
     return <PendingGenerationSubmitter draft={pendingGenerationDraft} />;
   }
 
@@ -101,8 +124,15 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
     }
 
     phase.current = "generated";
-    clearPendingGenerationDraft();
-    void handleGenerate();
+    void submitPendingGenerationDraft({
+      draft,
+      clearPendingGenerationDraft,
+      handleGenerate,
+      setComposerDraft,
+      openPanel,
+    }).then((result) => {
+      logAutoGeneration("pending draft submit finished", { result });
+    });
   }, [
     clearPendingGenerationDraft,
     draft,
@@ -114,4 +144,9 @@ function PendingGenerationSubmitter({ draft }: { draft: PendingGenerationDraft }
   ]);
 
   return null;
+}
+
+function logAutoGeneration(message: string, details?: Record<string, unknown>) {
+  if (!import.meta.env.DEV) return;
+  console.debug("[home-auto-generate]", message, details ?? {});
 }

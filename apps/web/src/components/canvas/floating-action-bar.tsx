@@ -255,7 +255,7 @@ export function FloatingActionBar({
 
   const handleSubmit = useCallback(() => {
     if (currentEditMode === "inpaint") handleInpaint();
-    else handleGenerate();
+    else void handleGenerate();
   }, [currentEditMode, handleInpaint, handleGenerate]);
 
   const handleRemoveRef = useCallback((id: string) => {

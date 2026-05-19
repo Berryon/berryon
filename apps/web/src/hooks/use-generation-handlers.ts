@@ -85,8 +85,8 @@ export function useGenerationHandlers({
   } = generationParams;
   const isVideo = mediaMode === "video";
 
-  const handleGenerateImage = async () => {
-    if (!prompt.trim() || !projectId) return;
+  const handleGenerateImage = async (): Promise<boolean> => {
+    if (!prompt.trim() || !projectId) return false;
 
     const currentPrompt = prompt.trim();
     const currentAspectRatio = aspectRatio;
@@ -217,17 +217,19 @@ export function useGenerationHandlers({
 
       // Clear selection so floating bars disappear after generation starts
       editor.selectNone();
+      return true;
     } catch (err) {
       console.error("Failed to generate images:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
+      return false;
     }
   };
 
-  const handleGenerateVideo = async () => {
-    if (!prompt.trim() || !projectId) return;
+  const handleGenerateVideo = async (): Promise<boolean> => {
+    if (!prompt.trim() || !projectId) return false;
 
     const currentPrompt = prompt.trim();
     const fallbackRefImages = [
@@ -240,7 +242,7 @@ export function useGenerationHandlers({
 
     if (videoInputMode === "start-end" && limitedReferenceImages.length < 2) {
       toast.info(t("actionBar.startEndFramesRequired"));
-      return;
+      return false;
     }
 
     // Clear synchronously before any work — re-click defense per R13.
@@ -351,24 +353,25 @@ export function useGenerationHandlers({
 
       // Clear selection so floating bars disappear after generation starts
       editor.selectNone();
+      return true;
     } catch (err) {
       console.error("Failed to generate video:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
+      return false;
     }
   };
 
   // Fire-and-forget: caller does not await. The internal promises still run
   // to completion, but no component state is touched after submit returns.
   // Errors surface via toast.error from inside the submit functions.
-  const handleGenerate = () => {
+  const handleGenerate = async (): Promise<boolean> => {
     if (isVideo) {
-      void handleGenerateVideo();
-    } else {
-      void handleGenerateImage();
+      return await handleGenerateVideo();
     }
+    return await handleGenerateImage();
   };
 
   // Same fire-and-forget wrapper for inpaint so callers (FloatingActionBar

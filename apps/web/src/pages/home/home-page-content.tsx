@@ -1,5 +1,4 @@
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
-import { type CanvasStarterCase, buildCanvasStarterRoute } from "@/lib/canvas-starter-cases";
 import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
 import {
   type HomeCreativeRecipe,
@@ -9,6 +8,7 @@ import {
   createGenerationParamsFromMarketingIntent,
   parseMarketingLaunchIntent,
 } from "@/lib/marketing-launch-intent";
+import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { createProjectDescriptionPreview } from "@/lib/project-fields";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -16,7 +16,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CanvasStarterCasesSection } from "./canvas-starter-cases-section";
 import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { RecentProjectsSection } from "./recent-projects-section";
@@ -46,7 +45,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   });
   const createProject = useCreateProject();
   const { t } = useTranslation(["projects", "homeCreativeRecipes"]);
-  const { t: tStarterCases } = useTranslation("starterCases");
   const { currentPrompt, setCurrentPrompt, setPendingGenerationDraft } = useAIStore();
   const marketingIntent = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -140,6 +138,11 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         isPublic: false,
       });
       setPendingGenerationDraft(draft);
+      savePendingGenerationDraft(project.id, draft);
+      logHomeGenerationHandoff("saved pending draft", {
+        projectId: project.id,
+        promptLength: draft.prompt.length,
+      });
       setCurrentPrompt("");
       setSelectedRecipe(null);
       clearReferenceFile();
@@ -192,27 +195,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     }
   };
 
-  const handleCreateStarterCase = async (starterCase: CanvasStarterCase) => {
-    if (!isAuthenticated) {
-      requireLogin();
-      return;
-    }
-
-    try {
-      const project = await createProject.mutateAsync({
-        name: tStarterCases(starterCase.projectNameKey),
-        description: tStarterCases(starterCase.descriptionKey),
-        isPublic: false,
-      });
-      setCurrentPrompt("");
-      setSelectedRecipe(null);
-      clearReferenceFile();
-      navigate(buildCanvasStarterRoute(project.id, starterCase.id));
-    } catch {
-      // Error is handled by the mutation
-    }
-  };
-
   const recentProjects = projectsData?.projects || [];
   const isCreatingProject = createProject.isPending;
   const shouldShowRecentProjects = isAuthenticated && recentProjects.length > 0;
@@ -246,11 +228,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onClearReferenceFile={clearReferenceFile}
       />
 
-      <CanvasStarterCasesSection
-        isCreating={isCreatingProject}
-        onCreateStarterCase={handleCreateStarterCase}
-      />
-
       <CreativeRecipesSection
         selectedRecipeId={selectedRecipe?.id ?? null}
         onSelectRecipe={handleSelectRecipe}
@@ -265,4 +242,9 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       )}
     </>
   );
+}
+
+function logHomeGenerationHandoff(message: string, details?: Record<string, unknown>) {
+  if (!import.meta.env.DEV) return;
+  console.debug("[home-generation-handoff]", message, details ?? {});
 }
