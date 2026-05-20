@@ -1,3 +1,4 @@
+import { createTypographyShapeAtViewportCenter } from "@/lib/shapes/typography/typography-actions";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
   selectActiveGenerationCount,
@@ -55,17 +56,6 @@ import { PanelHeader, PanelPlaceholder } from "./rail-panel-chrome";
 
 type PanelKey = "add" | "tasks" | "shapes" | "layers" | null;
 
-/**
- * Hover-type panels open when the pointer enters the rail button and close
- * when it leaves the rail + card area. Menu items inside them dismiss the
- * panel after selection. These are "quick tool" panels where the user
- * picks one thing and leaves.
- *
- * Everything else (assets, tasks, layers) is click-type: it opens on click,
- * stays open until the user clicks the same button again, clicks outside the
- * rail + card, or presses Escape. These are "persistent workspace" panels
- * where the user needs to interact with content inside the panel.
- */
 const HOVER_PANELS: ReadonlySet<Exclude<PanelKey, null>> = new Set(["add", "shapes"]);
 
 function isHoverPanel(key: Exclude<PanelKey, null>): boolean {
@@ -168,9 +158,6 @@ export function CanvasRailToolbar() {
   const { t } = useTranslation("canvas");
   const generationTasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const activeGenerationCount = useGenerationTaskStore(selectActiveGenerationCount);
-  // Single source of truth: which panel is currently visible. Null means no
-  // panel is open. Hover-type panels write here on enter and clear on leave;
-  // click-type panels toggle here on click and clear on click-outside / Esc.
   const [activePanel, setActivePanel] = useState<PanelKey>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -190,8 +177,6 @@ export function CanvasRailToolbar() {
     [t],
   );
 
-  // Click-outside + Escape close click-type panels only. Hover panels close
-  // via `onMouseLeave` on the rail root, so this listener leaves them alone.
   useEffect(() => {
     if (!activePanel || isHoverPanel(activePanel)) return;
 
@@ -227,6 +212,11 @@ export function CanvasRailToolbar() {
     openCanvasUploadPicker(editor);
   };
 
+  const createTypographyShape = () => {
+    createTypographyShapeAtViewportCenter(editor);
+    dismissPanel();
+  };
+
   const selectTextTool = () => {
     editor.setStyleForNextShapes(DefaultSizeStyle, getTextSizeForZoom(editor.getZoomLevel()));
     editor.setCurrentTool("text");
@@ -248,6 +238,12 @@ export function CanvasRailToolbar() {
 
   const drawingTools = [
     { key: "text", icon: TextTIcon, title: t("rail.shapeTools.text"), onClick: selectTextTool },
+    {
+      key: "typography",
+      icon: TextTIcon,
+      title: t("rail.shapeTools.typography"),
+      onClick: createTypographyShape,
+    },
     {
       key: "draw",
       icon: PencilSimpleIcon,
@@ -396,6 +392,11 @@ export function CanvasRailToolbar() {
                         editor.setCurrentTool("text");
                         dismissPanel();
                       }}
+                    />
+                    <PanelItem
+                      icon={TextTIcon}
+                      title={t("rail.copy.typography")}
+                      onClick={createTypographyShape}
                     />
                     <PanelItem
                       icon={ImageIcon}

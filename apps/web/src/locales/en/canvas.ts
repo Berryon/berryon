@@ -156,6 +156,7 @@ export const canvas = {
     copy: {
       title: "Add cards",
       text: "Text",
+      typography: "Add Typography",
       image: "Image",
       video: "Video",
       addResources: "Add resources",
@@ -229,6 +230,7 @@ export const canvas = {
     },
     shapeTools: {
       text: "Text",
+      typography: "Typography",
       draw: "Draw",
       line: "Line",
       arrow: "Arrow",

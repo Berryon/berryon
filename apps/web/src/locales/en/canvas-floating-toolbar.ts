@@ -33,4 +33,5 @@ export const floatingToolbar = {
   ...toolbarExtras,
   saveToAssets: "Save to Assets",
   savedToAssets: "Saved to assets",
+  addTitle: "Add Title",
 };

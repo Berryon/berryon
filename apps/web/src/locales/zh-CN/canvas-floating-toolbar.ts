@@ -33,4 +33,5 @@ export const floatingToolbar = {
   ...toolbarExtras,
   saveToAssets: "保存到资产",
   savedToAssets: "已保存到资产库",
+  addTitle: "添加标题",
 };
