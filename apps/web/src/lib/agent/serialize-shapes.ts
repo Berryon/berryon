@@ -1,9 +1,6 @@
-/**
- * Shape Serializer for Agent
- * Converts tldraw shapes to a simplified format for LLM consumption
- */
-
 import type { Editor } from "tldraw";
+
+const TYPOGRAPHY_TEXT_MAX_LENGTH = 240;
 
 export interface SimpleShape {
   id: string;
@@ -77,6 +74,8 @@ function extractRelevantProps(shape: { type: string; props: unknown }): Record<
       return props.url ? { assetUrl: props.url } : null;
     case "text":
       return props.text ? { text: props.text } : null;
+    case "typography":
+      return extractTypographyProps(props);
     case "script": {
       const content = typeof props.content === "string" ? props.content : "";
       return {
@@ -88,4 +87,42 @@ function extractRelevantProps(shape: { type: string; props: unknown }): Record<
     default:
       return null;
   }
+}
+
+function extractTypographyProps(props: Record<string, unknown>): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
+  addStringProp(out, props, "text", TYPOGRAPHY_TEXT_MAX_LENGTH);
+  addStringProp(out, props, "role");
+  addStringProp(out, props, "fontFamily");
+  addNumberProp(out, props, "fontSize");
+  addNumberProp(out, props, "fontWeight");
+  addStringProp(out, props, "textAlign");
+  addStringProp(out, props, "color");
+  out.hasStroke = isEnabledStyle(props.stroke);
+  out.hasShadow = isEnabledStyle(props.shadow);
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function addStringProp(
+  out: Record<string, unknown>,
+  props: Record<string, unknown>,
+  key: string,
+  maxLength?: number,
+) {
+  const value = props[key];
+  if (typeof value !== "string" || value.length === 0) return;
+  out[key] = maxLength && value.length > maxLength ? `${value.slice(0, maxLength)}…` : value;
+}
+
+function addNumberProp(
+  out: Record<string, unknown>,
+  props: Record<string, unknown>,
+  key: string,
+) {
+  const value = props[key];
+  if (typeof value === "number") out[key] = value;
+}
+
+function isEnabledStyle(value: unknown): boolean {
+  return Boolean(value && typeof value === "object" && (value as { enabled?: unknown }).enabled);
 }
