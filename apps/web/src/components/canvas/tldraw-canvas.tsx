@@ -12,6 +12,7 @@ import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
 import { StickyNoteShapeUtil } from "@/lib/shapes/sticky-note/sticky-note-util";
 import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
+import { TypographyShapeUtil } from "@/lib/shapes/typography/typography-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -135,6 +136,7 @@ const customShapeUtils = [
   ScriptShapeUtil,
   StoryboardTableShapeUtil,
   StickyNoteShapeUtil,
+  TypographyShapeUtil,
 ];
 
 const customTools = [StickyNoteTool];
