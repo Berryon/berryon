@@ -44,6 +44,7 @@ import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
 import { tldrawErrorComponents } from "./tldraw-error-fallbacks";
+import { TypographyToolbar } from "./typography-toolbar";
 import { UploadingOverlay } from "./uploading-overlay";
 
 const AUTO_SAVE_DELAY = 2000;
@@ -94,6 +95,7 @@ function InFrontOfTheCanvas() {
       />
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
+      <TypographyToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
       <ShapeInfoButton />
       <ScriptToolbar />
