@@ -7,6 +7,7 @@ import { canvasPublish } from "./canvas-publish";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
+import { typography } from "./canvas-typography";
 
 export const canvas = {
   topBar: {
@@ -319,6 +320,7 @@ export const canvas = {
     dragHandle: "拖动裁剪控制点",
   },
   floatingToolbar,
+  typography,
   shapeStyleToolbar: {
     controls: {
       color: "颜色",

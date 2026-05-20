@@ -114,11 +114,7 @@ function addStringProp(
   out[key] = maxLength && value.length > maxLength ? `${value.slice(0, maxLength)}…` : value;
 }
 
-function addNumberProp(
-  out: Record<string, unknown>,
-  props: Record<string, unknown>,
-  key: string,
-) {
+function addNumberProp(out: Record<string, unknown>, props: Record<string, unknown>, key: string) {
   const value = props[key];
   if (typeof value === "number") out[key] = value;
 }
