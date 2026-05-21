@@ -7,6 +7,7 @@ import { canvasPublish } from "./canvas-publish";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
+import { typography } from "./canvas-typography";
 
 export const canvas = {
   topBar: {
@@ -153,6 +154,7 @@ export const canvas = {
     copy: {
       title: "添加卡片",
       text: "文本",
+      typography: "添加排版文字",
       image: "图片",
       video: "视频",
       addResources: "添加资源",
@@ -226,6 +228,7 @@ export const canvas = {
     },
     shapeTools: {
       text: "文本",
+      typography: "排版文字",
       draw: "画笔",
       line: "直线",
       arrow: "箭头",
@@ -317,6 +320,7 @@ export const canvas = {
     dragHandle: "拖动裁剪控制点",
   },
   floatingToolbar,
+  typography,
   shapeStyleToolbar: {
     controls: {
       color: "颜色",

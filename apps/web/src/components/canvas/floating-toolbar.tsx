@@ -3,6 +3,7 @@ import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
 import { downloadFileWithFallback } from "@/lib/download-utils";
 import { type ImageMeta, createPlaceholderShape } from "@/lib/image-assets";
+import { createMediaTitleTypographyShape } from "@/lib/shapes/typography/typography-actions";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
@@ -15,6 +16,7 @@ import {
   SelectionForegroundIcon,
   SpinnerGapIcon,
   StackSimpleIcon,
+  TextTIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useState } from "react";
@@ -32,7 +34,6 @@ import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 
-// Shape types that show the floating toolbar
 type ToolbarShape = TLImageShape | TLVideoShape;
 
 interface FloatingToolbarProps {
@@ -47,9 +48,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
   const projectId = useAIStore((s) => s.projectId);
   const submitBgRemoveTask = useGenerationTaskStore((s) => s.submitBgRemoveTask);
   const bindTask = useGenerationTaskStore((s) => s.bindTask);
-  // Subscribe to the decompose-context map so we re-render when entries are
-  // added/removed. Live `isDecomposing` is derived below from this map and
-  // the currently selected shape id.
   const decomposeContext = useGenerationTaskStore((s) => s.decomposeContext);
   const saveFromCanvas = useSaveFromCanvas();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
@@ -57,7 +55,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Track dragging state using tldraw's pointer state
   useEffect(() => {
     const checkDragging = () => {
       const isDraggingNow = editor.inputs.isDragging;
@@ -67,11 +64,9 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     return () => clearInterval(interval);
   }, [editor]);
 
-  // Update selection and position
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
 
-    // Filter only image and video shapes
     const mediaShapes = selectedShapes.filter(
       (s) => s.type === "image" || s.type === "video",
     ) as ToolbarShape[];
@@ -79,7 +74,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     setSelectedMediaShapes(mediaShapes);
 
     if (mediaShapes.length === 1) {
-      // Single selection: position above the shape
       const shape = mediaShapes[0];
       setSelectedImageId(shape.id);
 
@@ -92,7 +86,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
         });
       }
     } else if (mediaShapes.length > 1) {
-      // Multi-selection: position above the selection bounds
       setSelectedImageId(null);
       const selectionBounds = editor.getSelectionPageBounds();
       if (selectionBounds) {
@@ -111,14 +104,12 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     }
   }, [editor]);
 
-  // Listen for selection and camera changes
   useEffect(() => {
     updateSelection();
     const dispose = editor.store.listen(() => updateSelection());
     return () => dispose();
   }, [editor, updateSelection]);
 
-  // Get the selected shape (image or video)
   const getSelectedShape = (): ToolbarShape | null => {
     if (!selectedImageId) return null;
     const shape = editor.getShape(selectedImageId as TLShapeId);
@@ -126,7 +117,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     return shape as ToolbarShape;
   };
 
-  // Get the asset src URL from selected shape
   const getSelectedAssetUrl = (): string | null => {
     const shape = getSelectedShape();
     if (!shape) return null;
@@ -137,14 +127,12 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     return asset.props.src || null;
   };
 
-  // Get meta info from selected shape (image or video)
   const getSelectedImageMeta = (): ImageMeta | null => {
     const shape = getSelectedShape();
     if (!shape) return null;
     return (shape.meta as unknown as ImageMeta) || null;
   };
 
-  // Duplicate shape and place it to the right of the original
   const handleCopy = () => {
     const shape = getSelectedShape();
     if (!shape) return;
@@ -169,7 +157,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     editor.select(newShapeId);
   };
 
-  // Download image or video - triggers actual browser download
   const handleDownload = async () => {
     const shape = getSelectedShape();
     const meta = getSelectedImageMeta();
@@ -191,7 +178,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     await downloadFileWithFallback(downloadUrl, fileName);
   };
 
-  // Handle inpaint button click
   const handleInpaint = () => {
     const imageData = getSelectedAssetUrl();
     if (!imageData || !selectedImageId) return;
@@ -208,7 +194,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     enterInpaintMode(selectedImageId, imageData);
   };
 
-  // Handle remove-background click — submits a task, drops a bound placeholder.
   const handleRemoveBackground = async () => {
     const imageData = getSelectedAssetUrl();
     if (!imageData || !selectedImageId || !projectId) return;
@@ -256,7 +241,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     }
   };
 
-  // Handle decompose — delegates to shared handler in floating-toolbar-handlers.ts
   const handleDecompose = async () => {
     const shape = getSelectedShape();
     if (!shape || shape.type !== "image") return;
@@ -291,14 +275,12 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     onStartCrop?.(shape.id);
   };
 
-  // Save selected image to asset library
   const handleSaveToAssets = () => {
     const meta = getSelectedImageMeta();
     if (!meta?.imageId) return;
     saveFromCanvas.mutate({ aiImageId: meta.imageId });
   };
 
-  // Upscale dropdown options + async handler + loading state
   const { handleUpscale, getUpscaleOptions, isUpscaling } = useToolbarUpscale({
     editor,
     t,
@@ -308,17 +290,17 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     selectedImageId,
   });
 
-  // Check shape state
+  const handleAddTitle = () => {
+    const shape = getSelectedShape();
+    if (!shape) return;
+    createMediaTitleTypographyShape(editor, shape);
+  };
+
   const isMultiSelect = selectedMediaShapes.length > 1;
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
   const isVideo = getSelectedShape()?.type === "video";
 
-  // True when there's an in-flight decompose task whose source shape is the
-  // currently-selected one. Multiple decomposes for different shapes can
-  // coexist; we only disable the button for the shape that already has one
-  // running. Derived from the store rather than a separate flag so the
-  // state stays in sync with the canonical task lifecycle.
   const isDecomposing = (() => {
     if (!selectedImageId) return false;
     for (const ctx of decomposeContext.values()) {
@@ -327,26 +309,20 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     return false;
   })();
 
-  // Hide toolbar when no media selected, no position, during drag, or in edit mode
   if (selectedMediaShapes.length === 0 || !toolbarPosition || isDragging || editMode !== "normal") {
     return null;
   }
-  // Hide when user has opened the info view-mode panel — it owns the screen.
   if (infoShapeId) {
     return null;
   }
-  // Hide the entire toolbar while the shape is uploading — the user should
-  // not be able to trigger any action until the R2 src swap completes.
   if (!isMultiSelect && isUploading) {
     return null;
   }
 
-  // For single selection, check if it's a placeholder
   const meta = currentMeta;
   const isPlaceholder =
     meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing";
 
-  // For multi-selection, check if all are placeholders
   const allPlaceholders =
     isMultiSelect &&
     selectedMediaShapes.every((s) => {
@@ -359,20 +335,16 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
   const toolbarPrimaryButtonClassName =
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
 
-  // pointer-events-auto needed because tldraw's InFrontOfTheCanvas has pointer-events: none
-  // Hide for placeholders
   if (isMultiSelect ? allPlaceholders : isPlaceholder) {
     return null;
   }
 
-  // Multi-selection toolbar: simplified with batch operations
   if (isMultiSelect) {
     return (
       <MultiSelectToolbar editor={editor} shapes={selectedMediaShapes} position={toolbarPosition} />
     );
   }
 
-  // Single selection toolbar
   return (
     <div
       className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/95 px-2 py-2 backdrop-blur-md"
@@ -402,7 +374,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
         <span>{t("floatingToolbar.download")}</span>
       </button>
 
-      {/* Save to Assets */}
       <button
         type="button"
         onClick={handleSaveToAssets}
@@ -418,10 +389,18 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
         <span>{t("floatingToolbar.saveToAssets")}</span>
       </button>
 
-      {/* Inpaint + Upscale - hidden for video shapes */}
+      <button
+        type="button"
+        onClick={handleAddTitle}
+        className={toolbarSecondaryButtonClassName}
+        title={t("floatingToolbar.addTitle")}
+      >
+        <TextTIcon className="h-4 w-4" />
+        <span>{t("floatingToolbar.addTitle")}</span>
+      </button>
+
       {!isVideo && (
         <>
-          {/* Divider */}
           <div className="h-5 w-px bg-border/80" />
 
           <button
@@ -444,7 +423,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
             <span>{t("floatingToolbar.crop")}</span>
           </button>
 
-          {/* Split Layers (Qwen-Image-Layered via Replicate) */}
           <button
             type="button"
             onClick={handleDecompose}
@@ -481,7 +459,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
             <span>{t("floatingToolbar.removeBackground")}</span>
           </button>
 
-          {/* Upscale */}
           <ToolbarDropdownButton
             icon={<CornersOutIcon className="h-4 w-4" />}
             label={t("floatingToolbar.upscale")}

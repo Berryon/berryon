@@ -106,6 +106,10 @@ test("getLayerType: text shape returns text", () => {
   assert.equal(getLayerType({ type: "text" }), "text");
 });
 
+test("getLayerType: typography shape returns text", () => {
+  assert.equal(getLayerType({ type: "typography" }), "text");
+});
+
 test("getLayerType: unsupported shape types return null", () => {
   assert.equal(getLayerType({ type: "geo" }), null);
   assert.equal(getLayerType({ type: "draw" }), null);
@@ -225,6 +229,15 @@ test("getLayerDisplayName: text with empty richText falls back to i18n key", () 
 test("getLayerDisplayName: text with missing richText falls back to i18n key", () => {
   const shape = makeShape({ id: "shape:13", type: "text", props: {} });
   assert.equal(getLayerDisplayName(shape, "text", mockT), "layers.untitled.text");
+});
+
+test("getLayerDisplayName: typography reads props.text", () => {
+  const shape = makeShape({
+    id: "shape:typography",
+    type: "typography",
+    props: { text: "Poster title" },
+  });
+  assert.equal(getLayerDisplayName(shape, "text", mockT), "Poster title");
 });
 
 test("getLayerDisplayName: text longer than 40 chars is truncated", () => {
