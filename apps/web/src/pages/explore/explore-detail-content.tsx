@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useExploreWorkDetail } from "@/hooks/use-explore";
 import { getModelDisplayName } from "@/lib/model-display";
+import { getVisibleExploreCategory } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
@@ -142,8 +143,8 @@ export function ExploreDetailContent({
     : -1;
   const hasMultipleAssets = assets.length > 1;
   const detailRows = selectedAsset ? getExploreRequestParamRows(selectedAsset.requestPayload) : [];
-  const authorName = work?.author.name?.trim() || t("home.explore.unknownAuthor");
   const isModal = presentation === "modal";
+  const visibleCategory = getVisibleExploreCategory(work?.category);
 
   useEffect(() => {
     setSelectedAssetId(initialAssetId);
@@ -300,10 +301,7 @@ export function ExploreDetailContent({
             <div className="shrink-0 border-b border-border/70 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">
-                    {t("explore.detail.byAuthor", { author: authorName })}
-                  </p>
-                  <h1 className="mt-2 break-words text-xl font-semibold leading-tight text-foreground">
+                  <h1 className="break-words text-xl font-semibold leading-tight text-foreground">
                     {work.title}
                   </h1>
                 </div>
@@ -320,9 +318,9 @@ export function ExploreDetailContent({
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2">
-                {work.category ? (
+                {visibleCategory ? (
                   <span className="rounded-full border border-border/70 px-2 py-1 text-[11px] text-muted-foreground">
-                    {work.category}
+                    {visibleCategory}
                   </span>
                 ) : null}
                 <span className="rounded-full border border-border/70 px-2 py-1 text-[11px] text-muted-foreground">

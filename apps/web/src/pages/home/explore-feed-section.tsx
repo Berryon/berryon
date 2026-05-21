@@ -1,5 +1,6 @@
 import { ExploreWorkCard, ExploreWorkCardSkeleton } from "@/components/explore/explore-work-card";
 import { useExploreWorks } from "@/hooks/use-explore";
+import { getShowcaseExploreListParams } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 import { Image } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,7 @@ interface ExploreFeedSectionProps {
 }
 
 export function ExploreFeedSection({ className }: ExploreFeedSectionProps) {
-  const { data, isPending, isError } = useExploreWorks({ size: 20, cursor: null });
+  const { data, isPending, isError } = useExploreWorks(getShowcaseExploreListParams(20));
   const { t } = useTranslation("projects");
   const works = data?.works ?? [];
 

@@ -1,0 +1,201 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../db";
+import { generationTasks } from "../db/schema";
+import { servicesMiddleware } from "../middleware/services";
+import { createMockServices } from "../test/mocks";
+import { createTestProject, createTestUser } from "../test/setup";
+import adminShowcaseRoute from "./admin-showcase";
+import { seedImageTask } from "./explore/explore-test-helpers";
+
+let currentSession: {
+  id: string;
+  email: string;
+  name?: string;
+} | null = null;
+
+vi.mock("../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockImplementation(async () => {
+    if (!currentSession) {
+      return null;
+    }
+
+    return {
+      user: {
+        id: currentSession.id,
+        email: currentSession.email,
+        name: currentSession.name ?? "Admin User",
+      },
+      session: { id: `test-session-${currentSession.id}` },
+    };
+  }),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+function createTestApp() {
+  const services = createMockServices();
+  const app = new Hono();
+  app.use("*", servicesMiddleware(services));
+  app.route("/api/admin/showcase", adminShowcaseRoute);
+  return { app, services };
+}
+
+describe("admin showcase routes", () => {
+  beforeEach(() => {
+    currentSession = null;
+    process.env.ADMIN_EMAILS = "admin@example.com";
+  });
+
+  it("requires ADMIN_EMAILS admin access", async () => {
+    const user = await createTestUser({ email: "member@example.com" });
+    const project = await createTestProject(user.id);
+    currentSession = { id: user.id, email: user.email };
+
+    const { app } = createTestApp();
+    const res = await app.request("/api/admin/showcase/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: project.id,
+        prompt: "a practical store poster",
+      }),
+    });
+
+    expect(res.status).toBe(403);
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.code).toBe("FORBIDDEN");
+  });
+
+  it("submits an admin showcase generation task as an agent task", async () => {
+    const user = await createTestUser({
+      id: `admin-submit-${randomUUID()}`,
+      email: "admin@example.com",
+      credits: 1000,
+    });
+    const project = await createTestProject(user.id);
+    currentSession = { id: user.id, email: user.email };
+
+    const { app } = createTestApp();
+    const res = await app.request("/api/admin/showcase/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: project.id,
+        prompt: "premium product hero for a new ceramic coffee cup",
+        aspectRatio: "4:3",
+        imageSize: "1K",
+        model: "nano-banana-2",
+        numberOfImages: 1,
+      }),
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.task).toMatchObject({
+      projectId: project.id,
+      userId: user.id,
+      status: "queued",
+      source: "agent",
+    });
+
+    const [storedTask] = await getDb()
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, json.data.task.id));
+    expect(storedTask).toMatchObject({
+      projectId: project.id,
+      userId: user.id,
+      source: "agent",
+      providerModel: "nano-banana-2",
+    });
+    expect(storedTask.requestPayload).toMatchObject({
+      operation: "generate",
+      payload: {
+        prompt: "premium product hero for a new ceramic coffee cup",
+        projectId: project.id,
+      },
+    });
+  });
+
+  it("publishes a succeeded task to the internal showcase category without selectedAssets input", async () => {
+    const user = await createTestUser({
+      id: `admin-publish-${randomUUID()}`,
+      email: "admin@example.com",
+      credits: 1000,
+    });
+    const project = await createTestProject(user.id);
+    const seeded = await seedImageTask({ userId: user.id, projectId: project.id });
+    currentSession = { id: user.id, email: user.email };
+
+    const { app, services } = createTestApp();
+    const copySpy = vi.spyOn(services.r2Service, "copyObject");
+    const res = await app.request("/api/admin/showcase/publish-task", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskId: seeded.taskId,
+        title: "One product hero that explains the selling point",
+        description: "A showcase-ready ecommerce product visual.",
+        tags: ["ecommerce", "product-hero"],
+        assetTitles: ["Hero frame"],
+      }),
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.work).toMatchObject({
+      title: "One product hero that explains the selling point",
+      description: "A showcase-ready ecommerce product visual.",
+      category: "showcase",
+      tags: ["ecommerce", "product-hero"],
+      promptVisibility: "public",
+      referencesVisibility: "hidden",
+      remixAllowed: true,
+      mediaCount: 1,
+    });
+    expect(json.data.work.assets[0]).toMatchObject({
+      generationTaskId: seeded.taskId,
+      mediaId: seeded.mediaId,
+      title: "Hero frame",
+    });
+    expect(copySpy).toHaveBeenCalledWith(
+      seeded.r2Key,
+      expect.stringMatching(/^explore\/.+\/assets\/.+\.png$/),
+    );
+  });
+
+  it("refuses to publish an unfinished showcase task", async () => {
+    const user = await createTestUser({
+      id: `admin-running-${randomUUID()}`,
+      email: "admin@example.com",
+      credits: 1000,
+    });
+    const project = await createTestProject(user.id);
+    const seeded = await seedImageTask({
+      userId: user.id,
+      projectId: project.id,
+      status: "running",
+    });
+    currentSession = { id: user.id, email: user.email };
+
+    const { app } = createTestApp();
+    const res = await app.request("/api/admin/showcase/publish-task", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskId: seeded.taskId,
+        title: "Should not publish yet",
+      }),
+    });
+
+    expect(res.status).toBe(400);
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.code).toBe("BAD_REQUEST");
+  });
+});

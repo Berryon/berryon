@@ -11,6 +11,7 @@ import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
 import { ipRateLimit } from "./middleware/rate-limit";
 import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
+import adminShowcaseRoute from "./routes/admin-showcase";
 import agentRoute from "./routes/agent/index";
 import aiImagesRoute from "./routes/ai-images/index";
 import aiVideosRoute from "./routes/ai-videos/index";
@@ -167,6 +168,7 @@ const app = baseApp
   .route("/api/explore", exploreRoute)
   .route("/api/referral", referralRoute)
   .route("/api/signup-rewards", signupRewardsRoute)
+  .route("/api/admin/showcase", adminShowcaseRoute)
   .route("/api/admin", adminRoute)
   .route("/api/assets", assetsRoute)
   .route("/api/agent", agentRoute);

@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import test from "node:test";
 import { buildExploreDetailParams, getExploreRequestParamRows } from "./explore-detail-helpers";
+
+const detailSource = readFileSync(
+  resolve(import.meta.dirname, "./explore-detail-content.tsx"),
+  "utf8",
+);
+
+test("explore detail presents showcase content without author attribution chrome", () => {
+  assert.doesNotMatch(detailSource, /explore\.detail\.byAuthor/);
+  assert.doesNotMatch(detailSource, /authorName/);
+});
+
+test("explore detail does not expose raw provider metadata", () => {
+  assert.doesNotMatch(detailSource, /explore\.detail\.task\.provider/);
+  assert.doesNotMatch(detailSource, /selectedAsset\.provider[}\n]/);
+  assert.match(detailSource, /getModelDisplayName\(selectedAsset\.providerModel\)/);
+});
 
 test("buildExploreDetailParams treats UUID path segments as work IDs", () => {
   assert.deepEqual(

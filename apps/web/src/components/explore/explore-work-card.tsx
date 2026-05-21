@@ -1,5 +1,6 @@
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { getExploreWorkRoute } from "@/lib/routes";
+import { getVisibleExploreCategory } from "@/lib/showcase";
 import { Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
 import { motion } from "framer-motion";
@@ -9,7 +10,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 interface ExploreWorkCardProps {
   work: ExploreWorkSummary;
-  showAuthor?: boolean;
   className?: string;
   actions?: ReactNode;
 }
@@ -40,16 +40,11 @@ function ExploreCover({ work }: { work: ExploreWorkSummary }) {
   );
 }
 
-export function ExploreWorkCard({
-  work,
-  showAuthor = true,
-  className,
-  actions,
-}: ExploreWorkCardProps) {
+export function ExploreWorkCard({ work, className, actions }: ExploreWorkCardProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation("projects");
-  const authorName = work.author.name?.trim() || t("home.explore.unknownAuthor");
+  const visibleCategory = getVisibleExploreCategory(work.category);
 
   const handleOpen = () => {
     navigate(getExploreWorkRoute(work.slug), {
@@ -78,19 +73,14 @@ export function ExploreWorkCard({
             <div className="flex min-w-0 items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
-                {showAuthor ? (
-                  <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                    {t("home.explore.byAuthor", { author: authorName })}
-                  </p>
-                ) : null}
               </div>
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
               <span>{t("home.explore.mediaCount", { count: work.mediaCount })}</span>
-              {work.category ? (
+              {visibleCategory ? (
                 <>
                   <span aria-hidden="true">/</span>
-                  <span className="line-clamp-1">{work.category}</span>
+                  <span className="line-clamp-1">{visibleCategory}</span>
                 </>
               ) : null}
             </div>

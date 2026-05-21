@@ -65,7 +65,6 @@ export function ProfilePostGrid({ works, isOwner }: ProfilePostGridProps) {
             <ExploreWorkCard
               key={work.id}
               work={work}
-              showAuthor={false}
               actions={
                 isOwner ? (
                   <ExploreWorkOwnerActions
