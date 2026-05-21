@@ -42,6 +42,15 @@ function getNumberSetting(env: WorkerEnv, name: NumberSettingKey, fallback: numb
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function getDatabaseLogTarget(databaseUrl: string) {
+  try {
+    const url = new URL(databaseUrl);
+    return `${url.hostname}${url.port ? `:${url.port}` : ""}${url.pathname}`;
+  } catch {
+    return "invalid-url";
+  }
+}
+
 function waitForAbort(signal?: AbortSignal) {
   return new Promise<void>((resolve) => {
     if (!signal) {
@@ -104,6 +113,11 @@ export async function startWorker(env: WorkerEnv) {
   console.log(
     `[Worker] Starting with concurrency=${concurrency}, poll=${pollIntervalMs}ms, stale=${staleAfterMs}ms`,
   );
+  console.log("[Worker] Runtime configuration", {
+    database: getDatabaseLogTarget(env.DATABASE_URL),
+    falConfigured: Boolean(env.FAL_KEY),
+    apimartConfigured: Boolean(env.APIMART_API_KEY),
+  });
 
   await runWorkerLoop({
     repository,

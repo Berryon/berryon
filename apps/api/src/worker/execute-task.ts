@@ -24,7 +24,7 @@ interface ExecuteTaskOptions {
     signal?: AbortSignal,
   ) => Promise<TaskExecutionResult>;
   signal?: AbortSignal;
-  logger?: Pick<Console, "error">;
+  logger?: Pick<Console, "error" | "log">;
 }
 
 export async function executeTask(task: ClaimedTaskExecutionPayload, options: ExecuteTaskOptions) {
@@ -33,6 +33,16 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
     id: task.id,
     attemptCount: task.attemptCount,
   };
+  const taskLogContext = {
+    taskId: task.id,
+    type: task.type,
+    provider: task.provider,
+    providerModel: task.providerModel,
+    attemptCount: task.attemptCount,
+  };
+
+  logger.log("[Worker] Executing task", taskLogContext);
+
   const interval = setInterval(() => {
     void options.repository.updateHeartbeat(claim, { now: new Date() }).catch((error) => {
       logger.error("[Worker] Failed to update heartbeat", error);
@@ -51,15 +61,25 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
     }
 
     if (result.status === "completed") {
+      logger.log("[Worker] Completed task", taskLogContext);
       return;
     }
 
     if (result.status === "retryable") {
+      logger.log("[Worker] Requeueing retryable task", {
+        ...taskLogContext,
+        errorCode: result.errorCode ?? "PROVIDER_RETRYABLE",
+      });
       await options.repository.requeueTask(claim, {
         now: new Date(),
         errorCode: result.errorCode ?? "PROVIDER_RETRYABLE",
         errorMessage: result.errorMessage ?? "Task execution should be retried",
       });
+      return;
+    }
+
+    if (result.status === "deferred") {
+      logger.log("[Worker] Deferred task", taskLogContext);
     }
   } finally {
     clearInterval(interval);

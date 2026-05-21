@@ -171,4 +171,53 @@ describe("execute-task", () => {
 
     expect(runTask).toHaveBeenCalledWith(task, undefined);
   });
+
+  it("logs task lifecycle details for local worker observability", async () => {
+    const logger = {
+      error: vi.fn(),
+      log: vi.fn(),
+    };
+    const task = {
+      id: randomUUID(),
+      projectId: randomUUID(),
+      userId: "user-1",
+      status: "running" as const,
+      type: "image_generate" as const,
+      provider: "apimart",
+      providerModel: "nano-banana-2",
+      providerTaskId: null,
+      creditsReserved: 8,
+      requestPayload: { prompt: "visible logs", model: "nano-banana-2" },
+      attemptCount: 1,
+    };
+
+    await executeTask(task, {
+      repository: {
+        updateHeartbeat: vi.fn(),
+        requeueTask: vi.fn(),
+      },
+      heartbeatIntervalMs: 60_000,
+      runTask: vi.fn().mockResolvedValue({ status: "completed" }),
+      logger,
+    });
+
+    expect(logger.log).toHaveBeenCalledWith(
+      "[Worker] Executing task",
+      expect.objectContaining({
+        taskId: task.id,
+        type: "image_generate",
+        provider: "apimart",
+        providerModel: "nano-banana-2",
+        attemptCount: 1,
+      }),
+    );
+    expect(logger.log).toHaveBeenCalledWith(
+      "[Worker] Completed task",
+      expect.objectContaining({
+        taskId: task.id,
+        provider: "apimart",
+        providerModel: "nano-banana-2",
+      }),
+    );
+  });
 });

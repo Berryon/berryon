@@ -9,6 +9,9 @@ const workerEnvSchema = z.object({
   GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
   // fal.ai
   FAL_KEY: z.string().optional(),
+  // APIMart
+  APIMART_API_KEY: z.string().optional(),
+  APIMART_BASE_URL: z.string().url().default("https://api.apimart.ai"),
   // Replicate API token for layer decomposition
   REPLICATE_API_TOKEN: z.string().optional(),
   // Cloudflare R2
