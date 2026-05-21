@@ -3,6 +3,7 @@ import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useExploreWorkDetail } from "@/hooks/use-explore";
+import { getModelDisplayName } from "@/lib/model-display";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
@@ -351,11 +352,7 @@ export function ExploreDetailContent({
                     <dl className="mt-3 space-y-2">
                       <DetailRow
                         label={t("explore.detail.task.model")}
-                        value={selectedAsset.providerModel}
-                      />
-                      <DetailRow
-                        label={t("explore.detail.task.provider")}
-                        value={selectedAsset.provider}
+                        value={getModelDisplayName(selectedAsset.providerModel)}
                       />
                       <DetailRow
                         label={t("explore.detail.task.mediaType")}

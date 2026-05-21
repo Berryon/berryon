@@ -13,7 +13,7 @@ import type {
   VideoResolution,
 } from "../schemas/ai-image";
 
-export type AIProvider = "vertex" | "fal";
+export type AIProvider = "vertex" | "fal" | "apimart";
 
 export interface ImageModelConfig {
   id: AIModel;
@@ -69,7 +69,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "nano-banana-2": {
     id: "nano-banana-2",
     name: "Nano Banana 2",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 1,
     supportsN: false,
     supportedSizes: ["0.5K", "1K", "2K", "4K"],
@@ -85,6 +85,10 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
       "9:16",
       "16:9",
       "21:9",
+      "1:4",
+      "4:1",
+      "1:8",
+      "8:1",
     ],
   },
   "nano-banana-pro": {

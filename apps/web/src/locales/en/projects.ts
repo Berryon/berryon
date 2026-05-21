@@ -176,7 +176,6 @@ export const projects = {
       },
       task: {
         model: "Model",
-        provider: "Provider",
         mediaType: "Type",
         dimensions: "Size",
       },

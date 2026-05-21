@@ -198,7 +198,7 @@ export const canvas = {
       hintClose: "关闭",
       hintPlace: "放置",
       counter: "{{current}} / {{total}}",
-      metaSummary: "{{provider}} · {{count}} 张结果 · {{credits}} 算力",
+      metaSummary: "{{model}} · {{count}} 张结果 · {{credits}} 算力",
       a11yTitle: "生成结果预览",
       a11yDescription: "预览生成的图片或视频，并选择是否放到画布上。",
     },

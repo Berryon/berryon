@@ -3,7 +3,7 @@
  * Provides mock implementations of services that can be injected via DI
  */
 
-import { findProviderForModel } from "@repo/shared";
+import { type AIProvider, findProviderForModel } from "@repo/shared";
 import type {
   EditVideoParams,
   GenerateImageParams,
@@ -45,9 +45,10 @@ const DEFAULT_MOCK_DECOMPOSE_RESULT: Awaited<ReturnType<IAIService["decomposeIma
  */
 export class MockGeminiAIService implements IAIService {
   private _isConfigured = true;
-  private _providerConfigured: Record<"vertex" | "fal", boolean> = {
+  private _providerConfigured: Record<AIProvider, boolean> = {
     vertex: true,
     fal: true,
+    apimart: true,
   };
   private _shouldFail = false;
   private _failMessage = "Mock AI generation failed";
@@ -261,10 +262,11 @@ export class MockGeminiAIService implements IAIService {
     this._providerConfigured = {
       vertex: configured,
       fal: configured,
+      apimart: configured,
     };
   }
 
-  setProviderConfigured(provider: "vertex" | "fal", configured: boolean): void {
+  setProviderConfigured(provider: AIProvider, configured: boolean): void {
     this._providerConfigured[provider] = configured;
   }
 
@@ -316,6 +318,7 @@ export class MockGeminiAIService implements IAIService {
     this._providerConfigured = {
       vertex: true,
       fal: true,
+      apimart: true,
     };
     this._shouldFail = false;
     this._failMessage = "Mock AI generation failed";

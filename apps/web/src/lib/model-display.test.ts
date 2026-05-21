@@ -3,7 +3,12 @@ import { test } from "node:test";
 import { canvas as enCanvas } from "@/locales/en/canvas";
 import { canvas as zhCanvas } from "@/locales/zh-CN/canvas";
 import { IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
-import { IMAGE_MODEL_DISPLAY, VIDEO_MODEL_DISPLAY, getModelDescriptionKey } from "./model-display";
+import {
+  IMAGE_MODEL_DISPLAY,
+  VIDEO_MODEL_DISPLAY,
+  getModelDescriptionKey,
+  getModelDisplayName,
+} from "./model-display";
 
 function getNestedValue(source: unknown, path: string): unknown {
   return path.split(".").reduce<unknown>((current, part) => {
@@ -49,4 +54,9 @@ test("getModelDescriptionKey does not throw for an unmapped runtime model", () =
   } as never);
 
   assert.equal(key, undefined);
+});
+
+test("getModelDisplayName hides routing prefixes for unknown runtime models", () => {
+  assert.equal(getModelDisplayName("nano-banana-2"), "Nano Banana 2");
+  assert.equal(getModelDisplayName("fal/test-model"), "test-model");
 });

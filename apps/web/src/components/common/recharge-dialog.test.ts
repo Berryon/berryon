@@ -29,7 +29,7 @@ test("recharge dialog replaces history when redirecting to Stripe checkout", () 
   assert.doesNotMatch(dialogSource, /window\.location\.href = data\.checkoutUrl/);
 });
 
-test("recharge dialog includes model provider and Stripe trust proof", () => {
+test("recharge dialog includes model lineup and Stripe trust proof", () => {
   assert.match(dialogSource, /RECHARGE_MODEL_FAMILIES/);
   assert.match(dialogSource, /RechargeModelMarquee/);
   assert.match(dialogSource, /StripeWordmark/);
@@ -50,6 +50,9 @@ test("recharge dialog trust strip shows model families instead of providers", ()
   }
 
   assert.doesNotMatch(dialogSource, /@lobehub\/icons/);
+  assert.doesNotMatch(dialogSource, /provider:/);
+  assert.doesNotMatch(dialogSource, /apimart/i);
+  assert.doesNotMatch(dialogSource, /"fal"/);
   assert.doesNotMatch(dialogSource, /name: "Fal"/);
   assert.doesNotMatch(dialogSource, /name: "Google"/);
 });

@@ -54,6 +54,9 @@ const envSchema = z.object({
   GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
   // fal.ai API key (for SeedDream, Flux, etc.)
   FAL_KEY: z.string().optional(),
+  // APIMart API key/base URL (for async image/video supplier adapters)
+  APIMART_API_KEY: z.string().optional(),
+  APIMART_BASE_URL: z.string().url().default("https://api.apimart.ai"),
   // Replicate API token (for Qwen-Image-Layered and other Replicate-hosted models)
   REPLICATE_API_TOKEN: z.string().optional(),
   // Anthropic API key for AI Agent chat (direct or proxy)

@@ -55,7 +55,7 @@ test("recent task summaries prefer explicit outcome details", () => {
         imageReady: "Image ready on canvas",
         videoReady: "Video ready on canvas",
         cancelled: "Task cancelled",
-        contentPolicy: "This prompt was blocked by the provider safety policy.",
+        contentPolicy: "This prompt was blocked by the generation safety policy.",
       },
     ),
     "provider timeout",
@@ -66,7 +66,7 @@ test("recent task summaries prefer explicit outcome details", () => {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",
       cancelled: "Task cancelled",
-      contentPolicy: "This prompt was blocked by the provider safety policy.",
+      contentPolicy: "This prompt was blocked by the generation safety policy.",
     }),
     "Task cancelled",
   );
@@ -76,7 +76,7 @@ test("recent task summaries prefer explicit outcome details", () => {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",
       cancelled: "Task cancelled",
-      contentPolicy: "This prompt was blocked by the provider safety policy.",
+      contentPolicy: "This prompt was blocked by the generation safety policy.",
     }),
     "Video ready on canvas",
   );
@@ -91,9 +91,9 @@ test("generation task error messages localize known provider error codes", () =>
 
   assert.equal(
     getGenerationTaskErrorMessage(task, {
-      contentPolicy: "This prompt was blocked by the provider safety policy.",
+      contentPolicy: "This prompt was blocked by the generation safety policy.",
     }),
-    "This prompt was blocked by the provider safety policy.",
+    "This prompt was blocked by the generation safety policy.",
   );
 });
 

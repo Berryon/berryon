@@ -32,6 +32,10 @@ export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; descri
     { value: "16:9", label: "16:9", description: "Widescreen" },
     { value: "9:16", label: "9:16", description: "Mobile portrait" },
     { value: "21:9", label: "21:9", description: "Ultra-wide" },
+    { value: "1:4", label: "1:4", description: "Vertical banner" },
+    { value: "4:1", label: "4:1", description: "Wide banner" },
+    { value: "1:8", label: "1:8", description: "Tall strip" },
+    { value: "8:1", label: "8:1", description: "Panoramic strip" },
   ];
 
 export const DEFAULT_ASPECT_RATIO: AspectRatio = "1:1";

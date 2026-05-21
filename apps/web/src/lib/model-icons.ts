@@ -1,7 +1,6 @@
 /**
- * Model icon configuration
- * Maps AI provider IDs to @lobehub/icons components.
- * To add a new provider icon: import it and add a mapping entry.
+ * Model icon configuration. User-facing UI should key off model families; the
+ * optional provider fallback is only for internal models without an override.
  */
 
 import type { ComponentType } from "react";
@@ -19,7 +18,6 @@ interface IconSet {
   Color: ComponentType<{ size?: number | string; className?: string }>;
 }
 
-// Provider → icon mapping (add new providers here)
 const PROVIDER_ICONS: Record<string, IconSet> = {
   vertex: { Mono: Google, Color: Google.Color },
 };
@@ -44,6 +42,10 @@ const MODEL_ICONS: Record<string, IconSet> = {
  * Get the icon component for a model.
  * Checks model-specific overrides first, then falls back to provider icon.
  */
-export function getModelIcon(modelId: string, provider: string): IconSet {
-  return MODEL_ICONS[modelId] ?? PROVIDER_ICONS[provider] ?? PROVIDER_ICONS.vertex;
+export function getModelIcon(modelId: string, provider?: string): IconSet {
+  return (
+    MODEL_ICONS[modelId] ??
+    (provider ? PROVIDER_ICONS[provider] : undefined) ??
+    PROVIDER_ICONS.vertex
+  );
 }

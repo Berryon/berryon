@@ -24,7 +24,7 @@ import type { IAIService } from "./types";
 // "what runs bg_remove?" is answered in exactly one place.
 const UPSCALE_TOOL_MODEL_ID = "fal-ai/seedvr/upscale/image";
 const BG_REMOVE_TOOL_MODEL_ID = "bria-rmbg-2.0";
-const INPAINT_TOOL_MODEL_ID = "nano-banana-2"; // inpaint reuses the generate model
+const INPAINT_TOOL_MODEL_ID = "fal-ai/nano-banana-2/edit";
 
 // Default models used when a caller omits the `model` field on image/video
 // params. Matches the legacy defaults inside gemini-ai.ts / fal-ai.ts so
@@ -37,6 +37,7 @@ export class CompositeAIService implements IAIService {
   constructor(
     private vertex: IAIService,
     private fal: IAIService | null,
+    private apimart: IAIService | null = null,
   ) {}
 
   /**
@@ -54,6 +55,14 @@ export class CompositeAIService implements IAIService {
         throw new Error(`Model "${modelId}" requires fal.ai, but FAL_KEY is not configured`);
       }
       return this.fal;
+    }
+    if (provider === "apimart") {
+      if (!this.apimart?.isConfigured()) {
+        throw new Error(
+          `Model "${modelId}" requires APIMart, but APIMART_API_KEY is not configured`,
+        );
+      }
+      return this.apimart;
     }
     if (!this.vertex.isConfigured()) {
       throw new Error(
@@ -119,13 +128,18 @@ export class CompositeAIService implements IAIService {
   }
 
   isConfigured(): boolean {
-    return this.vertex.isConfigured() || (this.fal?.isConfigured() ?? false);
+    return (
+      this.vertex.isConfigured() ||
+      (this.fal?.isConfigured() ?? false) ||
+      (this.apimart?.isConfigured() ?? false)
+    );
   }
 
   canExecuteModel(modelId: string): boolean {
     const provider = findProviderForModel(modelId);
     if (!provider) return false;
     if (provider === "fal") return this.fal?.canExecuteModel(modelId) ?? false;
+    if (provider === "apimart") return this.apimart?.canExecuteModel(modelId) ?? false;
     return this.vertex.canExecuteModel(modelId);
   }
 }

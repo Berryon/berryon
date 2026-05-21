@@ -166,7 +166,6 @@ export const projects = {
       },
       task: {
         model: "模型",
-        provider: "服务商",
         mediaType: "类型",
         dimensions: "尺寸",
       },

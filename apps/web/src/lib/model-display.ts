@@ -1,4 +1,12 @@
-import type { AIModel, ImageModelConfig, VideoModel, VideoModelConfig } from "@repo/shared";
+import {
+  type AIModel,
+  IMAGE_MODEL_REGISTRY,
+  type ImageModelConfig,
+  VIDEO_MODEL_REGISTRY,
+  type VideoModel,
+  type VideoModelConfig,
+  findToolModel,
+} from "@repo/shared";
 
 type ModelDisplay = {
   descriptionKey: `modelDescriptions.${"image" | "video"}.${string}`;
@@ -60,4 +68,18 @@ export function getModelDescriptionKey(
   }
 
   return VIDEO_MODEL_DISPLAY[model.id as VideoModel]?.descriptionKey;
+}
+
+export function getModelDisplayName(modelId: string): string {
+  const tool = findToolModel(modelId);
+  if (tool) return tool.displayName;
+
+  const image = IMAGE_MODEL_REGISTRY[modelId as AIModel];
+  if (image) return image.name;
+
+  const video = VIDEO_MODEL_REGISTRY[modelId as VideoModel];
+  if (video) return video.name;
+
+  const segments = modelId.split("/").filter(Boolean);
+  return segments.at(-1) || modelId;
 }

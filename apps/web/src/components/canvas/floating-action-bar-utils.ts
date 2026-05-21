@@ -124,6 +124,10 @@ const DERIVABLE_ASPECT_RATIOS: readonly AspectRatio[] = [
   "9:16",
   "16:9",
   "21:9",
+  "1:4",
+  "4:1",
+  "1:8",
+  "8:1",
 ];
 const ALL_ASPECT_RATIOS: readonly AspectRatio[] = ["auto", ...DERIVABLE_ASPECT_RATIOS];
 

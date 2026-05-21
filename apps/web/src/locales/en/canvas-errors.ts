@@ -13,9 +13,9 @@ export const canvasErrors = {
   uploadFailed: "Upload failed, please try again",
   uploadUnsupportedType: "Unsupported file type",
   generateStoryboardFailed: "Failed to generate storyboard table",
-  provider: {
+  generation: {
     contentPolicy:
-      "This prompt was blocked by the generation provider's safety policy. Adjust the wording and try again.",
+      "This prompt was blocked by the generation safety policy. Adjust the wording and try again.",
   },
   gptImage2: {
     integer: "Width and height must be integers",

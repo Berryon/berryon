@@ -13,6 +13,8 @@ export interface WorkerEnv {
   GOOGLE_VERTEX_LOCATION?: string;
   GOOGLE_CREDENTIALS_BASE64?: string;
   FAL_KEY?: string;
+  APIMART_API_KEY?: string;
+  APIMART_BASE_URL?: string;
   REPLICATE_API_TOKEN?: string;
   R2_ACCOUNT_ID?: string;
   R2_ACCESS_KEY_ID?: string;

@@ -84,7 +84,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       cancelled: t("rail.taskResults.cancelled"),
       imageFailed: t("rail.taskResults.imageFailed"),
       videoFailed: t("rail.taskResults.videoFailed"),
-      contentPolicy: t("errors.provider.contentPolicy"),
+      contentPolicy: t("errors.generation.contentPolicy"),
     });
 
     for (const item of toasts) {
@@ -107,7 +107,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
         useAgentStore.getState().updateActionByTaskId(task.id, { status: "success" });
       } else if (task.status === "failed") {
         const errorMessage = getGenerationTaskErrorMessage(task, {
-          contentPolicy: t("errors.provider.contentPolicy"),
+          contentPolicy: t("errors.generation.contentPolicy"),
         });
         useAgentStore.getState().updateActionByTaskId(task.id, {
           status: "error",

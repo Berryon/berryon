@@ -61,7 +61,7 @@ export const admin = {
       description:
         "调整包配置，实时查看 credits/USD、£/credit、毛利率和 Bonus。最低档毛利率不应低于 30%。",
       creditsPerUsd: "成本锚点（credits / USD）",
-      creditsPerUsdHint: "当前：$1 = {{credits}} credits；1 credit = {{usdPerCredit}} fal 成本",
+      creditsPerUsdHint: "当前：$1 = {{credits}} credits；1 credit = {{usdPerCredit}} 模型成本",
       usdToGbp: "市场汇率（USD → GBP）",
       usdToGbpHint: "外部汇率，只用于把美元成本折算成英镑成本。",
       costBasis: "英镑成本基准",

@@ -47,13 +47,13 @@ const PACKAGE_TAGLINE_KEY: Record<CreditPackage["id"], string> = {
 };
 
 const RECHARGE_MODEL_FAMILIES = [
-  { id: "gpt-image-2", name: "GPT Image 2", provider: "fal" },
-  { id: "nano-banana-2", name: "Nano Banana 2", provider: "fal" },
-  { id: "flux-2-pro", name: "FLUX 2 Pro", provider: "fal" },
-  { id: "seedream-5-lite", name: "SeedDream 5 Lite", provider: "fal" },
-  { id: "kling-v3-pro", name: "Kling 3.0 Pro", provider: "fal" },
-  { id: "seedance-v1.5-pro", name: "SeedDance 1.5 Pro", provider: "fal" },
-  { id: "seedance-2.0", name: "Seedance 2.0", provider: "fal" },
+  { id: "gpt-image-2", name: "GPT Image 2" },
+  { id: "nano-banana-2", name: "Nano Banana 2" },
+  { id: "flux-2-pro", name: "FLUX 2 Pro" },
+  { id: "seedream-5-lite", name: "SeedDream 5 Lite" },
+  { id: "kling-v3-pro", name: "Kling 3.0 Pro" },
+  { id: "seedance-v1.5-pro", name: "SeedDance 1.5 Pro" },
+  { id: "seedance-2.0", name: "Seedance 2.0" },
 ] as const;
 
 const MODEL_MARQUEE_SPEED_PX_PER_SECOND = 18;
@@ -312,8 +312,8 @@ function RechargeModelMarquee() {
       aria-label={RECHARGE_MODEL_FAMILIES.map((model) => model.name).join(", ")}
     >
       <div className="flex w-max gap-2 pr-8">
-        {RECHARGE_MODEL_FAMILIES.map(({ id, name, provider }) => {
-          const { Color: Icon } = getModelIcon(id, provider);
+        {RECHARGE_MODEL_FAMILIES.map(({ id, name }) => {
+          const { Color: Icon } = getModelIcon(id);
 
           return (
             <div

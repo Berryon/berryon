@@ -61,7 +61,8 @@ export const admin = {
       description:
         "Adjust package configuration and review credits/USD, £/credit, gross margin, and bonus in real time. The lowest tier should stay above 30% gross margin.",
       creditsPerUsd: "Cost anchor (credits / USD)",
-      creditsPerUsdHint: "Current: $1 = {{credits}} credits; 1 credit = {{usdPerCredit}} fal cost",
+      creditsPerUsdHint:
+        "Current: $1 = {{credits}} credits; 1 credit = {{usdPerCredit}} model cost",
       usdToGbp: "Market FX (USD → GBP)",
       usdToGbpHint: "External FX rate, only used to convert USD model cost into GBP cost.",
       costBasis: "GBP cost basis",

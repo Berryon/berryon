@@ -1,13 +1,5 @@
-import {
-  type AIModel,
-  ERROR_CODES,
-  type GenerationTaskSummary,
-  IMAGE_MODEL_REGISTRY,
-  VIDEO_MODEL_REGISTRY,
-  type VideoModel,
-  extractImageTaskPayload,
-  findToolModel,
-} from "@repo/shared";
+import { getModelDisplayName } from "@/lib/model-display";
+import { ERROR_CODES, type GenerationTaskSummary, extractImageTaskPayload } from "@repo/shared";
 
 export function getGenerationTaskActionKind(status: GenerationTaskSummary["status"]) {
   if (status === "queued") {
@@ -88,24 +80,13 @@ export function getGenerationTaskTitle(
 }
 
 /**
- * Resolve a friendly provider-model display name by consulting the three
- * registries in order: tool (upscale / bg_remove), image, video. If the ID
- * isn't registered anywhere, fall back to the raw providerModel string so
- * the UI never renders empty.
+ * Resolve a friendly model display name. Unknown runtime IDs are still shown
+ * without supplier prefixes so the UI never exposes routing details.
  */
 export function getGenerationTaskModelDisplay(
   task: Pick<GenerationTaskSummary, "providerModel">,
 ): string {
-  const tool = findToolModel(task.providerModel);
-  if (tool) return tool.displayName;
-
-  const image = IMAGE_MODEL_REGISTRY[task.providerModel as AIModel];
-  if (image) return image.name;
-
-  const video = VIDEO_MODEL_REGISTRY[task.providerModel as VideoModel];
-  if (video) return video.name;
-
-  return task.providerModel;
+  return getModelDisplayName(task.providerModel);
 }
 
 export function getGenerationTaskErrorMessage(

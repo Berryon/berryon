@@ -123,7 +123,7 @@ describe("AI Image Generation Route", () => {
         userId: testUser.id,
         type: "image_generate",
         status: "queued",
-        provider: "fal",
+        provider: "apimart",
         providerModel: "nano-banana-2",
         creditsReserved: 8,
         creditsReservationStatus: "reserved",

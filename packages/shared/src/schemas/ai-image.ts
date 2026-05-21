@@ -15,7 +15,7 @@ export type ImageSource = z.infer<typeof imageSourceSchema>;
 
 /**
  * Supported aspect ratios
- * Full list from Gemini docs: 1:1, 3:2, 2:3, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
+ * Full list from image provider docs, including APIMart Nano Banana 2 extremes.
  */
 export const aspectRatioSchema = z.enum([
   "auto",
@@ -29,6 +29,10 @@ export const aspectRatioSchema = z.enum([
   "9:16",
   "16:9",
   "21:9",
+  "1:4",
+  "4:1",
+  "1:8",
+  "8:1",
 ]);
 
 export type AspectRatio = z.infer<typeof aspectRatioSchema>;
@@ -54,7 +58,7 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
 
 /**
  * Supported AI models for image generation
- * - nano-banana-2: Fast image generation via fal.ai (Nanobanana)
+ * - nano-banana-2: Fast image generation via APIMart (Nanobanana 2)
  * - nano-banana-pro: High quality image generation (Nanobanana Pro)
  * - seedream-4.5: Image generation via fal.ai
  * - seedream-5-lite: Image generation via fal.ai (lite version)
