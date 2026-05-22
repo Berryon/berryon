@@ -3,15 +3,32 @@ import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { Button } from "@/components/ui/button";
 import { useBrandBrief } from "@/hooks/use-brand-brief";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
+import { api } from "@/lib/api";
 import { buildBrandContextForAgent, isReadyBrandBrief } from "@/lib/brand-brief";
 import { getProjectOnboardingStatus, setProjectOnboardingStatus } from "@/lib/project-onboarding";
 import { ROUTES, getBrandSetupRoute } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
+import type { ApiResponse } from "@repo/shared";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+
+type MarketingImportMediaResponse = {
+  media: InitialCanvasImportMedia;
+};
+
+async function fetchMarketingImportMedia(taskId: string, mediaId: string) {
+  const response = await api.api["marketing-tools"]["import-media"].$post({
+    json: { taskId, mediaId },
+  });
+  const json = (await response.json()) as ApiResponse<MarketingImportMediaResponse>;
+  if (!json.success) {
+    throw new Error(json.error?.message || "Failed to load marketing tool media");
+  }
+  return json.data.media;
+}
 
 export function CanvasPage() {
   const { t } = useTranslation(["canvas", "common"]);
@@ -25,6 +42,7 @@ export function CanvasPage() {
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
   const starterCaseId = searchParams.get("starterCase");
   const importMediaId = searchParams.get("importMedia");
+  const marketingTaskId = searchParams.get("marketingTask");
   const rechargeSuccess = searchParams.get("recharge") === "success";
   const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
     onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
@@ -32,7 +50,7 @@ export function CanvasPage() {
   const readyBrandBrief =
     brandBriefData?.exists && isReadyBrandBrief(brandBriefData.brief) ? brandBriefData.brief : null;
   const brandContext = useMemo(() => buildBrandContextForAgent(readyBrandBrief), [readyBrandBrief]);
-  const initialImportMedia = useMemo<InitialCanvasImportMedia | null>(() => {
+  const projectImportMedia = useMemo<InitialCanvasImportMedia | null>(() => {
     if (!project || !importMediaId) return null;
     const media = project.images?.find((image) => image.id === importMediaId);
     if (!media?.r2Url) return null;
@@ -48,6 +66,16 @@ export function CanvasPage() {
       height: media.height,
     };
   }, [importMediaId, project]);
+  const shouldLoadMarketingImportMedia =
+    !!project && !!importMediaId && !!marketingTaskId && !projectImportMedia;
+  const { data: marketingImportMedia } = useQuery({
+    queryKey: ["marketing-tool-import-media", marketingTaskId, importMediaId],
+    queryFn: () => fetchMarketingImportMedia(marketingTaskId ?? "", importMediaId ?? ""),
+    enabled: shouldLoadMarketingImportMedia,
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const initialImportMedia = projectImportMedia ?? marketingImportMedia ?? null;
   const shouldRedirectToBrandSetup =
     !!project && brandBriefData?.exists === true && !readyBrandBrief;
 
@@ -86,6 +114,7 @@ export function CanvasPage() {
     if (!importMediaId) return;
     const next = new URLSearchParams(searchParams);
     next.delete("importMedia");
+    next.delete("marketingTask");
     setSearchParams(next, { replace: true });
   }, [importMediaId, searchParams, setSearchParams]);
 

@@ -138,9 +138,67 @@ function normalizeImageRequest(
   };
 }
 
-function getCanvasUrl(projectId: string, mediaId: string) {
+type MarketingToolDb = Pick<typeof db, "query">;
+
+async function findMarketingToolImportMedia({
+  database,
+  mediaId,
+  taskId,
+  userId,
+}: {
+  database: MarketingToolDb;
+  mediaId: string;
+  taskId: string;
+  userId: string;
+}) {
+  const task = await database.query.generationTasks.findFirst({
+    where: and(
+      eq(generationTasks.id, taskId),
+      eq(generationTasks.userId, userId),
+      eq(generationTasks.source, "marketing_tool"),
+      isNull(generationTasks.projectId),
+    ),
+  });
+
+  if (!task || task.status !== "succeeded") {
+    return null;
+  }
+
+  const taskMedia = task.results?.find(
+    (entry) => entry.mediaId === mediaId && entry.mediaType === "image",
+  );
+  if (!taskMedia) {
+    return null;
+  }
+
+  const media = await database.query.aiImages.findFirst({
+    where: and(eq(aiImages.id, mediaId), eq(aiImages.userId, userId), isNull(aiImages.projectId)),
+  });
+  if (!media) {
+    return null;
+  }
+
+  return { task, media };
+}
+
+function serializeImportMedia(media: typeof aiImages.$inferSelect) {
+  return {
+    id: media.id,
+    r2Url: media.r2Url,
+    mediaType: media.mediaType,
+    prompt: media.prompt,
+    model: media.model,
+    aspectRatio: media.aspectRatio,
+    imageSize: media.imageSize,
+    width: media.width,
+    height: media.height,
+  };
+}
+
+function getCanvasUrl(projectId: string, taskId: string, mediaId: string) {
   const url = new URL(`/canvas/${projectId}`, env.FRONTEND_URL);
   url.searchParams.set("importMedia", mediaId);
+  url.searchParams.set("marketingTask", taskId);
   return url.toString();
 }
 
@@ -199,48 +257,42 @@ const marketingToolsRoute = new Hono()
 
     return ok(c, { tasks: tasks.filter((task) => task.source === "marketing_tool") });
   })
+  .post("/import-media", zValidator("json", continueMarketingToolSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) {
+      return errors.unauthorized(c);
+    }
+
+    const { taskId, mediaId } = c.req.valid("json");
+    const result = await findMarketingToolImportMedia({
+      database: db,
+      userId: session.user.id,
+      taskId,
+      mediaId,
+    });
+
+    if (!result) {
+      return errors.notFound(c, "Marketing tool result not found");
+    }
+
+    return ok(c, { media: serializeImportMedia(result.media) });
+  })
   .post("/continue", zValidator("json", continueMarketingToolSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);
     }
 
-    const r2Service = c.var.r2Service;
-    if (!r2Service.isConfigured()) {
-      return errors.serviceUnavailable(c, "Image storage is not configured");
-    }
-
     const { taskId, mediaId } = c.req.valid("json");
 
     const result = await db.transaction(async (tx) => {
-      const task = await tx.query.generationTasks.findFirst({
-        where: and(
-          eq(generationTasks.id, taskId),
-          eq(generationTasks.userId, session.user.id),
-          eq(generationTasks.source, "marketing_tool"),
-          isNull(generationTasks.projectId),
-        ),
+      const source = await findMarketingToolImportMedia({
+        database: tx,
+        userId: session.user.id,
+        taskId,
+        mediaId,
       });
-
-      if (!task || task.status !== "succeeded") {
-        return null;
-      }
-
-      const taskMedia = task.results?.find(
-        (entry) => entry.mediaId === mediaId && entry.mediaType === "image",
-      );
-      if (!taskMedia) {
-        return null;
-      }
-
-      const original = await tx.query.aiImages.findFirst({
-        where: and(
-          eq(aiImages.id, mediaId),
-          eq(aiImages.userId, session.user.id),
-          isNull(aiImages.projectId),
-        ),
-      });
-      if (!original) {
+      if (!source) {
         return null;
       }
 
@@ -253,35 +305,9 @@ const marketingToolsRoute = new Hono()
         })
         .returning();
 
-      const destinationKey = r2Service.generateImageKey(session.user.id, project.id);
-      const copiedUrl = await r2Service.copyObject(original.r2Key, destinationKey);
-
-      const [copiedMedia] = await tx
-        .insert(aiImages)
-        .values({
-          projectId: project.id,
-          userId: session.user.id,
-          source: original.source,
-          mediaType: original.mediaType,
-          prompt: original.prompt,
-          negativePrompt: original.negativePrompt,
-          model: original.model,
-          aspectRatio: original.aspectRatio,
-          imageSize: original.imageSize,
-          r2Key: destinationKey,
-          r2Url: copiedUrl,
-          width: original.width,
-          height: original.height,
-          fileSize: original.fileSize,
-          mimeType: original.mimeType,
-          creditsUsed: 0,
-          status: "completed",
-        })
-        .returning();
-
       return {
         project,
-        media: copiedMedia,
+        media: source.media,
       };
     });
 
@@ -294,7 +320,7 @@ const marketingToolsRoute = new Hono()
       {
         projectId: result.project.id,
         mediaId: result.media.id,
-        canvasUrl: getCanvasUrl(result.project.id, result.media.id),
+        canvasUrl: getCanvasUrl(result.project.id, taskId, result.media.id),
       },
       201,
     );

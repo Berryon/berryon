@@ -101,7 +101,88 @@ describe("marketing-tools route", () => {
     expect(storedTask?.source).toBe("marketing_tool");
   });
 
-  it("creates a canvas project from a projectless result without migrating the source task", async () => {
+  it("exposes owned projectless media for canvas import", async () => {
+    const user = await createSignedInUser();
+    const { app } = createTestApp();
+    const db = getDb();
+    const taskId = randomUUID();
+    const originalMediaId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: null,
+      userId: user.id,
+      source: "marketing_tool",
+      type: "image_generate",
+      status: "succeeded",
+      priority: 0,
+      requestPayload: {
+        operation: "generate",
+        payload: {
+          prompt: "Create a comparison infographic",
+          model: "gpt-image-2",
+          aspectRatio: "4:5",
+          imageSize: "1K",
+          numberOfImages: 1,
+        },
+      },
+      provider: "fal",
+      providerModel: "gpt-image-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "consumed",
+      results: [
+        {
+          mediaId: originalMediaId,
+          url: "https://img.berryon.art/marketing-tools/task/image.png",
+          mediaType: "image",
+        },
+      ],
+      attemptCount: 1,
+      finishedAt: new Date("2026-03-22T00:00:00.000Z"),
+    } as any);
+
+    await db.insert(aiImages).values({
+      id: originalMediaId,
+      projectId: null,
+      userId: user.id,
+      source: "ai",
+      mediaType: "image",
+      prompt: "Create a comparison infographic",
+      model: "gpt-image-2",
+      aspectRatio: "4:5",
+      imageSize: "1K",
+      r2Key: "marketing-tools/task/image.png",
+      r2Url: "https://img.berryon.art/marketing-tools/task/image.png",
+      width: 1024,
+      height: 1280,
+      fileSize: 123,
+      mimeType: "image/png",
+      creditsUsed: 50,
+      status: "completed",
+    } as any);
+
+    const res = await post(app, "/marketing-tools/import-media", {
+      taskId,
+      mediaId: originalMediaId,
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.media).toMatchObject({
+      id: originalMediaId,
+      r2Url: "https://img.berryon.art/marketing-tools/task/image.png",
+      mediaType: "image",
+      prompt: "Create a comparison infographic",
+      model: "gpt-image-2",
+      aspectRatio: "4:5",
+      imageSize: "1K",
+      width: 1024,
+      height: 1280,
+    });
+  });
+
+  it("creates a blank canvas project from a projectless result without copying or linking media", async () => {
     const user = await createSignedInUser();
     const { app } = createTestApp();
     const db = getDb();
@@ -170,7 +251,9 @@ describe("marketing-tools route", () => {
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(json.data.canvasUrl).toContain(`/canvas/${json.data.projectId}`);
-    expect(json.data.canvasUrl).toContain(`importMedia=${json.data.mediaId}`);
+    expect(json.data.mediaId).toBe(originalMediaId);
+    expect(json.data.canvasUrl).toContain(`importMedia=${originalMediaId}`);
+    expect(json.data.canvasUrl).toContain(`marketingTask=${taskId}`);
 
     const [sourceTask] = await db
       .select()
@@ -181,15 +264,14 @@ describe("marketing-tools route", () => {
       .select()
       .from(projects)
       .where(eq(projects.id, json.data.projectId));
-    const [copiedMedia] = await db
+    const projectMedia = await db
       .select()
       .from(aiImages)
-      .where(eq(aiImages.id, json.data.mediaId));
+      .where(eq(aiImages.projectId, json.data.projectId));
 
     expect(sourceTask?.projectId).toBeNull();
     expect(sourceMedia?.projectId).toBeNull();
     expect(createdProject?.userId).toBe(user.id);
-    expect(copiedMedia?.projectId).toBe(createdProject?.id);
-    expect(copiedMedia?.r2Key).toContain(`projects/${createdProject?.id}/images/`);
+    expect(projectMedia).toHaveLength(0);
   });
 });
