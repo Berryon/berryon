@@ -5,6 +5,7 @@ import {
   type ImageQuality,
   aiModelSchema,
   aspectRatioSchema,
+  getDefaultGptImage2Dimensions,
   getImageModelConfig,
   imageQualitySchema,
   imageSizeSchema,
@@ -34,19 +35,6 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-ad-creative-generator",
 ]);
 
-const GPT2_DIMENSIONS_BY_RATIO: Partial<Record<AspectRatio, { width: number; height: number }>> = {
-  "1:1": { width: 1024, height: 1024 },
-  "3:2": { width: 1536, height: 1024 },
-  "2:3": { width: 1024, height: 1536 },
-  "4:3": { width: 1280, height: 960 },
-  "3:4": { width: 960, height: 1280 },
-  "5:4": { width: 1280, height: 1024 },
-  "4:5": { width: 1024, height: 1280 },
-  "16:9": { width: 1536, height: 864 },
-  "9:16": { width: 864, height: 1536 },
-  "21:9": { width: 1344, height: 576 },
-};
-
 const generateMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
   prompt: z.string().trim().min(1).max(6000),
@@ -69,7 +57,7 @@ const continueMarketingToolSchema = z.object({
 });
 
 function getDefaultDimensions(aspectRatio: AspectRatio): { width: number; height: number } {
-  return GPT2_DIMENSIONS_BY_RATIO[aspectRatio] ?? { width: 1024, height: 1024 };
+  return getDefaultGptImage2Dimensions(aspectRatio) ?? { width: 1024, height: 1024 };
 }
 
 function normalizeImageRequest(

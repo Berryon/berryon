@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { validateGptImage2Dimensions } from "./gpt-image-2-validation";
+import {
+  getDefaultGptImage2Dimensions,
+  validateGptImage2Dimensions,
+} from "./gpt-image-2-validation";
+
+describe("getDefaultGptImage2Dimensions", () => {
+  it("returns the default marketing/API dimensions for GPT Image 2 ratios", () => {
+    expect(getDefaultGptImage2Dimensions("4:5")).toEqual({ width: 1024, height: 1280 });
+    expect(getDefaultGptImage2Dimensions("9:16")).toEqual({ width: 864, height: 1536 });
+    expect(getDefaultGptImage2Dimensions("auto")).toBeUndefined();
+  });
+});
 
 describe("validateGptImage2Dimensions", () => {
   it("accepts 1024x1024", () => {
