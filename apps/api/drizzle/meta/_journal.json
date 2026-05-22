@@ -64,6 +64,13 @@
       "when": 1779162949374,
       "tag": "0008_ai_images_project_media_index",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1779446422434,
+      "tag": "0009_projectless_marketing_tasks",
+      "breakpoints": true
     }
   ]
 }

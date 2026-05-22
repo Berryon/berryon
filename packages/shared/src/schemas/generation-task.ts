@@ -88,12 +88,12 @@ export const retryGenerationTasksSchema = z.object({
 
 export type RetryGenerationTasks = z.infer<typeof retryGenerationTasksSchema>;
 
-export const generationTaskSourceSchema = z.enum(["ui", "agent"]);
+export const generationTaskSourceSchema = z.enum(["ui", "agent", "marketing_tool"]);
 export type GenerationTaskSource = z.infer<typeof generationTaskSourceSchema>;
 
 export const generationTaskSummarySchema = z.object({
   id: z.string().uuid(),
-  projectId: z.string().uuid(),
+  projectId: z.string().uuid().nullable(),
   userId: z.string().min(1),
   type: generationTaskTypeSchema,
   source: generationTaskSourceSchema.default("ui"),

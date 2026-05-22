@@ -385,6 +385,12 @@ export class MockR2Service implements IR2Service {
     return `projects/${projectId}/images/${timestamp}-${random}.png`;
   }
 
+  generateProjectlessImageKey(userId: string, taskId: string): string {
+    const timestamp = Date.now();
+    const random = Math.random().toString(36).substring(2, 8);
+    return `users/${userId}/marketing-tools/${taskId}/images/${timestamp}-${random}.png`;
+  }
+
   generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string {
     const timestamp = Date.now();
     const random = Math.random().toString(36).substring(2, 8);

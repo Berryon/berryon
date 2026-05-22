@@ -219,6 +219,10 @@ const adminShowcaseRoute = new Hono()
       return errors.badRequest(c, "Only succeeded tasks can be published");
     }
 
+    if (!task.projectId) {
+      return errors.badRequest(c, "Only project-backed tasks can be published");
+    }
+
     const mediaIds = getTaskMediaIds(task);
     if (mediaIds.length === 0) {
       return errors.badRequest(c, "Task has no publishable media results");

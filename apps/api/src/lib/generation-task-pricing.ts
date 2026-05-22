@@ -40,8 +40,12 @@ export type SubmitGenerationTaskType =
   | "image_background_remove"
   | "image_decompose";
 
+export type GenerateImageTaskRequest = Omit<GenerateImage, "projectId"> & {
+  projectId?: string;
+};
+
 export type SubmitGenerationRequest =
-  | { type: "image_generate"; request: GenerateImage }
+  | { type: "image_generate"; request: GenerateImageTaskRequest }
   | { type: "video_edit"; request: EditVideo }
   | { type: "video_generate"; request: GenerateVideo }
   | { type: "image_upscale"; request: UpscaleImage }

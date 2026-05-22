@@ -21,6 +21,7 @@ import checkoutRoute from "./routes/checkout";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
+import marketingToolsRoute from "./routes/marketing-tools";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import profilesRoute from "./routes/profiles";
@@ -56,12 +57,9 @@ if (proxyUrl) {
 // CORS configuration - supports both development and production
 const getAllowedOrigins = () => {
   if (env.NODE_ENV === "production") {
-    const frontendUrl = process.env.FRONTEND_URL;
-    if (!frontendUrl) {
-      console.warn("⚠️  FRONTEND_URL not set in production, CORS may block requests");
-      return [];
-    }
-    return [frontendUrl];
+    const frontendUrl = env.FRONTEND_URL;
+    const marketingUrl = env.MARKETING_URL;
+    return [frontendUrl, marketingUrl].filter((origin): origin is string => Boolean(origin));
   }
   // Development: all localhost origins are accepted by the broad check
   // in the cors() middleware below (origin.includes("localhost")).
@@ -157,6 +155,7 @@ const app = baseApp
   .route("/api/projects", projectsRoute)
   .route("/api/ai-images", aiImagesRoute)
   .route("/api/ai-videos", aiVideosRoute)
+  .route("/api/marketing-tools", marketingToolsRoute)
   .route("/api/brand-briefs", brandBriefsRoute)
   .route("/api/generation-tasks", generationTasksRoute)
   .route("/api/checkout", checkoutRoute)

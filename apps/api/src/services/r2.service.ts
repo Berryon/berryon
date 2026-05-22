@@ -11,6 +11,7 @@ import {
   deleteFromR2,
   generateAssetKey,
   generateImageKey,
+  generateProjectlessImageKey,
   generateUploadUrl,
   generateUploadedVideoKey,
   headR2Object,
@@ -33,6 +34,10 @@ export class R2Service implements IR2Service {
 
   generateImageKey(userId: string, projectId: string): string {
     return generateImageKey(userId, projectId);
+  }
+
+  generateProjectlessImageKey(userId: string, taskId: string): string {
+    return generateProjectlessImageKey(userId, taskId);
   }
 
   generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string {

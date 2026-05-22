@@ -252,6 +252,12 @@ export function generateImageKey(_userId: string, projectId: string): string {
   return `projects/${projectId}/images/${timestamp}-${random}.png`;
 }
 
+export function generateProjectlessImageKey(userId: string, taskId: string): string {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(2, 8);
+  return `users/${userId}/marketing-tools/${taskId}/images/${timestamp}-${random}.png`;
+}
+
 /**
  * Generate a unique R2 key for a user-uploaded video.
  * Extension is derived from contentType so clients can upload mp4/webm/mov.

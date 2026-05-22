@@ -25,6 +25,10 @@ import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { CanvasContextMenu } from "./canvas-context-menu";
+import {
+  CanvasImportMediaSeeder,
+  type InitialCanvasImportMedia,
+} from "./canvas-import-media-seeder";
 import { CanvasInner, isValidSnapshot } from "./canvas-inner";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
@@ -59,6 +63,8 @@ interface TldrawCanvasProps {
   showOnboarding?: boolean;
   starterCaseId?: string | null;
   onStarterCaseSeeded?: () => void;
+  initialImportMedia?: InitialCanvasImportMedia | null;
+  onInitialImportMediaHandled?: () => void;
   brandBrief?: (BrandBrief & { status: "ready" }) | null;
   brandContext?: BrandContext | null;
 }
@@ -77,6 +83,8 @@ let canvasPropsStore: {
   starterCaseId: string | null;
   canSeedStarterCase: boolean;
   onStarterCaseSeeded: () => void;
+  initialImportMedia: InitialCanvasImportMedia | null;
+  onInitialImportMediaHandled: () => void;
   brandBrief: (BrandBrief & { status: "ready" }) | null;
   brandContext: BrandContext | null;
 } | null = null;
@@ -92,6 +100,10 @@ function InFrontOfTheCanvas() {
         starterCaseId={props?.starterCaseId}
         canSeed={props?.canSeedStarterCase}
         onSeeded={props?.onStarterCaseSeeded}
+      />
+      <CanvasImportMediaSeeder
+        media={props?.initialImportMedia ?? null}
+        onImported={props?.onInitialImportMediaHandled ?? (() => undefined)}
       />
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
@@ -153,6 +165,8 @@ export function TldrawCanvas({
   showOnboarding = false,
   starterCaseId = null,
   onStarterCaseSeeded,
+  initialImportMedia = null,
+  onInitialImportMediaHandled,
   brandBrief = null,
   brandContext = null,
 }: TldrawCanvasProps) {
@@ -179,7 +193,7 @@ export function TldrawCanvas({
   // Open chat panel by default for new projects (no canvas data yet)
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount only
   useEffect(() => {
-    if (!canvasData && !hasInitialPendingGenerationDraftRef.current) {
+    if (!canvasData && !hasInitialPendingGenerationDraftRef.current && !initialImportMedia) {
       useAgentStore.getState().openPanel();
     }
   }, []);
@@ -348,6 +362,8 @@ export function TldrawCanvas({
     starterCaseId,
     canSeedStarterCase: starterSeedReadyKey === starterSeedKey,
     onStarterCaseSeeded: onStarterCaseSeeded ?? (() => undefined),
+    initialImportMedia,
+    onInitialImportMediaHandled: onInitialImportMediaHandled ?? (() => undefined),
     brandBrief,
     brandContext,
   };

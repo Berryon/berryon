@@ -54,7 +54,11 @@ const notEditVideoLikeSchema = z.unknown().superRefine((value, ctx) => {
   }
 });
 
-const generationImageTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateImageSchema);
+const generationImageTaskPayloadSchema = notEditVideoLikeSchema.pipe(
+  generateImageSchema.extend({
+    projectId: z.string().uuid().optional(),
+  }),
+);
 const generationVideoTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateVideoSchema);
 const legacyTaskPayloadSchema = z.record(z.unknown()).superRefine((value, ctx) => {
   if (hasNestedEditVideoSpecificKeys(value)) {

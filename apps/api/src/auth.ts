@@ -4,6 +4,7 @@ import { captcha, oneTap } from "better-auth/plugins";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { Resend } from "resend";
 import { db } from "./db";
+import { env } from "./env";
 import {
   REFERRAL_ATTRIBUTION_COOKIE,
   getClearReferralAttributionCookieOptions,
@@ -131,19 +132,18 @@ export const auth = betterAuth({
     provider: "pg",
   }),
   socialProviders: buildSocialProviders(),
-  secret: process.env.BETTER_AUTH_SECRET!,
-  baseURL: process.env.BETTER_AUTH_URL!,
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL,
   trustedOrigins:
-    process.env.NODE_ENV === "production"
-      ? process.env.FRONTEND_URL
-        ? [process.env.FRONTEND_URL]
-        : []
+    env.NODE_ENV === "production"
+      ? [env.FRONTEND_URL, env.MARKETING_URL]
       : [
           // Portless domains (*.localhost) — covers all worktree subdomains
           "https://*.localhost",
           "http://*.localhost",
           // Traditional localhost with any port
-          ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+          env.FRONTEND_URL,
+          env.MARKETING_URL,
         ],
   plugins: buildAuthPlugins(),
   databaseHooks: {

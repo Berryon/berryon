@@ -24,6 +24,7 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
   BETTER_AUTH_URL: z.string().url(),
   FRONTEND_URL: z.string().url().default("http://localhost:5173"),
+  MARKETING_URL: z.string().url().default("https://berryon.art"),
   PORT: z.coerce.number().default(3000),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   // OAuth providers (optional in development, required in production)
@@ -112,6 +113,16 @@ function applyPortlessDefaults(): void {
       const url = new URL(portlessUrl);
       url.hostname = url.hostname.replace(/(^|\.)api\./, "$1");
       process.env.FRONTEND_URL = url.origin;
+    } catch {
+      // Invalid URL — skip derivation, let Zod catch it
+    }
+  }
+
+  if (!process.env.MARKETING_URL) {
+    try {
+      const url = new URL(portlessUrl);
+      url.hostname = url.hostname.replace(/(^|\.)api\./, "$1marketing.");
+      process.env.MARKETING_URL = url.origin;
     } catch {
       // Invalid URL — skip derivation, let Zod catch it
     }

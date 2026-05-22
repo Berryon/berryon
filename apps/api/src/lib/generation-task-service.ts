@@ -3,7 +3,6 @@ import {
   type CreditRecordType,
   type DecomposeImageRequest,
   type EditVideo,
-  type GenerateImage,
   type GenerateVideo,
   type RemoveBackgroundImage,
   type UpscaleImage,
@@ -22,6 +21,7 @@ import { generationTasks, projects } from "../db/schema";
 import type { IAIService } from "../services/types";
 import { type CreditExecutor, refundCredits, reserveCredits } from "./credits-service";
 import {
+  type GenerateImageTaskRequest,
   buildRequestPayload,
   getCreditRecordType,
   getCreditRecordTypeForTaskType,
@@ -43,14 +43,14 @@ export const BACKEND_ACTIVE_TASK_LIMIT = 2;
 type SubmitTaskCommon<T extends string, Request> = {
   type: T;
   userId: string;
-  projectId: string;
+  projectId: string | null;
   aiService: Pick<IAIService, "canExecuteModel">;
   request: Request;
-  source?: "ui" | "agent";
+  source?: "ui" | "agent" | "marketing_tool";
 };
 
 type SubmitGenerationTaskInput =
-  | SubmitTaskCommon<"image_generate", GenerateImage>
+  | SubmitTaskCommon<"image_generate", GenerateImageTaskRequest>
   | SubmitTaskCommon<"video_edit", EditVideo>
   | SubmitTaskCommon<"video_generate", GenerateVideo>
   | SubmitTaskCommon<"image_upscale", UpscaleImage>
@@ -163,10 +163,12 @@ export async function submitGenerationTask(
   const task = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`);
 
-    await assertProjectAccessTx(tx, {
-      projectId: input.projectId,
-      userId: input.userId,
-    });
+    if (input.projectId) {
+      await assertProjectAccessTx(tx, {
+        projectId: input.projectId,
+        userId: input.userId,
+      });
+    }
 
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
 
@@ -198,7 +200,7 @@ export async function submitGenerationTask(
         amount: creditsToReserve,
         type: creditRecordType,
         metadata: {
-          projectId: input.projectId,
+          ...(input.projectId ? { projectId: input.projectId } : {}),
           taskType: input.type,
           provider,
           providerModel,
@@ -384,10 +386,12 @@ export async function retryGenerationTasks(input: {
     const retriedTasks: Array<typeof generationTasks.$inferSelect> = [];
 
     for (const task of tasksToRetry) {
-      await assertProjectAccessTx(tx, {
-        projectId: task.projectId,
-        userId: input.userId,
-      });
+      if (task.projectId) {
+        await assertProjectAccessTx(tx, {
+          projectId: task.projectId,
+          userId: input.userId,
+        });
+      }
 
       if (!input.aiService.canExecuteModel(task.providerModel)) {
         throw new GenerationTaskSubmissionError(
@@ -449,7 +453,7 @@ export async function retryGenerationTasks(input: {
           amount: creditsToReserve,
           type: getCreditRecordTypeForTaskType(task.type),
           metadata: {
-            projectId: task.projectId,
+            ...(task.projectId ? { projectId: task.projectId } : {}),
             taskType: task.type,
             provider: task.provider,
             providerModel: task.providerModel,
@@ -474,6 +478,7 @@ export async function retryGenerationTasks(input: {
           projectId: task.projectId,
           userId: input.userId,
           type: task.type,
+          source: task.source,
           status: "queued",
           priority: task.priority,
           requestPayload: task.requestPayload,

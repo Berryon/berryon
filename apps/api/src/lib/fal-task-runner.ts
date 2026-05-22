@@ -93,14 +93,20 @@ interface CreateTaskRunnerOptions {
     | "removeBackground"
     | "decomposeImage"
   >;
-  r2Service: Pick<IR2Service, "upload" | "generateImageKey" | "delete">;
+  r2Service: Pick<
+    IR2Service,
+    "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete"
+  >;
   providerConcurrency: number;
 }
 
 async function uploadGeneratedImages(
   task: ClaimedTaskExecutionPayload,
   images: GenerateImageResult[],
-  r2Service: Pick<IR2Service, "upload" | "generateImageKey" | "delete">,
+  r2Service: Pick<
+    IR2Service,
+    "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete"
+  >,
 ) {
   const uploadedImages: Array<{
     r2Key: string;
@@ -114,14 +120,16 @@ async function uploadGeneratedImages(
 
   try {
     for (const image of images) {
-      const key = r2Service.generateImageKey(task.userId, task.projectId);
+      const key = task.projectId
+        ? r2Service.generateImageKey(task.userId, task.projectId)
+        : r2Service.generateProjectlessImageKey(task.userId, task.id);
       const upload = await r2Service.upload({
         key,
         data: image.imageData,
         contentType: image.mimeType,
         metadata: {
           userId: task.userId,
-          projectId: task.projectId,
+          ...(task.projectId ? { projectId: task.projectId } : { taskId: task.id }),
         },
       });
 
@@ -132,8 +140,6 @@ async function uploadGeneratedImages(
         height: image.height,
         fileSize: image.imageData.length,
         mimeType: image.mimeType,
-        // Conditional spread: omit the field entirely when absent so we never
-        // serialize { layerMetadata: undefined } into JSONB downstream.
         ...(image.layerMetadata ? { layerMetadata: image.layerMetadata } : {}),
       });
     }
@@ -159,6 +165,10 @@ async function uploadGeneratedVideo(
   },
   r2Service: Pick<IR2Service, "upload" | "delete">,
 ) {
+  if (!task.projectId) {
+    throw new Error(`Video task ${task.id} is missing projectId`);
+  }
+
   const key = generateVideoKey(task.projectId);
   const upload = await r2Service.upload({
     key,
@@ -206,9 +216,6 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               onProviderRequestId: providerRequest.record,
             });
             providerRequest.record(result.providerRequestId);
-            // UpscaleImageResult has no width/height — leave as 0 so downstream
-            // aiImages row reflects that we don't know upscaled dimensions
-            // until the client probes the R2 URL.
             return {
               images: [
                 {
@@ -250,19 +257,10 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             });
             providerRequest.record(pipeline.providerRequestId);
             if (pipeline.layers.length === 0) {
-              // Defense-in-depth — production decomposeImageViaFal already
-              // throws DecomposeNoSubjectError when 0 layers come back from
-              // Qwen, but a mock pipeline can return empty layers and we
-              // want the same DECOMPOSE_NO_SUBJECT mapping in both cases.
               throw new DecomposeNoSubjectError();
             }
             const decomposeImages: GenerateImageResult[] = await Promise.all(
               pipeline.layers.map(async (layer) => {
-                // The real Qwen pipeline emits valid PNGs, but mock buffers
-                // (used in tests) aren't parseable. Tolerate the failure
-                // and fall back to {0,0} dims rather than crashing the
-                // whole task — width/height are informational on the
-                // aiImages row and the client can re-probe via the R2 URL.
                 let width = 0;
                 let height = 0;
                 try {
@@ -270,8 +268,6 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                   width = meta.width ?? 0;
                   height = meta.height ?? 0;
                 } catch (err) {
-                  // Non-fatal — see comment above. Log so a real Qwen
-                  // regression that ships non-PNG bytes is loud, not silent.
                   console.warn("[decompose] sharp.metadata failed for layer", {
                     layerIndex: layer.index,
                     layerType: layer.type,
@@ -307,9 +303,6 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         });
       } catch (error) {
         await providerRequest.flush();
-        // DECOMPOSE_NO_SUBJECT is a non-retryable user-input failure: the
-        // pipeline confirmed no distinct subjects exist in the source
-        // image. Retrying would just hit the same null result.
         if (error instanceof DecomposeNoSubjectError) {
           await finalizeGenerationTaskFailure(task, {
             errorCode: "DECOMPOSE_NO_SUBJECT",

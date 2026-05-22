@@ -1,3 +1,4 @@
+import type { InitialCanvasImportMedia } from "@/components/canvas/canvas-import-media-seeder";
 import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { Button } from "@/components/ui/button";
 import { useBrandBrief } from "@/hooks/use-brand-brief";
@@ -23,6 +24,7 @@ export function CanvasPage() {
   const updateProject = useUpdateProject();
   const onboardingFromQuery = searchParams.get("onboarding") === "1";
   const starterCaseId = searchParams.get("starterCase");
+  const importMediaId = searchParams.get("importMedia");
   const rechargeSuccess = searchParams.get("recharge") === "success";
   const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
     onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
@@ -30,6 +32,22 @@ export function CanvasPage() {
   const readyBrandBrief =
     brandBriefData?.exists && isReadyBrandBrief(brandBriefData.brief) ? brandBriefData.brief : null;
   const brandContext = useMemo(() => buildBrandContextForAgent(readyBrandBrief), [readyBrandBrief]);
+  const initialImportMedia = useMemo<InitialCanvasImportMedia | null>(() => {
+    if (!project || !importMediaId) return null;
+    const media = project.images?.find((image) => image.id === importMediaId);
+    if (!media?.r2Url) return null;
+    return {
+      id: media.id,
+      r2Url: media.r2Url,
+      mediaType: media.mediaType,
+      prompt: media.prompt,
+      model: media.model,
+      aspectRatio: media.aspectRatio,
+      imageSize: media.imageSize,
+      width: media.width,
+      height: media.height,
+    };
+  }, [importMediaId, project]);
   const shouldRedirectToBrandSetup =
     !!project && brandBriefData?.exists === true && !readyBrandBrief;
 
@@ -63,6 +81,13 @@ export function CanvasPage() {
     next.delete("starterCase");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams, starterCaseId]);
+
+  const clearImportMediaParam = useCallback(() => {
+    if (!importMediaId) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("importMedia");
+    setSearchParams(next, { replace: true });
+  }, [importMediaId, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!project || !shouldRedirectToBrandSetup) return;
@@ -139,6 +164,8 @@ export function CanvasPage() {
       showOnboarding={shouldShowOnboarding}
       starterCaseId={starterCaseId}
       onStarterCaseSeeded={clearStarterCaseParam}
+      initialImportMedia={initialImportMedia}
+      onInitialImportMediaHandled={clearImportMediaParam}
       brandBrief={readyBrandBrief}
       brandContext={brandContext}
     />

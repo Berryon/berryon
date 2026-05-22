@@ -50,7 +50,13 @@ describe("generation task schema contract", () => {
     ).toEqual({
       projectId: "00000000-0000-0000-0000-000000000100",
       type: "image_generate",
-      requestPayload: { prompt: "cat", aspectRatio: "1:1" },
+      requestPayload: {
+        prompt: "cat",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        model: "nano-banana-2",
+        numberOfImages: 1,
+      },
       provider: "fal",
       providerModel: "nano-banana-2",
       priority: 0,
@@ -236,6 +242,48 @@ describe("generation task schema contract", () => {
     expect(summary.results).toBeNull();
   });
 
+  it("allows projectless marketing tool tasks in shared summaries", () => {
+    const summary = generationTaskSummarySchema.parse({
+      id: "00000000-0000-0000-0000-000000000020",
+      projectId: null,
+      userId: "test-user-id",
+      type: "image_generate",
+      source: "marketing_tool",
+      status: "queued",
+      priority: 10,
+      requestPayload: {
+        operation: "generate",
+        payload: {
+          prompt: "Create a launch infographic",
+          model: "gpt-image-2",
+          aspectRatio: "4:5",
+          imageSize: "1K",
+          numberOfImages: 1,
+        },
+      },
+      provider: "fal",
+      providerModel: "gpt-image-2",
+      providerTaskId: null,
+      providerRequestId: null,
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved",
+      errorCode: null,
+      errorMessage: null,
+      attemptCount: 0,
+      queuePosition: 2,
+      etaSeconds: 45,
+      results: null,
+      startedAt: null,
+      finishedAt: null,
+      heartbeatAt: null,
+      createdAt: "2026-03-22T00:00:00.000Z",
+      updatedAt: "2026-03-22T00:00:00.000Z",
+    });
+
+    expect(summary.projectId).toBeNull();
+    expect(summary.source).toBe("marketing_tool");
+  });
+
   it("keeps the database table insert shape aligned with the shared contract", () => {
     type GenerationTaskInsert = typeof generationTasks.$inferInsert;
     type GenerationTaskSelect = typeof generationTasks.$inferSelect;
@@ -246,7 +294,7 @@ describe("generation task schema contract", () => {
 
     expectTypeOf<GenerationTaskSelect>().toMatchTypeOf<{
       id: string;
-      projectId: string;
+      projectId: string | null;
       userId: string;
       type: "image_generate" | "video_generate" | "video_edit";
       status: "queued" | "running" | "succeeded" | "failed" | "cancelled";

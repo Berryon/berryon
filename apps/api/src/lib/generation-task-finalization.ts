@@ -218,6 +218,9 @@ export async function finalizeGenerationTaskSuccess(
     if (!("video" in input)) {
       throw new Error(`Expected video asset for task ${task.id}`);
     }
+    if (!task.projectId) {
+      throw new Error(`Video task ${task.id} is missing projectId`);
+    }
 
     const videoRequest = task.requestPayload as GenerateVideo | EditVideo;
     const sourceVideo =
