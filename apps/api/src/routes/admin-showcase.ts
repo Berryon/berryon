@@ -241,7 +241,7 @@ const adminShowcaseRoute = new Hono()
           projectId: task.projectId,
           title: input.title,
           description: input.description,
-          category: input.category,
+          category: "showcase",
           tags: input.tags,
           promptVisibility: input.promptVisibility,
           referencesVisibility: input.referencesVisibility,

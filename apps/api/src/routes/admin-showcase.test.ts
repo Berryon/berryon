@@ -169,6 +169,33 @@ describe("admin showcase routes", () => {
     );
   });
 
+  it("forces the internal showcase category when publishing a task", async () => {
+    const user = await createTestUser({
+      id: `admin-category-${randomUUID()}`,
+      email: "admin@example.com",
+      credits: 1000,
+    });
+    const project = await createTestProject(user.id);
+    const seeded = await seedImageTask({ userId: user.id, projectId: project.id });
+    currentSession = { id: user.id, email: user.email };
+
+    const { app } = createTestApp();
+    const res = await app.request("/api/admin/showcase/publish-task", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskId: seeded.taskId,
+        title: "One product hero that explains the selling point",
+        category: "community",
+      }),
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.work.category).toBe("showcase");
+  });
+
   it("refuses to publish an unfinished showcase task", async () => {
     const user = await createTestUser({
       id: `admin-running-${randomUUID()}`,
