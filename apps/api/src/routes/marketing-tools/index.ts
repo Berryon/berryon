@@ -27,7 +27,12 @@ import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
 
-const TEXT_TOOL_SLUGS = new Set(["ai-infographic-generator", "ai-ad-creative-generator"]);
+const IMAGE_GENERATION_TOOL_SLUGS = new Set([
+  "ai-product-photo-editor",
+  "ai-background-generator",
+  "ai-infographic-generator",
+  "ai-ad-creative-generator",
+]);
 
 const GPT2_DIMENSIONS_BY_RATIO: Partial<Record<AspectRatio, { width: number; height: number }>> = {
   "1:1": { width: 1024, height: 1024 },
@@ -215,7 +220,7 @@ const marketingToolsRoute = new Hono()
     }
 
     const data = c.req.valid("json");
-    if (!TEXT_TOOL_SLUGS.has(data.toolSlug)) {
+    if (!IMAGE_GENERATION_TOOL_SLUGS.has(data.toolSlug)) {
       return errors.badRequest(c, "Unsupported marketing tool");
     }
 

@@ -56,7 +56,7 @@ function post(app: Hono, path: string, body: Record<string, unknown>) {
 }
 
 describe("marketing-tools route", () => {
-  it("submits a projectless image generation task for a text-only marketing tool", async () => {
+  it("submits a projectless image generation task for an inline marketing tool", async () => {
     const user = await createSignedInUser();
     const { app } = createTestApp();
 
@@ -99,6 +99,47 @@ describe("marketing-tools route", () => {
 
     expect(storedTask?.projectId).toBeNull();
     expect(storedTask?.source).toBe("marketing_tool");
+  });
+
+  it("accepts product photo pages as inline image generation tools", async () => {
+    await createSignedInUser();
+    const { app } = createTestApp();
+
+    const res = await post(app, "/marketing-tools/generate", {
+      toolSlug: "ai-product-photo-editor",
+      prompt: "Create a premium studio product photo for a botanical serum bottle.",
+      model: "gpt-image-2",
+      aspectRatio: "4:5",
+      imageSize: "1K",
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.task).toMatchObject({
+      projectId: null,
+      source: "marketing_tool",
+      type: "image_generate",
+      providerModel: "gpt-image-2",
+    });
+  });
+
+  it("rejects marketing pages that do not map to inline image generation", async () => {
+    await createSignedInUser();
+    const { app } = createTestApp();
+
+    const res = await post(app, "/marketing-tools/generate", {
+      toolSlug: "ai-video-generator",
+      prompt: "Create a cinematic product motion test.",
+      model: "gpt-image-2",
+      aspectRatio: "16:9",
+      imageSize: "1K",
+    });
+
+    expect(res.status).toBe(400);
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.message).toBe("Unsupported marketing tool");
   });
 
   it("exposes owned projectless media for canvas import", async () => {
