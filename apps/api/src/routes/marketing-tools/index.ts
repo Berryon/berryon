@@ -33,6 +33,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-background-generator",
   "ai-infographic-generator",
   "ai-ad-creative-generator",
+  "clumsy-scribble-generator",
 ]);
 
 const generateMarketingToolSchema = z.object({
@@ -44,6 +45,7 @@ const generateMarketingToolSchema = z.object({
   imageSize: imageSizeSchema.default("1K"),
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
   quality: imageQualitySchema.optional(),
+  referenceImages: z.array(z.string().min(1)).max(1).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 });
@@ -126,6 +128,7 @@ function normalizeImageRequest(
     imageSize: data.imageSize,
     model: data.model,
     numberOfImages: imageCount,
+    referenceImages: data.referenceImages,
     quality,
     width,
     height,

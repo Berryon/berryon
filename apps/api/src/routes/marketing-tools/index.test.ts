@@ -139,6 +139,36 @@ describe("marketing-tools route", () => {
     });
   });
 
+  it("submits clumsy scribble redraw tasks with a reference image", async () => {
+    await createSignedInUser();
+    const { app } = createTestApp();
+
+    const res = await post(app, "/marketing-tools/generate", {
+      toolSlug: "clumsy-scribble-generator",
+      promptSlug: "clumsy-scribble-ms-paint-redraw",
+      prompt: "Redraw the uploaded image as a clumsy scribble.",
+      model: "gpt-image-2",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      referenceImages: ["data:image/png;base64,abc123"],
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.task.requestPayload).toMatchObject({
+      metadata: {
+        marketingTool: {
+          toolSlug: "clumsy-scribble-generator",
+          promptSlug: "clumsy-scribble-ms-paint-redraw",
+        },
+      },
+      payload: {
+        referenceImages: ["data:image/png;base64,abc123"],
+      },
+    });
+  });
+
   it("rejects marketing pages that do not map to inline image generation", async () => {
     await createSignedInUser();
     const { app } = createTestApp();
