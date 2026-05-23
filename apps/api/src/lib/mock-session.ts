@@ -3,6 +3,7 @@
  * Provides a fake session when DEV_MOCK_SESSION is enabled
  */
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { auth } from "../auth";
@@ -35,8 +36,25 @@ const MOCK_SESSION = {
 };
 
 export type SessionData = {
-  session: typeof MOCK_SESSION;
-  user: typeof MOCK_USER;
+  session: {
+    id: string;
+    userId: string;
+    expiresAt: Date;
+    createdAt: Date;
+    updatedAt: Date;
+    token: string;
+    ipAddress: string | null;
+    userAgent: string | null;
+  };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    emailVerified?: boolean;
+    image?: string | null;
+    createdAt?: Date;
+    updatedAt?: Date;
+  };
 };
 
 /**
@@ -45,6 +63,75 @@ export type SessionData = {
  */
 export function isMockSessionEnabled(): boolean {
   return env.NODE_ENV === "development" && !!env.DEV_MOCK_SESSION;
+}
+
+function sha256Hex(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function secureEqualHex(actual: string, expected: string): boolean {
+  if (!/^[a-f0-9]{64}$/i.test(actual) || !/^[a-f0-9]{64}$/i.test(expected)) {
+    return false;
+  }
+
+  return timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(expected, "hex"));
+}
+
+function getBearerToken(headers: Headers): string | null {
+  const authorization = headers.get("Authorization");
+  if (!authorization) return null;
+
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  return match?.[1]?.trim() || null;
+}
+
+function getAdminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+async function getAutomationSession(headers: Headers): Promise<SessionData | null> {
+  const expectedHash = process.env.ADMIN_AUTOMATION_TOKEN_SHA256?.trim();
+  if (!expectedHash) return null;
+
+  const token = getBearerToken(headers);
+  if (!token) return null;
+
+  if (!secureEqualHex(sha256Hex(token), expectedHash)) {
+    return null;
+  }
+
+  const adminEmails = getAdminEmails();
+  if (adminEmails.length === 0) return null;
+
+  let automationUser: typeof user.$inferSelect | undefined;
+  for (const adminEmail of adminEmails) {
+    automationUser = await db.query.user.findFirst({
+      where: eq(user.email, adminEmail),
+    });
+    if (automationUser) break;
+  }
+
+  if (!automationUser) {
+    return null;
+  }
+
+  const now = new Date();
+  return {
+    session: {
+      id: `automation-session-${automationUser.id}`,
+      userId: automationUser.id,
+      expiresAt: new Date(now.getTime() + 1000 * 60 * 10),
+      createdAt: now,
+      updatedAt: now,
+      token: "automation-token",
+      ipAddress: null,
+      userAgent: "BerryonAutomation/1.0",
+    },
+    user: automationUser,
+  };
 }
 
 /**
@@ -87,6 +174,11 @@ export async function getSessionOrMock(c: Context): Promise<SessionData | null> 
 
   if (session) {
     return session as SessionData;
+  }
+
+  const automationSession = await getAutomationSession(c.req.raw.headers);
+  if (automationSession) {
+    return automationSession;
   }
 
   // Return mock session only in development mode

@@ -73,6 +73,8 @@ const envSchema = z.object({
     .default("false"),
   // Admin configuration (comma-separated email addresses)
   ADMIN_EMAILS: z.string().optional(),
+  // Optional local automation credential. Store only the SHA-256 hex digest in production env.
+  ADMIN_AUTOMATION_TOKEN_SHA256: z.string().optional(),
   // Cloudflare Turnstile verification
   TURNSTILE_SECRET_KEY: z.string().optional(),
   TURNSTILE_EXPECTED_HOSTNAME: z.string().optional(),
