@@ -69,10 +69,24 @@ const legacyTaskPayloadSchema = z.record(z.unknown()).superRefine((value, ctx) =
   }
 });
 
+export const generationTaskMarketingToolMetadataSchema = z.object({
+  toolSlug: z.string().min(1).max(120),
+  promptSlug: z.string().min(1).max(180).optional(),
+});
+export type GenerationTaskMarketingToolMetadata = z.infer<
+  typeof generationTaskMarketingToolMetadataSchema
+>;
+
+export const generationTaskMetadataSchema = z.object({
+  marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
+});
+export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;
+
 // Individual tagged payloads -------------------------------------------------
 
 export const taggedGeneratePayloadSchema = z.object({
   operation: z.literal("generate"),
+  metadata: generationTaskMetadataSchema.optional(),
   payload: generationImageTaskPayloadSchema,
 });
 export type TaggedGeneratePayload = z.infer<typeof taggedGeneratePayloadSchema>;

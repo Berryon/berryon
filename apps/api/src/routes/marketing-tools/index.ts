@@ -37,6 +37,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
 
 const generateMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
+  promptSlug: z.string().trim().min(1).max(180).optional(),
   prompt: z.string().trim().min(1).max(6000),
   model: aiModelSchema.default("gpt-image-2"),
   aspectRatio: aspectRatioSchema.default("4:5"),
@@ -131,6 +132,15 @@ function normalizeImageRequest(
   };
 }
 
+function getMarketingTaskMetadata(data: z.infer<typeof generateMarketingToolSchema>) {
+  return {
+    marketingTool: {
+      toolSlug: data.toolSlug,
+      ...(data.promptSlug ? { promptSlug: data.promptSlug } : {}),
+    },
+  };
+}
+
 type MarketingToolDb = Pick<typeof db, "query">;
 
 async function findMarketingToolImportMedia({
@@ -222,6 +232,7 @@ const marketingToolsRoute = new Hono()
         projectId: null,
         aiService,
         source: "marketing_tool",
+        metadata: getMarketingTaskMetadata(data),
         request: normalizeImageRequest(data),
       });
 

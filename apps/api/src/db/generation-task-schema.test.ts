@@ -253,6 +253,12 @@ describe("generation task schema contract", () => {
       priority: 10,
       requestPayload: {
         operation: "generate",
+        metadata: {
+          marketingTool: {
+            toolSlug: "ai-infographic-generator",
+            promptSlug: "comparison-infographic",
+          },
+        },
         payload: {
           prompt: "Create a launch infographic",
           model: "gpt-image-2",
@@ -282,6 +288,14 @@ describe("generation task schema contract", () => {
 
     expect(summary.projectId).toBeNull();
     expect(summary.source).toBe("marketing_tool");
+    expect(summary.requestPayload).toMatchObject({
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-infographic-generator",
+          promptSlug: "comparison-infographic",
+        },
+      },
+    });
   });
 
   it("keeps the database table insert shape aligned with the shared contract", () => {

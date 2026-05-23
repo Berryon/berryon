@@ -4,6 +4,7 @@ import {
   type DecomposeImageRequest,
   type EditVideo,
   type GenerateVideo,
+  type GenerationTaskMetadata,
   type RemoveBackgroundImage,
   type UpscaleImage,
   extractImageTaskPayload,
@@ -46,6 +47,7 @@ type SubmitTaskCommon<T extends string, Request> = {
   projectId: string | null;
   aiService: Pick<IAIService, "canExecuteModel">;
   request: Request;
+  metadata?: GenerationTaskMetadata;
   source?: "ui" | "agent" | "marketing_tool";
 };
 
@@ -57,9 +59,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundImage>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
 
-interface SubmitGenerationTaskOptions {
-  taskId?: string;
-}
+type SubmitGenerationTaskOptions = { taskId?: string };
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

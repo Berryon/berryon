@@ -12,6 +12,7 @@ import type {
   EditVideo,
   GenerateImage,
   GenerateVideo,
+  GenerationTaskMetadata,
   RemoveBackgroundImage,
   TaggedImageTaskPayload,
   UpscaleImage,
@@ -45,12 +46,16 @@ export type GenerateImageTaskRequest = Omit<GenerateImage, "projectId"> & {
 };
 
 export type SubmitGenerationRequest =
-  | { type: "image_generate"; request: GenerateImageTaskRequest }
-  | { type: "video_edit"; request: EditVideo }
-  | { type: "video_generate"; request: GenerateVideo }
-  | { type: "image_upscale"; request: UpscaleImage }
-  | { type: "image_background_remove"; request: RemoveBackgroundImage }
-  | { type: "image_decompose"; request: DecomposeImageRequest };
+  | { type: "image_generate"; request: GenerateImageTaskRequest; metadata?: GenerationTaskMetadata }
+  | { type: "video_edit"; request: EditVideo; metadata?: GenerationTaskMetadata }
+  | { type: "video_generate"; request: GenerateVideo; metadata?: GenerationTaskMetadata }
+  | { type: "image_upscale"; request: UpscaleImage; metadata?: GenerationTaskMetadata }
+  | {
+      type: "image_background_remove";
+      request: RemoveBackgroundImage;
+      metadata?: GenerationTaskMetadata;
+    }
+  | { type: "image_decompose"; request: DecomposeImageRequest; metadata?: GenerationTaskMetadata };
 
 export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
   // upscale / bg_remove piggyback on "generation" credit records — they share
@@ -162,7 +167,11 @@ export function buildRequestPayload(
   input: SubmitGenerationRequest,
 ): TaggedImageTaskPayload | GenerateVideo | EditVideo {
   if (input.type === "image_generate") {
-    return { operation: "generate", payload: input.request };
+    return {
+      operation: "generate",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
+    };
   }
   if (input.type === "image_upscale") {
     return { operation: "upscale", payload: input.request };

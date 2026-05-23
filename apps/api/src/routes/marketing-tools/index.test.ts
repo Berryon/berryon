@@ -62,6 +62,7 @@ describe("marketing-tools route", () => {
 
     const res = await post(app, "/marketing-tools/generate", {
       toolSlug: "ai-infographic-generator",
+      promptSlug: "comparison-infographic",
       prompt: "Create a comparison infographic for product launch channels.",
       model: "gpt-image-2",
       aspectRatio: "4:5",
@@ -82,6 +83,12 @@ describe("marketing-tools route", () => {
     });
     expect(json.data.task.requestPayload).toMatchObject({
       operation: "generate",
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-infographic-generator",
+          promptSlug: "comparison-infographic",
+        },
+      },
       payload: {
         prompt: "Create a comparison infographic for product launch channels.",
         model: "gpt-image-2",
@@ -99,6 +106,14 @@ describe("marketing-tools route", () => {
 
     expect(storedTask?.projectId).toBeNull();
     expect(storedTask?.source).toBe("marketing_tool");
+    expect(storedTask?.requestPayload).toMatchObject({
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-infographic-generator",
+          promptSlug: "comparison-infographic",
+        },
+      },
+    });
   });
 
   it("accepts product photo pages as inline image generation tools", async () => {
