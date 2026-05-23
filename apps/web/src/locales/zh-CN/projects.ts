@@ -16,6 +16,7 @@ export const projects = {
     newBrandCanvas: "新建品牌画布",
     brandCanvasHint: "先设置绑定这个项目的 Brand Kit",
     createBrandCanvasFailed: "创建品牌画布失败",
+    createCanvasFailed: "创建画布失败",
     recentProjects: "最近项目",
     viewAll: "查看全部 >",
     promptPlaceholder: "描述你想创作的画面...",

@@ -12,6 +12,7 @@ export const ROUTES = {
 
   // Protected routes - App
   PROJECTS: "/projects",
+  CANVAS_NEW: "/canvas/new",
   CANVAS: "/canvas/:id",
   BRAND_SETUP: "/brand-setup/:projectId",
   ADMIN: "/admin",
@@ -24,6 +25,17 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
  */
 export function getCanvasRoute(projectId: string): string {
   return `/canvas/${projectId}`;
+}
+
+export function getNewCanvasRoute(
+  params?: Partial<Record<"importMedia" | "marketingTask" | "starterCase", string | null>>,
+): string {
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value) searchParams.set(key, value);
+  }
+  const search = searchParams.toString();
+  return `${ROUTES.CANVAS_NEW}${search ? `?${search}` : ""}`;
 }
 
 export function getBrandSetupRoute(projectId: string): string {

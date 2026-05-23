@@ -15,7 +15,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
-import { aiImages, generationTasks, projects } from "../../db/schema";
+import { aiImages, generationTasks } from "../../db/schema";
 import { env } from "../../env";
 import type { GenerateImageTaskRequest } from "../../lib/generation-task-pricing";
 import {
@@ -188,8 +188,8 @@ function serializeImportMedia(media: typeof aiImages.$inferSelect) {
   };
 }
 
-function getCanvasUrl(projectId: string, taskId: string, mediaId: string) {
-  const url = new URL(`/canvas/${projectId}`, env.FRONTEND_URL);
+function getCanvasUrl(taskId: string, mediaId: string) {
+  const url = new URL("/canvas/new", env.FRONTEND_URL);
   url.searchParams.set("importMedia", mediaId);
   url.searchParams.set("marketingTask", taskId);
   return url.toString();
@@ -278,45 +278,21 @@ const marketingToolsRoute = new Hono()
 
     const { taskId, mediaId } = c.req.valid("json");
 
-    const result = await db.transaction(async (tx) => {
-      const source = await findMarketingToolImportMedia({
-        database: tx,
-        userId: session.user.id,
-        taskId,
-        mediaId,
-      });
-      if (!source) {
-        return null;
-      }
-
-      const [project] = await tx
-        .insert(projects)
-        .values({
-          userId: session.user.id,
-          name: "Marketing tool canvas",
-          description: "Imported from a Berryon marketing tool result.",
-        })
-        .returning();
-
-      return {
-        project,
-        media: source.media,
-      };
+    const result = await findMarketingToolImportMedia({
+      database: db,
+      userId: session.user.id,
+      taskId,
+      mediaId,
     });
 
     if (!result) {
       return errors.notFound(c, "Marketing tool result not found");
     }
 
-    return ok(
-      c,
-      {
-        projectId: result.project.id,
-        mediaId: result.media.id,
-        canvasUrl: getCanvasUrl(result.project.id, taskId, result.media.id),
-      },
-      201,
-    );
+    return ok(c, {
+      mediaId: result.media.id,
+      canvasUrl: getCanvasUrl(taskId, result.media.id),
+    });
   });
 
 export default marketingToolsRoute;

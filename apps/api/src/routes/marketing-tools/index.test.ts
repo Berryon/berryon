@@ -223,7 +223,7 @@ describe("marketing-tools route", () => {
     });
   });
 
-  it("creates a blank canvas project from a projectless result without copying or linking media", async () => {
+  it("returns a canvas import URL for a projectless result without creating a project", async () => {
     const user = await createSignedInUser();
     const { app } = createTestApp();
     const db = getDb();
@@ -288,10 +288,11 @@ describe("marketing-tools route", () => {
       mediaId: originalMediaId,
     });
 
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(200);
     const json: any = await res.json();
     expect(json.success).toBe(true);
-    expect(json.data.canvasUrl).toContain(`/canvas/${json.data.projectId}`);
+    expect(json.data).not.toHaveProperty("projectId");
+    expect(json.data.canvasUrl).toContain("/canvas/new");
     expect(json.data.mediaId).toBe(originalMediaId);
     expect(json.data.canvasUrl).toContain(`importMedia=${originalMediaId}`);
     expect(json.data.canvasUrl).toContain(`marketingTask=${taskId}`);
@@ -301,18 +302,10 @@ describe("marketing-tools route", () => {
       .from(generationTasks)
       .where(eq(generationTasks.id, taskId));
     const [sourceMedia] = await db.select().from(aiImages).where(eq(aiImages.id, originalMediaId));
-    const [createdProject] = await db
-      .select()
-      .from(projects)
-      .where(eq(projects.id, json.data.projectId));
-    const projectMedia = await db
-      .select()
-      .from(aiImages)
-      .where(eq(aiImages.projectId, json.data.projectId));
+    const userProjects = await db.select().from(projects).where(eq(projects.userId, user.id));
 
     expect(sourceTask?.projectId).toBeNull();
     expect(sourceMedia?.projectId).toBeNull();
-    expect(createdProject?.userId).toBe(user.id);
-    expect(projectMedia).toHaveLength(0);
+    expect(userProjects).toHaveLength(0);
   });
 });
