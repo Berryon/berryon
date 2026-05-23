@@ -223,9 +223,10 @@ function serializeImportMedia(media: typeof aiImages.$inferSelect) {
   };
 }
 
-function getCanvasUrl(mediaId: string) {
+function getCanvasUrl(taskId: string, mediaId: string) {
   const url = new URL("/canvas/new", env.FRONTEND_URL);
   url.searchParams.set("importMedia", mediaId);
+  url.searchParams.set("marketingTask", taskId);
   return url.toString();
 }
 
@@ -419,7 +420,7 @@ const marketingToolsRoute = new Hono()
 
     return ok(c, {
       mediaId: result.media.id,
-      canvasUrl: getCanvasUrl(result.media.id),
+      canvasUrl: getCanvasUrl(result.task.id, result.media.id),
     });
   });
 

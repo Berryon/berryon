@@ -460,7 +460,7 @@ describe("marketing-tools route", () => {
     expect(json.data.canvasUrl).toContain("/canvas/new");
     expect(json.data.mediaId).toBe(originalMediaId);
     expect(json.data.canvasUrl).toContain(`importMedia=${originalMediaId}`);
-    expect(json.data.canvasUrl).not.toContain("marketingTask=");
+    expect(json.data.canvasUrl).toContain(`marketingTask=${taskId}`);
 
     const [sourceTask] = await db
       .select()
