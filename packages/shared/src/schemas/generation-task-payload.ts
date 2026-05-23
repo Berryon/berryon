@@ -15,8 +15,8 @@ import { z } from "zod";
 import {
   generateImageSchema,
   generateVideoSchema,
-  removeBackgroundSchema,
-  upscaleImageSchema,
+  removeBackgroundTaskPayloadSchema,
+  upscaleImageTaskPayloadSchema,
 } from "./ai-image";
 import { decomposeImageRequestSchema } from "./decompose-image";
 import { editVideoSchema } from "./edit-video";
@@ -93,13 +93,15 @@ export type TaggedGeneratePayload = z.infer<typeof taggedGeneratePayloadSchema>;
 
 export const taggedUpscalePayloadSchema = z.object({
   operation: z.literal("upscale"),
-  payload: upscaleImageSchema,
+  metadata: generationTaskMetadataSchema.optional(),
+  payload: upscaleImageTaskPayloadSchema,
 });
 export type TaggedUpscalePayload = z.infer<typeof taggedUpscalePayloadSchema>;
 
 export const taggedBgRemovePayloadSchema = z.object({
   operation: z.literal("bg_remove"),
-  payload: removeBackgroundSchema,
+  metadata: generationTaskMetadataSchema.optional(),
+  payload: removeBackgroundTaskPayloadSchema,
 });
 export type TaggedBgRemovePayload = z.infer<typeof taggedBgRemovePayloadSchema>;
 

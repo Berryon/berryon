@@ -13,9 +13,9 @@ import type {
   GenerateImage,
   GenerateVideo,
   GenerationTaskMetadata,
-  RemoveBackgroundImage,
+  RemoveBackgroundTaskPayload,
   TaggedImageTaskPayload,
-  UpscaleImage,
+  UpscaleImageTaskPayload,
 } from "@repo/shared";
 import {
   quoteFixedOperationCredits,
@@ -44,15 +44,17 @@ export type SubmitGenerationTaskType =
 export type GenerateImageTaskRequest = Omit<GenerateImage, "projectId"> & {
   projectId?: string;
 };
+export type UpscaleImageTaskRequest = UpscaleImageTaskPayload;
+export type RemoveBackgroundTaskRequest = RemoveBackgroundTaskPayload;
 
 export type SubmitGenerationRequest =
   | { type: "image_generate"; request: GenerateImageTaskRequest; metadata?: GenerationTaskMetadata }
   | { type: "video_edit"; request: EditVideo; metadata?: GenerationTaskMetadata }
   | { type: "video_generate"; request: GenerateVideo; metadata?: GenerationTaskMetadata }
-  | { type: "image_upscale"; request: UpscaleImage; metadata?: GenerationTaskMetadata }
+  | { type: "image_upscale"; request: UpscaleImageTaskRequest; metadata?: GenerationTaskMetadata }
   | {
       type: "image_background_remove";
-      request: RemoveBackgroundImage;
+      request: RemoveBackgroundTaskRequest;
       metadata?: GenerationTaskMetadata;
     }
   | { type: "image_decompose"; request: DecomposeImageRequest; metadata?: GenerationTaskMetadata };
@@ -174,10 +176,18 @@ export function buildRequestPayload(
     };
   }
   if (input.type === "image_upscale") {
-    return { operation: "upscale", payload: input.request };
+    return {
+      operation: "upscale",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
+    };
   }
   if (input.type === "image_background_remove") {
-    return { operation: "bg_remove", payload: input.request };
+    return {
+      operation: "bg_remove",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
+    };
   }
   if (input.type === "image_decompose") {
     return { operation: "decompose", payload: input.request };

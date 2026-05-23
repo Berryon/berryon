@@ -361,24 +361,42 @@ export type UpscaleFactor = z.infer<typeof upscaleFactorSchema>;
  * Schema for upscaling an image
  * Uses Imagen 4.0 Upscale API to increase image resolution
  */
-export const upscaleImageSchema = z.object({
-  projectId: z.string().uuid(),
+const upscaleImagePayloadSchema = z.object({
   // Original image data (base64 string)
   imageData: z.string().min(1, "Image data is required"),
   // Upscale factor (default x2)
   upscaleFactor: upscaleFactorSchema.default("x2"),
 });
 
+export const upscaleImageSchema = upscaleImagePayloadSchema.extend({
+  projectId: z.string().uuid(),
+});
+
 export type UpscaleImage = z.infer<typeof upscaleImageSchema>;
+
+export const upscaleImageTaskPayloadSchema = upscaleImagePayloadSchema.extend({
+  projectId: z.string().uuid().optional(),
+});
+
+export type UpscaleImageTaskPayload = z.infer<typeof upscaleImageTaskPayloadSchema>;
 
 /**
  * Schema for removing background from an image.
  * Uses fal.ai Bria RMBG 2.0 to produce a transparent-background PNG.
  */
-export const removeBackgroundSchema = z.object({
-  projectId: z.string().uuid(),
+const removeBackgroundPayloadSchema = z.object({
   // Source image as URL or base64 data URL (same contract as inpaint/upscale).
   imageData: z.string().min(1, "Image data is required"),
 });
 
+export const removeBackgroundSchema = removeBackgroundPayloadSchema.extend({
+  projectId: z.string().uuid(),
+});
+
 export type RemoveBackgroundImage = z.infer<typeof removeBackgroundSchema>;
+
+export const removeBackgroundTaskPayloadSchema = removeBackgroundPayloadSchema.extend({
+  projectId: z.string().uuid().optional(),
+});
+
+export type RemoveBackgroundTaskPayload = z.infer<typeof removeBackgroundTaskPayloadSchema>;

@@ -5,9 +5,11 @@ import {
   generationTaskStatusSchema,
   generationTaskSummarySchema,
   generationTaskTypeSchema,
+  removeBackgroundSchema,
   retryGenerationTasksSchema,
   statusGenerationTasksSchema,
   submitGenerationTaskSchema,
+  upscaleImageSchema,
 } from "@repo/shared";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { db } from "../db";
@@ -169,6 +171,72 @@ describe("generation task schema contract", () => {
         payload: malformedEditPayload,
       }).success,
     ).toBe(false);
+  });
+
+  it("allows projectless tagged fixed-operation payloads without weakening route schemas", () => {
+    expect(
+      upscaleImageSchema.safeParse({
+        imageData: "data:image/png;base64,abc123",
+        upscaleFactor: "x2",
+      }).success,
+    ).toBe(false);
+    expect(
+      removeBackgroundSchema.safeParse({
+        imageData: "data:image/png;base64,abc123",
+      }).success,
+    ).toBe(false);
+
+    const upscalePayload = generationTaskRequestPayloadSchema.parse({
+      operation: "upscale",
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-image-upscaler",
+          promptSlug: "upscale-product-photo",
+        },
+      },
+      payload: {
+        imageData: "data:image/png;base64,abc123",
+        upscaleFactor: "x4",
+      },
+    });
+
+    expect(upscalePayload).toMatchObject({
+      operation: "upscale",
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-image-upscaler",
+          promptSlug: "upscale-product-photo",
+        },
+      },
+      payload: {
+        imageData: "data:image/png;base64,abc123",
+        upscaleFactor: "x4",
+      },
+    });
+
+    const backgroundRemovePayload = generationTaskRequestPayloadSchema.parse({
+      operation: "bg_remove",
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-background-remover",
+        },
+      },
+      payload: {
+        imageData: "data:image/png;base64,abc123",
+      },
+    });
+
+    expect(backgroundRemovePayload).toMatchObject({
+      operation: "bg_remove",
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-background-remover",
+        },
+      },
+      payload: {
+        imageData: "data:image/png;base64,abc123",
+      },
+    });
   });
 
   it("normalizes legacy video referenceImage payloads to referenceImages", () => {

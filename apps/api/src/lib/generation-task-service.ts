@@ -5,8 +5,6 @@ import {
   type EditVideo,
   type GenerateVideo,
   type GenerationTaskMetadata,
-  type RemoveBackgroundImage,
-  type UpscaleImage,
   extractImageTaskPayload,
   getProviderForModel,
   quoteFixedOperationCredits,
@@ -23,6 +21,8 @@ import type { IAIService } from "../services/types";
 import { type CreditExecutor, refundCredits, reserveCredits } from "./credits-service";
 import {
   type GenerateImageTaskRequest,
+  type RemoveBackgroundTaskRequest,
+  type UpscaleImageTaskRequest,
   buildRequestPayload,
   getCreditRecordType,
   getCreditRecordTypeForTaskType,
@@ -55,8 +55,8 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_generate", GenerateImageTaskRequest>
   | SubmitTaskCommon<"video_edit", EditVideo>
   | SubmitTaskCommon<"video_generate", GenerateVideo>
-  | SubmitTaskCommon<"image_upscale", UpscaleImage>
-  | SubmitTaskCommon<"image_background_remove", RemoveBackgroundImage>
+  | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
+  | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
 
 type SubmitGenerationTaskOptions = { taskId?: string };

@@ -169,6 +169,126 @@ describe("marketing-tools route", () => {
     });
   });
 
+  it("submits a projectless image upscale task for the image upscaler page", async () => {
+    const user = await createSignedInUser();
+    const { app } = createTestApp();
+
+    const res = await post(app, "/marketing-tools/upscale", {
+      toolSlug: "ai-image-upscaler",
+      promptSlug: "upscale-product-photo",
+      imageData: "data:image/png;base64,abc123",
+      upscaleFactor: "x4",
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.task).toMatchObject({
+      projectId: null,
+      userId: user.id,
+      source: "marketing_tool",
+      type: "image_generate",
+      status: "queued",
+      providerModel: "fal-ai/seedvr/upscale/image",
+      results: null,
+    });
+    expect(json.data.task.requestPayload).toMatchObject({
+      operation: "upscale",
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-image-upscaler",
+          promptSlug: "upscale-product-photo",
+        },
+      },
+      payload: {
+        imageData: "data:image/png;base64,abc123",
+        upscaleFactor: "x4",
+      },
+    });
+    expect(json.data.task.requestPayload.payload).not.toHaveProperty("projectId");
+
+    const db = getDb();
+    const [storedTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, json.data.task.id));
+
+    expect(storedTask?.projectId).toBeNull();
+    expect(storedTask?.source).toBe("marketing_tool");
+    expect(storedTask?.requestPayload).toMatchObject({
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-image-upscaler",
+          promptSlug: "upscale-product-photo",
+        },
+      },
+    });
+  });
+
+  it("submits a projectless background-removal task for the background remover page", async () => {
+    const user = await createSignedInUser();
+    const { app } = createTestApp();
+
+    const res = await post(app, "/marketing-tools/remove-background", {
+      toolSlug: "ai-background-remover",
+      imageData: "data:image/jpeg;base64,abc123",
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.data.task).toMatchObject({
+      projectId: null,
+      userId: user.id,
+      source: "marketing_tool",
+      type: "image_generate",
+      status: "queued",
+      providerModel: "bria-rmbg-2.0",
+      results: null,
+    });
+    expect(json.data.task.requestPayload).toMatchObject({
+      operation: "bg_remove",
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-background-remover",
+        },
+      },
+      payload: {
+        imageData: "data:image/jpeg;base64,abc123",
+      },
+    });
+    expect(json.data.task.requestPayload.payload).not.toHaveProperty("projectId");
+  });
+
+  it("rejects fixed-operation marketing requests without data URLs", async () => {
+    await createSignedInUser();
+    const { app } = createTestApp();
+
+    const res = await post(app, "/marketing-tools/upscale", {
+      toolSlug: "ai-image-upscaler",
+      imageData: "https://example.com/input.png",
+    });
+
+    expect(res.status).toBe(400);
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+  });
+
+  it("rejects fixed-operation pages outside their endpoint allow-lists", async () => {
+    await createSignedInUser();
+    const { app } = createTestApp();
+
+    const res = await post(app, "/marketing-tools/remove-background", {
+      toolSlug: "ai-image-upscaler",
+      imageData: "data:image/png;base64,abc123",
+    });
+
+    expect(res.status).toBe(400);
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.message).toBe("Unsupported marketing tool");
+  });
+
   it("rejects marketing pages that do not map to inline image generation", async () => {
     await createSignedInUser();
     const { app } = createTestApp();
@@ -340,7 +460,7 @@ describe("marketing-tools route", () => {
     expect(json.data.canvasUrl).toContain("/canvas/new");
     expect(json.data.mediaId).toBe(originalMediaId);
     expect(json.data.canvasUrl).toContain(`importMedia=${originalMediaId}`);
-    expect(json.data.canvasUrl).toContain(`marketingTask=${taskId}`);
+    expect(json.data.canvasUrl).not.toContain("marketingTask=");
 
     const [sourceTask] = await db
       .select()

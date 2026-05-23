@@ -9,6 +9,7 @@ import {
   getImageModelConfig,
   imageQualitySchema,
   imageSizeSchema,
+  upscaleFactorSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { and, eq, isNull } from "drizzle-orm";
@@ -36,6 +37,14 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "clumsy-scribble-generator",
 ]);
 
+const UPSCALE_TOOL_SLUGS = new Set(["ai-image-upscaler"]);
+const REMOVE_BACKGROUND_TOOL_SLUGS = new Set(["ai-background-remover"]);
+
+const dataUrlSchema = z
+  .string()
+  .min(1, "Image data is required")
+  .refine((value) => value.startsWith("data:"), "Image data must be a data URL");
+
 const generateMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
@@ -48,6 +57,19 @@ const generateMarketingToolSchema = z.object({
   referenceImages: z.array(z.string().min(1)).max(1).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
+});
+
+const upscaleMarketingToolSchema = z.object({
+  toolSlug: z.string().min(1),
+  promptSlug: z.string().trim().min(1).max(180).optional(),
+  imageData: dataUrlSchema,
+  upscaleFactor: upscaleFactorSchema.default("x2"),
+});
+
+const removeBackgroundMarketingToolSchema = z.object({
+  toolSlug: z.string().min(1),
+  promptSlug: z.string().trim().min(1).max(180).optional(),
+  imageData: dataUrlSchema,
 });
 
 const statusMarketingToolSchema = z.object({
@@ -135,7 +157,7 @@ function normalizeImageRequest(
   };
 }
 
-function getMarketingTaskMetadata(data: z.infer<typeof generateMarketingToolSchema>) {
+function getMarketingTaskMetadata(data: { toolSlug: string; promptSlug?: string }) {
   return {
     marketingTool: {
       toolSlug: data.toolSlug,
@@ -201,10 +223,9 @@ function serializeImportMedia(media: typeof aiImages.$inferSelect) {
   };
 }
 
-function getCanvasUrl(taskId: string, mediaId: string) {
+function getCanvasUrl(mediaId: string) {
   const url = new URL("/canvas/new", env.FRONTEND_URL);
   url.searchParams.set("importMedia", mediaId);
-  url.searchParams.set("marketingTask", taskId);
   return url.toString();
 }
 
@@ -250,6 +271,99 @@ const marketingToolsRoute = new Hono()
       return errors.internal(c, message);
     }
   })
+  .post("/upscale", zValidator("json", upscaleMarketingToolSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) {
+      return errors.unauthorized(c);
+    }
+
+    const aiService = c.var.aiService;
+    if (!aiService.isConfigured()) {
+      return errors.serviceUnavailable(c, "AI image upscale is not configured");
+    }
+
+    const data = c.req.valid("json");
+    if (!UPSCALE_TOOL_SLUGS.has(data.toolSlug)) {
+      return errors.badRequest(c, "Unsupported marketing tool");
+    }
+
+    const rateLimitError = checkAIRateLimit(c, session.user.id);
+    if (rateLimitError) return rateLimitError;
+
+    try {
+      const task = await submitGenerationTask({
+        type: "image_upscale",
+        userId: session.user.id,
+        projectId: null,
+        aiService,
+        source: "marketing_tool",
+        metadata: getMarketingTaskMetadata(data),
+        request: {
+          imageData: data.imageData,
+          upscaleFactor: data.upscaleFactor,
+        },
+      });
+
+      return ok(c, { task }, 201);
+    } catch (error) {
+      if (error instanceof GenerationTaskSubmissionError) {
+        return err(c, error.status, error.message, error.code);
+      }
+
+      const message =
+        error instanceof Error ? error.message : "Failed to submit marketing tool upscale task";
+      return errors.internal(c, message);
+    }
+  })
+  .post(
+    "/remove-background",
+    zValidator("json", removeBackgroundMarketingToolSchema),
+    async (c) => {
+      const session = await getSessionOrMock(c);
+      if (!session) {
+        return errors.unauthorized(c);
+      }
+
+      const aiService = c.var.aiService;
+      if (!aiService.isConfigured()) {
+        return errors.serviceUnavailable(c, "AI background removal is not configured");
+      }
+
+      const data = c.req.valid("json");
+      if (!REMOVE_BACKGROUND_TOOL_SLUGS.has(data.toolSlug)) {
+        return errors.badRequest(c, "Unsupported marketing tool");
+      }
+
+      const rateLimitError = checkAIRateLimit(c, session.user.id);
+      if (rateLimitError) return rateLimitError;
+
+      try {
+        const task = await submitGenerationTask({
+          type: "image_background_remove",
+          userId: session.user.id,
+          projectId: null,
+          aiService,
+          source: "marketing_tool",
+          metadata: getMarketingTaskMetadata(data),
+          request: {
+            imageData: data.imageData,
+          },
+        });
+
+        return ok(c, { task }, 201);
+      } catch (error) {
+        if (error instanceof GenerationTaskSubmissionError) {
+          return err(c, error.status, error.message, error.code);
+        }
+
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Failed to submit marketing tool background removal task";
+        return errors.internal(c, message);
+      }
+    },
+  )
   .post("/status", zValidator("json", statusMarketingToolSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
@@ -305,7 +419,7 @@ const marketingToolsRoute = new Hono()
 
     return ok(c, {
       mediaId: result.media.id,
-      canvasUrl: getCanvasUrl(taskId, result.media.id),
+      canvasUrl: getCanvasUrl(result.media.id),
     });
   });
 
