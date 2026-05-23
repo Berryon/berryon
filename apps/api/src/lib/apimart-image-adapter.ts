@@ -7,6 +7,7 @@ import type {
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const APIMART_NANO_BANANA_2_MODEL = "gemini-3.1-flash-image-preview";
+const APIMART_NANO_BANANA_PRO_MODEL = "gemini-3-pro-image-preview";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_TIMEOUT_MS = 600_000;
 
@@ -18,17 +19,47 @@ const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "4K": 4096,
 };
 
-const APIMART_IMAGE_MODEL_MAP: Record<string, string> = {
-  "nano-banana-2": APIMART_NANO_BANANA_2_MODEL,
+interface ApimartModelConfig {
+  model: string;
+  supportsQuality?: boolean;
+  omitResolution?: boolean;
+  lowerCaseResolution?: boolean;
+  useCustomDimensions?: boolean;
+  sendAutoSize?: boolean;
+}
+
+// Supplier cost context lives in docs/pricing/2026-05-24-apimart-generation-supplier-costs.md.
+// Keep user-facing credits stable unless we deliberately reprice consumption.
+// GPT uses APIMart's official routes here because the cheaper generic GPT routes
+// do not expose the same quality/custom-dimension surface we need to preserve.
+const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
+  "nano-banana-2": { model: APIMART_NANO_BANANA_2_MODEL },
+  "nano-banana-pro": { model: APIMART_NANO_BANANA_PRO_MODEL },
+  "seedream-4.5": { model: "doubao-seedance-4-5" },
+  "seedream-5-lite": { model: "doubao-seedream-5-0-lite" },
+  "flux-2-pro": { model: "flux-2-pro" },
+  "gpt-image-1.5": {
+    model: "gpt-image-1.5-official",
+    supportsQuality: true,
+    omitResolution: true,
+  },
+  "gpt-image-2": {
+    model: "gpt-image-2-official",
+    supportsQuality: true,
+    lowerCaseResolution: true,
+    useCustomDimensions: true,
+    sendAutoSize: true,
+  },
 };
 
 export interface ApimartImageGenerationBody {
   model: string;
   prompt: string;
   size?: string;
-  resolution: string;
+  resolution?: string;
   n: number;
   image_urls?: string[];
+  quality?: string;
 }
 
 interface ApimartSubmitResponse {
@@ -123,17 +154,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function getApimartModel(modelId: string | undefined): string {
+function getApimartModelConfig(modelId: string | undefined): ApimartModelConfig {
   const internalModel = modelId || "nano-banana-2";
-  const apimartModel = APIMART_IMAGE_MODEL_MAP[internalModel];
-  if (!apimartModel) {
+  const config = APIMART_IMAGE_MODEL_CONFIGS[internalModel];
+  if (!config) {
     throw new Error(`Model ${internalModel} is not supported by APIMart image adapter`);
   }
-  return apimartModel;
+  return config;
 }
 
 export function canApimartExecuteModel(modelId: string): boolean {
-  return modelId in APIMART_IMAGE_MODEL_MAP;
+  return modelId in APIMART_IMAGE_MODEL_CONFIGS;
 }
 
 function normalizeImageReference(image: string): string {
@@ -146,19 +177,28 @@ function normalizeImageReference(image: string): string {
 export function buildApimartImageGenerationBody(
   params: GenerateImageParams,
 ): ApimartImageGenerationBody {
+  const config = getApimartModelConfig(params.model);
   const prompt = params.negativePrompt
     ? `${params.prompt}\n\nAvoid: ${params.negativePrompt}`
     : params.prompt;
   const body: ApimartImageGenerationBody = {
-    model: getApimartModel(params.model),
+    model: config.model,
     prompt,
-    resolution: params.imageSize || "1K",
     n: params.numberOfImages || 1,
   };
 
-  const aspectRatio = params.aspectRatio || "1:1";
-  if (aspectRatio !== "auto") {
-    body.size = aspectRatio;
+  const resolution = getApimartResolution(params, config);
+  if (resolution) {
+    body.resolution = resolution;
+  }
+
+  const size = getApimartSize(params, config);
+  if (size) {
+    body.size = size;
+  }
+
+  if (config.supportsQuality && params.quality) {
+    body.quality = params.quality;
   }
 
   if (params.referenceImages?.length) {
@@ -168,12 +208,53 @@ export function buildApimartImageGenerationBody(
   return body;
 }
 
-function calculateDimensions(
-  aspectRatio: string | undefined,
-  imageSize: string | undefined,
-): { width: number; height: number } {
-  const baseSize = IMAGE_SIZE_PIXELS[imageSize || "1K"] || 1024;
-  const [wRatio, hRatio] = (aspectRatio || "1:1").split(":").map(Number);
+function getApimartSize(
+  params: GenerateImageParams,
+  config: ApimartModelConfig,
+): string | undefined {
+  if (config.useCustomDimensions && params.width && params.height) {
+    return `${params.width}x${params.height}`;
+  }
+
+  const aspectRatio = params.aspectRatio || "1:1";
+  if (aspectRatio === "auto") {
+    return config.sendAutoSize ? "auto" : undefined;
+  }
+
+  return aspectRatio;
+}
+
+function getGptImage2Resolution(params: GenerateImageParams): "1k" | "2k" | "4k" {
+  if (params.width && params.height) {
+    const pixels = params.width * params.height;
+    if (pixels <= 2_100_000) return "1k";
+    if (pixels <= 5_300_000) return "2k";
+    return "4k";
+  }
+
+  if (params.imageSize === "4K") return "4k";
+  if (params.imageSize === "2K" || params.imageSize === "3K") return "2k";
+  return "1k";
+}
+
+function getApimartResolution(
+  params: GenerateImageParams,
+  config: ApimartModelConfig,
+): string | undefined {
+  if (config.omitResolution) return undefined;
+  if (config.useCustomDimensions) return getGptImage2Resolution(params);
+
+  const resolution = params.imageSize || "1K";
+  return config.lowerCaseResolution ? resolution.toLowerCase() : resolution;
+}
+
+function calculateDimensions(params: GenerateImageParams): { width: number; height: number } {
+  if (params.width && params.height) {
+    return { width: params.width, height: params.height };
+  }
+
+  const baseSize = IMAGE_SIZE_PIXELS[params.imageSize || "1K"] || 1024;
+  const [wRatio, hRatio] = (params.aspectRatio || "1:1").split(":").map(Number);
   if (!wRatio || !hRatio) {
     return { width: baseSize, height: baseSize };
   }
@@ -248,7 +329,7 @@ export class ApimartImageGenerationAdapter {
       throw new ApimartApiError(`APIMart task ${taskId} completed without image URLs`);
     }
 
-    const dimensions = calculateDimensions(params.aspectRatio, params.imageSize);
+    const dimensions = calculateDimensions(params);
     const images = await Promise.all(
       imageUrls.map((url, index) => this.downloadImage(url, dimensions, startTime, index)),
     );

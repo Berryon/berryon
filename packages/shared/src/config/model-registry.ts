@@ -54,7 +54,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "gpt-image-2": {
     id: "gpt-image-2",
     name: "GPT Image 2",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 4,
     supportsN: true,
     // supportedSizes / supportedAspectRatios are vestigial for this model —
@@ -94,7 +94,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "nano-banana-pro": {
     id: "nano-banana-pro",
     name: "Nanobanana Pro",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 1,
     supportsN: false,
     supportedSizes: ["1K", "2K", "4K"],
@@ -114,46 +114,44 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "seedream-4.5": {
     id: "seedream-4.5",
     name: "SeedDream 4.5",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 4,
     supportsN: true,
-    // fal.ai constraint: total pixels 2560x1440 ~ 4096x4096, or each side 1920~4096.
-    // Fixed at 2K — dimensions computed to satisfy total-pixel constraint.
+    // APIMart Seedream 4.5 supports 2K and 4K. Berryon exposes 2K.
     supportedSizes: ["2K"],
-    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
+    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9", "21:9"],
   },
   "seedream-5-lite": {
     id: "seedream-5-lite",
     name: "SeedDream 5 Lite",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 4,
     supportsN: true,
-    // fal.ai constraint: total pixels 2560x1440 ~ 3072x3072.
-    // 2K = ~lower bound target, 3K = ~upper bound target.
+    // APIMart Seedream 5 Lite supports 2K and 3K.
     supportedSizes: ["2K", "3K"],
-    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
+    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9", "21:9"],
   },
   "flux-2-pro": {
     id: "flux-2-pro",
     name: "Flux 2 Pro",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 1,
     supportsN: false,
     supportedSizes: ["1K", "2K"],
-    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
+    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9"],
   },
   "gpt-image-1.5": {
     id: "gpt-image-1.5",
     name: "GPT Image 1.5",
-    provider: "fal",
-    // fal supports 1–4 per request; we mirror that.
+    provider: "apimart",
+    // APIMart official channel supports 1-4 per request; we mirror that.
     maxImages: 4,
     supportsN: true,
-    // gpt-image only has one resolution tier (1024px); the 3 fal "image_size"
+    // gpt-image only has one resolution tier (1024px); the 3 aspect-ratio
     // values are modeled as aspect ratios below. The single-entry array hides
     // the resolution picker in the UI (settings-panel checks length > 1).
     supportedSizes: ["1K"],
-    // gpt-image's 3 fal sizes: 1024x1024 / 1536x1024 / 1024x1536.
+    // gpt-image's 3 APIMart official sizes: 1024x1024 / 1536x1024 / 1024x1536.
     supportedAspectRatios: ["1:1", "3:2", "2:3"],
     supportsQuality: true,
   },
@@ -163,35 +161,35 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {
     id: "veo-3.1-fast-generate-preview",
     name: "Veo Fast",
-    provider: "vertex",
+    provider: "apimart",
     supportedDurations: [4, 6, 8],
     supportedAspectRatios: ["16:9", "9:16"],
   },
   "veo-3.1-generate-preview": {
     id: "veo-3.1-generate-preview",
     name: "Veo",
-    provider: "vertex",
+    provider: "apimart",
     supportedDurations: [4, 6, 8],
     supportedAspectRatios: ["16:9", "9:16"],
   },
   "kling-v3-pro": {
     id: "kling-v3-pro",
     name: "Kling 3.0 Pro",
-    provider: "fal",
+    provider: "apimart",
     supportedDurations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     supportedAspectRatios: ["16:9", "9:16", "1:1"],
   },
   "seedance-v1.5-pro": {
     id: "seedance-v1.5-pro",
     name: "SeedDance 1.5 Pro",
-    provider: "fal",
+    provider: "apimart",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12],
     supportedAspectRatios: ["16:9", "9:16", "1:1"],
   },
   "seedance-2.0": {
     id: "seedance-2.0",
     name: "Seedance 2.0",
-    provider: "fal",
+    provider: "apimart",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
     supportedResolutions: ["480p", "720p", "1080p"],
@@ -201,7 +199,7 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
   "seedance-2.0-fast": {
     id: "seedance-2.0-fast",
     name: "Seedance 2.0 Fast",
-    provider: "fal",
+    provider: "apimart",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
     supportedResolutions: ["480p", "720p"],
@@ -211,7 +209,7 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
   "happy-horse": {
     id: "happy-horse",
     name: "Happy Horse",
-    provider: "fal",
+    provider: "apimart",
     supportedDurations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
     supportedResolutions: ["720p", "1080p"],

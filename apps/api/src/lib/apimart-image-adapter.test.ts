@@ -43,6 +43,120 @@ describe("APIMart image adapter", () => {
     });
   });
 
+  it("maps additional Berryon image models to APIMart model IDs", () => {
+    expect(
+      buildApimartImageGenerationBody({
+        model: "nano-banana-pro",
+        prompt: "poster",
+        aspectRatio: "1:1",
+        imageSize: "4K",
+        numberOfImages: 1,
+      }),
+    ).toMatchObject({
+      model: "gemini-3-pro-image-preview",
+      resolution: "4K",
+    });
+
+    expect(
+      buildApimartImageGenerationBody({
+        model: "seedream-4.5",
+        prompt: "poster",
+        aspectRatio: "16:9",
+        imageSize: "2K",
+        numberOfImages: 4,
+      }),
+    ).toMatchObject({
+      model: "doubao-seedance-4-5",
+      size: "16:9",
+      resolution: "2K",
+      n: 4,
+    });
+
+    expect(
+      buildApimartImageGenerationBody({
+        model: "seedream-5-lite",
+        prompt: "poster",
+        aspectRatio: "21:9",
+        imageSize: "3K",
+        numberOfImages: 2,
+      }),
+    ).toMatchObject({
+      model: "doubao-seedream-5-0-lite",
+      size: "21:9",
+      resolution: "3K",
+      n: 2,
+    });
+
+    expect(
+      buildApimartImageGenerationBody({
+        model: "flux-2-pro",
+        prompt: "poster",
+        aspectRatio: "3:2",
+        imageSize: "2K",
+        numberOfImages: 1,
+      }),
+    ).toMatchObject({
+      model: "flux-2-pro",
+      size: "3:2",
+      resolution: "2K",
+    });
+  });
+
+  it("maps GPT image models with quality and custom dimensions", () => {
+    expect(
+      buildApimartImageGenerationBody({
+        model: "gpt-image-1.5",
+        prompt: "poster",
+        aspectRatio: "3:2",
+        imageSize: "1K",
+        numberOfImages: 2,
+        quality: "high",
+      }),
+    ).toEqual({
+      model: "gpt-image-1.5-official",
+      prompt: "poster",
+      size: "3:2",
+      n: 2,
+      quality: "high",
+    });
+
+    expect(
+      buildApimartImageGenerationBody({
+        model: "gpt-image-2",
+        prompt: "poster",
+        aspectRatio: "16:9",
+        imageSize: "1K",
+        numberOfImages: 1,
+        quality: "medium",
+        width: 1920,
+        height: 1080,
+      }),
+    ).toEqual({
+      model: "gpt-image-2-official",
+      prompt: "poster",
+      size: "1920x1080",
+      resolution: "1k",
+      n: 1,
+      quality: "medium",
+    });
+
+    expect(
+      buildApimartImageGenerationBody({
+        model: "gpt-image-2",
+        prompt: "poster",
+        aspectRatio: "auto",
+        imageSize: "1K",
+        numberOfImages: 1,
+        quality: "low",
+      }),
+    ).toMatchObject({
+      model: "gpt-image-2-official",
+      size: "auto",
+      resolution: "1k",
+      quality: "low",
+    });
+  });
+
   it("submits, polls status, downloads completed image URLs, and records task id", async () => {
     const downloadedImage = Buffer.from("apimart-image-bytes");
     const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {

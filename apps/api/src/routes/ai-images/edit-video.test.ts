@@ -100,7 +100,7 @@ describe("AI Video Edit Route", () => {
         userId: testUser.id,
         type: "video_edit",
         status: "queued",
-        provider: "fal",
+        provider: "apimart",
         providerModel: "happy-horse",
         creditsReserved: 280,
         creditsReservationStatus: "reserved",

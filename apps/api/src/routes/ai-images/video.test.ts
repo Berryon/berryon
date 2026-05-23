@@ -68,7 +68,7 @@ async function seedActiveTasks(projectId: string, userId: string, count: number)
       status: "queued" as const,
       priority: 0,
       requestPayload: { prompt: `queued-${index}` },
-      provider: "vertex",
+      provider: "apimart",
       providerModel: "veo-3.1-fast-generate-preview",
       creditsReserved: 200,
       creditsReservationStatus: "reserved" as const,
@@ -117,7 +117,7 @@ describe("AI Video Generation Route", () => {
         userId: testUser.id,
         type: "video_generate",
         status: "queued",
-        provider: "vertex",
+        provider: "apimart",
         providerModel: "veo-3.1-fast-generate-preview",
         creditsReserved: 40,
         creditsReservationStatus: "reserved",
@@ -193,7 +193,7 @@ describe("AI Video Generation Route", () => {
         userId: testUser.id,
         type: "video_generate",
         status: "queued",
-        provider: "fal",
+        provider: "apimart",
         providerModel: "happy-horse",
         creditsReserved: 70,
         creditsReservationStatus: "reserved",
@@ -274,14 +274,14 @@ describe("AI Video Generation Route", () => {
 
     it("rejects queueing video when the selected model provider is unavailable", async () => {
       const { app, aiService } = createTestApp();
-      (aiService as MockGeminiAIService).setProviderConfigured("vertex", false);
+      (aiService as MockGeminiAIService).setProviderConfigured("apimart", false);
 
       const res = await app.request("/video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          prompt: "vertex-backed video",
+          prompt: "apimart-backed video",
           model: "veo-3.1-fast-generate-preview",
           aspectRatio: "16:9",
           duration: 4,

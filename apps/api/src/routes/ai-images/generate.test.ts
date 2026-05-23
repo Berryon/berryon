@@ -63,7 +63,6 @@ function requestGenerate(app: Hono, body: Record<string, unknown>) {
     body: JSON.stringify(body),
   });
 }
-
 async function seedActiveTasks(projectId: string, userId: string, count: number) {
   const db = getDb();
 
@@ -394,8 +393,8 @@ describe("AI Image Generation Route", () => {
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.success).toBe(true);
       expect(json.data.task.creditsReserved).toBe(40); // high@3:2 = 20, × 2 = 40
+      expect(json.data.task.provider).toBe("apimart");
       expect(json.data.task.providerModel).toBe("gpt-image-1.5");
     });
 
@@ -492,6 +491,7 @@ describe("AI Image Generation Route", () => {
       });
       expect(res.status).toBe(201);
       const json: any = await res.json();
+      expect(json.data.task.provider).toBe("apimart");
       expect(json.data.task.creditsReserved).toBe(18); // high @ 864×1536 rounds to 1,572,864 px bucket
       expect(json.data.task.requestPayload.payload).toMatchObject({ aspectRatio: "9:16" });
     });

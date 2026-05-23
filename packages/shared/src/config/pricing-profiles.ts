@@ -43,7 +43,7 @@ export interface PricingProfile {
    */
   qualityAspectMatrix?: Partial<Record<ImageQuality, Partial<Record<AspectRatio, number>>>>;
   /**
-   * (fal-documented size bucket, quality) → credits matrix. For models
+   * (documented size bucket, quality) → credits matrix. For models
    * that expose free W×H (gpt-image-2): user dimensions are rounded up
    * to the nearest bucket by total pixel count, then the quality row
    * determines credits.
@@ -56,17 +56,18 @@ export interface PricingProfile {
   };
 }
 
-// Cost-side anchor: 1 credit ≡ $0.01 fal cost.
-// Formula: credits = ceil2(fal_cost_usd × 100), where ceil2(x) =
-// Math.ceil(x / 2) * 2 (rounds UP to the next even credit, minimum 2).
+// User-facing consumption anchor: 1 credit ≈ $0.01 of historical supplier cost.
+// Formula: credits = ceil2(cost_usd × 100), where ceil2(x) = Math.ceil(x / 2) * 2
+// (rounds UP to the next even credit, minimum 2).
 // User-facing GBP price comes from packages/shared/src/config/pricing.ts;
 // see docs/pricing/payg-recommendation.md for the two-layer rate model.
 //
-// All numbers below are derived directly from fal's published per-call
-// pricing — no markup is applied at this layer; margin lives entirely
-// on the credit-package side.
+// Several models now execute through APIMart at lower cost. Keep these
+// credit profiles stable unless we intentionally reprice user consumption;
+// supplier savings should not silently change the product price. Current
+// supplier-cost notes: docs/pricing/2026-05-24-apimart-generation-supplier-costs.md.
 export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
-  // nano-banana-2. fal cost per size: 0.5K=$0.06, 1K=$0.08, 2K=$0.12,
+  // nano-banana-2 historical credit profile: 0.5K=$0.06, 1K=$0.08, 2K=$0.12,
   // 3K=$0.14, 4K=$0.16.
   "image-basic": {
     id: "image-basic",
@@ -74,7 +75,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     roundingUnit: 2,
     sizeCreditsMatrix: { "0.5K": 6, "1K": 8, "2K": 12, "3K": 14, "4K": 16 },
   },
-  // nano-banana-pro. fal cost per size: 1K=$0.15, 2K=$0.225, 3K=$0.26,
+  // nano-banana-pro historical credit profile: 1K=$0.15, 2K=$0.225, 3K=$0.26,
   // 4K=$0.30.
   "image-premium": {
     id: "image-premium",
@@ -89,8 +90,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseCredits: 4,
     roundingUnit: 2,
   },
-  // gpt-image-1.5: (quality, aspectRatio) matrix from fal per-image cost.
-  // Source: https://fal.ai/models/fal-ai/gpt-image-1.5/llms.txt
+  // gpt-image-1.5: (quality, aspectRatio) historical per-image credit matrix.
   "image-matrix": {
     id: "image-matrix",
     baseCredits: 0, // unused
@@ -104,8 +104,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       high: { "1:1": 14, "3:2": 20, "2:3": 20 },
     },
   },
-  // gpt-image-2: fal's official per-size/per-quality table
-  // (https://fal.ai/models/openai/gpt-image-2). User picks free W×H; we
+  // gpt-image-2: historical per-size/per-quality credit table. User picks free W×H; we
   // round up to nearest documented size bucket by total pixel count.
   "image-gpt2": {
     id: "image-gpt2",
@@ -113,32 +112,29 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     roundingUnit: 2,
     sizeQualityMatrix: {
       buckets: [
-        // 1024×768 = 786,432 px. fal: $0.01/$0.04/$0.15
+        // 1024×768 = 786,432 px. historical: $0.01/$0.04/$0.15
         { maxPixels: 786_432, credits: { low: 2, medium: 4, high: 16 } },
-        // 1024×1024 = 1,048,576 px. fal: $0.01/$0.06/$0.22
+        // 1024×1024 = 1,048,576 px. historical: $0.01/$0.06/$0.22
         { maxPixels: 1_048_576, credits: { low: 2, medium: 6, high: 22 } },
-        // 1024×1536 = 1,572,864 px. fal: $0.01/$0.05/$0.17
+        // 1024×1536 = 1,572,864 px. historical: $0.01/$0.05/$0.17
         { maxPixels: 1_572_864, credits: { low: 2, medium: 6, high: 18 } },
-        // 1920×1080 = 2,073,600 px. fal: $0.01/$0.04/$0.16
+        // 1920×1080 = 2,073,600 px. historical: $0.01/$0.04/$0.16
         { maxPixels: 2_073_600, credits: { low: 2, medium: 4, high: 16 } },
-        // 2560×1440 = 3,686,400 px. fal: $0.01/$0.06/$0.23
+        // 2560×1440 = 3,686,400 px. historical: $0.01/$0.06/$0.23
         { maxPixels: 3_686_400, credits: { low: 2, medium: 6, high: 24 } },
-        // 3840×2160 = 8,294,400 px. fal: $0.02/$0.11/$0.41
+        // 3840×2160 = 8,294,400 px. historical: $0.02/$0.11/$0.41
         { maxPixels: 8_294_400, credits: { low: 2, medium: 12, high: 42 } },
       ],
     },
   },
-  // veo-3.1-fast ($0.10/s). Per-duration credits = ceil2(cost × 100).
-  // DEPRECATED: Vertex provider is currently disabled in all environments
-  // and fal does not proxy veo. These rows stay so credits show up
-  // correctly if Vertex is ever re-enabled.
+  // veo-3.1-fast historical credit profile: $0.10/s.
   "video-fast": {
     id: "video-fast",
     baseCredits: 10, // per-second anchor ($0.10 → 10 credits)
     roundingUnit: 2,
     durationCreditsMatrix: { 4: 40, 5: 50, 6: 60, 7: 70, 8: 80 },
   },
-  // kling-v3-pro ($0.112/s) on fal.
+  // kling-v3-pro historical credit profile: $0.112/s.
   "video-kling": {
     id: "video-kling",
     baseCredits: 12, // per-second anchor (ceil2($0.112 × 100) = 12)
@@ -162,14 +158,14 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       15: 168,
     },
   },
-  // veo-3.1 full ($0.20/s). DEPRECATED — see video-fast above.
+  // veo-3.1 full historical credit profile: $0.20/s.
   "video-veo": {
     id: "video-veo",
     baseCredits: 20, // per-second anchor ($0.20 → 20 credits)
     roundingUnit: 2,
     durationCreditsMatrix: { 4: 80, 5: 100, 6: 120, 7: 140, 8: 160 },
   },
-  // seedance-v1.5-pro ($0.052/s) on fal.
+  // seedance-v1.5-pro historical credit profile: $0.052/s.
   "video-seedance": {
     id: "video-seedance",
     baseCredits: 6, // per-second anchor (ceil2($0.052 × 100) = 6)
@@ -188,9 +184,9 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       12: 64,
     },
   },
-  // seedance-2.0 on fal. fal documents 720p T2V at $0.3034/s and I2V/R2V
-  // at $0.3024/s; use the higher T2V anchor because the UI model can run
-  // all three modes. 480p/1080p scale by pixel count relative to 720p.
+  // seedance-2.0 historical credit profile. 720p T2V anchor was $0.3034/s
+  // and I2V/R2V $0.3024/s; use the higher T2V anchor because the UI model can
+  // run all three modes. 480p/1080p scale by pixel count relative to 720p.
   "video-seedance-2": {
     id: "video-seedance-2",
     baseCredits: 32,
@@ -240,7 +236,8 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       },
     },
   },
-  // seedance-2.0-fast on fal. 720p is $0.2419/s; 480p scales by pixel count.
+  // seedance-2.0-fast historical credit profile. 720p anchor is $0.2419/s;
+  // 480p scales by pixel count.
   "video-seedance-2-fast": {
     id: "video-seedance-2-fast",
     baseCredits: 26,

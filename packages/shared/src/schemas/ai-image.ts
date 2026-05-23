@@ -50,7 +50,7 @@ export type ImageSize = z.infer<typeof imageSizeSchema>;
 
 /**
  * Image generation quality tier. Currently used only by gpt-image-1.5.
- * Each tier maps to a different fal.ai per-image cost.
+ * Each tier maps to a different per-image credit cost.
  */
 export const imageQualitySchema = z.enum(["low", "medium", "high"]);
 
@@ -59,12 +59,12 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
 /**
  * Supported AI models for image generation
  * - nano-banana-2: Fast image generation via APIMart (Nanobanana 2)
- * - nano-banana-pro: High quality image generation (Nanobanana Pro)
- * - seedream-4.5: Image generation via fal.ai
- * - seedream-5-lite: Image generation via fal.ai (lite version)
- * - flux-2-pro: Image generation via fal.ai (Flux 2 Pro)
- * - gpt-image-1.5: OpenAI GPT image generation via fal.ai with quality tiers
- * - gpt-image-2: OpenAI GPT Image 2 via fal.ai; custom W/H + quality tiers
+ * - nano-banana-pro: High quality image generation via APIMart
+ * - seedream-4.5: Image generation via APIMart
+ * - seedream-5-lite: Image generation via APIMart (lite version)
+ * - flux-2-pro: Image generation via APIMart (Flux 2 Pro)
+ * - gpt-image-1.5: OpenAI GPT image generation via APIMart with quality tiers
+ * - gpt-image-2: OpenAI GPT Image 2 via APIMart; custom W/H + quality tiers
  */
 export const aiModelSchema = z.enum([
   "nano-banana-2",
@@ -156,9 +156,9 @@ export type VideoInputMode = z.infer<typeof videoInputModeSchema>;
  * Supported video models
  * - veo-3.1-fast-generate-preview: Fast video generation
  * - veo-3.1-generate-preview: High quality video generation
- * - kling-v3-pro: Kling 3.0 Pro via fal.ai with native audio
- * - seedance-2.0: ByteDance Seedance 2.0 via fal.ai
- * - seedance-2.0-fast: ByteDance Seedance 2.0 Fast via fal.ai
+ * - kling-v3-pro: Kling 3.0 Pro via APIMart
+ * - seedance-2.0: ByteDance Seedance 2.0 via APIMart
+ * - seedance-2.0-fast: ByteDance Seedance 2.0 Fast via APIMart
  */
 export const videoModelSchema = z.enum([
   "veo-3.1-generate-preview",

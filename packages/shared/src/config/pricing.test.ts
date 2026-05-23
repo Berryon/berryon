@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CREDIT_PACKAGES } from "./pricing";
 
-// Cost side anchor: 1 credit ≡ $0.01 fal cost
+// User-facing consumption anchor: 1 credit ≈ $0.01 historical supplier cost.
 const COST_USD_PER_CREDIT = 0.01;
 // USD→GBP buffer rate (gives some headroom against FX swings)
 const USD_TO_GBP = 0.79;

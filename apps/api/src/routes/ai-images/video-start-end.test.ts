@@ -83,7 +83,7 @@ describe("AI Video start/end frame route", () => {
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(json.data.task).toMatchObject({
-      provider: "fal",
+      provider: "apimart",
       providerModel: "seedance-2.0",
       creditsReserved: 152,
     });

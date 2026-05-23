@@ -1,15 +1,23 @@
 import {
   type AIModel,
+  type AspectRatio,
   type ImageSize,
+  type VideoModel,
+  type VideoResolution,
   findProviderForModel,
   quoteFixedOperationCredits,
   quoteImageCredits,
+  quoteVideoCredits,
 } from "@repo/shared";
 import { env } from "../env";
 import {
   ApimartImageGenerationAdapter,
-  canApimartExecuteModel,
+  canApimartExecuteModel as canApimartExecuteImageModel,
 } from "../lib/apimart-image-adapter";
+import {
+  ApimartVideoGenerationAdapter,
+  canApimartExecuteVideoModel,
+} from "../lib/apimart-video-adapter";
 import type {
   EditVideoParams,
   GenerateImageParams,
@@ -31,6 +39,7 @@ import type { IAIService } from "./types";
  */
 export class ApimartAIService implements IAIService {
   private adapter: ApimartImageGenerationAdapter | null = null;
+  private videoAdapter: ApimartVideoGenerationAdapter | null = null;
 
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
     const result = await this.generateImages(params);
@@ -60,12 +69,12 @@ export class ApimartAIService implements IAIService {
     throw new Error("Layer decomposition is not supported by the APIMart provider");
   }
 
-  async generateVideo(_params: GenerateVideoParams): Promise<GenerateVideoResult> {
-    throw new Error("Video generation is not supported by the APIMart provider");
+  async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
+    return this.getVideoAdapter().generateVideo(params);
   }
 
-  async editVideo(_params: EditVideoParams): Promise<GenerateVideoResult> {
-    throw new Error("Video editing is not supported by the APIMart provider");
+  async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
+    return this.getVideoAdapter().editVideo(params);
   }
 
   estimateCredits(params: GenerateImageParams): number {
@@ -73,6 +82,10 @@ export class ApimartAIService implements IAIService {
       modelId: (params.model || "nano-banana-2") as AIModel,
       imageSize: (params.imageSize || "1K") as ImageSize,
       numberOfImages: params.numberOfImages || 1,
+      quality: params.quality,
+      aspectRatio: params.aspectRatio as AspectRatio | undefined,
+      width: params.width,
+      height: params.height,
     }).finalCredits;
   }
 
@@ -88,8 +101,12 @@ export class ApimartAIService implements IAIService {
     return quoteFixedOperationCredits("background-remove").finalCredits;
   }
 
-  estimateVideoCredits(_params: GenerateVideoParams): number {
-    throw new Error("Video generation is not supported by the APIMart provider");
+  estimateVideoCredits(params: GenerateVideoParams): number {
+    return quoteVideoCredits({
+      modelId: (params.model || "veo-3.1-fast-generate-preview") as VideoModel,
+      duration: params.duration || 5,
+      resolution: params.resolution as VideoResolution | undefined,
+    }).finalCredits;
   }
 
   isConfigured(): boolean {
@@ -98,7 +115,10 @@ export class ApimartAIService implements IAIService {
 
   canExecuteModel(modelId: string): boolean {
     if (!this.isConfigured()) return false;
-    return findProviderForModel(modelId) === "apimart" && canApimartExecuteModel(modelId);
+    return (
+      findProviderForModel(modelId) === "apimart" &&
+      (canApimartExecuteImageModel(modelId) || canApimartExecuteVideoModel(modelId))
+    );
   }
 
   private getAdapter(): ApimartImageGenerationAdapter {
@@ -112,6 +132,19 @@ export class ApimartAIService implements IAIService {
       });
     }
     return this.adapter;
+  }
+
+  private getVideoAdapter(): ApimartVideoGenerationAdapter {
+    if (!env.APIMART_API_KEY) {
+      throw new Error("APIMart is not configured. Please set APIMART_API_KEY.");
+    }
+    if (!this.videoAdapter) {
+      this.videoAdapter = new ApimartVideoGenerationAdapter({
+        apiKey: env.APIMART_API_KEY,
+        baseUrl: env.APIMART_BASE_URL,
+      });
+    }
+    return this.videoAdapter;
   }
 }
 
