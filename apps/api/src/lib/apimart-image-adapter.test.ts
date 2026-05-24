@@ -238,4 +238,79 @@ describe("APIMart image adapter", () => {
     });
     expect(result.images[0].imageData).toEqual(downloadedImage);
   });
+
+  it("splits Seedream text-only batches into single-image APIMart requests", async () => {
+    const downloadedImage = Buffer.from("seedream-image-bytes");
+    const submittedBodies: unknown[] = [];
+    let submitCount = 0;
+    const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url === "https://api.apimart.ai/v1/images/generations") {
+        submitCount += 1;
+        submittedBodies.push(JSON.parse(init?.body ?? "{}"));
+        return new Response(
+          JSON.stringify({
+            code: 200,
+            data: [{ status: "submitted", task_id: `seedream-task-${submitCount}` }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+
+      const taskMatch = url.match(/\/v1\/tasks\/(seedream-task-\d+)/);
+      if (taskMatch) {
+        return new Response(
+          JSON.stringify({
+            code: 200,
+            data: {
+              id: taskMatch[1],
+              status: "completed",
+              result: {
+                images: [{ url: [`https://upload.apimart.ai/${taskMatch[1]}.png`] }],
+              },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+
+      if (url.startsWith("https://upload.apimart.ai/")) {
+        return new Response(downloadedImage, {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        });
+      }
+
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+
+    const recordedTaskIds: string[] = [];
+    const adapter = new ApimartImageGenerationAdapter({
+      apiKey: "test-key",
+      fetch: fetchMock,
+      pollIntervalMs: 0,
+    });
+
+    const result = await adapter.generateImages({
+      model: "seedream-4.5",
+      prompt: "studio product photo",
+      aspectRatio: "1:1",
+      imageSize: "2K",
+      numberOfImages: 3,
+      onProviderRequestId: (id) => recordedTaskIds.push(id),
+    });
+
+    expect(submittedBodies).toHaveLength(3);
+    expect(submittedBodies).toEqual(
+      Array.from({ length: 3 }, () => ({
+        model: "doubao-seedance-4-5",
+        prompt: "studio product photo",
+        resolution: "2K",
+        size: "1:1",
+        n: 1,
+      })),
+    );
+    expect(recordedTaskIds).toEqual(["seedream-task-1", "seedream-task-2", "seedream-task-3"]);
+    expect(result.providerRequestId).toBe("seedream-task-1,seedream-task-2,seedream-task-3");
+    expect(result.images).toHaveLength(3);
+  });
 });

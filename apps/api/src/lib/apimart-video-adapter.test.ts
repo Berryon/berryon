@@ -30,6 +30,22 @@ describe("APIMart video adapter", () => {
     });
   });
 
+  it("maps Seedance 2.0 auto aspect ratio to APIMart adaptive size", () => {
+    const body = buildApimartVideoGenerationBody({
+      prompt: "A product video with adaptive framing",
+      model: "seedance-2.0",
+      duration: 5,
+      aspectRatio: "auto",
+      resolution: "720p",
+    });
+
+    expect(body).toMatchObject({
+      model: "doubao-seedance-2.0",
+      size: "adaptive",
+      resolution: "720p",
+    });
+  });
+
   it("builds Seedance start/end frame requests with explicit roles", () => {
     const body = buildApimartVideoGenerationBody(
       {

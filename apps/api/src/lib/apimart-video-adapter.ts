@@ -10,6 +10,7 @@ const DEFAULT_TIMEOUT_MS = 1_200_000;
 interface ApimartVideoModelConfig {
   model: string;
   aspectRatioField: "aspect_ratio" | "size";
+  autoAspectRatioValue?: string;
   audioField?: "audio" | "generate_audio";
   defaultResolution?: "480p" | "720p" | "1080p";
   upperCaseResolution?: boolean;
@@ -19,9 +20,6 @@ interface ApimartVideoModelConfig {
   firstFrameField?: "first_frame_image";
 }
 
-// Supplier cost context lives in docs/pricing/2026-05-24-apimart-generation-supplier-costs.md.
-// APIMart video routes keep the same user-facing credit profiles for now; the
-// supplier deltas are margin until a deliberate repricing pass.
 const APIMART_VIDEO_MODEL_CONFIGS: Record<string, ApimartVideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {
     model: "veo3.1-fast-official",
@@ -50,6 +48,7 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<string, ApimartVideoModelConfig> = {
   "seedance-2.0": {
     model: "doubao-seedance-2.0",
     aspectRatioField: "size",
+    autoAspectRatioValue: "adaptive",
     audioField: "generate_audio",
     defaultResolution: "720p",
     useImageWithRoles: true,
@@ -57,6 +56,7 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<string, ApimartVideoModelConfig> = {
   "seedance-2.0-fast": {
     model: "doubao-seedance-2.0-fast",
     aspectRatioField: "size",
+    autoAspectRatioValue: "adaptive",
     audioField: "generate_audio",
     defaultResolution: "720p",
     useImageWithRoles: true,
@@ -95,9 +95,7 @@ export interface ApimartVideoEditBody {
 }
 
 interface ApimartSubmitResponse {
-  data?: Array<{
-    task_id?: string;
-  }>;
+  data?: Array<{ task_id?: string }>;
 }
 
 interface ApimartTaskResponse {
@@ -132,16 +130,12 @@ export interface ApimartVideoGenerationAdapterOptions {
   timeoutMs?: number;
 }
 
-export interface ResolvedVideoMedia {
+type ResolvedVideoMedia = {
   referenceImageUrls?: string[];
   startImageUrl?: string;
   endImageUrl?: string;
-}
-
-export interface ResolvedVideoEditMedia {
-  videoUrl: string;
-  referenceImageUrls?: string[];
-}
+};
+type ResolvedVideoEditMedia = { videoUrl: string; referenceImageUrls?: string[] };
 
 function getProxyEnv(): boolean {
   return Boolean(
@@ -205,7 +199,10 @@ export function buildApimartVideoGenerationBody(
   };
 
   const aspectRatio = params.aspectRatio || "16:9";
-  body[config.aspectRatioField] = aspectRatio;
+  body[config.aspectRatioField] =
+    aspectRatio === "auto" && config.autoAspectRatioValue
+      ? config.autoAspectRatioValue
+      : aspectRatio;
 
   const resolution = getVideoResolution(params.resolution, config);
   if (resolution) body.resolution = resolution;
