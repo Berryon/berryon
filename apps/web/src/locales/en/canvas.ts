@@ -425,8 +425,8 @@ export const canvas = {
   },
   contextMenu: {
     export: "Export",
-    downloadOriginalVideo: "Download original video",
-    downloadOriginalImage: "Download original image",
+    downloadOriginalVideo: "Export original video",
+    downloadOriginalImage: "Export original image",
     exportPng: "Export PNG",
     exportJpg: "Export JPG",
     exportWebp: "Export WebP",

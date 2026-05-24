@@ -1,4 +1,9 @@
 import { i18n } from "@/i18n";
+import {
+  type ImageExportFormat,
+  downloadFileWithFallback,
+  exportImageAsFormatWithFallback,
+} from "@/lib/download-utils";
 import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
@@ -113,69 +118,15 @@ function getMediaExportSource(
   return null;
 }
 
-function triggerDownload(blob: Blob, filename: string) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(link.href);
-}
-
-async function downloadOriginal(url: string, filename: string) {
-  try {
-    const response = await fetch(url);
-    const blob = await response.blob();
-    triggerDownload(blob, filename);
-  } catch {
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-}
-
 async function exportImageVariant(
   url: string,
   filename: string,
-  mimeType: "image/png" | "image/jpeg" | "image/webp",
+  format: ImageExportFormat,
+  failureMessageKey: string,
 ) {
-  const response = await fetch(url);
-  const blob = await response.blob();
-  const objectUrl = URL.createObjectURL(blob);
-
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("image-load-failed"));
-      img.src = objectUrl;
-    });
-
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("canvas-context-failed");
-    context.drawImage(image, 0, 0);
-
-    const exportedBlob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (nextBlob) => {
-          if (!nextBlob) {
-            reject(new Error("canvas-export-failed"));
-            return;
-          }
-          resolve(nextBlob);
-        },
-        mimeType,
-        mimeType === "image/jpeg" || mimeType === "image/webp" ? 0.92 : undefined,
-      );
-    });
-
-    const extension = mimeType === "image/png" ? "png" : mimeType === "image/jpeg" ? "jpg" : "webp";
-    const baseName = filename.replace(/\.[^.]+$/, "");
-    triggerDownload(exportedBlob, `${baseName}.${extension}`);
-  } finally {
-    URL.revokeObjectURL(objectUrl);
+  const result = await exportImageAsFormatWithFallback(url, filename, format);
+  if (!result.success) {
+    toast.error(i18n.t(failureMessageKey));
   }
 }
 
@@ -200,7 +151,7 @@ function ExportMenuItem({ shape }: { shape: TLShape | null }) {
               : i18n.t("canvas:contextMenu.downloadOriginalImage")
           }
           onSelect={async () => {
-            await downloadOriginal(exportSource.url, exportSource.filename);
+            await downloadFileWithFallback(exportSource.url, exportSource.filename);
           }}
         />
         {exportSource.mediaType === "image" && (
@@ -209,33 +160,36 @@ function ExportMenuItem({ shape }: { shape: TLShape | null }) {
               id="berryon-export-png"
               label={i18n.t("canvas:contextMenu.exportPng")}
               onSelect={async () => {
-                try {
-                  await exportImageVariant(exportSource.url, exportSource.filename, "image/png");
-                } catch {
-                  toast.error(i18n.t("canvas:contextMenu.exportPngFailed"));
-                }
+                await exportImageVariant(
+                  exportSource.url,
+                  exportSource.filename,
+                  "png",
+                  "canvas:contextMenu.exportPngFailed",
+                );
               }}
             />
             <TldrawUiMenuItem
               id="berryon-export-jpg"
               label={i18n.t("canvas:contextMenu.exportJpg")}
               onSelect={async () => {
-                try {
-                  await exportImageVariant(exportSource.url, exportSource.filename, "image/jpeg");
-                } catch {
-                  toast.error(i18n.t("canvas:contextMenu.exportJpgFailed"));
-                }
+                await exportImageVariant(
+                  exportSource.url,
+                  exportSource.filename,
+                  "jpg",
+                  "canvas:contextMenu.exportJpgFailed",
+                );
               }}
             />
             <TldrawUiMenuItem
               id="berryon-export-webp"
               label={i18n.t("canvas:contextMenu.exportWebp")}
               onSelect={async () => {
-                try {
-                  await exportImageVariant(exportSource.url, exportSource.filename, "image/webp");
-                } catch {
-                  toast.error(i18n.t("canvas:contextMenu.exportWebpFailed"));
-                }
+                await exportImageVariant(
+                  exportSource.url,
+                  exportSource.filename,
+                  "webp",
+                  "canvas:contextMenu.exportWebpFailed",
+                );
               }}
             />
           </>

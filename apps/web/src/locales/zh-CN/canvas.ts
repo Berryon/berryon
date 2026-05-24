@@ -422,8 +422,8 @@ export const canvas = {
   },
   contextMenu: {
     export: "导出",
-    downloadOriginalVideo: "下载原视频",
-    downloadOriginalImage: "下载原图",
+    downloadOriginalVideo: "导出原视频",
+    downloadOriginalImage: "导出原图",
     exportPng: "导出 PNG",
     exportJpg: "导出 JPG",
     exportWebp: "导出 WebP",

@@ -1,7 +1,6 @@
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
-import { downloadFileWithFallback } from "@/lib/download-utils";
 import { type ImageMeta, createPlaceholderShape } from "@/lib/image-assets";
 import { createMediaTitleTypographyShape } from "@/lib/shapes/typography/typography-actions";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -10,7 +9,6 @@ import {
   CopyIcon,
   CornersOutIcon,
   CropIcon,
-  DownloadIcon,
   FloppyDisk,
   PaintBrushIcon,
   SelectionForegroundIcon,
@@ -30,6 +28,7 @@ import {
   useEditor,
 } from "tldraw";
 import { runDecompose } from "./floating-toolbar-handlers";
+import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
@@ -157,7 +156,7 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     editor.select(newShapeId);
   };
 
-  const handleDownload = async () => {
+  const getSelectedExportSource = (): { url: string; fileName: string } | null => {
     const shape = getSelectedShape();
     const meta = getSelectedImageMeta();
     const isVid = shape?.type === "video";
@@ -170,12 +169,12 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     } else {
       downloadUrl = getSelectedAssetUrl();
     }
-    if (!downloadUrl) return;
+    if (!downloadUrl) return null;
 
     const defaultName = isVid ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
     const fileName = meta?.originalFileName || meta?.name || defaultName;
 
-    await downloadFileWithFallback(downloadUrl, fileName);
+    return { url: downloadUrl, fileName };
   };
 
   const handleInpaint = () => {
@@ -364,15 +363,11 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
         <span>{t("floatingToolbar.duplicate")}</span>
       </button>
 
-      <button
-        type="button"
-        onClick={handleDownload}
-        className={toolbarSecondaryButtonClassName}
-        title={isVideo ? t("floatingToolbar.downloadVideo") : t("floatingToolbar.downloadImage")}
-      >
-        <DownloadIcon className="h-4 w-4" />
-        <span>{t("floatingToolbar.download")}</span>
-      </button>
+      <MediaExportButton
+        isVideo={isVideo}
+        buttonClassName={toolbarSecondaryButtonClassName}
+        getSource={getSelectedExportSource}
+      />
 
       <button
         type="button"
