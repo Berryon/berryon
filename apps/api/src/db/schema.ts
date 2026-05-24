@@ -242,6 +242,7 @@ export const generationTasks = pgTable(
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
     attemptCount: integer("attempt_count").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { mode: "date", withTimezone: true }),
     // Legacy result columns — kept for backward compatibility during migration.
     // New code reads from `results` JSONB; these are dual-written by finalization
     // and will be dropped once production is fully migrated.
@@ -263,7 +264,7 @@ export const generationTasks = pgTable(
   },
   (t) => [
     index("generation_tasks_dequeue_idx")
-      .on(t.priority, t.createdAt)
+      .on(t.priority, t.nextAttemptAt, t.createdAt)
       .where(sql`${t.status} = 'queued'`),
     index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
     index("generation_tasks_provider_request_id_idx").on(t.provider, t.providerRequestId),

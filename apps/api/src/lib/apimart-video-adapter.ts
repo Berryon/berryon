@@ -1,6 +1,7 @@
 import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 import { ApimartApiError } from "./apimart-image-adapter";
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./gemini-ai";
+import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
@@ -332,14 +333,12 @@ export class ApimartVideoGenerationAdapter {
   private readonly fetch: FetchLike;
   private readonly pollIntervalMs: number;
   private readonly timeoutMs: number;
-
   constructor(private readonly options: ApimartVideoGenerationAdapterOptions) {
     this.baseUrl = normalizeBaseUrl(options.baseUrl || APIMART_DEFAULT_BASE_URL);
     this.fetch = options.fetch || defaultFetch;
     this.pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
-
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
     const startTime = Date.now();
     const media = await this.resolveGenerationMedia(params);
@@ -348,7 +347,6 @@ export class ApimartVideoGenerationAdapter {
     params.onProviderRequestId?.(taskId);
     return this.downloadCompletedVideo(taskId, startTime);
   }
-
   async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
     const startTime = Date.now();
     const media = await this.resolveEditMedia(params);
@@ -357,7 +355,6 @@ export class ApimartVideoGenerationAdapter {
     params.onProviderRequestId?.(taskId);
     return this.downloadCompletedVideo(taskId, startTime);
   }
-
   private async resolveGenerationMedia(params: GenerateVideoParams): Promise<ResolvedVideoMedia> {
     const referenceImages =
       params.referenceImages ?? (params.referenceImage ? [params.referenceImage] : []);
@@ -368,14 +365,12 @@ export class ApimartVideoGenerationAdapter {
     ]);
     return { referenceImageUrls, startImageUrl, endImageUrl };
   }
-
   private async resolveEditMedia(params: EditVideoParams): Promise<ResolvedVideoEditMedia> {
     const referenceImageUrls = await Promise.all(
       (params.referenceImages ?? []).map((image) => this.resolveImageUrl(image)),
     );
     return { videoUrl: params.videoUrl, referenceImageUrls };
   }
-
   private async resolveImageUrl(image: string): Promise<string> {
     if (
       image.startsWith("http://") ||
@@ -480,17 +475,25 @@ export class ApimartVideoGenerationAdapter {
   }
 
   private async requestJson(url: string, init: FetchInit): Promise<unknown> {
-    const response = await this.fetch(url, { ...init, dispatcher: getProxyDispatcher() });
-    const json = await parseJsonResponse(response);
-    const apiError = getApiError(json);
-    if (!response.ok || apiError) {
-      throw new ApimartApiError(
-        apiError?.message || `APIMart request failed with HTTP ${response.status}`,
-        response.status,
-        apiError?.code,
-        apiError?.type,
-      );
-    }
-    return json;
+    return withProviderRateLimitRetry(
+      async () => {
+        const response = await this.fetch(url, { ...init, dispatcher: getProxyDispatcher() });
+        const json = await parseJsonResponse(response);
+        const apiError = getApiError(json);
+        if (!response.ok || apiError) {
+          const message =
+            apiError?.message || `APIMart request failed with HTTP ${response.status}`;
+          throw new ApimartApiError(
+            message,
+            response.status,
+            apiError?.code,
+            apiError?.type,
+            parseRetryAfterMs(response.headers.get("retry-after"), message),
+          );
+        }
+        return json;
+      },
+      { label: `APIMart ${init.method ?? "GET"} ${new URL(url).pathname}` },
+    );
   }
 }

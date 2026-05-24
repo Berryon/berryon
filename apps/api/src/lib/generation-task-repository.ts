@@ -45,6 +45,7 @@ interface MarkFailedOptions extends TimestampedOptions {
 interface RequeueTaskOptions extends TimestampedOptions {
   errorCode?: string | null;
   errorMessage?: string | null;
+  retryAfterMs?: number | null;
 }
 
 function resolveNow(now?: Date) {
@@ -84,12 +85,18 @@ export class GenerationTaskRepository {
         SELECT id
         FROM "generation_tasks"
         WHERE
-          status = 'queued'
+          (
+            status = 'queued'
+            AND (
+              next_attempt_at IS NULL
+              OR next_attempt_at <= ${nowIso}::timestamptz
+            )
+          )
           OR (
             status = 'running'
             AND COALESCE(heartbeat_at, started_at, updated_at, created_at) <= ${staleBeforeIso}::timestamptz
           )
-        ORDER BY priority ASC, created_at ASC, id ASC
+        ORDER BY priority ASC, COALESCE(next_attempt_at, created_at) ASC, created_at ASC, id ASC
         FOR UPDATE SKIP LOCKED
         LIMIT 1
       )
@@ -97,6 +104,7 @@ export class GenerationTaskRepository {
       SET
         status = 'running',
         attempt_count = tasks.attempt_count + 1,
+        next_attempt_at = NULL,
         started_at = COALESCE(tasks.started_at, ${nowIso}::timestamptz),
         heartbeat_at = ${nowIso}::timestamptz,
         finished_at = NULL,
@@ -169,12 +177,17 @@ export class GenerationTaskRepository {
 
   async requeueTask(claim: TaskClaimFence, options: RequeueTaskOptions = {}) {
     const now = resolveNow(options.now);
+    const nextAttemptAt =
+      options.retryAfterMs && options.retryAfterMs > 0
+        ? new Date(now.getTime() + options.retryAfterMs)
+        : null;
     const [task] = await this.database
       .update(generationTasks)
       .set({
         status: "queued",
         errorCode: options.errorCode ?? null,
         errorMessage: options.errorMessage ?? null,
+        nextAttemptAt,
         heartbeatAt: null,
         updatedAt: now,
       })

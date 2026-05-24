@@ -4,6 +4,7 @@ import type {
   GenerateImageResult,
   GenerateMultipleImagesResult,
 } from "./gemini-ai";
+import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const APIMART_NANO_BANANA_2_MODEL = "gemini-3.1-flash-image-preview";
@@ -103,6 +104,7 @@ export class ApimartApiError extends Error {
     public readonly status?: number,
     public readonly code?: number,
     public readonly type?: string,
+    public readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "ApimartApiError";
@@ -414,17 +416,25 @@ export class ApimartImageGenerationAdapter {
   }
 
   private async requestJson(url: string, init: FetchInit): Promise<unknown> {
-    const response = await this.fetch(url, { ...init, dispatcher: getProxyDispatcher() });
-    const json = await parseJsonResponse(response);
-    const apiError = getApiError(json);
-    if (!response.ok || apiError) {
-      throw new ApimartApiError(
-        apiError?.message || `APIMart request failed with HTTP ${response.status}`,
-        response.status,
-        apiError?.code,
-        apiError?.type,
-      );
-    }
-    return json;
+    return withProviderRateLimitRetry(
+      async () => {
+        const response = await this.fetch(url, { ...init, dispatcher: getProxyDispatcher() });
+        const json = await parseJsonResponse(response);
+        const apiError = getApiError(json);
+        if (!response.ok || apiError) {
+          const message =
+            apiError?.message || `APIMart request failed with HTTP ${response.status}`;
+          throw new ApimartApiError(
+            message,
+            response.status,
+            apiError?.code,
+            apiError?.type,
+            parseRetryAfterMs(response.headers.get("retry-after"), message),
+          );
+        }
+        return json;
+      },
+      { label: `APIMart ${init.method ?? "GET"} ${new URL(url).pathname}` },
+    );
   }
 }

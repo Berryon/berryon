@@ -17,6 +17,7 @@ import {
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
+import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";
 
 class ConcurrencyGate {
   private activeCount = 0;
@@ -56,24 +57,6 @@ class ConcurrencyGate {
 }
 
 const MAX_TASK_ATTEMPTS = 3;
-
-function isRetryableProviderError(error: unknown) {
-  if (!(error instanceof Error)) {
-    return false;
-  }
-
-  const message = error.message.toLowerCase();
-  return (
-    message.includes("429") ||
-    message.includes("rate limit") ||
-    message.includes("too many requests") ||
-    message.includes("timeout") ||
-    message.includes("timed out") ||
-    message.includes("temporarily unavailable") ||
-    message.includes("econnreset") ||
-    message.includes("network")
-  );
-}
 
 function getVideoDimensions(aspectRatio?: string) {
   return aspectRatio === "9:16"
@@ -320,6 +303,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             status: "retryable",
             errorCode: "PROVIDER_RETRYABLE",
             errorMessage: message,
+            retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
           };
         }
 
@@ -381,6 +365,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             status: "retryable",
             errorCode: "PROVIDER_RETRYABLE",
             errorMessage: message,
+            retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
           };
         }
 
@@ -444,6 +429,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           status: "retryable",
           errorCode: "PROVIDER_RETRYABLE",
           errorMessage: message,
+          retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
         };
       }
 

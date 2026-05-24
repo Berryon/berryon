@@ -65,8 +65,13 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
       WITH ordered_queue AS (
         SELECT
           id,
-          row_number() OVER (ORDER BY priority ASC, created_at ASC, id ASC) - 1 AS queue_position,
-          COALESCE(
+          row_number() OVER (
+            ORDER BY priority ASC, COALESCE(next_attempt_at, created_at) ASC, created_at ASC, id ASC
+          ) - 1 AS queue_position,
+          GREATEST(
+            0,
+            EXTRACT(EPOCH FROM (COALESCE(next_attempt_at, NOW()) - NOW()))
+          ) + COALESCE(
             SUM(
               CASE
                 WHEN type = 'image_generate' THEN ${QUEUE_ETA_SECONDS_BY_TYPE.image_generate}
@@ -75,7 +80,7 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
                 ELSE 0
               END
             ) OVER (
-              ORDER BY priority ASC, created_at ASC, id ASC
+              ORDER BY priority ASC, COALESCE(next_attempt_at, created_at) ASC, created_at ASC, id ASC
               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
             ),
             0

@@ -84,7 +84,7 @@ export async function startWorker(env: WorkerEnv) {
   const pollIntervalMs = getNumberSetting(env, "GENERATION_WORKER_POLL_INTERVAL_MS", 2_000);
   const staleAfterMs = getNumberSetting(env, "GENERATION_TASK_STALE_AFTER_MS", 60_000);
   const heartbeatIntervalMs = getNumberSetting(env, "GENERATION_TASK_HEARTBEAT_INTERVAL_MS", 5_000);
-  const providerConcurrency = getNumberSetting(env, "GENERATION_PROVIDER_CONCURRENCY", concurrency);
+  const providerConcurrency = getNumberSetting(env, "GENERATION_PROVIDER_CONCURRENCY", 8);
 
   const repository = new GenerationTaskRepository();
   const aiService = getDefaultAIService();
@@ -111,7 +111,7 @@ export async function startWorker(env: WorkerEnv) {
   process.once("SIGINT", () => requestShutdown("SIGINT"));
 
   console.log(
-    `[Worker] Starting with concurrency=${concurrency}, poll=${pollIntervalMs}ms, stale=${staleAfterMs}ms`,
+    `[Worker] Starting with concurrency=${concurrency}, providerConcurrency=${providerConcurrency}, poll=${pollIntervalMs}ms, stale=${staleAfterMs}ms`,
   );
   console.log("[Worker] Runtime configuration", {
     database: getDatabaseLogTarget(env.DATABASE_URL),

@@ -107,6 +107,64 @@ describe("generation-task-repository", () => {
     expect(queuedTask?.attemptCount).toBe(0);
   });
 
+  it("does not claim retry-delayed queued tasks until nextAttemptAt", async () => {
+    const db = getDb();
+    const repository = new GenerationTaskRepository(db);
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const delayedTaskId = randomUUID();
+    const readyTaskId = randomUUID();
+
+    await db.insert(generationTasks).values([
+      {
+        id: delayedTaskId,
+        projectId: project.id,
+        userId: user.id,
+        type: "image_generate",
+        status: "queued",
+        priority: 0,
+        requestPayload: { prompt: "delayed", model: "nano-banana-2", projectId: project.id },
+        provider: "apimart",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 1,
+        nextAttemptAt: new Date("2026-03-22T00:05:00.000Z"),
+        createdAt: new Date("2026-03-22T00:00:00.000Z"),
+        updatedAt: new Date("2026-03-22T00:00:00.000Z"),
+      },
+      {
+        id: readyTaskId,
+        projectId: project.id,
+        userId: user.id,
+        type: "image_generate",
+        status: "queued",
+        priority: 1,
+        requestPayload: { prompt: "ready", model: "nano-banana-2", projectId: project.id },
+        provider: "apimart",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 0,
+        createdAt: new Date("2026-03-22T00:01:00.000Z"),
+        updatedAt: new Date("2026-03-22T00:01:00.000Z"),
+      },
+    ]);
+
+    const firstClaim = await repository.claimNextQueuedTask({
+      now: new Date("2026-03-22T00:02:00.000Z"),
+      staleAfterMs: 60_000,
+    });
+    expect(firstClaim?.id).toBe(readyTaskId);
+
+    const delayedClaim = await repository.claimNextQueuedTask({
+      now: new Date("2026-03-22T00:05:00.000Z"),
+      staleAfterMs: 60_000,
+    });
+    expect(delayedClaim?.id).toBe(delayedTaskId);
+    expect(delayedClaim?.nextAttemptAt).toBeNull();
+  });
+
   it("reclaims stale running tasks but leaves healthy running tasks alone", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
@@ -401,11 +459,13 @@ describe("generation-task-repository", () => {
         now: new Date("2026-03-22T00:03:20.000Z"),
         errorCode: "PROVIDER_RETRYABLE",
         errorMessage: "provider busy",
+        retryAfterMs: 120_000,
       },
     );
     expect(requeued?.status).toBe("queued");
     expect(requeued?.heartbeatAt).toBeNull();
     expect(requeued?.errorCode).toBe("PROVIDER_RETRYABLE");
+    expect(requeued?.nextAttemptAt?.toISOString()).toBe("2026-03-22T00:05:20.000Z");
 
     const cancelledTaskId = randomUUID();
     await db.insert(generationTasks).values({

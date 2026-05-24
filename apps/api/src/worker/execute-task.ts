@@ -11,6 +11,7 @@ export type TaskExecutionResult =
       status: "retryable";
       errorCode?: string | null;
       errorMessage?: string | null;
+      retryAfterMs?: number | null;
     }
   | {
       status: "deferred";
@@ -74,6 +75,7 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
         now: new Date(),
         errorCode: result.errorCode ?? "PROVIDER_RETRYABLE",
         errorMessage: result.errorMessage ?? "Task execution should be retried",
+        retryAfterMs: result.retryAfterMs ?? null,
       });
       return;
     }

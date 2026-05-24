@@ -71,6 +71,13 @@
       "when": 1779446422434,
       "tag": "0009_projectless_marketing_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1779626129375,
+      "tag": "0010_add_generation_task_retry_schedule",
+      "breakpoints": true
     }
   ]
 }

@@ -96,6 +96,7 @@ describe("execute-task", () => {
           status: "retryable",
           errorCode: "PROVIDER_RETRYABLE",
           errorMessage: "provider busy",
+          retryAfterMs: 30_000,
         }),
       },
     );
@@ -108,6 +109,7 @@ describe("execute-task", () => {
       expect.objectContaining({
         errorCode: "PROVIDER_RETRYABLE",
         errorMessage: "provider busy",
+        retryAfterMs: 30_000,
       }),
     );
   });
