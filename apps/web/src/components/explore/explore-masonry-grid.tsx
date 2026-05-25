@@ -65,10 +65,15 @@ function getViewportForContainer(container: HTMLElement, root: ScrollRoot) {
   };
 }
 
-function useContainerWidth(ref: RefObject<HTMLElement>) {
+function useContainerWidth(ref: RefObject<HTMLElement>, active: boolean) {
   const [width, setWidth] = useState(0);
 
   useLayoutEffect(() => {
+    if (!active) {
+      setWidth(0);
+      return;
+    }
+
     const element = ref.current;
     if (!element) return;
 
@@ -86,7 +91,7 @@ function useContainerWidth(ref: RefObject<HTMLElement>) {
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [active, ref]);
 
   return width;
 }
@@ -203,7 +208,8 @@ export function ExploreMasonryGrid({
   onLoadMore,
 }: ExploreMasonryGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const width = useContainerWidth(containerRef);
+  const hasWorks = works.length > 0;
+  const width = useContainerWidth(containerRef, hasWorks);
   const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
   const { t } = useTranslation("projects");
 
@@ -220,6 +226,8 @@ export function ExploreMasonryGrid({
   );
 
   useEffect(() => {
+    if (!hasWorks) return;
+
     const container = containerRef.current;
     if (!container) return;
 
@@ -242,7 +250,7 @@ export function ExploreMasonryGrid({
       scrollTarget.removeEventListener("scroll", updateViewport);
       window.removeEventListener("resize", updateViewport);
     };
-  }, []);
+  }, [hasWorks]);
 
   useEffect(() => {
     if (!canLoadMore || loadingMore || !onLoadMore || layout.totalHeight <= 0) return;
