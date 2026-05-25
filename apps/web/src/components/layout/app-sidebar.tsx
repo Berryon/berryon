@@ -18,6 +18,7 @@ import {
   GearSix,
   Gift,
   House,
+  ImageSquare,
   Kanban,
   Lightning,
   Megaphone,
@@ -92,6 +93,11 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
       title: t("sidebar.projects"),
       href: ROUTES.PROJECTS,
       icon: Kanban,
+    },
+    {
+      title: t("sidebar.explore"),
+      href: ROUTES.EXPLORE,
+      icon: ImageSquare,
     },
     {
       title: t("sidebar.assets"),

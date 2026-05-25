@@ -37,6 +37,9 @@ const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
 );
 const PricingPage = lazy(() => import("./pages/pricing").then((m) => ({ default: m.PricingPage })));
+const ExplorePage = lazy(() =>
+  import("./pages/explore/index").then((m) => ({ default: m.ExplorePage })),
+);
 const ExploreDetailRoute = lazy(() =>
   import("./pages/explore/explore-detail-route").then((m) => ({ default: m.ExploreDetailRoute })),
 );
@@ -160,6 +163,14 @@ function App() {
                 />
                 <Route path="/projects/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
                 <Route
+                  path={ROUTES.EXPLORE}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <ExplorePage />
+                    </Suspense>
+                  }
+                />
+                <Route
                   path={ROUTES.ADMIN}
                   element={
                     <Suspense fallback={<LoadingScreen />}>
@@ -171,11 +182,10 @@ function App() {
               <Route path="/settings" element={<LegacySettingsRedirect />} />
               <Route path="/canvas" element={<Navigate to={ROUTES.PROJECTS} replace />} />
               <Route path="/brand-setup" element={<Navigate to={ROUTES.PROJECTS} replace />} />
-              <Route path="/explore" element={<Navigate to={ROUTES.HOME} replace />} />
               <Route path="/u" element={<Navigate to={ROUTES.HOME} replace />} />
               <Route path="/canvas/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
               <Route path="/brand-setup/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
-              <Route path="/explore/*" element={<Navigate to={ROUTES.HOME} replace />} />
+              <Route path="/explore/*" element={<Navigate to={ROUTES.EXPLORE} replace />} />
               <Route path="/u/*" element={<Navigate to={ROUTES.HOME} replace />} />
 
               {/* Protected routes - Canvas (full screen) */}

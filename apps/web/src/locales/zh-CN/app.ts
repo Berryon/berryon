@@ -11,6 +11,7 @@ export const app = {
   sidebar: {
     home: "首页",
     projects: "项目",
+    explore: "探索",
     assets: "资产库",
     changelog: "更新日志",
     collapse: "收起",

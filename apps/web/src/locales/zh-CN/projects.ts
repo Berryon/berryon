@@ -139,6 +139,16 @@ export const projects = {
     },
   },
   explore: {
+    page: {
+      eyebrow: "Explore",
+      title: "公开作品",
+      description: "浏览已发布的视觉作品，打开详情，并复用适合你画布的案例。",
+      loading: "正在加载公开作品",
+      loadingMore: "正在加载更多作品...",
+      error: "探索页暂时不可用。",
+      emptyTitle: "暂无公开作品",
+      emptyDescription: "发布后的作品会显示在这里。",
+    },
     detail: {
       a11yTitle: "探索作品详情",
       a11yDescription: "预览精选案例，查看生成细节，并执行后续操作。",

@@ -46,6 +46,10 @@ test("remaining app and content pages are lazy-loaded", () => {
     /const CanvasNewPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/canvas\/new"\)/,
   );
   assert.match(appSource, /const PricingPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/pricing"\)/);
+  assert.match(
+    appSource,
+    /const ExplorePage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/explore\/index"\)/,
+  );
   assert.doesNotMatch(appSource, /import \{ AdminPage \} from "\.\/pages\/admin";/);
   assert.doesNotMatch(
     appSource,
@@ -106,8 +110,14 @@ test("app-owned base paths redirect to live app routes", () => {
     appSource,
     /path="\/brand-setup"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
   );
-  assert.match(appSource, /path="\/explore"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
   assert.match(appSource, /path="\/u"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
+});
+
+test("explore index route is protected by the app layout", () => {
+  assert.match(
+    appSource,
+    /<Route element=\{<AppLayout \/>\}>[\s\S]*path=\{ROUTES\.EXPLORE\}[\s\S]*<ExplorePage \/>/,
+  );
 });
 
 test("canvas new route is protected by the canvas layout before wildcard redirects", () => {
@@ -134,6 +144,9 @@ test("invalid nested app paths redirect to live app routes", () => {
     appSource,
     /path="\/brand-setup\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
   );
-  assert.match(appSource, /path="\/explore\/\*"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
+  assert.match(
+    appSource,
+    /path="\/explore\/\*"[\s\S]*<Navigate to=\{ROUTES\.EXPLORE\} replace \/>/,
+  );
   assert.match(appSource, /path="\/u\/\*"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
 });

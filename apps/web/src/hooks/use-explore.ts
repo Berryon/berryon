@@ -10,13 +10,15 @@ import type {
   UpdateExploreAssets,
   UpdateExploreWork,
 } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateProfileQueries } from "./use-profile";
 
 export const exploreKeys = {
   all: ["explore"] as const,
   lists: () => [...exploreKeys.all, "list"] as const,
   list: (params: ListExploreWorks) => [...exploreKeys.lists(), params] as const,
+  infiniteList: (params: Omit<ListExploreWorks, "cursor">) =>
+    [...exploreKeys.lists(), "infinite", params] as const,
   details: () => [...exploreKeys.all, "detail"] as const,
   detail: (params: GetExploreWorkDetail) => [...exploreKeys.details(), params] as const,
   projectMediaLists: () => [...exploreKeys.all, "project-media"] as const,
@@ -28,6 +30,16 @@ export function useExploreWorks(params: ListExploreWorks) {
   return useQuery({
     queryKey: exploreKeys.list(params),
     queryFn: () => unwrap(api.api.explore.list.$post({ json: params })),
+  });
+}
+
+export function useInfiniteExploreWorks(params: Omit<ListExploreWorks, "cursor">) {
+  return useInfiniteQuery({
+    queryKey: exploreKeys.infiniteList(params),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      unwrap(api.api.explore.list.$post({ json: { ...params, cursor: pageParam } })),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 }
 
