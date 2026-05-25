@@ -7,6 +7,7 @@ export const ROUTES = {
   HOME: "/",
   PRICING: "/pricing",
   LOGIN: "/login",
+  EXPLORE: "/explore",
   EXPLORE_DETAIL: "/explore/:slugOrId",
   PROFILE: "/u/:handle",
 

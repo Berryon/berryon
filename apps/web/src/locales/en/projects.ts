@@ -150,6 +150,17 @@ export const projects = {
     },
   },
   explore: {
+    page: {
+      eyebrow: "Explore",
+      title: "Public works",
+      description:
+        "Browse published visual work, open the details, and reuse what fits your canvas.",
+      loading: "Loading public works",
+      loadingMore: "Loading more works...",
+      error: "Explore is unavailable right now.",
+      emptyTitle: "No public works yet",
+      emptyDescription: "Published work will appear here.",
+    },
     detail: {
       a11yTitle: "Explore work detail",
       a11yDescription: "Preview a featured case, inspect its generation details, and take action.",

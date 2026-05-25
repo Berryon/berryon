@@ -46,6 +46,14 @@ test("app sidebar marks assets active while the asset library dialog is open", (
   assert.match(sidebarSource, /active: isAssetLibraryOpen/);
 });
 
+test("app sidebar links to explore inside the main workspace", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+
+  assert.match(sidebarSource, /title: t\("sidebar\.explore"\)/);
+  assert.match(sidebarSource, /href: ROUTES\.EXPLORE/);
+});
+
 test("app sidebar links product updates to the marketing apex", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");

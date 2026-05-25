@@ -1,8 +1,7 @@
-import { ExploreWorkCard, ExploreWorkCardSkeleton } from "@/components/explore/explore-work-card";
+import { ExploreMasonryGrid } from "@/components/explore/explore-masonry-grid";
 import { useExploreWorks } from "@/hooks/use-explore";
 import { getShowcaseExploreListParams } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
-import { Image } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 interface ExploreFeedSectionProps {
@@ -28,42 +27,15 @@ export function ExploreFeedSection({ className }: ExploreFeedSectionProps) {
         <p className="max-w-md text-sm text-muted-foreground">{t("home.explore.description")}</p>
       </div>
 
-      {isPending ? (
-        <div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-          aria-label={t("home.explore.loading")}
-        >
-          {["explore-sk-1", "explore-sk-2", "explore-sk-3", "explore-sk-4"].map((id) => (
-            <ExploreWorkCardSkeleton key={id} />
-          ))}
-        </div>
-      ) : null}
-
-      {!isPending && isError ? (
-        <div className="rounded-xl border border-border/70 bg-card/70 px-4 py-8 text-center text-sm text-muted-foreground">
-          {t("home.explore.error")}
-        </div>
-      ) : null}
-
-      {!isPending && !isError && works.length === 0 ? (
-        <div className="rounded-xl border border-border/70 bg-card/70 px-4 py-10 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border/70 bg-secondary/40 text-muted-foreground">
-            <Image className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h3 className="mt-4 text-sm font-medium text-foreground">
-            {t("home.explore.emptyTitle")}
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">{t("home.explore.emptyDescription")}</p>
-        </div>
-      ) : null}
-
-      {!isPending && !isError && works.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {works.map((work) => (
-            <ExploreWorkCard key={work.id} work={work} />
-          ))}
-        </div>
-      ) : null}
+      <ExploreMasonryGrid
+        works={works}
+        loading={isPending}
+        error={isError}
+        loadingLabel={t("home.explore.loading")}
+        errorLabel={t("home.explore.error")}
+        emptyTitle={t("home.explore.emptyTitle")}
+        emptyDescription={t("home.explore.emptyDescription")}
+      />
     </section>
   );
 }

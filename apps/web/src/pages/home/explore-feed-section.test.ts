@@ -7,4 +7,5 @@ const source = readFileSync(resolve(import.meta.dirname, "./explore-feed-section
 
 test("home explore section renders the showcase feed", () => {
   assert.match(source, /getShowcaseExploreListParams\(20\)/);
+  assert.match(source, /ExploreMasonryGrid/);
 });

@@ -6,6 +6,10 @@ test("session-aware home is the root route", () => {
   assert.equal(ROUTES.HOME, "/");
 });
 
+test("explore index route is owned by the app", () => {
+  assert.equal(ROUTES.EXPLORE, "/explore");
+});
+
 test("new canvas route can carry marketing import media without a project id", () => {
   assert.equal(ROUTES.CANVAS_NEW, "/canvas/new");
   assert.equal(
