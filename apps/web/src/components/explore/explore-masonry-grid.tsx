@@ -131,17 +131,17 @@ function ExploreMasonryCard({
         type="button"
         onClick={handleOpen}
         aria-label={t("home.explore.openWork", { title: work.title })}
-        className="group block h-full w-full overflow-hidden rounded-xl border border-border/80 bg-card/80 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="group relative block h-full w-full overflow-hidden rounded-xl border border-border/80 bg-card/80 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <div className="relative overflow-hidden bg-muted/30" style={{ height: item.imageHeight }}>
+        <div className="absolute inset-0 overflow-hidden bg-muted/30">
           {work.coverUrl ? (
             <CdnMediaPreview
               src={work.coverUrl}
               mediaType={null}
-              imagePreset="projectCard"
+              imagePreset="preview"
               videoPreset="assetCard"
               alt={work.title}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] group-focus-visible:scale-[1.025]"
+              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.025] group-focus-visible:scale-[1.025]"
               loading="lazy"
               decoding="async"
             />
@@ -152,7 +152,7 @@ function ExploreMasonryCard({
             </div>
           )}
         </div>
-        <div className="p-3">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-card via-card/85 to-transparent p-3 pt-10">
           <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
           <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
             <span>{t("home.explore.mediaCount", { count: work.mediaCount })}</span>

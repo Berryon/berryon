@@ -35,7 +35,7 @@ export interface ExploreMasonryLayout<TWork extends ExploreMasonrySource> {
 const DEFAULT_GAP = 16;
 const DEFAULT_MIN_COLUMN_WIDTH = 252;
 const DEFAULT_MAX_COLUMNS = 4;
-const DEFAULT_CAPTION_HEIGHT = 76;
+const DEFAULT_CAPTION_HEIGHT = 0;
 const DEFAULT_MIN_IMAGE_HEIGHT = 156;
 const DEFAULT_MAX_IMAGE_HEIGHT = 520;
 const FALLBACK_ASPECT_RATIO = 4 / 3;

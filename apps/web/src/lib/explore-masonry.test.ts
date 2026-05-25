@@ -41,6 +41,14 @@ test("explore masonry places items into the shortest column", () => {
   assert.ok(layout.totalHeight > layout.items[0].height);
 });
 
+test("explore masonry uses the media aspect ratio for the full card by default", () => {
+  const layout = buildExploreMasonryLayout([works[0]], {
+    containerWidth: 240,
+  });
+
+  assert.equal(layout.items[0].height, layout.items[0].imageHeight);
+});
+
 test("explore masonry returns only visible items with overscan", () => {
   const layout = buildExploreMasonryLayout(works, {
     containerWidth: 800,

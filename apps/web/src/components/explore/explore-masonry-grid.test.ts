@@ -19,6 +19,18 @@ test("explore masonry grid measures after async works mount the container", () =
   assert.match(source, /\}, \[hasWorks\]\)/);
 });
 
+test("explore masonry grid uses non-cropping image previews", () => {
+  assert.match(source, /imagePreset="preview"/);
+  assert.match(source, /object-contain/);
+  assert.doesNotMatch(source, /imagePreset="projectCard"/);
+  assert.doesNotMatch(source, /object-cover/);
+});
+
+test("explore masonry grid overlays info without changing media ratio", () => {
+  assert.match(source, /className="absolute inset-0 overflow-hidden/);
+  assert.match(source, /className="absolute inset-x-0 bottom-0/);
+});
+
 test("explore masonry grid does not render author attribution", () => {
   assert.doesNotMatch(source, /work\.author/);
   assert.doesNotMatch(source, /byAuthor/);
