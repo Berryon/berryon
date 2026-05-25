@@ -29,6 +29,8 @@ const IMAGE_EXTENSION_FORMATS: Record<string, ImageExportFormat> = {
   webp: "webp",
 };
 
+const SAFE_BLANK_OPEN_FEATURES = "noopener,noreferrer";
+
 /**
  * Fetch a file as blob. Works with data URLs and remote URLs.
  */
@@ -194,7 +196,7 @@ export async function downloadFileWithFallback(url: string, fileName: string): P
   const result = await downloadFile(url, fileName);
   if (!result.success) {
     // Fallback: open in new tab if fetch fails (e.g., CORS issues)
-    window.open(url, "_blank");
+    window.open(url, "_blank", SAFE_BLANK_OPEN_FEATURES);
   }
 }
 
@@ -241,7 +243,7 @@ export async function exportImageAsFormatWithFallback(
 
   const sourceFormat = getImageExportSourceFormat({ fileName, url });
   if (sourceFormat === format) {
-    window.open(url, "_blank");
+    window.open(url, "_blank", SAFE_BLANK_OPEN_FEATURES);
     return { success: true, converted: false, fallbackOpened: true };
   }
 

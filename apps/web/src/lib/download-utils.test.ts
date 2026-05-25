@@ -17,6 +17,13 @@ test("download utilities lazy-load jszip for archive exports", () => {
   assert.match(source, /const \{ default: JSZip \} = await import\("jszip"\);/);
 });
 
+test("download fallbacks isolate opened tabs", () => {
+  const safeOpenMatches = source.match(/window\.open\(url, "_blank", SAFE_BLANK_OPEN_FEATURES\)/g);
+
+  assert.equal(safeOpenMatches?.length, 2);
+  assert.match(source, /SAFE_BLANK_OPEN_FEATURES = "noopener,noreferrer"/);
+});
+
 test("image export helpers normalize common image formats", () => {
   assert.equal(getImageExportFormatFromMimeType("image/jpeg"), "jpg");
   assert.equal(getImageExportFormatFromMimeType("image/pjpeg"), "jpg");
