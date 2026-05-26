@@ -10,6 +10,7 @@ import {
 } from "./generation-task-finalization";
 import {
   type GenerationTaskSubmissionError,
+  retryGenerationTasks,
   submitGenerationTask,
 } from "./generation-task-service";
 
@@ -114,6 +115,103 @@ describe("generation-task-service submission", () => {
     });
     expect(storedTask?.provider).toBe("apimart");
     expect(storedTask?.providerModel).toBe("seedream-4.5");
+  });
+});
+
+describe("generation-task-service retry", () => {
+  const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+
+  it("retries Seedream 4.5 text-only multi-image tasks with fal provider routing", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const originalTaskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: originalTaskId,
+      projectId: null,
+      userId: account.id,
+      type: "image_generate",
+      status: "failed",
+      priority: 0,
+      requestPayload: {
+        operation: "generate",
+        payload: {
+          prompt: "Two product angles",
+          model: "seedream-4.5",
+          aspectRatio: "1:1",
+          imageSize: "2K",
+          numberOfImages: 2,
+        },
+      },
+      provider: "apimart",
+      providerModel: "seedream-4.5",
+      creditsReserved: 200,
+      creditsReservationStatus: "refunded",
+      attemptCount: 1,
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+      errorMessage: "previous provider failed",
+    });
+
+    const [retriedTask] = await retryGenerationTasks({
+      userId: account.id,
+      taskIds: [originalTaskId],
+      aiService: createTaskAiService({ fal: true, apimart: false }),
+    });
+
+    expect(retriedTask?.provider).toBe("fal");
+    expect(retriedTask?.providerModel).toBe("seedream-4.5");
+
+    const [creditRecord] = await db.select().from(creditRecords);
+    expect(creditRecord?.metadata).toMatchObject({
+      provider: "fal",
+      providerModel: "seedream-4.5",
+    });
+  });
+
+  it("rejects retrying Seedream 4.5 text-only multi-image tasks when fal.ai is unavailable", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const originalTaskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: originalTaskId,
+      projectId: null,
+      userId: account.id,
+      type: "image_generate",
+      status: "failed",
+      priority: 0,
+      requestPayload: {
+        operation: "generate",
+        payload: {
+          prompt: "Two product angles",
+          model: "seedream-4.5",
+          aspectRatio: "1:1",
+          imageSize: "2K",
+          numberOfImages: 2,
+        },
+      },
+      provider: "apimart",
+      providerModel: "seedream-4.5",
+      creditsReserved: 200,
+      creditsReservationStatus: "refunded",
+      attemptCount: 1,
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+      errorMessage: "previous provider failed",
+    });
+
+    await expect(
+      retryGenerationTasks({
+        userId: account.id,
+        taskIds: [originalTaskId],
+        aiService: createTaskAiService({ fal: false, apimart: true }),
+      }),
+    ).rejects.toMatchObject({
+      status: 503,
+      code: "MODEL_PROVIDER_UNAVAILABLE",
+    } satisfies Partial<GenerationTaskSubmissionError>);
+
+    const storedTasks = await db.select().from(generationTasks);
+    expect(storedTasks).toHaveLength(1);
   });
 });
 

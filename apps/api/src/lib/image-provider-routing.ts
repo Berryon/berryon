@@ -51,10 +51,9 @@ export function canExecuteGenerationTaskProvider(
   aiService: ProviderAvailabilityService,
   params: { provider: AIProvider; registeredProvider: AIProvider; providerModel: string },
 ): boolean {
-  const canExecuteProvider = aiService.canExecuteProvider?.(params.provider);
-  return (
-    canExecuteProvider ??
-    (params.provider === params.registeredProvider &&
-      aiService.canExecuteModel(params.providerModel))
-  );
+  if (params.provider === params.registeredProvider) {
+    return aiService.canExecuteModel(params.providerModel);
+  }
+
+  return aiService.canExecuteProvider?.(params.provider) ?? false;
 }

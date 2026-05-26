@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import {
-  type CreditRecordType,
   type DecomposeImageRequest,
   type EditVideo,
   type GenerateVideo,
@@ -12,12 +11,10 @@ import {
   quoteVideoCredits,
   quoteVideoEditCredits,
 } from "@repo/shared";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { generationTasks, projects } from "../db/schema";
-import type { IAIService } from "../services/types";
-import { type CreditExecutor, refundCredits, reserveCredits } from "./credits-service";
+import { generationTasks } from "../db/schema";
+import { refundCredits } from "./credits-service";
 import {
   type GenerateImageTaskRequest,
   type RemoveBackgroundTaskRequest,
@@ -33,16 +30,22 @@ import {
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
+  BACKEND_ACTIVE_TASK_LIMIT,
+  GenerationTaskSubmissionError,
+  assertCanExecuteGenerationTaskProvider,
+  assertProjectAccessTx,
+  getActiveTaskCountTx,
+  reserveCreditsForTaskTx,
+} from "./generation-task-service-helpers";
+import {
   type ProviderAvailabilityService,
-  canExecuteGenerationTaskProvider,
   getGenerationTaskProvider,
 } from "./image-provider-routing";
 
-const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
-  "queued",
-  "running",
-];
-export const BACKEND_ACTIVE_TASK_LIMIT = 2;
+export {
+  BACKEND_ACTIVE_TASK_LIMIT,
+  GenerationTaskSubmissionError,
+} from "./generation-task-service-helpers";
 
 type SubmitTaskCommon<T extends string, Request> = {
   type: T;
@@ -60,76 +63,6 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
-type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-export class GenerationTaskSubmissionError extends Error {
-  constructor(
-    message: string,
-    public readonly status: ContentfulStatusCode,
-    public readonly code: string,
-  ) {
-    super(message);
-    this.name = "GenerationTaskSubmissionError";
-  }
-}
-async function assertProjectAccessTx(
-  tx: DbTransaction,
-  params: {
-    projectId: string;
-    userId: string;
-  },
-) {
-  const [project] = await tx
-    .select({ id: projects.id, userId: projects.userId })
-    .from(projects)
-    .where(and(eq(projects.id, params.projectId), isNull(projects.deletedAt)));
-
-  if (!project) {
-    throw new GenerationTaskSubmissionError("Project not found", 404, "NOT_FOUND");
-  }
-
-  if (project.userId !== params.userId) {
-    throw new GenerationTaskSubmissionError(
-      "You don't have access to this project",
-      403,
-      "FORBIDDEN",
-    );
-  }
-}
-async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
-  const [{ value: activeTaskCount }] = await tx
-    .select({ value: count() })
-    .from(generationTasks)
-    .where(
-      and(
-        eq(generationTasks.userId, userId),
-        inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
-      ),
-    );
-
-  return activeTaskCount;
-}
-async function reserveCreditsForTaskTx(
-  tx: CreditExecutor,
-  params: {
-    userId: string;
-    taskId: string;
-    amount: number;
-    type: CreditRecordType;
-    metadata?: Record<string, unknown>;
-  },
-) {
-  return reserveCredits(
-    {
-      userId: params.userId,
-      amount: params.amount,
-      type: params.type,
-      taskId: params.taskId,
-      metadata: params.metadata,
-    },
-    tx,
-  );
-}
 
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
@@ -146,19 +79,11 @@ export async function submitGenerationTask(
   const dbTaskType = getDbTaskType(input.type);
   const requestPayload = buildRequestPayload(input);
   const taskId = options?.taskId ?? randomUUID();
-  if (
-    !canExecuteGenerationTaskProvider(input.aiService, {
-      provider,
-      registeredProvider,
-      providerModel,
-    })
-  ) {
-    throw new GenerationTaskSubmissionError(
-      `Model ${providerModel} is not available with the current provider configuration`,
-      503,
-      "MODEL_PROVIDER_UNAVAILABLE",
-    );
-  }
+  assertCanExecuteGenerationTaskProvider(input.aiService, {
+    provider,
+    registeredProvider,
+    providerModel,
+  });
 
   const task = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`);
@@ -345,7 +270,7 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
 export async function retryGenerationTasks(input: {
   userId: string;
   taskIds: string[];
-  aiService: Pick<IAIService, "canExecuteModel">;
+  aiService: ProviderAvailabilityService;
 }) {
   if (input.taskIds.length === 0) {
     return [];
@@ -393,13 +318,22 @@ export async function retryGenerationTasks(input: {
         });
       }
 
-      if (!input.aiService.canExecuteModel(task.providerModel)) {
-        throw new GenerationTaskSubmissionError(
-          `Model ${task.providerModel} is not available with the current provider configuration`,
-          503,
-          "MODEL_PROVIDER_UNAVAILABLE",
-        );
-      }
+      const imageRequest = (() => {
+        if (task.type !== "image_generate") return undefined;
+        const tagged = extractImageTaskPayload(task.requestPayload);
+        return tagged.operation === "generate" ? tagged.payload : undefined;
+      })();
+      const { provider, registeredProvider } = getGenerationTaskProvider({
+        taskType: task.type,
+        providerModel: task.providerModel,
+        request: imageRequest,
+      });
+
+      assertCanExecuteGenerationTaskProvider(input.aiService, {
+        provider,
+        registeredProvider,
+        providerModel: task.providerModel,
+      });
 
       const taskId = randomUUID();
       let creditsToReserve: number;
@@ -455,7 +389,7 @@ export async function retryGenerationTasks(input: {
           metadata: {
             ...(task.projectId ? { projectId: task.projectId } : {}),
             taskType: task.type,
-            provider: task.provider,
+            provider,
             providerModel: task.providerModel,
           },
         });
@@ -482,7 +416,7 @@ export async function retryGenerationTasks(input: {
           status: "queued",
           priority: task.priority,
           requestPayload: task.requestPayload,
-          provider: task.provider,
+          provider,
           providerModel: task.providerModel,
           creditsReserved: creditsToReserve,
           creditsReservationStatus: "reserved",
