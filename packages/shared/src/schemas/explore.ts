@@ -13,12 +13,32 @@ export type ExplorePromptVisibility = z.infer<typeof explorePromptVisibilitySche
 export const exploreReferencesVisibilitySchema = z.enum(["public", "hidden"]);
 export type ExploreReferencesVisibility = z.infer<typeof exploreReferencesVisibilitySchema>;
 
+export const exploreCategorySlugSchema = z.string().trim().min(1).max(80);
+export type ExploreCategorySlug = z.infer<typeof exploreCategorySlugSchema>;
+
+export const exploreCategorySchema = z.object({
+  slug: exploreCategorySlugSchema,
+  labelZh: z.string().trim().min(1).max(80),
+  labelEn: z.string().trim().min(1).max(120),
+  descriptionZh: z.string().trim().max(300).nullable(),
+  descriptionEn: z.string().trim().max(300).nullable(),
+  sortOrder: z.number().int().nonnegative(),
+  isActive: z.boolean(),
+});
+export type ExploreCategory = z.infer<typeof exploreCategorySchema>;
+
+export const listExploreCategoriesResponseSchema = z.object({
+  categories: z.array(exploreCategorySchema),
+});
+export type ListExploreCategoriesResponse = z.infer<typeof listExploreCategoriesResponseSchema>;
+
 export const exploreWorkSummarySchema = z.object({
   id: z.string().uuid(),
   slug: z.string().min(1),
   title: z.string(),
   description: z.string().nullable(),
   category: z.string().nullable(),
+  publicCategorySlug: exploreCategorySlugSchema.nullable(),
   tags: z.array(z.string()),
   coverAssetId: z.string().uuid().nullable(),
   coverUrl: z.string().url().nullable(),
@@ -77,6 +97,7 @@ export const listExploreWorksSchema = z.object({
   cursor: z.string().nullable().default(null),
   size: z.number().int().positive().max(50).default(20),
   category: z.string().min(1).max(80).optional(),
+  publicCategorySlug: exploreCategorySlugSchema.optional(),
   tag: z.string().min(1).max(80).optional(),
 });
 export type ListExploreWorks = z.infer<typeof listExploreWorksSchema>;
@@ -135,6 +156,7 @@ export const publishExploreWorkSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).optional(),
   category: z.string().trim().max(80).optional(),
+  publicCategorySlug: exploreCategorySlugSchema.optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
   promptVisibility: explorePromptVisibilitySchema.default("public"),
   referencesVisibility: exploreReferencesVisibilitySchema.default("hidden"),
@@ -154,6 +176,7 @@ export const updateExploreWorkSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
   description: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().max(80).nullable().optional(),
+  publicCategorySlug: exploreCategorySlugSchema.nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(8).optional(),
   promptVisibility: explorePromptVisibilitySchema.optional(),
   referencesVisibility: exploreReferencesVisibilitySchema.optional(),
