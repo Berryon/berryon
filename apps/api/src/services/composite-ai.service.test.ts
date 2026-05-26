@@ -54,6 +54,168 @@ describe("CompositeAIService", () => {
     expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
+  it("routes Seedream 4.5 text-only multi-image generation to fal.ai", async () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    const service = new CompositeAIService(vertex, fal, apimart);
+    const params = {
+      prompt: "Three product angles",
+      model: "seedream-4.5",
+      aspectRatio: "1:1",
+      imageSize: "2K" as const,
+      numberOfImages: 3,
+    };
+
+    await service.generateImages(params);
+
+    expect(fal.getGenerateCalls()).toEqual([params]);
+    expect(apimart.getGenerateCalls()).toEqual([]);
+    expect(vertex.getGenerateCalls()).toEqual([]);
+  });
+
+  it("routes Seedream 4.5 text-only multi-image single-result calls to fal.ai", async () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    const service = new CompositeAIService(vertex, fal, apimart);
+    const params = {
+      prompt: "Two product angles",
+      model: "seedream-4.5",
+      aspectRatio: "1:1",
+      imageSize: "2K" as const,
+      numberOfImages: 2,
+    };
+
+    await service.generateImage(params);
+
+    expect(fal.getGenerateCalls()).toEqual([params]);
+    expect(apimart.getGenerateCalls()).toEqual([]);
+    expect(vertex.getGenerateCalls()).toEqual([]);
+  });
+
+  it("does not silently fall back to APIMart when Seedream 4.5 text-only multi-image needs unconfigured fal.ai", async () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    fal.setConfigured(false);
+    const service = new CompositeAIService(vertex, fal, apimart);
+
+    await expect(
+      service.generateImages({
+        prompt: "Two product angles",
+        model: "seedream-4.5",
+        aspectRatio: "1:1",
+        imageSize: "2K",
+        numberOfImages: 2,
+      }),
+    ).rejects.toThrow('Model "seedream-4.5" request requires fal.ai');
+
+    expect(apimart.getGenerateCalls()).toEqual([]);
+    expect(vertex.getGenerateCalls()).toEqual([]);
+  });
+
+  it("keeps Seedream 4.5 single-image text-only generation on APIMart", async () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    const service = new CompositeAIService(vertex, fal, apimart);
+    const params = {
+      prompt: "A studio product photo",
+      model: "seedream-4.5",
+      aspectRatio: "1:1",
+      imageSize: "2K" as const,
+      numberOfImages: 1,
+    };
+
+    await service.generateImages(params);
+
+    expect(apimart.getGenerateCalls()).toEqual([params]);
+    expect(fal.getGenerateCalls()).toEqual([]);
+    expect(vertex.getGenerateCalls()).toEqual([]);
+  });
+
+  it("keeps Seedream 4.5 reference-image multi-image generation on APIMart", async () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    const service = new CompositeAIService(vertex, fal, apimart);
+    const params = {
+      prompt: "Generate two variations from this reference",
+      model: "seedream-4.5",
+      aspectRatio: "1:1",
+      imageSize: "2K" as const,
+      numberOfImages: 2,
+      referenceImages: ["data:image/png;base64,aW1hZ2U="],
+    };
+
+    await service.generateImages(params);
+
+    expect(apimart.getGenerateCalls()).toEqual([params]);
+    expect(fal.getGenerateCalls()).toEqual([]);
+    expect(vertex.getGenerateCalls()).toEqual([]);
+  });
+
+  it("keeps Seedream 5 Lite text-only multi-image generation on APIMart", async () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    const service = new CompositeAIService(vertex, fal, apimart);
+    const params = {
+      prompt: "Three product angles",
+      model: "seedream-5-lite",
+      aspectRatio: "1:1",
+      imageSize: "2K" as const,
+      numberOfImages: 3,
+    };
+
+    await service.generateImages(params);
+
+    expect(apimart.getGenerateCalls()).toEqual([params]);
+    expect(fal.getGenerateCalls()).toEqual([]);
+    expect(vertex.getGenerateCalls()).toEqual([]);
+  });
+
+  it("estimates Seedream 4.5 text-only multi-image credits through the same fal.ai routing decision", () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    fal.estimateCredits = () => 321;
+    apimart.estimateCredits = () => 654;
+    const service = new CompositeAIService(vertex, fal, apimart);
+
+    expect(
+      service.estimateCredits({
+        prompt: "Three product angles",
+        model: "seedream-4.5",
+        aspectRatio: "1:1",
+        imageSize: "2K",
+        numberOfImages: 3,
+      }),
+    ).toBe(321);
+  });
+
+  it("keeps unknown image models fail-closed instead of falling back", async () => {
+    const vertex = new MockGeminiAIService();
+    const fal = new MockGeminiAIService();
+    const apimart = new MockGeminiAIService();
+    const service = new CompositeAIService(vertex, fal, apimart);
+
+    await expect(
+      service.generateImages({
+        prompt: "A studio product photo",
+        model: "unknown-model",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+      }),
+    ).rejects.toThrow('Unknown model ID "unknown-model"');
+
+    expect(apimart.getGenerateCalls()).toEqual([]);
+    expect(fal.getGenerateCalls()).toEqual([]);
+    expect(vertex.getGenerateCalls()).toEqual([]);
+  });
+
   it("routes APIMart-registered video models to APIMart", async () => {
     const vertex = new MockGeminiAIService();
     const fal = new MockGeminiAIService();

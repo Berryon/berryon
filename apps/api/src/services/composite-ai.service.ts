@@ -1,7 +1,8 @@
 /**
  * Composite AI Service
  * Routes every operation to a provider derived from the central registries.
- * No string special-casing and no silent fallbacks — unknown model IDs or a
+ * Request-shape exceptions stay explicit here so unsupported provider shapes
+ * do not turn into silent fallbacks. Unknown model IDs or a
  * required-but-unconfigured provider both throw with a clear message.
  */
 
@@ -72,12 +73,31 @@ export class CompositeAIService implements IAIService {
     return this.vertex;
   }
 
+  private shouldUseFalForImageRequest(params: GenerateImageParams): boolean {
+    return (
+      params.model === "seedream-4.5" &&
+      (params.numberOfImages ?? 1) > 1 &&
+      !params.referenceImages?.length
+    );
+  }
+
+  private resolveForImageRequest(params: GenerateImageParams): IAIService {
+    const modelId = params.model ?? DEFAULT_IMAGE_MODEL;
+    if (!this.shouldUseFalForImageRequest(params)) {
+      return this.resolveForModel(modelId);
+    }
+    if (!this.fal?.isConfigured()) {
+      throw new Error(`Model "${modelId}" request requires fal.ai, but FAL_KEY is not configured`);
+    }
+    return this.fal;
+  }
+
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
-    return this.resolveForModel(params.model ?? DEFAULT_IMAGE_MODEL).generateImage(params);
+    return this.resolveForImageRequest(params).generateImage(params);
   }
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
-    return this.resolveForModel(params.model ?? DEFAULT_IMAGE_MODEL).generateImages(params);
+    return this.resolveForImageRequest(params).generateImages(params);
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
@@ -96,7 +116,7 @@ export class CompositeAIService implements IAIService {
   }
 
   estimateCredits(params: GenerateImageParams): number {
-    return this.resolveForModel(params.model ?? DEFAULT_IMAGE_MODEL).estimateCredits(params);
+    return this.resolveForImageRequest(params).estimateCredits(params);
   }
 
   estimateInpaintCredits(): number {
