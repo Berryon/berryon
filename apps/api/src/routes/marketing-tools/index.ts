@@ -28,11 +28,15 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
+import { buildLogoGenerationPrompt } from "./logo-prompts";
 
 const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "gpt-image-2",
   "nano-banana-2",
   "clumsy-scribble-generator",
+  "ai-watermark-remover",
+  "ai-logo-generator",
+  "photo-to-cartoon",
 ]);
 
 const UPSCALE_TOOL_SLUGS = new Set(["ai-image-upscaler"]);
@@ -155,6 +159,22 @@ function normalizeImageRequest(
   };
 }
 
+function normalizeMarketingGenerationData(data: z.infer<typeof generateMarketingToolSchema>) {
+  if (data.toolSlug !== "ai-logo-generator") return data;
+
+  const logoPrompt = buildLogoGenerationPrompt({
+    promptSlug: data.promptSlug,
+    userBrief: data.prompt,
+  });
+  if (!logoPrompt) return null;
+
+  return {
+    ...data,
+    prompt: logoPrompt.prompt,
+    promptSlug: logoPrompt.promptSlug,
+  };
+}
+
 function getMarketingTaskMetadata(data: { toolSlug: string; promptSlug?: string }) {
   return {
     marketingTool: {
@@ -245,6 +265,11 @@ const marketingToolsRoute = new Hono()
       return errors.badRequest(c, "Unsupported marketing tool");
     }
 
+    const generationData = normalizeMarketingGenerationData(data);
+    if (!generationData) {
+      return errors.badRequest(c, "Unsupported logo style");
+    }
+
     const rateLimitError = checkAIRateLimit(c, session.user.id);
     if (rateLimitError) return rateLimitError;
 
@@ -255,8 +280,8 @@ const marketingToolsRoute = new Hono()
         projectId: null,
         aiService,
         source: "marketing_tool",
-        metadata: getMarketingTaskMetadata(data),
-        request: normalizeImageRequest(data),
+        metadata: getMarketingTaskMetadata(generationData),
+        request: normalizeImageRequest(generationData),
       });
 
       return ok(c, { task }, 201);
