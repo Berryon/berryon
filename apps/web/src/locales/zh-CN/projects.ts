@@ -151,6 +151,40 @@ export const projects = {
       emptyTitle: "暂无公开作品",
       emptyDescription: "发布后的作品会显示在这里。",
     },
+    categories: {
+      "brand-visuals": {
+        label: "品牌与视觉系统",
+        description: "Logo、品牌主视觉、账号视觉、品牌调性延展。",
+      },
+      "ecommerce-product": {
+        label: "电商商品图",
+        description: "主图、详情图、卖点图、套装图。",
+      },
+      "paid-ad-creative": {
+        label: "付费广告素材",
+        description: "短视频首帧、信息流广告、投放变体。",
+      },
+      "small-business": {
+        label: "小店经营素材",
+        description: "菜单、活动海报、价目表、门店公告。",
+      },
+      "creator-content": {
+        label: "内容创作者素材",
+        description: "视频封面、栏目封面、账号视觉。",
+      },
+      "local-services": {
+        label: "本地服务业素材",
+        description: "美容、健身、餐饮、教育、摄影等服务业营销素材。",
+      },
+      "knowledge-products": {
+        label: "知识/IP 产品素材",
+        description: "课程封面、电子书封面、直播预告。",
+      },
+      "marketplace-listings": {
+        label: "Marketplace 素材",
+        description: "Listing 图、详情页、SKU 对比、review-led ad frame。",
+      },
+    },
     detail: {
       a11yTitle: "探索作品详情",
       a11yDescription: "预览精选案例，查看生成细节，并执行后续操作。",

@@ -1,16 +1,15 @@
 import { ExploreMasonryGrid } from "@/components/explore/explore-masonry-grid";
 import { useExploreCategories, useInfiniteExploreWorks } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
-import type { ExploreCategory } from "@repo/shared";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-function getCategoryLabel(category: ExploreCategory, language: string | undefined) {
-  return language?.toLowerCase().startsWith("zh") ? category.labelZh : category.labelEn;
+function getCategoryLabelKey(categorySlug: string) {
+  return `explore.categories.${categorySlug}.label`;
 }
 
 export function ExplorePage() {
-  const { i18n, t } = useTranslation("projects");
+  const { t } = useTranslation("projects");
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
   const { data: categoriesData } = useExploreCategories();
   const categories = categoriesData?.categories ?? [];
@@ -26,13 +25,8 @@ export function ExplorePage() {
   const works = useMemo(() => data?.pages.flatMap((page) => page.works) ?? [], [data]);
   const categoryLabels = useMemo(
     () =>
-      new Map(
-        categories.map((category) => [
-          category.slug,
-          getCategoryLabel(category, i18n.resolvedLanguage),
-        ]),
-      ),
-    [categories, i18n.resolvedLanguage],
+      new Map(categories.map((category) => [category.slug, t(getCategoryLabelKey(category.slug))])),
+    [categories, t],
   );
 
   return (
@@ -85,7 +79,7 @@ export function ExplorePage() {
                     : "border-border bg-card/60 text-muted-foreground hover:border-border/90 hover:text-foreground",
                 )}
               >
-                {getCategoryLabel(category, i18n.resolvedLanguage)}
+                {t(getCategoryLabelKey(category.slug))}
               </button>
             );
           })}
