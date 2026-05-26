@@ -239,33 +239,34 @@ describe("APIMart image adapter", () => {
     expect(result.images[0].imageData).toEqual(downloadedImage);
   });
 
-  it("splits Seedream text-only batches into single-image APIMart requests", async () => {
+  it("submits Seedream 5 Lite text-only batches with native APIMart n", async () => {
     const downloadedImage = Buffer.from("seedream-image-bytes");
     const submittedBodies: unknown[] = [];
-    let submitCount = 0;
     const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
       if (url === "https://api.apimart.ai/v1/images/generations") {
-        submitCount += 1;
         submittedBodies.push(JSON.parse(init?.body ?? "{}"));
         return new Response(
           JSON.stringify({
             code: 200,
-            data: [{ status: "submitted", task_id: `seedream-task-${submitCount}` }],
+            data: [{ status: "submitted", task_id: "seedream-task-1" }],
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
 
-      const taskMatch = url.match(/\/v1\/tasks\/(seedream-task-\d+)/);
-      if (taskMatch) {
+      if (url === "https://api.apimart.ai/v1/tasks/seedream-task-1?language=zh") {
         return new Response(
           JSON.stringify({
             code: 200,
             data: {
-              id: taskMatch[1],
+              id: "seedream-task-1",
               status: "completed",
               result: {
-                images: [{ url: [`https://upload.apimart.ai/${taskMatch[1]}.png`] }],
+                images: [
+                  { url: "https://upload.apimart.ai/seedream-task-1-1.png" },
+                  { url: "https://upload.apimart.ai/seedream-task-1-2.png" },
+                  { url: "https://upload.apimart.ai/seedream-task-1-3.png" },
+                ],
               },
             },
           }),
@@ -291,7 +292,7 @@ describe("APIMart image adapter", () => {
     });
 
     const result = await adapter.generateImages({
-      model: "seedream-4.5",
+      model: "seedream-5-lite",
       prompt: "studio product photo",
       aspectRatio: "1:1",
       imageSize: "2K",
@@ -299,18 +300,16 @@ describe("APIMart image adapter", () => {
       onProviderRequestId: (id) => recordedTaskIds.push(id),
     });
 
-    expect(submittedBodies).toHaveLength(3);
-    expect(submittedBodies).toEqual(
-      Array.from({ length: 3 }, () => ({
-        model: "doubao-seedance-4-5",
-        prompt: "studio product photo",
-        resolution: "2K",
-        size: "1:1",
-        n: 1,
-      })),
-    );
-    expect(recordedTaskIds).toEqual(["seedream-task-1", "seedream-task-2", "seedream-task-3"]);
-    expect(result.providerRequestId).toBe("seedream-task-1,seedream-task-2,seedream-task-3");
+    expect(submittedBodies).toHaveLength(1);
+    expect(submittedBodies[0]).toMatchObject({
+      model: "doubao-seedream-5-0-lite",
+      prompt: "studio product photo",
+      resolution: "2K",
+      size: "1:1",
+      n: 3,
+    });
+    expect(recordedTaskIds).toEqual(["seedream-task-1"]);
+    expect(result.providerRequestId).toBe("seedream-task-1");
     expect(result.images).toHaveLength(3);
   });
 });

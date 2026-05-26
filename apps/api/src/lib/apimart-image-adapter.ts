@@ -165,14 +165,6 @@ function getApimartModelConfig(modelId: string | undefined): ApimartModelConfig 
   return config;
 }
 
-function shouldSplitSeedreamTextBatch(params: GenerateImageParams): boolean {
-  return (
-    (params.model === "seedream-4.5" || params.model === "seedream-5-lite") &&
-    (params.numberOfImages ?? 1) > 1 &&
-    !params.referenceImages?.length
-  );
-}
-
 export function canApimartExecuteModel(modelId: string): boolean {
   return modelId in APIMART_IMAGE_MODEL_CONFIGS;
 }
@@ -329,48 +321,12 @@ export class ApimartImageGenerationAdapter {
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
     const startTime = Date.now();
-    if (shouldSplitSeedreamTextBatch(params)) {
-      return this.generateSeedreamTextBatch(params, startTime);
-    }
-
     return this.generateSingleRequest(params, startTime);
-  }
-
-  private async generateSeedreamTextBatch(
-    params: GenerateImageParams,
-    startTime: number,
-  ): Promise<GenerateMultipleImagesResult> {
-    const imageCount = params.numberOfImages ?? 1;
-    const providerRequestIds: string[] = [];
-    const images: GenerateImageResult[] = [];
-
-    for (let index = 0; index < imageCount; index += 1) {
-      const result = await this.generateSingleRequest(
-        {
-          ...params,
-          numberOfImages: 1,
-          onProviderRequestId: (id) => {
-            providerRequestIds.push(id);
-            params.onProviderRequestId?.(id);
-          },
-        },
-        startTime,
-        images.length,
-      );
-      images.push(...result.images);
-    }
-
-    return {
-      images,
-      totalDurationMs: Date.now() - startTime,
-      providerRequestId: providerRequestIds.join(","),
-    };
   }
 
   private async generateSingleRequest(
     params: GenerateImageParams,
     startTime: number,
-    imageIndexOffset = 0,
   ): Promise<GenerateMultipleImagesResult> {
     const requestBody = buildApimartImageGenerationBody(params);
     const taskId = await this.submitGeneration(requestBody);
@@ -384,9 +340,7 @@ export class ApimartImageGenerationAdapter {
 
     const dimensions = calculateDimensions(params);
     const images = await Promise.all(
-      imageUrls.map((url, index) =>
-        this.downloadImage(url, dimensions, startTime, imageIndexOffset + index),
-      ),
+      imageUrls.map((url, index) => this.downloadImage(url, dimensions, startTime, index)),
     );
 
     return {
