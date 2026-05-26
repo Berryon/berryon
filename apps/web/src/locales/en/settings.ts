@@ -133,7 +133,7 @@ export const settings = {
     shareDescription:
       "Share this link with someone who does not have a Berryon account yet. They get {{referredRewardCredits}} credits as soon as they sign up through it.",
     qualificationRule:
-      "You earn {{referrerRewardCredits}} credits after they keep the account for 24 hours and complete their first successful generation.",
+      "You earn {{referrerRewardCredits}} credits as soon as they sign up successfully through your invite link.",
     weeklyCapRule:
       "Referral rewards are capped at {{weeklyReferralCapCredits}} credits per week; suspicious or duplicate signups do not qualify.",
     linkLabel: "Invite link",

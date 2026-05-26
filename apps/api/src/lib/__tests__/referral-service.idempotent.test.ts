@@ -1,4 +1,4 @@
-import { REFERRED_REWARD } from "@repo/shared";
+import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
@@ -15,33 +15,42 @@ describe("applyReferral — idempotency", () => {
     // First apply — should succeed
     await applyReferral(referred.id, code);
 
-    const balanceAfterFirst = (
+    const referredBalanceAfterFirst = (
       await db.select({ credits: user.credits }).from(user).where(eq(user.id, referred.id))
+    )[0]?.credits;
+    const referrerBalanceAfterFirst = (
+      await db.select({ credits: user.credits }).from(user).where(eq(user.id, referrer.id))
     )[0]?.credits;
 
     // Second apply — must NOT throw, must NOT double-award
     await applyReferral(referred.id, code);
 
-    const balanceAfterSecond = (
+    const referredBalanceAfterSecond = (
       await db.select({ credits: user.credits }).from(user).where(eq(user.id, referred.id))
     )[0]?.credits;
+    const referrerBalanceAfterSecond = (
+      await db.select({ credits: user.credits }).from(user).where(eq(user.id, referrer.id))
+    )[0]?.credits;
 
-    expect(balanceAfterSecond).toBe(balanceAfterFirst);
+    expect(referredBalanceAfterSecond).toBe(referredBalanceAfterFirst);
+    expect(referrerBalanceAfterSecond).toBe(referrerBalanceAfterFirst);
 
     const [referral] = await db
       .select()
       .from(referrals)
       .where(eq(referrals.referredId, referred.id));
-    expect(referral?.referrerCreditsAwarded).toBe(0);
+    expect(referral?.referrerCreditsAwarded).toBe(REFERRER_REWARD);
     expect(referral?.referredCreditsAwarded).toBe(REFERRED_REWARD);
-    expect(referral?.referrerRewardStatus).toBe("pending");
+    expect(referral?.referrerRewardStatus).toBe("granted");
 
     const referralCreditRecords = await db
       .select()
       .from(creditRecords)
       .where(eq(creditRecords.type, "referral"));
-    expect(referralCreditRecords).toHaveLength(1);
-    expect(referralCreditRecords[0]?.userId).toBe(referred.id);
-    expect(referralCreditRecords[0]?.amount).toBe(REFERRED_REWARD);
+    expect(referralCreditRecords).toHaveLength(2);
+    expect(referralCreditRecords.map((record) => record.amount).sort((a, b) => a - b)).toEqual([
+      REFERRER_REWARD,
+      REFERRED_REWARD,
+    ]);
   });
 });

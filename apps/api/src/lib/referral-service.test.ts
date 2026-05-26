@@ -2,47 +2,14 @@ import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../db";
-import { creditRecords, generationTasks, referrals, user } from "../db/schema";
-import { createTestProject, createTestUser } from "../test/setup";
+import { creditRecords, referrals, user } from "../db/schema";
+import { createTestUser } from "../test/setup";
 import {
   applyReferral,
   generateReferralCode,
   getReferralStats,
-  grantQualifiedReferralRewardsForUser,
   setReferralCode,
 } from "./referral-service";
-
-async function ageUser(userId: string) {
-  const createdAt = new Date("2026-04-27T00:00:00.000Z");
-  await db.update(user).set({ createdAt }).where(eq(user.id, userId));
-  await db
-    .update(referrals)
-    .set({ createdAt: new Date(createdAt.getTime() + 5 * 60 * 1000) })
-    .where(eq(referrals.referredId, userId));
-}
-
-async function createConsumedSuccessfulGeneration(userId: string) {
-  const project = await createTestProject(userId);
-  await db.insert(generationTasks).values({
-    projectId: project.id,
-    userId,
-    type: "image_generate",
-    status: "succeeded",
-    requestPayload: {
-      projectId: project.id,
-      prompt: "qualified",
-      model: "nano-banana-2",
-      aspectRatio: "1:1",
-      imageSize: "1K",
-      numberOfImages: 1,
-    },
-    provider: "fal",
-    providerModel: "nano-banana-2",
-    creditsReserved: 20,
-    creditsReservationStatus: "consumed",
-    finishedAt: new Date("2026-04-28T00:00:00.000Z"),
-  });
-}
 
 describe("referral-service", () => {
   describe("generateReferralCode", () => {
@@ -71,7 +38,7 @@ describe("referral-service", () => {
   });
 
   describe("applyReferral", () => {
-    it("should award referred credits immediately and leave referrer reward pending", async () => {
+    it("should award referred and referrer credits immediately", async () => {
       const referrer = await createTestUser({ credits: 100 });
       await setReferralCode(referrer.id);
       const [referrerData] = await db.select().from(user).where(eq(user.id, referrer.id));
@@ -81,7 +48,7 @@ describe("referral-service", () => {
       await applyReferral(referred.id, referrerData.referralCode!);
 
       const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
-      expect(updatedReferrer.credits).toBe(100);
+      expect(updatedReferrer.credits).toBe(100 + REFERRER_REWARD);
 
       const [updatedReferred] = await db.select().from(user).where(eq(user.id, referred.id));
       expect(updatedReferred.credits).toBe(REFERRED_REWARD);
@@ -90,9 +57,9 @@ describe("referral-service", () => {
       expect(refs).toHaveLength(1);
       expect(refs[0].referrerId).toBe(referrer.id);
       expect(refs[0].referredId).toBe(referred.id);
-      expect(refs[0].referrerCreditsAwarded).toBe(0);
+      expect(refs[0].referrerCreditsAwarded).toBe(REFERRER_REWARD);
       expect(refs[0].referredCreditsAwarded).toBe(REFERRED_REWARD);
-      expect(refs[0].referrerRewardStatus).toBe("pending");
+      expect(refs[0].referrerRewardStatus).toBe("granted");
     });
 
     it("should throw for invalid referral code", async () => {
@@ -143,7 +110,7 @@ describe("referral-service", () => {
   });
 
   describe("getReferralStats", () => {
-    it("should return referral count and total credits", async () => {
+    it("should return referral count and total credits earned immediately", async () => {
       const referrer = await createTestUser({ credits: 100 });
       await setReferralCode(referrer.id);
       const [referrerData] = await db.select().from(user).where(eq(user.id, referrer.id));
@@ -154,21 +121,11 @@ describe("referral-service", () => {
       await applyReferral(ref1.id, referrerData.referralCode!);
       await applyReferral(ref2.id, referrerData.referralCode!);
 
-      const statsBeforeQualification = await getReferralStats(referrer.id);
+      const stats = await getReferralStats(referrer.id);
 
-      expect(statsBeforeQualification.totalReferrals).toBe(2);
-      expect(statsBeforeQualification.totalCreditsEarned).toBe(0);
-      expect(statsBeforeQualification.referralCode).toBe(referrerData.referralCode);
-
-      await ageUser(ref1.id);
-      await createConsumedSuccessfulGeneration(ref1.id);
-      await grantQualifiedReferralRewardsForUser(ref1.id);
-
-      const statsAfterQualification = await getReferralStats(referrer.id);
-
-      expect(statsAfterQualification.totalReferrals).toBe(2);
-      expect(statsAfterQualification.totalCreditsEarned).toBe(REFERRER_REWARD);
-      expect(statsAfterQualification.referralCode).toBe(referrerData.referralCode);
+      expect(stats.totalReferrals).toBe(2);
+      expect(stats.totalCreditsEarned).toBe(REFERRER_REWARD * 2);
+      expect(stats.referralCode).toBe(referrerData.referralCode);
     });
 
     it("should return zero stats for user with no referrals", async () => {

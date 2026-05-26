@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { rewardPolicyI18nValues } from "@/lib/reward-policy-i18n";
-import { CheckCircle, Clock, Gift, LinkSimple, ShieldCheck, Users } from "@phosphor-icons/react";
+import { CheckCircle, Gift, LinkSimple, ShieldCheck, Users } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -47,7 +47,7 @@ export function ReferralTab() {
           </CardDescription>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li className="flex gap-2">
-              <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{t("referral.qualificationRule", rewardPolicyI18nValues)}</span>
             </li>
             <li className="flex gap-2">

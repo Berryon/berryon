@@ -74,30 +74,39 @@ async function getReferral(referredUserId: string) {
 }
 
 describe("referral-service reward policy", () => {
-  it("grants the referred user reward immediately", async () => {
+  it("grants referral rewards immediately when signup referral is applied", async () => {
     const { referrer, referred } = await setupReferral();
 
     const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
     const [updatedReferred] = await db.select().from(user).where(eq(user.id, referred.id));
 
-    expect(updatedReferrer.credits).toBe(referrer.credits);
+    expect(updatedReferrer.credits).toBe(referrer.credits + REFERRER_REWARD);
     expect(updatedReferred.credits).toBe(REFERRED_REWARD);
   });
 
-  it("creates a pending referral with no referrer credits awarded", async () => {
+  it("records a granted referrer reward without waiting for generation qualification", async () => {
     const { referred } = await setupReferral();
 
     const referral = await getReferral(referred.id);
 
-    expect(referral?.referrerCreditsAwarded).toBe(0);
+    expect(referral?.referrerCreditsAwarded).toBe(REFERRER_REWARD);
     expect(referral?.referredCreditsAwarded).toBe(REFERRED_REWARD);
-    expect(referral?.referrerRewardStatus).toBe("pending");
+    expect(referral?.referrerRewardStatus).toBe("granted");
+    expect(referral?.referrerRewardQualifiedAt).toBeTruthy();
+    expect(referral?.referrerRewardAwardedAt).toBeTruthy();
   });
 
-  it("grants a pending referrer reward after account age and consumed generation qualify", async () => {
-    const { referrer, referred } = await setupReferral();
-    await ageUser(referred.id);
-    await createConsumedSuccessfulGeneration(referred.id);
+  it("grants a legacy pending referrer reward without account age or generation qualification", async () => {
+    const referrer = await createTestUser({ credits: 100 });
+    const referred = await createTestUser({ credits: 0 });
+    await db.update(user).set({ referredBy: referrer.id }).where(eq(user.id, referred.id));
+    await db.insert(referrals).values({
+      referrerId: referrer.id,
+      referredId: referred.id,
+      referrerCreditsAwarded: 0,
+      referredCreditsAwarded: REFERRED_REWARD,
+      referrerRewardStatus: "pending",
+    });
 
     await grantQualifiedReferralRewardsForUser(referred.id);
 
@@ -125,12 +134,12 @@ describe("referral-service reward policy", () => {
   });
 
   it("blocks the referrer reward when the current UTC week cap is exhausted", async () => {
-    const { referrer, referred } = await setupReferral();
-    await ageUser(referred.id);
-    await createConsumedSuccessfulGeneration(referred.id);
+    const referrer = await createTestUser({ credits: 100 });
+    const referred = await createTestUser({ credits: 0 });
+    const code = await setReferralCode(referrer.id);
     await createAwardedReferralForCurrentWeek(referrer.id, MAX_WEEKLY_REFERRAL_REWARDS);
 
-    await grantQualifiedReferralRewardsForUser(referred.id);
+    await applyReferral(referred.id, code);
 
     const referral = await getReferral(referred.id);
     const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
@@ -142,12 +151,12 @@ describe("referral-service reward policy", () => {
   });
 
   it("awards partial credits when the weekly cap has partial headroom", async () => {
-    const { referrer, referred } = await setupReferral();
-    await ageUser(referred.id);
-    await createConsumedSuccessfulGeneration(referred.id);
+    const referrer = await createTestUser({ credits: 100 });
+    const referred = await createTestUser({ credits: 0 });
+    const code = await setReferralCode(referrer.id);
     await createAwardedReferralForCurrentWeek(referrer.id, MAX_WEEKLY_REFERRAL_REWARDS - 5);
 
-    await grantQualifiedReferralRewardsForUser(referred.id);
+    await applyReferral(referred.id, code);
 
     const referral = await getReferral(referred.id);
     const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
@@ -201,23 +210,17 @@ describe("referral-service reward policy", () => {
     expect(records[0]?.amount).toBe(5);
   });
 
-  it("serializes concurrent qualification so weekly cap headroom is not exceeded", async () => {
+  it("serializes concurrent signup rewards so weekly cap headroom is not exceeded", async () => {
     const referrer = await createTestUser({ credits: 100 });
     const code = await setReferralCode(referrer.id);
     const firstReferred = await createTestUser({ credits: 0 });
     const secondReferred = await createTestUser({ credits: 0 });
 
-    await applyReferral(firstReferred.id, code);
-    await applyReferral(secondReferred.id, code);
-    await ageUser(firstReferred.id);
-    await ageUser(secondReferred.id);
-    await createConsumedSuccessfulGeneration(firstReferred.id);
-    await createConsumedSuccessfulGeneration(secondReferred.id);
     await createAwardedReferralForCurrentWeek(referrer.id, MAX_WEEKLY_REFERRAL_REWARDS - 10);
 
     await Promise.all([
-      grantQualifiedReferralRewardsForUser(firstReferred.id),
-      grantQualifiedReferralRewardsForUser(secondReferred.id),
+      applyReferral(firstReferred.id, code),
+      applyReferral(secondReferred.id, code),
     ]);
 
     const [weeklyTotal] = await db
@@ -226,7 +229,7 @@ describe("referral-service reward policy", () => {
       })
       .from(referrals)
       .where(eq(referrals.referrerId, referrer.id));
-    const pendingReferralRows = await db
+    const grantedReferralRows = await db
       .select()
       .from(referrals)
       .where(
@@ -235,15 +238,22 @@ describe("referral-service reward policy", () => {
           eq(referrals.referrerCreditsAwarded, REFERRER_REWARD),
         ),
       );
+    const blockedReferralRows = await db
+      .select()
+      .from(referrals)
+      .where(
+        and(eq(referrals.referrerId, referrer.id), eq(referrals.referrerRewardStatus, "blocked")),
+      );
 
     expect(weeklyTotal?.total).toBe(MAX_WEEKLY_REFERRAL_REWARDS);
-    expect(pendingReferralRows).toHaveLength(0);
+    expect(grantedReferralRows).toHaveLength(1);
+    expect(blockedReferralRows).toHaveLength(1);
   });
 
   it("blocks the referrer reward when the referred user's signup bonus was blocked", async () => {
-    const { referrer, referred } = await setupReferral();
-    await ageUser(referred.id);
-    await createConsumedSuccessfulGeneration(referred.id);
+    const referrer = await createTestUser({ credits: 100 });
+    const referred = await createTestUser({ credits: 0 });
+    const code = await setReferralCode(referrer.id);
     await db.insert(rewardEvents).values({
       userId: referred.id,
       type: "signup_bonus",
@@ -251,7 +261,7 @@ describe("referral-service reward policy", () => {
       reason: "ip_weekly_limit",
     });
 
-    await grantQualifiedReferralRewardsForUser(referred.id);
+    await applyReferral(referred.id, code);
 
     const referral = await getReferral(referred.id);
     const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));

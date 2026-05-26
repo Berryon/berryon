@@ -3,7 +3,7 @@
  */
 
 /** Credits awarded to the referrer when their invite is used */
-export const REFERRER_REWARD = 20;
+export const REFERRER_REWARD = 10;
 
 /** Credits awarded to the new user who signs up via referral */
 export const REFERRED_REWARD = 20;
