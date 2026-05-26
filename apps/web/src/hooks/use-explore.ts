@@ -15,6 +15,7 @@ import { invalidateProfileQueries } from "./use-profile";
 
 export const exploreKeys = {
   all: ["explore"] as const,
+  categories: () => [...exploreKeys.all, "categories"] as const,
   lists: () => [...exploreKeys.all, "list"] as const,
   list: (params: ListExploreWorks) => [...exploreKeys.lists(), params] as const,
   infiniteList: (params: Omit<ListExploreWorks, "cursor">) =>
@@ -25,6 +26,13 @@ export const exploreKeys = {
   projectMedia: (params: ListExploreProjectMedia) =>
     [...exploreKeys.projectMediaLists(), params] as const,
 };
+
+export function useExploreCategories() {
+  return useQuery({
+    queryKey: exploreKeys.categories(),
+    queryFn: () => unwrap(api.api.explore.categories.$post()),
+  });
+}
 
 export function useExploreWorks(params: ListExploreWorks) {
   return useQuery({

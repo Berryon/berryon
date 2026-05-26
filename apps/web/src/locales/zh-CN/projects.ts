@@ -143,6 +143,8 @@ export const projects = {
       eyebrow: "Explore",
       title: "公开作品",
       description: "浏览已发布的视觉作品，打开详情，并复用适合你画布的案例。",
+      allCategories: "全部",
+      categoryTabs: "探索分类",
       loading: "正在加载公开作品",
       loadingMore: "正在加载更多作品...",
       error: "探索页暂时不可用。",

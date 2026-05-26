@@ -39,3 +39,9 @@ test("explore masonry grid does not render author attribution", () => {
   assert.doesNotMatch(source, /work\.author/);
   assert.doesNotMatch(source, /byAuthor/);
 });
+
+test("explore masonry grid uses public category label mappings", () => {
+  assert.match(source, /categoryLabels/);
+  assert.match(source, /work\.publicCategorySlug/);
+  assert.doesNotMatch(source, /getVisibleExploreCategory/);
+});

@@ -155,6 +155,8 @@ export const projects = {
       title: "Public works",
       description:
         "Browse published visual work, open the details, and reuse what fits your canvas.",
+      allCategories: "All",
+      categoryTabs: "Explore categories",
       loading: "Loading public works",
       loadingMore: "Loading more works...",
       error: "Explore is unavailable right now.",
