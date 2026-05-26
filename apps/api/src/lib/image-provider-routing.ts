@@ -14,19 +14,15 @@ export type ProviderAvailabilityService = Pick<IAIService, "canExecuteModel"> & 
   canExecuteProvider?: (provider: AIProvider) => boolean;
 };
 
-export function shouldUseFalForSeedream45TextOnlyMultiImage(params: ImageRoutingParams): boolean {
-  return (
-    params.model === "seedream-4.5" &&
-    (params.numberOfImages ?? 1) > 1 &&
-    !params.referenceImages?.length
-  );
+export function shouldUseFalForSeedream45(params: ImageRoutingParams): boolean {
+  return params.model === "seedream-4.5";
 }
 
 export function getImageRequestProvider(
   params: ImageRoutingParams,
   registeredProvider: AIProvider,
 ): AIProvider {
-  return shouldUseFalForSeedream45TextOnlyMultiImage(params) ? "fal" : registeredProvider;
+  return shouldUseFalForSeedream45(params) ? "fal" : registeredProvider;
 }
 
 export function getGenerationTaskProvider(params: ProviderRoutingParams): {

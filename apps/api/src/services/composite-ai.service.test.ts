@@ -32,7 +32,6 @@ describe("CompositeAIService", () => {
 
     for (const model of [
       "nano-banana-pro",
-      "seedream-4.5",
       "seedream-5-lite",
       "flux-2-pro",
       "gpt-image-1.5",
@@ -42,14 +41,14 @@ describe("CompositeAIService", () => {
         prompt: "A studio product photo",
         model,
         aspectRatio: "1:1",
-        imageSize: model === "seedream-4.5" || model === "seedream-5-lite" ? "2K" : "1K",
+        imageSize: model === "seedream-5-lite" ? "2K" : "1K",
         numberOfImages: 1,
         ...(model === "gpt-image-1.5" || model === "gpt-image-2" ? { quality: "medium" } : {}),
         ...(model === "gpt-image-2" ? { width: 1024, height: 1024 } : {}),
       });
     }
 
-    expect(apimart.getGenerateCalls()).toHaveLength(6);
+    expect(apimart.getGenerateCalls()).toHaveLength(5);
     expect(fal.getGenerateCalls()).toEqual([]);
     expect(vertex.getGenerateCalls()).toEqual([]);
   });
@@ -94,7 +93,7 @@ describe("CompositeAIService", () => {
     expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
-  it("does not silently fall back to APIMart when Seedream 4.5 text-only multi-image needs unconfigured fal.ai", async () => {
+  it("does not silently fall back to APIMart when Seedream 4.5 needs unconfigured fal.ai", async () => {
     const vertex = new MockGeminiAIService();
     const fal = new MockGeminiAIService();
     const apimart = new MockGeminiAIService();
@@ -115,7 +114,7 @@ describe("CompositeAIService", () => {
     expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
-  it("keeps Seedream 4.5 single-image text-only generation on APIMart", async () => {
+  it("routes Seedream 4.5 single-image text-only generation to fal.ai", async () => {
     const vertex = new MockGeminiAIService();
     const fal = new MockGeminiAIService();
     const apimart = new MockGeminiAIService();
@@ -130,12 +129,12 @@ describe("CompositeAIService", () => {
 
     await service.generateImages(params);
 
-    expect(apimart.getGenerateCalls()).toEqual([params]);
-    expect(fal.getGenerateCalls()).toEqual([]);
+    expect(fal.getGenerateCalls()).toEqual([params]);
+    expect(apimart.getGenerateCalls()).toEqual([]);
     expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
-  it("keeps Seedream 4.5 reference-image multi-image generation on APIMart", async () => {
+  it("routes Seedream 4.5 reference-image multi-image generation to fal.ai", async () => {
     const vertex = new MockGeminiAIService();
     const fal = new MockGeminiAIService();
     const apimart = new MockGeminiAIService();
@@ -151,8 +150,8 @@ describe("CompositeAIService", () => {
 
     await service.generateImages(params);
 
-    expect(apimart.getGenerateCalls()).toEqual([params]);
-    expect(fal.getGenerateCalls()).toEqual([]);
+    expect(fal.getGenerateCalls()).toEqual([params]);
+    expect(apimart.getGenerateCalls()).toEqual([]);
     expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
@@ -176,7 +175,7 @@ describe("CompositeAIService", () => {
     expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
-  it("estimates Seedream 4.5 text-only multi-image credits through the same fal.ai routing decision", () => {
+  it("estimates Seedream 4.5 credits through the same fal.ai routing decision", () => {
     const vertex = new MockGeminiAIService();
     const fal = new MockGeminiAIService();
     const apimart = new MockGeminiAIService();

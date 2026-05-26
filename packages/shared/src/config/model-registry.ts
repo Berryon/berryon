@@ -114,10 +114,10 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "seedream-4.5": {
     id: "seedream-4.5",
     name: "SeedDream 4.5",
-    provider: "apimart",
+    provider: "fal",
     maxImages: 4,
     supportsN: true,
-    // APIMart Seedream 4.5 supports 2K and 4K. Berryon exposes 2K.
+    // APIMart does not support Berryon's Seedream 4.5 route; keep it on FAL.
     supportedSizes: ["2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9", "21:9"],
   },

@@ -17,7 +17,10 @@ import {
 function createTaskAiService(configuredProviders: { fal: boolean; apimart: boolean }) {
   return {
     canExecuteModel(modelId: string) {
-      if (modelId === "seedream-4.5" || modelId === "seedream-5-lite") {
+      if (modelId === "seedream-4.5") {
+        return configuredProviders.fal;
+      }
+      if (modelId === "seedream-5-lite") {
         return configuredProviders.apimart;
       }
       return configuredProviders.fal;
@@ -91,7 +94,7 @@ describe("generation-task-service submission", () => {
     });
   });
 
-  it("keeps Seedream 4.5 reference-image multi-image tasks on APIMart", async () => {
+  it("stores fal provider for Seedream 4.5 reference-image multi-image tasks", async () => {
     const db = getDb();
     const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
 
@@ -99,7 +102,7 @@ describe("generation-task-service submission", () => {
       type: "image_generate",
       userId: account.id,
       projectId: null,
-      aiService: createTaskAiService({ fal: false, apimart: true }),
+      aiService: createTaskAiService({ fal: true, apimart: false }),
       request: {
         prompt: "Two product variations",
         model: "seedream-4.5",
@@ -113,7 +116,7 @@ describe("generation-task-service submission", () => {
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, task.id),
     });
-    expect(storedTask?.provider).toBe("apimart");
+    expect(storedTask?.provider).toBe("fal");
     expect(storedTask?.providerModel).toBe("seedream-4.5");
   });
 });

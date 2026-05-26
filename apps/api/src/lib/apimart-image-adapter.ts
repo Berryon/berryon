@@ -36,7 +36,6 @@ interface ApimartModelConfig {
 const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
   "nano-banana-2": { model: APIMART_NANO_BANANA_2_MODEL },
   "nano-banana-pro": { model: APIMART_NANO_BANANA_PRO_MODEL },
-  "seedream-4.5": { model: "doubao-seedance-4-5" },
   "seedream-5-lite": { model: "doubao-seedream-5-0-lite" },
   "flux-2-pro": { model: "flux-2-pro" },
   "gpt-image-1.5": {

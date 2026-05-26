@@ -59,21 +59,6 @@ describe("APIMart image adapter", () => {
 
     expect(
       buildApimartImageGenerationBody({
-        model: "seedream-4.5",
-        prompt: "poster",
-        aspectRatio: "16:9",
-        imageSize: "2K",
-        numberOfImages: 4,
-      }),
-    ).toMatchObject({
-      model: "doubao-seedance-4-5",
-      size: "16:9",
-      resolution: "2K",
-      n: 4,
-    });
-
-    expect(
-      buildApimartImageGenerationBody({
         model: "seedream-5-lite",
         prompt: "poster",
         aspectRatio: "21:9",

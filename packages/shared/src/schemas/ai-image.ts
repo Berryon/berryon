@@ -60,7 +60,7 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
  * Supported AI models for image generation
  * - nano-banana-2: Fast image generation via APIMart (Nanobanana 2)
  * - nano-banana-pro: High quality image generation via APIMart
- * - seedream-4.5: Image generation via APIMart
+ * - seedream-4.5: Image generation via FAL
  * - seedream-5-lite: Image generation via APIMart (lite version)
  * - flux-2-pro: Image generation via APIMart (Flux 2 Pro)
  * - gpt-image-1.5: OpenAI GPT image generation via APIMart with quality tiers

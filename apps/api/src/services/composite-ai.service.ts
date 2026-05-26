@@ -18,7 +18,7 @@ import type {
   RemoveBackgroundParams,
   RemoveBackgroundResult,
 } from "../lib/gemini-ai";
-import { shouldUseFalForSeedream45TextOnlyMultiImage } from "../lib/image-provider-routing";
+import { shouldUseFalForSeedream45 } from "../lib/image-provider-routing";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { IAIService } from "./types";
 
@@ -76,7 +76,7 @@ export class CompositeAIService implements IAIService {
 
   private resolveForImageRequest(params: GenerateImageParams): IAIService {
     const modelId = params.model ?? DEFAULT_IMAGE_MODEL;
-    if (!shouldUseFalForSeedream45TextOnlyMultiImage(params)) {
+    if (!shouldUseFalForSeedream45(params)) {
       return this.resolveForModel(modelId);
     }
     if (!this.fal?.isConfigured()) {
