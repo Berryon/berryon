@@ -30,10 +30,8 @@ import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
 
 const IMAGE_GENERATION_TOOL_SLUGS = new Set([
-  "ai-product-photo-editor",
-  "ai-background-generator",
-  "ai-infographic-generator",
-  "ai-ad-creative-generator",
+  "gpt-image-2",
+  "nano-banana-2",
   "clumsy-scribble-generator",
 ]);
 

@@ -56,12 +56,12 @@ function post(app: Hono, path: string, body: Record<string, unknown>) {
 }
 
 describe("marketing-tools route", () => {
-  it("submits a projectless image generation task for an inline marketing tool", async () => {
+  it("submits a projectless image generation task for a marketing model page", async () => {
     const user = await createSignedInUser();
     const { app } = createTestApp();
 
     const res = await post(app, "/marketing-tools/generate", {
-      toolSlug: "ai-infographic-generator",
+      toolSlug: "gpt-image-2",
       promptSlug: "comparison-infographic",
       prompt: "Create a comparison infographic for product launch channels.",
       model: "gpt-image-2",
@@ -85,7 +85,7 @@ describe("marketing-tools route", () => {
       operation: "generate",
       metadata: {
         marketingTool: {
-          toolSlug: "ai-infographic-generator",
+          toolSlug: "gpt-image-2",
           promptSlug: "comparison-infographic",
         },
       },
@@ -109,22 +109,22 @@ describe("marketing-tools route", () => {
     expect(storedTask?.requestPayload).toMatchObject({
       metadata: {
         marketingTool: {
-          toolSlug: "ai-infographic-generator",
+          toolSlug: "gpt-image-2",
           promptSlug: "comparison-infographic",
         },
       },
     });
   });
 
-  it("accepts product photo pages as inline image generation tools", async () => {
+  it("accepts Nano Banana model pages as inline image generation tools", async () => {
     await createSignedInUser();
     const { app } = createTestApp();
 
     const res = await post(app, "/marketing-tools/generate", {
-      toolSlug: "ai-product-photo-editor",
-      prompt: "Create a premium studio product photo for a botanical serum bottle.",
-      model: "gpt-image-2",
-      aspectRatio: "4:5",
+      toolSlug: "nano-banana-2",
+      prompt: "Create a fast social concept for a botanical serum bottle.",
+      model: "nano-banana-2",
+      aspectRatio: "9:16",
       imageSize: "1K",
     });
 
@@ -135,7 +135,7 @@ describe("marketing-tools route", () => {
       projectId: null,
       source: "marketing_tool",
       type: "image_generate",
-      providerModel: "gpt-image-2",
+      providerModel: "nano-banana-2",
     });
   });
 

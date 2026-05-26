@@ -323,7 +323,7 @@ describe("generation task schema contract", () => {
         operation: "generate",
         metadata: {
           marketingTool: {
-            toolSlug: "ai-infographic-generator",
+            toolSlug: "gpt-image-2",
             promptSlug: "comparison-infographic",
           },
         },
@@ -359,7 +359,7 @@ describe("generation task schema contract", () => {
     expect(summary.requestPayload).toMatchObject({
       metadata: {
         marketingTool: {
-          toolSlug: "ai-infographic-generator",
+          toolSlug: "gpt-image-2",
           promptSlug: "comparison-infographic",
         },
       },
