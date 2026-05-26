@@ -15,6 +15,7 @@ const CLEANUP_TABLES = [
   "user_storage_usage",
   "explore_assets",
   "explore_works",
+  "explore_categories",
   "generation_tasks",
   "agent_messages",
   "referrals",

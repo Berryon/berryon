@@ -242,6 +242,7 @@ const adminShowcaseRoute = new Hono()
           title: input.title,
           description: input.description,
           category: "showcase",
+          publicCategorySlug: input.publicCategorySlug,
           tags: input.tags,
           promptVisibility: input.promptVisibility,
           referencesVisibility: input.referencesVisibility,

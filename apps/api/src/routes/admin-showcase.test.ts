@@ -3,12 +3,12 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
-import { generationTasks } from "../db/schema";
+import { exploreWorks, generationTasks } from "../db/schema";
 import { servicesMiddleware } from "../middleware/services";
 import { createMockServices } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
 import adminShowcaseRoute from "./admin-showcase";
-import { seedImageTask } from "./explore/explore-test-helpers";
+import { seedExploreCategory, seedImageTask } from "./explore/explore-test-helpers";
 
 let currentSession: {
   id: string;
@@ -122,6 +122,7 @@ describe("admin showcase routes", () => {
   });
 
   it("publishes a succeeded task to the internal showcase category without selectedAssets input", async () => {
+    await seedExploreCategory({ slug: "ecommerce-product", sortOrder: 10 });
     const user = await createTestUser({
       id: `admin-publish-${randomUUID()}`,
       email: "admin@example.com",
@@ -140,6 +141,7 @@ describe("admin showcase routes", () => {
         taskId: seeded.taskId,
         title: "One product hero that explains the selling point",
         description: "A showcase-ready ecommerce product visual.",
+        publicCategorySlug: "ecommerce-product",
         tags: ["ecommerce", "product-hero"],
         assetTitles: ["Hero frame"],
       }),
@@ -152,6 +154,7 @@ describe("admin showcase routes", () => {
       title: "One product hero that explains the selling point",
       description: "A showcase-ready ecommerce product visual.",
       category: "showcase",
+      publicCategorySlug: "ecommerce-product",
       tags: ["ecommerce", "product-hero"],
       promptVisibility: "public",
       referencesVisibility: "hidden",
@@ -167,6 +170,15 @@ describe("admin showcase routes", () => {
       seeded.r2Key,
       expect.stringMatching(/^explore\/.+\/assets\/.+\.png$/),
     );
+
+    const [storedWork] = await getDb()
+      .select()
+      .from(exploreWorks)
+      .where(eq(exploreWorks.id, json.data.work.id));
+    expect(storedWork).toMatchObject({
+      category: "showcase",
+      publicCategorySlug: "ecommerce-product",
+    });
   });
 
   it("forces the internal showcase category when publishing a task", async () => {
@@ -194,6 +206,36 @@ describe("admin showcase routes", () => {
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(json.data.work.category).toBe("showcase");
+  });
+
+  it("rejects invalid public categories when publishing a showcase task", async () => {
+    await seedExploreCategory({ slug: "inactive-category", sortOrder: 10, isActive: false });
+    const user = await createTestUser({
+      id: `admin-invalid-category-${randomUUID()}`,
+      email: "admin@example.com",
+      credits: 1000,
+    });
+    const project = await createTestProject(user.id);
+    const seeded = await seedImageTask({ userId: user.id, projectId: project.id });
+    currentSession = { id: user.id, email: user.email };
+    const { app } = createTestApp();
+
+    for (const publicCategorySlug of ["missing-category", "inactive-category"]) {
+      const res = await app.request("/api/admin/showcase/publish-task", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskId: seeded.taskId,
+          title: `Reject ${publicCategorySlug}`,
+          publicCategorySlug,
+        }),
+      });
+
+      expect(res.status).toBe(400);
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("BAD_REQUEST");
+    }
   });
 
   it("refuses to publish an unfinished showcase task", async () => {

@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, exploreAssets, exploreWorks, generationTasks, projects } from "../db/schema";
 import type { IR2Service } from "../services/types";
+import { assertActiveExploreCategory } from "./explore-category-service";
 import { copyExploreAssetSnapshot } from "./explore-published-assets";
 import { asMediaType, getPromptFromPayload } from "./explore-service-helpers";
 
@@ -157,6 +158,7 @@ export async function createPublishedExploreWork(
   r2Service: ExploreR2Service,
   makeError: MakeExploreError,
 ) {
+  const publicCategorySlug = await assertActiveExploreCategory(input.publicCategorySlug, makeError);
   await assertProjectOwner(userId, input.projectId, makeError);
 
   const selectedMediaIds = new Set(input.selectedAssets.map((asset) => asset.mediaId));
@@ -207,6 +209,7 @@ export async function createPublishedExploreWork(
         title: input.title,
         description: input.description ?? null,
         category: input.category ?? null,
+        publicCategorySlug,
         tags: input.tags,
         isPublic: true,
         promptVisibility: input.promptVisibility,

@@ -75,15 +75,11 @@ export function ExploreWorkCard({ work, className, actions }: ExploreWorkCardPro
                 <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
               </div>
             </div>
-            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{t("home.explore.mediaCount", { count: work.mediaCount })}</span>
-              {visibleCategory ? (
-                <>
-                  <span aria-hidden="true">/</span>
-                  <span className="line-clamp-1">{visibleCategory}</span>
-                </>
-              ) : null}
-            </div>
+            {visibleCategory ? (
+              <div className="mt-3 text-xs text-muted-foreground">
+                <span className="line-clamp-1">{visibleCategory}</span>
+              </div>
+            ) : null}
           </div>
         </button>
         {actions ? <div className="absolute right-2 top-2 z-10">{actions}</div> : null}

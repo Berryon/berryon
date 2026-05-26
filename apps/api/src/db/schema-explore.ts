@@ -12,6 +12,22 @@ import {
 } from "drizzle-orm/pg-core";
 import { aiImages, generationTasks, projects, user } from "./schema";
 
+export const exploreCategories = pgTable(
+  "explore_categories",
+  {
+    slug: text("slug").primaryKey(),
+    labelZh: text("label_zh").notNull(),
+    labelEn: text("label_en").notNull(),
+    descriptionZh: text("description_zh"),
+    descriptionEn: text("description_en"),
+    sortOrder: integer("sort_order").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("explore_categories_active_sort_idx").on(table.isActive, table.sortOrder)],
+);
+
 export const exploreWorks = pgTable(
   "explore_works",
   {
@@ -24,6 +40,9 @@ export const exploreWorks = pgTable(
     title: text("title").notNull(),
     description: text("description"),
     category: text("category"),
+    publicCategorySlug: text("public_category_slug").references(() => exploreCategories.slug, {
+      onDelete: "set null",
+    }),
     tags: text("tags").array().notNull().default(sql`ARRAY[]::text[]`),
     coverAssetId: uuid("cover_asset_id"),
     isPublic: boolean("is_public").notNull().default(true),
@@ -36,6 +55,10 @@ export const exploreWorks = pgTable(
   },
   (table) => [
     index("explore_works_public_updated_idx").on(table.isPublic, table.updatedAt),
+    index("explore_works_public_category_updated_idx").on(
+      table.publicCategorySlug,
+      table.updatedAt,
+    ),
     index("explore_works_user_idx").on(table.userId),
     index("explore_works_project_idx").on(table.projectId),
   ],
@@ -81,7 +104,15 @@ export const exploreWorksRelations = relations(exploreWorks, ({ one, many }) => 
     fields: [exploreWorks.projectId],
     references: [projects.id],
   }),
+  publicCategory: one(exploreCategories, {
+    fields: [exploreWorks.publicCategorySlug],
+    references: [exploreCategories.slug],
+  }),
   assets: many(exploreAssets),
+}));
+
+export const exploreCategoriesRelations = relations(exploreCategories, ({ many }) => ({
+  works: many(exploreWorks),
 }));
 
 export const exploreAssetsRelations = relations(exploreAssets, ({ one }) => ({

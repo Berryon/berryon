@@ -7,7 +7,7 @@ import { exploreAssets, exploreWorks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
-import { seedExploreWork, seedProjectMedia } from "./explore-test-helpers";
+import { seedExploreCategory, seedExploreWork, seedProjectMedia } from "./explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
 let exploreRoute = new Hono();
@@ -56,6 +56,7 @@ describe("explore management routes", () => {
 
   it("lets the owner update metadata on one work", async () => {
     currentSessionUserId = `explore-update-owner-${randomUUID()}`;
+    await seedExploreCategory({ slug: "local-services", sortOrder: 10 });
     const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({ userId: user.id, projectId: project.id });
@@ -68,6 +69,7 @@ describe("explore management routes", () => {
         title: "Updated public post",
         description: null,
         category: "portrait",
+        publicCategorySlug: "local-services",
         tags: ["editorial"],
         promptVisibility: "hidden",
         referencesVisibility: "public",
@@ -84,12 +86,41 @@ describe("explore management routes", () => {
       title: "Updated public post",
       description: null,
       category: "portrait",
+      publicCategorySlug: "local-services",
       tags: ["editorial"],
       promptVisibility: "hidden",
       referencesVisibility: "public",
       remixAllowed: false,
       coverAssetId: seeded.assetId,
     });
+  });
+
+  it("rejects unknown or inactive public categories when updating metadata", async () => {
+    currentSessionUserId = `explore-update-category-${randomUUID()}`;
+    await seedExploreCategory({
+      slug: "inactive-category",
+      sortOrder: 10,
+      isActive: false,
+    });
+    const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({ userId: user.id, projectId: project.id });
+
+    for (const publicCategorySlug of ["missing-category", "inactive-category"]) {
+      const res = await createTestApp().request("/api/explore/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workId: seeded.workId,
+          publicCategorySlug,
+        }),
+      });
+
+      expect(res.status).toBe(400);
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("BAD_REQUEST");
+    }
   });
 
   it("rejects metadata updates from a non-owner", async () => {

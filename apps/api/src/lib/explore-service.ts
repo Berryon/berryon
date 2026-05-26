@@ -63,6 +63,10 @@ export async function listExploreWorks(input: ListExploreWorks): Promise<ListExp
     conditions.push(eq(exploreWorks.category, input.category));
   }
 
+  if (input.publicCategorySlug) {
+    conditions.push(eq(exploreWorks.publicCategorySlug, input.publicCategorySlug));
+  }
+
   if (input.tag) {
     conditions.push(sql<boolean>`${input.tag} = ANY(${exploreWorks.tags})`);
   }

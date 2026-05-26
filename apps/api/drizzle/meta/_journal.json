@@ -78,6 +78,13 @@
       "when": 1779626129375,
       "tag": "0010_add_generation_task_retry_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1779777658107,
+      "tag": "0011_public_explorer_categories",
+      "breakpoints": true
     }
   ]
 }

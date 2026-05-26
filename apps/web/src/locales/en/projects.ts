@@ -155,11 +155,48 @@ export const projects = {
       title: "Public works",
       description:
         "Browse published visual work, open the details, and reuse what fits your canvas.",
+      allCategories: "All",
+      categoryTabs: "Explore categories",
       loading: "Loading public works",
       loadingMore: "Loading more works...",
       error: "Explore is unavailable right now.",
       emptyTitle: "No public works yet",
       emptyDescription: "Published work will appear here.",
+    },
+    categories: {
+      "brand-visuals": {
+        label: "Brand & Visual Systems",
+        description: "Logos, key visuals, account identity, and brand system extensions.",
+      },
+      "ecommerce-product": {
+        label: "E-commerce Product Images",
+        description: "Main images, detail images, benefit images, and bundle images.",
+      },
+      "paid-ad-creative": {
+        label: "Paid Ad Creatives",
+        description: "Short-video first frames, feed ads, and campaign variants.",
+      },
+      "small-business": {
+        label: "Small Business Assets",
+        description: "Menus, event posters, price lists, and store announcements.",
+      },
+      "creator-content": {
+        label: "Creator Content Assets",
+        description: "Video covers, series covers, and creator account visuals.",
+      },
+      "local-services": {
+        label: "Local Service Marketing",
+        description:
+          "Marketing assets for beauty, fitness, food, education, photography, and local services.",
+      },
+      "knowledge-products": {
+        label: "Knowledge & IP Products",
+        description: "Course covers, ebook covers, and livestream announcements.",
+      },
+      "marketplace-listings": {
+        label: "Marketplace Listing Assets",
+        description: "Listing images, detail pages, SKU comparisons, and review-led ad frames.",
+      },
     },
     detail: {
       a11yTitle: "Explore work detail",

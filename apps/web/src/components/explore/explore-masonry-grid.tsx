@@ -1,7 +1,6 @@
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { buildExploreMasonryLayout, getVisibleExploreMasonryItems } from "@/lib/explore-masonry";
 import { getExploreWorkRoute } from "@/lib/routes";
-import { getVisibleExploreCategory } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 import { Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
@@ -19,6 +18,7 @@ interface ExploreMasonryGridProps {
   emptyTitle: string;
   emptyDescription: string;
   className?: string;
+  categoryLabels?: Map<string, string>;
   canLoadMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -97,15 +97,19 @@ function useContainerWidth(ref: RefObject<HTMLElement>, active: boolean) {
 }
 
 function ExploreMasonryCard({
+  categoryLabels,
   item,
 }: {
+  categoryLabels?: Map<string, string>;
   item: ReturnType<typeof buildExploreMasonryLayout<ExploreWorkSummary>>["items"][number];
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation("projects");
   const { work } = item;
-  const visibleCategory = getVisibleExploreCategory(work.category);
+  const visibleCategory = work.publicCategorySlug
+    ? categoryLabels?.get(work.publicCategorySlug)
+    : null;
 
   const handleOpen = () => {
     navigate(getExploreWorkRoute(work.slug), {
@@ -154,15 +158,11 @@ function ExploreMasonryCard({
         </div>
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-card via-card/85 to-transparent p-3 pt-10">
           <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
-          <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{t("home.explore.mediaCount", { count: work.mediaCount })}</span>
-            {visibleCategory ? (
-              <>
-                <span aria-hidden="true">/</span>
-                <span className="line-clamp-1">{visibleCategory}</span>
-              </>
-            ) : null}
-          </div>
+          {visibleCategory ? (
+            <div className="mt-3 text-xs text-muted-foreground">
+              <span className="line-clamp-1">{visibleCategory}</span>
+            </div>
+          ) : null}
         </div>
       </button>
     </motion.article>
@@ -203,6 +203,7 @@ export function ExploreMasonryGrid({
   emptyTitle,
   emptyDescription,
   className,
+  categoryLabels,
   canLoadMore = false,
   loadingMore = false,
   onLoadMore,
@@ -291,7 +292,9 @@ export function ExploreMasonryGrid({
         style={{ height: Math.max(layout.totalHeight, 1) }}
       >
         {width > 0
-          ? visibleItems.map((item) => <ExploreMasonryCard key={item.work.id} item={item} />)
+          ? visibleItems.map((item) => (
+              <ExploreMasonryCard key={item.work.id} categoryLabels={categoryLabels} item={item} />
+            ))
           : null}
       </div>
       {loadingMore ? (
