@@ -6,7 +6,6 @@ import {
   type GenerateVideo,
   type GenerationTaskMetadata,
   extractImageTaskPayload,
-  getProviderForModel,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteUpscaleCredits,
@@ -33,24 +32,27 @@ import {
   probeImageDimensions,
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
+import {
+  type ProviderAvailabilityService,
+  canExecuteGenerationTaskProvider,
+  getGenerationTaskProvider,
+} from "./image-provider-routing";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
   "queued",
   "running",
 ];
-
 export const BACKEND_ACTIVE_TASK_LIMIT = 2;
 
 type SubmitTaskCommon<T extends string, Request> = {
   type: T;
   userId: string;
   projectId: string | null;
-  aiService: Pick<IAIService, "canExecuteModel">;
+  aiService: ProviderAvailabilityService;
   request: Request;
   metadata?: GenerationTaskMetadata;
   source?: "ui" | "agent" | "marketing_tool";
 };
-
 type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_generate", GenerateImageTaskRequest>
   | SubmitTaskCommon<"video_edit", EditVideo>
@@ -58,9 +60,6 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
-
-type SubmitGenerationTaskOptions = { taskId?: string };
-
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class GenerationTaskSubmissionError extends Error {
@@ -73,7 +72,6 @@ export class GenerationTaskSubmissionError extends Error {
     this.name = "GenerationTaskSubmissionError";
   }
 }
-
 async function assertProjectAccessTx(
   tx: DbTransaction,
   params: {
@@ -98,7 +96,6 @@ async function assertProjectAccessTx(
     );
   }
 }
-
 async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
   const [{ value: activeTaskCount }] = await tx
     .select({ value: count() })
@@ -112,7 +109,6 @@ async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
 
   return activeTaskCount;
 }
-
 async function reserveCreditsForTaskTx(
   tx: CreditExecutor,
   params: {
@@ -137,22 +133,26 @@ async function reserveCreditsForTaskTx(
 
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
-  options?: SubmitGenerationTaskOptions,
+  options?: { taskId?: string },
 ) {
   const creditsToReserve = await getCreditsToReserve(input);
   const providerModel = getProviderModel(input);
-  const provider =
-    input.type === "image_upscale" ||
-    input.type === "image_background_remove" ||
-    input.type === "image_decompose"
-      ? "fal"
-      : getProviderForModel(providerModel);
+  const { provider, registeredProvider } = getGenerationTaskProvider({
+    taskType: input.type,
+    providerModel,
+    request: input.type === "image_generate" ? input.request : undefined,
+  });
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
   const requestPayload = buildRequestPayload(input);
   const taskId = options?.taskId ?? randomUUID();
-
-  if (!input.aiService.canExecuteModel(providerModel)) {
+  if (
+    !canExecuteGenerationTaskProvider(input.aiService, {
+      provider,
+      registeredProvider,
+      providerModel,
+    })
+  ) {
     throw new GenerationTaskSubmissionError(
       `Model ${providerModel} is not available with the current provider configuration`,
       503,

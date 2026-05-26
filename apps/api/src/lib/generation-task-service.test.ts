@@ -8,6 +8,114 @@ import {
   finalizeGenerationTaskFailure,
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
+import {
+  type GenerationTaskSubmissionError,
+  submitGenerationTask,
+} from "./generation-task-service";
+
+function createTaskAiService(configuredProviders: { fal: boolean; apimart: boolean }) {
+  return {
+    canExecuteModel(modelId: string) {
+      if (modelId === "seedream-4.5" || modelId === "seedream-5-lite") {
+        return configuredProviders.apimart;
+      }
+      return configuredProviders.fal;
+    },
+    canExecuteProvider(provider: "fal" | "apimart" | "vertex") {
+      if (provider === "fal") return configuredProviders.fal;
+      if (provider === "apimart") return configuredProviders.apimart;
+      return false;
+    },
+  };
+}
+
+describe("generation-task-service submission", () => {
+  const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+
+  it("rejects Seedream 4.5 text-only multi-image tasks when fal.ai is unavailable", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+
+    await expect(
+      submitGenerationTask({
+        type: "image_generate",
+        userId: account.id,
+        projectId: null,
+        aiService: createTaskAiService({ fal: false, apimart: true }),
+        request: {
+          prompt: "Two product angles",
+          model: "seedream-4.5",
+          aspectRatio: "1:1",
+          imageSize: "2K",
+          numberOfImages: 2,
+        },
+      }),
+    ).rejects.toMatchObject({
+      status: 503,
+      code: "MODEL_PROVIDER_UNAVAILABLE",
+    } satisfies Partial<GenerationTaskSubmissionError>);
+
+    const storedTasks = await db.select().from(generationTasks);
+    expect(storedTasks).toHaveLength(0);
+  });
+
+  it("stores fal provider for Seedream 4.5 text-only multi-image tasks when fal.ai is available", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+
+    const task = await submitGenerationTask({
+      type: "image_generate",
+      userId: account.id,
+      projectId: null,
+      aiService: createTaskAiService({ fal: true, apimart: false }),
+      request: {
+        prompt: "Two product angles",
+        model: "seedream-4.5",
+        aspectRatio: "1:1",
+        imageSize: "2K",
+        numberOfImages: 2,
+      },
+    });
+
+    const storedTask = await db.query.generationTasks.findFirst({
+      where: eq(generationTasks.id, task.id),
+    });
+    expect(storedTask?.provider).toBe("fal");
+    expect(storedTask?.providerModel).toBe("seedream-4.5");
+
+    const [creditRecord] = await db.select().from(creditRecords);
+    expect(creditRecord?.metadata).toMatchObject({
+      provider: "fal",
+      providerModel: "seedream-4.5",
+    });
+  });
+
+  it("keeps Seedream 4.5 reference-image multi-image tasks on APIMart", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+
+    const task = await submitGenerationTask({
+      type: "image_generate",
+      userId: account.id,
+      projectId: null,
+      aiService: createTaskAiService({ fal: false, apimart: true }),
+      request: {
+        prompt: "Two product variations",
+        model: "seedream-4.5",
+        aspectRatio: "1:1",
+        imageSize: "2K",
+        numberOfImages: 2,
+        referenceImages: ["data:image/png;base64,aW1hZ2U="],
+      },
+    });
+
+    const storedTask = await db.query.generationTasks.findFirst({
+      where: eq(generationTasks.id, task.id),
+    });
+    expect(storedTask?.provider).toBe("apimart");
+    expect(storedTask?.providerModel).toBe("seedream-4.5");
+  });
+});
 
 describe("generation-task-service finalization", () => {
   const TODAY_LOCAL = new Date().toISOString().slice(0, 10);

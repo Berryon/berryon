@@ -18,6 +18,7 @@ import type {
   RemoveBackgroundParams,
   RemoveBackgroundResult,
 } from "../lib/gemini-ai";
+import { shouldUseFalForSeedream45TextOnlyMultiImage } from "../lib/image-provider-routing";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { IAIService } from "./types";
 
@@ -73,17 +74,9 @@ export class CompositeAIService implements IAIService {
     return this.vertex;
   }
 
-  private shouldUseFalForImageRequest(params: GenerateImageParams): boolean {
-    return (
-      params.model === "seedream-4.5" &&
-      (params.numberOfImages ?? 1) > 1 &&
-      !params.referenceImages?.length
-    );
-  }
-
   private resolveForImageRequest(params: GenerateImageParams): IAIService {
     const modelId = params.model ?? DEFAULT_IMAGE_MODEL;
-    if (!this.shouldUseFalForImageRequest(params)) {
+    if (!shouldUseFalForSeedream45TextOnlyMultiImage(params)) {
       return this.resolveForModel(modelId);
     }
     if (!this.fal?.isConfigured()) {
@@ -161,5 +154,11 @@ export class CompositeAIService implements IAIService {
     if (provider === "fal") return this.fal?.canExecuteModel(modelId) ?? false;
     if (provider === "apimart") return this.apimart?.canExecuteModel(modelId) ?? false;
     return this.vertex.canExecuteModel(modelId);
+  }
+
+  canExecuteProvider(provider: "vertex" | "fal" | "apimart"): boolean {
+    if (provider === "fal") return this.fal?.isConfigured() ?? false;
+    if (provider === "apimart") return this.apimart?.isConfigured() ?? false;
+    return this.vertex.isConfigured();
   }
 }
