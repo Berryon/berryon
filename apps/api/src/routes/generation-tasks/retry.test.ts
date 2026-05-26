@@ -188,7 +188,7 @@ describe("generation-tasks retry route", () => {
       type: "image_generate",
       status: "queued",
       requestPayload: failedRequestPayload,
-      provider: "fal",
+      provider: "apimart",
       providerModel: "nano-banana-2",
       creditsReserved: 8,
       creditsReservationStatus: "reserved",
