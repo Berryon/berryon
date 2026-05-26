@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import categoriesRoute from "./categories";
 import deleteRoute from "./delete";
 import detailRoute from "./detail";
 import listRoute from "./list";
@@ -11,6 +12,7 @@ import updateRoute from "./update";
 import updateAssetsRoute from "./update-assets";
 
 const exploreRoute = new Hono()
+  .route("/categories", categoriesRoute)
   .route("/list", listRoute)
   .route("/detail", detailRoute)
   .route("/publish", publishRoute)

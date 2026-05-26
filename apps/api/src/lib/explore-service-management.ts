@@ -4,6 +4,7 @@ import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../db/schema";
 import type { IR2Service } from "../services/types";
+import { assertActiveExploreCategory } from "./explore-category-service";
 import { copyExploreAssetSnapshot } from "./explore-published-assets";
 import { asMediaType, getPromptFromPayload, parseCursor } from "./explore-service-helpers";
 
@@ -66,6 +67,10 @@ export async function updateExploreWorkRecord(
   makeError: MakeExploreError,
 ) {
   const work = await getOwnedActiveWork(userId, input.workId, makeError);
+  const publicCategorySlug =
+    input.publicCategorySlug === undefined
+      ? undefined
+      : await assertActiveExploreCategory(input.publicCategorySlug, makeError);
 
   if (input.coverAssetId) {
     const [coverAsset] = await db
@@ -84,6 +89,7 @@ export async function updateExploreWorkRecord(
       ...(input.title !== undefined && { title: input.title }),
       ...(input.description !== undefined && { description: input.description }),
       ...(input.category !== undefined && { category: input.category }),
+      ...(input.publicCategorySlug !== undefined && { publicCategorySlug }),
       ...(input.tags !== undefined && { tags: input.tags }),
       ...(input.promptVisibility !== undefined && { promptVisibility: input.promptVisibility }),
       ...(input.referencesVisibility !== undefined && {

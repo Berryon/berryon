@@ -288,7 +288,7 @@ export function buildSummary(params: {
     title: params.work.title,
     description: params.work.description,
     category: params.work.category,
-    publicCategorySlug: null,
+    publicCategorySlug: params.work.publicCategorySlug,
     tags: params.work.tags,
     coverAssetId: params.work.coverAssetId,
     coverUrl: coverAsset?.resultUrlSnapshot ?? null,

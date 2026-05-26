@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "../../db";
-import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../../db/schema";
+import {
+  aiImages,
+  exploreAssets,
+  exploreCategories,
+  exploreWorks,
+  generationTasks,
+} from "../../db/schema";
 
 export type SeededTaskResult = {
   taskId: string;
@@ -22,6 +28,40 @@ export type SeededExploreWork = SeededTaskResult & {
   assetId: string;
   slug: string;
 };
+
+export async function seedExploreCategory(options: {
+  slug: string;
+  labelZh?: string;
+  labelEn?: string;
+  descriptionZh?: string | null;
+  descriptionEn?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+}) {
+  await getDb()
+    .insert(exploreCategories)
+    .values({
+      slug: options.slug,
+      labelZh: options.labelZh ?? options.slug,
+      labelEn: options.labelEn ?? options.slug,
+      descriptionZh: options.descriptionZh ?? null,
+      descriptionEn: options.descriptionEn ?? null,
+      sortOrder: options.sortOrder ?? 10,
+      isActive: options.isActive ?? true,
+    })
+    .onConflictDoUpdate({
+      target: exploreCategories.slug,
+      set: {
+        labelZh: options.labelZh ?? options.slug,
+        labelEn: options.labelEn ?? options.slug,
+        descriptionZh: options.descriptionZh ?? null,
+        descriptionEn: options.descriptionEn ?? null,
+        sortOrder: options.sortOrder ?? 10,
+        isActive: options.isActive ?? true,
+        updatedAt: new Date(),
+      },
+    });
+}
 
 function resolveReservationStatus(status: "succeeded" | "failed" | "running") {
   if (status === "failed") {
@@ -145,6 +185,8 @@ export async function seedExploreWork(options: {
   userId: string;
   projectId: string;
   title?: string;
+  category?: string | null;
+  publicCategorySlug?: string | null;
   promptVisibility?: "public" | "hidden";
   isPublic?: boolean;
   deletedAt?: Date | null;
@@ -168,7 +210,8 @@ export async function seedExploreWork(options: {
     projectId: options.projectId,
     title: options.title ?? "Cinematic Product Study",
     description: "A public explore work seeded from a completed generation.",
-    category: "product",
+    category: options.category ?? "product",
+    publicCategorySlug: options.publicCategorySlug ?? null,
     tags: ["studio", "lighting"],
     coverAssetId: assetId,
     isPublic: options.isPublic ?? true,
