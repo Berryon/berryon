@@ -31,6 +31,10 @@ test("explore masonry grid overlays info without changing media ratio", () => {
   assert.match(source, /className="absolute inset-x-0 bottom-0/);
 });
 
+test("explore masonry grid does not render asset counts on cards", () => {
+  assert.doesNotMatch(source, /mediaCount/);
+});
+
 test("explore masonry grid does not render author attribution", () => {
   assert.doesNotMatch(source, /work\.author/);
   assert.doesNotMatch(source, /byAuthor/);

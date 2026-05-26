@@ -10,3 +10,7 @@ test("explore work cards do not render author attribution", () => {
   assert.doesNotMatch(source, /home\.explore\.byAuthor/);
   assert.doesNotMatch(source, /work\.author/);
 });
+
+test("explore work card does not render asset counts", () => {
+  assert.doesNotMatch(source, /mediaCount/);
+});
