@@ -140,8 +140,10 @@ function getProxyDispatcher(): EnvHttpProxyAgent | undefined {
   return proxyDispatcher;
 }
 
-const defaultFetch: FetchLike = (url, init) =>
-  undiciFetch(url, init as Parameters<typeof undiciFetch>[1]) as Promise<Response>;
+const defaultFetch: FetchLike = async (url, init) => {
+  const response = await undiciFetch(url, init as Parameters<typeof undiciFetch>[1]);
+  return response as unknown as Response;
+};
 
 function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, "");
