@@ -29,15 +29,10 @@ import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
 import { buildLogoGenerationPrompt } from "./logo-prompts";
-
-const IMAGE_GENERATION_TOOL_SLUGS = new Set([
-  "gpt-image-2",
-  "nano-banana-2",
-  "clumsy-scribble-generator",
-  "ai-watermark-remover",
-  "ai-logo-generator",
-  "photo-to-cartoon",
-]);
+import {
+  isImageGenerationMarketingTool,
+  validateMarketingToolReferenceImages,
+} from "./marketing-tool-policy";
 
 const UPSCALE_TOOL_SLUGS = new Set(["ai-image-upscaler"]);
 const REMOVE_BACKGROUND_TOOL_SLUGS = new Set(["ai-background-remover"]);
@@ -261,8 +256,16 @@ const marketingToolsRoute = new Hono()
     }
 
     const data = c.req.valid("json");
-    if (!IMAGE_GENERATION_TOOL_SLUGS.has(data.toolSlug)) {
+    if (!isImageGenerationMarketingTool(data.toolSlug)) {
       return errors.badRequest(c, "Unsupported marketing tool");
+    }
+
+    const referenceImageError = validateMarketingToolReferenceImages(
+      data.toolSlug,
+      data.referenceImages,
+    );
+    if (referenceImageError) {
+      return errors.badRequest(c, referenceImageError);
     }
 
     const generationData = normalizeMarketingGenerationData(data);

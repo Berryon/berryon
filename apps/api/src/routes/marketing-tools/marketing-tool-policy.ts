@@ -1,0 +1,29 @@
+const IMAGE_GENERATION_TOOL_SLUGS = new Set([
+  "gpt-image-2",
+  "nano-banana-2",
+  "clumsy-scribble-generator",
+  "ai-watermark-remover",
+  "ai-logo-generator",
+  "photo-to-cartoon",
+]);
+
+const REFERENCE_IMAGE_TOOL_SLUGS = new Set(["ai-watermark-remover", "photo-to-cartoon"]);
+
+export function isImageGenerationMarketingTool(toolSlug: string) {
+  return IMAGE_GENERATION_TOOL_SLUGS.has(toolSlug);
+}
+
+export function isReferenceImageMarketingTool(toolSlug: string) {
+  return REFERENCE_IMAGE_TOOL_SLUGS.has(toolSlug);
+}
+
+export function validateMarketingToolReferenceImages(
+  toolSlug: string,
+  referenceImages: string[] | undefined,
+) {
+  if (!isReferenceImageMarketingTool(toolSlug)) {
+    return null;
+  }
+
+  return referenceImages?.length ? null : "Reference image is required";
+}

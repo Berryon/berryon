@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import {
+  isImageGenerationMarketingTool,
+  isReferenceImageMarketingTool,
+  validateMarketingToolReferenceImages,
+} from "./marketing-tool-policy";
+
+describe("marketing tool policy", () => {
+  it("requires reference images for upload-driven inline generation tools", () => {
+    expect(isImageGenerationMarketingTool("ai-watermark-remover")).toBe(true);
+    expect(isImageGenerationMarketingTool("photo-to-cartoon")).toBe(true);
+    expect(isReferenceImageMarketingTool("ai-watermark-remover")).toBe(true);
+    expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
+
+    expect(validateMarketingToolReferenceImages("ai-watermark-remover", undefined)).toBe(
+      "Reference image is required",
+    );
+    expect(validateMarketingToolReferenceImages("photo-to-cartoon", [])).toBe(
+      "Reference image is required",
+    );
+    expect(
+      validateMarketingToolReferenceImages("photo-to-cartoon", ["data:image/png;base64,abc123"]),
+    ).toBeNull();
+  });
+
+  it("does not require uploads for prompt-only generation tools", () => {
+    expect(isImageGenerationMarketingTool("ai-logo-generator")).toBe(true);
+    expect(isReferenceImageMarketingTool("ai-logo-generator")).toBe(false);
+    expect(validateMarketingToolReferenceImages("ai-logo-generator", undefined)).toBeNull();
+  });
+});
