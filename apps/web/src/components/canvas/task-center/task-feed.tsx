@@ -1,5 +1,6 @@
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
+import type { PlacedBox } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -17,6 +18,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useEditor } from "tldraw";
 import {
   getGenerationTaskModelDisplay,
   getGenerationTaskStatusLabel,
@@ -30,7 +32,11 @@ import {
   getTaskResults,
   relativeTime,
 } from "./task-center-utils";
-import { downloadAllTaskResults } from "./task-media-actions";
+import {
+  downloadAllTaskResults,
+  downloadTaskResult,
+  placeTaskResultOnCanvas,
+} from "./task-media-actions";
 import { TaskPreviewDialog } from "./task-preview-dialog";
 
 function TaskStatusMark({ task }: { task: CanvasGenerationTask }) {
@@ -49,7 +55,7 @@ function TaskStatusMark({ task }: { task: CanvasGenerationTask }) {
 
 function EmptyMediaTile({ task }: { task: CanvasGenerationTask }) {
   return (
-    <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-border bg-muted/35">
+    <div className="flex min-h-[300px] items-center justify-center rounded-lg border border-border bg-muted/35 sm:min-h-[360px]">
       <TaskStatusMark task={task} />
     </div>
   );
@@ -59,44 +65,69 @@ function TaskMediaTile({
   result,
   index,
   onOpen,
+  onDownload,
+  onPlace,
+  isPlacing,
 }: {
   result: TaskResult;
   index: number;
   onOpen: () => void;
+  onDownload: () => void;
+  onPlace: () => void;
+  isPlacing: boolean;
 }) {
   const { t } = useTranslation("canvas");
   const Icon = result.mediaType === "video" ? FilmSlateIcon : ImageIcon;
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={t("rail.taskCenter.openPreview", { index: index + 1 })}
-      className="group relative min-h-[280px] overflow-hidden rounded-lg bg-muted/40 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <CdnMediaPreview
-        src={result.url}
-        mediaType={result.mediaType}
-        imagePreset="preview"
-        videoPreset="assetCard"
-        alt=""
-        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-        loading="lazy"
-        decoding="async"
-      />
-      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground backdrop-blur">
+    <div className="group relative min-h-[300px] overflow-hidden rounded-lg bg-muted/40 sm:min-h-[360px]">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={t("rail.taskCenter.openPreview", { index: index + 1 })}
+        className="absolute inset-0 block h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <CdnMediaPreview
+          src={result.url}
+          mediaType={result.mediaType}
+          imagePreset="preview"
+          videoPreset="assetCard"
+          alt=""
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
+      <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground backdrop-blur">
         <Icon className="h-3.5 w-3.5" />
         {index + 1}
       </span>
-      <span className="absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/85 p-1.5 opacity-0 shadow-lg backdrop-blur transition-all group-hover:translate-y-0 group-hover:opacity-100">
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground">
+      <div className="absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/90 p-1.5 opacity-0 shadow-lg backdrop-blur transition-all group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDownload();
+          }}
+          aria-label={t("rail.preview.download")}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <DownloadSimpleIcon className="h-4 w-4" />
-        </span>
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground">
+        </button>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onPlace();
+          }}
+          disabled={isPlacing}
+          aria-label={t("rail.preview.placeOnCanvas")}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
           <PushPinIcon className="h-4 w-4" />
-        </span>
-      </span>
-    </button>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -108,10 +139,13 @@ function TaskFeedCard({
   onOpenPreview: (taskId: string, mediaId: string | null) => void;
 }) {
   const { t, i18n } = useTranslation("canvas");
+  const editor = useEditor();
   const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
+  const [lastPlacedBox, setLastPlacedBox] = useState<PlacedBox | null>(null);
   const [isMutating, setIsMutating] = useState(false);
   const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+  const [placingMediaId, setPlacingMediaId] = useState<string | null>(null);
   const results = getTaskResults(task);
   const title = getGenerationTaskTitle(task, {
     upscale: (factor) => t("rail.taskDetail.labels.upscale", { factor }),
@@ -139,6 +173,28 @@ function TaskFeedCard({
     }
   };
 
+  const handlePlaceResult = async (result: TaskResult, index: number) => {
+    if (placingMediaId) return;
+    setPlacingMediaId(result.mediaId);
+    try {
+      const placed = await placeTaskResultOnCanvas({
+        editor,
+        task,
+        result,
+        outputIndex: index,
+        title,
+        lastPlacedBox,
+      });
+      setLastPlacedBox(placed);
+      toast.success(t("rail.taskActions.applySuccess"));
+    } catch (error) {
+      console.error("Failed to place task result on canvas", error);
+      toast.error(t("rail.taskActions.applyFailed"));
+    } finally {
+      setPlacingMediaId(null);
+    }
+  };
+
   const handleMutateTask = async () => {
     if (isMutating) return;
     setIsMutating(true);
@@ -159,9 +215,11 @@ function TaskFeedCard({
 
   return (
     <article className="rounded-xl border border-border bg-card/70 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-4xl text-sm font-medium leading-6 text-foreground">{title}</p>
-        <div className="flex flex-wrap justify-end gap-2 text-xs text-muted-foreground">
+      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+        <p className="line-clamp-2 max-w-5xl text-sm font-medium leading-6 text-foreground">
+          {title}
+        </p>
+        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground lg:justify-end">
           <span>{statusLabel}</span>
           <span>{getGenerationTaskModelDisplay(task)}</span>
           <span>{relativeTime(getTaskActivityTimestamp(task), i18n.resolvedLanguage ?? "en")}</span>
@@ -181,6 +239,9 @@ function TaskFeedCard({
               result={result}
               index={index}
               onOpen={() => onOpenPreview(task.id, result.mediaId)}
+              onDownload={() => void downloadTaskResult(result, index)}
+              onPlace={() => void handlePlaceResult(result, index)}
+              isPlacing={placingMediaId === result.mediaId}
             />
           ))
         ) : (

@@ -1,13 +1,8 @@
 import { CdnImage } from "@/components/common/cdn-image";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { PlacedBox } from "@/lib/image-assets";
-import { cn } from "@/lib/utils";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
-  ArrowClockwiseIcon,
   CaretLeftIcon,
   CaretRightIcon,
   DownloadSimpleIcon,
@@ -22,26 +17,22 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
-import {
-  getGenerationTaskModelDisplay,
-  getGenerationTaskRawPrompt,
-  getGenerationTaskTitle,
-} from "../generation-task-panel-utils";
+import { getGenerationTaskTitle } from "../generation-task-panel-utils";
 import type { TaskPreviewState } from "./task-center-types";
-import { getAdjacentTaskResult, getReadableTaskParams, getTaskResults } from "./task-center-utils";
+import { getAdjacentTaskResult, getTaskResults } from "./task-center-utils";
 import { downloadTaskResult, placeTaskResultOnCanvas } from "./task-media-actions";
 
 function PreviewStatusMark({ task }: { task: CanvasGenerationTask }) {
   if (task.status === "failed") {
-    return <WarningCircleIcon className="h-8 w-8 text-destructive" />;
+    return <WarningCircleIcon className="h-10 w-10 text-destructive" />;
   }
   if (task.status === "queued" || task.status === "running") {
-    return <SpinnerGapIcon className="h-8 w-8 animate-spin text-muted-foreground" />;
+    return <SpinnerGapIcon className="h-10 w-10 animate-spin text-muted-foreground" />;
   }
   return task.type === "video_generate" ? (
-    <VideoCameraIcon className="h-8 w-8 text-muted-foreground" />
+    <VideoCameraIcon className="h-10 w-10 text-muted-foreground" />
   ) : (
-    <ImageIcon className="h-8 w-8 text-muted-foreground" />
+    <ImageIcon className="h-10 w-10 text-muted-foreground" />
   );
 }
 
@@ -56,10 +47,8 @@ export function TaskPreviewDialog({
 }) {
   const { t } = useTranslation("canvas");
   const editor = useEditor();
-  const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
   const [lastPlacedBox, setLastPlacedBox] = useState<PlacedBox | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
-  const [isRetrying, setIsRetrying] = useState(false);
   const task = preview
     ? (tasks.find((candidate) => candidate.id === preview.taskId) ?? null)
     : null;
@@ -77,8 +66,7 @@ export function TaskPreviewDialog({
         untitled: t("rail.taskDetail.labels.untitled"),
       })
     : "";
-  const prompt = task ? (getGenerationTaskRawPrompt(task) ?? title) : "";
-  const params = task ? getReadableTaskParams(task) : [];
+  const ResultIcon = result?.mediaType === "video" ? VideoCameraIcon : ImageIcon;
 
   useEffect(() => {
     if (!preview || !task) return;
@@ -123,19 +111,6 @@ export function TaskPreviewDialog({
     }
   };
 
-  const handleRetry = async () => {
-    if (!task || task.status !== "failed" || isRetrying) return;
-    setIsRetrying(true);
-    try {
-      await retryTasks([task.id]);
-      toast.success(t("rail.taskCenter.retryRequested"));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("rail.taskActions.retryFailed"));
-    } finally {
-      setIsRetrying(false);
-    }
-  };
-
   return (
     <Dialog open={Boolean(preview && task)} onOpenChange={(open) => !open && onPreviewChange(null)}>
       <DialogContent
@@ -153,14 +128,14 @@ export function TaskPreviewDialog({
           onPreviewChange(null);
         }}
         style={{ zIndex: 500 }}
-        className="grid h-[min(92vh,900px)] w-[min(96vw,1440px)] grid-cols-[minmax(0,1fr)_360px] gap-4 overflow-hidden border border-border bg-popover/95 p-4 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:max-w-none max-lg:grid-cols-1"
+        className="flex h-[min(96vh,1180px)] w-[min(98vw,1920px)] items-center justify-center overflow-hidden border border-border bg-popover/95 p-4 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:max-w-none"
       >
-        <div className="relative flex min-h-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-background">
           <button
             type="button"
             onClick={() => onPreviewChange(null)}
             aria-label={t("rail.preview.close")}
-            className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-background/80 text-foreground backdrop-blur hover:bg-accent"
+            className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-background/85 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <XIcon className="h-4 w-4" />
           </button>
@@ -170,7 +145,7 @@ export function TaskPreviewDialog({
                 type="button"
                 onClick={() => setAdjacent("previous")}
                 aria-label={t("rail.preview.previous")}
-                className="absolute left-3 top-1/2 z-10 flex h-12 w-10 -translate-y-1/2 items-center justify-center rounded-xl bg-background/80 text-foreground backdrop-blur hover:bg-accent"
+                className="absolute left-4 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <CaretLeftIcon className="h-5 w-5" />
               </button>
@@ -178,104 +153,57 @@ export function TaskPreviewDialog({
                 type="button"
                 onClick={() => setAdjacent("next")}
                 aria-label={t("rail.preview.next")}
-                className="absolute right-3 top-1/2 z-10 flex h-12 w-10 -translate-y-1/2 items-center justify-center rounded-xl bg-background/80 text-foreground backdrop-blur hover:bg-accent"
+                className="absolute right-4 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <CaretRightIcon className="h-5 w-5" />
               </button>
             </>
           ) : null}
-          {result?.mediaType === "video" ? (
-            // biome-ignore lint/a11y/useMediaCaption: user-generated AI video has no caption track
-            <video
-              src={result.url}
-              controls
-              className="max-h-full max-w-full rounded-lg"
-              crossOrigin="anonymous"
-            />
-          ) : result ? (
-            <CdnImage
-              src={result.url}
-              alt=""
-              className="max-h-full max-w-full rounded-lg object-contain"
-            />
+          {result ? (
+            <div className="relative flex h-full w-full items-center justify-center">
+              <div className="absolute left-4 top-4 z-20 inline-flex h-10 min-w-16 items-center justify-center gap-2 rounded-xl bg-background/85 px-3 text-sm font-medium text-foreground shadow-lg backdrop-blur">
+                <ResultIcon className="h-4 w-4" />
+                {Math.max(0, resultIndex) + 1}
+              </div>
+              <div className="absolute left-1/2 top-4 z-20 flex -translate-x-1/2 gap-1 rounded-2xl bg-background/90 p-2 shadow-xl backdrop-blur">
+                <button
+                  type="button"
+                  onClick={() => void downloadTaskResult(result, Math.max(0, resultIndex))}
+                  aria-label={t("rail.preview.download")}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <DownloadSimpleIcon className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePlace}
+                  disabled={isPlacing}
+                  aria-label={t("rail.preview.placeOnCanvas")}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <PushPinIcon className="h-5 w-5" />
+                </button>
+              </div>
+              {result.mediaType === "video" ? (
+                // biome-ignore lint/a11y/useMediaCaption: user-generated AI video has no caption track
+                <video
+                  src={result.url}
+                  controls
+                  className="h-full w-full rounded-xl object-contain"
+                  crossOrigin="anonymous"
+                />
+              ) : (
+                <CdnImage
+                  src={result.url}
+                  alt=""
+                  className="h-full w-full rounded-xl object-contain"
+                />
+              )}
+            </div>
           ) : task ? (
             <PreviewStatusMark task={task} />
           ) : null}
         </div>
-        <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-card/70 p-4">
-          <div>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              {t("rail.taskCenter.previewTitle", { count: results.length })}
-            </div>
-            <p className="mt-3 text-sm font-medium leading-6 text-foreground">{prompt}</p>
-            {task ? (
-              <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                <span>{getGenerationTaskModelDisplay(task)}</span>
-                {params.map((param) => (
-                  <span key={`${param.labelKey}-${param.value}`}>{param.value}</span>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {result ? (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void downloadTaskResult(result, Math.max(0, resultIndex))}
-                >
-                  <DownloadSimpleIcon className="h-3.5 w-3.5" />
-                  {t("rail.preview.download")}
-                </Button>
-                <Button size="sm" onClick={handlePlace} disabled={isPlacing}>
-                  <PushPinIcon className="h-3.5 w-3.5" />
-                  {t("rail.preview.placeOnCanvas")}
-                </Button>
-              </>
-            ) : null}
-            {task?.status === "failed" ? (
-              <Button size="sm" onClick={handleRetry} disabled={isRetrying}>
-                <ArrowClockwiseIcon className="h-3.5 w-3.5" />
-                {t("rail.taskDetail.action.retry")}
-              </Button>
-            ) : null}
-          </div>
-          {results.length > 1 ? (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {results.map((candidate, index) => (
-                <button
-                  type="button"
-                  key={candidate.mediaId}
-                  onClick={() =>
-                    task && onPreviewChange({ taskId: task.id, mediaId: candidate.mediaId })
-                  }
-                  aria-label={t("rail.preview.counter", {
-                    current: index + 1,
-                    total: results.length,
-                  })}
-                  className={cn(
-                    "relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    candidate.mediaId === result?.mediaId
-                      ? "border-foreground"
-                      : "border-transparent",
-                  )}
-                >
-                  <CdnMediaPreview
-                    src={candidate.url}
-                    mediaType={candidate.mediaType}
-                    imagePreset="thumb"
-                    videoPreset="thumb"
-                    alt=""
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </aside>
       </DialogContent>
     </Dialog>
   );

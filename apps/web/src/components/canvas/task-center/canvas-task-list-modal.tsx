@@ -220,7 +220,7 @@ export function CanvasTaskListModal({
           onOpenChange(false);
         }}
         style={{ zIndex: 400 }}
-        className="flex h-[min(88vh,860px)] w-[min(94vw,1280px)] flex-col gap-0 overflow-hidden border border-border bg-popover/95 p-0 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:max-w-none"
+        className="flex h-[min(94vh,1180px)] w-[min(98vw,2160px)] flex-col gap-0 overflow-hidden border border-border bg-popover/95 p-0 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:max-w-none"
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div className="min-w-0">
