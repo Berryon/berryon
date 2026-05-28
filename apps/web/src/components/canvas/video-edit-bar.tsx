@@ -1,6 +1,7 @@
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { placeAndUploadCanvasImage } from "@/lib/canvas-upload-handler";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import {
   createPlaceholderShape,
@@ -18,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { PromptEditor } from "./prompt-editor";
+import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import { type RefImage, ReferenceImageRow } from "./reference-image-row";
 
 const POSITION_GAP = 16;
@@ -97,6 +99,8 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
       addRefImage({
         id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         src: url,
+        file,
+        status: "local",
         locked: false,
       });
     };
@@ -128,6 +132,17 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
     setPrompt("");
 
     try {
+      let uploadedReferenceIndex = 0;
+      const referenceImageUrls = await resolveReferenceImageUrls(refImages, async (ref) => {
+        if (!ref.file) return ref.src;
+        const center = editor.getViewportPageBounds().center;
+        const uploaded = await placeAndUploadCanvasImage(editor, ref.file, {
+          x: center.x + uploadedReferenceIndex * 28,
+          y: center.y + uploadedReferenceIndex * 28,
+        });
+        uploadedReferenceIndex += 1;
+        return uploaded.r2Url;
+      });
       const aspectRatio = `${selection.video.width}:${selection.video.height}`;
       const placeholderDims = getVideoPlaceholderDimensions(aspectRatio);
       const task = await submitVideoEditTask({
@@ -137,7 +152,7 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
         inputDuration: Math.round(inputDuration),
         inputWidth: Math.round(selection.video.width),
         inputHeight: Math.round(selection.video.height),
-        referenceImages: refImages.length > 0 ? refImages.map((ref) => ref.src) : undefined,
+        referenceImages: referenceImageUrls.length > 0 ? referenceImageUrls : undefined,
         resolution,
         model: "happy-horse",
       });

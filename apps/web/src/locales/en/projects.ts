@@ -28,6 +28,7 @@ export const projects = {
       remove: "Remove uploaded image",
       previewAlt: "Uploaded reference preview",
       unsupported: "Please upload an image file.",
+      limit: "Upload up to {{count}} reference images.",
     },
     creativeRecipes: {
       eyebrow: "Creative recipes",

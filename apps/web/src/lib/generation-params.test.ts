@@ -100,17 +100,20 @@ test("createPendingGenerationDraft preserves optional creative recipe launch met
   });
 });
 
-test("createPendingGenerationDraft preserves a home-uploaded reference file", () => {
+test("createPendingGenerationDraft preserves home-uploaded reference files", () => {
   const params = createDefaultGenerationParams();
-  const referenceFile = { name: "desk.png", type: "image/png", size: 1024 } as File;
-  const draft = createPendingGenerationDraft("prompt", params, { referenceFile });
+  const referenceFiles = [
+    { name: "desk.png", type: "image/png", size: 1024 },
+    { name: "logo.png", type: "image/png", size: 2048 },
+  ] as File[];
+  const draft = createPendingGenerationDraft("prompt", params, { referenceFiles });
 
-  assert.equal(draft.referenceFile, referenceFile);
+  assert.deepEqual(draft.referenceFiles, referenceFiles);
 });
 
 test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", () => {
   const params = createDefaultGenerationParams();
-  const referenceFile = { name: "desk.png", type: "image/png", size: 1024 } as File;
+  const referenceFiles = [{ name: "desk.png", type: "image/png", size: 1024 }] as File[];
 
   assert.equal(
     shouldAutoSubmitPendingGenerationDraft(createPendingGenerationDraft("plain prompt", params)),
@@ -134,7 +137,7 @@ test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", ()
           recipeId: "desk-setup-audit",
           inputKind: "image-required",
         },
-        referenceFile,
+        referenceFiles,
       }),
     ),
     true,

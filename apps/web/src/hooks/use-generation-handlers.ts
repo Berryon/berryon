@@ -2,10 +2,12 @@ import {
   getSelectedImageIds,
   getSelectedImageUrls,
 } from "@/components/canvas/floating-action-bar-utils";
+import { resolveReferenceImageUrls } from "@/components/canvas/reference-image-resolver";
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { placeAndUploadCanvasImage } from "@/lib/canvas-upload-handler";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
@@ -111,9 +113,20 @@ export function useGenerationHandlers({
     setPrompt("");
 
     try {
-      // Collect reference images: locked (from selection) + manual
+      let uploadedReferenceIndex = 0;
+      const uploadLocalReference = async (ref: RefImage) => {
+        if (!ref.file) return ref.src;
+        const center = editor.getViewportPageBounds().center;
+        const uploaded = await placeAndUploadCanvasImage(editor, ref.file, {
+          x: center.x + uploadedReferenceIndex * 28,
+          y: center.y + uploadedReferenceIndex * 28,
+        });
+        uploadedReferenceIndex += 1;
+        return uploaded.r2Url;
+      };
+
       const lockedUrls = getSelectedImageUrls(selection);
-      const manualUrls = manualRefImages.map((r) => r.src);
+      const manualUrls = await resolveReferenceImageUrls(manualRefImages, uploadLocalReference);
       const referenceImages = [...lockedUrls, ...manualUrls];
 
       // Pre-compute layout before async gap
@@ -232,23 +245,36 @@ export function useGenerationHandlers({
     if (!prompt.trim() || !projectId) return false;
 
     const currentPrompt = prompt.trim();
-    const fallbackRefImages = [
-      ...getSelectedImageUrls(selection),
-      ...manualRefImages.map((r) => r.src),
-    ];
-    const allReferenceImages = videoRefImages?.map((r) => r.src) ?? fallbackRefImages;
-    const referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
-    const limitedReferenceImages = allReferenceImages.slice(0, referenceLimit);
-
-    if (videoInputMode === "start-end" && limitedReferenceImages.length < 2) {
-      toast.info(t("actionBar.startEndFramesRequired"));
-      return false;
-    }
-
-    // Clear synchronously before any work — re-click defense per R13.
-    setPrompt("");
 
     try {
+      let uploadedReferenceIndex = 0;
+      const uploadLocalReference = async (ref: RefImage) => {
+        if (!ref.file) return ref.src;
+        const center = editor.getViewportPageBounds().center;
+        const uploaded = await placeAndUploadCanvasImage(editor, ref.file, {
+          x: center.x + uploadedReferenceIndex * 28,
+          y: center.y + uploadedReferenceIndex * 28,
+        });
+        uploadedReferenceIndex += 1;
+        return uploaded.r2Url;
+      };
+      const allReferenceImages = videoRefImages
+        ? await resolveReferenceImageUrls(videoRefImages, uploadLocalReference)
+        : [
+            ...getSelectedImageUrls(selection),
+            ...(await resolveReferenceImageUrls(manualRefImages, uploadLocalReference)),
+          ];
+      const referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
+      const limitedReferenceImages = allReferenceImages.slice(0, referenceLimit);
+
+      if (videoInputMode === "start-end" && limitedReferenceImages.length < 2) {
+        toast.info(t("actionBar.startEndFramesRequired"));
+        return false;
+      }
+
+      // Clear synchronously before any work — re-click defense per R13.
+      setPrompt("");
+
       const { width: placeholderWidth, height: placeholderHeight } =
         getVideoPlaceholderDimensions(videoAspectRatio);
       const anchorShapeIds = getSelectedImageIds(selection);

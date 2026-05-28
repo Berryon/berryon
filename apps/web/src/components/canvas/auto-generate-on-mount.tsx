@@ -10,10 +10,11 @@ import {
   discardPendingGenerationDraft,
   takePendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
+import { takePendingGenerationReferenceFiles } from "@/lib/pending-generation-reference-files";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useEditor } from "tldraw";
+import { type Editor, useEditor } from "tldraw";
 
 /**
  * Consumes home-page generation intent on mount. New quick-create projects
@@ -30,12 +31,16 @@ export function AutoGenerateOnMount() {
     if (!projectId || draft || consumedProjectId.current === projectId) return;
     const restoredDraft = takePendingGenerationDraft(projectId);
     if (!restoredDraft) return;
+    const referenceFiles = takePendingGenerationReferenceFiles(projectId);
+    const draftWithReferences =
+      referenceFiles.length > 0 ? { ...restoredDraft, referenceFiles } : restoredDraft;
     consumedProjectId.current = projectId;
     logAutoGeneration("restored pending draft from sessionStorage", {
       projectId,
-      promptLength: restoredDraft.prompt.length,
+      promptLength: draftWithReferences.prompt.length,
+      referenceCount: draftWithReferences.referenceFiles?.length ?? 0,
     });
-    setDraft(restoredDraft);
+    setDraft(draftWithReferences);
   }, [draft, projectId]);
 
   const handleDone = useCallback(() => {
@@ -70,17 +75,18 @@ function PendingGenerationSubmitter({
   const phase = useRef<"idle" | "uploading" | "generated" | "restored">("idle");
   const editor = useEditor();
   const [prompt, setPrompt] = useState(draft.prompt);
-  const [uploadedReference, setUploadedReference] = useState<RefImage | null>(null);
+  const [uploadedReferences, setUploadedReferences] = useState<RefImage[]>([]);
   const { handleGenerate } = useGenerationHandlers({
     selection: { type: "none" },
     prompt,
     setPrompt,
-    manualRefImages: uploadedReference ? [uploadedReference] : [],
+    manualRefImages: uploadedReferences,
     generationParams: draft.params,
   });
 
   useEffect(() => {
     if (phase.current === "generated" || phase.current === "restored") return;
+    const referenceFiles = draft.referenceFiles ?? [];
     if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
       phase.current = "restored";
       logAutoGeneration("restoring pending draft into canvas prompt", {
@@ -92,22 +98,18 @@ function PendingGenerationSubmitter({
       onDone();
       return;
     }
-    if (draft.referenceFile && !uploadedReference) {
+    if (referenceFiles.length > 0 && uploadedReferences.length < referenceFiles.length) {
       if (phase.current === "uploading") return;
       phase.current = "uploading";
       logAutoGeneration("uploading reference before pending draft submit", {
         projectId,
         promptLength: draft.prompt.length,
+        referenceCount: referenceFiles.length,
       });
-      const point = editor.getViewportPageBounds().center;
 
-      void placeAndUploadCanvasImage(editor, draft.referenceFile, point)
-        .then((uploaded) => {
-          setUploadedReference({
-            id: `home-upload-${uploaded.imageId}`,
-            src: uploaded.r2Url,
-            locked: false,
-          });
+      void uploadPendingReferenceFiles(editor, referenceFiles)
+        .then((refs) => {
+          setUploadedReferences(refs);
           phase.current = "idle";
         })
         .catch((error) => {
@@ -136,9 +138,32 @@ function PendingGenerationSubmitter({
       logAutoGeneration("pending draft submit finished", { result });
       onDone();
     });
-  }, [draft, editor, handleGenerate, onDone, projectId, restorePrompt, uploadedReference]);
+  }, [draft, editor, handleGenerate, onDone, projectId, restorePrompt, uploadedReferences.length]);
 
   return null;
+}
+
+async function uploadPendingReferenceFiles(editor: Editor, files: File[]) {
+  const center = editor.getViewportPageBounds().center;
+  const gap = 36;
+  const startX = center.x - ((files.length - 1) * gap) / 2;
+  const refs: RefImage[] = [];
+
+  for (const [index, file] of files.entries()) {
+    const uploaded = await placeAndUploadCanvasImage(editor, file, {
+      x: startX + index * gap,
+      y: center.y + index * 24,
+    });
+    refs.push({
+      id: `home-upload-${uploaded.imageId}`,
+      src: uploaded.r2Url,
+      locked: false,
+      uploadedSrc: uploaded.r2Url,
+      status: "ready",
+    });
+  }
+
+  return refs;
 }
 
 function logAutoGeneration(message: string, details?: Record<string, unknown>) {

@@ -12,6 +12,7 @@ export const canvasErrors = {
   confirmUploadFailed: "Failed to confirm upload",
   uploadFailed: "Upload failed, please try again",
   uploadUnsupportedType: "Unsupported file type",
+  localReferenceUploadRequired: "Local reference images must upload before generation.",
   generateStoryboardFailed: "Failed to generate storyboard table",
   generation: {
     contentPolicy:
