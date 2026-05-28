@@ -216,7 +216,10 @@ describe("referral-service reward policy", () => {
     const firstReferred = await createTestUser({ credits: 0 });
     const secondReferred = await createTestUser({ credits: 0 });
 
-    await createAwardedReferralForCurrentWeek(referrer.id, MAX_WEEKLY_REFERRAL_REWARDS - 10);
+    await createAwardedReferralForCurrentWeek(
+      referrer.id,
+      MAX_WEEKLY_REFERRAL_REWARDS - REFERRER_REWARD,
+    );
 
     await Promise.all([
       applyReferral(firstReferred.id, code),
