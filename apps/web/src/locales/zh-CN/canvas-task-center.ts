@@ -9,7 +9,15 @@ export const taskCenter = {
   referenceCount: "{{count}} 个参考",
   selectedInTask: "已选 {{count}} 个",
   selectResult: "选择第 {{index}} 个结果",
+  openPreview: "打开第 {{index}} 个结果",
+  previewBatch: "预览",
+  previewTitle: "预览 · {{count}} 个结果",
   totalCount: "{{count}} 个任务",
   retryRequested: "已开始重新生成",
   cancelRequested: "已取消任务",
+  groups: {
+    today: "今天",
+    yesterday: "昨天",
+    earlier: "更早",
+  },
 };

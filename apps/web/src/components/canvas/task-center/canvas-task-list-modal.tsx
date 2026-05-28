@@ -23,6 +23,7 @@ import {
   getTaskResults,
   getTaskSelectionForTaskClick,
 } from "./task-center-utils";
+import { TaskFeed } from "./task-feed";
 import { TaskGroupList } from "./task-group-list";
 import { TaskInspector } from "./task-inspector";
 
@@ -212,6 +213,12 @@ export function CanvasTaskListModal({
         hideCloseButton
         srTitle={title}
         srDescription={description}
+        onKeyDownCapture={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          event.stopPropagation();
+          onOpenChange(false);
+        }}
         style={{ zIndex: 400 }}
         className="flex h-[min(88vh,860px)] w-[min(94vw,1280px)] flex-col gap-0 overflow-hidden border border-border bg-popover/95 p-0 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:max-w-none"
       >
@@ -241,7 +248,7 @@ export function CanvasTaskListModal({
             canSubmit={canSubmit}
             isSubmitting={publishMutation.isPending}
           />
-        ) : (
+        ) : isPublish ? (
           <>
             <div className="grid min-h-0 flex-1 gap-4 overflow-hidden p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-h-0 overflow-y-auto pr-1">
@@ -255,15 +262,11 @@ export function CanvasTaskListModal({
                     tasks={projectTasks}
                     selectedTaskId={selection.taskId}
                     selectedMediaId={selection.mediaId}
-                    selection={
-                      isPublish
-                        ? {
-                            enabled: true,
-                            selectedAssets,
-                            onToggleAsset: handleToggleAsset,
-                          }
-                        : undefined
-                    }
+                    selection={{
+                      enabled: true,
+                      selectedAssets,
+                      onToggleAsset: handleToggleAsset,
+                    }}
                     onSelectTask={handleSelectTask}
                     onSelectMedia={handleSelectMedia}
                   />
@@ -272,7 +275,7 @@ export function CanvasTaskListModal({
               <TaskInspector
                 task={selectedTask}
                 mediaId={selection.mediaId}
-                showCanvasActions={!isPublish}
+                showCanvasActions={false}
                 onSelectMedia={(mediaId) => {
                   if (selection.taskId) {
                     handleSelectMedia(selection.taskId, mediaId);
@@ -283,24 +286,46 @@ export function CanvasTaskListModal({
 
             <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
               <div className="text-sm text-muted-foreground">
-                {isPublish
-                  ? t("publish.selectedCount", { count: selectedCount })
-                  : t("rail.taskCenter.totalCount", { count: projectTasks.length })}
+                {t("publish.selectedCount", { count: selectedCount })}
               </div>
               <div className="flex items-center gap-2">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                   {t("publish.cancel")}
                 </Button>
-                {isPublish ? (
-                  <Button
-                    type="button"
-                    disabled={selectedCount === 0}
-                    onClick={() => setPublishStep("settings")}
-                  >
-                    {t("publish.next")}
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  disabled={selectedCount === 0}
+                  onClick={() => setPublishStep("settings")}
+                >
+                  {t("publish.next")}
+                </Button>
               </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+              {isLoadingTasks && projectTasks.length === 0 ? (
+                <div className="flex min-h-64 items-center justify-center rounded-lg border border-border bg-card/60 text-sm text-muted-foreground">
+                  <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
+                  {t("publish.loadingTasks")}
+                </div>
+              ) : (
+                <TaskFeed
+                  tasks={projectTasks}
+                  initialTaskId={initialTaskId}
+                  initialMediaId={initialMediaId}
+                />
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
+              <div className="text-sm text-muted-foreground">
+                {t("rail.taskCenter.totalCount", { count: projectTasks.length })}
+              </div>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+                {t("publish.cancel")}
+              </Button>
             </div>
           </>
         )}

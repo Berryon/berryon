@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
+  getAdjacentTaskResult,
   getInitialTaskSelection,
   getTaskActivityTimestamp,
+  getTaskFeedGroups,
   getTaskReferenceCount,
   getTaskResult,
   getTaskResults,
@@ -147,6 +149,46 @@ test("getTaskActivityTimestamp keeps active task time stable across refreshes", 
   assert.equal(getTaskActivityTimestamp(running), "2026-05-04T08:00:10.000Z");
   assert.equal(getTaskActivityTimestamp(queued), "2026-05-04T08:00:00.000Z");
   assert.equal(getTaskActivityTimestamp(succeeded), "2026-05-04T08:01:40.000Z");
+});
+
+test("getTaskFeedGroups groups tasks by activity calendar day", () => {
+  const today = createTask("0197d936-0d17-7d1d-a910-94642e2597f9", {
+    finishedAt: "2026-05-28T06:00:00.000Z",
+    updatedAt: "2026-05-28T06:00:00.000Z",
+  });
+  const yesterday = createTask("0197d936-0d17-7d1d-a910-94642e2597e1", {
+    finishedAt: "2026-05-27T14:00:00.000Z",
+    updatedAt: "2026-05-27T14:00:00.000Z",
+  });
+  const earlier = createTask("0197d936-0d17-7d1d-a910-94642e2597e2", {
+    finishedAt: "2026-05-20T14:00:00.000Z",
+    updatedAt: "2026-05-20T14:00:00.000Z",
+  });
+
+  assert.deepEqual(
+    getTaskFeedGroups([earlier, today, yesterday], new Date("2026-05-28T08:00:00.000Z")).map(
+      (group) => ({
+        key: group.key,
+        taskIds: group.tasks.map((task) => task.id),
+      }),
+    ),
+    [
+      { key: "today", taskIds: [today.id] },
+      { key: "yesterday", taskIds: [yesterday.id] },
+      { key: "earlier", taskIds: [earlier.id] },
+    ],
+  );
+});
+
+test("getAdjacentTaskResult wraps within the same task result batch", () => {
+  const task = createTask("0197d936-0d17-7d1d-a910-94642e2597e3");
+  const first = task.results?.[0].mediaId ?? "";
+  const second = task.results?.[1].mediaId ?? "";
+
+  assert.equal(getAdjacentTaskResult(task, first, "next")?.mediaId, second);
+  assert.equal(getAdjacentTaskResult(task, second, "next")?.mediaId, first);
+  assert.equal(getAdjacentTaskResult(task, first, "previous")?.mediaId, second);
+  assert.equal(getAdjacentTaskResult({ ...task, results: [] }, first, "next"), null);
 });
 
 test("shouldPreventHorizontalSwipeNavigation keeps vertical scrolling available", () => {

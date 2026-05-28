@@ -1,6 +1,13 @@
 import type { GenerationTaskSummary } from "@repo/shared";
 import type { TaskResult, TaskSelectionState } from "./task-center-types";
 
+export type TaskFeedGroupKey = "today" | "yesterday" | "earlier";
+
+export interface TaskFeedGroup<TTask extends Pick<GenerationTaskSummary, "updatedAt">> {
+  key: TaskFeedGroupKey;
+  tasks: TTask[];
+}
+
 export interface RequestParamRow {
   labelKey: string;
   value: string | number;
@@ -64,6 +71,20 @@ export function getTaskResult(
 ): TaskResult | null {
   if (!mediaId) return null;
   return getTaskResults(task).find((result) => result.mediaId === mediaId) ?? null;
+}
+
+export function getAdjacentTaskResult(
+  task: Pick<GenerationTaskSummary, "results">,
+  mediaId: string | null | undefined,
+  direction: "next" | "previous",
+): TaskResult | null {
+  const results = getTaskResults(task);
+  if (results.length === 0) return null;
+
+  const currentIndex = mediaId ? results.findIndex((result) => result.mediaId === mediaId) : -1;
+  const baseIndex = currentIndex >= 0 ? currentIndex : 0;
+  const delta = direction === "next" ? 1 : -1;
+  return results[(baseIndex + delta + results.length) % results.length] ?? null;
 }
 
 export function getInitialTaskSelection(
@@ -192,6 +213,52 @@ export function getTaskActivityTimestamp(
   }
 
   return task.finishedAt ?? task.updatedAt;
+}
+
+function startOfLocalDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function getTaskFeedGroupKey(
+  task: Pick<
+    GenerationTaskSummary,
+    "status" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt"
+  >,
+  now: Date,
+): TaskFeedGroupKey {
+  const taskDay = startOfLocalDay(new Date(getTaskActivityTimestamp(task)));
+  const currentDay = startOfLocalDay(now);
+  const dayDiff = Math.round((currentDay.getTime() - taskDay.getTime()) / 86_400_000);
+
+  if (dayDiff <= 0) return "today";
+  if (dayDiff === 1) return "yesterday";
+  return "earlier";
+}
+
+export function getTaskFeedGroups<
+  TTask extends Pick<
+    GenerationTaskSummary,
+    "status" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt"
+  >,
+>(tasks: TTask[], now = new Date()): TaskFeedGroup<TTask>[] {
+  const groups: Record<TaskFeedGroupKey, TTask[]> = {
+    today: [],
+    yesterday: [],
+    earlier: [],
+  };
+  const sortedTasks = [...tasks].sort(
+    (left, right) =>
+      new Date(getTaskActivityTimestamp(right)).getTime() -
+      new Date(getTaskActivityTimestamp(left)).getTime(),
+  );
+
+  for (const task of sortedTasks) {
+    groups[getTaskFeedGroupKey(task, now)].push(task);
+  }
+
+  return (["today", "yesterday", "earlier"] as const)
+    .map((key) => ({ key, tasks: groups[key] }))
+    .filter((group) => group.tasks.length > 0);
 }
 
 export function relativeTime(iso: string, language: string): string {

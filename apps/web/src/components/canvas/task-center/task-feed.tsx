@@ -1,0 +1,284 @@
+import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { Button } from "@/components/ui/button";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
+import {
+  ArrowClockwiseIcon,
+  DownloadSimpleIcon,
+  FilmSlateIcon,
+  ImageIcon,
+  PackageIcon,
+  PushPinIcon,
+  SpinnerGapIcon,
+  VideoCameraIcon,
+  WarningCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import {
+  getGenerationTaskModelDisplay,
+  getGenerationTaskStatusLabel,
+  getGenerationTaskTitle,
+} from "../generation-task-panel-utils";
+import type { TaskPreviewState, TaskResult } from "./task-center-types";
+import {
+  getTaskActivityTimestamp,
+  getTaskFeedGroups,
+  getTaskReferenceCount,
+  getTaskResults,
+  relativeTime,
+} from "./task-center-utils";
+import { downloadAllTaskResults } from "./task-media-actions";
+import { TaskPreviewDialog } from "./task-preview-dialog";
+
+function TaskStatusMark({ task }: { task: CanvasGenerationTask }) {
+  if (task.status === "failed") {
+    return <WarningCircleIcon className="h-5 w-5 text-destructive" />;
+  }
+  if (task.status === "queued" || task.status === "running") {
+    return <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />;
+  }
+  return task.type === "video_generate" ? (
+    <VideoCameraIcon className="h-5 w-5 text-muted-foreground" />
+  ) : (
+    <ImageIcon className="h-5 w-5 text-muted-foreground" />
+  );
+}
+
+function EmptyMediaTile({ task }: { task: CanvasGenerationTask }) {
+  return (
+    <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-border bg-muted/35">
+      <TaskStatusMark task={task} />
+    </div>
+  );
+}
+
+function TaskMediaTile({
+  result,
+  index,
+  onOpen,
+}: {
+  result: TaskResult;
+  index: number;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation("canvas");
+  const Icon = result.mediaType === "video" ? FilmSlateIcon : ImageIcon;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={t("rail.taskCenter.openPreview", { index: index + 1 })}
+      className="group relative min-h-[280px] overflow-hidden rounded-lg bg-muted/40 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <CdnMediaPreview
+        src={result.url}
+        mediaType={result.mediaType}
+        imagePreset="preview"
+        videoPreset="assetCard"
+        alt=""
+        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+        loading="lazy"
+        decoding="async"
+      />
+      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground backdrop-blur">
+        <Icon className="h-3.5 w-3.5" />
+        {index + 1}
+      </span>
+      <span className="absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/85 p-1.5 opacity-0 shadow-lg backdrop-blur transition-all group-hover:translate-y-0 group-hover:opacity-100">
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground">
+          <DownloadSimpleIcon className="h-4 w-4" />
+        </span>
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground">
+          <PushPinIcon className="h-4 w-4" />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function TaskFeedCard({
+  task,
+  onOpenPreview,
+}: {
+  task: CanvasGenerationTask;
+  onOpenPreview: (taskId: string, mediaId: string | null) => void;
+}) {
+  const { t, i18n } = useTranslation("canvas");
+  const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
+  const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
+  const [isMutating, setIsMutating] = useState(false);
+  const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+  const results = getTaskResults(task);
+  const title = getGenerationTaskTitle(task, {
+    upscale: (factor) => t("rail.taskDetail.labels.upscale", { factor }),
+    bgRemove: t("rail.taskDetail.labels.bgRemove"),
+    untitled: t("rail.taskDetail.labels.untitled"),
+  });
+  const referenceCount = getTaskReferenceCount(task);
+  const statusLabel = t(`rail.taskStatuses.${task.status}`, {
+    defaultValue: getGenerationTaskStatusLabel(task.status),
+  });
+  const canRetry = task.status === "failed";
+  const canCancel = task.status === "queued";
+
+  const handleDownloadAll = async () => {
+    if (results.length === 0 || isDownloadingAll) return;
+    setIsDownloadingAll(true);
+    try {
+      const { success, failedCount } = await downloadAllTaskResults({ task, title, results });
+      if (!success) toast.error(t("rail.preview.downloadAllFailed"));
+      else if (failedCount > 0)
+        toast.warning(t("rail.preview.downloadAllPartial", { failedCount }));
+      else toast.success(t("rail.preview.downloadAllSuccess"));
+    } finally {
+      setIsDownloadingAll(false);
+    }
+  };
+
+  const handleMutateTask = async () => {
+    if (isMutating) return;
+    setIsMutating(true);
+    try {
+      if (canRetry) {
+        await retryTasks([task.id]);
+        toast.success(t("rail.taskCenter.retryRequested"));
+      } else if (canCancel) {
+        await cancelTasks([task.id]);
+        toast.success(t("rail.taskCenter.cancelRequested"));
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("rail.taskActions.requestFailed"));
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  return (
+    <article className="rounded-xl border border-border bg-card/70 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-4xl text-sm font-medium leading-6 text-foreground">{title}</p>
+        <div className="flex flex-wrap justify-end gap-2 text-xs text-muted-foreground">
+          <span>{statusLabel}</span>
+          <span>{getGenerationTaskModelDisplay(task)}</span>
+          <span>{relativeTime(getTaskActivityTimestamp(task), i18n.resolvedLanguage ?? "en")}</span>
+          {results.length > 0 ? (
+            <span>{t("rail.taskCenter.resultCount", { count: results.length })}</span>
+          ) : null}
+          {referenceCount > 0 ? (
+            <span>{t("rail.taskCenter.referenceCount", { count: referenceCount })}</span>
+          ) : null}
+        </div>
+      </div>
+      <div className="mt-3 grid gap-0.5 md:grid-cols-2 xl:grid-cols-4">
+        {results.length > 0 ? (
+          results.map((result, index) => (
+            <TaskMediaTile
+              key={result.mediaId}
+              result={result}
+              index={index}
+              onOpen={() => onOpenPreview(task.id, result.mediaId)}
+            />
+          ))
+        ) : (
+          <EmptyMediaTile task={task} />
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {results.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenPreview(task.id, results[0]?.mediaId ?? null)}
+            >
+              {t("rail.taskCenter.previewBatch")}
+            </Button>
+          ) : null}
+          {canRetry || canCancel ? (
+            <Button variant="ghost" size="sm" onClick={handleMutateTask} disabled={isMutating}>
+              {canRetry ? (
+                <ArrowClockwiseIcon className="h-3.5 w-3.5" />
+              ) : (
+                <XIcon className="h-3.5 w-3.5" />
+              )}
+              {canRetry ? t("rail.taskActions.retry") : t("rail.taskActions.cancel")}
+            </Button>
+          ) : null}
+        </div>
+        {results.length > 1 ? (
+          <Button variant="ghost" size="sm" onClick={handleDownloadAll} disabled={isDownloadingAll}>
+            <PackageIcon className="h-3.5 w-3.5" />
+            {t("rail.preview.downloadAll", { count: results.length })}
+          </Button>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+export function TaskFeed({
+  tasks,
+  initialTaskId,
+  initialMediaId,
+}: {
+  tasks: CanvasGenerationTask[];
+  initialTaskId?: string | null;
+  initialMediaId?: string | null;
+}) {
+  const { t } = useTranslation("canvas");
+  const [preview, setPreview] = useState<TaskPreviewState | null>(null);
+  const handledInitialPreviewRef = useRef<string | null>(null);
+  const groups = useMemo(() => getTaskFeedGroups(tasks), [tasks]);
+
+  const openPreview = useCallback((taskId: string, mediaId: string | null) => {
+    setPreview({ taskId, mediaId });
+  }, []);
+
+  useEffect(() => {
+    if (!initialTaskId || !initialMediaId) return;
+    const previewKey = `${initialTaskId}:${initialMediaId}`;
+    if (handledInitialPreviewRef.current === previewKey) return;
+    const task = tasks.find((candidate) => candidate.id === initialTaskId);
+    const mediaExists = task?.results?.some((result) => result.mediaId === initialMediaId);
+    if (!mediaExists) return;
+    handledInitialPreviewRef.current = previewKey;
+    setPreview({ taskId: initialTaskId, mediaId: initialMediaId });
+  }, [initialMediaId, initialTaskId, tasks]);
+
+  if (tasks.length === 0) {
+    return (
+      <div className="flex min-h-64 items-center justify-center rounded-lg border border-dashed border-border bg-card/50 p-6 text-center">
+        <div>
+          <div className="text-sm font-medium text-foreground">
+            {t("rail.taskCenter.emptyTitle")}
+          </div>
+          <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
+            {t("rail.taskCenter.emptyDescription")}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="space-y-6">
+        {groups.map((group) => (
+          <section key={group.key} className="space-y-3">
+            <h3 className="px-1 text-lg font-semibold text-foreground">
+              {t(`rail.taskCenter.groups.${group.key}`)}
+            </h3>
+            {group.tasks.map((task) => (
+              <TaskFeedCard key={task.id} task={task} onOpenPreview={openPreview} />
+            ))}
+          </section>
+        ))}
+      </div>
+      <TaskPreviewDialog tasks={tasks} preview={preview} onPreviewChange={setPreview} />
+    </>
+  );
+}

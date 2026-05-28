@@ -10,6 +10,11 @@ export interface TaskSelectionState {
   mediaId: string | null;
 }
 
+export interface TaskPreviewState {
+  taskId: string;
+  mediaId: string | null;
+}
+
 export interface TaskSelectionConfig {
   enabled: boolean;
   selectedAssets: PublishExploreAssetSelection[];
