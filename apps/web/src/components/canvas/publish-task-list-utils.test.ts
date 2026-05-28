@@ -4,7 +4,6 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import {
   getDefaultCoverMediaId,
   getPublishableTasks,
-  parsePublishTags,
   togglePublishAsset,
 } from "./publish-task-list-utils";
 
@@ -120,13 +119,7 @@ test("togglePublishAsset only selects results from publishable tasks", () => {
   );
 });
 
-test("publish payload helpers keep tags tidy and default cover to the first selection", () => {
-  assert.deepEqual(parsePublishTags("  cinematic, matte painting  concept  cinematic "), [
-    "cinematic",
-    "matte",
-    "painting",
-    "concept",
-  ]);
+test("getDefaultCoverMediaId defaults cover to the first selection", () => {
   assert.equal(
     getDefaultCoverMediaId([
       {

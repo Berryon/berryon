@@ -2,7 +2,15 @@ import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useExploreCategories } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { ArrowLeftIcon, CheckIcon, SpinnerGapIcon } from "@phosphor-icons/react";
@@ -18,11 +26,14 @@ import { getTaskResult } from "./task-center-utils";
 export interface PublishDraft {
   title: string;
   description: string;
-  category: string;
-  tagsInput: string;
+  publicCategorySlug: string;
   promptVisibility: ExplorePromptVisibility;
   referencesVisibility: ExploreReferencesVisibility;
   remixAllowed: boolean;
+}
+
+function getExploreCategoryLabelKey(categorySlug: string) {
+  return `projects:explore.categories.${categorySlug}.label`;
 }
 
 function VisibilityControl<TValue extends ExplorePromptVisibility | ExploreReferencesVisibility>({
@@ -148,7 +159,22 @@ export function PublishSettingsStep({
   canSubmit: boolean;
   isSubmitting: boolean;
 }) {
-  const { t } = useTranslation("canvas");
+  const { t } = useTranslation(["canvas", "projects"]);
+  const {
+    data: categoriesData,
+    isPending: categoriesPending,
+    isError: categoriesError,
+  } = useExploreCategories();
+  const categories = categoriesData?.categories ?? [];
+  let categoryPlaceholder = t("publish.placeholders.category");
+  if (categoriesPending) {
+    categoryPlaceholder = t("publish.loadingCategories");
+  } else if (categoriesError) {
+    categoryPlaceholder = t("publish.categoryLoadFailed");
+  } else if (categories.length === 0) {
+    categoryPlaceholder = t("publish.noCategories");
+  }
+  const categoryDisabled = categoriesPending || categoriesError || categories.length === 0;
   const updateDraft = <TKey extends keyof PublishDraft>(key: TKey, value: PublishDraft[TKey]) => {
     onDraftChange({ ...draft, [key]: value });
   };
@@ -182,28 +208,24 @@ export function PublishSettingsStep({
           />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="publish-category">{t("publish.fields.category")}</Label>
-            <Input
-              id="publish-category"
-              value={draft.category}
-              onChange={(event) => updateDraft("category", event.target.value)}
-              placeholder={t("publish.placeholders.category")}
-              maxLength={80}
-              className="h-10 bg-background"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="publish-tags">{t("publish.fields.tags")}</Label>
-            <Input
-              id="publish-tags"
-              value={draft.tagsInput}
-              onChange={(event) => updateDraft("tagsInput", event.target.value)}
-              placeholder={t("publish.placeholders.tags")}
-              className="h-10 bg-background"
-            />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="publish-category">{t("publish.fields.category")}</Label>
+          <Select
+            value={draft.publicCategorySlug || undefined}
+            onValueChange={(value) => updateDraft("publicCategorySlug", value)}
+            disabled={categoryDisabled || isSubmitting}
+          >
+            <SelectTrigger id="publish-category" className="h-10 bg-background">
+              <SelectValue placeholder={categoryPlaceholder} />
+            </SelectTrigger>
+            <SelectContent className="z-[500]">
+              {categories.map((category) => (
+                <SelectItem key={category.slug} value={category.slug}>
+                  {t(getExploreCategoryLabelKey(category.slug))}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

@@ -4,7 +4,7 @@ export const canvasPublish = {
   description:
     "Choose generated outputs worth sharing. Each selected output keeps its own Task Detail.",
   selectionDescription: "Select the generated media you want to publish.",
-  settingsDescription: "Add the public title, context, visibility, and remix settings.",
+  settingsDescription: "Add the public title, context, category, visibility, and remix settings.",
   selectedCount: "{{count}} media selected",
   next: "Next",
   backToSelection: "Back to selection",
@@ -20,6 +20,9 @@ export const canvasPublish = {
   failed: "Failed to publish",
   loadFailed: "Failed to load generated results",
   loadingTasks: "Loading generated results...",
+  loadingCategories: "Loading categories...",
+  categoryLoadFailed: "Categories unavailable",
+  noCategories: "No categories available",
   taskListTitle: "Generated outputs",
   emptyTitle: "No publishable results yet",
   emptyDescription: "Successful generation tasks with media results will appear here.",
@@ -33,13 +36,11 @@ export const canvasPublish = {
     title: "Title",
     description: "Description",
     category: "Category",
-    tags: "Tags",
   },
   placeholders: {
     title: "Name this work",
     description: "Add context for viewers",
-    category: "Concept art, character, product...",
-    tags: "brand, product, portrait",
+    category: "Choose a category",
   },
   visibility: {
     public: "Public",

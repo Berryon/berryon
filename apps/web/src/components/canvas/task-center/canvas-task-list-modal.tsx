@@ -10,11 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
-import {
-  getDefaultCoverMediaId,
-  parsePublishTags,
-  togglePublishAsset,
-} from "../publish-task-list-utils";
+import { getDefaultCoverMediaId, togglePublishAsset } from "../publish-task-list-utils";
 import { type PublishDraft, PublishSettingsStep } from "./publish-settings-step";
 import type { PublishStep, TaskCenterPurpose, TaskSelectionState } from "./task-center-types";
 import {
@@ -39,8 +35,7 @@ function createInitialDraft(): PublishDraft {
   return {
     title: "",
     description: "",
-    category: "",
-    tagsInput: "",
+    publicCategorySlug: "",
     promptVisibility: "public",
     referencesVisibility: "hidden",
     remixAllowed: true,
@@ -77,7 +72,10 @@ export function CanvasTaskListModal({
   );
   const selectedCount = selectedAssets.length;
   const canSubmit =
-    draft.title.trim().length > 0 && selectedCount > 0 && !publishMutation.isPending;
+    draft.title.trim().length > 0 &&
+    draft.publicCategorySlug.length > 0 &&
+    selectedCount > 0 &&
+    !publishMutation.isPending;
   const isPublish = purpose === "publish";
   const isSettingsStep = isPublish && publishStep === "settings";
 
@@ -174,8 +172,8 @@ export function CanvasTaskListModal({
       projectId,
       title: draft.title.trim(),
       description: draft.description.trim() || undefined,
-      category: draft.category.trim() || undefined,
-      tags: parsePublishTags(draft.tagsInput),
+      publicCategorySlug: draft.publicCategorySlug || undefined,
+      tags: [],
       promptVisibility: draft.promptVisibility,
       referencesVisibility: draft.referencesVisibility,
       remixAllowed: draft.remixAllowed,

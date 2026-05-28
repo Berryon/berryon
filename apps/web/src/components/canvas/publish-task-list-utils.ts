@@ -1,7 +1,6 @@
 import type { GenerationTaskSummary, PublishExploreAssetSelection } from "@repo/shared";
 
 const MAX_SELECTED_ASSETS = 24;
-const MAX_TAGS = 8;
 
 export type PublishableGenerationTask = GenerationTaskSummary & {
   results: NonNullable<GenerationTaskSummary["results"]>;
@@ -49,14 +48,4 @@ export function togglePublishAsset(
   }
 
   return [...selectedAssets, { taskId, mediaId }];
-}
-
-export function parsePublishTags(input: string): string[] {
-  const tags = input
-    .split(/[,\s]+/)
-    .map((tag) => tag.trim())
-    .map((tag) => tag.slice(0, 40))
-    .filter(Boolean);
-
-  return [...new Set(tags)].slice(0, MAX_TAGS);
 }
