@@ -128,14 +128,14 @@ export function TaskPreviewDialog({
           onPreviewChange(null);
         }}
         style={{ zIndex: 500 }}
-        className="flex h-[min(96vh,1180px)] w-[min(98vw,1920px)] items-center justify-center overflow-hidden border border-border bg-popover/95 p-4 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:max-w-none"
+        className="left-0 top-0 flex h-dvh w-dvw max-w-none translate-x-0 translate-y-0 items-center justify-center overflow-hidden border-0 bg-transparent p-0 text-foreground shadow-none sm:rounded-none sm:max-w-none"
       >
-        <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-background">
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden px-8 py-6 sm:px-12 sm:py-8">
           <button
             type="button"
             onClick={() => onPreviewChange(null)}
             aria-label={t("rail.preview.close")}
-            className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-background/85 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-background/85 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <XIcon className="h-4 w-4" />
           </button>
@@ -145,7 +145,7 @@ export function TaskPreviewDialog({
                 type="button"
                 onClick={() => setAdjacent("previous")}
                 aria-label={t("rail.preview.previous")}
-                className="absolute left-4 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute left-6 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <CaretLeftIcon className="h-5 w-5" />
               </button>
@@ -153,7 +153,7 @@ export function TaskPreviewDialog({
                 type="button"
                 onClick={() => setAdjacent("next")}
                 aria-label={t("rail.preview.next")}
-                className="absolute right-4 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute right-6 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <CaretRightIcon className="h-5 w-5" />
               </button>
@@ -189,15 +189,11 @@ export function TaskPreviewDialog({
                 <video
                   src={result.url}
                   controls
-                  className="h-full w-full rounded-xl object-contain"
+                  className="h-full w-full object-contain"
                   crossOrigin="anonymous"
                 />
               ) : (
-                <CdnImage
-                  src={result.url}
-                  alt=""
-                  className="h-full w-full rounded-xl object-contain"
-                />
+                <CdnImage src={result.url} alt="" className="h-full w-full object-contain" />
               )}
             </div>
           ) : task ? (
