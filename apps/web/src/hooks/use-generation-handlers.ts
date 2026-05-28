@@ -106,10 +106,6 @@ export function useGenerationHandlers({
         ? normalizeAspectRatio(`${currentWidth}:${currentHeight}`)
         : currentAspectRatio;
 
-    // Clear synchronously so the button disables immediately (re-click
-    // defense per R13). Runs BEFORE the try block because it's the spec'd
-    // UX contract — a throw inside the try shouldn't resurrect the old
-    // prompt, we want the user to have to re-type intentionally.
     setPrompt("");
 
     try {
@@ -129,7 +125,6 @@ export function useGenerationHandlers({
       const manualUrls = await resolveReferenceImageUrls(manualRefImages, uploadLocalReference);
       const referenceImages = [...lockedUrls, ...manualUrls];
 
-      // Pre-compute layout before async gap
       const { width: placeholderWidth, height: placeholderHeight } =
         getPlaceholderDimensions(geomAspectRatio);
       const anchorShapeIds = getSelectedImageIds(selection);
@@ -144,7 +139,6 @@ export function useGenerationHandlers({
         placeholderHeight,
       );
 
-      // Submit first — get real UUID from server
       const task = await submitImageTask({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
@@ -158,7 +152,6 @@ export function useGenerationHandlers({
         height: currentHeight,
       });
 
-      // Now create shapes with real task ID
       for (let i = 0; i < currentNumberOfImages; i++) {
         const position = {
           x: lastPosition.x + i * (placeholderWidth + 20),
@@ -166,7 +159,6 @@ export function useGenerationHandlers({
           anchorLeft: true,
         };
 
-        // Check if reusable draft still exists (may have been deleted during API call)
         const draftStillExists =
           reusableDraft && i === 0 ? editor.getShape(reusableDraft.id) : null;
 
@@ -228,7 +220,6 @@ export function useGenerationHandlers({
       }
       requestCanvasSave();
 
-      // Clear selection so floating bars disappear after generation starts
       editor.selectNone();
       return true;
     } catch (err) {
@@ -258,21 +249,31 @@ export function useGenerationHandlers({
         uploadedReferenceIndex += 1;
         return uploaded.r2Url;
       };
-      const allReferenceImages = videoRefImages
-        ? await resolveReferenceImageUrls(videoRefImages, uploadLocalReference)
-        : [
-            ...getSelectedImageUrls(selection),
-            ...(await resolveReferenceImageUrls(manualRefImages, uploadLocalReference)),
-          ];
       const referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
-      const limitedReferenceImages = allReferenceImages.slice(0, referenceLimit);
+      const selectedReferenceUrls = videoRefImages
+        ? []
+        : getSelectedImageUrls(selection).slice(0, referenceLimit);
+      const referenceRefs = videoRefImages
+        ? videoRefImages.slice(0, referenceLimit)
+        : manualRefImages.slice(0, Math.max(0, referenceLimit - selectedReferenceUrls.length));
+      const availableReferenceCount = videoRefImages
+        ? videoRefImages.length
+        : getSelectedImageUrls(selection).length + manualRefImages.length;
 
-      if (videoInputMode === "start-end" && limitedReferenceImages.length < 2) {
+      if (
+        videoInputMode === "start-end" &&
+        selectedReferenceUrls.length + referenceRefs.length < 2
+      ) {
         toast.info(t("actionBar.startEndFramesRequired"));
         return false;
       }
 
-      // Clear synchronously before any work — re-click defense per R13.
+      const resolvedReferenceUrls = await resolveReferenceImageUrls(
+        referenceRefs,
+        uploadLocalReference,
+      );
+      const limitedReferenceImages = [...selectedReferenceUrls, ...resolvedReferenceUrls];
+
       setPrompt("");
 
       const { width: placeholderWidth, height: placeholderHeight } =
@@ -291,7 +292,7 @@ export function useGenerationHandlers({
 
       const referenceImages = videoInputMode === "start-end" ? [] : limitedReferenceImages;
       if (
-        allReferenceImages.length > referenceImages.length &&
+        availableReferenceCount > referenceImages.length &&
         videoInputMode !== "start-end" &&
         !hasShownVideoRefsTruncatedToast.current
       ) {
@@ -301,7 +302,6 @@ export function useGenerationHandlers({
 
       const requestResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
 
-      // Submit first — get real UUID from server
       const task = await submitVideoTask({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
@@ -315,7 +315,6 @@ export function useGenerationHandlers({
         ...(requestResolution ? { resolution: requestResolution } : {}),
       });
 
-      // Check if reusable draft still exists after async gap
       const draftStillExists = reusableDraft ? editor.getShape(reusableDraft.id) : null;
 
       let shapeId: string;
@@ -377,7 +376,6 @@ export function useGenerationHandlers({
       bindTask(task, shapeId);
       requestCanvasSave();
 
-      // Clear selection so floating bars disappear after generation starts
       editor.selectNone();
       return true;
     } catch (err) {
@@ -390,9 +388,6 @@ export function useGenerationHandlers({
     }
   };
 
-  // Fire-and-forget: caller does not await. The internal promises still run
-  // to completion, but no component state is touched after submit returns.
-  // Errors surface via toast.error from inside the submit functions.
   const handleGenerate = async (): Promise<boolean> => {
     if (isVideo) {
       return await handleGenerateVideo();
@@ -400,9 +395,6 @@ export function useGenerationHandlers({
     return await handleGenerateImage();
   };
 
-  // Same fire-and-forget wrapper for inpaint so callers (FloatingActionBar
-  // handleSubmit, the inpaint button's onClick) don't have to `void` it
-  // themselves and don't trip biome's no-floating-promises rule.
   const handleInpaint = () => {
     void handleInpaintAsync();
   };
@@ -456,7 +448,6 @@ export function useGenerationHandlers({
       setPrompt("");
       exitInpaintMode();
 
-      // Clear selection so floating bars disappear after generation starts
       editor.selectNone();
     } catch (err) {
       console.error("Failed to set up inpaint:", err);
