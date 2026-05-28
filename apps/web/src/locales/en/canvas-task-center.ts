@@ -9,7 +9,15 @@ export const taskCenter = {
   referenceCount: "{{count}} references",
   selectedInTask: "{{count}} selected",
   selectResult: "Select result {{index}}",
+  openPreview: "Open result {{index}}",
+  previewBatch: "Preview",
+  previewTitle: "Preview · {{count}} results",
   totalCount: "{{count}} tasks",
   retryRequested: "Regeneration started",
   cancelRequested: "Task cancelled",
+  groups: {
+    today: "Today",
+    yesterday: "Yesterday",
+    earlier: "Earlier",
+  },
 };
