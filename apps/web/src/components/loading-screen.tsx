@@ -1,11 +1,11 @@
 import type { DotLottieReactProps } from "@lottiefiles/dotlottie-react";
-import { type ComponentType, Suspense, lazy } from "react";
+import * as React from "react";
 
 export const LOADING_ANIMATION_SRC = "/animations/berryon-loader-light.json";
 
-const DotLottieReact = lazy(async () => {
+const DotLottieReact = React.lazy(async () => {
   const module = await import("@lottiefiles/dotlottie-react");
-  return { default: module.DotLottieReact as ComponentType<DotLottieReactProps> };
+  return { default: module.DotLottieReact as React.ComponentType<DotLottieReactProps> };
 });
 
 export function LoadingScreen() {
@@ -16,7 +16,7 @@ export function LoadingScreen() {
     >
       <div className="relative flex h-36 w-36 items-center justify-center">
         <div className="berryon-loader-fallback" aria-hidden={true} />
-        <Suspense fallback={null}>
+        <React.Suspense fallback={null}>
           <DotLottieReact
             src={LOADING_ANIMATION_SRC}
             loop
@@ -25,7 +25,7 @@ export function LoadingScreen() {
             renderConfig={{ autoResize: true }}
             aria-hidden={true}
           />
-        </Suspense>
+        </React.Suspense>
       </div>
     </output>
   );
