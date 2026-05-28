@@ -102,7 +102,7 @@ function TaskMediaTile({
         <Icon className="h-3.5 w-3.5" />
         {index + 1}
       </span>
-      <div className="absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/90 p-1.5 opacity-0 shadow-lg backdrop-blur transition-all group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+      <div className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/90 p-1.5 opacity-0 shadow-lg backdrop-blur transition-all group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
         <button
           type="button"
           onClick={(event) => {
