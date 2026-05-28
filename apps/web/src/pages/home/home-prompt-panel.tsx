@@ -1,5 +1,10 @@
 import { MediaModeSelect } from "@/components/canvas/media-mode-select";
 import { ModelSelect } from "@/components/canvas/model-select";
+import {
+  MAX_VISIBLE_REFERENCE_STACK_ITEMS,
+  type RefImage,
+  ReferenceImageStack,
+} from "@/components/canvas/reference-image-stack";
 import { SettingsPanel } from "@/components/canvas/settings-panel";
 import {
   type GenerationParams,
@@ -15,7 +20,6 @@ import {
   LightningIcon,
   Plus,
   Sparkle,
-  X,
 } from "@phosphor-icons/react";
 import {
   type AspectRatio,
@@ -39,14 +43,15 @@ interface HomePromptPanelProps {
   setGenerationParams: Dispatch<SetStateAction<GenerationParams>>;
   isCreating: boolean;
   onCreate: () => void;
-  referenceFile: HomePromptReferenceFile | null;
+  referenceFiles: HomePromptReferenceFile[];
   requiresReference: boolean;
   onPickReferenceFile: () => void;
-  onReferenceFileDrop: (file: File) => void;
-  onClearReferenceFile: () => void;
+  onReferenceFilesDrop: (files: File[]) => void;
+  onRemoveReferenceFile: (id: string) => void;
 }
 
 interface HomePromptReferenceFile {
+  id: string;
   file: File;
   previewUrl: string;
 }
@@ -58,11 +63,11 @@ export function HomePromptPanel({
   setGenerationParams,
   isCreating,
   onCreate,
-  referenceFile,
+  referenceFiles,
   requiresReference,
   onPickReferenceFile,
-  onReferenceFileDrop,
-  onClearReferenceFile,
+  onReferenceFilesDrop,
+  onRemoveReferenceFile,
 }: HomePromptPanelProps) {
   const { t } = useTranslation("projects");
   const { t: tCanvas } = useTranslation("canvas");
@@ -182,15 +187,15 @@ export function HomePromptPanel({
 
   const handleDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      const file = Array.from(event.dataTransfer.files).find((item) =>
+      const files = Array.from(event.dataTransfer.files).filter((item) =>
         item.type.startsWith("image/"),
       );
-      if (!file) return;
+      if (files.length === 0) return;
       event.preventDefault();
       setIsDraggingReference(false);
-      onReferenceFileDrop(file);
+      onReferenceFilesDrop(files);
     },
-    [onReferenceFileDrop],
+    [onReferenceFilesDrop],
   );
 
   return (
@@ -238,10 +243,10 @@ export function HomePromptPanel({
               />
 
               <ReferenceUploadControl
-                referenceFile={referenceFile}
+                referenceFiles={referenceFiles}
                 requiresReference={requiresReference}
                 onPickReferenceFile={onPickReferenceFile}
-                onClearReferenceFile={onClearReferenceFile}
+                onRemoveReferenceFile={onRemoveReferenceFile}
               />
 
               <div className="relative" ref={settingsRef}>
@@ -347,39 +352,50 @@ export function HomePromptPanel({
 }
 
 function ReferenceUploadControl({
-  referenceFile,
+  referenceFiles,
   requiresReference,
   onPickReferenceFile,
-  onClearReferenceFile,
+  onRemoveReferenceFile,
 }: {
-  referenceFile: HomePromptReferenceFile | null;
+  referenceFiles: HomePromptReferenceFile[];
   requiresReference: boolean;
   onPickReferenceFile: () => void;
-  onClearReferenceFile: () => void;
+  onRemoveReferenceFile: (id: string) => void;
 }) {
   const { t } = useTranslation("projects");
 
-  if (referenceFile) {
+  if (referenceFiles.length > 0) {
+    const refs = referenceFiles.map(
+      (reference) =>
+        ({
+          id: reference.id,
+          src: reference.previewUrl,
+          file: reference.file,
+          locked: false,
+          status: "local",
+        }) satisfies RefImage,
+    );
+
     return (
-      <div className="flex h-8 max-w-full items-center gap-2 rounded-[9px] border border-border bg-background/85 py-1 pl-1 pr-1.5 sm:max-w-[15rem]">
-        <div
-          role="img"
-          aria-label={t("home.referenceUpload.previewAlt")}
-          className="h-6 w-6 shrink-0 rounded-[6px] bg-cover bg-center"
-          style={{ backgroundImage: `url(${referenceFile.previewUrl})` }}
-        />
-        <span className="min-w-0 max-w-[9rem] truncate text-xs font-medium text-foreground">
-          {referenceFile.file.name}
-        </span>
-        <button
-          type="button"
-          onClick={onClearReferenceFile}
-          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          aria-label={t("home.referenceUpload.remove")}
-        >
-          <X className="h-3.5 w-3.5" weight="bold" />
-        </button>
-      </div>
+      <ReferenceImageStack
+        refs={refs}
+        onRemove={onRemoveReferenceFile}
+        addLabel={t("home.referenceUpload.addCta")}
+        removeLabel={t("home.referenceUpload.remove")}
+        lockedLabel={t("home.referenceUpload.previewAlt")}
+        limitLabel={t("home.referenceUpload.limit", {
+          count: MAX_VISIBLE_REFERENCE_STACK_ITEMS,
+        })}
+        maxRefs={MAX_VISIBLE_REFERENCE_STACK_ITEMS}
+        addMenuItems={[
+          {
+            id: "upload",
+            label: t("home.referenceUpload.addCta"),
+            icon: <ImageSquare className="h-4 w-4" />,
+            onSelect: onPickReferenceFile,
+          },
+        ]}
+      />
     );
   }
 

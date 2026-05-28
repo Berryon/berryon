@@ -12,6 +12,7 @@ export const canvasErrors = {
   confirmUploadFailed: "确认上传失败",
   uploadFailed: "上传失败，请重试",
   uploadUnsupportedType: "不支持的文件类型",
+  localReferenceUploadRequired: "本地参考图需要先上传后才能生成。",
   generateStoryboardFailed: "生成分镜表失败",
   generation: {
     contentPolicy: "该 Prompt 被生成安全策略拦截了。请调整描述后再试。",

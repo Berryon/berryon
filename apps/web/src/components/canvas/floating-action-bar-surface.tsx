@@ -171,8 +171,8 @@ export function FloatingActionBarSurface({
               onRemove={onRemoveRef}
               onUpload={() => onUploadRef()}
               onPickFromCanvas={() => onPickFromCanvas()}
-              maxRefs={isVideo ? maxReferenceImages : undefined}
-              empty={isVideo && refImages.length === 0}
+              maxRefs={maxReferenceImages}
+              empty={!isVideo || refImages.length === 0}
               hideAddWhenFull={isVideo && videoInputMode === "first-frame"}
             />
           )}

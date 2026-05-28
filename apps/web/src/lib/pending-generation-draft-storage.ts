@@ -8,7 +8,7 @@ interface DraftStorage {
   setItem: (key: string, value: string) => void;
 }
 
-type StoredPendingGenerationDraft = Omit<PendingGenerationDraft, "referenceFile">;
+type StoredPendingGenerationDraft = Omit<PendingGenerationDraft, "referenceFiles">;
 
 function getStorageKey(projectId: string) {
   return `${STORAGE_PREFIX}${projectId}`;

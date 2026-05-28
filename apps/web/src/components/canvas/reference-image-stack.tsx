@@ -1,0 +1,244 @@
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { LockSimpleIcon, PlusIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+
+export interface RefImage {
+  id: string;
+  src: string;
+  locked: boolean;
+  file?: File;
+  uploadedSrc?: string;
+  status?: "local" | "uploading" | "ready" | "failed";
+}
+
+export interface ReferenceStackTransform {
+  x: number;
+  y: number;
+  rotate: number;
+  zIndex: number;
+}
+
+export const MAX_VISIBLE_REFERENCE_STACK_ITEMS = 5;
+
+const STACK_LAYOUTS: Array<{
+  collapsed: ReferenceStackTransform;
+  expanded: ReferenceStackTransform;
+}> = [
+  {
+    collapsed: { x: 0, y: 0, rotate: -8, zIndex: 30 },
+    expanded: { x: 0, y: 0, rotate: -4, zIndex: 30 },
+  },
+  {
+    collapsed: { x: 7, y: 2, rotate: 5, zIndex: 29 },
+    expanded: { x: 42, y: -2, rotate: 3, zIndex: 29 },
+  },
+  {
+    collapsed: { x: 14, y: -1, rotate: -2, zIndex: 28 },
+    expanded: { x: 84, y: 1, rotate: -2, zIndex: 28 },
+  },
+  {
+    collapsed: { x: 20, y: 3, rotate: 8, zIndex: 27 },
+    expanded: { x: 126, y: -1, rotate: 4, zIndex: 27 },
+  },
+  {
+    collapsed: { x: 26, y: 0, rotate: -5, zIndex: 26 },
+    expanded: { x: 168, y: 2, rotate: -3, zIndex: 26 },
+  },
+];
+
+export function getReferenceStackLayout(index: number) {
+  return STACK_LAYOUTS[index % STACK_LAYOUTS.length];
+}
+
+export function getVisibleReferenceStackItems<T>(
+  items: readonly T[],
+  maxVisible = MAX_VISIBLE_REFERENCE_STACK_ITEMS,
+) {
+  const visibleCount = Math.max(0, maxVisible);
+  const visibleItems = items.slice(0, visibleCount);
+  return {
+    items: visibleItems,
+    overflowCount: Math.max(0, items.length - visibleItems.length),
+  };
+}
+
+interface ReferenceImageStackProps {
+  refs: RefImage[];
+  onRemove: (id: string) => void;
+  addMenuItems?: Array<{
+    id: string;
+    label: string;
+    icon: ReactNode;
+    onSelect: () => void;
+  }>;
+  addLabel: string;
+  removeLabel: string;
+  lockedLabel: string;
+  uploadingLabel?: string;
+  limitLabel?: string;
+  maxRefs?: number;
+  hideAddWhenFull?: boolean;
+  empty?: boolean;
+  className?: string;
+}
+
+export function ReferenceImageStack({
+  refs,
+  onRemove,
+  addMenuItems = [],
+  addLabel,
+  removeLabel,
+  lockedLabel,
+  uploadingLabel,
+  limitLabel,
+  maxRefs,
+  hideAddWhenFull = false,
+  empty = false,
+  className = "",
+}: ReferenceImageStackProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const canAdd = maxRefs === undefined || refs.length < maxRefs;
+  const visible = getVisibleReferenceStackItems(refs);
+  const shouldRender = refs.length > 0 || empty || canAdd;
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setShowMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  if (!shouldRender) return null;
+
+  const isExpanded = expanded || showMenu;
+  const stackWidth =
+    visible.items.length > 0 ? (isExpanded ? 42 * visible.items.length + 42 : 76) : 40;
+  const addX = visible.items.length > 0 && isExpanded ? 42 * visible.items.length : 34;
+  const addY = visible.items.length > 0 && !isExpanded ? 24 : 4;
+  const addButtonSize =
+    visible.items.length > 0 && !isExpanded ? "h-8 w-8 rounded-full" : "h-10 w-10 rounded-[7px]";
+  const addButtonTitle = canAdd ? addLabel : (limitLabel ?? addLabel);
+
+  return (
+    <div
+      className={`relative flex h-14 items-center ${className}`}
+      style={{ width: stackWidth }}
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => setExpanded(false)}
+      onFocusCapture={() => setExpanded(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setExpanded(false);
+          setShowMenu(false);
+        }
+      }}
+    >
+      {visible.items.map((ref, index) => {
+        const layout = getReferenceStackLayout(index);
+        const transform = isExpanded ? layout.expanded : layout.collapsed;
+        const isUploading = ref.status === "uploading";
+        return (
+          <div
+            key={ref.id}
+            className="group absolute left-0 top-1 h-11 w-11 transition-transform duration-200 ease-out motion-reduce:transition-none"
+            style={{
+              transform: `translate(${transform.x}px, ${transform.y}px) rotate(${transform.rotate}deg)`,
+              zIndex: transform.zIndex,
+            }}
+          >
+            <div className="h-full w-full overflow-hidden rounded-[7px] border border-border/80 bg-accent shadow-[0_8px_18px_rgba(0,0,0,0.22)]">
+              <OptimizedCdnImage
+                src={ref.src}
+                preset="thumb"
+                alt=""
+                draggable={false}
+                className="h-full w-full object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            {isUploading ? (
+              <span
+                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                title={uploadingLabel}
+              >
+                <SpinnerGapIcon className="h-2.5 w-2.5 animate-spin" />
+              </span>
+            ) : ref.locked ? (
+              <span
+                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                title={lockedLabel}
+              >
+                <LockSimpleIcon className="h-2.5 w-2.5" weight="fill" />
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onRemove(ref.id)}
+                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                title={removeLabel}
+              >
+                <XIcon className="h-2.5 w-2.5" />
+              </button>
+            )}
+          </div>
+        );
+      })}
+
+      {visible.overflowCount > 0 && (
+        <span className="absolute bottom-0 left-8 z-40 rounded-full border border-border/80 bg-background/95 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          +{visible.overflowCount}
+        </span>
+      )}
+
+      {canAdd || !hideAddWhenFull ? (
+        <div className="absolute left-0 top-1 z-50" ref={menuRef}>
+          <button
+            type="button"
+            disabled={!canAdd}
+            onClick={() => {
+              if (!canAdd) return;
+              if (addMenuItems.length === 1) {
+                addMenuItems[0]?.onSelect();
+                return;
+              }
+              setShowMenu((value) => !value);
+            }}
+            className={`flex ${addButtonSize} items-center justify-center border border-dashed border-border/80 bg-muted/85 text-muted-foreground shadow-[0_8px_18px_rgba(0,0,0,0.2)] transition-[transform,background-color,border-color,color] duration-200 hover:border-border hover:bg-accent/85 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none`}
+            style={{
+              transform: `translate(${addX}px, ${addY}px)`,
+            }}
+            title={addButtonTitle}
+          >
+            <PlusIcon className="h-4 w-4" />
+          </button>
+
+          {showMenu && addMenuItems.length > 1 && (
+            <div className="absolute left-0 top-full z-50 mt-2 w-44 rounded-[10px] border border-border/80 bg-popover/85 p-1 backdrop-blur-md">
+              {addMenuItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    item.onSelect();
+                    setShowMenu(false);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -20,6 +20,7 @@ import type {
 } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
@@ -34,6 +35,7 @@ import type { RefImage } from "./reference-image-row";
 import { VideoEditBar } from "./video-edit-bar";
 
 const POSITION_GAP = 16;
+const MAX_IMAGE_REFERENCE_IMAGES = 5;
 
 function orderRefImages(refs: RefImage[], orderIds: string[]): RefImage[] {
   const byId = new Map(refs.map((ref) => [ref.id, ref]));
@@ -46,7 +48,6 @@ function orderRefImages(refs: RefImage[], orderIds: string[]): RefImage[] {
 }
 
 interface FloatingActionBarProps {
-  // Parent-owned selection lets the first mount derive params from the real shape state.
   selection: SelectionState;
   screenPosition: SelectionScreenPosition | null;
   isDragging: boolean;
@@ -59,8 +60,6 @@ export function FloatingActionBar({
 }: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  // Generation lifecycle + inpaint + pick state still lives in useAIStore —
-  // only the per-selection generation params move to local state below.
   const { editMode, enterPickRefImageModeForGeneration } = useAIStore();
   const restoredPrompt = useAIStore((s) => s.currentPrompt);
   const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
@@ -218,12 +217,10 @@ export function FloatingActionBar({
     () => orderRefImages(refImages, refImageOrderIds),
     [refImages, refImageOrderIds],
   );
-  const videoReferenceLimit = isVideo
+  const referenceLimit = isVideo
     ? getVideoInputReferenceLimit(currentVideoModel, videoInputMode)
-    : undefined;
-  const visibleRefImages = videoReferenceLimit
-    ? orderedRefImages.slice(0, videoReferenceLimit)
-    : orderedRefImages;
+    : MAX_IMAGE_REFERENCE_IMAGES;
+  const visibleRefImages = orderedRefImages.slice(0, referenceLimit);
   const mentionItems = useMemo(
     () => deriveMentionItemsFromRefs(visibleRefImages, t),
     [visibleRefImages, t],
@@ -264,20 +261,37 @@ export function FloatingActionBar({
 
   const handleUploadRef = useCallback(
     (slotIndex?: number) => {
+      const availableSlots = Math.max(0, referenceLimit - orderedRefImages.length);
+      if (availableSlots <= 0) {
+        toast.info(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
+        return;
+      }
       const input = document.createElement("input");
       input.type = "file";
       input.accept = "image/*";
+      input.multiple = slotIndex === undefined;
       input.onchange = (e) => {
-        const file = (e.target as HTMLInputElement).files?.[0];
-        if (!file) return;
-        const id = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        const url = URL.createObjectURL(file);
-        setManualRefImages((prev) => [...prev, { id, src: url, locked: false }]);
-        placeRefInOrder(id, slotIndex);
+        const files = Array.from((e.target as HTMLInputElement).files ?? []);
+        const acceptedFiles = files.slice(0, slotIndex === undefined ? availableSlots : 1);
+        if (files.length > acceptedFiles.length) {
+          toast.info(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
+        }
+        const newRefs = acceptedFiles.map((file, index) => {
+          const id = `upload-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`;
+          const url = URL.createObjectURL(file);
+          return { id, src: url, file, locked: false, status: "local" } satisfies RefImage;
+        });
+        if (newRefs.length === 0) return;
+        setManualRefImages((prev) => [...prev, ...newRefs]);
+        if (slotIndex === undefined) {
+          setRefImageOrderIds((prev) => [...prev, ...newRefs.map((ref) => ref.id)]);
+        } else {
+          placeRefInOrder(newRefs[0].id, slotIndex);
+        }
       };
       input.click();
     },
-    [placeRefInOrder],
+    [orderedRefImages.length, placeRefInOrder, referenceLimit, t],
   );
 
   const handlePickFromCanvas = useCallback(
@@ -472,7 +486,7 @@ export function FloatingActionBar({
         handleGenerate={handleGenerate}
         handleInpaint={handleInpaint}
         refImages={visibleRefImages}
-        maxReferenceImages={videoReferenceLimit}
+        maxReferenceImages={referenceLimit}
         onSwapStartEndFrames={handleSwapStartEndFrames}
         onRemoveRef={handleRemoveRef}
         onUploadRef={handleUploadRef}

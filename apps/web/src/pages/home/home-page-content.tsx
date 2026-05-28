@@ -1,3 +1,4 @@
+import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
 import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
 import {
@@ -9,6 +10,7 @@ import {
   parseMarketingLaunchIntent,
 } from "@/lib/marketing-launch-intent";
 import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
+import { savePendingGenerationReferenceFiles } from "@/lib/pending-generation-reference-files";
 import { createProjectDescriptionPreview } from "@/lib/project-fields";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -25,9 +27,12 @@ interface HomePageContentProps {
 }
 
 interface HomeReferenceFile {
+  id: string;
   file: File;
   previewUrl: string;
 }
+
+const MAX_HOME_REFERENCE_FILES = MAX_VISIBLE_REFERENCE_STACK_ITEMS;
 
 const HOME_REFERENCE_IMAGE_TYPES = [
   "image/png",
@@ -55,7 +60,8 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     createGenerationParamsFromMarketingIntent(marketingIntent),
   );
   const [selectedRecipe, setSelectedRecipe] = useState<HomeCreativeRecipe | null>(null);
-  const [referenceFile, setReferenceFile] = useState<HomeReferenceFile | null>(null);
+  const [referenceFiles, setReferenceFiles] = useState<HomeReferenceFile[]>([]);
+  const referenceFilesRef = useRef<HomeReferenceFile[]>([]);
   const referenceInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -80,29 +86,64 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   };
 
   useEffect(() => {
+    referenceFilesRef.current = referenceFiles;
+  }, [referenceFiles]);
+
+  useEffect(() => {
     return () => {
-      if (referenceFile) {
-        URL.revokeObjectURL(referenceFile.previewUrl);
+      for (const reference of referenceFilesRef.current) {
+        URL.revokeObjectURL(reference.previewUrl);
       }
     };
-  }, [referenceFile]);
-
-  const clearReferenceFile = useCallback(() => {
-    setReferenceFile(null);
   }, []);
 
-  const acceptReferenceFile = useCallback(
-    (file: File) => {
-      if (!HOME_REFERENCE_IMAGE_TYPES.includes(file.type)) {
+  const clearReferenceFiles = useCallback(() => {
+    for (const reference of referenceFiles) {
+      URL.revokeObjectURL(reference.previewUrl);
+    }
+    setReferenceFiles([]);
+  }, [referenceFiles]);
+
+  const removeReferenceFile = useCallback(
+    (id: string) => {
+      const reference = referenceFiles.find((item) => item.id === id);
+      if (reference) {
+        URL.revokeObjectURL(reference.previewUrl);
+      }
+      setReferenceFiles((prev) => prev.filter((item) => item.id !== id));
+    },
+    [referenceFiles],
+  );
+
+  const acceptReferenceFiles = useCallback(
+    (files: File[]) => {
+      const imageFiles = files.filter((file) => HOME_REFERENCE_IMAGE_TYPES.includes(file.type));
+      if (imageFiles.length !== files.length) {
         toast.error(t("home.referenceUpload.unsupported"));
+      }
+      if (imageFiles.length === 0) return;
+
+      const availableSlots = Math.max(0, MAX_HOME_REFERENCE_FILES - referenceFiles.length);
+      if (availableSlots <= 0) {
+        toast.info(t("home.referenceUpload.limit", { count: MAX_HOME_REFERENCE_FILES }));
         return;
       }
-      setReferenceFile({
-        file,
-        previewUrl: URL.createObjectURL(file),
-      });
+
+      const acceptedFiles = imageFiles.slice(0, availableSlots);
+      if (imageFiles.length > acceptedFiles.length) {
+        toast.info(t("home.referenceUpload.limit", { count: MAX_HOME_REFERENCE_FILES }));
+      }
+
+      setReferenceFiles((prev) => [
+        ...prev,
+        ...acceptedFiles.map((file, index) => ({
+          id: `home-ref-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+          file,
+          previewUrl: URL.createObjectURL(file),
+        })),
+      ]);
     },
-    [t],
+    [referenceFiles.length, t],
   );
 
   const openReferencePicker = useCallback(() => {
@@ -113,7 +154,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     prompt: string,
     params: GenerationParams,
     recipe: HomeCreativeRecipe | null,
-    reference: HomeReferenceFile | null,
+    references: HomeReferenceFile[],
   ) => {
     const recipeInput = recipe
       ? {
@@ -123,7 +164,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       : undefined;
     const draft = createPendingGenerationDraft(prompt, params, {
       recipe: recipeInput,
-      referenceFile: reference?.file ?? null,
+      referenceFiles: references.map((reference) => reference.file),
     });
     if (!draft.prompt) return;
     if (!isAuthenticated) {
@@ -138,9 +179,10 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         isPublic: false,
       });
       savePendingGenerationDraft(project.id, draft);
+      savePendingGenerationReferenceFiles(project.id, draft.referenceFiles ?? []);
       setCurrentPrompt("");
       setSelectedRecipe(null);
-      clearReferenceFile();
+      clearReferenceFiles();
       navigate(getCanvasRoute(project.id));
     } catch {
       // Error is handled by the mutation
@@ -148,11 +190,11 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   };
 
   const handleQuickCreate = async () => {
-    if (selectedRecipe?.inputKind === "image-required" && !referenceFile) {
+    if (selectedRecipe?.inputKind === "image-required" && referenceFiles.length === 0) {
       openReferencePicker();
       return;
     }
-    await createProjectFromDraft(currentPrompt, generationParams, selectedRecipe, referenceFile);
+    await createProjectFromDraft(currentPrompt, generationParams, selectedRecipe, referenceFiles);
   };
 
   const handlePromptChange = (value: string) => {
@@ -170,7 +212,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       openReferencePicker();
       return;
     }
-    clearReferenceFile();
+    clearReferenceFiles();
   };
 
   const handleCreateBlank = async () => {
@@ -200,12 +242,13 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         ref={referenceInputRef}
         type="file"
         accept={HOME_REFERENCE_IMAGE_TYPES.join(",")}
+        multiple
         className="hidden"
         onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
+          const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
-          if (file) {
-            acceptReferenceFile(file);
+          if (files.length > 0) {
+            acceptReferenceFiles(files);
           }
         }}
       />
@@ -216,11 +259,11 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         setGenerationParams={setGenerationParams}
         isCreating={isCreatingProject}
         onCreate={handleQuickCreate}
-        referenceFile={referenceFile}
+        referenceFiles={referenceFiles}
         requiresReference={selectedRecipe?.inputKind === "image-required"}
         onPickReferenceFile={openReferencePicker}
-        onReferenceFileDrop={acceptReferenceFile}
-        onClearReferenceFile={clearReferenceFile}
+        onReferenceFilesDrop={acceptReferenceFiles}
+        onRemoveReferenceFile={removeReferenceFile}
       />
 
       <CreativeRecipesSection

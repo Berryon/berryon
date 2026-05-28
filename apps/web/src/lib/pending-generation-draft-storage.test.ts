@@ -48,7 +48,7 @@ test("pending generation draft storage drops files but keeps serializable draft 
     createDefaultGenerationParams(),
     {
       recipe: { recipeId: "recipe-1", inputKind: "image-required" },
-      referenceFile: { name: "reference.png" } as File,
+      referenceFiles: [{ name: "reference.png" }] as File[],
     },
   );
 
@@ -57,7 +57,7 @@ test("pending generation draft storage drops files but keeps serializable draft 
   const restored = takePendingGenerationDraft("project-1", storage);
   assert.equal(restored?.prompt, draft.prompt);
   assert.equal(restored?.recipe?.inputKind, "image-required");
-  assert.equal(restored?.referenceFile, undefined);
+  assert.equal(restored?.referenceFiles, undefined);
 });
 
 test("pending generation drafts can be discarded before route restoration", () => {

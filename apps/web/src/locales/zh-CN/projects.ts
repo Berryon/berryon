@@ -28,6 +28,7 @@ export const projects = {
       remove: "移除已上传图片",
       previewAlt: "已上传的参考图预览",
       unsupported: "请上传图片文件。",
+      limit: "最多上传 {{count}} 张参考图。",
     },
     creativeRecipes: {
       eyebrow: "创作配方",
