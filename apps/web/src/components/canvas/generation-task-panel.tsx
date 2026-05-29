@@ -114,11 +114,9 @@ function TaskStatusIndicator({
 
 function TaskRow({
   task,
-  onPreview,
   onDetail,
 }: {
   task: CanvasGenerationTask;
-  onPreview: () => void;
   onDetail: () => void;
 }) {
   const { t } = useTranslation("canvas");
@@ -131,9 +129,6 @@ function TaskRow({
     cancelled: t("rail.taskResults.cancelled"),
     contentPolicy: t("errors.generation.contentPolicy"),
   });
-
-  const canPreview = task.status === "succeeded" && (task.results?.length ?? 0) > 0;
-  const openTask = canPreview ? onPreview : onDetail;
 
   const handleAction = async () => {
     if (!actionKind || isMutating) {
@@ -161,7 +156,7 @@ function TaskRow({
     <div className="group relative">
       <button
         type="button"
-        onClick={openTask}
+        onClick={onDetail}
         aria-label={title}
         className="flex w-full cursor-pointer gap-2.5 rounded-[10px] bg-muted/35 p-2 text-left transition-colors hover:bg-muted/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -226,9 +221,9 @@ export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }
   const [initialTaskId, setInitialTaskId] = useState<string | null>(null);
   const [initialMediaId, setInitialMediaId] = useState<string | null>(null);
 
-  const openTaskModal = (task: CanvasGenerationTask, mediaId: string | null) => {
+  const openTaskModal = (task: CanvasGenerationTask) => {
     setInitialTaskId(task.id);
-    setInitialMediaId(mediaId);
+    setInitialMediaId(null);
     setIsTaskModalOpen(true);
   };
 
@@ -236,12 +231,7 @@ export function GenerationTaskPanel({ tasks }: { tasks: CanvasGenerationTask[] }
     <>
       <div className="max-h-[calc(100vh-200px)] space-y-1.5 overflow-y-auto">
         {tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            onPreview={() => openTaskModal(task, task.results?.[0]?.mediaId ?? null)}
-            onDetail={() => openTaskModal(task, null)}
-          />
+          <TaskRow key={task.id} task={task} onDetail={() => openTaskModal(task)} />
         ))}
       </div>
       {projectId ? (
