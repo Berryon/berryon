@@ -7,7 +7,6 @@ import { canvasPublish } from "./canvas-publish";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
-import { typography } from "./canvas-typography";
 
 export const canvas = {
   topBar: {
@@ -157,7 +156,6 @@ export const canvas = {
     copy: {
       title: "Add cards",
       text: "Text",
-      typography: "Add Typography",
       image: "Image",
       video: "Video",
       addResources: "Add resources",
@@ -231,7 +229,6 @@ export const canvas = {
     },
     shapeTools: {
       text: "Text",
-      typography: "Typography",
       draw: "Draw",
       line: "Line",
       arrow: "Arrow",
@@ -324,7 +321,6 @@ export const canvas = {
     dragHandle: "Drag crop handle",
   },
   floatingToolbar,
-  typography,
   shapeStyleToolbar: {
     controls: {
       color: "Color",

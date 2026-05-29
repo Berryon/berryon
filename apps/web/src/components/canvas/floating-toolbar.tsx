@@ -2,7 +2,6 @@ import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
 import { type ImageMeta, createPlaceholderShape } from "@/lib/image-assets";
-import { createMediaTitleTypographyShape } from "@/lib/shapes/typography/typography-actions";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
@@ -14,7 +13,6 @@ import {
   SelectionForegroundIcon,
   SpinnerGapIcon,
   StackSimpleIcon,
-  TextTIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useState } from "react";
@@ -289,12 +287,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     selectedImageId,
   });
 
-  const handleAddTitle = () => {
-    const shape = getSelectedShape();
-    if (!shape) return;
-    createMediaTitleTypographyShape(editor, shape);
-  };
-
   const isMultiSelect = selectedMediaShapes.length > 1;
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
@@ -382,16 +374,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
           <FloppyDisk className="h-4 w-4" />
         )}
         <span>{t("floatingToolbar.saveToAssets")}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={handleAddTitle}
-        className={toolbarSecondaryButtonClassName}
-        title={t("floatingToolbar.addTitle")}
-      >
-        <TextTIcon className="h-4 w-4" />
-        <span>{t("floatingToolbar.addTitle")}</span>
       </button>
 
       {!isVideo && (

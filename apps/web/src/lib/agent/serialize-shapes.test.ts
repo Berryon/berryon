@@ -31,22 +31,14 @@ function makeShape(input: {
   } as unknown as TLShape;
 }
 
-test("serializeShapesForAgent includes typography props for design editing", () => {
+test("serializeShapesForAgent includes native text props", () => {
   const shape = makeShape({
-    id: "shape:typography",
-    type: "typography",
+    id: "shape:text",
+    type: "text",
     x: 12.4,
     y: 20.6,
     props: {
       text: "Launch Weekend",
-      role: "headline",
-      fontFamily: "serif-editorial",
-      fontSize: 96,
-      fontWeight: 800,
-      textAlign: "center",
-      color: "#f8f2e8",
-      stroke: { enabled: true },
-      shadow: { enabled: true },
       w: 640,
       h: 180,
     },
@@ -55,35 +47,25 @@ test("serializeShapesForAgent includes typography props for design editing", () 
   const [serialized] = serializeShapesForAgent(makeEditor([shape]));
 
   assert.deepEqual(serialized, {
-    id: "shape:typography",
-    type: "typography",
+    id: "shape:text",
+    type: "text",
     x: 12,
     y: 21,
     w: 640,
     h: 180,
-    props: {
-      text: "Launch Weekend",
-      role: "headline",
-      fontFamily: "serif-editorial",
-      fontSize: 96,
-      fontWeight: 800,
-      textAlign: "center",
-      color: "#f8f2e8",
-      hasStroke: true,
-      hasShadow: true,
-    },
+    props: { text: "Launch Weekend" },
   });
 });
 
-test("serializeShapesForAgent truncates long typography text", () => {
-  const longText = "A".repeat(260);
+test("serializeShapesForAgent does not expose removed typography props", () => {
   const shape = makeShape({
-    id: "shape:long",
+    id: "shape:typography",
     type: "typography",
-    props: { text: longText, w: 320, h: 120 },
+    props: { text: "Legacy title", fontSize: 96, w: 320, h: 120 },
   });
 
   const [serialized] = serializeShapesForAgent(makeEditor([shape]));
 
-  assert.equal((serialized.props as { text: string }).text, `${"A".repeat(240)}…`);
+  assert.equal(serialized.type, "typography");
+  assert.equal(serialized.props, undefined);
 });

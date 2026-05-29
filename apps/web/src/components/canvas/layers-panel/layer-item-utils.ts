@@ -53,7 +53,6 @@ export function getLayerType(shape: Pick<TLShape, "type">): LayerType | null {
   if (shape.type === "image") return "image";
   if (shape.type === "video") return "video";
   if (shape.type === "text") return "text";
-  if (shape.type === "typography") return "text";
   return null;
 }
 
@@ -156,9 +155,6 @@ export function getLayerDisplayName(shape: TLShape, type: LayerType, t: TFunctio
   if (type === "image" || type === "video") {
     const meta = (shape.meta ?? {}) as ImageMeta;
     raw = typeof meta.name === "string" ? meta.name : "";
-  } else if (shape.type === "typography") {
-    const text = (shape.props as { text?: unknown }).text;
-    raw = typeof text === "string" ? text : "";
   } else {
     // type === "text"
     const richText = (shape.props as { richText?: unknown }).richText;

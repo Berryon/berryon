@@ -12,7 +12,6 @@ import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
 import { StickyNoteShapeUtil } from "@/lib/shapes/sticky-note/sticky-note-util";
 import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
-import { TypographyShapeUtil } from "@/lib/shapes/typography/typography-util";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -48,7 +47,6 @@ import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
 import { tldrawErrorComponents } from "./tldraw-error-fallbacks";
-import { TypographyToolbar } from "./typography-toolbar";
 import { UploadingOverlay } from "./uploading-overlay";
 
 const AUTO_SAVE_DELAY = 2000;
@@ -107,7 +105,6 @@ function InFrontOfTheCanvas() {
       />
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
-      <TypographyToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
       <ShapeInfoButton />
       <ScriptToolbar />
@@ -150,7 +147,6 @@ const customShapeUtils = [
   ScriptShapeUtil,
   StoryboardTableShapeUtil,
   StickyNoteShapeUtil,
-  TypographyShapeUtil,
 ];
 
 const customTools = [StickyNoteTool];

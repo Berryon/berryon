@@ -1,4 +1,3 @@
-import { createTypographyShapeAtViewportCenter } from "@/lib/shapes/typography/typography-actions";
 import { useAssetStore } from "@/stores/use-asset-store";
 import {
   selectActiveGenerationCount,
@@ -212,11 +211,6 @@ export function CanvasRailToolbar() {
     openCanvasUploadPicker(editor);
   };
 
-  const createTypographyShape = () => {
-    createTypographyShapeAtViewportCenter(editor);
-    dismissPanel();
-  };
-
   const selectTextTool = () => {
     editor.setStyleForNextShapes(DefaultSizeStyle, getTextSizeForZoom(editor.getZoomLevel()));
     editor.setCurrentTool("text");
@@ -238,12 +232,6 @@ export function CanvasRailToolbar() {
 
   const drawingTools = [
     { key: "text", icon: TextTIcon, title: t("rail.shapeTools.text"), onClick: selectTextTool },
-    {
-      key: "typography",
-      icon: TextTIcon,
-      title: t("rail.shapeTools.typography"),
-      onClick: createTypographyShape,
-    },
     {
       key: "draw",
       icon: PencilSimpleIcon,
@@ -392,11 +380,6 @@ export function CanvasRailToolbar() {
                         editor.setCurrentTool("text");
                         dismissPanel();
                       }}
-                    />
-                    <PanelItem
-                      icon={TextTIcon}
-                      title={t("rail.copy.typography")}
-                      onClick={createTypographyShape}
                     />
                     <PanelItem
                       icon={ImageIcon}

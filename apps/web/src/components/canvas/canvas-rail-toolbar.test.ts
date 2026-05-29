@@ -14,11 +14,11 @@ test("canvas rail toolbar exposes tldraw geo shapes and line tool", () => {
   assert.doesNotMatch(source, /min-h-\[68px\]/);
 });
 
-test("canvas rail toolbar keeps Text and adds Typography entry points", () => {
+test("canvas rail toolbar keeps Text without Typography entry points", () => {
   const source = readFileSync(resolve(import.meta.dirname, "canvas-rail-toolbar.tsx"), "utf8");
 
   assert.match(source, /editor\.setCurrentTool\("text"\)/);
-  assert.match(source, /rail\.copy\.typography/);
-  assert.match(source, /rail\.shapeTools\.typography/);
-  assert.match(source, /createTypographyShapeAtViewportCenter/);
+  assert.doesNotMatch(source, /rail\.copy\.typography/);
+  assert.doesNotMatch(source, /rail\.shapeTools\.typography/);
+  assert.doesNotMatch(source, /createTypographyShapeAtViewportCenter/);
 });
