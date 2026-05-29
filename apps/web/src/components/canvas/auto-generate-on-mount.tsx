@@ -1,7 +1,7 @@
 import type { RefImage } from "@/components/canvas/reference-image-row";
+import { uploadReferenceImageFile } from "@/components/canvas/reference-image-upload";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { submitPendingGenerationDraft } from "@/lib/auto-generation-submit";
-import { placeAndUploadCanvasImage } from "@/lib/canvas-upload-handler";
 import {
   type PendingGenerationDraft,
   shouldAutoSubmitPendingGenerationDraft,
@@ -14,7 +14,6 @@ import { takePendingGenerationReferenceFiles } from "@/lib/pending-generation-re
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { type Editor, useEditor } from "tldraw";
 
 /**
  * Consumes home-page generation intent on mount. New quick-create projects
@@ -73,7 +72,6 @@ function PendingGenerationSubmitter({
   restorePrompt: (prompt: string) => void;
 }) {
   const phase = useRef<"idle" | "uploading" | "generated" | "restored">("idle");
-  const editor = useEditor();
   const [prompt, setPrompt] = useState(draft.prompt);
   const [uploadedReferences, setUploadedReferences] = useState<RefImage[]>([]);
   const { handleGenerate } = useGenerationHandlers({
@@ -107,7 +105,7 @@ function PendingGenerationSubmitter({
         referenceCount: referenceFiles.length,
       });
 
-      void uploadPendingReferenceFiles(editor, referenceFiles)
+      void uploadPendingReferenceFiles(projectId, referenceFiles)
         .then((refs) => {
           setUploadedReferences(refs);
           phase.current = "idle";
@@ -138,24 +136,18 @@ function PendingGenerationSubmitter({
       logAutoGeneration("pending draft submit finished", { result });
       onDone();
     });
-  }, [draft, editor, handleGenerate, onDone, projectId, restorePrompt, uploadedReferences.length]);
+  }, [draft, handleGenerate, onDone, projectId, restorePrompt, uploadedReferences.length]);
 
   return null;
 }
 
-async function uploadPendingReferenceFiles(editor: Editor, files: File[]) {
-  const center = editor.getViewportPageBounds().center;
-  const gap = 36;
-  const startX = center.x - ((files.length - 1) * gap) / 2;
+async function uploadPendingReferenceFiles(projectId: string, files: File[]) {
   const refs: RefImage[] = [];
 
   for (const [index, file] of files.entries()) {
-    const uploaded = await placeAndUploadCanvasImage(editor, file, {
-      x: startX + index * gap,
-      y: center.y + index * 24,
-    });
+    const uploaded = await uploadReferenceImageFile({ projectId, file });
     refs.push({
-      id: `home-upload-${uploaded.imageId}`,
+      id: `home-upload-${uploaded.id}-${index}`,
       src: uploaded.r2Url,
       locked: false,
       uploadedSrc: uploaded.r2Url,

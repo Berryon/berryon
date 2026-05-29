@@ -1,8 +1,6 @@
 import { i18n } from "@/i18n";
 import type { RefImage } from "./reference-image-stack";
 
-type UploadReferenceImage = (ref: RefImage) => Promise<string>;
-
 function isBlobUrl(value: string) {
   return value.startsWith("blob:");
 }
@@ -14,10 +12,7 @@ function getLocalReferenceUploadRequiredMessage() {
   );
 }
 
-export async function resolveReferenceImageUrls(
-  refs: readonly RefImage[],
-  uploadReferenceImage: UploadReferenceImage,
-): Promise<string[]> {
+export function resolveReferenceImageUrls(refs: readonly RefImage[]): string[] {
   const urls: string[] = [];
 
   for (const ref of refs) {
@@ -26,12 +21,7 @@ export async function resolveReferenceImageUrls(
       continue;
     }
 
-    if (ref.file) {
-      urls.push(await uploadReferenceImage(ref));
-      continue;
-    }
-
-    if (isBlobUrl(ref.src)) {
+    if (ref.file || isBlobUrl(ref.src)) {
       throw new Error(getLocalReferenceUploadRequiredMessage());
     }
 

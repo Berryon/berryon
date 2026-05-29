@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import type { RefImage } from "./reference-image-stack";
 
-test("resolveReferenceImageUrls preserves already uploaded and canvas reference URLs", async () => {
+test("resolveReferenceImageUrls preserves already uploaded and canvas reference URLs", () => {
   const refs: RefImage[] = [
     { id: "canvas-a", src: "https://img.berryon.art/a.png", locked: true },
     {
@@ -14,14 +14,12 @@ test("resolveReferenceImageUrls preserves already uploaded and canvas reference 
     },
   ];
 
-  const urls = await resolveReferenceImageUrls(refs, async () => {
-    throw new Error("should not upload");
-  });
+  const urls = resolveReferenceImageUrls(refs);
 
   assert.deepEqual(urls, ["https://img.berryon.art/a.png", "https://img.berryon.art/uploaded.png"]);
 });
 
-test("resolveReferenceImageUrls uploads local file refs before returning request URLs", async () => {
+test("resolveReferenceImageUrls rejects local file refs without an uploaded CDN URL", () => {
   const file = { name: "local.png" } as File;
   const refs: RefImage[] = [
     {
@@ -32,17 +30,10 @@ test("resolveReferenceImageUrls uploads local file refs before returning request
     },
   ];
 
-  const uploaded: string[] = [];
-  const urls = await resolveReferenceImageUrls(refs, async (ref) => {
-    uploaded.push(ref.id);
-    return `https://img.berryon.art/${ref.id}.png`;
-  });
-
-  assert.deepEqual(uploaded, ["local"]);
-  assert.deepEqual(urls, ["https://img.berryon.art/local.png"]);
+  assert.throws(() => resolveReferenceImageUrls(refs), /local reference image/i);
 });
 
-test("resolveReferenceImageUrls rejects unresolved blob refs without a file", async () => {
+test("resolveReferenceImageUrls rejects unresolved blob refs without a file", () => {
   const refs: RefImage[] = [
     {
       id: "dangling",
@@ -51,8 +42,5 @@ test("resolveReferenceImageUrls rejects unresolved blob refs without a file", as
     },
   ];
 
-  await assert.rejects(
-    () => resolveReferenceImageUrls(refs, async () => "https://img.berryon.art/unused.png"),
-    /local reference image/i,
-  );
+  assert.throws(() => resolveReferenceImageUrls(refs), /local reference image/i);
 });

@@ -1,7 +1,6 @@
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { placeAndUploadCanvasImage } from "@/lib/canvas-upload-handler";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import {
   createPlaceholderShape,
@@ -21,6 +20,7 @@ import { useEditor } from "tldraw";
 import { PromptEditor } from "./prompt-editor";
 import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import { type RefImage, ReferenceImageRow } from "./reference-image-row";
+import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
 
 const POSITION_GAP = 16;
 const MAX_VIDEO_EDIT_REFS = 5;
@@ -84,6 +84,10 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
   }, []);
 
   const handleUploadRef = useCallback(() => {
+    if (!projectId) {
+      toast.error(t("errors.projectIdMissing"));
+      return;
+    }
     if (refImages.length >= MAX_VIDEO_EDIT_REFS) {
       toast.info(t("actionBar.videoEdit.referenceLimit", { count: MAX_VIDEO_EDIT_REFS }));
       return;
@@ -95,17 +99,18 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
     input.onchange = (event) => {
       const file = (event.target as HTMLInputElement).files?.[0];
       if (!file) return;
-      const url = URL.createObjectURL(file);
-      addRefImage({
-        id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        src: url,
-        file,
-        status: "local",
-        locked: false,
+      const ref = createUploadingReferenceImage(file);
+      addRefImage(ref);
+      uploadReferenceImageRefs({
+        projectId,
+        refs: [ref],
+        updateRefs: setRefImages,
+        onError: (error) =>
+          toast.error(error instanceof Error ? error.message : t("errors.uploadFailed")),
       });
     };
     input.click();
-  }, [addRefImage, refImages.length, t]);
+  }, [addRefImage, projectId, refImages.length, t]);
 
   const handlePickFromCanvas = useCallback(() => {
     if (refImages.length >= MAX_VIDEO_EDIT_REFS) {
@@ -132,17 +137,7 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
     setPrompt("");
 
     try {
-      let uploadedReferenceIndex = 0;
-      const referenceImageUrls = await resolveReferenceImageUrls(refImages, async (ref) => {
-        if (!ref.file) return ref.src;
-        const center = editor.getViewportPageBounds().center;
-        const uploaded = await placeAndUploadCanvasImage(editor, ref.file, {
-          x: center.x + uploadedReferenceIndex * 28,
-          y: center.y + uploadedReferenceIndex * 28,
-        });
-        uploadedReferenceIndex += 1;
-        return uploaded.r2Url;
-      });
+      const referenceImageUrls = resolveReferenceImageUrls(refImages);
       const aspectRatio = `${selection.video.width}:${selection.video.height}`;
       const placeholderDims = getVideoPlaceholderDimensions(aspectRatio);
       const task = await submitVideoEditTask({

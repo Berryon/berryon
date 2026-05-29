@@ -31,21 +31,13 @@ import {
   deriveInitialParams,
   getFloatingActionBarPlaceholder,
 } from "./floating-action-bar-utils";
+import { getNextReferenceImageOrder, orderReferenceImages } from "./reference-image-order";
 import type { RefImage } from "./reference-image-row";
+import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
 import { VideoEditBar } from "./video-edit-bar";
 
 const POSITION_GAP = 16;
 const MAX_IMAGE_REFERENCE_IMAGES = 5;
-
-function orderRefImages(refs: RefImage[], orderIds: string[]): RefImage[] {
-  const byId = new Map(refs.map((ref) => [ref.id, ref]));
-  const ordered = orderIds.flatMap((id) => {
-    const ref = byId.get(id);
-    return ref ? [ref] : [];
-  });
-  const orderedIds = new Set(ordered.map((ref) => ref.id));
-  return [...ordered, ...refs.filter((ref) => !orderedIds.has(ref.id))];
-}
 
 interface FloatingActionBarProps {
   selection: SelectionState;
@@ -64,6 +56,7 @@ export function FloatingActionBar({
   const restoredPrompt = useAIStore((s) => s.currentPrompt);
   const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
+  const projectId = useAIStore((s) => s.projectId);
 
   // Params reset by remount because the parent keys this component by selection.
   const [params, setParams] = useState<DerivedParams>(() => deriveInitialParams(selection));
@@ -214,7 +207,7 @@ export function FloatingActionBar({
   }, [selection, manualRefImages]);
 
   const orderedRefImages = useMemo(
-    () => orderRefImages(refImages, refImageOrderIds),
+    () => orderReferenceImages(refImages, refImageOrderIds),
     [refImages, refImageOrderIds],
   );
   const referenceLimit = isVideo
@@ -251,16 +244,17 @@ export function FloatingActionBar({
 
   const placeRefInOrder = useCallback(
     (id: string, slotIndex?: number) => {
-      const nextOrderIds = orderedRefImages.map((ref) => ref.id).filter((refId) => refId !== id);
-      if (slotIndex === undefined) nextOrderIds.push(id);
-      else nextOrderIds.splice(slotIndex, 0, id);
-      setRefImageOrderIds(nextOrderIds);
+      setRefImageOrderIds(getNextReferenceImageOrder(orderedRefImages, id, slotIndex));
     },
     [orderedRefImages],
   );
 
   const handleUploadRef = useCallback(
     (slotIndex?: number) => {
+      if (!projectId) {
+        toast.error(t("errors.projectIdMissing"));
+        return;
+      }
       const availableSlots = Math.max(0, referenceLimit - orderedRefImages.length);
       if (availableSlots <= 0) {
         toast.info(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
@@ -276,11 +270,7 @@ export function FloatingActionBar({
         if (files.length > acceptedFiles.length) {
           toast.info(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
         }
-        const newRefs = acceptedFiles.map((file, index) => {
-          const id = `upload-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`;
-          const url = URL.createObjectURL(file);
-          return { id, src: url, file, locked: false, status: "local" } satisfies RefImage;
-        });
+        const newRefs = acceptedFiles.map(createUploadingReferenceImage);
         if (newRefs.length === 0) return;
         setManualRefImages((prev) => [...prev, ...newRefs]);
         if (slotIndex === undefined) {
@@ -288,10 +278,17 @@ export function FloatingActionBar({
         } else {
           placeRefInOrder(newRefs[0].id, slotIndex);
         }
+        uploadReferenceImageRefs({
+          projectId,
+          refs: newRefs,
+          updateRefs: setManualRefImages,
+          onError: (error) =>
+            toast.error(error instanceof Error ? error.message : t("errors.uploadFailed")),
+        });
       };
       input.click();
     },
-    [orderedRefImages.length, placeRefInOrder, referenceLimit, t],
+    [orderedRefImages.length, placeRefInOrder, projectId, referenceLimit, t],
   );
 
   const handlePickFromCanvas = useCallback(
@@ -310,7 +307,7 @@ export function FloatingActionBar({
 
   const handleSwapStartEndFrames = useCallback(() => {
     setRefImageOrderIds((prev) => {
-      const orderedIds = orderRefImages(refImages, prev).map((ref) => ref.id);
+      const orderedIds = orderReferenceImages(refImages, prev).map((ref) => ref.id);
       if (orderedIds.length < 2) return prev;
       return [orderedIds[1], orderedIds[0], ...orderedIds.slice(2)];
     });

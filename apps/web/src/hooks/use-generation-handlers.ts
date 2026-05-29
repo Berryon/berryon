@@ -7,7 +7,6 @@ import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { placeAndUploadCanvasImage } from "@/lib/canvas-upload-handler";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
@@ -109,20 +108,8 @@ export function useGenerationHandlers({
     setPrompt("");
 
     try {
-      let uploadedReferenceIndex = 0;
-      const uploadLocalReference = async (ref: RefImage) => {
-        if (!ref.file) return ref.src;
-        const center = editor.getViewportPageBounds().center;
-        const uploaded = await placeAndUploadCanvasImage(editor, ref.file, {
-          x: center.x + uploadedReferenceIndex * 28,
-          y: center.y + uploadedReferenceIndex * 28,
-        });
-        uploadedReferenceIndex += 1;
-        return uploaded.r2Url;
-      };
-
       const lockedUrls = getSelectedImageUrls(selection);
-      const manualUrls = await resolveReferenceImageUrls(manualRefImages, uploadLocalReference);
+      const manualUrls = resolveReferenceImageUrls(manualRefImages);
       const referenceImages = [...lockedUrls, ...manualUrls];
 
       const { width: placeholderWidth, height: placeholderHeight } =
@@ -238,17 +225,6 @@ export function useGenerationHandlers({
     const currentPrompt = prompt.trim();
 
     try {
-      let uploadedReferenceIndex = 0;
-      const uploadLocalReference = async (ref: RefImage) => {
-        if (!ref.file) return ref.src;
-        const center = editor.getViewportPageBounds().center;
-        const uploaded = await placeAndUploadCanvasImage(editor, ref.file, {
-          x: center.x + uploadedReferenceIndex * 28,
-          y: center.y + uploadedReferenceIndex * 28,
-        });
-        uploadedReferenceIndex += 1;
-        return uploaded.r2Url;
-      };
       const referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
       const selectedReferenceUrls = videoRefImages
         ? []
@@ -268,12 +244,8 @@ export function useGenerationHandlers({
         return false;
       }
 
-      const resolvedReferenceUrls = await resolveReferenceImageUrls(
-        referenceRefs,
-        uploadLocalReference,
-      );
+      const resolvedReferenceUrls = resolveReferenceImageUrls(referenceRefs);
       const limitedReferenceImages = [...selectedReferenceUrls, ...resolvedReferenceUrls];
-
       setPrompt("");
 
       const { width: placeholderWidth, height: placeholderHeight } =
