@@ -119,7 +119,7 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 40,
+        creditsReserved: 54,
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -155,15 +155,15 @@ describe("AI Video Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      // veo-3.1-fast @ 4s: 40 credits (video-fast profile)
-      expect(updatedUser.credits).toBe(960);
+      // veo-3.1-fast @ 4s: 54 credits (video-fast profile)
+      expect(updatedUser.credits).toBe(946);
 
       const records = await db
         .select()
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-40);
+      expect(records[0].amount).toBe(-54);
       expect(records[0].type).toBe("video");
     });
 
@@ -195,7 +195,7 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "happy-horse",
-        creditsReserved: 70,
+        creditsReserved: 94,
         creditsReservationStatus: "reserved",
       });
 
@@ -217,14 +217,14 @@ describe("AI Video Generation Route", () => {
       });
 
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(930);
+      expect(updatedUser.credits).toBe(906);
 
       const records = await db
         .select()
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-70);
+      expect(records[0].amount).toBe(-94);
       expect(records[0].type).toBe("video");
     });
 

@@ -54,7 +54,7 @@ describe("generation task refund lifecycle", () => {
       .from(generationTasks)
       .where(eq(generationTasks.id, input.taskId));
     expect(storedTask.creditsReservationStatus).toBe("refunded");
-    expect(storedTask.creditsFromPermanent).toBe(8);
+    expect(storedTask.creditsFromPermanent).toBe(12);
 
     const records = await db
       .select()
@@ -62,7 +62,7 @@ describe("generation task refund lifecycle", () => {
       .where(eq(creditRecords.userId, input.accountId))
       .orderBy(asc(creditRecords.createdAt));
     expect(records).toHaveLength(2);
-    expect(records.map((record) => record.amount)).toEqual([-8, 8]);
+    expect(records.map((record) => record.amount)).toEqual([-12, 12]);
     expect(records[1]?.type).toBe("generation_refund");
   }
 
@@ -90,7 +90,7 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    expect(task.creditsReserved).toBe(8);
+    expect(task.creditsReserved).toBe(12);
 
     await expectFailedTaskRefunds({
       taskId,
@@ -120,7 +120,7 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    expect(task.creditsReserved).toBe(8);
+    expect(task.creditsReserved).toBe(12);
 
     await expectFailedTaskRefunds({
       taskId,

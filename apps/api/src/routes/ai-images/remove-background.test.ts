@@ -87,7 +87,7 @@ describe("AI Image Background Removal Route", () => {
         status: "queued",
         provider: "fal",
         providerModel: "bria-rmbg-2.0",
-        creditsReserved: 2,
+        creditsReserved: 4,
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -108,7 +108,7 @@ describe("AI Image Background Removal Route", () => {
       });
     });
 
-    it("reserves 2 credits when the bg-remove task is submitted", async () => {
+    it("reserves 4 credits when the bg-remove task is submitted", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/remove-background", {
@@ -122,7 +122,7 @@ describe("AI Image Background Removal Route", () => {
 
       expect(res.status).toBe(201);
       const json: AnyJson = await res.json();
-      expect(json.data.task.creditsReserved).toBe(2);
+      expect(json.data.task.creditsReserved).toBe(4);
       expect(json.data.task.creditsReservationStatus).toBe("reserved");
     });
 

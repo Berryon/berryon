@@ -372,8 +372,8 @@ export async function retryGenerationTasks(input: {
             factor: tagged.payload.upscaleFactor,
           }).finalCredits;
         } else if (tagged.operation === "decompose") {
-          // Decompose is priced like a generic image-edit op (8 credits), same
-          // formula getCreditsToReserve() uses on first submission.
+          // Decompose is priced like a generic image-edit op, same formula
+          // getCreditsToReserve() uses on first submission.
           creditsToReserve = quoteFixedOperationCredits("image-edit").finalCredits;
         } else {
           creditsToReserve = quoteFixedOperationCredits("background-remove").finalCredits;

@@ -49,6 +49,7 @@ export interface PricingProfile {
    * determines credits.
    */
   sizeQualityMatrix?: {
+    autoMaxPixels?: number;
     buckets: Array<{
       maxPixels: number;
       credits: Record<ImageQuality, number>;
@@ -56,38 +57,79 @@ export interface PricingProfile {
   };
 }
 
-// User-facing consumption anchor: 1 credit ≈ $0.01 of historical supplier cost.
-// Formula: credits = ceil2(cost_usd × 100), where ceil2(x) = Math.ceil(x / 2) * 2
-// (rounds UP to the next even credit, minimum 2).
+// Usage-side conversion: supplier USD cost -> user-facing credits.
+// 133.333... keeps GPT Image 2's common $0.05-$0.06 medium generation
+// at 8 credits after ceil2 rounding, matching the subscription comparison
+// point while preserving one shared rate for cost-derived profiles.
+export const COST_USD_TO_CREDITS_RATE = 400 / 3;
+const DEFAULT_ROUNDING_UNIT = 2;
+
+export function creditsFromUsdCost(
+  costUsd: number,
+  roundingUnit = DEFAULT_ROUNDING_UNIT,
+  minCredits = roundingUnit,
+) {
+  const rawCredits = costUsd * COST_USD_TO_CREDITS_RATE;
+  return Math.max(minCredits, Math.ceil((rawCredits - 1e-9) / roundingUnit) * roundingUnit);
+}
+
+function durationCreditsFromSecondCost(costPerSecondUsd: number, durations: readonly number[]) {
+  return Object.fromEntries(
+    durations.map((duration) => [duration, creditsFromUsdCost(costPerSecondUsd * duration)]),
+  ) as Record<number, number>;
+}
+
+const DURATIONS_3_TO_15 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+const DURATIONS_4_TO_15 = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+const SEEDANCE_2_720_USD_PER_SECOND = 0.3034;
+const SEEDANCE_2_FAST_720_USD_PER_SECOND = 0.2419;
+const VIDEO_480P_TO_720P_PIXEL_RATIO = (854 * 480) / (1280 * 720);
+const VIDEO_1080P_TO_720P_PIXEL_RATIO = (1920 * 1080) / (1280 * 720);
+
+// Formula: credits = ceil2(supplier_cost_usd × COST_USD_TO_CREDITS_RATE), where ceil2(x) =
+// Math.ceil(x / 2) * 2 (rounds UP to the next even credit, minimum 2).
 // User-facing GBP price comes from packages/shared/src/config/pricing.ts;
 // see docs/pricing/payg-recommendation.md for the two-layer rate model.
 //
-// Several models now execute through APIMart at lower cost. Keep these
-// credit profiles stable unless we intentionally reprice user consumption;
-// supplier savings should not silently change the product price. Current
-// supplier-cost notes: docs/pricing/2026-05-24-apimart-generation-supplier-costs.md.
+// All numbers below are derived from supplier per-call pricing plus the
+// shared usage conversion rate above. Treat this as the user-facing
+// consumption anchor, not a live supplier passthrough: APIMart savings should
+// only change credit profiles when we intentionally reprice the product.
+// Credit-package margin still lives on the selling side.
 export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   // nano-banana-2 historical credit profile: 0.5K=$0.06, 1K=$0.08, 2K=$0.12,
   // 3K=$0.14, 4K=$0.16.
   "image-basic": {
     id: "image-basic",
-    baseCredits: 8, // 1K anchor (used when size not in matrix)
+    baseCredits: creditsFromUsdCost(0.08), // 1K anchor (used when size not in matrix)
     roundingUnit: 2,
-    sizeCreditsMatrix: { "0.5K": 6, "1K": 8, "2K": 12, "3K": 14, "4K": 16 },
+    sizeCreditsMatrix: {
+      "0.5K": creditsFromUsdCost(0.06),
+      "1K": creditsFromUsdCost(0.08),
+      "2K": creditsFromUsdCost(0.12),
+      "3K": creditsFromUsdCost(0.14),
+      "4K": creditsFromUsdCost(0.16),
+    },
   },
   // nano-banana-pro historical credit profile: 1K=$0.15, 2K=$0.225, 3K=$0.26,
   // 4K=$0.30.
   "image-premium": {
     id: "image-premium",
-    baseCredits: 16, // 1K anchor
+    baseCredits: creditsFromUsdCost(0.15), // 1K anchor
     roundingUnit: 2,
-    sizeCreditsMatrix: { "1K": 16, "2K": 24, "3K": 26, "4K": 30 },
+    sizeCreditsMatrix: {
+      "1K": creditsFromUsdCost(0.15),
+      "2K": creditsFromUsdCost(0.225),
+      "3K": creditsFromUsdCost(0.26),
+      "4K": creditsFromUsdCost(0.3),
+    },
   },
   // Flat-rate models: seedream-4.5 ($0.03), seedream-5-lite ($0.035),
-  // flux-2-pro ($0.03). All land at 4 credits under ceil2(cost × 100).
+  // flux-2-pro ($0.03). The shared flat profile uses the higher $0.035
+  // anchor so they land in the same 6-credit band.
   "image-flat": {
     id: "image-flat",
-    baseCredits: 4,
+    baseCredits: creditsFromUsdCost(0.035),
     roundingUnit: 2,
   },
   // gpt-image-1.5: (quality, aspectRatio) historical per-image credit matrix.
@@ -99,9 +141,21 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       // 1:1 1024²: low $0.009 / med $0.034 / high $0.133
       // 3:2 1536×1024: low $0.013 / med $0.050 / high $0.199
       // 2:3 1024×1536: low $0.013 / med $0.051 / high $0.200
-      low: { "1:1": 2, "3:2": 2, "2:3": 2 },
-      medium: { "1:1": 4, "3:2": 6, "2:3": 6 },
-      high: { "1:1": 14, "3:2": 20, "2:3": 20 },
+      low: {
+        "1:1": creditsFromUsdCost(0.009),
+        "3:2": creditsFromUsdCost(0.013),
+        "2:3": creditsFromUsdCost(0.013),
+      },
+      medium: {
+        "1:1": creditsFromUsdCost(0.034),
+        "3:2": creditsFromUsdCost(0.05),
+        "2:3": creditsFromUsdCost(0.051),
+      },
+      high: {
+        "1:1": creditsFromUsdCost(0.133),
+        "3:2": creditsFromUsdCost(0.199),
+        "2:3": creditsFromUsdCost(0.2),
+      },
     },
   },
   // gpt-image-2: historical per-size/per-quality credit table. User picks free W×H; we
@@ -111,247 +165,158 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseCredits: 0, // unused
     roundingUnit: 2,
     sizeQualityMatrix: {
+      // fal accepts image_size: "auto". A live medium-quality probe on
+      // 2026-05-24 returned 1254×1254, which lands just under the 1024×1536
+      // documented bucket. Keep auto in that band instead of charging as 4K.
+      autoMaxPixels: 1_572_864,
       buckets: [
-        // 1024×768 = 786,432 px. historical: $0.01/$0.04/$0.15
-        { maxPixels: 786_432, credits: { low: 2, medium: 4, high: 16 } },
-        // 1024×1024 = 1,048,576 px. historical: $0.01/$0.06/$0.22
-        { maxPixels: 1_048_576, credits: { low: 2, medium: 6, high: 22 } },
-        // 1024×1536 = 1,572,864 px. historical: $0.01/$0.05/$0.17
-        { maxPixels: 1_572_864, credits: { low: 2, medium: 6, high: 18 } },
-        // 1920×1080 = 2,073,600 px. historical: $0.01/$0.04/$0.16
-        { maxPixels: 2_073_600, credits: { low: 2, medium: 4, high: 16 } },
-        // 2560×1440 = 3,686,400 px. historical: $0.01/$0.06/$0.23
-        { maxPixels: 3_686_400, credits: { low: 2, medium: 6, high: 24 } },
-        // 3840×2160 = 8,294,400 px. historical: $0.02/$0.11/$0.41
-        { maxPixels: 8_294_400, credits: { low: 2, medium: 12, high: 42 } },
+        // 1024×768 = 786,432 px. fal: $0.01/$0.04/$0.15
+        {
+          maxPixels: 786_432,
+          credits: {
+            low: creditsFromUsdCost(0.01),
+            medium: creditsFromUsdCost(0.04),
+            high: creditsFromUsdCost(0.15),
+          },
+        },
+        // 1024×1024 = 1,048,576 px. fal: $0.01/$0.06/$0.22
+        {
+          maxPixels: 1_048_576,
+          credits: {
+            low: creditsFromUsdCost(0.01),
+            medium: creditsFromUsdCost(0.06),
+            high: creditsFromUsdCost(0.22),
+          },
+        },
+        // 1024×1536 = 1,572,864 px. fal: $0.01/$0.05/$0.17
+        {
+          maxPixels: 1_572_864,
+          credits: {
+            low: creditsFromUsdCost(0.01),
+            medium: creditsFromUsdCost(0.05),
+            high: creditsFromUsdCost(0.17),
+          },
+        },
+        // 1920×1080 = 2,073,600 px. fal: $0.01/$0.04/$0.16
+        {
+          maxPixels: 2_073_600,
+          credits: {
+            low: creditsFromUsdCost(0.01),
+            medium: creditsFromUsdCost(0.04),
+            high: creditsFromUsdCost(0.16),
+          },
+        },
+        // 2560×1440 = 3,686,400 px. fal: $0.01/$0.06/$0.23
+        {
+          maxPixels: 3_686_400,
+          credits: {
+            low: creditsFromUsdCost(0.01),
+            medium: creditsFromUsdCost(0.06),
+            high: creditsFromUsdCost(0.23),
+          },
+        },
+        // 3840×2160 = 8,294,400 px. fal: $0.02/$0.11/$0.41
+        {
+          maxPixels: 8_294_400,
+          credits: {
+            low: creditsFromUsdCost(0.02),
+            medium: creditsFromUsdCost(0.11),
+            high: creditsFromUsdCost(0.41),
+          },
+        },
       ],
     },
   },
-  // veo-3.1-fast historical credit profile: $0.10/s.
+  // veo-3.1-fast ($0.10/s). Per-duration credits follow the shared usage rate.
+  // DEPRECATED: Vertex provider is currently disabled in all environments
+  // and fal does not proxy veo. These rows stay so credits show up
+  // correctly if Vertex is ever re-enabled.
   "video-fast": {
     id: "video-fast",
-    baseCredits: 10, // per-second anchor ($0.10 → 10 credits)
+    baseCredits: creditsFromUsdCost(0.1), // per-second anchor
     roundingUnit: 2,
-    durationCreditsMatrix: { 4: 40, 5: 50, 6: 60, 7: 70, 8: 80 },
+    durationCreditsMatrix: durationCreditsFromSecondCost(0.1, [4, 5, 6, 7, 8]),
   },
   // kling-v3-pro historical credit profile: $0.112/s.
   "video-kling": {
     id: "video-kling",
-    baseCredits: 12, // per-second anchor (ceil2($0.112 × 100) = 12)
+    baseCredits: creditsFromUsdCost(0.112), // per-second anchor
     roundingUnit: 2,
-    // ceil2($0.112 × seconds × 100):
-    // 3=34, 4=46, 5=56, 6=68, 7=80, 8=90, 9=102, 10=112,
-    // 11=124, 12=136, 13=146, 14=158, 15=168
-    durationCreditsMatrix: {
-      3: 34,
-      4: 46,
-      5: 56,
-      6: 68,
-      7: 80,
-      8: 90,
-      9: 102,
-      10: 112,
-      11: 124,
-      12: 136,
-      13: 146,
-      14: 158,
-      15: 168,
-    },
+    durationCreditsMatrix: durationCreditsFromSecondCost(
+      0.112,
+      [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    ),
   },
   // veo-3.1 full historical credit profile: $0.20/s.
   "video-veo": {
     id: "video-veo",
-    baseCredits: 20, // per-second anchor ($0.20 → 20 credits)
+    baseCredits: creditsFromUsdCost(0.2), // per-second anchor
     roundingUnit: 2,
-    durationCreditsMatrix: { 4: 80, 5: 100, 6: 120, 7: 140, 8: 160 },
+    durationCreditsMatrix: durationCreditsFromSecondCost(0.2, [4, 5, 6, 7, 8]),
   },
   // seedance-v1.5-pro historical credit profile: $0.052/s.
   "video-seedance": {
     id: "video-seedance",
-    baseCredits: 6, // per-second anchor (ceil2($0.052 × 100) = 6)
+    baseCredits: creditsFromUsdCost(0.052), // per-second anchor
     roundingUnit: 2,
-    // ceil2($0.052 × seconds × 100):
-    // 4=22, 5=26, 6=32, 7=38, 8=42, 9=48, 10=52, 11=58, 12=64
-    durationCreditsMatrix: {
-      4: 22,
-      5: 26,
-      6: 32,
-      7: 38,
-      8: 42,
-      9: 48,
-      10: 52,
-      11: 58,
-      12: 64,
-    },
+    durationCreditsMatrix: durationCreditsFromSecondCost(0.052, [4, 5, 6, 7, 8, 9, 10, 11, 12]),
   },
   // seedance-2.0 historical credit profile. 720p T2V anchor was $0.3034/s
   // and I2V/R2V $0.3024/s; use the higher T2V anchor because the UI model can
   // run all three modes. 480p/1080p scale by pixel count relative to 720p.
   "video-seedance-2": {
     id: "video-seedance-2",
-    baseCredits: 32,
+    baseCredits: creditsFromUsdCost(SEEDANCE_2_720_USD_PER_SECOND),
     roundingUnit: 2,
     resolutionDurationCreditsMatrix: {
-      "480p": {
-        4: 54,
-        5: 68,
-        6: 82,
-        7: 96,
-        8: 108,
-        9: 122,
-        10: 136,
-        11: 150,
-        12: 162,
-        13: 176,
-        14: 190,
-        15: 204,
-      },
-      "720p": {
-        4: 122,
-        5: 152,
-        6: 184,
-        7: 214,
-        8: 244,
-        9: 274,
-        10: 304,
-        11: 334,
-        12: 366,
-        13: 396,
-        14: 426,
-        15: 456,
-      },
-      "1080p": {
-        4: 274,
-        5: 342,
-        6: 410,
-        7: 478,
-        8: 548,
-        9: 616,
-        10: 684,
-        11: 752,
-        12: 820,
-        13: 888,
-        14: 956,
-        15: 1024,
-      },
+      "480p": durationCreditsFromSecondCost(
+        SEEDANCE_2_720_USD_PER_SECOND * VIDEO_480P_TO_720P_PIXEL_RATIO,
+        DURATIONS_4_TO_15,
+      ),
+      "720p": durationCreditsFromSecondCost(SEEDANCE_2_720_USD_PER_SECOND, DURATIONS_4_TO_15),
+      "1080p": durationCreditsFromSecondCost(
+        SEEDANCE_2_720_USD_PER_SECOND * VIDEO_1080P_TO_720P_PIXEL_RATIO,
+        DURATIONS_4_TO_15,
+      ),
     },
   },
   // seedance-2.0-fast historical credit profile. 720p anchor is $0.2419/s;
   // 480p scales by pixel count.
   "video-seedance-2-fast": {
     id: "video-seedance-2-fast",
-    baseCredits: 26,
+    baseCredits: creditsFromUsdCost(SEEDANCE_2_FAST_720_USD_PER_SECOND),
     roundingUnit: 2,
     resolutionDurationCreditsMatrix: {
-      "480p": {
-        4: 44,
-        5: 54,
-        6: 66,
-        7: 76,
-        8: 88,
-        9: 98,
-        10: 108,
-        11: 120,
-        12: 130,
-        13: 140,
-        14: 152,
-        15: 162,
-      },
-      "720p": {
-        4: 98,
-        5: 122,
-        6: 146,
-        7: 170,
-        8: 194,
-        9: 218,
-        10: 242,
-        11: 268,
-        12: 292,
-        13: 316,
-        14: 340,
-        15: 364,
-      },
+      "480p": durationCreditsFromSecondCost(
+        SEEDANCE_2_FAST_720_USD_PER_SECOND * VIDEO_480P_TO_720P_PIXEL_RATIO,
+        DURATIONS_4_TO_15,
+      ),
+      "720p": durationCreditsFromSecondCost(SEEDANCE_2_FAST_720_USD_PER_SECOND, DURATIONS_4_TO_15),
       "1080p": {},
     },
   },
   "video-happy-horse": {
     id: "video-happy-horse",
-    baseCredits: 28, // 1080p per-second fallback anchor
+    baseCredits: creditsFromUsdCost(0.28), // 1080p per-second fallback anchor
     roundingUnit: 2,
     resolutionDurationCreditsMatrix: {
-      "720p": {
-        3: 42,
-        4: 56,
-        5: 70,
-        6: 84,
-        7: 98,
-        8: 112,
-        9: 126,
-        10: 140,
-        11: 154,
-        12: 168,
-        13: 182,
-        14: 196,
-        15: 210,
-      },
-      "1080p": {
-        3: 84,
-        4: 112,
-        5: 140,
-        6: 168,
-        7: 196,
-        8: 224,
-        9: 252,
-        10: 280,
-        11: 308,
-        12: 336,
-        13: 364,
-        14: 392,
-        15: 420,
-      },
+      "720p": durationCreditsFromSecondCost(0.14, DURATIONS_3_TO_15),
+      "1080p": durationCreditsFromSecondCost(0.28, DURATIONS_3_TO_15),
     },
   },
   "video-edit-happy-horse": {
     id: "video-edit-happy-horse",
-    baseCredits: 56, // 1080p per-second fallback anchor
+    baseCredits: creditsFromUsdCost(0.56), // 1080p per-second fallback anchor
     roundingUnit: 2,
     resolutionDurationCreditsMatrix: {
-      "720p": {
-        3: 84,
-        4: 112,
-        5: 140,
-        6: 168,
-        7: 196,
-        8: 224,
-        9: 252,
-        10: 280,
-        11: 308,
-        12: 336,
-        13: 364,
-        14: 392,
-        15: 420,
-      },
-      "1080p": {
-        3: 168,
-        4: 224,
-        5: 280,
-        6: 336,
-        7: 392,
-        8: 448,
-        9: 504,
-        10: 560,
-        11: 616,
-        12: 672,
-        13: 728,
-        14: 784,
-        15: 840,
-      },
+      "720p": durationCreditsFromSecondCost(0.28, DURATIONS_3_TO_15),
+      "1080p": durationCreditsFromSecondCost(0.56, DURATIONS_3_TO_15),
     },
   },
   // Inpaint (nano-banana-2 edit, fal $0.08).
   "image-edit": {
     id: "image-edit",
-    baseCredits: 8,
+    baseCredits: creditsFromUsdCost(0.08),
     roundingUnit: 2,
   },
   // Upscale via fal-ai/seedvr/upscale/image. fal charges $0.001 per
@@ -366,7 +331,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   // Background removal (fal Bria RMBG 2.0, $0.018).
   "background-remove": {
     id: "background-remove",
-    baseCredits: 2,
+    baseCredits: creditsFromUsdCost(0.018),
     roundingUnit: 2,
   },
 };

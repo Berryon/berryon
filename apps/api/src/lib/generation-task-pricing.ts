@@ -131,7 +131,7 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
   }
 
   if (input.type === "image_decompose") {
-    // decompose is priced like a generic image-edit op (8 credits).
+    // decompose is priced like a generic image-edit op.
     return quoteFixedOperationCredits("image-edit").finalCredits;
   }
 

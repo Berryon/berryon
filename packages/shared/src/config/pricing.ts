@@ -8,9 +8,9 @@
 //   Standard: 1500 credits / £19.99 = £0.01333/credit (+20% bonus)
 //   Power:    5000 credits / £56.99 = £0.01140/credit (+32% bonus)
 //
-// Cost basis: 1 credit ≡ $0.01 fal.ai cost (e.g. nano-banana-2 1K = $0.08 = 8 credits).
-// At USD→GBP ≈ 0.79 → ~£0.0079/credit cost.
-// Resulting model gross margin: 52% / 41% / 31% (Starter / Standard / Power).
+// Cost basis: 133.33 credits per supplier USD (e.g. nano-banana-2 1K $0.08 -> 12 credits).
+// At USD→GBP ≈ 0.79 → ~£0.0059/credit cost.
+// Resulting model gross margin: 64% / 56% / 48% (Starter / Standard / Power).
 // Floor margin (Power) is ≥ 30% per pricing rule.
 // `bonusPercent` is the extra credits over what £price would buy at the
 // Starter baseline rate.

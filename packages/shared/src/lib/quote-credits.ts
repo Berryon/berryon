@@ -1,5 +1,10 @@
 import { IMAGE_MODEL_PRICING_MAP, VIDEO_MODEL_PRICING_MAP } from "../config/model-pricing-map";
-import { type PricingProfileId, getPricingProfile } from "../config/pricing-profiles";
+import {
+  COST_USD_TO_CREDITS_RATE,
+  type PricingProfileId,
+  creditsFromUsdCost,
+  getPricingProfile,
+} from "../config/pricing-profiles";
 import type {
   AIModel,
   AspectRatio,
@@ -26,6 +31,13 @@ export interface CreditQuote {
 
 function roundCredits(value: number, roundingUnit: number) {
   return Math.round(value / roundingUnit) * roundingUnit;
+}
+
+function pickSizeQualityBucket(
+  buckets: Array<{ maxPixels: number; credits: Record<ImageQuality, number> }>,
+  maxPixels: number,
+) {
+  return buckets.find((bucket) => maxPixels <= bucket.maxPixels) ?? buckets[buckets.length - 1];
 }
 
 function buildQuote(params: {
@@ -74,11 +86,11 @@ export function quoteImageCredits(input: {
   if (profile.sizeQualityMatrix) {
     const quality = input.quality ?? "medium";
     const buckets = profile.sizeQualityMatrix.buckets;
-    const bucket =
+    const pixels =
       input.aspectRatio === "auto"
-        ? buckets[buckets.length - 1]
-        : (buckets.find((b) => (input.width ?? 1024) * (input.height ?? 1024) <= b.maxPixels) ??
-          buckets[buckets.length - 1]);
+        ? (profile.sizeQualityMatrix.autoMaxPixels ?? 1024 * 1024)
+        : (input.width ?? 1024) * (input.height ?? 1024);
+    const bucket = pickSizeQualityBucket(buckets, pixels);
     const perImageCredits = bucket.credits[quality];
     return buildQuote({
       profileId: binding.profileId,
@@ -187,36 +199,36 @@ function getResolutionDurationFallbackRate(
 ): number {
   if (profileId === "video-happy-horse") {
     const rates: Record<VideoResolution, number> = {
-      "480p": 14,
-      "720p": 14,
-      "1080p": 28,
+      "480p": creditsFromUsdCost(0.14),
+      "720p": creditsFromUsdCost(0.14),
+      "1080p": creditsFromUsdCost(0.28),
     };
     return rates[resolution];
   }
 
   if (profileId === "video-edit-happy-horse") {
     const rates: Record<VideoResolution, number> = {
-      "480p": 28,
-      "720p": 28,
-      "1080p": 56,
+      "480p": creditsFromUsdCost(0.28),
+      "720p": creditsFromUsdCost(0.28),
+      "1080p": creditsFromUsdCost(0.56),
     };
     return rates[resolution];
   }
 
   if (profileId === "video-seedance-2") {
     const rates: Record<VideoResolution, number> = {
-      "480p": 14,
-      "720p": 32,
-      "1080p": 70,
+      "480p": creditsFromUsdCost((0.3034 * (854 * 480)) / (1280 * 720)),
+      "720p": creditsFromUsdCost(0.3034),
+      "1080p": creditsFromUsdCost((0.3034 * (1920 * 1080)) / (1280 * 720)),
     };
     return rates[resolution];
   }
 
   if (profileId === "video-seedance-2-fast") {
     const rates: Record<VideoResolution, number> = {
-      "480p": 12,
-      "720p": 26,
-      "1080p": 26,
+      "480p": creditsFromUsdCost((0.2419 * (854 * 480)) / (1280 * 720)),
+      "720p": creditsFromUsdCost(0.2419),
+      "1080p": creditsFromUsdCost(0.2419),
     };
     return rates[resolution];
   }
@@ -252,10 +264,9 @@ export function quoteFixedOperationCredits(operation: FixedOperationPricingId): 
 }
 
 // Upscale supplier cost (fal-ai/seedvr/upscale/image): $0.001 per output
-// megapixel. At the cost-side anchor of 1 credit ≡ $0.01 fal cost, this is
-// 0.1 credits / MP — but the MIN_CREDITS floor dominates in almost every
-// realistic case, giving users a flat 5-credit feel.
-const UPSCALE_CREDITS_PER_OUTPUT_MEGAPIXEL = 0.1;
+// megapixel. The MIN_CREDITS floor dominates in almost every realistic case,
+// giving users a flat 5-credit feel.
+const UPSCALE_CREDITS_PER_OUTPUT_MEGAPIXEL = 0.001 * COST_USD_TO_CREDITS_RATE;
 const UPSCALE_MIN_CREDITS = 5;
 
 export function quoteUpscaleCredits(input: {

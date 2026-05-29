@@ -7,10 +7,10 @@ export interface ModelPricingBinding {
 }
 
 // All user-facing pricing formulas live in pricing-profiles.ts. This
-// file only maps modelId → profileId. Under markup 1.6 with per-size/
-// per-duration matrices, creditsOverride is rarely needed — each model
-// either has its own profile (video) or shares a flat profile (cheap
-// image models).
+// file only maps modelId → profileId. The shared cost-to-credits usage
+// rate is applied inside pricing profiles, so creditsOverride is rarely
+// needed — each model either has its own profile (video) or shares a flat
+// profile (cheap image models).
 export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // Historical Nano Banana 2 credit profile: 0.5K/1K/2K/3K/4K tiers.
   "nano-banana-2": { profileId: "image-basic" },

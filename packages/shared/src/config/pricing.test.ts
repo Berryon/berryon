@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CREDIT_PACKAGES } from "./pricing";
+import { COST_USD_TO_CREDITS_RATE } from "./pricing-profiles";
 
-// User-facing consumption anchor: 1 credit ≈ $0.01 historical supplier cost.
-const COST_USD_PER_CREDIT = 0.01;
+// Cost side anchor: one supplier USD converts into the shared usage credits rate.
+const COST_USD_PER_CREDIT = 1 / COST_USD_TO_CREDITS_RATE;
 // USD→GBP buffer rate (gives some headroom against FX swings)
 const USD_TO_GBP = 0.79;
 const COST_GBP_PER_CREDIT = COST_USD_PER_CREDIT * USD_TO_GBP;

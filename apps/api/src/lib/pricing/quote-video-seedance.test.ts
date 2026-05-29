@@ -2,13 +2,13 @@ import { quoteVideoCredits } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 
 describe("quoteVideoCredits — Seedance", () => {
-  it("seedance-v1.5-pro: 5s=26", () => {
+  it("seedance-v1.5-pro: 5s=36", () => {
     expect(
       quoteVideoCredits({
         modelId: "seedance-v1.5-pro",
         duration: 5,
       }).finalCredits,
-    ).toBe(26);
+    ).toBe(36);
   });
 
   it("seedance-2.0 prices by duration and resolution", () => {
@@ -18,21 +18,21 @@ describe("quoteVideoCredits — Seedance", () => {
         duration: 5,
         resolution: "480p",
       }).finalCredits,
-    ).toBe(68);
+    ).toBe(90);
     expect(
       quoteVideoCredits({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(152);
+    ).toBe(204);
     expect(
       quoteVideoCredits({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "1080p",
       }).finalCredits,
-    ).toBe(342);
+    ).toBe(456);
   });
 
   it("seedance-2.0-fast supports lower 480p and 720p pricing", () => {
@@ -42,13 +42,13 @@ describe("quoteVideoCredits — Seedance", () => {
         duration: 5,
         resolution: "480p",
       }).finalCredits,
-    ).toBe(54);
+    ).toBe(72);
     expect(
       quoteVideoCredits({
         modelId: "seedance-2.0-fast",
         duration: 15,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(364);
+    ).toBe(484);
   });
 });

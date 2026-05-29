@@ -128,7 +128,7 @@ describe("AI Image Decompose Route", () => {
       });
     });
 
-    it("reserves 8 credits (image-edit pricing) on the submitted task", async () => {
+    it("reserves 12 credits (image-edit pricing) on the submitted task", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/decompose", {
@@ -139,7 +139,7 @@ describe("AI Image Decompose Route", () => {
 
       expect(res.status).toBe(201);
       const json: AnyJson = await res.json();
-      expect(json.data.task.creditsReserved).toBe(8);
+      expect(json.data.task.creditsReserved).toBe(12);
       expect(json.data.task.creditsReservationStatus).toBe("reserved");
     });
 
