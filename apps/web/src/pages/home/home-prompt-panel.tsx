@@ -13,14 +13,7 @@ import {
   getGenerationSettingsSummary,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
-import {
-  ArrowUp,
-  CaretDownIcon,
-  ImageSquare,
-  LightningIcon,
-  Plus,
-  Sparkle,
-} from "@phosphor-icons/react";
+import { ArrowUp, CaretDownIcon, ImageSquare, LightningIcon, Sparkle } from "@phosphor-icons/react";
 import {
   type AspectRatio,
   type ImageQuality,
@@ -363,62 +356,40 @@ function ReferenceUploadControl({
   onRemoveReferenceFile: (id: string) => void;
 }) {
   const { t } = useTranslation("projects");
-
-  if (referenceFiles.length > 0) {
-    const refs = referenceFiles.map(
-      (reference) =>
-        ({
-          id: reference.id,
-          src: reference.previewUrl,
-          file: reference.file,
-          locked: false,
-          status: "local",
-        }) satisfies RefImage,
-    );
-
-    return (
-      <ReferenceImageStack
-        refs={refs}
-        onRemove={onRemoveReferenceFile}
-        addLabel={t("home.referenceUpload.addCta")}
-        removeLabel={t("home.referenceUpload.remove")}
-        lockedLabel={t("home.referenceUpload.previewAlt")}
-        limitLabel={t("home.referenceUpload.limit", {
-          count: MAX_VISIBLE_REFERENCE_STACK_ITEMS,
-        })}
-        maxRefs={MAX_VISIBLE_REFERENCE_STACK_ITEMS}
-        addMenuItems={[
-          {
-            id: "upload",
-            label: t("home.referenceUpload.addCta"),
-            icon: <ImageSquare className="h-4 w-4" />,
-            onSelect: onPickReferenceFile,
-          },
-        ]}
-      />
-    );
-  }
-
   const uploadLabel = requiresReference
     ? t("home.referenceUpload.requiredCta")
     : t("home.referenceUpload.addCta");
-  const buttonClass = requiresReference
-    ? "border-foreground/45 bg-background text-foreground hover:bg-muted"
-    : "border-border bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
+  const refs = referenceFiles.map(
+    (reference) =>
+      ({
+        id: reference.id,
+        src: reference.previewUrl,
+        file: reference.file,
+        locked: false,
+        status: "local",
+      }) satisfies RefImage,
+  );
 
   return (
-    <button
-      type="button"
-      onClick={onPickReferenceFile}
-      className={`flex h-8 items-center gap-1.5 rounded-[9px] border px-2.5 text-xs font-medium transition-colors ${buttonClass}`}
-      title={uploadLabel}
-    >
-      {requiresReference ? (
-        <Plus className="h-3.5 w-3.5" weight="bold" />
-      ) : (
-        <ImageSquare className="h-3.5 w-3.5" />
-      )}
-      <span>{uploadLabel}</span>
-    </button>
+    <ReferenceImageStack
+      refs={refs}
+      onRemove={onRemoveReferenceFile}
+      addLabel={uploadLabel}
+      removeLabel={t("home.referenceUpload.remove")}
+      lockedLabel={t("home.referenceUpload.previewAlt")}
+      limitLabel={t("home.referenceUpload.limit", {
+        count: MAX_VISIBLE_REFERENCE_STACK_ITEMS,
+      })}
+      maxRefs={MAX_VISIBLE_REFERENCE_STACK_ITEMS}
+      empty
+      addMenuItems={[
+        {
+          id: "upload",
+          label: uploadLabel,
+          icon: <ImageSquare className="h-4 w-4" />,
+          onSelect: onPickReferenceFile,
+        },
+      ]}
+    />
   );
 }
