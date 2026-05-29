@@ -29,6 +29,8 @@ export const projects = {
       previewAlt: "已上传的参考图预览",
       unsupported: "请上传图片文件。",
       limit: "最多上传 {{count}} 张参考图。",
+      uploading: "参考图还在上传中。",
+      failed: "参考图上传失败，请移除后重试。",
     },
     creativeRecipes: {
       eyebrow: "创作配方",

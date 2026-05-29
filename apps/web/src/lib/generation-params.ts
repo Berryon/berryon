@@ -46,7 +46,7 @@ export interface PendingGenerationDraft {
   prompt: string;
   params: GenerationParams;
   recipe?: PendingGenerationRecipe;
-  referenceFiles?: File[];
+  referenceImages?: string[];
 }
 
 export interface PendingGenerationRecipe {
@@ -61,7 +61,7 @@ export interface PendingGenerationRecipeInput {
 
 export interface PendingGenerationDraftOptions {
   recipe?: PendingGenerationRecipeInput;
-  referenceFiles?: File[] | null;
+  referenceImages?: string[] | null;
 }
 
 export interface ImageParamsWish {
@@ -291,8 +291,8 @@ export function createPendingGenerationDraft(
     };
   }
 
-  if (options.referenceFiles?.length) {
-    draft.referenceFiles = [...options.referenceFiles];
+  if (options.referenceImages?.length) {
+    draft.referenceImages = [...options.referenceImages];
   }
 
   return draft;
@@ -300,6 +300,8 @@ export function createPendingGenerationDraft(
 
 export function shouldAutoSubmitPendingGenerationDraft(draft: PendingGenerationDraft): boolean {
   if (!draft.recipe) return true;
-  if (draft.recipe.inputKind === "image-required") return Boolean(draft.referenceFiles?.length);
+  if (draft.recipe.inputKind === "image-required") {
+    return Boolean(draft.referenceImages?.length);
+  }
   return true;
 }

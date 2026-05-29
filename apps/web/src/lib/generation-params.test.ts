@@ -100,20 +100,20 @@ test("createPendingGenerationDraft preserves optional creative recipe launch met
   });
 });
 
-test("createPendingGenerationDraft preserves home-uploaded reference files", () => {
+test("createPendingGenerationDraft preserves home-uploaded reference image URLs", () => {
   const params = createDefaultGenerationParams();
-  const referenceFiles = [
-    { name: "desk.png", type: "image/png", size: 1024 },
-    { name: "logo.png", type: "image/png", size: 2048 },
-  ] as File[];
-  const draft = createPendingGenerationDraft("prompt", params, { referenceFiles });
+  const referenceImages = [
+    "https://img.berryon.art/assets/user/reference-1.png",
+    "https://img.berryon.art/assets/user/reference-2.png",
+  ];
+  const draft = createPendingGenerationDraft("prompt", params, { referenceImages });
 
-  assert.deepEqual(draft.referenceFiles, referenceFiles);
+  assert.deepEqual(draft.referenceImages, referenceImages);
 });
 
 test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", () => {
   const params = createDefaultGenerationParams();
-  const referenceFiles = [{ name: "desk.png", type: "image/png", size: 1024 }] as File[];
+  const referenceImages = ["https://img.berryon.art/assets/user/reference.png"];
 
   assert.equal(
     shouldAutoSubmitPendingGenerationDraft(createPendingGenerationDraft("plain prompt", params)),
@@ -137,7 +137,7 @@ test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", ()
           recipeId: "desk-setup-audit",
           inputKind: "image-required",
         },
-        referenceFiles,
+        referenceImages,
       }),
     ),
     true,

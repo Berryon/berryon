@@ -18,6 +18,18 @@ test("getReferenceStackLayout returns stable collapsed and expanded transforms b
   assert.deepEqual(getReferenceStackLayout(6), getReferenceStackLayout(1));
 });
 
+test("getReferenceStackLayout returns portrait card transforms for the home stack", () => {
+  assert.deepEqual(getReferenceStackLayout(0, "portrait"), {
+    collapsed: { x: 14, y: 4, rotate: -5, zIndex: 30 },
+    expanded: { x: 0, y: 4, rotate: -8, zIndex: 30 },
+  });
+  assert.deepEqual(getReferenceStackLayout(1, "portrait"), {
+    collapsed: { x: 2, y: 7, rotate: 7, zIndex: 29 },
+    expanded: { x: 60, y: 2, rotate: 5, zIndex: 29 },
+  });
+  assert.deepEqual(getReferenceStackLayout(6, "portrait"), getReferenceStackLayout(1, "portrait"));
+});
+
 test("getVisibleReferenceStackItems caps visible images and reports overflow", () => {
   const items = Array.from({ length: MAX_VISIBLE_REFERENCE_STACK_ITEMS + 2 }, (_, index) => ({
     id: `ref-${index}`,

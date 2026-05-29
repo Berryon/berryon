@@ -8,7 +8,7 @@ interface DraftStorage {
   setItem: (key: string, value: string) => void;
 }
 
-type StoredPendingGenerationDraft = Omit<PendingGenerationDraft, "referenceFiles">;
+type StoredPendingGenerationDraft = PendingGenerationDraft;
 
 function getStorageKey(projectId: string) {
   return `${STORAGE_PREFIX}${projectId}`;
@@ -36,6 +36,7 @@ export function savePendingGenerationDraft(
     prompt: draft.prompt,
     params: draft.params,
     recipe: draft.recipe,
+    referenceImages: draft.referenceImages,
   };
 
   try {

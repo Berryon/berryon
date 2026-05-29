@@ -47,8 +47,35 @@ const STACK_LAYOUTS: Array<{
   },
 ];
 
-export function getReferenceStackLayout(index: number) {
-  return STACK_LAYOUTS[index % STACK_LAYOUTS.length];
+const PORTRAIT_STACK_LAYOUTS: Array<{
+  collapsed: ReferenceStackTransform;
+  expanded: ReferenceStackTransform;
+}> = [
+  {
+    collapsed: { x: 14, y: 4, rotate: -5, zIndex: 30 },
+    expanded: { x: 0, y: 4, rotate: -8, zIndex: 30 },
+  },
+  {
+    collapsed: { x: 2, y: 7, rotate: 7, zIndex: 29 },
+    expanded: { x: 60, y: 2, rotate: 5, zIndex: 29 },
+  },
+  {
+    collapsed: { x: 24, y: 3, rotate: -2, zIndex: 28 },
+    expanded: { x: 120, y: 5, rotate: -3, zIndex: 28 },
+  },
+  {
+    collapsed: { x: 10, y: 1, rotate: 4, zIndex: 27 },
+    expanded: { x: 180, y: 2, rotate: 7, zIndex: 27 },
+  },
+  {
+    collapsed: { x: 30, y: 8, rotate: -7, zIndex: 26 },
+    expanded: { x: 240, y: 4, rotate: -5, zIndex: 26 },
+  },
+];
+
+export function getReferenceStackLayout(index: number, variant: "square" | "portrait" = "square") {
+  const layouts = variant === "portrait" ? PORTRAIT_STACK_LAYOUTS : STACK_LAYOUTS;
+  return layouts[index % layouts.length];
 }
 
 export function getVisibleReferenceStackItems<T>(
@@ -80,6 +107,7 @@ interface ReferenceImageStackProps {
   maxRefs?: number;
   hideAddWhenFull?: boolean;
   empty?: boolean;
+  variant?: "square" | "portrait";
   className?: string;
 }
 
@@ -95,6 +123,7 @@ export function ReferenceImageStack({
   maxRefs,
   hideAddWhenFull = false,
   empty = false,
+  variant = "square",
   className = "",
 }: ReferenceImageStackProps) {
   const [expanded, setExpanded] = useState(false);
@@ -117,18 +146,54 @@ export function ReferenceImageStack({
   if (!shouldRender) return null;
 
   const isExpanded = expanded || showMenu;
-  const stackWidth =
-    visible.items.length > 0 ? (isExpanded ? 42 * visible.items.length + 42 : 76) : 40;
-  const addX = visible.items.length > 0 && isExpanded ? 42 * visible.items.length : 34;
-  const addY = visible.items.length > 0 && !isExpanded ? 24 : 4;
-  const addButtonSize =
-    visible.items.length > 0 && !isExpanded ? "h-8 w-8 rounded-full" : "h-10 w-10 rounded-[7px]";
+  const hasItems = visible.items.length > 0;
+  const isPortrait = variant === "portrait";
+  const itemWidth = isPortrait ? 56 : 44;
+  const itemHeight = isPortrait ? 76 : 44;
+  const itemTop = isPortrait ? 0 : 4;
+  const stackHeight = isPortrait ? 84 : 56;
+  let addWidth = 40;
+  let addHeight = 40;
+  let addRadiusClass = "rounded-[7px]";
+  let addY = 4;
+  let addRotation = 0;
+  let stackWidth = isPortrait ? 68 : 44;
+  let addX = isPortrait ? 5 : 0;
+
+  if (isPortrait) {
+    addWidth = 56;
+    addHeight = 76;
+    addY = hasItems && !isExpanded ? 4 : 0;
+    addRotation = hasItems ? 7 : -8;
+    if (hasItems && !isExpanded) {
+      addWidth = 44;
+      addHeight = 44;
+      addRadiusClass = "rounded-full";
+      addY = 38;
+      addRotation = 0;
+    }
+  } else if (hasItems && !isExpanded) {
+    addWidth = 32;
+    addHeight = 32;
+    addRadiusClass = "rounded-full";
+    addY = 24;
+  }
+
+  if (hasItems && isPortrait) {
+    stackWidth = isExpanded ? 60 * visible.items.length + 64 : 112;
+    addX = isExpanded ? 60 * visible.items.length : 60;
+  } else if (hasItems) {
+    stackWidth = isExpanded ? 42 * visible.items.length + 42 : 76;
+    addX = isExpanded ? 42 * visible.items.length : 34;
+  }
+
+  const addButtonTransform = `translate(${addX}px, ${addY}px) rotate(${addRotation}deg)`;
   const addButtonTitle = canAdd ? addLabel : (limitLabel ?? addLabel);
 
   return (
     <div
-      className={`relative flex h-14 items-center ${className}`}
-      style={{ width: stackWidth }}
+      className={`relative flex items-center ${className}`}
+      style={{ width: stackWidth, height: stackHeight }}
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
       onFocusCapture={() => setExpanded(true)}
@@ -140,14 +205,17 @@ export function ReferenceImageStack({
       }}
     >
       {visible.items.map((ref, index) => {
-        const layout = getReferenceStackLayout(index);
+        const layout = getReferenceStackLayout(index, variant);
         const transform = isExpanded ? layout.expanded : layout.collapsed;
         const isUploading = ref.status === "uploading";
         return (
           <div
             key={ref.id}
-            className="group absolute left-0 top-1 h-11 w-11 transition-transform duration-200 ease-out motion-reduce:transition-none"
+            className="group absolute left-0 transition-transform duration-200 ease-out motion-reduce:transition-none"
             style={{
+              top: itemTop,
+              width: itemWidth,
+              height: itemHeight,
               transform: `translate(${transform.x}px, ${transform.y}px) rotate(${transform.rotate}deg)`,
               zIndex: transform.zIndex,
             }}
@@ -210,9 +278,11 @@ export function ReferenceImageStack({
               }
               setShowMenu((value) => !value);
             }}
-            className={`flex ${addButtonSize} items-center justify-center border border-dashed border-border/80 bg-muted/85 text-muted-foreground shadow-[0_8px_18px_rgba(0,0,0,0.2)] transition-[transform,background-color,border-color,color] duration-200 hover:border-border hover:bg-accent/85 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none`}
+            className={`flex ${addRadiusClass} items-center justify-center border border-dashed border-border/80 bg-muted/85 text-muted-foreground shadow-[0_8px_18px_rgba(0,0,0,0.2)] transition-[transform,background-color,border-color,color] duration-200 hover:border-border hover:bg-accent/85 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none`}
             style={{
-              transform: `translate(${addX}px, ${addY}px)`,
+              width: addWidth,
+              height: addHeight,
+              transform: addButtonTransform,
             }}
             title={addButtonTitle}
           >

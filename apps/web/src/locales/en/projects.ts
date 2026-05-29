@@ -29,6 +29,8 @@ export const projects = {
       previewAlt: "Uploaded reference preview",
       unsupported: "Please upload an image file.",
       limit: "Upload up to {{count}} reference images.",
+      uploading: "Reference images are still uploading.",
+      failed: "Reference image upload failed. Remove it and try again.",
     },
     creativeRecipes: {
       eyebrow: "Creative recipes",

@@ -41,14 +41,15 @@ test("pending generation drafts survive a route reload boundary once", () => {
   assert.equal(takePendingGenerationDraft("project-1", storage), null);
 });
 
-test("pending generation draft storage drops files but keeps serializable draft data", () => {
+test("pending generation draft storage keeps serializable reference image URLs", () => {
   const storage = new MemoryStorage();
+  const referenceImages = ["https://img.berryon.art/assets/user/reference.png"];
   const draft = createPendingGenerationDraft(
     "use this reference",
     createDefaultGenerationParams(),
     {
       recipe: { recipeId: "recipe-1", inputKind: "image-required" },
-      referenceFiles: [{ name: "reference.png" }] as File[],
+      referenceImages,
     },
   );
 
@@ -57,7 +58,7 @@ test("pending generation draft storage drops files but keeps serializable draft 
   const restored = takePendingGenerationDraft("project-1", storage);
   assert.equal(restored?.prompt, draft.prompt);
   assert.equal(restored?.recipe?.inputKind, "image-required");
-  assert.equal(restored?.referenceFiles, undefined);
+  assert.deepEqual(restored?.referenceImages, referenceImages);
 });
 
 test("pending generation drafts can be discarded before route restoration", () => {

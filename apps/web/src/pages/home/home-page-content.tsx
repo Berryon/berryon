@@ -10,7 +10,6 @@ import {
   parseMarketingLaunchIntent,
 } from "@/lib/marketing-launch-intent";
 import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
-import { savePendingGenerationReferenceFiles } from "@/lib/pending-generation-reference-files";
 import { createProjectDescriptionPreview } from "@/lib/project-fields";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -20,6 +19,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
+import { uploadHomeReferenceFile } from "./home-reference-upload";
 import { RecentProjectsSection } from "./recent-projects-section";
 
 interface HomePageContentProps {
@@ -28,8 +28,10 @@ interface HomePageContentProps {
 
 interface HomeReferenceFile {
   id: string;
-  file: File;
+  file?: File;
   previewUrl: string;
+  uploadedUrl?: string;
+  status: "uploading" | "ready" | "failed";
 }
 
 const MAX_HOME_REFERENCE_FILES = MAX_VISIBLE_REFERENCE_STACK_ITEMS;
@@ -117,6 +119,11 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
 
   const acceptReferenceFiles = useCallback(
     (files: File[]) => {
+      if (!isAuthenticated) {
+        navigate(ROUTES.LOGIN, { state: { from: location } });
+        return;
+      }
+
       const imageFiles = files.filter((file) => HOME_REFERENCE_IMAGE_TYPES.includes(file.type));
       if (imageFiles.length !== files.length) {
         toast.error(t("home.referenceUpload.unsupported"));
@@ -134,16 +141,41 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         toast.info(t("home.referenceUpload.limit", { count: MAX_HOME_REFERENCE_FILES }));
       }
 
-      setReferenceFiles((prev) => [
-        ...prev,
-        ...acceptedFiles.map((file, index) => ({
-          id: `home-ref-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
-          file,
-          previewUrl: URL.createObjectURL(file),
-        })),
-      ]);
+      const nextReferences = acceptedFiles.map((file, index) => ({
+        id: `home-ref-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        status: "uploading" as const,
+      }));
+
+      setReferenceFiles((prev) => [...prev, ...nextReferences]);
+
+      for (const reference of nextReferences) {
+        void uploadHomeReferenceFile(reference.file)
+          .then((uploaded) => {
+            setReferenceFiles((prev) =>
+              prev.map((item) =>
+                item.id === reference.id
+                  ? {
+                      ...item,
+                      file: undefined,
+                      uploadedUrl: uploaded.r2Url,
+                      status: "ready",
+                    }
+                  : item,
+              ),
+            );
+            URL.revokeObjectURL(reference.previewUrl);
+          })
+          .catch((error) => {
+            setReferenceFiles((prev) =>
+              prev.map((item) => (item.id === reference.id ? { ...item, status: "failed" } : item)),
+            );
+            toast.error(error instanceof Error ? error.message : t("home.referenceUpload.failed"));
+          });
+      }
     },
-    [referenceFiles.length, t],
+    [isAuthenticated, location, navigate, referenceFiles.length, t],
   );
 
   const openReferencePicker = useCallback(() => {
@@ -162,9 +194,20 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
           inputKind: recipe.inputKind,
         }
       : undefined;
+    if (references.some((reference) => reference.status === "uploading")) {
+      toast.info(t("home.referenceUpload.uploading"));
+      return;
+    }
+    const referenceImages = references
+      .map((reference) => reference.uploadedUrl)
+      .filter((url): url is string => Boolean(url));
+    if (references.length > 0 && referenceImages.length !== references.length) {
+      toast.error(t("home.referenceUpload.failed"));
+      return;
+    }
     const draft = createPendingGenerationDraft(prompt, params, {
       recipe: recipeInput,
-      referenceFiles: references.map((reference) => reference.file),
+      referenceImages,
     });
     if (!draft.prompt) return;
     if (!isAuthenticated) {
@@ -179,7 +222,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         isPublic: false,
       });
       savePendingGenerationDraft(project.id, draft);
-      savePendingGenerationReferenceFiles(project.id, draft.referenceFiles ?? []);
       setCurrentPrompt("");
       setSelectedRecipe(null);
       clearReferenceFiles();

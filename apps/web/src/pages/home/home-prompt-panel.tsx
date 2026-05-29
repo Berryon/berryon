@@ -45,8 +45,10 @@ interface HomePromptPanelProps {
 
 interface HomePromptReferenceFile {
   id: string;
-  file: File;
+  file?: File;
   previewUrl: string;
+  uploadedUrl?: string;
+  status: "uploading" | "ready" | "failed";
 }
 
 export function HomePromptPanel({
@@ -212,7 +214,15 @@ export function HomePromptPanel({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
-          <div className="relative">
+          <div className="flex items-start gap-3 rounded-xl bg-secondary/40 px-4 py-3">
+            <div className="shrink-0 pt-0.5">
+              <ReferenceUploadControl
+                referenceFiles={referenceFiles}
+                requiresReference={requiresReference}
+                onPickReferenceFile={onPickReferenceFile}
+                onRemoveReferenceFile={onRemoveReferenceFile}
+              />
+            </div>
             <textarea
               value={currentPrompt}
               onChange={(e) => setCurrentPrompt(e.target.value)}
@@ -224,7 +234,7 @@ export function HomePromptPanel({
               }}
               placeholder={t("home.promptPlaceholder")}
               rows={3}
-              className="w-full resize-none rounded-xl bg-secondary/40 px-4 py-3 text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground/70"
+              className="min-h-[84px] min-w-0 flex-1 resize-none bg-transparent text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground/70"
             />
           </div>
 
@@ -233,13 +243,6 @@ export function HomePromptPanel({
               <MediaModeSelect
                 mediaMode={mediaMode}
                 setMediaMode={(mode) => updateParam("mediaMode", mode)}
-              />
-
-              <ReferenceUploadControl
-                referenceFiles={referenceFiles}
-                requiresReference={requiresReference}
-                onPickReferenceFile={onPickReferenceFile}
-                onRemoveReferenceFile={onRemoveReferenceFile}
               />
 
               <div className="relative" ref={settingsRef}>
@@ -363,10 +366,10 @@ function ReferenceUploadControl({
     (reference) =>
       ({
         id: reference.id,
-        src: reference.previewUrl,
+        src: reference.uploadedUrl ?? reference.previewUrl,
         file: reference.file,
         locked: false,
-        status: "local",
+        status: reference.status,
       }) satisfies RefImage,
   );
 
@@ -382,6 +385,7 @@ function ReferenceUploadControl({
       })}
       maxRefs={MAX_VISIBLE_REFERENCE_STACK_ITEMS}
       empty
+      variant="portrait"
       addMenuItems={[
         {
           id: "upload",

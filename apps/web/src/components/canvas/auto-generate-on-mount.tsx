@@ -1,5 +1,4 @@
 import type { RefImage } from "@/components/canvas/reference-image-row";
-import { uploadReferenceImageFile } from "@/components/canvas/reference-image-upload";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { submitPendingGenerationDraft } from "@/lib/auto-generation-submit";
 import {
@@ -10,10 +9,8 @@ import {
   discardPendingGenerationDraft,
   takePendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
-import { takePendingGenerationReferenceFiles } from "@/lib/pending-generation-reference-files";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 
 /**
  * Consumes home-page generation intent on mount. New quick-create projects
@@ -30,16 +27,13 @@ export function AutoGenerateOnMount() {
     if (!projectId || draft || consumedProjectId.current === projectId) return;
     const restoredDraft = takePendingGenerationDraft(projectId);
     if (!restoredDraft) return;
-    const referenceFiles = takePendingGenerationReferenceFiles(projectId);
-    const draftWithReferences =
-      referenceFiles.length > 0 ? { ...restoredDraft, referenceFiles } : restoredDraft;
     consumedProjectId.current = projectId;
     logAutoGeneration("restored pending draft from sessionStorage", {
       projectId,
-      promptLength: draftWithReferences.prompt.length,
-      referenceCount: draftWithReferences.referenceFiles?.length ?? 0,
+      promptLength: restoredDraft.prompt.length,
+      referenceCount: restoredDraft.referenceImages?.length ?? 0,
     });
-    setDraft(draftWithReferences);
+    setDraft(restoredDraft);
   }, [draft, projectId]);
 
   const handleDone = useCallback(() => {
@@ -71,9 +65,11 @@ function PendingGenerationSubmitter({
   projectId: string;
   restorePrompt: (prompt: string) => void;
 }) {
-  const phase = useRef<"idle" | "uploading" | "generated" | "restored">("idle");
+  const phase = useRef<"idle" | "generated" | "restored">("idle");
   const [prompt, setPrompt] = useState(draft.prompt);
-  const [uploadedReferences, setUploadedReferences] = useState<RefImage[]>([]);
+  const [uploadedReferences] = useState<RefImage[]>(() =>
+    createReadyReferenceImages(draft.referenceImages ?? []),
+  );
   const { handleGenerate } = useGenerationHandlers({
     selection: { type: "none" },
     prompt,
@@ -84,7 +80,6 @@ function PendingGenerationSubmitter({
 
   useEffect(() => {
     if (phase.current === "generated" || phase.current === "restored") return;
-    const referenceFiles = draft.referenceFiles ?? [];
     if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
       phase.current = "restored";
       logAutoGeneration("restoring pending draft into canvas prompt", {
@@ -94,31 +89,6 @@ function PendingGenerationSubmitter({
       discardPendingGenerationDraft(projectId);
       restorePrompt(draft.prompt);
       onDone();
-      return;
-    }
-    if (referenceFiles.length > 0 && uploadedReferences.length < referenceFiles.length) {
-      if (phase.current === "uploading") return;
-      phase.current = "uploading";
-      logAutoGeneration("uploading reference before pending draft submit", {
-        projectId,
-        promptLength: draft.prompt.length,
-        referenceCount: referenceFiles.length,
-      });
-
-      void uploadPendingReferenceFiles(projectId, referenceFiles)
-        .then((refs) => {
-          setUploadedReferences(refs);
-          phase.current = "idle";
-        })
-        .catch((error) => {
-          phase.current = "restored";
-          discardPendingGenerationDraft(projectId);
-          restorePrompt(draft.prompt);
-          onDone();
-          if (error instanceof Error) {
-            toast.error(error.message);
-          }
-        });
       return;
     }
 
@@ -136,26 +106,21 @@ function PendingGenerationSubmitter({
       logAutoGeneration("pending draft submit finished", { result });
       onDone();
     });
-  }, [draft, handleGenerate, onDone, projectId, restorePrompt, uploadedReferences.length]);
+  }, [draft, handleGenerate, onDone, projectId, restorePrompt]);
 
   return null;
 }
 
-async function uploadPendingReferenceFiles(projectId: string, files: File[]) {
-  const refs: RefImage[] = [];
-
-  for (const [index, file] of files.entries()) {
-    const uploaded = await uploadReferenceImageFile({ projectId, file });
-    refs.push({
-      id: `home-upload-${uploaded.id}-${index}`,
-      src: uploaded.r2Url,
+function createReadyReferenceImages(urls: readonly string[]) {
+  return urls.map(
+    (url, index): RefImage => ({
+      id: `home-uploaded-url-${index}`,
+      src: url,
       locked: false,
-      uploadedSrc: uploaded.r2Url,
+      uploadedSrc: url,
       status: "ready",
-    });
-  }
-
-  return refs;
+    }),
+  );
 }
 
 function logAutoGeneration(message: string, details?: Record<string, unknown>) {
