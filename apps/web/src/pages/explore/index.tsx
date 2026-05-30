@@ -1,7 +1,7 @@
 import { ExploreMasonryGrid } from "@/components/explore/explore-masonry-grid";
 import { useExploreCategories, useInfiniteExploreWorks } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 function getCategoryLabelKey(categorySlug: string) {
@@ -28,6 +28,9 @@ export function ExplorePage() {
       new Map(categories.map((category) => [category.slug, t(getCategoryLabelKey(category.slug))])),
     [categories, t],
   );
+  const handleLoadMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
 
   return (
     <div className="mx-auto w-full max-w-[1480px] px-3 py-6 sm:px-5 lg:px-7">
@@ -96,9 +99,7 @@ export function ExplorePage() {
           categoryLabels={categoryLabels}
           canLoadMore={Boolean(hasNextPage)}
           loadingMore={isFetchingNextPage}
-          onLoadMore={() => {
-            void fetchNextPage();
-          }}
+          onLoadMore={handleLoadMore}
         />
       </section>
     </div>

@@ -1,7 +1,8 @@
 import { ExploreMasonryGrid } from "@/components/explore/explore-masonry-grid";
-import { useExploreWorks } from "@/hooks/use-explore";
+import { useInfiniteExploreWorks } from "@/hooks/use-explore";
 import { getShowcaseExploreListParams } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 interface ExploreFeedSectionProps {
@@ -9,9 +10,14 @@ interface ExploreFeedSectionProps {
 }
 
 export function ExploreFeedSection({ className }: ExploreFeedSectionProps) {
-  const { data, isPending, isError } = useExploreWorks(getShowcaseExploreListParams(20));
+  const listParams = useMemo(() => getShowcaseExploreListParams(20), []);
+  const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useInfiniteExploreWorks(listParams);
   const { t } = useTranslation("projects");
-  const works = data?.works ?? [];
+  const works = useMemo(() => data?.pages.flatMap((page) => page.works) ?? [], [data]);
+  const handleLoadMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
 
   return (
     <section className={cn("mt-14", className)}>
@@ -35,6 +41,9 @@ export function ExploreFeedSection({ className }: ExploreFeedSectionProps) {
         errorLabel={t("home.explore.error")}
         emptyTitle={t("home.explore.emptyTitle")}
         emptyDescription={t("home.explore.emptyDescription")}
+        canLoadMore={Boolean(hasNextPage)}
+        loadingMore={isFetchingNextPage}
+        onLoadMore={handleLoadMore}
       />
     </section>
   );

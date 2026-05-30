@@ -4,6 +4,7 @@
  * Double-click to edit the name inline.
  */
 
+import { getModelDisplayName } from "@/lib/model-display";
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TLShapeId } from "tldraw";
@@ -13,11 +14,15 @@ interface MediaLabelProps {
   shapeId: TLShapeId;
   name: string;
   type: "image" | "video";
+  modelId?: string | null;
+  modelName?: string | null;
   onRename?: (newName: string) => void;
 }
 
-export function MediaLabel({ shapeId, name, type, onRename }: MediaLabelProps) {
-  if (!name && !onRename) return null;
+export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }: MediaLabelProps) {
+  const normalizedModelId = modelId?.trim();
+  const modelLabel = normalizedModelId ? getModelDisplayName(normalizedModelId) : modelName?.trim();
+  if (!name && !modelLabel && !onRename) return null;
 
   const editor = useEditor();
   const Icon = type === "video" ? VideoCameraIcon : ImageIcon;
@@ -37,6 +42,9 @@ export function MediaLabel({ shapeId, name, type, onRename }: MediaLabelProps) {
   const paddingX = 2 * inverseZoom;
   const paddingTop = 2 * inverseZoom;
   const paddingBottom = 4 * inverseZoom;
+  const modelPaddingX = 6 * inverseZoom;
+  const modelPaddingY = 2 * inverseZoom;
+  const radius = 6 * inverseZoom;
   const labelColor = isSelected ? "rgba(255,255,255,0.96)" : "var(--color-text-3)";
 
   // Sync external name changes
@@ -126,21 +134,24 @@ export function MediaLabel({ shapeId, name, type, onRename }: MediaLabelProps) {
 
   return (
     <div
-      className="flex items-center"
-      style={{ pointerEvents: "all" }}
+      className="flex w-full items-center justify-between"
+      style={{ pointerEvents: "all", gap: `${spacing * 2}px` }}
       data-media-label=""
       onPointerDownCapture={stopPointerToCanvas}
       onPointerDown={stopPointerToCanvas}
       onDoubleClick={handleDoubleClick}
     >
       <div
-        className="flex items-center"
+        className="flex min-w-0 items-center"
         style={{
           gap: `${spacing}px`,
           paddingLeft: `${paddingX}px`,
           paddingRight: `${paddingX}px`,
           paddingTop: `${paddingTop}px`,
           paddingBottom: `${paddingBottom}px`,
+          borderRadius: `${radius}px`,
+          background: modelLabel ? "hsl(var(--background) / 0.2)" : undefined,
+          backdropFilter: modelLabel ? `blur(${Math.max(2, 2 * inverseZoom)}px)` : undefined,
         }}
       >
         <Icon
@@ -148,12 +159,30 @@ export function MediaLabel({ shapeId, name, type, onRename }: MediaLabelProps) {
           style={{ width: `${iconSize}px`, height: `${iconSize}px`, color: labelColor }}
         />
         <span
-          className="truncate leading-tight"
+          className="min-w-0 truncate leading-tight"
           style={{ fontSize: `${fontSize}px`, color: labelColor }}
         >
           {name}
         </span>
       </div>
+      {modelLabel ? (
+        <span
+          className="shrink-0 truncate leading-tight"
+          style={{
+            maxWidth: "62%",
+            padding: `${modelPaddingY}px ${modelPaddingX}px`,
+            borderRadius: `${radius}px`,
+            background: "hsl(var(--background) / 0.72)",
+            backdropFilter: `blur(${Math.max(4, 4 * inverseZoom)}px)`,
+            color: labelColor,
+            fontSize: `${fontSize}px`,
+            position: "relative",
+            zIndex: 2,
+          }}
+        >
+          {modelLabel}
+        </span>
+      ) : null}
     </div>
   );
 }

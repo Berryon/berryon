@@ -21,3 +21,9 @@ test("explore page passes public category filters into the infinite list query",
   assert.match(source, /publicCategorySlug/);
   assert.match(source, /useInfiniteExploreWorks\(listParams\)/);
 });
+
+test("explore page passes a stable load-more handler into the masonry grid", () => {
+  assert.match(source, /useCallback/);
+  assert.match(source, /const handleLoadMore = useCallback/);
+  assert.match(source, /onLoadMore=\{handleLoadMore\}/);
+});

@@ -209,6 +209,10 @@ export function ExploreMasonryGrid({
   onLoadMore,
 }: ExploreMasonryGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const canLoadMoreRef = useRef(canLoadMore);
+  const loadingMoreRef = useRef(loadingMore);
+  const onLoadMoreRef = useRef(onLoadMore);
   const hasWorks = works.length > 0;
   const width = useContainerWidth(containerRef, hasWorks);
   const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
@@ -225,6 +229,12 @@ export function ExploreMasonryGrid({
     () => getVisibleExploreMasonryItems(layout.items, viewport.top, viewport.bottom),
     [layout.items, viewport.bottom, viewport.top],
   );
+
+  useEffect(() => {
+    canLoadMoreRef.current = canLoadMore;
+    loadingMoreRef.current = loadingMore;
+    onLoadMoreRef.current = onLoadMore;
+  }, [canLoadMore, loadingMore, onLoadMore]);
 
   useEffect(() => {
     if (!hasWorks) return;
@@ -254,6 +264,31 @@ export function ExploreMasonryGrid({
   }, [hasWorks]);
 
   useEffect(() => {
+    if (!hasWorks || !canLoadMore || !onLoadMore) return;
+
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+
+    const root = findScrollRoot(sentinel);
+    const observerRoot: Element | null = root instanceof HTMLElement ? root : null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        if (!canLoadMoreRef.current || loadingMoreRef.current) return;
+        onLoadMoreRef.current?.();
+      },
+      {
+        root: observerRoot,
+        rootMargin: `${LOAD_MORE_DISTANCE}px 0px`,
+      },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [canLoadMore, hasWorks, onLoadMore]);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver !== "undefined") return;
     if (!canLoadMore || loadingMore || !onLoadMore || layout.totalHeight <= 0) return;
     if (viewport.bottom >= layout.totalHeight - LOAD_MORE_DISTANCE) {
       onLoadMore();
@@ -297,6 +332,7 @@ export function ExploreMasonryGrid({
             ))
           : null}
       </div>
+      <div ref={loadMoreRef} aria-hidden="true" className="h-px w-full" />
       {loadingMore ? (
         <div className="py-4 text-center text-sm text-muted-foreground">
           {t("explore.page.loadingMore")}

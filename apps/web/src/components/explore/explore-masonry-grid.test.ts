@@ -45,3 +45,11 @@ test("explore masonry grid uses public category label mappings", () => {
   assert.match(source, /work\.publicCategorySlug/);
   assert.doesNotMatch(source, /getVisibleExploreCategory/);
 });
+
+test("explore masonry grid uses a scroll-root aware sentinel for pagination", () => {
+  assert.match(source, /loadMoreRef/);
+  assert.match(source, /IntersectionObserver/);
+  assert.match(source, /root: observerRoot/);
+  assert.match(source, /rootMargin: `\$\{LOAD_MORE_DISTANCE\}px 0px`/);
+  assert.match(source, /ref=\{loadMoreRef\}/);
+});

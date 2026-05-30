@@ -58,7 +58,7 @@ test("getModelDescriptionKey does not throw for an unmapped runtime model", () =
 
 test("getModelDisplayName resolves registered names and hides routing prefixes for unknown ids", () => {
   assert.equal(getModelDisplayName("nano-banana-2"), "Nano Banana 2");
-  assert.equal(getModelDisplayName("gpt-image-2"), "GPT Image 2");
+  assert.equal(getModelDisplayName("gpt-image-2"), "GPT-Image-2");
   assert.equal(getModelDisplayName("fal/test-model"), "test-model");
   assert.equal(getModelDisplayName("runtime-model"), "runtime-model");
 });

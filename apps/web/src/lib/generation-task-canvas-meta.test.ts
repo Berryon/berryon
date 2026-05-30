@@ -72,7 +72,7 @@ test("buildCanvasMetaFromTaskResult creates full AI metadata for placed image ta
   assert.equal(meta.mediaType, "image");
   assert.equal(meta.imageId, MEDIA_ID);
   assert.equal(meta.modelId, "gpt-image-2");
-  assert.equal(meta.modelName, "GPT Image 2");
+  assert.equal(meta.modelName, "GPT-Image-2");
   assert.equal(meta.prompt, "poster for an apple car campaign");
   assert.equal(meta.aspectRatio, "3:2");
   assert.equal(meta.imageSize, "1K");
@@ -135,7 +135,7 @@ test("buildPlaceholderOptionsFromTask derives retry placeholders from generation
     outputIndex: 0,
     aspectRatio: "3:2",
     modelId: "gpt-image-2",
-    modelName: "GPT Image 2",
+    modelName: "GPT-Image-2",
     prompt: "poster for an apple car campaign",
     imageSize: "1K",
     mediaType: "image",

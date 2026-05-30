@@ -14,6 +14,7 @@ import {
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { getModelDisplayName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -47,7 +48,7 @@ const PACKAGE_TAGLINE_KEY: Record<CreditPackage["id"], string> = {
 };
 
 const RECHARGE_MODEL_FAMILIES = [
-  { id: "gpt-image-2", name: "GPT Image 2" },
+  { id: "gpt-image-2", name: getModelDisplayName("gpt-image-2") },
   { id: "nano-banana-2", name: "Nano Banana 2" },
   { id: "flux-2-pro", name: "FLUX 2 Pro" },
   { id: "seedream-5-lite", name: "SeedDream 5 Lite" },

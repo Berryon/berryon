@@ -53,7 +53,7 @@ export interface VideoModelConfig {
 export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "gpt-image-2": {
     id: "gpt-image-2",
-    name: "GPT Image 2",
+    name: "GPT-Image-2",
     provider: "apimart",
     maxImages: 4,
     supportsN: true,
@@ -142,7 +142,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   },
   "gpt-image-1.5": {
     id: "gpt-image-1.5",
-    name: "GPT Image 1.5",
+    name: "GPT-Image-1.5",
     provider: "apimart",
     // APIMart official channel supports 1-4 per request; we mirror that.
     maxImages: 4,

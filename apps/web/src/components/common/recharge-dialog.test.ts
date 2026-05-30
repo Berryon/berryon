@@ -37,8 +37,8 @@ test("recharge dialog includes model lineup and Stripe trust proof", () => {
 });
 
 test("recharge dialog trust strip shows model families instead of providers", () => {
+  assert.match(dialogSource, /getModelDisplayName\("gpt-image-2"\)/);
   for (const modelName of [
-    "GPT Image 2",
     "Nano Banana 2",
     "FLUX 2 Pro",
     "SeedDream 5 Lite",
