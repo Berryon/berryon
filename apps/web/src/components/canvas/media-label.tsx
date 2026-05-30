@@ -5,6 +5,7 @@
  */
 
 import { getModelDisplayName } from "@/lib/model-display";
+import { getModelIcon } from "@/lib/model-icons";
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TLShapeId } from "tldraw";
@@ -22,6 +23,7 @@ interface MediaLabelProps {
 export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }: MediaLabelProps) {
   const normalizedModelId = modelId?.trim();
   const modelLabel = normalizedModelId ? getModelDisplayName(normalizedModelId) : modelName?.trim();
+  const ModelIcon = normalizedModelId ? getModelIcon(normalizedModelId).Mono : null;
   if (!name && !modelLabel && !onRename) return null;
 
   const editor = useEditor();
@@ -37,6 +39,7 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
   );
   const inverseZoom = zoom > 0 ? 1 / zoom : 1;
   const iconSize = 12 * inverseZoom;
+  const modelIconSize = 10 * inverseZoom;
   const fontSize = 12 * inverseZoom;
   const spacing = 4 * inverseZoom;
   const paddingX = 2 * inverseZoom;
@@ -167,12 +170,14 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
       </div>
       {modelLabel ? (
         <span
-          className="shrink-0 truncate leading-tight"
+          className="flex shrink-0 items-center truncate leading-tight"
           style={{
             maxWidth: "62%",
+            gap: `${spacing}px`,
             padding: `${modelPaddingY}px ${modelPaddingX}px`,
             borderRadius: `${radius}px`,
             background: "hsl(var(--background) / 0.72)",
+            border: modelLabel ? "1px solid hsl(var(--border) / 0.32)" : undefined,
             backdropFilter: `blur(${Math.max(4, 4 * inverseZoom)}px)`,
             color: labelColor,
             fontSize: `${fontSize}px`,
@@ -180,7 +185,12 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
             zIndex: 2,
           }}
         >
-          {modelLabel}
+          {ModelIcon ? (
+            <span aria-hidden="true" className="flex shrink-0 items-center">
+              <ModelIcon className="shrink-0 opacity-80" size={modelIconSize} />
+            </span>
+          ) : null}
+          <span className="min-w-0 truncate">{modelLabel}</span>
         </span>
       ) : null}
     </div>
