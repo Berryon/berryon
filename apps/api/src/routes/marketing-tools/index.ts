@@ -33,14 +33,18 @@ import {
   isImageGenerationMarketingTool,
   validateMarketingToolReferenceImages,
 } from "./marketing-tool-policy";
+import { serializeMarketingToolTask, validateMarketingToolUrls } from "./task-response";
+import { marketingToolUploadRoute, validateMarketingToolImageUrl } from "./upload";
 
 const UPSCALE_TOOL_SLUGS = new Set(["ai-image-upscaler"]);
 const REMOVE_BACKGROUND_TOOL_SLUGS = new Set(["ai-background-remover"]);
 
-const dataUrlSchema = z
+const marketingToolImageUrlSchema = z
   .string()
-  .min(1, "Image data is required")
-  .refine((value) => value.startsWith("data:"), "Image data must be a data URL");
+  .url("Image must be uploaded before generation")
+  .refine((value) => !value.trim().toLowerCase().startsWith("data:"), {
+    message: "Image must be uploaded before generation",
+  });
 
 const generateMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
@@ -51,7 +55,7 @@ const generateMarketingToolSchema = z.object({
   imageSize: imageSizeSchema.default("1K"),
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
   quality: imageQualitySchema.optional(),
-  referenceImages: z.array(z.string().min(1)).max(1).optional(),
+  referenceImages: z.array(marketingToolImageUrlSchema).max(1).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 });
@@ -59,14 +63,14 @@ const generateMarketingToolSchema = z.object({
 const upscaleMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
-  imageData: dataUrlSchema,
+  imageUrl: marketingToolImageUrlSchema,
   upscaleFactor: upscaleFactorSchema.default("x2"),
 });
 
 const removeBackgroundMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
-  imageData: dataUrlSchema,
+  imageUrl: marketingToolImageUrlSchema,
 });
 
 const statusMarketingToolSchema = z.object({
@@ -244,6 +248,7 @@ function getCanvasUrl(taskId: string, mediaId: string) {
 }
 
 const marketingToolsRoute = new Hono()
+  .route("/upload", marketingToolUploadRoute)
   .post("/generate", zValidator("json", generateMarketingToolSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
@@ -267,6 +272,13 @@ const marketingToolsRoute = new Hono()
     if (referenceImageError) {
       return errors.badRequest(c, referenceImageError);
     }
+
+    const uploadUrlError = await validateMarketingToolUrls({
+      r2Service: c.var.r2Service,
+      urls: data.referenceImages,
+      userId: session.user.id,
+    });
+    if (uploadUrlError) return errors.badRequest(c, uploadUrlError);
 
     const generationData = normalizeMarketingGenerationData(data);
     if (!generationData) {
@@ -314,6 +326,13 @@ const marketingToolsRoute = new Hono()
       return errors.badRequest(c, "Unsupported marketing tool");
     }
 
+    const imageUrlError = await validateMarketingToolImageUrl({
+      r2Service: c.var.r2Service,
+      url: data.imageUrl,
+      userId: session.user.id,
+    });
+    if (imageUrlError) return errors.badRequest(c, imageUrlError);
+
     const rateLimitError = checkAIRateLimit(c, session.user.id);
     if (rateLimitError) return rateLimitError;
 
@@ -326,7 +345,7 @@ const marketingToolsRoute = new Hono()
         source: "marketing_tool",
         metadata: getMarketingTaskMetadata(data),
         request: {
-          imageData: data.imageData,
+          imageData: data.imageUrl,
           upscaleFactor: data.upscaleFactor,
         },
       });
@@ -361,6 +380,13 @@ const marketingToolsRoute = new Hono()
         return errors.badRequest(c, "Unsupported marketing tool");
       }
 
+      const imageUrlError = await validateMarketingToolImageUrl({
+        r2Service: c.var.r2Service,
+        url: data.imageUrl,
+        userId: session.user.id,
+      });
+      if (imageUrlError) return errors.badRequest(c, imageUrlError);
+
       const rateLimitError = checkAIRateLimit(c, session.user.id);
       if (rateLimitError) return rateLimitError;
 
@@ -373,7 +399,7 @@ const marketingToolsRoute = new Hono()
           source: "marketing_tool",
           metadata: getMarketingTaskMetadata(data),
           request: {
-            imageData: data.imageData,
+            imageData: data.imageUrl,
           },
         });
 
@@ -401,9 +427,14 @@ const marketingToolsRoute = new Hono()
     const tasks = await getGenerationTaskStatuses({
       userId: session.user.id,
       taskIds,
+      includeQueueMetadata: false,
     });
 
-    return ok(c, { tasks: tasks.filter((task) => task.source === "marketing_tool") });
+    return ok(c, {
+      tasks: tasks
+        .filter((task) => task.source === "marketing_tool")
+        .map((task) => serializeMarketingToolTask(task)),
+    });
   })
   .post("/import-media", zValidator("json", continueMarketingToolSchema), async (c) => {
     const session = await getSessionOrMock(c);

@@ -53,6 +53,21 @@ function post(app: Hono, path: string, body: Record<string, unknown>) {
   });
 }
 
+function marketingUploadKey(userId: string, filename = "source.png") {
+  return `users/${userId}/marketing-tools/uploads/${filename}`;
+}
+
+function registerMarketingUpload(
+  r2Service: ReturnType<typeof createMockServices>["r2Service"],
+  userId: string,
+  filename = "source.png",
+  size = 1024,
+) {
+  const key = marketingUploadKey(userId, filename);
+  r2Service.setHeadSize(key, size);
+  return `https://img.berryon.art/${key}`;
+}
+
 async function createSucceededMarketingImage(userId: string) {
   const db = getDb();
   const taskId = randomUUID();
@@ -199,8 +214,9 @@ describe("marketing-tools route", () => {
   });
 
   it("submits clumsy scribble redraw tasks with a reference image", async () => {
-    await createSignedInUser();
-    const { app } = createTestApp();
+    const user = await createSignedInUser();
+    const { app, r2Service } = createTestApp();
+    const referenceImage = registerMarketingUpload(r2Service, user.id, "scribble-source.png");
 
     const res = await post(app, "/marketing-tools/generate", {
       toolSlug: "clumsy-scribble-generator",
@@ -209,7 +225,7 @@ describe("marketing-tools route", () => {
       model: "gpt-image-2",
       aspectRatio: "1:1",
       imageSize: "1K",
-      referenceImages: ["data:image/png;base64,abc123"],
+      referenceImages: [referenceImage],
     });
 
     expect(res.status).toBe(201);
@@ -223,7 +239,7 @@ describe("marketing-tools route", () => {
         },
       },
       payload: {
-        referenceImages: ["data:image/png;base64,abc123"],
+        referenceImages: [referenceImage],
       },
     });
   });
@@ -280,12 +296,13 @@ describe("marketing-tools route", () => {
 
   it("submits a projectless image upscale task for the image upscaler page", async () => {
     const user = await createSignedInUser();
-    const { app } = createTestApp();
+    const { app, r2Service } = createTestApp();
+    const imageUrl = registerMarketingUpload(r2Service, user.id, "upscale-source.png");
 
     const res = await post(app, "/marketing-tools/upscale", {
       toolSlug: "ai-image-upscaler",
       promptSlug: "upscale-product-photo",
-      imageData: "data:image/png;base64,abc123",
+      imageUrl,
       upscaleFactor: "x4",
     });
 
@@ -310,7 +327,7 @@ describe("marketing-tools route", () => {
         },
       },
       payload: {
-        imageData: "data:image/png;base64,abc123",
+        imageData: imageUrl,
         upscaleFactor: "x4",
       },
     });
@@ -336,11 +353,12 @@ describe("marketing-tools route", () => {
 
   it("submits a projectless background-removal task for the background remover page", async () => {
     const user = await createSignedInUser();
-    const { app } = createTestApp();
+    const { app, r2Service } = createTestApp();
+    const imageUrl = registerMarketingUpload(r2Service, user.id, "remove-bg-source.jpg");
 
     const res = await post(app, "/marketing-tools/remove-background", {
       toolSlug: "ai-background-remover",
-      imageData: "data:image/jpeg;base64,abc123",
+      imageUrl,
     });
 
     expect(res.status).toBe(201);
@@ -363,19 +381,19 @@ describe("marketing-tools route", () => {
         },
       },
       payload: {
-        imageData: "data:image/jpeg;base64,abc123",
+        imageData: imageUrl,
       },
     });
     expect(json.data.task.requestPayload.payload).not.toHaveProperty("projectId");
   });
 
-  it("rejects fixed-operation marketing requests without data URLs", async () => {
+  it("rejects fixed-operation marketing requests without Berryon upload URLs", async () => {
     await createSignedInUser();
     const { app } = createTestApp();
 
     const res = await post(app, "/marketing-tools/upscale", {
       toolSlug: "ai-image-upscaler",
-      imageData: "https://example.com/input.png",
+      imageUrl: "https://example.com/input.png",
     });
 
     expect(res.status).toBe(400);
@@ -384,12 +402,13 @@ describe("marketing-tools route", () => {
   });
 
   it("rejects fixed-operation pages outside their endpoint allow-lists", async () => {
-    await createSignedInUser();
-    const { app } = createTestApp();
+    const user = await createSignedInUser();
+    const { app, r2Service } = createTestApp();
+    const imageUrl = registerMarketingUpload(r2Service, user.id, "wrong-tool-source.png");
 
     const res = await post(app, "/marketing-tools/remove-background", {
       toolSlug: "ai-image-upscaler",
-      imageData: "data:image/png;base64,abc123",
+      imageUrl,
     });
 
     expect(res.status).toBe(400);

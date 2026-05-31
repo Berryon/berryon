@@ -155,7 +155,11 @@ export async function submitGenerationTask(
   return taskWithQueueMetadata;
 }
 
-export async function getGenerationTaskStatuses(input: { userId: string; taskIds: string[] }) {
+export async function getGenerationTaskStatuses(input: {
+  userId: string;
+  taskIds: string[];
+  includeQueueMetadata?: boolean;
+}) {
   const tasks = await db
     .select()
     .from(generationTasks)
@@ -167,6 +171,10 @@ export async function getGenerationTaskStatuses(input: { userId: string; taskIds
       asc(generationTasks.createdAt),
       asc(generationTasks.id),
     );
+
+  if (input.includeQueueMetadata === false) {
+    return tasks.map((task) => toSummary(task));
+  }
 
   return addQueueMetadata(tasks);
 }

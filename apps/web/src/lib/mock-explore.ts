@@ -5,6 +5,8 @@ import type {
   ListExploreWorks,
   ListExploreWorksResponse,
 } from "@repo/shared";
+import { projects as enProjects } from "../locales/en/projects";
+import { projects as zhProjects } from "../locales/zh-CN/projects";
 
 type StorageLike = Pick<Storage, "getItem" | "removeItem" | "setItem">;
 
@@ -13,36 +15,25 @@ const MOCK_EXPLORE_QUERY_PARAM = "_mockExplore";
 const MOCK_EXPLORE_TOTAL = 144;
 const MOCK_DELAY_MS = 260;
 
-const MOCK_CATEGORIES = [
-  {
-    slug: "brand-visuals",
-    labelEn: "Brand & Visual Systems",
-    labelZh: "品牌与视觉系统",
-    descriptionEn: "Mock brand systems, launch posters, and key visual boards.",
-    descriptionZh: "用于验证的品牌系统、发布海报与主视觉案例。",
-  },
-  {
-    slug: "ecommerce-product",
-    labelEn: "E-commerce Product Images",
-    labelZh: "电商商品图",
-    descriptionEn: "Mock product stills and listing assets.",
-    descriptionZh: "用于验证的商品图与列表素材。",
-  },
-  {
-    slug: "paid-ad-creative",
-    labelEn: "Paid Ad Creatives",
-    labelZh: "投放广告素材",
-    descriptionEn: "Mock ad frames and campaign variants.",
-    descriptionZh: "用于验证的广告首帧与活动变体。",
-  },
-  {
-    slug: "creator-content",
-    labelEn: "Creator Content Assets",
-    labelZh: "创作者内容素材",
-    descriptionEn: "Mock creator covers and social assets.",
-    descriptionZh: "用于验证的封面与社媒素材。",
-  },
+const MOCK_CATEGORY_SLUGS = [
+  "brand-visuals",
+  "ecommerce-product",
+  "paid-ad-creative",
+  "creator-content",
 ] as const;
+
+const MOCK_CATEGORIES = MOCK_CATEGORY_SLUGS.map((slug) => {
+  const enCategory = enProjects.explore.categories[slug];
+  const zhCategory = zhProjects.explore.categories[slug];
+
+  return {
+    slug,
+    labelEn: enCategory.label,
+    labelZh: zhCategory.label,
+    descriptionEn: enCategory.description,
+    descriptionZh: zhCategory.description,
+  };
+});
 
 const MOCK_COVER_URLS = [
   "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",

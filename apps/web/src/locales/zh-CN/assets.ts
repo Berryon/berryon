@@ -112,7 +112,7 @@ export const assets = {
   },
   empty: {
     dropTitle: "拖放文件到此处",
-    dropDesc: "支持 PNG/JPEG/WebP/GIF 图片 (≤10MB) 和 MP4/WebM 视频 (≤200MB)",
+    dropDesc: "支持 PNG/JPEG/WebP/GIF 图片 (≤20MB) 和 MP4/WebM 视频 (≤50MB)",
     orClickToUpload: "或 点击上传",
     noMatches: "没有匹配的资产",
   },

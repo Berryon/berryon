@@ -5,8 +5,8 @@ import { ALLOWED_VIDEO_TYPES } from "./ai-video";
 export const ALLOWED_ASSET_MEDIA_TYPES = [...ALLOWED_IMAGE_TYPES, ...ALLOWED_VIDEO_TYPES] as const;
 export type AllowedAssetMediaType = (typeof ALLOWED_ASSET_MEDIA_TYPES)[number];
 
-export const MAX_ASSET_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
-export const MAX_ASSET_VIDEO_SIZE = 200 * 1024 * 1024; // 200 MB
+export const MAX_ASSET_IMAGE_SIZE = 20 * 1024 * 1024; // 20 MB
+export const MAX_ASSET_VIDEO_SIZE = 50 * 1024 * 1024; // 50 MB
 export const MAX_PROMPT_LENGTH = 10_000; // characters
 
 // Asset library quota only. Canvas upload quota is a separate limit —

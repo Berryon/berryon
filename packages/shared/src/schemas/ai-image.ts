@@ -255,9 +255,9 @@ export interface AIImageResponse {
 }
 
 /**
- * Maximum file size for image upload (10MB)
+ * Maximum file size for image upload (20MB)
  */
-export const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
+export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 
 /**
  * Allowed MIME types for image upload

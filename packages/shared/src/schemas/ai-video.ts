@@ -7,10 +7,9 @@ import { z } from "zod";
  */
 
 /**
- * Maximum file size for video upload (100MB)
- * Typical AI-generated clips are 20-50MB; leaves room for user-recorded clips.
+ * Maximum file size for video upload (50MB)
  */
-export const MAX_VIDEO_UPLOAD_SIZE = 100 * 1024 * 1024;
+export const MAX_VIDEO_UPLOAD_SIZE = 50 * 1024 * 1024;
 
 /**
  * Allowed MIME types for video upload.
