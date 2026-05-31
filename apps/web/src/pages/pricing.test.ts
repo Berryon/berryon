@@ -14,3 +14,13 @@ test("pricing replaces history when redirecting to Stripe checkout", () => {
   assert.match(pricingSource, /window\.location\.replace\(data\.checkoutUrl\)/);
   assert.doesNotMatch(pricingSource, /window\.location\.href = data\.checkoutUrl/);
 });
+
+test("pricing exposes the subscription comparison modal entrypoint", () => {
+  assert.match(
+    pricingSource,
+    /import \{ openSubscriptionDialog \} from "@\/stores\/use-subscription-store";/,
+  );
+  assert.match(pricingSource, /public:pricingPage\.subscriptionCta/);
+  assert.match(pricingSource, /public:pricingPage\.subscriptionSecondaryCta/);
+  assert.match(pricingSource, /onClick=\{\(\) => openSubscriptionDialog\(\)\}/);
+});

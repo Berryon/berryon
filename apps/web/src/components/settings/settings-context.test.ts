@@ -12,8 +12,9 @@ const canvasTopBarSource = readFileSync(
   "utf8",
 );
 
-test("canvas top bar uses the settings bridge instead of the context hook", () => {
-  assert.match(canvasTopBarSource, /import \{ openSettingsModal \}/);
+test("canvas top bar opens the subscription modal from the credits badge", () => {
+  assert.match(canvasTopBarSource, /import \{ openSubscriptionDialog \}/);
+  assert.match(canvasTopBarSource, /onClick=\{\(\) => openSubscriptionDialog\(\)\}/);
   assert.doesNotMatch(canvasTopBarSource, /useSettingsModal/);
 });
 

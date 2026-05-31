@@ -87,7 +87,7 @@ describe("checkout route", () => {
     );
   });
 
-  it("rejects new subscription checkout requests because billing is pay-as-you-go only", async () => {
+  it("rejects subscription checkout requests while Stripe subscriptions are not live", async () => {
     const app = new Hono();
     app.route("/checkout", checkoutRoute);
 
@@ -101,7 +101,7 @@ describe("checkout route", () => {
 
     const json: any = await res.json();
     expect(json.success).toBe(false);
-    expect(json.error.code).toBe("SUBSCRIPTION_DISABLED");
+    expect(json.error.code).toBe("SUBSCRIPTION_NOT_READY");
   });
 
   it("lets Stripe dynamically choose checkout payment methods from Dashboard settings", async () => {

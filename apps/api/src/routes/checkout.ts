@@ -180,15 +180,10 @@ const checkoutRoute = new Hono()
 
   /**
    * POST /checkout/subscription
-   * Legacy endpoint kept only to return a clear disabled response
+   * Subscription checkout is planned but not wired to Stripe yet.
    */
   .post("/subscription", async (c) => {
-    return err(
-      c,
-      410,
-      "Subscriptions are no longer available. Purchase credits instead.",
-      "SUBSCRIPTION_DISABLED",
-    );
+    return err(c, 410, "Subscription checkout is not live yet.", "SUBSCRIPTION_NOT_READY");
   })
 
   /**

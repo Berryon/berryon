@@ -14,6 +14,14 @@ test("toaster mounts before checkout return handler so redirect toasts are not m
   assert.ok(toasterIndex < checkoutHandlerIndex);
 });
 
+test("app shell mounts subscription dialog with recharge dialog", () => {
+  assert.match(
+    appSource,
+    /import \{ SubscriptionDialog \} from "\.\/components\/common\/subscription-dialog";/,
+  );
+  assert.match(appSource, /<RechargeDialog \/>[\s\S]*<SubscriptionDialog \/>/);
+});
+
 test("Google One Tap prompt mounts inside the SPA shell", () => {
   assert.match(
     appSource,

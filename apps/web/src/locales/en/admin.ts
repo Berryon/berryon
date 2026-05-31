@@ -59,39 +59,70 @@ export const admin = {
     calculator: {
       title: "Pricing Calculator",
       description:
-        "Adjust package configuration and review credits/USD, £/credit, gross margin, and bonus in real time. The lowest tier should stay above 30% gross margin.",
-      creditsPerUsd: "Cost anchor (credits / USD)",
-      creditsPerUsdHint:
-        "Current: $1 = {{credits}} credits; 1 credit = {{usdPerCredit}} model cost",
-      usdToGbp: "Market FX (USD → GBP)",
-      usdToGbpHint: "External FX rate, only used to convert USD model cost into GBP cost.",
-      costBasis: "GBP cost basis",
-      costBasisHint: "{{usdPerCredit}} × {{usdToGbp}}",
+        "Model new USD-first pricing while keeping GBP, EUR, CNY, and supplier-cost assumptions editable.",
+      billingCurrency: "Billing currency",
+      billingCurrencyHint: "Changing this converts package and subscription price inputs.",
+      costCurrency: "Supplier cost currency",
+      costCurrencyHint: "Use the currency your provider bills in.",
+      creditsPerCostUnit: "Cost anchor (credits / {{currency}})",
+      creditsPerCostUnitHint: "{{credits}} credits per unit; 1 credit costs {{cost}}",
+      costBasis: "Billing cost basis",
+      costBasisHint: "{{costCurrency}} supplier cost converted into {{billingCurrency}} billing.",
+    },
+    fx: {
+      title: "Exchange rates",
+      rate: "1 USD = {{currency}}",
+      description:
+        "Rates are editable planning inputs, not hardcoded product constants. USD stays fixed at 1.",
     },
     packages: {
       title: "Credit package configuration",
+      description:
+        "Current packages are converted into {{currency}} for planning; editing here does not change live Stripe prices.",
       credits: "Credits",
-      priceGbp: "Price (GBP)",
+      price: "Price ({{currency}})",
     },
     table: {
       package: "Package",
-      creditsPerUsd: "Sale credits/$",
-      pricePerCredit: "£/credit",
+      creditsPerUnit: "Credits/{{currency}}",
+      pricePerCredit: "Price/credit",
       profit: "Package profit",
       margin: "Gross margin",
       bonus: "Bonus",
+    },
+    subscriptions: {
+      title: "Subscription calculator",
+      description:
+        "Compare monthly subscription revenue against included monthly credits and first-invoice welcome credits.",
+      planName: "Plan name",
+      monthlyPrice: "Monthly price ({{currency}})",
+      monthlyCredits: "Monthly credits",
+      welcomeCredits: "Welcome credits",
+      plan: "Plan",
+      recurringCreditsPerUnit: "Monthly credits/{{currency}}",
+      firstInvoiceCreditsPerUnit: "First invoice credits/{{currency}}",
+      recurringProfit: "Monthly profit",
+      recurringMargin: "Monthly margin",
+      firstInvoiceMargin: "First invoice margin",
+      marginFloorCredits: "Credits at 30% floor",
+      monthlyPlusWelcome: "{{monthly}} monthly + {{welcome}} welcome",
     },
     units: {
       perCredit: "/ credit",
     },
     validation: {
       creditsMultiple: "Credits should be a multiple of 100",
+      packageCreditsMultiple: "Package credits should be a multiple of 100",
+      subscriptionCreditsMultiple: "Subscription credits should align to 8-credit units",
     },
     rules: {
       title: "Pricing rules",
       margin: "Gross margin floor: ≥ 30% (highlighted red when breached)",
-      creditsMultiple: "Credits must be a multiple of 100",
-      bonus: "Bonus = (Starter £/credit − current package £/credit) / Starter £/credit",
+      creditsMultiple:
+        "Package credits use multiples of 100; subscription allowances align to the GPT Image 2 8-credit unit.",
+      bonus: "Bonus = (Starter price/credit − current price/credit) / Starter price/credit",
+      subscriptionGift:
+        "Subscription welcome credits are counted only in the first invoice margin; monthly credits are recurring.",
     },
   },
 } as const;

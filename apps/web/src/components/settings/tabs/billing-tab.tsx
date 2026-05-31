@@ -5,11 +5,13 @@ import { formatCount, formatCurrency, formatDate } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ArrowClockwise,
   ArrowSquareOut,
   CheckCircle,
   Clock,
+  Crown,
   Lightning,
   Plus,
   XCircle,
@@ -89,6 +91,7 @@ export function BillingTab() {
   const dailyBalance = userData?.dailyBalance ?? 0;
   const permanentBalance = userData?.permanentBalance ?? 0;
   const totalAvailable = dailyBalance + permanentBalance;
+  const membershipTier = userData?.membership?.tier ?? "free";
   const hasOrders = (ordersData?.orders.length ?? 0) > 0;
   let refreshStatusText = "";
   if (isRefreshing) {
@@ -166,6 +169,36 @@ export function BillingTab() {
 
   return (
     <div className="space-y-8">
+      <section className="rounded-xl border border-primary/30 bg-card/70 p-5 shadow-[0_1px_0_hsl(var(--background)/0.65)_inset]">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
+              <Crown className="h-3.5 w-3.5 text-primary" weight="fill" />
+              {t("settings:billing.membershipTitle")}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <h3 className="text-2xl font-semibold tracking-tight">
+                {membershipTier === "free"
+                  ? t("settings:billing.proUpsellTitle")
+                  : t("settings:billing.activeMembership", { tier: membershipTier.toUpperCase() })}
+              </h3>
+              <Badge variant="outline" className="border-primary/35 text-xs text-foreground">
+                {membershipTier === "free"
+                  ? t("settings:billing.payAsYouGo")
+                  : t("settings:billing.active")}
+              </Badge>
+            </div>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              {t("settings:billing.proUpsellDescription")}
+            </p>
+          </div>
+          <Button onClick={() => openSubscriptionDialog()} className="gap-2 sm:self-end">
+            <Crown className="h-4 w-4" weight="fill" />
+            {t("settings:billing.upgradeToPro")}
+          </Button>
+        </div>
+      </section>
+
       {/* Hero balance card */}
       <div
         className={cn(
@@ -220,7 +253,16 @@ export function BillingTab() {
                 <TooltipContent>{t("settings:billing.refreshBalance")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <Button onClick={() => openRecharge()} size="default" className="gap-2">
+            <Button onClick={() => openSubscriptionDialog()} size="default" className="gap-2">
+              <Crown className="h-4 w-4" weight="fill" />
+              {t("settings:billing.upgradeToPro")}
+            </Button>
+            <Button
+              onClick={() => openRecharge()}
+              size="default"
+              variant="outline"
+              className="gap-2"
+            >
               <Plus className="h-4 w-4" weight="bold" />
               {t("settings:billing.buyCredits")}
             </Button>

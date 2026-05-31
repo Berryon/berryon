@@ -15,6 +15,7 @@ export const canvas = {
     saving: "Saving",
     saved: "Saved",
     manualSave: "Save",
+    openSubscription: "Open subscription plans",
     script: "Script",
     storyboard: "Storyboard",
     clickToRename: "Click to rename",

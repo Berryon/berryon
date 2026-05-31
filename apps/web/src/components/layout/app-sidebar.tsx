@@ -11,16 +11,16 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { useRechargeStore } from "@/stores/use-recharge-store";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ChatDots,
+  Crown,
   FolderSimple,
   GearSix,
   Gift,
   House,
   ImageSquare,
   Kanban,
-  Lightning,
   Megaphone,
   Plus,
   Sidebar,
@@ -148,27 +148,25 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
 
               <button
                 type="button"
-                onClick={() => openSettingsModal("billing")}
-                aria-label={t("sidebar.openBilling")}
+                onClick={() => openSubscriptionDialog()}
+                aria-label={t("sidebar.openSubscription")}
                 className="group w-full rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
-                  {t("sidebar.credits")}
+                  {t("sidebar.pro")}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
-                  <Lightning className="h-4 w-4 text-yellow-500" />
+                  <Crown className="h-4 w-4 text-yellow-500" weight="fill" />
                   <div className="min-w-0 flex-1">
                     <div className="text-lg font-semibold text-foreground">
-                      {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
+                      {t("sidebar.upgradeToPro")}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {t("header.dailyRemaining", {
-                        n: formatCount(userData?.dailyBalance ?? 0, language),
-                      })}
-                      {" · "}
-                      {t("header.permanentRemaining", {
-                        n: formatCount(userData?.permanentBalance ?? 0, language),
-                      })}
+                      {userData?.credits == null
+                        ? "..."
+                        : t("sidebar.creditsAvailable", {
+                            count: formatCount(userData.credits, language),
+                          })}
                     </div>
                   </div>
                 </div>
@@ -292,11 +290,11 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
               <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={() => useRechargeStore.getState().open()}
+                  onClick={() => openSubscriptionDialog()}
                   className="flex w-full items-center gap-3 rounded-2xl border border-yellow-500/30 bg-yellow-500/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-yellow-500/[0.08]"
                 >
-                  <Lightning className="h-4 w-4 flex-shrink-0 text-yellow-500" weight="fill" />
-                  <span className="truncate">{t("sidebar.buyCredits")}</span>
+                  <Crown className="h-4 w-4 flex-shrink-0 text-yellow-500" weight="fill" />
+                  <span className="truncate">{t("sidebar.upgradeToPro")}</span>
                 </button>
 
                 <FeedbackDialog
@@ -354,13 +352,13 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={() => useRechargeStore.getState().open()}
+                      onClick={() => openSubscriptionDialog()}
                       className="flex h-11 w-11 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/[0.04] text-foreground transition-colors hover:bg-yellow-500/[0.08]"
                     >
-                      <Lightning className="h-4 w-4 text-yellow-500" weight="fill" />
+                      <Crown className="h-4 w-4 text-yellow-500" weight="fill" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right">{t("sidebar.buyCredits")}</TooltipContent>
+                  <TooltipContent side="right">{t("sidebar.upgradeToPro")}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>

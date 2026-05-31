@@ -49,6 +49,12 @@ export const settings = {
     plan: "访问级别",
     credits: "算力",
     active: "已生效",
+    activeMembership: "{{tier}} 会员",
+    membershipTitle: "会员订阅",
+    proUpsellTitle: "订阅是优先推荐的主方案",
+    proUpsellDescription:
+      "会员方案提供每月算力、优先使用条件和高级生成模型资格。算力包仍可作为额外余额补充。",
+    upgradeToPro: "升级方案",
     payAsYouGo: "按量付费",
     defaultMode: "默认模式",
     payAsYouGoDescription: "需要时再购买算力，无需订阅。",

@@ -1,9 +1,9 @@
-import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -170,7 +170,7 @@ function EditableProjectName({
 }
 
 function CreditsBadge() {
-  const { i18n } = useTranslation("canvas");
+  const { t, i18n } = useTranslation("canvas");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   const { data: userData } = useQuery({
@@ -188,9 +188,9 @@ function CreditsBadge() {
   return (
     <button
       type="button"
-      onClick={() => openSettingsModal("billing")}
+      onClick={() => openSubscriptionDialog()}
       className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-popover/75 px-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-accent/85"
-      title="Credits"
+      title={t("topBar.openSubscription")}
     >
       <LightningIcon className="h-3.5 w-3.5 text-yellow-500" weight="fill" />
       <span className="text-xs font-medium">

@@ -126,13 +126,244 @@ export const common = {
         "Nothing else. All tiers share the same features and models. Standard / Power simply give you more credits at a lower per-credit rate.",
       imageCostQ: "How many credits does image generation cost?",
       imageCostA:
-        "Standard 1K images cost around 8 credits. Premium models start at 16 credits. Larger sizes (2K, 4K) scale up proportionally, peaking around 30 credits per image.",
+        "GPT Image 2 medium starts around 8 credits. Standard 1K images are around 12 credits, premium models start around 20 credits, and high-quality large images can reach 56 credits.",
       videoCostQ: "How many credits does video generation cost?",
       videoCostA:
-        "Video cost scales with duration and model. Kling at 8s is around 90 credits; SeedDance at 8s is around 42 credits. Across 3–15s the range is 22–168 credits.",
+        "Video cost scales with duration and model. Kling at 8s is around 120 credits; SeedDance at 8s is around 56 credits. High-end 1080p video can cost several hundred credits.",
       editCostQ: "How much do inpainting and upscaling cost?",
       editCostA:
-        "Inpainting costs about 8 credits per edit, upscaling about 5 credits, background removal about 2 credits.",
+        "Inpainting costs about 12 credits per edit, upscaling about 5 credits, background removal about 4 credits.",
+    },
+  },
+  subscription: {
+    eyebrow: "Membership · USD",
+    title: "Plans for image and video work",
+    subtitle:
+      "Free is for trial use. Paid plans share model access; higher tiers add monthly credits.",
+    perMonth: "/mo",
+    monthlyCredits: "{{count}} monthly credits",
+    gptImages: "≈ {{count}} standard images",
+    planPill: "{{count}} credits",
+    planCta: "Coming soon",
+    topUpCta: "Use top-up today",
+    disabledCheckoutCta: "Subscription checkout next",
+    footerNote: "Subscription checkout is coming soon. Top-up credits stay available now.",
+    billing: {
+      monthly: "Monthly",
+      annual: "Annual",
+      annualBadge: "Save up to 20%",
+      annualBilling: "Billed yearly, {{price}}/year",
+      discount: "Save {{percent}}%",
+    },
+    badges: {
+      popular: "Most popular",
+    },
+    sections: {
+      plans: {
+        eyebrow: "Membership",
+        title: "Membership plans",
+        subtitle: "Same access, different monthly volume.",
+      },
+      planMatrix: {
+        eyebrow: "Output guide",
+        title: "What each plan covers",
+        subtitle: "Approximate output on the models people check first.",
+      },
+      member: {
+        eyebrow: "Included",
+      },
+      compare: {
+        eyebrow: "Free vs paid",
+      },
+    },
+    metric: {
+      startingPrice: "Starts at",
+      includedCredits: "Credits included",
+      includedCreditsValue: "{{count}} credits / month",
+    },
+    free: {
+      price: "Free",
+      planPill: "Basic",
+      creditsValue: "No monthly credits",
+      outputValue: "Use granted credits",
+      cta: "Continue free",
+    },
+    planLabels: {
+      free: "Free",
+      starter: "Member",
+      pro: "Member",
+      studio: "Member",
+    },
+    plans: {
+      free: {
+        name: "Free",
+        tagline: "Basic trial access.",
+      },
+      starter: {
+        name: "Starter",
+        tagline: "Full access, lighter allowance.",
+      },
+      pro: {
+        name: "Pro",
+        tagline: "Daily creation room.",
+      },
+      studio: {
+        name: "Studio",
+        tagline: "Highest monthly volume.",
+      },
+    },
+    planStats: {
+      credits: "Monthly credits",
+      gptImage2: "GPT Image 2",
+    },
+    planFeatures: {
+      freeModels: "Basic image models",
+      freeTopUp: "Can still buy top-up credits",
+      freeQueue: "Standard queue",
+      monthlyCredits: "Monthly credits",
+      gptImage2: "Create regular GPT Image 2 batches",
+      nanoBanana2: "Use Nano Banana 2 for lighter image work",
+      premiumModels: "Full paid model set",
+      seedance2: "Generate short videos with Seedance 2.0",
+      topUp: "Top-ups available",
+      memberQueue: "Member queue access",
+      priority: "Member queue access",
+      batchWorkflow: "More room for boards, batches, and project iteration",
+      topUpBoost: "Member top-up bonuses planned for later",
+    },
+    valueStrip: {
+      sameAccess: "Same paid model access",
+      monthlyRefresh: "Credits refresh monthly",
+      topUp: "Top-ups still work",
+    },
+    planFeatureChips: {
+      freeModels: "Basic models",
+      freeTopUp: "Top-up",
+      freeQueue: "Standard queue",
+      monthlyCredits: "Monthly grant",
+      gptImage2: "GPT Image 2",
+      nanoBanana2: "Nano Banana 2",
+      premiumModels: "Paid models",
+      seedance2: "Seedance 2.0",
+      topUp: "Top-up",
+      memberQueue: "Member queue",
+      priority: "Member queue",
+      batchWorkflow: "Batch workflow",
+      topUpBoost: "Top-up boost",
+    },
+    planMatrix: {
+      headers: {
+        feature: "Feature",
+      },
+      rows: {
+        monthlyPrice: "Price",
+        monthlyCredits: "Credits",
+        standardImageOutput: "GPT Image 2",
+        nanoBanana2: "Nano Banana 2",
+        nanoBananaPro: "Nano Banana Pro · 1K",
+        seedance2: "Seedance 2.0",
+        modelAccess: "Model access",
+        sameTierAdvantage: "Lovart",
+        bestFor: "Best for",
+      },
+      creditValue: "{{count}} credits",
+      freeMonthlyCredits: "No monthly credits",
+      freeOutputValue: "Granted credits",
+      paidOnlyValue: "Paid only",
+      notApplicableValue: "—",
+      imageValue: "{{count}} images",
+      videoValue: "{{count}}s video",
+      advantageValue: "+{{count}} images",
+      modelAccessValues: {
+        free: "Basic model access",
+        starter: "All paid image and video models",
+        pro: "All paid image and video models",
+        studio: "All paid image and video models",
+      },
+    },
+    enterprise: {
+      eyebrow: "Enterprise",
+      title: "Enterprise",
+      subtitle: "Custom credits, onboarding, and support for teams.",
+      cta: "Contact us",
+      items: {
+        customCredits: {
+          label: "Custom credit allocation",
+          body: "Set monthly credits around campaign volume instead of a fixed public tier.",
+        },
+        training: {
+          label: "Team training",
+          body: "Help creators standardize prompts, references, and production handoff.",
+        },
+        support: {
+          label: "Priority support",
+          body: "A clearer support path for teams running repeatable production work.",
+        },
+        api: {
+          label: "API planning",
+          body: "Discuss workflow API and private model routing needs before rollout.",
+        },
+      },
+    },
+    member: {
+      title: "Included with every paid plan",
+      subtitle:
+        "Starter, Pro, and Studio include the same paid features. Higher tiers mainly give you more monthly credits and production room.",
+      items: {
+        monthlyGrant: {
+          label: "Monthly credits",
+          body: "Credits are added each billing cycle so you can plan recurring work.",
+        },
+        priority: {
+          label: "Member queue",
+          body: "Starter, Pro, and Studio all use the paid member queue.",
+        },
+        launchAccess: {
+          label: "Paid image and video models",
+          body: "Use GPT Image 2, Nano Banana Pro, Seedance 2.0, and future premium generation models as they roll out.",
+        },
+        topUp: {
+          label: "Top-ups still work",
+          body: "Need more credits that month? Add a top-up without changing your plan.",
+        },
+      },
+    },
+    compare: {
+      title: "Free vs paid access",
+      subtitle:
+        "Free is for trying the product with basic access. Any paid plan adds monthly credits and unlocks the full paid model set.",
+      headers: {
+        topic: "What changes",
+        member: "Paid member",
+        payg: "Free or top-up only",
+      },
+      rows: {
+        credits: {
+          topic: "Monthly credits",
+          member: "Credits included every billing cycle.",
+          payg: "No monthly plan credits.",
+        },
+        modelAccess: {
+          topic: "Model access",
+          member: "Paid image and video models available.",
+          payg: "Basic model set only.",
+        },
+        costModel: {
+          topic: "Extra usage",
+          member: "Can add top-up credits if monthly allowance runs out.",
+          payg: "Uses purchased or granted credits only.",
+        },
+        queue: {
+          topic: "Queue",
+          member: "Member queue access.",
+          payg: "Standard queue.",
+        },
+        topUp: {
+          topic: "Top-up credits",
+          member: "Top-up credits remain available until spent.",
+          payg: "Top-up credits remain available until spent.",
+        },
+      },
     },
   },
 } as const;

@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   DAILY_GRANT_CREDITS,
+  DEFAULT_MEMBERSHIP_TIER,
   paginationSchema,
   updateUserSchema,
   updateUserTimezoneSchema,
@@ -90,7 +91,11 @@ const userRoute = new Hono()
       return errors.notFound(c, "User not found");
     }
 
-    return ok(c, { ...userData, dailyGrantAmount: DAILY_GRANT_CREDITS });
+    return ok(c, {
+      ...userData,
+      dailyGrantAmount: DAILY_GRANT_CREDITS,
+      membership: { tier: DEFAULT_MEMBERSHIP_TIER, status: "inactive" },
+    });
   })
 
   /**

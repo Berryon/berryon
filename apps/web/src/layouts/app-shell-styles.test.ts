@@ -66,6 +66,15 @@ test("app sidebar links product updates to the marketing apex", () => {
   assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
 });
 
+test("app sidebar makes Pro subscription the primary billing entrypoint", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+
+  assert.match(sidebarSource, /openSubscriptionDialog/);
+  assert.match(sidebarSource, /sidebar\.upgradeToPro/);
+  assert.doesNotMatch(sidebarSource, /useRechargeStore/);
+});
+
 function collectTsFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = resolve(directory, entry.name);

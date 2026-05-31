@@ -122,12 +122,240 @@ export const common = {
         "没有。所有档位享受相同的功能和模型。Standard / Power 包仅在算力总量和单价上更划算。",
       imageCostQ: "生成一张图片需要多少算力？",
       imageCostA:
-        "1K 标准图像约 8 算力/张，高级模型 16 算力起，更大的尺寸（2K、4K）按比例增加，最高约 30 算力/张。",
+        "GPT Image 2 medium 约 8 算力起。1K 标准图像约 12 算力/张，高级模型约 20 算力起，高质量大图最高可到 56 算力。",
       videoCostQ: "生成视频需要多少算力？",
       videoCostA:
-        "按时长和模型计费。Kling 8 秒约 90 算力，SeedDance 8 秒约 42 算力；时长范围 3–15 秒，对应 22–168 算力。",
+        "按时长和模型计费。Kling 8 秒约 120 算力，SeedDance 8 秒约 56 算力；高端 1080p 视频可能需要数百算力。",
       editCostQ: "局部重绘和放大需要多少算力？",
-      editCostA: "局部重绘约 8 算力/次，放大约 5 算力/次，背景去除约 2 算力/次。",
+      editCostA: "局部重绘约 12 算力/次，放大约 5 算力/次，背景去除约 4 算力/次。",
+    },
+  },
+  subscription: {
+    eyebrow: "会员订阅 · 美元",
+    title: "选择你的创作档位",
+    subtitle: "Free 用于基础试用。付费档位模型权限一致，区别是每月算力。",
+    perMonth: "/月",
+    monthlyCredits: "每月 {{count}} 算力",
+    gptImages: "约 {{count}} 张标准图",
+    planPill: "{{count}} 算力",
+    planCta: "即将开放",
+    topUpCta: "先用充值包",
+    disabledCheckoutCta: "订阅结算下一步接入",
+    footerNote: "订阅结算即将上线；现在可以继续使用充值包。",
+    billing: {
+      monthly: "月付",
+      annual: "年付",
+      annualBadge: "最高省 20%",
+      annualBilling: "按年付费，{{price}}/年",
+      discount: "省 {{percent}}%",
+    },
+    badges: {
+      popular: "最受欢迎",
+    },
+    sections: {
+      plans: {
+        eyebrow: "订阅",
+        title: "会员档位",
+        subtitle: "同一权限，选择不同额度。",
+      },
+      planMatrix: {
+        eyebrow: "产出速查",
+        title: "每档大约能做什么",
+        subtitle: "只保留最常被比较的图片和视频产出。",
+      },
+      member: {
+        eyebrow: "会员权益",
+      },
+      compare: {
+        eyebrow: "Free 与付费",
+      },
+    },
+    metric: {
+      startingPrice: "入门价格",
+      includedCredits: "包含算力",
+      includedCreditsValue: "{{count}} 算力/月",
+    },
+    free: {
+      price: "Free",
+      planPill: "基础",
+      creditsValue: "无月度算力",
+      outputValue: "使用赠送算力",
+      cta: "继续免费使用",
+    },
+    planLabels: {
+      free: "Free",
+      starter: "会员",
+      pro: "会员",
+      studio: "会员",
+    },
+    plans: {
+      free: {
+        name: "Free",
+        tagline: "基础试用。",
+      },
+      starter: {
+        name: "Starter",
+        tagline: "完整权限，额度较轻。",
+      },
+      pro: {
+        name: "Pro",
+        tagline: "适合日常创作。",
+      },
+      studio: {
+        name: "Studio",
+        tagline: "最高月度产量。",
+      },
+    },
+    planStats: {
+      credits: "月度算力",
+      gptImage2: "GPT Image 2",
+    },
+    planFeatures: {
+      freeModels: "基础图片模型",
+      freeTopUp: "仍可购买充值包",
+      freeQueue: "标准队列",
+      monthlyCredits: "月度算力",
+      gptImage2: "适合稳定生成 GPT Image 2 图片",
+      nanoBanana2: "Nano Banana 2 适合较轻量图片创作",
+      premiumModels: "全部付费模型",
+      seedance2: "用 Seedance 2.0 生成短视频",
+      topUp: "可叠加充值包",
+      memberQueue: "会员队列权限",
+      priority: "会员队列权限",
+      batchWorkflow: "给看板、批量创作和项目迭代更多空间",
+      topUpBoost: "后续计划给会员充值加赠",
+    },
+    valueStrip: {
+      sameAccess: "付费模型权限一致",
+      monthlyRefresh: "算力每月刷新",
+      topUp: "充值包仍可使用",
+    },
+    planFeatureChips: {
+      freeModels: "基础模型",
+      freeTopUp: "充值包",
+      freeQueue: "标准队列",
+      monthlyCredits: "月度额度",
+      gptImage2: "GPT Image 2",
+      nanoBanana2: "Nano Banana 2",
+      premiumModels: "付费模型",
+      seedance2: "Seedance 2.0",
+      topUp: "充值包",
+      memberQueue: "会员队列",
+      priority: "会员队列",
+      batchWorkflow: "批量工作流",
+      topUpBoost: "充值加赠",
+    },
+    planMatrix: {
+      headers: {
+        feature: "功能项",
+      },
+      rows: {
+        monthlyPrice: "价格",
+        monthlyCredits: "算力",
+        standardImageOutput: "GPT Image 2",
+        nanoBanana2: "Nano Banana 2",
+        nanoBananaPro: "Nano Banana Pro · 1K",
+        seedance2: "Seedance 2.0",
+        modelAccess: "模型权限",
+        sameTierAdvantage: "Lovart",
+        bestFor: "适合场景",
+      },
+      creditValue: "{{count}} 算力",
+      freeMonthlyCredits: "无月度算力",
+      freeOutputValue: "赠送算力",
+      paidOnlyValue: "付费开放",
+      notApplicableValue: "—",
+      imageValue: "{{count}} 张图",
+      videoValue: "{{count}} 秒视频",
+      advantageValue: "多 {{count}} 张",
+      modelAccessValues: {
+        free: "基础模型权限",
+        starter: "全部付费图片和视频模型",
+        pro: "全部付费图片和视频模型",
+        studio: "全部付费图片和视频模型",
+      },
+    },
+    enterprise: {
+      eyebrow: "企业计划",
+      title: "Enterprise",
+      subtitle: "为团队定制算力、培训和支持。",
+      cta: "联系我们",
+      items: {
+        customCredits: {
+          label: "定制算力额度",
+          body: "按活动和生产量设计月度额度，而不是硬套公开档位。",
+        },
+        training: {
+          label: "团队培训",
+          body: "帮助团队统一提示词、参考图和生产交付方法。",
+        },
+        support: {
+          label: "优先支持",
+          body: "给有持续生产需求的团队一个更明确的支持路径。",
+        },
+        api: {
+          label: "API 规划",
+          body: "在正式上线前讨论工作流 API 和私有模型路由需求。",
+        },
+      },
+    },
+    member: {
+      title: "付费档位包含什么",
+      subtitle: "Starter、Pro、Studio 都包含同一套付费权益。更高档位主要给更多月度算力和生产空间。",
+      items: {
+        monthlyGrant: {
+          label: "月度额度",
+          body: "算力随每个账期加入账户，方便提前规划每月创作量。",
+        },
+        priority: {
+          label: "会员队列",
+          body: "Starter、Pro、Studio 都使用付费会员队列。",
+        },
+        launchAccess: {
+          label: "付费图片和视频模型",
+          body: "可使用 GPT Image 2、Nano Banana Pro、Seedance 2.0，以及后续上线的高级生成模型。",
+        },
+        topUp: {
+          label: "可叠加充值包",
+          body: "当月额度不够时，可以直接加购充值包，不必马上换档。",
+        },
+      },
+    },
+    compare: {
+      title: "Free 与付费档位的区别",
+      subtitle: "Free 用来试用基础能力；任一付费档位都会增加月度算力，并开放完整付费模型集合。",
+      headers: {
+        topic: "变化",
+        member: "付费会员",
+        payg: "Free 或仅充值",
+      },
+      rows: {
+        credits: {
+          topic: "月度算力",
+          member: "每个账期包含订阅额度。",
+          payg: "没有月度订阅额度。",
+        },
+        modelAccess: {
+          topic: "模型权限",
+          member: "可使用付费图片和视频模型。",
+          payg: "仅保留基础模型集合。",
+        },
+        costModel: {
+          topic: "额外用量",
+          member: "当月额度用完后可以继续加购充值包。",
+          payg: "只使用已购买或已赠送的算力。",
+        },
+        queue: {
+          topic: "队列",
+          member: "会员队列权限。",
+          payg: "标准队列。",
+        },
+        topUp: {
+          topic: "充值包算力",
+          member: "充值包算力仍然用完为止。",
+          payg: "充值包算力仍然用完为止。",
+        },
+      },
     },
   },
 } as const;

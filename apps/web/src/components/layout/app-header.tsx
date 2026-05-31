@@ -18,8 +18,10 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   CreditCard,
+  Crown,
   FileText,
   GearSix,
   Lightning,
@@ -105,12 +107,16 @@ export function AppHeader() {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="hidden cursor-default items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm sm:flex">
+                <button
+                  type="button"
+                  onClick={() => openSubscriptionDialog()}
+                  className="hidden items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm transition-colors hover:bg-accent sm:flex"
+                >
                   <Lightning className="h-4 w-4 text-yellow-500" />
                   <span className="font-medium">
                     {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
                   </span>
-                </div>
+                </button>
               </TooltipTrigger>
               <TooltipContent>
                 <div>
@@ -175,6 +181,11 @@ export function AppHeader() {
                 </div>
               </div>
               <DropdownMenuSeparator className="sm:hidden" />
+
+              <DropdownMenuItem onClick={() => openSubscriptionDialog()}>
+                <Crown className="mr-2 h-4 w-4" />
+                {t("app:header.upgradeToPro")}
+              </DropdownMenuItem>
 
               <DropdownMenuItem onClick={() => openSettingsModal()}>
                 <GearSix className="mr-2 h-4 w-4" />

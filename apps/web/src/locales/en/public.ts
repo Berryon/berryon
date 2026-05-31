@@ -21,6 +21,8 @@ export const publicMessages = {
     modeLabel: "Pay As You Go",
     title: "Pricing",
     description: "Pay as you go with credits. Buy only what you need.",
+    subscriptionCta: "Compare subscriptions",
+    subscriptionSecondaryCta: "Plan monthly usage",
     creditsLabel: "{{count}} credits",
     badges: {
       mostPopular: "Most Popular",

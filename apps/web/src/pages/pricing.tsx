@@ -11,7 +11,8 @@ import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
-import { Check } from "@phosphor-icons/react";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
+import { Check, Sparkle } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES } from "@repo/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -63,6 +64,15 @@ export function PricingPage() {
         <p className="mt-3 text-sm text-muted-foreground sm:text-base">
           {t("public:pricingPage.description")}
         </p>
+        <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Button type="button" onClick={() => openSubscriptionDialog()}>
+            <Sparkle className="h-4 w-4" aria-hidden />
+            {t("public:pricingPage.subscriptionCta")}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => openSubscriptionDialog()}>
+            {t("public:pricingPage.subscriptionSecondaryCta")}
+          </Button>
+        </div>
       </div>
 
       <div className="mx-auto max-w-5xl">

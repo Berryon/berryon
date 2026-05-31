@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import test from "node:test";
+
+const dialogSource = readFileSync(
+  resolve(import.meta.dirname, "./subscription-dialog.tsx"),
+  "utf8",
+);
+const comparisonSource = readFileSync(
+  resolve(import.meta.dirname, "./subscription-dialog-comparison.tsx"),
+  "utf8",
+);
+const membershipSource = readFileSync(
+  resolve(import.meta.dirname, "../../../../../packages/shared/src/config/membership.ts"),
+  "utf8",
+);
+const enCommonSource = readFileSync(
+  resolve(import.meta.dirname, "../../locales/en/common.ts"),
+  "utf8",
+);
+const zhCommonSource = readFileSync(
+  resolve(import.meta.dirname, "../../locales/zh-CN/common.ts"),
+  "utf8",
+);
+
+test("subscription dialog keeps GPT Image 2 at the shared 8-credit anchor", () => {
+  const combinedSource = `${dialogSource}\n${comparisonSource}`;
+
+  assert.match(combinedSource, /GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR/);
+  assert.match(combinedSource, /monthlyCredits \/ GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR/);
+  assert.match(comparisonSource, /comparisonCreditDelta/);
+  assert.match(comparisonSource, /lovartComparisonCredits/);
+  assert.match(comparisonSource, /quoteImageCredits/);
+  assert.match(comparisonSource, /quoteVideoCredits/);
+});
+
+test("subscription dialog renders plans from the shared catalog", () => {
+  assert.match(dialogSource, /BERRYON_SUBSCRIPTION_PLANS/);
+  assert.match(dialogSource, /FREE_PLAN_CARD/);
+  assert.match(dialogSource, /SUBSCRIPTION_DISPLAY_PLANS/);
+  assert.match(dialogSource, /PAID_PLAN_FEATURE_KEYS/);
+  assert.match(dialogSource, /VALUE_STRIP_KEYS/);
+  assert.match(dialogSource, /starter/);
+  assert.match(dialogSource, /premiumModels/);
+  assert.match(dialogSource, /sameAccess/);
+});
+
+test("subscription dialog includes Free without a recommended plan marker", () => {
+  assert.match(dialogSource, /function isFreePlan/);
+  assert.match(dialogSource, /PLAN_CARD_CLASSES/);
+  assert.match(dialogSource, /free: "border-white/);
+  assert.match(dialogSource, /pro: "border-white/);
+  assert.match(dialogSource, /studio: "border-white\/10 bg-\[#09090a\] hover:border-white\/20"/);
+  assert.match(dialogSource, /plan\.visual === "pro"/);
+  assert.doesNotMatch(dialogSource, /plan\.visual === "pro" \|\| plan\.visual === "studio"/);
+  assert.doesNotMatch(dialogSource, /plan\.featured/);
+  assert.doesNotMatch(dialogSource, /subscription\.badges\.recommended/);
+});
+
+test("subscription dialog is a scrollable modal with a top-up fallback", () => {
+  assert.match(dialogSource, /<DialogContent/);
+  assert.match(dialogSource, /max-h-\[94vh\]/);
+  assert.match(dialogSource, /overflow-y-auto/);
+  assert.match(dialogSource, /openRechargeDialog/);
+  assert.match(dialogSource, /subscription\.disabledCheckoutCta/);
+});
+
+test("subscription dialog supports annual billing from the shared catalog", () => {
+  assert.match(membershipSource, /SUBSCRIPTION_BILLING_INTERVALS = \["monthly", "annual"\]/);
+  assert.match(membershipSource, /annualMonthlyPriceUsd: 16/);
+  assert.match(membershipSource, /annualMonthlyPriceUsd: 39/);
+  assert.match(membershipSource, /annualMonthlyPriceUsd: 89/);
+  assert.match(membershipSource, /monthlyCredits: 2080/);
+  assert.match(membershipSource, /monthlyCredits: 5200/);
+  assert.match(membershipSource, /monthlyCredits: 11200/);
+  assert.match(membershipSource, /getSubscriptionAnnualPriceUsd/);
+  assert.match(membershipSource, /getSubscriptionDiscountPercent/);
+
+  assert.match(dialogSource, /useState<SubscriptionBillingInterval>\("monthly"\)/);
+  assert.match(dialogSource, /function BillingToggle/);
+  assert.match(dialogSource, /SUBSCRIPTION_BILLING_INTERVALS\.map/);
+  assert.match(dialogSource, /getSubscriptionMonthlyPriceUsd/);
+  assert.match(dialogSource, /getSubscriptionAnnualPriceUsd/);
+  assert.match(dialogSource, /getSubscriptionDiscountPercent/);
+  assert.match(comparisonSource, /billingInterval: SubscriptionBillingInterval/);
+  assert.match(comparisonSource, /getSubscriptionMonthlyPriceUsd/);
+  assert.match(enCommonSource, /Save up to 20%/);
+  assert.match(zhCommonSource, /最高省 20%/);
+});
+
+test("subscription dialog starts with plans and keeps the rest compact", () => {
+  assert.match(dialogSource, /max-w-\[1320px\]/);
+  assert.match(dialogSource, /space-y-8/);
+  assert.match(dialogSource, /bg-\[#050506\]/);
+  assert.match(
+    dialogSource,
+    /aria-label=\{t\("subscription\.sections\.plans\.title"\)\}[\s\S]*<SubscriptionPlanCard[\s\S]*<ValueStrip[\s\S]*<EnterpriseContactCard[\s\S]*subscription\.sections\.planMatrix[\s\S]*<PlanMatrix/,
+  );
+  assert.match(dialogSource, /<EnterpriseContactCard/);
+  assert.match(comparisonSource, /export function PlanMatrix/);
+  assert.doesNotMatch(dialogSource, /<LovartComparison/);
+  assert.doesNotMatch(comparisonSource, /export function LovartComparison/);
+  assert.doesNotMatch(dialogSource, /<MemberComparison/);
+  assert.doesNotMatch(comparisonSource, /export function MemberComparison/);
+  assert.doesNotMatch(
+    `${dialogSource}\n${comparisonSource}`,
+    /text-primary|bg-primary|border-primary/,
+  );
+});
+
+test("subscription plan matrix keeps competitor references condensed", () => {
+  assert.match(comparisonSource, /FREE_MATRIX_PLAN/);
+  assert.match(comparisonSource, /sameTierAdvantage/);
+  assert.match(comparisonSource, /MATRIX_PLANS/);
+  assert.doesNotMatch(comparisonSource, /BERRYON_NANO_BANANA_2_1K_CREDITS/);
+  assert.doesNotMatch(comparisonSource, /key: "modelAccess"/);
+  assert.doesNotMatch(comparisonSource, /key: "bestFor"/);
+  assert.doesNotMatch(
+    comparisonSource,
+    /lovartGptImage2|lovartNanoBanana|lovartSeedance|lovartPlanValue|lovartPlans|notCompared/,
+  );
+
+  assert.match(enCommonSource, /sameTierAdvantage: "Lovart"/);
+  assert.match(zhCommonSource, /sameTierAdvantage: "Lovart"/);
+  assert.doesNotMatch(enCommonSource, /Same-tier output advantage/);
+  assert.doesNotMatch(zhCommonSource, /同档位产出优势/);
+  for (const source of [enCommonSource, zhCommonSource]) {
+    assert.equal(source.match(/Lovart/g)?.length, 1);
+    assert.doesNotMatch(
+      source,
+      /At the same public price tier|同样公开档位下|Lovart GPT Image 2|Lovart Nano Banana|Lovart Seedance|Lovart 参照档位|lovartPlans|lovartPlanValue/,
+    );
+  }
+});
+
+test("subscription copy is user-facing in both locales", () => {
+  for (const source of [enCommonSource, zhCommonSource]) {
+    assert.match(source, /sections/);
+    assert.match(source, /planMatrix/);
+    assert.match(source, /valueStrip/);
+  }
+
+  assert.match(enCommonSource, /Lovart/);
+  assert.match(enCommonSource, /GPT Image 2/);
+  assert.match(enCommonSource, /Nano Banana Pro/);
+  assert.match(enCommonSource, /Seedance 2\.0/);
+  assert.match(enCommonSource, /Plans for image and video work/);
+  assert.match(enCommonSource, /Basic trial access/);
+  assert.match(enCommonSource, /Full paid model set/);
+  assert.match(enCommonSource, /What each plan covers/);
+  assert.match(enCommonSource, /Same paid model access/);
+  assert.match(enCommonSource, /Custom credits, onboarding, and support for teams/);
+  assert.doesNotMatch(
+    enCommonSource,
+    /Anchor model|8-credit reference|Cost logic|Why Berryon can be cheaper|What membership means|Cost table × shared rate/,
+  );
+  assert.doesNotMatch(
+    enCommonSource,
+    /Claude 3\.5 Sonnet|Llama 3|GPT-4|Pro and Studio get higher priority|Higher priority on Pro and Studio/,
+  );
+  assert.match(zhCommonSource, /GPT Image 2/);
+  assert.match(zhCommonSource, /Nano Banana Pro/);
+  assert.match(zhCommonSource, /Seedance 2\.0/);
+  assert.match(zhCommonSource, /选择你的创作档位/);
+  assert.match(zhCommonSource, /基础试用/);
+  assert.match(zhCommonSource, /全部付费模型/);
+  assert.match(zhCommonSource, /每档大约能做什么/);
+  assert.match(zhCommonSource, /付费模型权限一致/);
+  assert.match(zhCommonSource, /为团队定制算力/);
+  assert.doesNotMatch(
+    zhCommonSource,
+    /锚点模型|8 算力参照物|成本优势|为什么 Berryon 可以更便宜|会员制的本质|成本表 × 统一倍率/,
+  );
+  assert.doesNotMatch(
+    zhCommonSource,
+    /Claude 3\.5 Sonnet|Llama 3|GPT-4|Pro 和 Studio 在高峰期优先级更高/,
+  );
+});

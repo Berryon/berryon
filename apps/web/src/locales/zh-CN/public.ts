@@ -20,6 +20,8 @@ export const publicMessages = {
     modeLabel: "按量付费",
     title: "价格",
     description: "按需购买算力，用多少买多少。",
+    subscriptionCta: "对比订阅方案",
+    subscriptionSecondaryCta: "规划月度用量",
     creditsLabel: "{{count}} 算力",
     badges: {
       mostPopular: "最受欢迎",

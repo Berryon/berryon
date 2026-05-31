@@ -19,3 +19,12 @@ test("account menus link to legal pages on the marketing apex", () => {
     assert.match(source, /common:legal\.terms/);
   }
 });
+
+test("mobile account header exposes Pro upgrade before billing settings", () => {
+  assert.match(appHeaderSource, /openSubscriptionDialog/);
+  assert.match(appHeaderSource, /app:header\.upgradeToPro/);
+  assert.match(
+    appHeaderSource,
+    /<DropdownMenuItem onClick=\{\(\) => openSubscriptionDialog\(\)\}>[\s\S]*app:header\.upgradeToPro[\s\S]*<DropdownMenuItem onClick=\{\(\) => openSettingsModal\(\)\}>/,
+  );
+});
