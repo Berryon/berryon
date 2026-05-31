@@ -34,7 +34,8 @@ function findScrollRoot(element: HTMLElement): ScrollRoot {
 
   while (current) {
     const overflowY = window.getComputedStyle(current).overflowY;
-    if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") {
+    const canScroll = current.scrollHeight > current.clientHeight;
+    if (canScroll && (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay")) {
       return current;
     }
     current = current.parentElement;
@@ -288,7 +289,6 @@ export function ExploreMasonryGrid({
   }, [canLoadMore, hasWorks, onLoadMore]);
 
   useEffect(() => {
-    if (typeof IntersectionObserver !== "undefined") return;
     if (!canLoadMore || loadingMore || !onLoadMore || layout.totalHeight <= 0) return;
     if (viewport.bottom >= layout.totalHeight - LOAD_MORE_DISTANCE) {
       onLoadMore();
@@ -320,7 +320,12 @@ export function ExploreMasonryGrid({
   }
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div
+      className={cn("space-y-4", className)}
+      data-explore-can-load-more={canLoadMore ? "true" : "false"}
+      data-explore-loaded-count={works.length}
+      data-explore-loading-more={loadingMore ? "true" : "false"}
+    >
       <div
         ref={containerRef}
         className="relative w-full"

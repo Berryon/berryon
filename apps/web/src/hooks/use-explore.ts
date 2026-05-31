@@ -1,4 +1,9 @@
 import { api, unwrap } from "@/lib/api";
+import {
+  getMockExploreCategoriesWithDelay,
+  listMockExploreWorksWithDelay,
+  shouldUseMockExplore,
+} from "@/lib/mock-explore";
 import type {
   DeleteExploreWork,
   GetExploreWorkDetail,
@@ -28,25 +33,41 @@ export const exploreKeys = {
 };
 
 export function useExploreCategories() {
+  const mockExploreEnabled = shouldUseMockExplore();
+
   return useQuery({
-    queryKey: exploreKeys.categories(),
-    queryFn: () => unwrap(api.api.explore.categories.$post()),
+    queryKey: mockExploreEnabled ? [...exploreKeys.categories(), "mock"] : exploreKeys.categories(),
+    queryFn: () =>
+      mockExploreEnabled
+        ? getMockExploreCategoriesWithDelay()
+        : unwrap(api.api.explore.categories.$post()),
   });
 }
 
 export function useExploreWorks(params: ListExploreWorks) {
+  const mockExploreEnabled = shouldUseMockExplore();
+
   return useQuery({
-    queryKey: exploreKeys.list(params),
-    queryFn: () => unwrap(api.api.explore.list.$post({ json: params })),
+    queryKey: mockExploreEnabled ? [...exploreKeys.list(params), "mock"] : exploreKeys.list(params),
+    queryFn: () =>
+      mockExploreEnabled
+        ? listMockExploreWorksWithDelay(params)
+        : unwrap(api.api.explore.list.$post({ json: params })),
   });
 }
 
 export function useInfiniteExploreWorks(params: Omit<ListExploreWorks, "cursor">) {
+  const mockExploreEnabled = shouldUseMockExplore();
+
   return useInfiniteQuery({
-    queryKey: exploreKeys.infiniteList(params),
+    queryKey: mockExploreEnabled
+      ? [...exploreKeys.infiniteList(params), "mock"]
+      : exploreKeys.infiniteList(params),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      unwrap(api.api.explore.list.$post({ json: { ...params, cursor: pageParam } })),
+      mockExploreEnabled
+        ? listMockExploreWorksWithDelay({ ...params, cursor: pageParam })
+        : unwrap(api.api.explore.list.$post({ json: { ...params, cursor: pageParam } })),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 }

@@ -53,3 +53,22 @@ test("explore masonry grid uses a scroll-root aware sentinel for pagination", ()
   assert.match(source, /rootMargin: `\$\{LOAD_MORE_DISTANCE\}px 0px`/);
   assert.match(source, /ref=\{loadMoreRef\}/);
 });
+
+test("explore masonry grid ignores non-scrollable overflow ancestors", () => {
+  assert.match(source, /current\.scrollHeight > current\.clientHeight/);
+});
+
+test("explore masonry grid exposes loaded state for browser pagination checks", () => {
+  assert.match(source, /data-explore-loaded-count/);
+  assert.match(source, /data-explore-can-load-more/);
+  assert.match(source, /data-explore-loading-more/);
+});
+
+test("explore masonry grid keeps loading when the sentinel is already intersecting after a page settles", () => {
+  assert.doesNotMatch(source, /if \(typeof IntersectionObserver !== "undefined"\) return/);
+  assert.match(source, /viewport\.bottom >= layout\.totalHeight - LOAD_MORE_DISTANCE/);
+  assert.match(
+    source,
+    /\[canLoadMore, layout\.totalHeight, loadingMore, onLoadMore, viewport\.bottom\]/,
+  );
+});
