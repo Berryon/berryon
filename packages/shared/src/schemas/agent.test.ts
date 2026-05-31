@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  agentConfirmationDecisionSchema,
+  agentConfirmationRequestEventSchema,
+  agentMediaResultEventSchema,
+  agentToolStatusEventSchema,
+} from "./agent";
+
+const baseEvent = {
+  id: "event-1",
+  runId: "run-1",
+  createdAt: "2026-05-29T10:00:00.000Z",
+};
+
+describe("agent event schemas", () => {
+  it("accepts media result events for generated image cards", () => {
+    const parsed = agentMediaResultEventSchema.parse({
+      ...baseEvent,
+      type: "media_result",
+      payload: {
+        mediaType: "image",
+        url: "https://cdn.berryon.art/generated.webp",
+        taskId: "task-1",
+        mediaId: "media-1",
+        prompt: "Minimal coffee brand logo",
+        model: "nano-banana-2",
+        width: 1024,
+        height: 1024,
+      },
+    });
+
+    expect(parsed.type).toBe("media_result");
+    expect(parsed.payload.mediaType).toBe("image");
+  });
+
+  it("rejects invalid event payloads by event type", () => {
+    expect(() =>
+      agentMediaResultEventSchema.parse({
+        ...baseEvent,
+        type: "media_result",
+        payload: {
+          mediaType: "audio",
+          url: "https://cdn.berryon.art/generated.mp3",
+        },
+      }),
+    ).toThrow();
+
+    expect(() =>
+      agentToolStatusEventSchema.parse({
+        ...baseEvent,
+        type: "tool_status",
+        payload: {
+          toolName: "generate_image",
+          status: "finished",
+        },
+      }),
+    ).toThrow();
+  });
+
+  it("accepts confirmation request events with pending tool execution metadata", () => {
+    const parsed = agentConfirmationRequestEventSchema.parse({
+      ...baseEvent,
+      type: "confirmation_request",
+      payload: {
+        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
+        status: "pending",
+        toolCallId: "toolu_delete",
+        toolName: "delete_shape",
+        toolInput: { shapeId: "shape:danger" },
+        title: "Confirm delete",
+        message: "Delete shape shape:danger?",
+        destructive: true,
+      },
+    });
+
+    expect(parsed.type).toBe("confirmation_request");
+    expect(parsed.payload.status).toBe("pending");
+    expect(parsed.payload.toolName).toBe("delete_shape");
+  });
+
+  it("accepts exact and bounded credit estimate metadata on confirmation events", () => {
+    const exact = agentConfirmationRequestEventSchema.parse({
+      ...baseEvent,
+      id: "event-exact-cost",
+      type: "confirmation_request",
+      payload: {
+        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
+        status: "pending",
+        toolName: "generate_video",
+        message: "Generate this video?",
+        estimatedCredits: 90,
+        costEstimateKind: "exact",
+      },
+    });
+    expect(exact.type).toBe("confirmation_request");
+    expect(exact.payload.estimatedCredits).toBe(90);
+    expect(exact.payload.costEstimateKind).toBe("exact");
+
+    const bounded = agentConfirmationRequestEventSchema.parse({
+      ...baseEvent,
+      id: "event-bounded-cost",
+      type: "confirmation_request",
+      payload: {
+        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
+        status: "pending",
+        toolName: "generate_image",
+        message: "Generate these images?",
+        estimatedCreditsRange: { min: 8, max: 48 },
+        costEstimateKind: "bounded",
+      },
+    });
+    expect(bounded.type).toBe("confirmation_request");
+    expect(bounded.payload.estimatedCreditsRange).toEqual({ min: 8, max: 48 });
+    expect(bounded.payload.costEstimateKind).toBe("bounded");
+  });
+
+  it("validates confirmation decision request bodies", () => {
+    expect(
+      agentConfirmationDecisionSchema.parse({
+        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
+      }),
+    ).toEqual({ confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d" });
+    expect(() => agentConfirmationDecisionSchema.parse({ confirmationId: "not-a-uuid" })).toThrow();
+  });
+});

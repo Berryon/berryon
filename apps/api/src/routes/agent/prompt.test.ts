@@ -3,7 +3,12 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { buildMessages, buildSystemPrompt } from "./prompt";
+import {
+  buildContextBudget,
+  buildDynamicSystemBlock,
+  buildMessages,
+  buildSystemPrompt,
+} from "./prompt";
 
 const emptyCanvasContext = {
   shapes: [],
@@ -185,6 +190,17 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Do not repeat large brand settings");
     expect(prompt).toContain("prioritize the user's explicit request");
   });
+
+  it("should include request model preferences in dynamic context", () => {
+    const block = buildDynamicSystemBlock(emptyCanvasContext, undefined, {
+      imageModelId: "nano-banana-2",
+      videoModelId: "seedance-2.0",
+    });
+
+    expect(block.text).toContain("Model Preferences");
+    expect(block.text).toContain("Image model: nano-banana-2");
+    expect(block.text).toContain("Video model: seedance-2.0");
+  });
 });
 
 describe("buildMessages", () => {
@@ -259,5 +275,88 @@ describe("buildMessages", () => {
     expect(messages).toHaveLength(21);
     // First message should be from the tail (index 10), not index 0
     expect(messages[0].content).toBe("Message 10");
+  });
+});
+
+describe("buildContextBudget", () => {
+  it("builds a bounded context from selected objects, task summaries, and recent steps", () => {
+    const budget = buildContextBudget({
+      canvasContext: {
+        ...emptyCanvasContext,
+        shapes: [
+          {
+            id: "shape:selected-image",
+            type: "image",
+            x: 10,
+            y: 20,
+            w: 512,
+            h: 512,
+            props: {
+              assetUrl: "https://cdn.berryon.art/selected.webp",
+              prompt: "selected product hero",
+              modelId: "nano-banana-2",
+            },
+          },
+          {
+            id: "shape:unselected-image",
+            type: "image",
+            x: 600,
+            y: 20,
+            w: 512,
+            h: 512,
+            props: {
+              prompt: "do-not-send-full-unselected-prompt",
+              assetUrl: "https://cdn.berryon.art/unselected.webp",
+            },
+          },
+        ],
+        selectedShapeIds: ["shape:selected-image"],
+        taskSummaries: [
+          {
+            id: "task:1",
+            type: "image_generate",
+            status: "succeeded",
+            source: "agent",
+            prompt: "selected product hero",
+            model: "nano-banana-2",
+            resultCount: 1,
+          },
+        ],
+      },
+      brandContext,
+      modelPreferences: { imageModelId: "nano-banana-2" },
+      recentSteps: [
+        {
+          turnIndex: 2,
+          stopReason: "tool_use",
+          summary: "Generated one product hero image.",
+          toolNames: ["generate_image"],
+        },
+      ],
+      maxContextChars: 1800,
+    });
+
+    expect(budget.text.length).toBeLessThanOrEqual(1800);
+    expect(budget.text).toContain("## Context Budget");
+    expect(budget.text).toContain("## Selected Objects");
+    expect(budget.text).toContain("shape:selected-image");
+    expect(budget.text).toContain("selected product hero");
+    expect(budget.text).toContain("## Task Summaries");
+    expect(budget.text).toContain("task:1");
+    expect(budget.text).toContain("## Recent Steps");
+    expect(budget.text).toContain("turn 2");
+    expect(budget.text).toContain("generate_image");
+    expect(budget.text).toContain("## Brand Context");
+    expect(budget.text).toContain("Nova Labs");
+    expect(budget.text).toContain("Image model: nano-banana-2");
+    expect(budget.text).not.toContain("do-not-send-full-unselected-prompt");
+    expect(budget.telemetry).toMatchObject({
+      shapeCount: 2,
+      selectedShapeCount: 1,
+      taskSummaryCount: 1,
+      recentStepCount: 1,
+      truncated: false,
+    });
+    expect(budget.telemetry.estimatedInputTokens).toBeGreaterThan(0);
   });
 });

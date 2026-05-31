@@ -1,4 +1,8 @@
-import type { GenerationTaskRequestPayload, GenerationTaskResult } from "@repo/shared";
+import type {
+  AgentMessageSegment,
+  GenerationTaskRequestPayload,
+  GenerationTaskResult,
+} from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -19,6 +23,7 @@ import {
 } from "drizzle-orm/pg-core";
 // Asset library tables — defined in schema-assets.ts to keep this file under 500 lines
 export * from "./schema-assets";
+export * from "./schema-agent-runtime";
 export * from "./schema-reward-events";
 import { assetFolders, assets } from "./schema-assets";
 
@@ -380,7 +385,7 @@ export const agentMessages = pgTable("agent_messages", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   role: text("role").notNull(), // "user" | "assistant"
-  content: json("content").notNull().$type<Array<{ type: "text"; content: string }>>(),
+  content: json("content").notNull().$type<AgentMessageSegment[]>(),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 

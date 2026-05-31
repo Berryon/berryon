@@ -30,7 +30,8 @@ export type ClientEnv = z.infer<typeof envSchema>;
  * Vite exposes env vars through import.meta.env
  */
 function validateEnv(): ClientEnv {
-  const result = envSchema.safeParse(import.meta.env);
+  const viteEnv = (import.meta as ImportMeta & { env?: unknown }).env ?? {};
+  const result = envSchema.safeParse(viteEnv);
 
   if (!result.success) {
     console.error("❌ Invalid environment variables:");

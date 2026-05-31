@@ -1,4 +1,6 @@
+import { agentEvents } from "./canvas-agent-events";
 import { brandSetup } from "./canvas-brand-setup";
+import { chat } from "./canvas-chat";
 import { debugShape } from "./canvas-debug-shape";
 import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
@@ -48,32 +50,21 @@ export const canvas = {
     skip: "跳过",
   },
   brandSetup,
-  chat: {
-    openAssistant: "打开 AI 助手",
-    stopGeneration: "停止生成",
-    sendMessage: "发送消息",
-    assistantName: "AI 助手",
-    emptyDescription: "描述你想要的内容，我来帮你创作",
-    selectedLabel: "已选中:",
-    selectedContextLabel: "上下文",
-    selectionSeparator: "、",
-    selectionMany: "{{labels}} 等 {{count}} 个",
-    placeholderWithSelection: "对选中的元素说...",
-    placeholderDefault: "描述你的需求...",
-    composerHint: "Enter 发送",
-    composerHintNewline: "Shift+Enter 换行",
-    workingLabel: "助手正在思考",
-    stopGenerationHint: "停止",
-    starterPromptCreate: "帮我做一张封面图",
-    starterPromptSelection: "基于选中元素继续修改",
-    starterPromptIdeas: "给我 3 个构图方向",
-    errorStateLabel: "失败:",
-    retryAction: "重试",
-    clearHistory: "清空聊天记录",
-    closePanel: "关闭面板",
-    retryAttempt: "（第 {{count}} 次尝试）",
-    autoModel: "自动",
+  chat,
+  agent: {
+    tools: {
+      generateImage: "图片生成",
+      generateVideo: "视频生成",
+      createCharacter: "角色创建",
+      createScript: "脚本创建",
+      updateScript: "脚本更新",
+      moveShape: "移动画布元素",
+      deleteShape: "删除画布元素",
+      selectShape: "选中画布元素",
+      arrangeShapes: "整理画布",
+    },
   },
+  agentEvents,
   shapeMenu: {
     unnamed: "未命名",
     rename: "重命名",

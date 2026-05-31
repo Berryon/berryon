@@ -1,9 +1,10 @@
 import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { removeShapeFromCanvasSelection } from "@/lib/canvas-selection";
+import { type SelectedShapeItem, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { FileTextIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
+import { FileTextIcon, PaperPlaneTiltIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,10 +20,17 @@ function formatShapeType(type: string): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-function ContextChip({ item }: { item: import("@/stores/use-agent-store").SelectedShapeItem }) {
+function ContextChip({
+  item,
+  onRemove,
+}: {
+  item: SelectedShapeItem;
+  onRemove: (item: SelectedShapeItem) => void;
+}) {
   const Thumbnail = item.type === "video" ? VideoPosterImage : OptimizedCdnImage;
-  const chip = (
-    <span className="inline-flex cursor-pointer shrink-0 items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-2.5 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
+  const { t } = useTranslation("canvas");
+  const chipContent = (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-3 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
       {item.thumbnailUrl ? (
         <Thumbnail
           src={item.thumbnailUrl}
@@ -40,44 +48,86 @@ function ContextChip({ item }: { item: import("@/stores/use-agent-store").Select
       <span className="font-medium">{formatShapeType(item.type)}</span>
     </span>
   );
+  const removeButton = (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onRemove(item);
+      }}
+      className="-right-1 -top-1 absolute flex h-4 w-4 items-center justify-center rounded-full border border-border/80 bg-popover text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-accent hover:text-foreground focus:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-focus-within:opacity-100 group-hover:opacity-100"
+      aria-label={t("chat.removeSelectedContextItem", {
+        label: item.label || formatShapeType(item.type),
+      })}
+    >
+      <XIcon className="h-2.5 w-2.5" weight="bold" />
+    </button>
+  );
 
-  if (!item.thumbnailUrl) return chip;
+  if (!item.thumbnailUrl) {
+    return (
+      <span className="group relative inline-flex shrink-0">
+        {chipContent}
+        {removeButton}
+      </span>
+    );
+  }
 
   return (
-    <Tooltip delayDuration={200}>
-      <TooltipTrigger asChild>{chip}</TooltipTrigger>
-      <TooltipContent
-        side="top"
-        sideOffset={8}
-        className="z-[300] overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
-      >
-        <Thumbnail
-          src={item.thumbnailUrl}
-          preset="small"
-          alt={item.label}
-          className="h-32 w-32 object-cover"
-          loading="lazy"
-          decoding="async"
-        />
-      </TooltipContent>
-    </Tooltip>
+    <span className="group relative inline-flex shrink-0">
+      <Tooltip delayDuration={200}>
+        <TooltipTrigger asChild>{chipContent}</TooltipTrigger>
+        <TooltipContent
+          side="top"
+          sideOffset={8}
+          className="z-[300] overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
+        >
+          <Thumbnail
+            src={item.thumbnailUrl}
+            preset="small"
+            alt={item.label}
+            className="h-32 w-32 object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        </TooltipContent>
+      </Tooltip>
+      {removeButton}
+    </span>
   );
 }
 
 function ComposerContextRow() {
   const selectedInfo = useAgentStore((s) => s.selectedShapeInfo);
+  const editorRef = useAgentStore((s) => s.editorRef);
+  const setSelectedShapeInfo = useAgentStore((s) => s.setSelectedShapeInfo);
   const { t } = useTranslation("canvas");
+  const handleRemoveSelectionItem = useCallback(
+    (item: SelectedShapeItem) => {
+      if (!removeShapeFromCanvasSelection(editorRef, item.id)) return;
+      const nextItems =
+        selectedInfo?.items.filter((selectedItem) => selectedItem.id !== item.id) ?? [];
+      setSelectedShapeInfo(
+        nextItems.length > 0 ? { count: nextItems.length, items: nextItems } : null,
+      );
+    },
+    [editorRef, selectedInfo, setSelectedShapeInfo],
+  );
+
   if (!selectedInfo) return null;
 
   return (
     <TooltipProvider>
       <div
         aria-label={t("chat.selectedContextLabel")}
-        className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-2 pb-2"
+        className="flex items-center gap-1.5 border-b border-border/70 px-2 pb-2"
       >
-        {selectedInfo.items.map((item) => (
-          <ContextChip key={item.id} item={item} />
-        ))}
+        <div className="scrollbar-hide flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+          {selectedInfo.items.map((item) => (
+            <ContextChip key={item.id} item={item} onRemove={handleRemoveSelectionItem} />
+          ))}
+        </div>
       </div>
     </TooltipProvider>
   );

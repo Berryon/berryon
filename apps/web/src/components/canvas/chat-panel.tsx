@@ -1,3 +1,4 @@
+import { useAgentEvents } from "@/hooks/use-agent-events";
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -54,6 +55,7 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
   const { data: dbMessages } = useAgentMessages(projectId ?? undefined);
+  useAgentEvents(projectId ?? undefined);
   const clearMutation = useClearAgentMessages(projectId ?? undefined);
   // Track which projectId we last hydrated for
   const hydratedProjectRef = useRef<string | null>(null);

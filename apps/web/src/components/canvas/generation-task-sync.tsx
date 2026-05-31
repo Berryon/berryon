@@ -32,6 +32,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
+  const chatHistoryLength = useAgentStore((state) => state.chatHistory.length);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const consecutiveFailuresRef = useRef(0);
 
@@ -78,6 +79,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   }, [activeTaskIds, refreshTasks]);
 
   useEffect(() => {
+    const shouldBridgeAgentTasks = chatHistoryLength > 0;
     const toasts = getGenerationTaskResolutionToasts(tasks, previousTaskStatusesRef.current, {
       imageReady: t("rail.taskResults.imageReady"),
       videoReady: t("rail.taskResults.videoReady"),
@@ -98,26 +100,34 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
 
     // Bridge task completion to agent chat status cards
     for (const task of tasks) {
-      if (task.source !== "agent") continue;
-
-      const prevStatus = previousTaskStatusesRef.current.get(task.id);
-      if (prevStatus === task.status) continue;
+      if (task.source !== "agent" || !shouldBridgeAgentTasks) continue;
 
       if (task.status === "succeeded") {
-        useAgentStore.getState().updateActionByTaskId(task.id, { status: "success" });
+        useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {
+          status: task.status,
+          results: task.results ?? undefined,
+        });
       } else if (task.status === "failed") {
         const errorMessage = getGenerationTaskErrorMessage(task, {
           contentPolicy: t("errors.generation.contentPolicy"),
         });
-        useAgentStore.getState().updateActionByTaskId(task.id, {
-          status: "error",
+        useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {
+          status: task.status,
           error: errorMessage || t("rail.taskResults.imageFailed"),
+        });
+      } else if (
+        task.status === "cancelled" ||
+        task.status === "running" ||
+        task.status === "queued"
+      ) {
+        useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {
+          status: task.status,
         });
       }
     }
 
     previousTaskStatusesRef.current = new Map(tasks.map((task) => [task.id, task.status]));
-  }, [t, tasks]);
+  }, [chatHistoryLength, t, tasks]);
 
   useEffect(() => {
     const resolveTasks = async () => {

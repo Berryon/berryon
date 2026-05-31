@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+
+import { agentContextSchema } from "./agent-context";
+
+describe("agent context schema", () => {
+  it("validates the shared Agent Context contract", () => {
+    const parsed = agentContextSchema.parse({
+      shapes: [
+        {
+          id: "shape:logo",
+          type: "image",
+          x: 10,
+          y: 20,
+          w: 300,
+          h: 200,
+          props: { assetUrl: "https://cdn.berryon.art/logo.webp" },
+          meta: { source: "ai-generated" },
+        },
+      ],
+      selectedShapeIds: ["shape:logo"],
+      viewportBounds: { x: 0, y: 0, w: 1280, h: 720 },
+      brandKit: {
+        brandName: "Lovart",
+        styleSummary: "Neo brutalist furniture visuals",
+        colors: ["#111111", "#F97316"],
+        typography: "bold grotesk",
+      },
+      assets: [
+        {
+          id: "asset:logo",
+          mediaType: "image",
+          url: "https://cdn.berryon.art/logo.webp",
+          name: "Logo",
+          width: 1024,
+          height: 1024,
+        },
+      ],
+      taskSummaries: [
+        {
+          id: "task:1",
+          type: "image_generate",
+          status: "succeeded",
+          source: "agent",
+          prompt: "Neo brutalist logo",
+          model: "nano-banana-2",
+          resultCount: 1,
+        },
+      ],
+    });
+
+    expect(parsed.shapes[0].id).toBe("shape:logo");
+    expect(parsed.selectedShapeIds).toEqual(["shape:logo"]);
+    expect(parsed.brandKit?.brandName).toBe("Lovart");
+    expect(parsed.assets).toHaveLength(1);
+    expect(parsed.taskSummaries).toHaveLength(1);
+  });
+
+  it("defaults optional context collections to empty arrays", () => {
+    const parsed = agentContextSchema.parse({
+      shapes: [],
+      selectedShapeIds: [],
+      viewportBounds: { x: 0, y: 0, w: 1280, h: 720 },
+    });
+
+    expect(parsed.assets).toEqual([]);
+    expect(parsed.taskSummaries).toEqual([]);
+  });
+
+  it("rejects invalid viewport bounds", () => {
+    expect(() =>
+      agentContextSchema.parse({
+        shapes: [],
+        selectedShapeIds: [],
+        viewportBounds: { x: 0, y: 0, w: 0, h: 720 },
+      }),
+    ).toThrow();
+  });
+});

@@ -259,8 +259,8 @@ describe("Agent Chat Route", () => {
     it("should stream action events for tool_use canvas actions", async () => {
       mockMessagesStream.mockImplementationOnce(() =>
         createMockStreamWithTools(
-          "<message>Deleting shape.</message>",
-          [{ id: "toolu_01", name: "delete_shape", input: { shapeId: "shape:1" } }],
+          "<message>Moving shape.</message>",
+          [{ id: "toolu_01", name: "move_shape", input: { shapeId: "shape:1", x: 10, y: 20 } }],
           "tool_use",
         ),
       );
@@ -275,7 +275,7 @@ describe("Agent Chat Route", () => {
       const text = await res.text();
       expect(text).toContain("event: message_delta");
       expect(text).toContain("event: action");
-      expect(text).toContain("delete_shape");
+      expect(text).toContain("move_shape");
       expect(text).toContain("event: done");
     });
 
@@ -284,7 +284,7 @@ describe("Agent Chat Route", () => {
         createMockStreamWithTools(
           "<message>OK</message>",
           [
-            { id: "toolu_01", name: "delete_shape", input: { shapeId: "shape:1" } },
+            { id: "toolu_01", name: "move_shape", input: { shapeId: "shape:1", x: 10, y: 20 } },
             { id: "toolu_02", name: "select_shape", input: { shapeIds: ["shape:2"] } },
           ],
           "tool_use",
@@ -300,7 +300,7 @@ describe("Agent Chat Route", () => {
 
       const text = await res.text();
       expect(text).toContain("event: message_delta");
-      expect(text).toContain("delete_shape");
+      expect(text).toContain("move_shape");
       expect(text).toContain("select_shape");
       expect(text).toContain("event: done");
     });
@@ -328,8 +328,8 @@ describe("Agent Chat Route", () => {
       expect(call.tools).toBeDefined();
       expect(call.tools.length).toBeGreaterThan(0);
       expect(call.tools.some((t: { name: string }) => t.name === "generate_image")).toBe(true);
-      // Should use tool_choice auto
-      expect(call.tool_choice).toEqual({ type: "auto" });
+      // Should use auto tool choice but disable parallel tool use for side-effectful tools
+      expect(call.tool_choice).toEqual({ type: "auto", disable_parallel_tool_use: true });
       // Messages should include user message
       const lastMessage = call.messages[call.messages.length - 1];
       expect(lastMessage.content).toContain("What do you see on my canvas?");

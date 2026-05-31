@@ -1,0 +1,116 @@
+import type { AgentEvent } from "@repo/shared";
+import { relations } from "drizzle-orm";
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { projects, user } from "./schema";
+
+export const agentRuns = pgTable(
+  "agent_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("running"),
+    userMessageId: uuid("user_message_id"),
+    selectedSkillId: text("selected_skill_id"),
+    model: text("model"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("agent_runs_project_created_idx").on(table.projectId, table.createdAt),
+    index("agent_runs_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+export const agentEvents = pgTable(
+  "agent_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: text("type").$type<AgentEvent["type"]>().notNull(),
+    payload: jsonb("payload").$type<AgentEvent["payload"]>().notNull(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("agent_events_run_created_idx").on(table.runId, table.createdAt),
+    index("agent_events_project_created_idx").on(table.projectId, table.createdAt),
+  ],
+);
+
+export const agentSteps = pgTable(
+  "agent_steps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    turnIndex: integer("turn_index").notNull(),
+    provider: text("provider").notNull().default("anthropic"),
+    model: text("model"),
+    requestHash: text("request_hash"),
+    responseContent: jsonb("response_content").$type<unknown | null>(),
+    stopReason: text("stop_reason"),
+    usage: jsonb("usage").$type<Record<string, unknown> | null>(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("agent_steps_run_created_idx").on(table.runId, table.createdAt),
+    uniqueIndex("agent_steps_run_turn_unique").on(table.runId, table.turnIndex),
+  ],
+);
+
+export const agentRunsRelations = relations(agentRuns, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [agentRuns.projectId],
+    references: [projects.id],
+  }),
+  user: one(user, {
+    fields: [agentRuns.userId],
+    references: [user.id],
+  }),
+  events: many(agentEvents),
+  steps: many(agentSteps),
+}));
+
+export const agentEventsRelations = relations(agentEvents, ({ one }) => ({
+  run: one(agentRuns, {
+    fields: [agentEvents.runId],
+    references: [agentRuns.id],
+  }),
+  project: one(projects, {
+    fields: [agentEvents.projectId],
+    references: [projects.id],
+  }),
+  user: one(user, {
+    fields: [agentEvents.userId],
+    references: [user.id],
+  }),
+}));
+
+export const agentStepsRelations = relations(agentSteps, ({ one }) => ({
+  run: one(agentRuns, {
+    fields: [agentSteps.runId],
+    references: [agentRuns.id],
+  }),
+}));

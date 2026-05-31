@@ -1,4 +1,6 @@
+import { agentEvents } from "./canvas-agent-events";
 import { brandSetup } from "./canvas-brand-setup";
+import { chat } from "./canvas-chat";
 import { debugShape } from "./canvas-debug-shape";
 import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
@@ -50,32 +52,21 @@ export const canvas = {
     skip: "Skip",
   },
   brandSetup,
-  chat: {
-    openAssistant: "Open AI assistant",
-    stopGeneration: "Stop generation",
-    sendMessage: "Send message",
-    assistantName: "AI Assistant",
-    emptyDescription: "Describe what you want and I'll help you create it",
-    selectedLabel: "Selected:",
-    selectedContextLabel: "Context",
-    selectionSeparator: ", ",
-    selectionMany: "{{labels}} and {{count}} items",
-    placeholderWithSelection: "Tell the selected elements what to do...",
-    placeholderDefault: "Describe what you need...",
-    composerHint: "Enter to send",
-    composerHintNewline: "Shift+Enter for newline",
-    workingLabel: "Assistant is thinking",
-    stopGenerationHint: "Stop",
-    starterPromptCreate: "Help me create a cover image",
-    starterPromptSelection: "Continue from the selected elements",
-    starterPromptIdeas: "Give me 3 composition ideas",
-    errorStateLabel: "Failed:",
-    retryAction: "Retry",
-    clearHistory: "Clear chat history",
-    closePanel: "Close panel",
-    retryAttempt: "(Attempt {{count}})",
-    autoModel: "Auto",
+  chat,
+  agent: {
+    tools: {
+      generateImage: "Image generation",
+      generateVideo: "Video generation",
+      createCharacter: "Character creation",
+      createScript: "Script creation",
+      updateScript: "Script update",
+      moveShape: "Move canvas item",
+      deleteShape: "Delete canvas item",
+      selectShape: "Select canvas item",
+      arrangeShapes: "Canvas arrangement",
+    },
   },
+  agentEvents,
   shapeMenu: {
     unnamed: "Untitled",
     rename: "Rename",

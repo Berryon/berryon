@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { generationTaskResultSchema, generationTaskStatusSchema } from "./generation-task";
 
 // --- Individual action schemas (LLM-outputtable) ---
 
@@ -172,6 +173,170 @@ export const actionStatusSchema = z.object({
   taskId: z.string().optional(),
 });
 
+// --- Persisted chat message segment schemas ---
+
+export const agentMessageTextSegmentSchema = z.object({
+  type: z.literal("text"),
+  content: z.string(),
+});
+
+export const agentMessageActionSegmentSchema = z.object({
+  type: z.literal("action"),
+  action: actionStatusSchema,
+});
+
+export const agentMessageGenerationTaskSegmentSchema = z.object({
+  type: z.literal("generation_task"),
+  taskId: z.string(),
+  mediaType: z.enum(["image", "video"]),
+  status: generationTaskStatusSchema,
+  prompt: z.string().optional(),
+  aspectRatio: z.string().optional(),
+  name: z.string().optional(),
+  results: z.array(generationTaskResultSchema).optional(),
+  error: z.string().optional(),
+});
+
+export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
+  agentMessageTextSegmentSchema,
+  agentMessageActionSegmentSchema,
+  agentMessageGenerationTaskSegmentSchema,
+]);
+
+// --- Agent Runtime v2 event schemas ---
+
+const agentEventBaseSchema = z.object({
+  id: z.string(),
+  runId: z.string(),
+  createdAt: z.string(),
+});
+
+export const agentTextSegmentEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("text_segment"),
+  payload: z.object({
+    text: z.string(),
+    segmentId: z.string().optional(),
+    role: z.enum(["user", "assistant", "system"]).optional(),
+  }),
+});
+
+export const agentToolCallEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("tool_call"),
+  payload: z.object({
+    toolCallId: z.string(),
+    toolName: z.string(),
+    labelKey: z.string().optional(),
+    input: z.unknown().optional(),
+    mutatesCanvas: z.boolean().optional(),
+    costsCredits: z.boolean().optional(),
+    requiresConfirmation: z.boolean().optional(),
+    taskId: z.string().optional(),
+  }),
+});
+
+export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("tool_status"),
+  payload: z.object({
+    toolName: z.string(),
+    status: z.enum(["pending", "success", "error", "retry"]),
+    toolCallId: z.string().optional(),
+    labelKey: z.string().optional(),
+    error: z.string().optional(),
+    attempt: z.number().int().positive().optional(),
+    taskId: z.string().optional(),
+    mutatesCanvas: z.boolean().optional(),
+    costsCredits: z.boolean().optional(),
+    requiresConfirmation: z.boolean().optional(),
+  }),
+});
+
+export const agentMediaResultEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("media_result"),
+  payload: z.object({
+    mediaType: z.enum(["image", "video"]),
+    url: z.string().min(1),
+    taskId: z.string().optional(),
+    mediaId: z.string().optional(),
+    prompt: z.string().optional(),
+    model: z.string().optional(),
+    width: z.number().int().positive().optional(),
+    height: z.number().int().positive().optional(),
+    name: z.string().optional(),
+  }),
+});
+
+export const agentCanvasChangeEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("canvas_change"),
+  payload: z.object({
+    action: z.enum(["create", "update", "delete", "move", "select", "arrange"]),
+    shapeIds: z.array(z.string()),
+    summary: z.string().optional(),
+  }),
+});
+
+export const agentConfirmationRequestEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("confirmation_request"),
+  payload: z.object({
+    confirmationId: z.string(),
+    status: z.enum(["pending", "confirmed", "cancelled"]).optional(),
+    message: z.string(),
+    title: z.string().optional(),
+    confirmLabel: z.string().optional(),
+    cancelLabel: z.string().optional(),
+    destructive: z.boolean().optional(),
+    estimatedCredits: z.number().nonnegative().optional(),
+    estimatedCreditsRange: z
+      .object({
+        min: z.number().nonnegative(),
+        max: z.number().nonnegative(),
+      })
+      .optional(),
+    costEstimateKind: z.enum(["exact", "bounded"]).optional(),
+    toolCallId: z.string().optional(),
+    toolName: z.string().optional(),
+    toolInput: z.unknown().optional(),
+    generationOverrides: z
+      .object({
+        imageModelId: z.string().optional(),
+        videoModelId: z.string().optional(),
+      })
+      .optional(),
+  }),
+});
+
+export const agentConfirmationDecisionSchema = z.object({
+  confirmationId: z.string().uuid(),
+});
+
+export const agentErrorEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("error"),
+  payload: z.object({
+    message: z.string(),
+    code: z.string().optional(),
+    retryable: z.boolean().optional(),
+    toolCallId: z.string().optional(),
+  }),
+});
+
+export const agentSuggestionEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("suggestion"),
+  payload: z.object({
+    text: z.string(),
+    action: z.string().optional(),
+  }),
+});
+
+export const agentEventSchema = z.discriminatedUnion("type", [
+  agentTextSegmentEventSchema,
+  agentToolCallEventSchema,
+  agentToolStatusEventSchema,
+  agentMediaResultEventSchema,
+  agentCanvasChangeEventSchema,
+  agentConfirmationRequestEventSchema,
+  agentErrorEventSchema,
+  agentSuggestionEventSchema,
+]);
+
 // --- Derived types ---
 
 export type MessageAction = z.infer<typeof messageActionSchema>;
@@ -193,3 +358,19 @@ export type UpdateScriptAction = z.infer<typeof updateScriptActionSchema>;
 export type GenerationTaskSubmittedAction = z.infer<typeof generationTaskSubmittedActionSchema>;
 export type AgentAction = z.infer<typeof agentActionSchema>;
 export type ActionStatus = z.infer<typeof actionStatusSchema>;
+export type AgentMessageTextSegment = z.infer<typeof agentMessageTextSegmentSchema>;
+export type AgentMessageActionSegment = z.infer<typeof agentMessageActionSegmentSchema>;
+export type AgentMessageGenerationTaskSegment = z.infer<
+  typeof agentMessageGenerationTaskSegmentSchema
+>;
+export type AgentMessageSegment = z.infer<typeof agentMessageSegmentSchema>;
+export type AgentTextSegmentEvent = z.infer<typeof agentTextSegmentEventSchema>;
+export type AgentToolCallEvent = z.infer<typeof agentToolCallEventSchema>;
+export type AgentToolStatusEvent = z.infer<typeof agentToolStatusEventSchema>;
+export type AgentMediaResultEvent = z.infer<typeof agentMediaResultEventSchema>;
+export type AgentCanvasChangeEvent = z.infer<typeof agentCanvasChangeEventSchema>;
+export type AgentConfirmationRequestEvent = z.infer<typeof agentConfirmationRequestEventSchema>;
+export type AgentConfirmationDecision = z.infer<typeof agentConfirmationDecisionSchema>;
+export type AgentErrorEvent = z.infer<typeof agentErrorEventSchema>;
+export type AgentSuggestionEvent = z.infer<typeof agentSuggestionEventSchema>;
+export type AgentEvent = z.infer<typeof agentEventSchema>;

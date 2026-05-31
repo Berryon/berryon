@@ -3,6 +3,7 @@ import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   collectPendingGenerationBindings,
+  getAgentMediaResultEventsForTask,
   getGenerationTaskResolutionToasts,
   getResultForBinding,
 } from "./generation-task-sync-utils";
@@ -204,6 +205,63 @@ test("getGenerationTaskResolutionToasts treats video_edit as video copy", () => 
       message: "Video task failed",
     },
   ]);
+});
+
+test("getAgentMediaResultEventsForTask maps successful agent task results into media events", () => {
+  const task = createTask(TASK_DONE, {
+    source: "agent",
+    status: "succeeded",
+    providerModel: "nano-banana-2",
+    requestPayload: { prompt: "Minimal coffee logo" },
+    finishedAt: "2026-05-29T10:01:00.000Z",
+    results: [
+      {
+        mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
+        url: "https://cdn.berryon.art/result.webp",
+        mediaType: "image",
+      },
+    ],
+  });
+
+  const events = getAgentMediaResultEventsForTask(task, "run-1");
+
+  assert.deepEqual(events, [
+    {
+      id: `${task.id}:media_result:6e9eff1d-6496-4ff1-9eff-0aa4ef14d739`,
+      runId: "run-1",
+      createdAt: "2026-05-29T10:01:00.000Z",
+      type: "media_result",
+      payload: {
+        mediaType: "image",
+        url: "https://cdn.berryon.art/result.webp",
+        taskId: task.id,
+        mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
+        prompt: "Minimal coffee logo",
+        model: "nano-banana-2",
+      },
+    },
+  ]);
+});
+
+test("getAgentMediaResultEventsForTask ignores non-agent or unresolved tasks", () => {
+  assert.deepEqual(getAgentMediaResultEventsForTask(createTask(TASK_DONE), "run-1"), []);
+  assert.deepEqual(
+    getAgentMediaResultEventsForTask(
+      createTask(TASK_DONE, {
+        source: "agent",
+        status: "running",
+        results: [
+          {
+            mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
+            url: "https://cdn.berryon.art/result.webp",
+            mediaType: "image",
+          },
+        ],
+      }),
+      "run-1",
+    ),
+    [],
+  );
 });
 
 test("collectPendingGenerationBindings only returns shapes with pending generation bindings", () => {

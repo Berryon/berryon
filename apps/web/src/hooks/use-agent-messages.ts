@@ -4,6 +4,7 @@
  */
 
 import { env } from "@/env";
+import type { AgentMessageSegment } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const agentMessageKeys = {
@@ -17,7 +18,7 @@ interface AgentMessageResponse {
     messages: Array<{
       id: string;
       role: string;
-      content: Array<{ type: "text"; content: string }>;
+      content: AgentMessageSegment[];
       createdAt: string;
     }>;
   };

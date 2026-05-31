@@ -1,0 +1,345 @@
+import {
+  type AIModel,
+  type BrandContext,
+  type VideoModel,
+  getVideoModelConfig,
+} from "@repo/shared";
+import {
+  GenerationTaskSubmissionError,
+  submitGenerationTask,
+} from "../../lib/generation-task-service";
+import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
+import type { AgentToolHandler, SSEStream } from "./tool-execution";
+
+async function emitCanvasAction(stream: SSEStream, action: Record<string, unknown>): Promise<void> {
+  await stream.writeSSE({
+    event: "action",
+    data: JSON.stringify(action),
+  });
+}
+
+async function emitActionStatus(
+  stream: SSEStream,
+  type: string,
+  label: string,
+  status: "pending" | "success" | "error",
+  options?: { error?: string; taskId?: string },
+): Promise<void> {
+  await stream.writeSSE({
+    event: "action_status",
+    data: JSON.stringify({ type, label, status, error: options?.error, taskId: options?.taskId }),
+  });
+}
+
+export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
+  const prompt = mergeBrandPromptPrefix(String(tool.input.prompt || ""), ctx.brandContext);
+  const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
+  const aspectRatio = String(tool.input.aspectRatio || "1:1");
+  const imageSize = "1K";
+  const numberOfImages = Number(tool.input.numberOfImages ?? 1);
+  const referenceImages = getBrandReferenceImages(ctx.brandContext, 14);
+
+  try {
+    const task = await submitGenerationTask({
+      type: "image_generate",
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+      aiService: ctx.aiService,
+      source: "agent",
+      request: {
+        projectId: ctx.projectId,
+        prompt,
+        aspectRatio: aspectRatio as "1:1",
+        imageSize,
+        model,
+        numberOfImages,
+        referenceImages,
+      },
+    });
+
+    await emitActionStatus(stream, "generate_image", "生成图片", "pending", {
+      taskId: task.id,
+    });
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generation_task_submitted",
+        taskId: task.id,
+        projectId: ctx.projectId,
+        mediaType: "image",
+        prompt,
+        aspectRatio,
+      }),
+    });
+
+    ctx.extraMessageTexts.push(
+      `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
+    );
+    return {
+      status: "pending",
+      taskId: task.id,
+      generationTask: {
+        taskId: task.id,
+        mediaType: "image",
+        status: "queued",
+        prompt,
+        aspectRatio,
+      },
+    };
+  } catch (error) {
+    const errorMessage = getGenerationErrorMessage(error, "Failed to submit image generation task");
+    await emitActionStatus(stream, "generate_image", "图片生成失败", "error", {
+      error: errorMessage,
+    });
+    ctx.extraMessageTexts.push(`[generate_image] Error: ${errorMessage}`);
+    return { status: "error", error: errorMessage };
+  }
+};
+
+export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) => {
+  const prompt = mergeBrandPromptPrefix(String(tool.input.prompt || ""), ctx.brandContext);
+  const model = (ctx.generationOverrides?.videoModelId ?? DEFAULT_VIDEO_MODEL) as VideoModel;
+  const aspectRatio = String(tool.input.aspectRatio || "16:9");
+  const duration = Number(tool.input.duration || 5);
+  const modelConfig = getVideoModelConfig(model);
+  const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
+  const referenceImages = getBrandReferenceImages(ctx.brandContext, maxReferenceImages);
+
+  try {
+    const task = await submitGenerationTask({
+      type: "video_generate",
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+      aiService: ctx.aiService,
+      source: "agent",
+      request: {
+        projectId: ctx.projectId,
+        prompt,
+        aspectRatio: aspectRatio as "16:9",
+        model,
+        duration,
+        referenceImages,
+      },
+    });
+
+    await emitActionStatus(stream, "generate_video", "生成视频", "pending", {
+      taskId: task.id,
+    });
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generation_task_submitted",
+        taskId: task.id,
+        projectId: ctx.projectId,
+        mediaType: "video",
+        prompt,
+        aspectRatio,
+      }),
+    });
+
+    ctx.extraMessageTexts.push(
+      `[generate_video] taskId=${task.id} — Generation task submitted for video.`,
+    );
+    return {
+      status: "pending",
+      taskId: task.id,
+      generationTask: {
+        taskId: task.id,
+        mediaType: "video",
+        status: "queued",
+        prompt,
+        aspectRatio,
+      },
+    };
+  } catch (error) {
+    const errorMessage = getGenerationErrorMessage(error, "Failed to submit video generation task");
+    await emitActionStatus(stream, "generate_video", "视频生成失败", "error", {
+      error: errorMessage,
+    });
+    ctx.extraMessageTexts.push(`[generate_video] Error: ${errorMessage}`);
+    return { status: "error", error: errorMessage };
+  }
+};
+
+export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx) => {
+  const name = String(tool.input.name || "");
+  const imagePrompt = mergeBrandPromptPrefix(
+    String(tool.input.imagePrompt || ""),
+    ctx.brandContext,
+  );
+  const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
+  const aspectRatio = String(tool.input.aspectRatio || "3:4");
+  const imageSize = "1K";
+  const referenceImages = getBrandReferenceImages(ctx.brandContext, 14);
+
+  try {
+    const task = await submitGenerationTask({
+      type: "image_generate",
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+      aiService: ctx.aiService,
+      source: "agent",
+      request: {
+        projectId: ctx.projectId,
+        prompt: imagePrompt,
+        aspectRatio: aspectRatio as "1:1",
+        imageSize: imageSize as "1K",
+        model,
+        numberOfImages: 1,
+        referenceImages,
+      },
+    });
+
+    await emitActionStatus(stream, "create_character", "创建角色", "pending", {
+      taskId: task.id,
+    });
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generation_task_submitted",
+        taskId: task.id,
+        projectId: ctx.projectId,
+        mediaType: "image",
+        prompt: imagePrompt,
+        aspectRatio,
+        name,
+      }),
+    });
+
+    ctx.extraMessageTexts.push(
+      `[create_character] taskId=${task.id} — Generation task submitted for character "${name}".`,
+    );
+    return {
+      status: "pending",
+      taskId: task.id,
+      generationTask: {
+        taskId: task.id,
+        mediaType: "image",
+        status: "queued",
+        prompt: imagePrompt,
+        aspectRatio,
+        name,
+      },
+    };
+  } catch (error) {
+    const errorMessage = getGenerationErrorMessage(
+      error,
+      "Failed to submit character generation task",
+    );
+    await emitActionStatus(stream, "create_character", "角色创建失败", "error", {
+      error: errorMessage,
+    });
+    ctx.extraMessageTexts.push(`[create_character] Error: ${errorMessage}`);
+    return { status: "error", error: errorMessage };
+  }
+};
+
+export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) => {
+  await emitCanvasAction(stream, {
+    _type: "create_script",
+    title: String(tool.input.title || ""),
+    content: String(tool.input.content || ""),
+    position: tool.input.position as { x: number; y: number } | undefined,
+  });
+  await emitActionStatus(
+    stream,
+    "create_script",
+    `创建脚本「${tool.input.title || "未命名"}」`,
+    "success",
+  );
+  ctx.extraMessageTexts.push(`Created script "${tool.input.title || "untitled"}"`);
+  return { status: "success" };
+};
+
+export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) => {
+  await emitCanvasAction(stream, {
+    _type: "update_script",
+    shapeId: String(tool.input.shapeId || ""),
+    title: tool.input.title != null ? String(tool.input.title) : undefined,
+    content: tool.input.content != null ? String(tool.input.content) : undefined,
+  });
+  await emitActionStatus(stream, "update_script", "更新脚本", "success");
+  ctx.extraMessageTexts.push(`Updated script (shape: ${tool.input.shapeId})`);
+  return { status: "success" };
+};
+
+export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
+  await emitCanvasAction(stream, {
+    _type: "move_shape",
+    shapeId: String(tool.input.shapeId || ""),
+    x: Number(tool.input.x ?? 0),
+    y: Number(tool.input.y ?? 0),
+  });
+  await emitActionStatus(stream, "move_shape", "移动元素", "success");
+  ctx.extraMessageTexts.push(
+    `Moved shape ${tool.input.shapeId} to (${tool.input.x}, ${tool.input.y})`,
+  );
+  return { status: "success" };
+};
+
+export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => {
+  await emitCanvasAction(stream, {
+    _type: "delete_shape",
+    shapeId: String(tool.input.shapeId || ""),
+  });
+  await emitActionStatus(stream, "delete_shape", "删除元素", "success");
+  ctx.extraMessageTexts.push(`Deleted shape ${tool.input.shapeId}`);
+  return { status: "success" };
+};
+
+export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => {
+  await emitCanvasAction(stream, {
+    _type: "select_shape",
+    shapeIds: (tool.input.shapeIds as string[]) || [],
+  });
+  await emitActionStatus(stream, "select_shape", "选中元素", "success");
+  ctx.extraMessageTexts.push(
+    `Selected shapes: ${((tool.input.shapeIds as string[]) || []).join(", ")}`,
+  );
+  return { status: "success" };
+};
+
+export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) => {
+  await emitCanvasAction(stream, {
+    _type: "arrange_shapes",
+    layout: String(tool.input.layout || "grid"),
+    gap: tool.input.gap != null ? Number(tool.input.gap) : undefined,
+    positions: (tool.input.positions as unknown[]) || [],
+  });
+  await emitActionStatus(
+    stream,
+    "arrange_shapes",
+    `排列 ${((tool.input.positions as unknown[]) || []).length} 个元素`,
+    "success",
+  );
+  ctx.extraMessageTexts.push(
+    `Arranged ${((tool.input.positions as unknown[]) || []).length} shapes in ${tool.input.layout} layout`,
+  );
+  return { status: "success" };
+};
+
+function getGenerationErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof GenerationTaskSubmissionError) return error.message;
+  if (error instanceof Error) return error.message;
+  return fallback;
+}
+
+function mergeBrandPromptPrefix(prompt: string, brandContext?: BrandContext): string {
+  const promptPrefix = stripEmbeddedImageData(brandContext?.agentSummary.promptPrefix.trim() ?? "");
+  if (!promptPrefix || prompt.includes(promptPrefix)) return prompt;
+  if (!prompt.trim()) return promptPrefix;
+  return `${prompt}\n\n${promptPrefix}`;
+}
+
+function stripEmbeddedImageData(value: string) {
+  return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
+}
+
+function getBrandReferenceImages(brandContext: BrandContext | undefined, limit: number): string[] {
+  if (!brandContext) return [];
+  return brandContext.references
+    .filter((reference) => reference.useAsGenerationReference)
+    .map((reference) => reference.url)
+    .filter(Boolean)
+    .slice(0, limit);
+}

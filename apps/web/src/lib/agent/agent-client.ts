@@ -18,6 +18,30 @@ interface SendMessageOptions {
   message: string;
 }
 
+type ConfirmationDecision = "confirm" | "cancel";
+
+interface DecideAgentConfirmationOptions {
+  confirmationId: string;
+  decision: ConfirmationDecision;
+  editor?: Editor | null;
+}
+
+interface ConfirmationDecisionResponse {
+  success: boolean;
+  data: {
+    confirmationId: string;
+    status: "confirmed" | "cancelled";
+    streamEvents?: Array<{ event: string; data: string }>;
+  };
+  error?: { message?: string };
+}
+
+const GENERATION_ACTION_STATUS_TYPES = new Set([
+  "generate_image",
+  "generate_video",
+  "create_character",
+]);
+
 /**
  * Send a message to the agent and handle SSE response
  */
@@ -33,12 +57,14 @@ export async function sendAgentMessage({
 
   // Get generation overrides from chat composer state
   const generationOverrides = store.getChatGenerationOverrides();
+  const selectedSkillId = store.selectedSkillId;
 
   // Create abort controller for this request
   const abortController = new AbortController();
   store.setAbortController(abortController);
   store.setWorking(true);
   store.clearExecutedActions();
+  store.setSelectedSkillId(null);
 
   // Add user message
   store.addMessage("user", message);
@@ -57,6 +83,7 @@ export async function sendAgentMessage({
         message,
         canvasContext,
         generationOverrides,
+        ...(selectedSkillId ? { selectedSkillId } : {}),
       }),
     });
 
@@ -100,6 +127,31 @@ export async function sendAgentMessage({
     store.setWorking(false);
     store.setAbortController(null);
   }
+}
+
+export async function decideAgentConfirmation({
+  confirmationId,
+  decision,
+  editor,
+}: DecideAgentConfirmationOptions): Promise<ConfirmationDecisionResponse["data"]> {
+  const response = await fetch(`${env.VITE_API_URL}/api/agent/confirmations/${decision}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ confirmationId }),
+  });
+  const json = (await response.json()) as ConfirmationDecisionResponse;
+  if (!response.ok || !json.success) {
+    throw new Error(json.error?.message || `Failed to ${decision} confirmation`);
+  }
+
+  if (editor) {
+    for (const event of json.data.streamEvents ?? []) {
+      processSSEEvent(`event: ${event.event}\ndata: ${event.data}`, editor);
+    }
+  }
+
+  return json.data;
 }
 
 /**
@@ -184,6 +236,16 @@ function processSSEEvent(raw: string, editor: Editor): void {
       try {
         const action = JSON.parse(data) as AgentAction;
         if (action._type !== "message") {
+          if (action._type === "generation_task_submitted") {
+            store.addGenerationTaskToLastAssistant({
+              taskId: action.taskId,
+              mediaType: action.mediaType,
+              status: "queued",
+              prompt: action.prompt,
+              aspectRatio: action.aspectRatio,
+              name: action.name,
+            });
+          }
           executeAction(action, { editor });
           store.addExecutedAction(action);
         }
@@ -195,6 +257,15 @@ function processSSEEvent(raw: string, editor: Editor): void {
     case "action_status": {
       try {
         const status = JSON.parse(data) as ActionStatus;
+        if (status.taskId && GENERATION_ACTION_STATUS_TYPES.has(status.type)) {
+          if (status.status === "error") {
+            store.updateGenerationTaskByTaskId(status.taskId, {
+              status: "failed",
+              error: status.error,
+            });
+          }
+          break;
+        }
         if (status.status === "pending") {
           store.addActionToLastAssistant(status);
         } else {

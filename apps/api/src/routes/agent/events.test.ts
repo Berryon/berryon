@@ -1,0 +1,158 @@
+import type { AgentEvent } from "@repo/shared";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "../../db";
+import { agentEvents, agentRuns } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { createMockServices } from "../../test/mocks";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import eventsRoute from "./events";
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockResolvedValue({
+    user: {
+      id: "test-user-id",
+      name: "Test User",
+      email: "test@example.com",
+    },
+    session: { id: "test-session-id" },
+  }),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+function createTestApp() {
+  const { aiService, r2Service } = createMockServices();
+  const app = new Hono();
+  app.use("*", servicesMiddleware({ aiService, r2Service }));
+  app.route("/events", eventsRoute);
+  return app;
+}
+
+async function createAgentRun(projectId: string, userId: string) {
+  const [run] = await db
+    .insert(agentRuns)
+    .values({
+      projectId,
+      userId,
+      status: "completed",
+      model: "claude-sonnet-4-6",
+    })
+    .returning();
+  return run;
+}
+
+async function createAgentEvent(input: {
+  runId: string;
+  projectId: string;
+  userId: string;
+  type: AgentEvent["type"];
+  payload: AgentEvent["payload"];
+}) {
+  const [event] = await db.insert(agentEvents).values(input).returning();
+  return event;
+}
+
+describe("Agent Events Route", () => {
+  let testUser: { id: string };
+  let testProject: { id: string };
+
+  beforeEach(async () => {
+    await cleanupDatabase();
+    testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    testProject = await createTestProject(testUser.id);
+  });
+
+  it("returns project events as AgentEvent-compatible records", async () => {
+    const run = await createAgentRun(testProject.id, testUser.id);
+    await createAgentEvent({
+      runId: run.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "Starting", segmentId: "seg-1" },
+    });
+    await createAgentEvent({
+      runId: run.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "media_result",
+      payload: {
+        mediaType: "image",
+        url: "https://cdn.berryon.art/result.webp",
+        taskId: "task-1",
+      },
+    });
+
+    const app = createTestApp();
+    const res = await app.request(`/events?projectId=${testProject.id}`);
+    expect(res.status).toBe(200);
+
+    const json = (await res.json()) as {
+      success: boolean;
+      data: { events: Array<{ runId: string; type: string; payload: unknown }> };
+    };
+    expect(json.success).toBe(true);
+    expect(json.data.events).toHaveLength(2);
+    expect(json.data.events[0]).toMatchObject({
+      runId: run.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "Starting", segmentId: "seg-1" },
+    });
+    expect(json.data.events[1]).toMatchObject({
+      runId: run.id,
+      type: "media_result",
+      payload: {
+        mediaType: "image",
+        url: "https://cdn.berryon.art/result.webp",
+        taskId: "task-1",
+      },
+    });
+  });
+
+  it("returns only events for the requested run", async () => {
+    const firstRun = await createAgentRun(testProject.id, testUser.id);
+    const secondRun = await createAgentRun(testProject.id, testUser.id);
+    await createAgentEvent({
+      runId: firstRun.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "First run" },
+    });
+    await createAgentEvent({
+      runId: secondRun.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "Second run" },
+    });
+
+    const app = createTestApp();
+    const res = await app.request(`/events?runId=${secondRun.id}`);
+    expect(res.status).toBe(200);
+
+    const json = (await res.json()) as {
+      success: boolean;
+      data: { events: Array<{ runId: string; payload: { text: string } }> };
+    };
+    expect(json.data.events).toHaveLength(1);
+    expect(json.data.events[0].runId).toBe(secondRun.id);
+    expect(json.data.events[0].payload.text).toBe("Second run");
+  });
+
+  it("rejects missing, ambiguous, unauthorized, and foreign access", async () => {
+    const app = createTestApp();
+    expect((await app.request("/events")).status).toBe(400);
+    expect(
+      (await app.request(`/events?projectId=${testProject.id}&runId=${testProject.id}`)).status,
+    ).toBe(400);
+
+    const { getSessionOrMock } = await import("../../lib/mock-session");
+    (getSessionOrMock as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
+    expect((await app.request(`/events?projectId=${testProject.id}`)).status).toBe(401);
+
+    const otherUser = await createTestUser({ id: "other-user-id" });
+    const otherProject = await createTestProject(otherUser.id);
+    expect((await app.request(`/events?projectId=${otherProject.id}`)).status).toBe(403);
+  });
+});

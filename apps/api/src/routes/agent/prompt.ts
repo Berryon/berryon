@@ -4,27 +4,32 @@
  */
 
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
-import type { BrandContext } from "@repo/shared";
+import type {
+  AgentContextInput,
+  AgentContextShape,
+  AgentMessageSegment,
+  BrandContext,
+} from "@repo/shared";
+import {
+  type AgentContextBudget,
+  type AgentRecentStepSummary,
+  buildContextBudget,
+} from "./context-budget";
 
-export interface SimpleShape {
-  id: string;
-  type: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  props?: Record<string, unknown>;
-}
+export { buildContextBudget };
+export type { AgentContextBudget, AgentRecentStepSummary };
 
-export interface CanvasContext {
-  shapes: SimpleShape[];
-  selectedShapeIds: string[];
-  viewportBounds: { x: number; y: number; w: number; h: number };
+export type SimpleShape = AgentContextShape;
+export type CanvasContext = AgentContextInput;
+
+export interface AgentModelPreferences {
+  imageModelId?: string;
+  videoModelId?: string;
 }
 
 interface ChatMessage {
   role: "user" | "assistant";
-  content: string | Array<{ type: "text"; content: string }>;
+  content: string | AgentMessageSegment[];
 }
 
 // Static text: role definition, canvas context rules, XML action docs, tool docs, behavior rules
@@ -118,6 +123,7 @@ export function buildStaticSystemBlock(): TextBlockParam {
 export function buildDynamicSystemBlock(
   canvasContext: CanvasContext,
   brandContext?: BrandContext,
+  modelPreferences?: AgentModelPreferences,
 ): TextBlockParam {
   const parts: string[] = [];
 
@@ -137,10 +143,31 @@ export function buildDynamicSystemBlock(
     parts.push(formatBrandContext(brandContext));
   }
 
+  const modelPreferenceText = formatModelPreferences(modelPreferences);
+  if (modelPreferenceText) {
+    parts.push(modelPreferenceText);
+  }
+
   return {
     type: "text",
     text: parts.join("\n"),
   };
+}
+
+export function buildBudgetedDynamicSystemBlock(
+  canvasContext: CanvasContext,
+  brandContext?: BrandContext,
+  modelPreferences?: AgentModelPreferences,
+  options: { recentSteps?: AgentRecentStepSummary[]; maxContextChars?: number } = {},
+): { block: TextBlockParam; budget: AgentContextBudget } {
+  const budget = buildContextBudget({
+    canvasContext,
+    brandContext,
+    modelPreferences,
+    recentSteps: options.recentSteps,
+    maxContextChars: options.maxContextChars,
+  });
+  return { block: { type: "text", text: budget.text }, budget };
 }
 
 /**
@@ -149,8 +176,24 @@ export function buildDynamicSystemBlock(
 export function buildSystemPrompt(
   canvasContext: CanvasContext,
   brandContext?: BrandContext,
+  modelPreferences?: AgentModelPreferences,
 ): string {
-  return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext, brandContext).text}`;
+  return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext, brandContext, modelPreferences).text}`;
+}
+
+function formatModelPreferences(modelPreferences?: AgentModelPreferences): string {
+  if (!modelPreferences?.imageModelId && !modelPreferences?.videoModelId) return "";
+  const lines = [
+    "\n## Model Preferences",
+    "The user selected these generation models for this request. The server will apply them when generation tools run.",
+  ];
+  if (modelPreferences.imageModelId) {
+    lines.push(`- Image model: ${modelPreferences.imageModelId}`);
+  }
+  if (modelPreferences.videoModelId) {
+    lines.push(`- Video model: ${modelPreferences.videoModelId}`);
+  }
+  return lines.join("\n");
 }
 
 function formatShapesSummary(shapes: SimpleShape[]): string {
@@ -301,7 +344,13 @@ export function buildMessages(
   const recentHistory = chatHistory.slice(-20);
   for (const msg of recentHistory) {
     const textContent =
-      typeof msg.content === "string" ? msg.content : msg.content.map((s) => s.content).join("\n");
+      typeof msg.content === "string"
+        ? msg.content
+        : msg.content
+            .filter((segment) => segment.type === "text")
+            .map((segment) => segment.content)
+            .join("\n");
+    if (!textContent.trim()) continue;
     messages.push({ role: msg.role, content: textContent });
   }
 

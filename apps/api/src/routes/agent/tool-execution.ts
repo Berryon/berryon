@@ -1,0 +1,59 @@
+import type { AgentMessageGenerationTaskSegment, BrandContext } from "@repo/shared";
+import type { IAIService } from "../../services/types";
+import type { ToolUseAction } from "./tool-result";
+
+export interface GenerationOverrides {
+  imageModelId?: string;
+  videoModelId?: string;
+}
+
+export interface EmitActionContext {
+  aiService: IAIService;
+  userId: string;
+  projectId: string;
+  extraMessageTexts: string[];
+  generationOverrides?: GenerationOverrides;
+  brandContext?: BrandContext;
+}
+
+export type SSEStream = {
+  writeSSE: (event: { event: string; data: string }) => Promise<void>;
+};
+
+export interface ToolExecutionStatus {
+  toolCallId: string;
+  toolName: string;
+  status: "pending" | "success" | "error" | "retry";
+  labelKey?: string;
+  error?: string;
+  taskId?: string;
+  mutatesCanvas?: boolean;
+  costsCredits?: boolean;
+  requiresConfirmation?: boolean;
+  generationTask?: Omit<AgentMessageGenerationTaskSegment, "type">;
+}
+
+export interface ToolConfirmationRequest {
+  confirmationId: string;
+  toolCallId: string;
+  toolName: string;
+  toolInput: Record<string, unknown>;
+  generationOverrides?: GenerationOverrides;
+  message: string;
+  title?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  estimatedCredits?: number;
+  estimatedCreditsRange?: {
+    min: number;
+    max: number;
+  };
+  costEstimateKind?: "exact" | "bounded";
+}
+
+export type AgentToolHandler = (
+  tool: ToolUseAction,
+  stream: SSEStream,
+  ctx: EmitActionContext,
+) => Promise<Omit<ToolExecutionStatus, "toolCallId" | "toolName">>;

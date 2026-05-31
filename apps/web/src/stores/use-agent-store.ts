@@ -4,15 +4,20 @@
  * Also manages independent model/params state for Chat Panel composer (separate from useAIStore)
  */
 
-import type { ActionStatus, AgentAction } from "@repo/shared";
+import type {
+  ActionStatus,
+  AgentAction,
+  AgentEvent,
+  AgentMessageGenerationTaskSegment,
+  AgentMessageSegment,
+} from "@repo/shared";
 import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { create } from "zustand";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL, type MediaMode } from "./ai-store-constants";
 
-export type MessageSegment =
-  | { type: "text"; content: string }
-  | { type: "action"; action: ActionStatus };
+export type MessageSegment = AgentMessageSegment;
+export type GenerationTaskSegmentInput = Omit<AgentMessageGenerationTaskSegment, "type">;
 
 export interface ChatMessage {
   id: string;
@@ -48,6 +53,11 @@ interface AgentState {
   // Chat
   chatHistory: ChatMessage[];
   composerDraft: string;
+  selectedSkillId: string | null;
+
+  // Agent Runtime v2 event surface
+  activeRunId: string | null;
+  agentEventsByRunId: Record<string, AgentEvent[]>;
 
   // Executed actions (for UI display)
   lastExecutedActions: AgentAction[];
@@ -77,21 +87,28 @@ interface AgentState {
   openPanel: () => void;
   closePanel: () => void;
   setComposerDraft: (draft: string) => void;
+  setSelectedSkillId: (skillId: string | null) => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
   appendToLastAssistant: (chunk: string) => void;
   startTextSegment: () => void;
   setWorking: (working: boolean) => void;
   setAbortController: (controller: AbortController | null) => void;
   clearHistory: () => void;
-  hydrateMessages: (
-    messages: Array<{ role: string; content: Array<{ type: "text"; content: string }> }>,
-  ) => void;
+  hydrateMessages: (messages: Array<{ role: string; content: AgentMessageSegment[] }>) => void;
+  hydrateAgentEvents: (events: AgentEvent[]) => void;
   interrupt: () => void;
+  appendAgentEvent: (event: AgentEvent) => void;
+  updateAgentEvent: (event: AgentEvent) => void;
   addExecutedAction: (action: AgentAction) => void;
   clearExecutedActions: () => void;
   addActionToLastAssistant: (action: ActionStatus) => void;
   updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => void;
   updateActionByTaskId: (taskId: string, updates: Partial<ActionStatus>) => void;
+  addGenerationTaskToLastAssistant: (segment: GenerationTaskSegmentInput) => void;
+  updateGenerationTaskByTaskId: (
+    taskId: string,
+    updates: Partial<Omit<GenerationTaskSegmentInput, "taskId">>,
+  ) => boolean;
 }
 
 function generateId(): string {
@@ -103,6 +120,9 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   isWorking: false,
   chatHistory: [],
   composerDraft: "",
+  selectedSkillId: null,
+  activeRunId: null,
+  agentEventsByRunId: {},
   lastExecutedActions: [],
   abortController: null,
   editorRef: null,
@@ -138,6 +158,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set({ isOpen: false });
   },
   setComposerDraft: (draft) => set({ composerDraft: draft }),
+  setSelectedSkillId: (skillId) => set({ selectedSkillId: skillId }),
 
   addMessage: (role, content) => {
     const id = generateId();
@@ -187,7 +208,14 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   setAbortController: (controller) => set({ abortController: controller }),
 
-  clearHistory: () => set({ chatHistory: [], composerDraft: "" }),
+  clearHistory: () =>
+    set({
+      chatHistory: [],
+      composerDraft: "",
+      selectedSkillId: null,
+      activeRunId: null,
+      agentEventsByRunId: {},
+    }),
 
   hydrateMessages: (messages) => {
     const hydrated: ChatMessage[] = messages.map((m) => ({
@@ -199,12 +227,52 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set({ chatHistory: hydrated });
   },
 
+  hydrateAgentEvents: (events) => {
+    const eventsByRunId: Record<string, AgentEvent[]> = {};
+    for (const event of events) {
+      eventsByRunId[event.runId] = [...(eventsByRunId[event.runId] ?? []), event];
+    }
+
+    set({
+      activeRunId: events.at(-1)?.runId ?? null,
+      agentEventsByRunId: eventsByRunId,
+    });
+  },
+
   interrupt: () => {
     const { abortController } = get();
     if (abortController) {
       abortController.abort();
       set({ abortController: null, isWorking: false });
     }
+  },
+
+  appendAgentEvent: (event) => {
+    set((s) => ({
+      activeRunId: event.runId,
+      agentEventsByRunId: {
+        ...s.agentEventsByRunId,
+        [event.runId]: [...(s.agentEventsByRunId[event.runId] ?? []), event],
+      },
+    }));
+  },
+
+  updateAgentEvent: (event) => {
+    set((s) => {
+      const events = s.agentEventsByRunId[event.runId] ?? [];
+      const hasEvent = events.some((existing) => existing.id === event.id);
+      const nextEvents = hasEvent
+        ? events.map((existing) => (existing.id === event.id ? event : existing))
+        : [...events, event];
+
+      return {
+        activeRunId: event.runId,
+        agentEventsByRunId: {
+          ...s.agentEventsByRunId,
+          [event.runId]: nextEvents,
+        },
+      };
+    });
   },
 
   addExecutedAction: (action) => {
@@ -274,5 +342,60 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       // No matching action found — return unchanged state
       return s;
     });
+  },
+
+  addGenerationTaskToLastAssistant: (segment) => {
+    set((s) => {
+      const history = [...s.chatHistory];
+      const last = history[history.length - 1];
+      if (!last || last.role !== "assistant") return s;
+
+      const segments = [...last.segments];
+      const existingIndex = segments.findIndex(
+        (existing) => existing.type === "generation_task" && existing.taskId === segment.taskId,
+      );
+      const nextSegment: AgentMessageGenerationTaskSegment = {
+        type: "generation_task",
+        ...segment,
+      };
+
+      if (existingIndex >= 0) {
+        const existing = segments[existingIndex];
+        if (existing.type === "generation_task") {
+          segments[existingIndex] = { ...existing, ...nextSegment };
+        }
+      } else {
+        segments.push(nextSegment);
+      }
+
+      history[history.length - 1] = { ...last, segments };
+      return { chatHistory: history };
+    });
+  },
+
+  updateGenerationTaskByTaskId: (taskId, updates) => {
+    let didUpdate = false;
+    set((s) => {
+      const history = [...s.chatHistory];
+      for (let msgIdx = history.length - 1; msgIdx >= 0; msgIdx--) {
+        const msg = history[msgIdx];
+        if (msg.role !== "assistant") continue;
+
+        for (let segIdx = 0; segIdx < msg.segments.length; segIdx++) {
+          const seg = msg.segments[segIdx];
+          if (seg.type !== "generation_task" || seg.taskId !== taskId) continue;
+
+          const newSegments = [...msg.segments];
+          newSegments[segIdx] = { ...seg, ...updates };
+          const newHistory = [...history];
+          newHistory[msgIdx] = { ...msg, segments: newSegments };
+          didUpdate = true;
+          return { chatHistory: newHistory };
+        }
+      }
+
+      return s;
+    });
+    return didUpdate;
   },
 }));

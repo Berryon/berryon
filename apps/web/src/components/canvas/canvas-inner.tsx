@@ -1,6 +1,7 @@
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
+import { clearCanvasSelection } from "@/lib/canvas-selection";
 import { removeTypographyShapesFromSnapshot } from "@/lib/canvas-snapshot-migration";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -120,6 +121,8 @@ export function CanvasInner({
       hasLoadedRef.current = true;
       migrateVideoShapes(editor);
       if (removedCount > 0) requestAnimationFrame(() => requestCanvasSave());
+      clearCanvasSelection(editor);
+      useAgentStore.getState().setSelectedShapeInfo(null);
       // @ts-expect-error -- history.clear() is protected in tldraw types but needed here
       editor.history.clear();
     } catch (e) {

@@ -1,5 +1,5 @@
 import { readGenerationBinding } from "@/lib/generation-binding";
-import type { GenerationTaskSummary } from "@repo/shared";
+import type { AgentMediaResultEvent, GenerationTaskSummary } from "@repo/shared";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 
 type ResolutionStatus = Extract<
@@ -31,6 +31,26 @@ function getTaskOperation(task: GenerationTaskSummary): string | null {
 
   const operation = (payload as { operation?: unknown }).operation;
   return typeof operation === "string" ? operation : null;
+}
+
+function getPayloadString(task: GenerationTaskSummary, key: "name" | "prompt"): string | undefined {
+  const payload = task.requestPayload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return undefined;
+  }
+
+  const directValue = (payload as Record<string, unknown>)[key];
+  if (typeof directValue === "string" && directValue.trim().length > 0) {
+    return directValue;
+  }
+
+  const nestedPayload = (payload as { payload?: unknown }).payload;
+  if (!nestedPayload || typeof nestedPayload !== "object" || Array.isArray(nestedPayload)) {
+    return undefined;
+  }
+
+  const nestedValue = (nestedPayload as Record<string, unknown>)[key];
+  return typeof nestedValue === "string" && nestedValue.trim().length > 0 ? nestedValue : undefined;
 }
 
 export function collectPendingGenerationBindings(
@@ -79,6 +99,40 @@ export function getResultForBinding(
     mediaId: result.mediaId,
     resultUrl: result.url,
   };
+}
+
+export function getAgentMediaResultEventsForTask(
+  task: GenerationTaskSummary,
+  runId: string,
+): AgentMediaResultEvent[] {
+  if (task.source !== "agent" || task.status !== "succeeded" || !task.results) {
+    return [];
+  }
+
+  const prompt = getPayloadString(task, "prompt");
+  const name = getPayloadString(task, "name");
+  const createdAt = task.finishedAt ?? task.updatedAt;
+
+  return task.results.map((result) => {
+    const payload: AgentMediaResultEvent["payload"] = {
+      mediaType: result.mediaType,
+      url: result.url,
+      taskId: task.id,
+      mediaId: result.mediaId,
+    };
+
+    if (prompt) payload.prompt = prompt;
+    if (task.providerModel) payload.model = task.providerModel;
+    if (name) payload.name = name;
+
+    return {
+      id: `${task.id}:media_result:${result.mediaId}`,
+      runId,
+      createdAt,
+      type: "media_result",
+      payload,
+    };
+  });
 }
 
 export function getGenerationTaskResolutionToasts(

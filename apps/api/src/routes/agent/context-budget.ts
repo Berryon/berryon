@@ -1,0 +1,223 @@
+import type { AgentContextInput, AgentContextShape, BrandContext } from "@repo/shared";
+
+const DEFAULT_MAX_CONTEXT_CHARS = 12_000;
+const SUMMARY_SHAPE_LIMIT = 80;
+const SELECTED_SHAPE_LIMIT = 12;
+const TASK_SUMMARY_LIMIT = 10;
+const RECENT_STEP_LIMIT = 8;
+
+interface AgentModelPreferencesLike {
+  imageModelId?: string;
+  videoModelId?: string;
+}
+
+export interface AgentRecentStepSummary {
+  turnIndex: number;
+  stopReason?: string | null;
+  summary?: string;
+  toolNames?: string[];
+}
+
+export interface ContextBudgetTelemetry {
+  estimatedInputTokens: number;
+  contextChars: number;
+  maxContextChars: number;
+  shapeCount: number;
+  selectedShapeCount: number;
+  taskSummaryCount: number;
+  recentStepCount: number;
+  truncated: boolean;
+}
+
+export interface AgentContextBudget {
+  text: string;
+  telemetry: ContextBudgetTelemetry;
+}
+
+export interface BuildContextBudgetParams {
+  canvasContext: AgentContextInput;
+  brandContext?: BrandContext;
+  modelPreferences?: AgentModelPreferencesLike;
+  recentSteps?: AgentRecentStepSummary[];
+  maxContextChars?: number;
+}
+
+export function buildContextBudget({
+  canvasContext,
+  brandContext,
+  modelPreferences,
+  recentSteps = [],
+  maxContextChars = DEFAULT_MAX_CONTEXT_CHARS,
+}: BuildContextBudgetParams): AgentContextBudget {
+  const selectedSet = new Set(canvasContext.selectedShapeIds);
+  const selectedShapes = canvasContext.shapes.filter((shape) => selectedSet.has(shape.id));
+  const summarizedShapes = canvasContext.shapes.filter((shape) => !selectedSet.has(shape.id));
+  const sections = [
+    "## Context Budget",
+    "Image/video context contains metadata and URLs only; no pixel-level vision input is available.",
+    formatCanvasOverview(canvasContext.shapes),
+    formatSelectedShapes(selectedShapes),
+    formatSummarizedShapes(summarizedShapes),
+    formatTaskSummaries(canvasContext.taskSummaries ?? []),
+    formatRecentSteps(recentSteps),
+    formatBrandSummary(brandContext),
+    formatModelPreferences(modelPreferences),
+  ].filter(Boolean);
+
+  const rawText = sections.join("\n");
+  const { text, truncated } = truncateContext(rawText, maxContextChars);
+  return {
+    text,
+    telemetry: {
+      estimatedInputTokens: estimateTokens(text),
+      contextChars: text.length,
+      maxContextChars,
+      shapeCount: canvasContext.shapes.length,
+      selectedShapeCount: selectedShapes.length,
+      taskSummaryCount: (canvasContext.taskSummaries ?? []).length,
+      recentStepCount: recentSteps.length,
+      truncated,
+    },
+  };
+}
+
+function formatCanvasOverview(shapes: AgentContextInput["shapes"]) {
+  if (shapes.length === 0) return "\n## Current Canvas\nThe canvas is empty.";
+  const typeCounts = new Map<string, number>();
+  for (const shape of shapes) typeCounts.set(shape.type, (typeCounts.get(shape.type) ?? 0) + 1);
+  const summary = Array.from(typeCounts.entries())
+    .map(([type, count]) => `${count} ${type}`)
+    .join(", ");
+  return `\n## Current Canvas\nTotal: ${shapes.length} shapes (${summary})`;
+}
+
+function formatSelectedShapes(shapes: AgentContextShape[]) {
+  if (shapes.length === 0) return "";
+  const lines = shapes.slice(0, SELECTED_SHAPE_LIMIT).map((shape) => {
+    let line = formatShapeGeometry(shape);
+    if (shape.props && Object.keys(shape.props).length > 0) {
+      line += ` props: ${JSON.stringify(shape.props)}`;
+    }
+    return line;
+  });
+  return `\n## Selected Objects\n${lines.join("\n")}`;
+}
+
+function formatSummarizedShapes(shapes: AgentContextShape[]) {
+  if (shapes.length === 0) return "";
+  const lines = shapes.slice(0, SUMMARY_SHAPE_LIMIT).map((shape) => {
+    let line = formatShapeGeometry(shape);
+    const safeProps = pickSummaryProps(shape.props);
+    if (safeProps && Object.keys(safeProps).length > 0) {
+      line += ` props: ${JSON.stringify(safeProps)}`;
+    }
+    return line;
+  });
+  const omitted =
+    shapes.length > SUMMARY_SHAPE_LIMIT
+      ? `\n- ${shapes.length - SUMMARY_SHAPE_LIMIT} more shapes omitted`
+      : "";
+  return `\n## Canvas Shape Summary\n${lines.join("\n")}${omitted}`;
+}
+
+function formatShapeGeometry(shape: AgentContextShape) {
+  return `- [${shape.id}] ${shape.type} at (${shape.x}, ${shape.y}) size ${shape.w}x${shape.h}`;
+}
+
+function pickSummaryProps(props: Record<string, unknown> | undefined) {
+  if (!props) return null;
+  const out: Record<string, unknown> = {};
+  for (const key of ["assetUrl", "text", "title", "role"]) {
+    const value = props[key];
+    if (typeof value === "string" && value.length > 0) out[key] = truncateText(value, 160);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function formatTaskSummaries(taskSummaries: NonNullable<AgentContextInput["taskSummaries"]>) {
+  if (taskSummaries.length === 0) return "";
+  const lines = taskSummaries.slice(0, TASK_SUMMARY_LIMIT).map((task) => {
+    const parts = [
+      `[${task.id}] ${task.type}`,
+      `status=${task.status}`,
+      task.source ? `source=${task.source}` : "",
+      task.model ? `model=${task.model}` : "",
+      typeof task.resultCount === "number" ? `results=${task.resultCount}` : "",
+      task.prompt ? `prompt="${truncateText(task.prompt, 240)}"` : "",
+    ].filter(Boolean);
+    return `- ${parts.join(" ")}`;
+  });
+  return `\n## Task Summaries\n${lines.join("\n")}`;
+}
+
+function formatRecentSteps(recentSteps: AgentRecentStepSummary[]) {
+  if (recentSteps.length === 0) return "";
+  const lines = recentSteps.slice(-RECENT_STEP_LIMIT).map((step) => {
+    const tools = step.toolNames?.length ? ` tools=${step.toolNames.join(",")}` : "";
+    const stopReason = step.stopReason ? ` stop=${step.stopReason}` : "";
+    const summary = step.summary ? ` ${truncateText(step.summary, 240)}` : "";
+    return `- turn ${step.turnIndex}${stopReason}${tools}${summary}`;
+  });
+  return `\n## Recent Steps\n${lines.join("\n")}`;
+}
+
+function formatBrandSummary(brandContext?: BrandContext) {
+  if (!brandContext) return "";
+  const colors = brandContext.colors.map((color) => color.hex).join(", ");
+  const fonts = brandContext.typography.fontFamilies?.join(", ") || "Not specified";
+  const voice = brandContext.voice.tone.join(", ");
+  const references = formatVisualReferences(brandContext);
+  return `\n## Brand Context
+- Brand name: ${brandContext.brandName}
+- Positioning: ${brandContext.positioning}
+- Style: ${brandContext.styleSummary}
+- Colors: ${colors || "Not specified"}
+- Typography: ${fonts}; ${brandContext.typography.personality}
+- Voice: ${voice || "Not specified"}
+- Visual references: ${references}`;
+}
+
+function formatVisualReferences(brandContext: BrandContext): string {
+  const references = brandContext.references.filter(
+    (reference) => reference.useAsGenerationReference,
+  );
+  if (references.length === 0) return "None";
+  return references
+    .map((reference) => {
+      const label = stripEmbeddedImageData(reference.note?.trim() || reference.type);
+      return `${reference.type}: ${label}`;
+    })
+    .join("; ");
+}
+
+function formatModelPreferences(modelPreferences?: AgentModelPreferencesLike) {
+  if (!modelPreferences?.imageModelId && !modelPreferences?.videoModelId) return "";
+  const lines = [
+    "\n## Model Preferences",
+    "The user selected these generation models for this request.",
+  ];
+  if (modelPreferences.imageModelId) lines.push(`- Image model: ${modelPreferences.imageModelId}`);
+  if (modelPreferences.videoModelId) lines.push(`- Video model: ${modelPreferences.videoModelId}`);
+  return lines.join("\n");
+}
+
+function truncateContext(text: string, maxChars: number) {
+  if (text.length <= maxChars) return { text, truncated: false };
+  const suffix = "\n[Context truncated to budget]";
+  return {
+    text: `${text.slice(0, Math.max(0, maxChars - suffix.length))}${suffix}`,
+    truncated: true,
+  };
+}
+
+function estimateTokens(text: string) {
+  return Math.max(1, Math.ceil(text.length / 4));
+}
+
+function truncateText(text: string, maxLength: number) {
+  return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+}
+
+function stripEmbeddedImageData(value: string) {
+  return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
+}

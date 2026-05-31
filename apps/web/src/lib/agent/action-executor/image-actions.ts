@@ -2,6 +2,7 @@
  * Generation task agent actions (unified image + video)
  */
 
+import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   createPlaceholderShape,
   getPlaceholderDimensions,
@@ -66,6 +67,7 @@ export function executeGenerationTaskSubmitted(
       name: action.name,
       position,
     });
+    requestCanvasSave();
 
     // Register task in the generation task store so GenerationTaskSync starts polling.
     // projectId comes from the SSE event payload (set by the backend).

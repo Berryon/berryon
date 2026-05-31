@@ -2,17 +2,16 @@
  * Agent Chat Route
  * POST / — SSE streaming endpoint for AI agent conversation
  * Uses <message> XML for chat text + Anthropic tool_use for all actions
- * Multi-turn loop: continues when stop_reason="tool_use" and tools are present
+ * Delegates the multi-turn loop to agent-runtime.ts
  */
 
-import type Anthropic from "@anthropic-ai/sdk";
-import { brandContextSchema } from "@repo/shared";
-import { asc, eq } from "drizzle-orm";
+import { agentContextSchema, brandContextSchema } from "@repo/shared";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { db } from "../../db";
-import { agentMessages } from "../../db/schema";
+import { agentMessages, agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
 import { createLLMProvider } from "../../lib/llm-provider";
@@ -20,14 +19,19 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
-import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
-import type { EmitActionContext } from "./emit-action";
-import { buildDynamicSystemBlock, buildMessages, buildStaticSystemBlock } from "./prompt";
-import { streamAndEmitTurn } from "./stream-turn";
-import { buildToolResult } from "./tool-result";
+import { runAgentRuntime, writeAgentEvent } from "./agent-runtime";
+import {
+  type AgentRecentStepSummary,
+  buildBudgetedDynamicSystemBlock,
+  buildMessages,
+  buildStaticSystemBlock,
+} from "./prompt";
+import {
+  buildProductSkillChoiceMessage,
+  buildProductSkillSystemBlock,
+  routeProductSkill,
+} from "./skill-runtime";
 import { buildAgentTools } from "./tools";
-
-const MAX_TURNS = 20;
 
 const generationOverridesSchema = z
   .object({
@@ -39,26 +43,8 @@ const generationOverridesSchema = z
 const chatRequestSchema = z.object({
   projectId: z.string().min(1),
   message: z.string().min(1).max(10000),
-  canvasContext: z.object({
-    shapes: z.array(
-      z.object({
-        id: z.string(),
-        type: z.string(),
-        x: z.number(),
-        y: z.number(),
-        w: z.number(),
-        h: z.number(),
-        props: z.record(z.unknown()).optional(),
-      }),
-    ),
-    selectedShapeIds: z.array(z.string()),
-    viewportBounds: z.object({
-      x: z.number(),
-      y: z.number(),
-      w: z.number(),
-      h: z.number(),
-    }),
-  }),
+  canvasContext: agentContextSchema,
+  selectedSkillId: z.string().min(1).optional(),
   generationOverrides: generationOverridesSchema,
   brandContext: brandContextSchema.optional(),
 });
@@ -74,6 +60,57 @@ async function loadServerBrandContext(projectId: string) {
     console.warn("[Agent] Failed to load brand brief:", error);
     return null;
   }
+}
+
+async function loadRecentAgentStepSummaries(
+  projectId: string,
+  userId: string,
+): Promise<AgentRecentStepSummary[]> {
+  const rows = await db
+    .select({
+      turnIndex: agentSteps.turnIndex,
+      stopReason: agentSteps.stopReason,
+      responseContent: agentSteps.responseContent,
+    })
+    .from(agentSteps)
+    .innerJoin(agentRuns, eq(agentSteps.runId, agentRuns.id))
+    .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, userId)))
+    .orderBy(desc(agentSteps.createdAt))
+    .limit(8);
+
+  return rows.reverse().map((row) => ({
+    turnIndex: row.turnIndex,
+    stopReason: row.stopReason,
+    summary: summarizeStepResponse(row.responseContent),
+    toolNames: extractStepToolNames(row.responseContent),
+  }));
+}
+
+function summarizeStepResponse(responseContent: unknown): string {
+  const record = toRecord(responseContent);
+  const messageTexts = Array.isArray(record.messageTexts)
+    ? record.messageTexts.filter((text): text is string => typeof text === "string")
+    : [];
+  if (messageTexts.length > 0) return messageTexts.join(" ").slice(0, 240);
+  if (typeof record.rawText !== "string") return "";
+  return record.rawText
+    .replace(/<\/?[a-z_]+[^>]*>/gi, "")
+    .trim()
+    .slice(0, 240);
+}
+
+function extractStepToolNames(responseContent: unknown): string[] {
+  const record = toRecord(responseContent);
+  if (!Array.isArray(record.toolUseBlocks)) return [];
+  return record.toolUseBlocks
+    .map((tool) => toRecord(tool).name)
+    .filter((name): name is string => typeof name === "string" && name.length > 0);
+}
+
+function toRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 chatRoute.post("/", async (c) => {
@@ -103,6 +140,60 @@ chatRoute.post("/", async (c) => {
   const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
   if (error) return error;
 
+  const skillRoute = routeProductSkill({
+    message: body.message,
+    selectedSkillId: body.selectedSkillId,
+  });
+  if (skillRoute.kind === "needs_choice") {
+    const [userMessage] = await db
+      .insert(agentMessages)
+      .values({
+        projectId: body.projectId,
+        userId: session.user.id,
+        role: "user",
+        content: [{ type: "text", content: body.message }],
+      })
+      .returning({ id: agentMessages.id });
+
+    const [agentRun] = await db
+      .insert(agentRuns)
+      .values({
+        projectId: body.projectId,
+        userId: session.user.id,
+        status: "completed",
+        userMessageId: userMessage.id,
+        selectedSkillId: null,
+        model: "skill-router",
+      })
+      .returning({ id: agentRuns.id });
+
+    await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
+      role: "user",
+      text: body.message,
+    });
+    const choiceMessage = buildProductSkillChoiceMessage(skillRoute);
+    await db.insert(agentMessages).values({
+      projectId: body.projectId,
+      userId: session.user.id,
+      role: "assistant",
+      content: [{ type: "text", content: choiceMessage }],
+    });
+    await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
+      role: "assistant",
+      text: choiceMessage,
+    });
+
+    return streamSSE(c, async (stream) => {
+      await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+      await stream.writeSSE({
+        event: "message_delta",
+        data: JSON.stringify({ text: choiceMessage }),
+      });
+      await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+      await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
+    });
+  }
+
   const anthropicApiKey = process.env.ANTHROPIC_API_KEY ?? env.ANTHROPIC_API_KEY;
   if (!anthropicApiKey) {
     return errors.serviceUnavailable(c, "AI agent is not configured (no ANTHROPIC_API_KEY)");
@@ -119,190 +210,72 @@ chatRoute.post("/", async (c) => {
     content: m.content,
   }));
 
-  await db.insert(agentMessages).values({
-    projectId: body.projectId,
-    userId: session.user.id,
-    role: "user",
-    content: [{ type: "text", content: body.message }],
-  });
+  const [userMessage] = await db
+    .insert(agentMessages)
+    .values({
+      projectId: body.projectId,
+      userId: session.user.id,
+      role: "user",
+      content: [{ type: "text", content: body.message }],
+    })
+    .returning({ id: agentMessages.id });
 
   const brandContext = body.brandContext ?? (await loadServerBrandContext(body.projectId));
+  const recentSteps = await loadRecentAgentStepSummaries(body.projectId, session.user.id);
+  const dynamicContext = buildBudgetedDynamicSystemBlock(
+    body.canvasContext,
+    brandContext ?? undefined,
+    body.generationOverrides,
+    { recentSteps },
+  );
+  const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const systemBlocks = [
     buildStaticSystemBlock(),
-    buildDynamicSystemBlock(body.canvasContext, brandContext ?? undefined),
+    dynamicContext.block,
+    ...(skillSystemBlock ? [skillSystemBlock] : []),
   ];
   const messages = buildMessages(chatHistory, body.message, body.canvasContext);
 
   const llm = createLLMProvider({ ...env, ANTHROPIC_API_KEY: anthropicApiKey });
   const { client, model: modelName } = llm;
 
-  const agentTools = buildAgentTools({
-    imageModelPreference: body.generationOverrides?.imageModelId,
-    videoModelPreference: body.generationOverrides?.videoModelId,
+  const [agentRun] = await db
+    .insert(agentRuns)
+    .values({
+      projectId: body.projectId,
+      userId: session.user.id,
+      status: "running",
+      userMessageId: userMessage.id,
+      selectedSkillId: skillRoute.skill?.id ?? null,
+      model: modelName,
+    })
+    .returning({ id: agentRuns.id });
+
+  await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
+    role: "user",
+    text: body.message,
   });
 
-  const sessionId = crypto.randomUUID();
-  const sessionStart = performance.now();
+  const agentTools = buildAgentTools();
 
-  return streamSSE(c, async (stream) => {
-    const turnLogs: TurnLog[] = [];
-    const allMessageTexts: string[] = [];
-    let sessionError: string | undefined;
-
-    // Create abort controller to propagate client disconnect to LLM streams
-    const clientAbort = new AbortController();
-    stream.onAbort(() => {
-      console.log("[Agent] SSE stream aborted by client");
-      clientAbort.abort();
-    });
-
-    try {
-      const emitCtx: EmitActionContext = {
-        aiService: c.var.aiService,
-        userId: session.user.id,
-        projectId: body.projectId,
-        extraMessageTexts: [],
-        generationOverrides: body.generationOverrides,
-        brandContext: brandContext ?? undefined,
-      };
-
-      let currentMessages: Array<{
-        role: "user" | "assistant";
-        content: string | Anthropic.ContentBlockParam[];
-      }> = messages.map((m) => ({ ...m }));
-
-      for (let turn = 0; turn < MAX_TURNS; turn++) {
-        // Check if client disconnected before starting turn
-        if (clientAbort.signal.aborted) {
-          console.log("[Agent] Client disconnected, stopping multi-turn loop");
-          break;
-        }
-
-        console.log(`[Agent] === Turn ${turn + 1}/${MAX_TURNS} start ===`);
-        const turnResult = await streamAndEmitTurn(
-          client,
-          modelName,
-          systemBlocks,
-          currentMessages,
-          stream,
-          emitCtx,
-          agentTools,
-          clientAbort.signal,
-        );
-        allMessageTexts.push(...turnResult.messageTexts);
-        turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
-
-        // Guard: if LLM returned completely empty response (no text, no tools),
-        // emit a fallback message so the user doesn't see a silent void.
-        const isEmpty =
-          turnResult.messageTexts.length === 0 &&
-          turnResult.toolUseBlocks.length === 0 &&
-          !turnResult.rawText.trim();
-        if (isEmpty) {
-          console.warn(`[Agent] Turn ${turn + 1} returned empty response, emitting fallback`);
-          const fallback = "Sorry, I didn't generate a response. Please try again.";
-          await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
-          await stream.writeSSE({
-            event: "message_delta",
-            data: JSON.stringify({ text: fallback }),
-          });
-          await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
-          allMessageTexts.push(fallback);
-          break;
-        }
-
-        console.log(
-          `[Agent] === Turn ${turn + 1} end === shouldContinue:`,
-          turnResult.shouldContinue,
-        );
-
-        if (!turnResult.shouldContinue) break;
-
-        // Build next turn messages
-        // Add assistant message with ALL content blocks (thinking + text + tool_use).
-        // Providers like MiniMax require complete round-trip of assistant content.
-        const assistantContent: Anthropic.ContentBlockParam[] = [];
-        for (const thinking of turnResult.thinkingBlocks) {
-          assistantContent.push({ type: "thinking", thinking } as Anthropic.ContentBlockParam);
-        }
-        if (turnResult.rawText) {
-          assistantContent.push({ type: "text", text: turnResult.rawText });
-        }
-        for (const tool of turnResult.toolUseBlocks) {
-          assistantContent.push({
-            type: "tool_use",
-            id: tool.toolUseId,
-            name: tool.name,
-            input: tool.input,
-          });
-        }
-
-        currentMessages = [
-          ...currentMessages,
-          { role: "assistant" as const, content: assistantContent },
-        ];
-
-        // Add tool results if there were tool_use blocks
-        if (turnResult.toolUseBlocks.length > 0) {
-          const toolResults: Anthropic.ToolResultBlockParam[] = turnResult.toolUseBlocks.map(
-            (tool) => ({
-              type: "tool_result" as const,
-              tool_use_id: tool.toolUseId,
-              content: buildToolResult(tool, turnResult.extraTexts),
-            }),
-          );
-          currentMessages.push({
-            role: "user" as const,
-            content: toolResults as unknown as Anthropic.ContentBlockParam[],
-          });
-        } else {
-          currentMessages.push({
-            role: "user" as const,
-            content: "[System: Actions executed successfully.]",
-          });
-        }
-      }
-
-      const assistantSegments = allMessageTexts.map((text) => ({
-        type: "text" as const,
-        content: text,
-      }));
-      if (assistantSegments.length > 0) {
-        await db.insert(agentMessages).values({
-          projectId: body.projectId,
-          userId: session.user.id,
-          role: "assistant",
-          content: assistantSegments,
-        });
-      }
-
-      await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Unknown error";
-      sessionError = message;
-      console.error("[Agent] Stream error:", message);
-      await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
-    } finally {
-      // Write JSONL log (fire-and-forget, never block the response)
-      try {
-        writeSessionLog({
-          sessionId,
-          projectId: body.projectId,
-          userId: session.user.id,
-          timestamp: new Date().toISOString(),
-          userMessage: body.message,
-          model: modelName,
-          totalTurns: turnLogs.length,
-          totalDurationMs: performance.now() - sessionStart,
-          finalMessageTexts: allMessageTexts,
-          turns: turnLogs,
-          error: sessionError,
-        });
-      } catch {
-        // Logging must never crash the request
-      }
-    }
-  });
+  return streamSSE(c, (stream) =>
+    runAgentRuntime({
+      stream,
+      client,
+      modelName,
+      systemBlocks,
+      initialMessages: messages.map((message) => ({ ...message })),
+      tools: agentTools,
+      runId: agentRun.id,
+      projectId: body.projectId,
+      userId: session.user.id,
+      userMessage: body.message,
+      aiService: c.var.aiService,
+      generationOverrides: body.generationOverrides,
+      brandContext: brandContext ?? undefined,
+      contextBudget: dynamicContext.budget.telemetry,
+    }),
+  );
 });
 
 export default chatRoute;

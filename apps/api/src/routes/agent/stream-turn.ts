@@ -4,11 +4,18 @@
  * emits SSE events, executes server-side tool actions.
  */
 
+import { createHash } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
 import type { TurnLog } from "./agent-logger";
-import type { EmitActionContext } from "./emit-action";
+import type {
+  EmitActionContext,
+  ToolConfirmationRequest,
+  ToolExecutionStatus,
+} from "./emit-action";
 import { emitToolAction } from "./emit-action";
+import { buildToolConfirmationRequest } from "./tool-confirmation";
+import { getAgentToolDefinition, shouldDisableParallelToolUse } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
 import { extractMessagePayload, parseMessages } from "./xml-parser";
 
@@ -28,6 +35,18 @@ export interface TurnResult {
   rawText: string;
   /** Tool use blocks that need tool_result in next turn */
   toolUseBlocks: ToolUseAction[];
+  /** Execution statuses returned by registry tool handlers */
+  toolStatuses: ToolExecutionStatus[];
+  /** Pending confirmations that intentionally blocked tool execution */
+  confirmationRequests: ToolConfirmationRequest[];
+  /** Complete assistant content from Anthropic MessageStream.finalMessage(), with stream fallback */
+  assistantContent: Anthropic.ContentBlockParam[];
+  /** Persistable copy of the final Anthropic message content */
+  messageContent: unknown[];
+  /** Provider usage from the final message when available */
+  usage: Record<string, unknown> | null;
+  /** Stable hash of the provider request context for this turn */
+  requestHash: string;
   /** Thinking blocks to round-trip in assistant messages (required by some providers) */
   thinkingBlocks: string[];
   /** Logging data for this turn */
@@ -77,18 +96,24 @@ export async function streamAndEmitTurn(
   const llmStart = performance.now();
   let llmFirstChunk: number | null = null;
 
-  const messageStream = client.messages.stream({
+  const toolChoice = shouldDisableParallelToolUse(tools)
+    ? { type: "auto" as const, disable_parallel_tool_use: true }
+    : { type: "auto" as const };
+  const providerRequest = {
     model: modelName,
     max_tokens: MAX_TOKENS,
     system: systemBlocks,
     messages: turnMessages as Anthropic.MessageParam[],
     tools,
-    tool_choice: { type: "auto" },
-  });
+    tool_choice: toolChoice,
+  };
+  const requestHash = hashProviderRequest(providerRequest);
+  const messageStream = client.messages.stream(providerRequest);
 
   // Wire up client disconnect to abort LLM stream
+  let abortHandler: (() => void) | undefined;
   if (abortSignal) {
-    const abortHandler = () => {
+    abortHandler = () => {
       console.log("[Agent] Client disconnected, aborting LLM stream");
       messageStream.abort();
     };
@@ -100,102 +125,132 @@ export async function streamAndEmitTurn(
     }
   }
 
-  for await (const event of messageStream) {
-    // Check if aborted mid-stream (defensive, stream should already be aborted)
-    if (abortSignal?.aborted || stream.aborted) {
-      console.log("[Agent] Detected abort during stream iteration, breaking");
-      break;
-    }
-
-    if (!llmFirstChunk) {
-      llmFirstChunk = performance.now();
-      console.log(`[Agent] LLM first chunk: ${(llmFirstChunk - llmStart).toFixed(0)}ms`);
-    }
-    if (event.type === "content_block_start") {
-      if (event.content_block.type === "tool_use") {
-        currentToolName = event.content_block.name;
-        currentToolId = event.content_block.id;
-        currentToolInput = "";
-      } else if (event.content_block.type === "thinking") {
-        insideThinking = true;
-        currentThinkingText = "";
+  try {
+    for await (const event of messageStream) {
+      // Check if aborted mid-stream (defensive, stream should already be aborted)
+      if (abortSignal?.aborted || stream.aborted) {
+        console.log("[Agent] Detected abort during stream iteration, breaking");
+        break;
       }
-    } else if (event.type === "content_block_delta") {
-      if (event.delta.type === "thinking_delta") {
-        currentThinkingText += (event.delta as { thinking: string }).thinking;
-      } else if (event.delta.type === "text_delta") {
-        const chunk = event.delta.text;
-        fullText += chunk;
 
-        // Stream only content inside <message>...</message> to the client.
-        // Process char-by-char to handle tags split across chunks, batch output.
-        let pendingText = "";
-        for (const ch of chunk) {
-          if (ch === "<") {
-            // Flush pending text before entering a tag
-            if (pendingText && insideMessage) {
-              await stream.writeSSE({
-                event: "message_delta",
-                data: JSON.stringify({ text: pendingText }),
-              });
-              pendingText = "";
-            }
-            tagBuffer = "<";
-          } else if (tagBuffer) {
-            tagBuffer += ch;
-            if (ch === ">") {
-              if (tagBuffer === "<message>") {
-                insideMessage = true;
-                everEnteredMessage = true;
-                await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
-              } else if (tagBuffer === "</message>") {
-                insideMessage = false;
-                await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+      if (!llmFirstChunk) {
+        llmFirstChunk = performance.now();
+        console.log(`[Agent] LLM first chunk: ${(llmFirstChunk - llmStart).toFixed(0)}ms`);
+      }
+      if (event.type === "content_block_start") {
+        if (event.content_block.type === "tool_use") {
+          currentToolName = event.content_block.name;
+          currentToolId = event.content_block.id;
+          currentToolInput = "";
+        } else if (event.content_block.type === "thinking") {
+          insideThinking = true;
+          currentThinkingText = "";
+        }
+      } else if (event.type === "content_block_delta") {
+        if (event.delta.type === "thinking_delta") {
+          currentThinkingText += (event.delta as { thinking: string }).thinking;
+        } else if (event.delta.type === "text_delta") {
+          const chunk = event.delta.text;
+          fullText += chunk;
+
+          // Stream only content inside <message>...</message> to the client.
+          // Process char-by-char to handle tags split across chunks, batch output.
+          let pendingText = "";
+          for (const ch of chunk) {
+            if (ch === "<") {
+              // Flush pending text before entering a tag
+              if (pendingText && insideMessage) {
+                await stream.writeSSE({
+                  event: "message_delta",
+                  data: JSON.stringify({ text: pendingText }),
+                });
+                pendingText = "";
               }
-              tagBuffer = "";
+              tagBuffer = "<";
+            } else if (tagBuffer) {
+              tagBuffer += ch;
+              if (ch === ">") {
+                if (tagBuffer === "<message>") {
+                  insideMessage = true;
+                  everEnteredMessage = true;
+                  await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+                } else if (tagBuffer === "</message>") {
+                  insideMessage = false;
+                  await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+                }
+                tagBuffer = "";
+              }
+            } else if (insideMessage) {
+              pendingText += ch;
             }
-          } else if (insideMessage) {
-            pendingText += ch;
           }
+          // Flush remaining text from this chunk
+          if (pendingText) {
+            await stream.writeSSE({
+              event: "message_delta",
+              data: JSON.stringify({ text: pendingText }),
+            });
+          }
+        } else if (event.delta.type === "input_json_delta") {
+          currentToolInput += event.delta.partial_json;
         }
-        // Flush remaining text from this chunk
-        if (pendingText) {
-          await stream.writeSSE({
-            event: "message_delta",
-            data: JSON.stringify({ text: pendingText }),
-          });
+      } else if (event.type === "content_block_stop") {
+        if (insideThinking) {
+          if (currentThinkingText) {
+            thinkingBlocks.push(currentThinkingText);
+          }
+          insideThinking = false;
+          currentThinkingText = "";
+        } else if (currentToolName && currentToolId) {
+          try {
+            const input = currentToolInput ? JSON.parse(currentToolInput) : {};
+            toolUseBlocks.push({
+              toolUseId: currentToolId,
+              name: currentToolName,
+              input,
+            });
+          } catch {
+            console.warn("[Agent] Failed to parse tool input:", currentToolInput.slice(0, 200));
+          }
+          currentToolName = "";
+          currentToolId = "";
+          currentToolInput = "";
         }
-      } else if (event.delta.type === "input_json_delta") {
-        currentToolInput += event.delta.partial_json;
+      } else if (event.type === "message_delta") {
+        stopReason = (event as { delta: { stop_reason?: string } }).delta.stop_reason || "";
       }
-    } else if (event.type === "content_block_stop") {
-      if (insideThinking) {
-        if (currentThinkingText) {
-          thinkingBlocks.push(currentThinkingText);
-        }
-        insideThinking = false;
-        currentThinkingText = "";
-      } else if (currentToolName && currentToolId) {
-        try {
-          const input = currentToolInput ? JSON.parse(currentToolInput) : {};
-          toolUseBlocks.push({
-            toolUseId: currentToolId,
-            name: currentToolName,
-            input,
-          });
-        } catch {
-          console.warn("[Agent] Failed to parse tool input:", currentToolInput.slice(0, 200));
-        }
-        currentToolName = "";
-        currentToolId = "";
-        currentToolInput = "";
-      }
-    } else if (event.type === "message_delta") {
-      stopReason = (event as { delta: { stop_reason?: string } }).delta.stop_reason || "";
+    }
+  } finally {
+    if (abortSignal && abortHandler) {
+      abortSignal.removeEventListener("abort", abortHandler);
     }
   }
 
   const llmEnd = performance.now();
+  const messageStreamWithFinal = messageStream as {
+    finalMessage?: () => Promise<Anthropic.Message>;
+  };
+  const finalMessage =
+    !abortSignal?.aborted && !stream.aborted && messageStreamWithFinal.finalMessage
+      ? await messageStreamWithFinal.finalMessage()
+      : null;
+  const fallbackAssistantContent = buildFallbackAssistantContent(
+    thinkingBlocks,
+    fullText,
+    toolUseBlocks,
+  );
+  const assistantContent =
+    finalMessage?.content && finalMessage.content.length > 0
+      ? (finalMessage.content as unknown as Anthropic.ContentBlockParam[])
+      : fallbackAssistantContent;
+  const messageContent =
+    finalMessage?.content && finalMessage.content.length > 0
+      ? (finalMessage.content as unknown[])
+      : (assistantContent as unknown[]);
+  const finalStopReason = finalMessage?.stop_reason ?? stopReason;
+  const usage = finalMessage?.usage
+    ? (finalMessage.usage as unknown as Record<string, unknown>)
+    : null;
 
   // Parse messages from text (only <message> tags)
   const messages = parseMessages(fullText);
@@ -225,12 +280,35 @@ export async function streamAndEmitTurn(
   }
 
   // All tool_use blocks are real actions — emit each one
+  const toolStatuses: ToolExecutionStatus[] = [];
+  const confirmationRequests: ToolConfirmationRequest[] = [];
   for (const tool of toolUseBlocks) {
-    await emitToolAction(tool, stream, turnCtx);
+    const confirmationRequest = buildToolConfirmationRequest(tool, {
+      generationOverrides: turnCtx.generationOverrides,
+    });
+    if (confirmationRequest) {
+      const definition = getAgentToolDefinition(tool.name);
+      confirmationRequests.push(confirmationRequest);
+      toolStatuses.push({
+        toolCallId: tool.toolUseId,
+        toolName: tool.name,
+        status: "pending",
+        labelKey: definition?.renderHint.labelKey,
+        mutatesCanvas: definition?.mutatesCanvas,
+        costsCredits: definition?.costsCredits,
+        requiresConfirmation: true,
+      });
+      turnCtx.extraMessageTexts.push(
+        `[${tool.name}] Waiting for user confirmation (${confirmationRequest.confirmationId}).`,
+      );
+      continue;
+    }
+    toolStatuses.push(await emitToolAction(tool, stream, turnCtx));
   }
 
   // Flow control: continue only if LLM requested tool_use and there are tools to process
-  const shouldContinue = stopReason === "tool_use" && toolUseBlocks.length > 0;
+  const shouldContinue =
+    confirmationRequests.length === 0 && finalStopReason === "tool_use" && toolUseBlocks.length > 0;
 
   console.log(
     `[Agent] LLM timing: total=${(llmEnd - llmStart).toFixed(0)}ms, TTFC=${llmFirstChunk ? (llmFirstChunk - llmStart).toFixed(0) : "N/A"}ms`,
@@ -240,7 +318,7 @@ export async function streamAndEmitTurn(
     "[Agent] Tool use blocks:",
     toolUseBlocks.map((t) => t.name),
   );
-  console.log("[Agent] Stop reason:", stopReason, "shouldContinue:", shouldContinue);
+  console.log("[Agent] Stop reason:", finalStopReason, "shouldContinue:", shouldContinue);
 
   const turnLogData: TurnResult["turnLogData"] = {
     model: modelName,
@@ -248,7 +326,7 @@ export async function streamAndEmitTurn(
     messageCount: turnMessages.length,
     toolCount: tools.length,
     rawText: fullText,
-    stopReason,
+    stopReason: finalStopReason,
     ttfcMs: llmFirstChunk ? llmFirstChunk - llmStart : null,
     totalMs: llmEnd - llmStart,
     hasMessageTag: everEnteredMessage,
@@ -262,7 +340,56 @@ export async function streamAndEmitTurn(
     extraTexts: extraMessageTexts,
     rawText: fullText,
     toolUseBlocks,
+    toolStatuses,
+    confirmationRequests,
+    assistantContent,
+    messageContent,
+    usage,
+    requestHash,
     thinkingBlocks,
     turnLogData,
   };
+}
+
+function hashProviderRequest(request: unknown): string {
+  return createHash("sha256").update(stableStringify(request)).digest("hex");
+}
+
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableStringify(item)).join(",")}]`;
+  }
+
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, entryValue]) => entryValue !== undefined)
+    .sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey));
+  return `{${entries
+    .map(([key, entryValue]) => `${JSON.stringify(key)}:${stableStringify(entryValue)}`)
+    .join(",")}}`;
+}
+
+function buildFallbackAssistantContent(
+  thinkingBlocks: string[],
+  rawText: string,
+  toolUseBlocks: ToolUseAction[],
+): Anthropic.ContentBlockParam[] {
+  const assistantContent: Anthropic.ContentBlockParam[] = [];
+  for (const thinking of thinkingBlocks) {
+    assistantContent.push({ type: "thinking", thinking } as Anthropic.ContentBlockParam);
+  }
+  if (rawText) {
+    assistantContent.push({ type: "text", text: rawText });
+  }
+  for (const tool of toolUseBlocks) {
+    assistantContent.push({
+      type: "tool_use",
+      id: tool.toolUseId,
+      name: tool.name,
+      input: tool.input,
+    });
+  }
+  return assistantContent;
 }

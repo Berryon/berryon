@@ -1,0 +1,126 @@
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { servicesMiddleware } from "../../middleware/services";
+import { createMockServices } from "../../test/mocks";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockResolvedValue({
+    user: {
+      id: "test-user-id",
+      name: "Test User",
+      email: "test@example.com",
+    },
+    session: { id: "test-session-id" },
+  }),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+const mockMessagesStream = vi.fn();
+
+vi.mock("@anthropic-ai/sdk", () => ({
+  default: vi.fn().mockImplementation(() => ({
+    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+  })),
+}));
+
+vi.mock("../../lib/generation-task-service", () => ({
+  GenerationTaskSubmissionError: class GenerationTaskSubmissionError extends Error {},
+  submitGenerationTask: vi.fn().mockResolvedValue({ id: "task-skill-runtime" }),
+}));
+
+import chatRoute from "./chat";
+
+function createTestApp() {
+  const { aiService, r2Service } = createMockServices();
+  const app = new Hono();
+  app.use("*", servicesMiddleware({ aiService, r2Service }));
+  app.route("/chat", chatRoute);
+  return app;
+}
+
+function createMockXMLStream(xmlText: string) {
+  return {
+    [Symbol.asyncIterator]: async function* () {
+      yield {
+        type: "content_block_delta" as const,
+        index: 0,
+        delta: { type: "text_delta" as const, text: xmlText },
+      };
+      yield { type: "message_delta" as const, delta: { stop_reason: "end_turn" } };
+    },
+  };
+}
+
+const validRequestBody = {
+  projectId: "",
+  message: "What do you see on my canvas?",
+  canvasContext: {
+    shapes: [{ id: "shape:1", type: "image", x: 100, y: 200, w: 300, h: 400 }],
+    selectedShapeIds: ["shape:1"],
+    viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+  },
+};
+
+describe("Agent Chat Skill Runtime", () => {
+  beforeEach(async () => {
+    await cleanupDatabase();
+    const user = await createTestUser({ id: "test-user-id", credits: 1000 });
+    const project = await createTestProject(user.id);
+    validRequestBody.projectId = project.id;
+    process.env.ANTHROPIC_API_KEY = "test-api-key";
+    mockMessagesStream.mockReset();
+    mockMessagesStream.mockImplementation(() =>
+      createMockXMLStream("<message>I can see your canvas!</message>"),
+    );
+  });
+
+  it("passes explicit Product Skill context to Anthropic SDK", async () => {
+    const app = createTestApp();
+    await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...validRequestBody, selectedSkillId: "logo_design" }),
+    });
+
+    expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+    const call = mockMessagesStream.mock.calls[0][0];
+    expect(call.system).toHaveLength(3);
+    expect(call.system[2].text).toContain("Product Skill");
+    expect(call.system[2].text).toContain("logo_design");
+    expect(call.system[2].text).toContain("confidence: 1");
+  });
+
+  it("lets low-confidence creative requests continue as normal chat", async () => {
+    const app = createTestApp();
+    const res = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...validRequestBody, message: "帮我做一个设计" }),
+    });
+
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain("请选择一个具体能力");
+    expect(text).toContain("I can see your canvas!");
+    expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not force a Product Skill when the user asks for design consultation only", async () => {
+    const app = createTestApp();
+    const res = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validRequestBody,
+        message: "我在做一个高端防晒品牌，先不要生成图，帮我梳理 3 个视觉方向。",
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain("请选择一个具体能力");
+    expect(text).toContain("I can see your canvas!");
+    expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+  });
+});

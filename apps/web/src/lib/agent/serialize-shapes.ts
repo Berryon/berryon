@@ -1,29 +1,27 @@
+import { type AgentContext, type AgentContextShape, agentContextSchema } from "@repo/shared";
 import type { Editor } from "tldraw";
 
-export interface SimpleShape {
-  id: string;
-  type: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  props?: Record<string, unknown>;
-}
+const SCRIPT_CONTENT_MAX_LENGTH = 500;
+const SELECTED_SCRIPT_CONTENT_MAX_LENGTH = 2000;
+const STORYBOARD_ROWS_MAX_COUNT = 12;
 
-export interface CanvasContext {
-  shapes: SimpleShape[];
-  selectedShapeIds: string[];
-  viewportBounds: { x: number; y: number; w: number; h: number };
-}
+export type SimpleShape = AgentContextShape;
+export type CanvasContext = AgentContext;
 
 /**
  * Serialize all shapes on canvas for agent consumption
  * Rounds coordinates to integers to reduce token usage
  */
 export function serializeShapesForAgent(editor: Editor): SimpleShape[] {
+  return serializeShapes(editor, []);
+}
+
+function serializeShapes(editor: Editor, selectedShapeIds: string[]): SimpleShape[] {
+  const selectedSet = new Set(selectedShapeIds.map(String));
   const shapes = editor.getCurrentPageShapes();
   return shapes.map((shape) => {
     const bounds = editor.getShapeGeometry(shape).bounds;
+    const isSelected = selectedSet.has(String(shape.id));
     const result: SimpleShape = {
       id: shape.id,
       type: shape.type,
@@ -34,7 +32,7 @@ export function serializeShapesForAgent(editor: Editor): SimpleShape[] {
     };
 
     // Include relevant props based on shape type
-    const props = extractRelevantProps(shape);
+    const props = extractRelevantProps(editor, shape, isSelected);
     if (props && Object.keys(props).length > 0) {
       result.props = props;
     }
@@ -48,39 +46,191 @@ export function serializeShapesForAgent(editor: Editor): SimpleShape[] {
  */
 export function buildCanvasContext(editor: Editor): CanvasContext {
   const viewportBounds = editor.getViewportPageBounds();
-  return {
-    shapes: serializeShapesForAgent(editor),
-    selectedShapeIds: editor.getSelectedShapeIds().map(String),
+  const selectedShapeIds = editor.getSelectedShapeIds().map(String);
+  return agentContextSchema.parse({
+    shapes: serializeShapes(editor, selectedShapeIds),
+    selectedShapeIds,
     viewportBounds: {
       x: Math.round(viewportBounds.x),
       y: Math.round(viewportBounds.y),
       w: Math.round(viewportBounds.w),
       h: Math.round(viewportBounds.h),
     },
-  };
+  });
 }
 
-function extractRelevantProps(shape: { type: string; props: unknown }): Record<
-  string,
-  unknown
-> | null {
+function extractRelevantProps(
+  editor: Editor,
+  shape: { type: string; props: unknown; meta?: unknown },
+  isSelected: boolean,
+): Record<string, unknown> | null {
   const props = shape.props as Record<string, unknown>;
   switch (shape.type) {
     case "image":
-      return props.url ? { assetUrl: props.url } : null;
+      return isSelected
+        ? extractSelectedMediaProps(editor, props, shape.meta, "image")
+        : extractMediaSummary(props);
     case "video":
-      return props.url ? { assetUrl: props.url } : null;
+      return isSelected
+        ? extractSelectedMediaProps(editor, props, shape.meta, "video")
+        : extractMediaSummary(props);
     case "text":
       return props.text ? { text: props.text } : null;
     case "script": {
       const content = typeof props.content === "string" ? props.content : "";
-      return {
+      const maxLength = isSelected ? SELECTED_SCRIPT_CONTENT_MAX_LENGTH : SCRIPT_CONTENT_MAX_LENGTH;
+      const result: Record<string, unknown> = {
         title: props.title || "",
         // Truncate long scripts to avoid token bloat
-        content: content.length > 500 ? `${content.slice(0, 500)}…` : content,
+        content: truncateText(content, maxLength),
       };
+      if (isSelected) result.contentLength = content.length;
+      return result;
     }
+    case "storyboard":
+    case "storyboard-table":
+      return isSelected ? extractStoryboardProps(props) : null;
     default:
       return null;
   }
+}
+
+function extractMediaSummary(props: Record<string, unknown>): Record<string, unknown> | null {
+  const assetUrl = pickString(props.url, props.assetUrl);
+  return assetUrl ? { assetUrl } : null;
+}
+
+function extractSelectedMediaProps(
+  editor: Editor,
+  props: Record<string, unknown>,
+  metaInput: unknown,
+  mediaType: "image" | "video",
+): Record<string, unknown> | null {
+  const meta = toRecord(metaInput);
+  const assetId = pickString(props.assetId);
+  const assetProps = assetId ? getAssetProps(editor, assetId) : {};
+  const out: Record<string, unknown> = {};
+  addValue(out, "assetId", assetId);
+  const assetUrl =
+    mediaType === "video"
+      ? pickString(meta.videoUrl, assetProps.src, props.url, props.assetUrl)
+      : pickString(meta.localPreviewUrl, assetProps.src, props.url, props.assetUrl);
+  addValue(out, "assetUrl", assetUrl);
+  addValue(out, "name", pickString(meta.name, assetProps.name));
+  addValue(out, "mimeType", pickString(assetProps.mimeType));
+  addValue(out, "source", pickString(meta.source));
+  addValue(out, "mediaType", pickString(meta.mediaType) ?? mediaType);
+  addValue(out, "prompt", pickString(meta.prompt));
+  addValue(out, "modelId", pickString(meta.modelId));
+  addValue(out, "modelName", pickString(meta.modelName));
+  addValue(out, "aspectRatio", pickString(meta.aspectRatio));
+  addValue(out, "imageSize", pickString(meta.imageSize));
+  addValue(out, "quality", pickString(meta.quality));
+  addValue(out, "imageId", pickString(meta.imageId));
+  addValue(out, "duration", pickNumber(meta.duration));
+  addValue(out, "resolution", pickString(meta.resolution));
+  addValue(out, "sourceVideoUrl", pickString(meta.sourceVideoUrl));
+  addValue(out, "originalWidth", pickNumber(meta.originalWidth, assetProps.w));
+  addValue(out, "originalHeight", pickNumber(meta.originalHeight, assetProps.h));
+  addValue(out, "requestedWidth", pickNumber(meta.requestedWidth));
+  addValue(out, "requestedHeight", pickNumber(meta.requestedHeight));
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function extractStoryboardProps(props: Record<string, unknown>): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
+  addStringProp(out, props, "title");
+  const rows = Array.isArray(props.rows) ? props.rows.map(toStoryboardRow).filter(Boolean) : [];
+  out.rowCount = rows.length;
+  if (rows.length > 0) out.rows = rows.slice(0, STORYBOARD_ROWS_MAX_COUNT);
+  const characters = Array.isArray(props.characters)
+    ? props.characters.map(toStoryboardCharacter).filter(Boolean)
+    : [];
+  if (characters.length > 0) out.characters = characters;
+  const refImageIds = Array.isArray(props.refImageIds)
+    ? props.refImageIds.filter((id) => typeof id === "string")
+    : [];
+  if (refImageIds.length > 0) out.refImageIds = refImageIds;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function toStoryboardRow(value: unknown): Record<string, unknown> | null {
+  const row = toRecordOrUndefined(value);
+  if (!row) return null;
+  return pickRecordStrings(row, [
+    "id",
+    "name",
+    "timeRange",
+    "shotType",
+    "cameraWork",
+    "soundEffect",
+    "dialogue",
+    "scene",
+  ]);
+}
+
+function toStoryboardCharacter(value: unknown): Record<string, unknown> | null {
+  const character = toRecordOrUndefined(value);
+  if (!character) return null;
+  const result = pickRecordStrings(character, ["shapeId", "name", "thumbnailUrl"]);
+  const referenceUrls = Array.isArray(character.referenceUrls)
+    ? character.referenceUrls.filter((url) => typeof url === "string")
+    : [];
+  if (referenceUrls.length > 0) result.referenceUrls = referenceUrls;
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+function pickRecordStrings(
+  record: Record<string, unknown>,
+  keys: string[],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of keys) addValue(out, key, pickString(record[key]));
+  return out;
+}
+
+function addStringProp(
+  out: Record<string, unknown>,
+  props: Record<string, unknown>,
+  key: string,
+  maxLength?: number,
+) {
+  const value = props[key];
+  if (typeof value !== "string" || value.length === 0) return;
+  out[key] = maxLength && value.length > maxLength ? `${value.slice(0, maxLength)}…` : value;
+}
+
+function getAssetProps(editor: Editor, assetId: string): Record<string, unknown> {
+  const asset = editor.getAsset(assetId as Parameters<Editor["getAsset"]>[0]) as
+    | { props?: Record<string, unknown> }
+    | null
+    | undefined;
+  return asset?.props ?? {};
+}
+
+function pickString(...values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === "string" && value.length > 0);
+}
+
+function pickNumber(...values: unknown[]): number | undefined {
+  return values.find(
+    (value): value is number => typeof value === "number" && Number.isFinite(value),
+  );
+}
+
+function addValue(out: Record<string, unknown>, key: string, value: unknown) {
+  if (value !== undefined && value !== null) out[key] = value;
+}
+
+function toRecord(value: unknown): Record<string, unknown> {
+  return toRecordOrUndefined(value) ?? {};
+}
+
+function toRecordOrUndefined(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  return value as Record<string, unknown>;
+}
+
+function truncateText(value: string, maxLength: number): string {
+  return value.length > maxLength ? `${value.slice(0, maxLength)}…` : value;
 }

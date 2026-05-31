@@ -5,12 +5,18 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import type { Editor, createShapeId } from "tldraw";
 
+function getShapeByAgentId(editor: Editor, shapeId: string) {
+  const direct = editor.getShape(shapeId as ReturnType<typeof createShapeId>);
+  if (direct || shapeId.startsWith("shape:")) return direct;
+  return editor.getShape(`shape:${shapeId}` as ReturnType<typeof createShapeId>);
+}
+
 export function executeMoveShape(
   action: { shapeId: string; x: number; y: number },
   editor: Editor,
 ): boolean {
   try {
-    const shape = editor.getShape(action.shapeId as ReturnType<typeof createShapeId>);
+    const shape = getShapeByAgentId(editor, action.shapeId);
     if (!shape) {
       console.warn("[Agent] Shape not found for move:", action.shapeId);
       return false;
@@ -32,7 +38,7 @@ export function executeMoveShape(
 
 export function executeDeleteShape(action: { shapeId: string }, editor: Editor): boolean {
   try {
-    const shape = editor.getShape(action.shapeId as ReturnType<typeof createShapeId>);
+    const shape = getShapeByAgentId(editor, action.shapeId);
     if (!shape) {
       console.warn("[Agent] Shape not found for delete:", action.shapeId);
       return false;
@@ -50,9 +56,9 @@ export function executeDeleteShape(action: { shapeId: string }, editor: Editor):
 export function executeSelectShape(action: { shapeIds: string[] }, editor: Editor): boolean {
   try {
     // Filter to only valid existing shape IDs
-    const validIds = action.shapeIds.filter((id) =>
-      editor.getShape(id as ReturnType<typeof createShapeId>),
-    );
+    const validIds = action.shapeIds
+      .map((id) => getShapeByAgentId(editor, id)?.id)
+      .filter((id): id is ReturnType<typeof createShapeId> => Boolean(id));
 
     if (validIds.length === 0) {
       console.warn("[Agent] No valid shapes to select");
@@ -74,7 +80,7 @@ export function executeArrangeShapes(
   try {
     let updated = 0;
     for (const pos of action.positions) {
-      const shape = editor.getShape(pos.shapeId as ReturnType<typeof createShapeId>);
+      const shape = getShapeByAgentId(editor, pos.shapeId);
       if (!shape) continue;
       editor.updateShape({ id: shape.id, type: shape.type, x: pos.x, y: pos.y });
       updated++;

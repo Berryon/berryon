@@ -1,0 +1,432 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
+import type { AgentEvent, AgentMessageSegment } from "@repo/shared";
+import { eq } from "drizzle-orm";
+import { db } from "../../db";
+import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
+import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
+import { buildCanvasChangePayload } from "./canvas-change-events";
+import type { ContextBudgetTelemetry } from "./context-budget";
+import type {
+  EmitActionContext,
+  GenerationOverrides,
+  ToolConfirmationRequest,
+  ToolExecutionStatus,
+} from "./emit-action";
+import { type SSEStream, type TurnResult, streamAndEmitTurn } from "./stream-turn";
+import { getAgentToolDefinition } from "./tool-registry";
+import { type ToolUseAction, buildToolResult } from "./tool-result";
+
+const MAX_TURNS = 20;
+
+type AgentEventPayload<TType extends AgentEvent["type"]> = Extract<
+  AgentEvent,
+  { type: TType }
+>["payload"];
+
+type AgentRuntimeStream = SSEStream & {
+  onAbort: (callback: () => void) => void;
+};
+
+interface RunAgentRuntimeParams {
+  stream: AgentRuntimeStream;
+  client: Anthropic;
+  modelName: string;
+  systemBlocks: TextBlockParam[];
+  initialMessages: Array<{
+    role: "user" | "assistant";
+    content: string | Anthropic.ContentBlockParam[];
+  }>;
+  tools: Anthropic.Tool[];
+  runId: string;
+  projectId: string;
+  userId: string;
+  userMessage: string;
+  aiService: EmitActionContext["aiService"];
+  generationOverrides?: GenerationOverrides;
+  brandContext?: EmitActionContext["brandContext"];
+  contextBudget?: ContextBudgetTelemetry;
+}
+
+export async function writeAgentEvent<TType extends AgentEvent["type"]>(
+  runId: string,
+  projectId: string,
+  userId: string,
+  type: TType,
+  payload: AgentEventPayload<TType>,
+) {
+  await db.insert(agentEvents).values({ runId, projectId, userId, type, payload });
+}
+
+async function writeAgentTextEvents(
+  runId: string,
+  projectId: string,
+  userId: string,
+  role: "user" | "assistant",
+  texts: string[],
+) {
+  if (texts.length === 0) return;
+
+  await db.insert(agentEvents).values(
+    texts.map((text) => ({
+      runId,
+      projectId,
+      userId,
+      type: "text_segment" as const,
+      payload: { role, text },
+    })),
+  );
+}
+
+async function writeAgentToolCallEvents(
+  runId: string,
+  projectId: string,
+  userId: string,
+  tools: ToolUseAction[],
+) {
+  if (tools.length === 0) return;
+
+  await db.insert(agentEvents).values(
+    tools.map((tool) => {
+      const definition = getAgentToolDefinition(tool.name);
+      return {
+        runId,
+        projectId,
+        userId,
+        type: "tool_call" as const,
+        payload: {
+          toolCallId: tool.toolUseId,
+          toolName: tool.name,
+          labelKey: definition?.renderHint.labelKey,
+          input: tool.input,
+          mutatesCanvas: definition?.mutatesCanvas,
+          costsCredits: definition?.costsCredits,
+          requiresConfirmation: definition?.requiresConfirmation,
+        },
+      };
+    }),
+  );
+}
+
+async function writeAgentToolStatusEvents(
+  runId: string,
+  projectId: string,
+  userId: string,
+  statuses: ToolExecutionStatus[],
+) {
+  if (statuses.length === 0) return;
+
+  await db.insert(agentEvents).values(
+    statuses.map((status) => ({
+      runId,
+      projectId,
+      userId,
+      type: "tool_status" as const,
+      payload: {
+        toolCallId: status.toolCallId,
+        toolName: status.toolName,
+        status: status.status,
+        labelKey: status.labelKey,
+        error: status.error,
+        taskId: status.taskId,
+        mutatesCanvas: status.mutatesCanvas,
+        costsCredits: status.costsCredits,
+        requiresConfirmation: status.requiresConfirmation,
+      },
+    })),
+  );
+}
+
+async function writeAgentCanvasChangeEvents(
+  runId: string,
+  projectId: string,
+  userId: string,
+  turnResult: TurnResult,
+) {
+  const statusByToolCallId = new Map(
+    turnResult.toolStatuses.map((status) => [status.toolCallId, status] as const),
+  );
+  const payloads = turnResult.toolUseBlocks
+    .map((tool) => buildCanvasChangePayload(tool, statusByToolCallId.get(tool.toolUseId)))
+    .filter((payload): payload is AgentEventPayload<"canvas_change"> => Boolean(payload));
+
+  if (payloads.length === 0) return;
+
+  await db.insert(agentEvents).values(
+    payloads.map((payload) => ({
+      runId,
+      projectId,
+      userId,
+      type: "canvas_change" as const,
+      payload,
+    })),
+  );
+}
+
+async function writeAgentConfirmationRequestEvents(
+  runId: string,
+  projectId: string,
+  userId: string,
+  requests: ToolConfirmationRequest[],
+) {
+  if (requests.length === 0) return;
+
+  await db.insert(agentEvents).values(
+    requests.map((request) => ({
+      runId,
+      projectId,
+      userId,
+      type: "confirmation_request" as const,
+      payload: {
+        confirmationId: request.confirmationId,
+        status: "pending" as const,
+        toolCallId: request.toolCallId,
+        toolName: request.toolName,
+        toolInput: request.toolInput,
+        generationOverrides: request.generationOverrides,
+        title: request.title,
+        message: request.message,
+        confirmLabel: request.confirmLabel,
+        cancelLabel: request.cancelLabel,
+        destructive: request.destructive,
+        estimatedCredits: request.estimatedCredits,
+        estimatedCreditsRange: request.estimatedCreditsRange,
+        costEstimateKind: request.costEstimateKind,
+      },
+    })),
+  );
+}
+
+export async function runAgentRuntime({
+  stream,
+  client,
+  modelName,
+  systemBlocks,
+  initialMessages,
+  tools,
+  runId,
+  projectId,
+  userId,
+  userMessage,
+  aiService,
+  generationOverrides,
+  brandContext,
+  contextBudget,
+}: RunAgentRuntimeParams): Promise<void> {
+  const sessionId = crypto.randomUUID();
+  const sessionStart = performance.now();
+  const turnLogs: TurnLog[] = [];
+  const allMessageTexts: string[] = [];
+  const assistantSegments: AgentMessageSegment[] = [];
+  let sessionError: string | undefined;
+  let finalRunStatus: "completed" | "waiting_for_confirmation" = "completed";
+
+  const clientAbort = new AbortController();
+  stream.onAbort(() => {
+    console.log("[Agent] SSE stream aborted by client");
+    clientAbort.abort();
+  });
+
+  try {
+    const emitCtx: EmitActionContext = {
+      aiService,
+      userId,
+      projectId,
+      extraMessageTexts: [],
+      generationOverrides,
+      brandContext,
+    };
+
+    let currentMessages = initialMessages.map((message) => ({ ...message }));
+
+    for (let turn = 0; turn < MAX_TURNS; turn++) {
+      if (clientAbort.signal.aborted) {
+        console.log("[Agent] Client disconnected, stopping multi-turn loop");
+        break;
+      }
+
+      console.log(`[Agent] === Turn ${turn + 1}/${MAX_TURNS} start ===`);
+      const turnResult = await streamAndEmitTurn(
+        client,
+        modelName,
+        systemBlocks,
+        currentMessages,
+        stream,
+        emitCtx,
+        tools,
+        clientAbort.signal,
+      );
+      allMessageTexts.push(...turnResult.messageTexts);
+      assistantSegments.push(
+        ...turnResult.messageTexts.map(
+          (text): AgentMessageSegment => ({
+            type: "text",
+            content: text,
+          }),
+        ),
+      );
+      assistantSegments.push(
+        ...turnResult.toolStatuses
+          .filter((status) => status.generationTask)
+          .map(
+            (status): AgentMessageSegment => ({
+              type: "generation_task",
+              ...status.generationTask!,
+            }),
+          ),
+      );
+      turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
+
+      await db.insert(agentSteps).values({
+        runId,
+        turnIndex: turn,
+        provider: "anthropic",
+        model: modelName,
+        responseContent: {
+          rawText: turnResult.rawText,
+          messageTexts: turnResult.messageTexts,
+          toolUseBlocks: turnResult.toolUseBlocks,
+          messageContent: turnResult.messageContent,
+          contextBudget,
+        },
+        requestHash: turnResult.requestHash,
+        stopReason: turnResult.turnLogData.stopReason,
+        usage: buildStepUsage(turnResult.usage, contextBudget),
+      });
+      await writeAgentTextEvents(runId, projectId, userId, "assistant", turnResult.messageTexts);
+      await writeAgentToolCallEvents(runId, projectId, userId, turnResult.toolUseBlocks);
+      await writeAgentToolStatusEvents(runId, projectId, userId, turnResult.toolStatuses);
+      await writeAgentCanvasChangeEvents(runId, projectId, userId, turnResult);
+      await writeAgentConfirmationRequestEvents(
+        runId,
+        projectId,
+        userId,
+        turnResult.confirmationRequests,
+      );
+
+      const isEmpty =
+        turnResult.messageTexts.length === 0 &&
+        turnResult.toolUseBlocks.length === 0 &&
+        !turnResult.rawText.trim();
+      if (isEmpty) {
+        console.warn(`[Agent] Turn ${turn + 1} returned empty response, emitting fallback`);
+        const fallback = "Sorry, I didn't generate a response. Please try again.";
+        await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+        await stream.writeSSE({
+          event: "message_delta",
+          data: JSON.stringify({ text: fallback }),
+        });
+        await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+        allMessageTexts.push(fallback);
+        assistantSegments.push({ type: "text", content: fallback });
+        await writeAgentEvent(runId, projectId, userId, "text_segment", {
+          role: "assistant",
+          text: fallback,
+        });
+        break;
+      }
+
+      console.log(
+        `[Agent] === Turn ${turn + 1} end === shouldContinue:`,
+        turnResult.shouldContinue,
+      );
+
+      if (turnResult.confirmationRequests.length > 0) {
+        finalRunStatus = "waiting_for_confirmation";
+        break;
+      }
+
+      if (!turnResult.shouldContinue) break;
+
+      currentMessages = [
+        ...currentMessages,
+        { role: "assistant" as const, content: turnResult.assistantContent },
+      ];
+
+      if (turnResult.toolUseBlocks.length > 0) {
+        const toolResults: Anthropic.ToolResultBlockParam[] = turnResult.toolUseBlocks.map(
+          (tool) => ({
+            type: "tool_result" as const,
+            tool_use_id: tool.toolUseId,
+            content: buildToolResult(tool, turnResult.extraTexts),
+          }),
+        );
+        currentMessages.push({
+          role: "user" as const,
+          content: toolResults as unknown as Anthropic.ContentBlockParam[],
+        });
+      } else {
+        currentMessages.push({
+          role: "user" as const,
+          content: "[System: Actions executed successfully.]",
+        });
+      }
+    }
+
+    if (assistantSegments.length > 0) {
+      await db.insert(agentMessages).values({
+        projectId,
+        userId,
+        role: "assistant",
+        content: assistantSegments,
+      });
+    }
+
+    await db
+      .update(agentRuns)
+      .set({
+        status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
+        updatedAt: new Date(),
+      })
+      .where(eq(agentRuns.id, runId));
+
+    await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    sessionError = message;
+    console.error("[Agent] Stream error:", message);
+    await writeAgentEvent(runId, projectId, userId, "error", {
+      message,
+      retryable: true,
+    });
+    await db
+      .update(agentRuns)
+      .set({ status: "failed", updatedAt: new Date() })
+      .where(eq(agentRuns.id, runId));
+    await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
+  } finally {
+    try {
+      writeSessionLog({
+        sessionId,
+        projectId,
+        userId,
+        timestamp: new Date().toISOString(),
+        userMessage,
+        model: modelName,
+        totalTurns: turnLogs.length,
+        totalDurationMs: performance.now() - sessionStart,
+        finalMessageTexts: allMessageTexts,
+        turns: turnLogs,
+        error: sessionError,
+      });
+    } catch {
+      // Logging must never crash the request
+    }
+  }
+}
+
+function buildStepUsage(
+  providerUsage: Record<string, unknown> | null,
+  contextBudget?: ContextBudgetTelemetry,
+): Record<string, unknown> | null {
+  if (!providerUsage && !contextBudget) return null;
+  const usage: Record<string, unknown> = { ...(providerUsage ?? {}) };
+  if (contextBudget) {
+    usage.estimated_context_tokens = contextBudget.estimatedInputTokens;
+    usage.context_chars = contextBudget.contextChars;
+    usage.context_truncated = contextBudget.truncated;
+  }
+  if (!("cache_creation_input_tokens" in usage)) usage.cache_creation_input_tokens = 0;
+  if (!("cache_read_input_tokens" in usage)) usage.cache_read_input_tokens = 0;
+  return usage;
+}
