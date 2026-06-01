@@ -3,6 +3,11 @@
  * Tests for GET and DELETE /api/agent/messages
  */
 
+import {
+  type AgentMessageSegment,
+  agentDisplayMessageFixtures,
+  agentMessageSegmentSchema,
+} from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +45,19 @@ async function insertMessage(projectId: string, userId: string, role: string, co
   await db.execute(sql`
     INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
     VALUES (${projectId}, ${userId}, ${role}, ${segments}::jsonb, NOW())
+  `);
+}
+
+async function insertMessageSegments(
+  projectId: string,
+  userId: string,
+  role: string,
+  segments: AgentMessageSegment[],
+) {
+  const db = getDb();
+  await db.execute(sql`
+    INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
+    VALUES (${projectId}, ${userId}, ${role}, ${JSON.stringify(segments)}::jsonb, NOW())
   `);
 }
 
@@ -84,6 +102,27 @@ describe("Agent Messages Route", () => {
       expect(json.data.messages[0].content).toEqual([{ type: "text", content: "Hello" }]);
       expect(json.data.messages[1].role).toBe("assistant");
       expect(json.data.messages[2].content).toEqual([{ type: "text", content: "Help me" }]);
+    });
+
+    it("returns persisted generation task message segments unchanged and schema-valid", async () => {
+      const segments = agentDisplayMessageFixtures.imageGenerationSucceeded;
+      await insertMessageSegments(testProject.id, testUser.id, "assistant", segments);
+
+      const app = createTestApp();
+      const res = await app.request(`/messages?projectId=${testProject.id}`);
+      expect(res.status).toBe(200);
+
+      const json = (await res.json()) as {
+        success: boolean;
+        data: {
+          messages: Array<{ role: string; content: AgentMessageSegment[] }>;
+        };
+      };
+      expect(json.data.messages).toHaveLength(1);
+      expect(json.data.messages[0].content).toEqual(segments);
+      for (const segment of json.data.messages[0].content) {
+        expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
+      }
     });
 
     it("should return 401 when not authenticated", async () => {

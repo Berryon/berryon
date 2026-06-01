@@ -55,6 +55,7 @@ export * from "./config/referrals";
 
 // Agent schemas
 export * from "./schemas/agent";
+export * from "./schemas/agent-display-fixtures";
 export * from "./schemas/agent-context";
 export * from "./schemas/agent-skills";
 export * from "./schemas/agent-tools";

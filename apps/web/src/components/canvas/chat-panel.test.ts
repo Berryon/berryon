@@ -49,12 +49,16 @@ test("chat panel composer lets users remove individual selected canvas context c
 
 test("chat panel content exposes actionable empty-state prompts and clearer message hierarchy", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
+  const bubbleSource = readFileSync(
+    resolve(import.meta.dirname, "agent-message-bubble.tsx"),
+    "utf8",
+  );
 
   assert.match(source, /chat\.starterPromptCreate/);
   assert.match(source, /chat\.starterPromptSelection/);
   assert.match(source, /chat\.starterPromptIdeas/);
   assert.match(source, /setComposerDraft|onStarterPrompt/);
-  assert.match(source, /max-w-\[80%\]|max-w-\[78%\]/);
+  assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);
 });
 
 test("chat panel surfaces clearer working and retry feedback", () => {
@@ -63,7 +67,7 @@ test("chat panel surfaces clearer working and retry feedback", () => {
     "utf8",
   );
   const contentSource = readFileSync(
-    resolve(import.meta.dirname, "chat-panel-content.tsx"),
+    resolve(import.meta.dirname, "agent-message-bubble.tsx"),
     "utf8",
   );
 
@@ -152,6 +156,35 @@ test("chat panel keeps generation status and media results inside message-owned 
   assert.deepEqual(getVisibleAgentEvents([generationToolEvent, mediaResultEvent], false), [
     generationToolEvent,
     mediaResultEvent,
+  ]);
+});
+
+test("chat panel keeps confirmation and error events visible with chat history", () => {
+  const confirmationEvent = {
+    id: "event-confirmation",
+    runId: "run-1",
+    createdAt: "2026-05-31T10:02:00.000Z",
+    type: "confirmation_request",
+    payload: {
+      confirmationId: "confirm-1",
+      message: "Delete the selected shape?",
+      status: "pending",
+    },
+  } satisfies AgentEvent;
+  const errorEvent = {
+    id: "event-error",
+    runId: "run-1",
+    createdAt: "2026-05-31T10:03:00.000Z",
+    type: "error",
+    payload: {
+      message: "Generation failed",
+      retryable: true,
+    },
+  } satisfies AgentEvent;
+
+  assert.deepEqual(getVisibleAgentEvents([confirmationEvent, errorEvent], true), [
+    confirmationEvent,
+    errorEvent,
   ]);
 });
 

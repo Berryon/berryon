@@ -102,7 +102,7 @@ interface AgentState {
   addExecutedAction: (action: AgentAction) => void;
   clearExecutedActions: () => void;
   addActionToLastAssistant: (action: ActionStatus) => void;
-  updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => void;
+  updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => boolean;
   updateActionByTaskId: (taskId: string, updates: Partial<ActionStatus>) => void;
   addGenerationTaskToLastAssistant: (segment: GenerationTaskSegmentInput) => void;
   updateGenerationTaskByTaskId: (
@@ -300,6 +300,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   },
 
   updateLastAssistantAction: (type, updates) => {
+    let didUpdate = false;
     set((s) => {
       const history = [...s.chatHistory];
       const last = history[history.length - 1];
@@ -309,12 +310,14 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         const seg = segments[i];
         if (seg.type === "action" && seg.action.type === type) {
           segments[i] = { type: "action", action: { ...seg.action, ...updates } };
+          didUpdate = true;
           break;
         }
       }
       history[history.length - 1] = { ...last, segments };
       return { chatHistory: history };
     });
+    return didUpdate;
   },
 
   updateActionByTaskId: (taskId, updates) => {

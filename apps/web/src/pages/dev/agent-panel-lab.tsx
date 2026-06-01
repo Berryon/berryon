@@ -1,0 +1,178 @@
+import { AgentEventCards } from "@/components/canvas/agent-event-cards";
+import { MessageBubble } from "@/components/canvas/agent-message-bubble";
+import { getVisibleAgentEvents } from "@/components/canvas/chat-panel-visible-events";
+import type { ChatMessage } from "@/stores/use-agent-store";
+import {
+  type AgentEvent,
+  type AgentMessageSegment,
+  agentDisplayEventFixtures,
+  agentDisplayMessageFixtures,
+} from "@repo/shared";
+import { useMemo, useState } from "react";
+
+type LabScenario = {
+  id: string;
+  label: string;
+  description: string;
+  messages: ChatMessage[];
+  events: AgentEvent[];
+};
+
+const NOW = Date.parse("2026-06-01T04:00:00.000Z");
+
+function assistantMessage(id: string, segments: AgentMessageSegment[]): ChatMessage {
+  return {
+    id,
+    role: "assistant",
+    segments,
+    timestamp: NOW,
+  };
+}
+
+function userMessage(id: string, content: string): ChatMessage {
+  return {
+    id,
+    role: "user",
+    segments: [{ type: "text", content }],
+    timestamp: NOW,
+  };
+}
+
+const LAB_SCENARIOS: LabScenario[] = [
+  {
+    id: "empty",
+    label: "Empty state",
+    description: "Baseline shell before message data exists.",
+    messages: [],
+    events: [],
+  },
+  {
+    id: "normal-chat",
+    label: "Normal chat",
+    description: "Assistant gives design guidance without tool execution.",
+    messages: [
+      userMessage("user-normal-chat", "I am designing a premium sunscreen brand."),
+      assistantMessage("assistant-normal-chat", agentDisplayMessageFixtures.assistantTextOnly),
+    ],
+    events: [],
+  },
+  {
+    id: "image-queued",
+    label: "Image queued",
+    description: "Generation placeholder remains inside the assistant message.",
+    messages: [
+      userMessage("user-image-queued", "Generate one sunscreen product hero image."),
+      assistantMessage("assistant-image-queued", agentDisplayMessageFixtures.imageGenerationQueued),
+    ],
+    events: [],
+  },
+  {
+    id: "image-succeeded",
+    label: "Image succeeded",
+    description: "Generated media result is message-owned, not an event card.",
+    messages: [
+      userMessage("user-image-succeeded", "Make the bottle communicate SPF more clearly."),
+      assistantMessage(
+        "assistant-image-succeeded",
+        agentDisplayMessageFixtures.imageGenerationSucceeded,
+      ),
+    ],
+    events: [agentDisplayEventFixtures.generationToolStatus, agentDisplayEventFixtures.mediaResult],
+  },
+  {
+    id: "generation-failed",
+    label: "Generation failed",
+    description: "Failure copy is rendered in the message-owned task card.",
+    messages: [
+      userMessage("user-generation-failed", "Try one more product render."),
+      assistantMessage("assistant-generation-failed", agentDisplayMessageFixtures.generationFailed),
+    ],
+    events: [],
+  },
+  {
+    id: "confirmation",
+    label: "Confirmation",
+    description: "Destructive or costly action requires an explicit confirmation card.",
+    messages: [
+      userMessage("user-confirmation", "Delete the old logo before generating a new one."),
+      assistantMessage("assistant-confirmation", agentDisplayMessageFixtures.assistantTextOnly),
+    ],
+    events: [agentDisplayEventFixtures.confirmationRequest],
+  },
+  {
+    id: "grouped-canvas-events",
+    label: "Grouped canvas events",
+    description: "Repeated action events collapse in the display adapter.",
+    messages: [userMessage("user-grouped-events", "Arrange all product images into a tidy grid.")],
+    events: [
+      agentDisplayEventFixtures.rawToolCall,
+      ...agentDisplayEventFixtures.repeatedCanvasActions,
+    ],
+  },
+];
+
+export function AgentPanelLabPage() {
+  const [activeId, setActiveId] = useState(LAB_SCENARIOS[0].id);
+  const activeScenario =
+    LAB_SCENARIOS.find((scenario) => scenario.id === activeId) ?? LAB_SCENARIOS[0];
+  const visibleEvents = useMemo(
+    () => getVisibleAgentEvents(activeScenario.events, activeScenario.messages.length > 0),
+    [activeScenario],
+  );
+
+  return (
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto flex min-h-screen max-w-6xl gap-6 px-6 py-6">
+        <aside className="w-64 shrink-0 border-border/70 border-r pr-4">
+          <p className="mb-3 text-muted-foreground text-xs uppercase tracking-[0.18em]">
+            Agent Panel Lab
+          </p>
+          <div className="space-y-1.5">
+            {LAB_SCENARIOS.map((scenario) => (
+              <button
+                key={scenario.id}
+                type="button"
+                onClick={() => setActiveId(scenario.id)}
+                className={`w-full rounded-[10px] px-3 py-2 text-left text-sm transition-colors ${
+                  scenario.id === activeId
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted/[0.36] text-muted-foreground hover:bg-muted/[0.58] hover:text-foreground"
+                }`}
+              >
+                {scenario.label}
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        <section className="flex min-w-0 flex-1 flex-col">
+          <header className="mb-5">
+            <h1 className="font-semibold text-2xl">{activeScenario.label}</h1>
+            <p className="mt-1 text-muted-foreground text-sm">{activeScenario.description}</p>
+          </header>
+
+          <div className="max-w-[460px] flex-1 overflow-hidden rounded-[18px] border border-border/80 bg-card shadow-[0_18px_48px_hsl(var(--background)/0.28)]">
+            <div className="border-border/70 border-b px-4 py-3">
+              <p className="font-medium text-sm">AI Assistant</p>
+            </div>
+            <div className="max-h-[760px] min-h-[560px] space-y-3 overflow-y-auto px-4 py-4">
+              {activeScenario.messages.length === 0 && visibleEvents.length === 0 ? (
+                <div className="flex min-h-[480px] items-center justify-center text-center text-muted-foreground text-sm">
+                  No messages or runtime events.
+                </div>
+              ) : null}
+
+              {activeScenario.messages.map((message) => (
+                <MessageBubble key={message.id} message={message} />
+              ))}
+
+              {visibleEvents.length > 0 ? <AgentEventCards events={visibleEvents} /> : null}
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+export default AgentPanelLabPage;

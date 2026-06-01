@@ -7,9 +7,9 @@
 
 import { env } from "@/env";
 import { useAgentStore } from "@/stores/use-agent-store";
-import type { ActionStatus, AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
+import { processSSEEvent } from "./agent-sse-events";
 import { buildCanvasContext } from "./serialize-shapes";
 
 interface SendMessageOptions {
@@ -35,12 +35,6 @@ interface ConfirmationDecisionResponse {
   };
   error?: { message?: string };
 }
-
-const GENERATION_ACTION_STATUS_TYPES = new Set([
-  "generate_image",
-  "generate_video",
-  "create_character",
-]);
 
 /**
  * Send a message to the agent and handle SSE response
@@ -147,7 +141,9 @@ export async function decideAgentConfirmation({
 
   if (editor) {
     for (const event of json.data.streamEvents ?? []) {
-      processSSEEvent(`event: ${event.event}\ndata: ${event.data}`, editor);
+      processSSEEvent(`event: ${event.event}\ndata: ${event.data}`, editor, {
+        executeCanvasAction: executeAction,
+      });
     }
   }
 
@@ -182,125 +178,15 @@ async function parseSSEStream(
 
       for (const event of events) {
         if (!event.trim()) continue;
-        processSSEEvent(event, editor);
+        processSSEEvent(event, editor, { executeCanvasAction: executeAction });
       }
     }
 
     // Process any remaining buffer
     if (buffer.trim()) {
-      processSSEEvent(buffer, editor);
+      processSSEEvent(buffer, editor, { executeCanvasAction: executeAction });
     }
   } finally {
     reader.releaseLock();
-  }
-}
-
-/**
- * Process a single SSE event
- */
-function processSSEEvent(raw: string, editor: Editor): void {
-  let eventType = "";
-  let data = "";
-
-  for (const line of raw.split("\n")) {
-    if (line.startsWith("event: ")) {
-      eventType = line.slice(7).trim();
-    } else if (line.startsWith("data: ")) {
-      data = line.slice(6);
-    }
-  }
-
-  if (!eventType || !data) return;
-
-  const store = useAgentStore.getState();
-
-  switch (eventType) {
-    case "text_segment_start": {
-      store.startTextSegment();
-      break;
-    }
-    case "text_segment_end": {
-      // No-op: segment boundary is implicit from the next event.
-      break;
-    }
-    case "message_delta": {
-      try {
-        const parsed = JSON.parse(data) as { text: string };
-        store.appendToLastAssistant(parsed.text);
-      } catch {
-        // Skip malformed data
-      }
-      break;
-    }
-    case "action": {
-      try {
-        const action = JSON.parse(data) as AgentAction;
-        if (action._type !== "message") {
-          if (action._type === "generation_task_submitted") {
-            store.addGenerationTaskToLastAssistant({
-              taskId: action.taskId,
-              mediaType: action.mediaType,
-              status: "queued",
-              prompt: action.prompt,
-              aspectRatio: action.aspectRatio,
-              name: action.name,
-            });
-          }
-          executeAction(action, { editor });
-          store.addExecutedAction(action);
-        }
-      } catch {
-        // Skip malformed data
-      }
-      break;
-    }
-    case "action_status": {
-      try {
-        const status = JSON.parse(data) as ActionStatus;
-        if (status.taskId && GENERATION_ACTION_STATUS_TYPES.has(status.type)) {
-          if (status.status === "error") {
-            store.updateGenerationTaskByTaskId(status.taskId, {
-              status: "failed",
-              error: status.error,
-            });
-          }
-          break;
-        }
-        if (status.status === "pending") {
-          store.addActionToLastAssistant(status);
-        } else {
-          store.updateLastAssistantAction(status.type, {
-            label: status.label,
-            status: status.status,
-            error: status.error,
-          });
-        }
-      } catch {
-        // Skip malformed data
-      }
-      break;
-    }
-    // Backward compatibility with Phase 1 text events
-    case "text": {
-      try {
-        const parsed = JSON.parse(data) as { content: string };
-        store.appendToLastAssistant(parsed.content);
-      } catch {
-        // Skip malformed data
-      }
-      break;
-    }
-    case "error": {
-      try {
-        const parsed = JSON.parse(data) as { message: string };
-        store.appendToLastAssistant(`\n\nError: ${parsed.message}`);
-      } catch {
-        // Skip malformed data
-      }
-      break;
-    }
-    case "done":
-      // Stream complete, nothing to do
-      break;
   }
 }

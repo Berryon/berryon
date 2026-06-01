@@ -1,4 +1,4 @@
-import type { AgentEvent } from "@repo/shared";
+import { type AgentEvent, agentDisplayEventFixtures, agentEventSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
@@ -107,6 +107,98 @@ describe("Agent Events Route", () => {
         taskId: "task-1",
       },
     });
+    for (const event of json.data.events) {
+      expect(() => agentEventSchema.parse(event)).not.toThrow();
+    }
+  });
+
+  it("returns confirmation request events as schema-valid display contract data", async () => {
+    const run = await createAgentRun(testProject.id, testUser.id);
+    await createAgentEvent({
+      runId: run.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "confirmation_request",
+      payload: agentDisplayEventFixtures.confirmationRequest.payload,
+    });
+
+    const app = createTestApp();
+    const res = await app.request(`/events?projectId=${testProject.id}`);
+    expect(res.status).toBe(200);
+
+    const json = (await res.json()) as {
+      success: boolean;
+      data: { events: AgentEvent[] };
+    };
+    expect(json.data.events).toHaveLength(1);
+    expect(json.data.events[0]).toMatchObject({
+      type: "confirmation_request",
+      payload: {
+        confirmationId: agentDisplayEventFixtures.confirmationRequest.payload.confirmationId,
+        status: "pending",
+      },
+    });
+    expect(() => agentEventSchema.parse(json.data.events[0])).not.toThrow();
+  });
+
+  it("returns repeated canvas action events without collapsing the raw event stream", async () => {
+    const run = await createAgentRun(testProject.id, testUser.id);
+    for (const event of agentDisplayEventFixtures.repeatedCanvasActions) {
+      await createAgentEvent({
+        runId: run.id,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: event.type,
+        payload: event.payload,
+      });
+    }
+
+    const app = createTestApp();
+    const res = await app.request(`/events?projectId=${testProject.id}`);
+    expect(res.status).toBe(200);
+
+    const json = (await res.json()) as {
+      success: boolean;
+      data: { events: AgentEvent[] };
+    };
+    expect(json.data.events).toHaveLength(agentDisplayEventFixtures.repeatedCanvasActions.length);
+    expect(json.data.events.map((event) => event.type)).toEqual([
+      "canvas_change",
+      "canvas_change",
+      "canvas_change",
+    ]);
+    for (const event of json.data.events) {
+      expect(() => agentEventSchema.parse(event)).not.toThrow();
+    }
+  });
+
+  it("can return raw tool call events for audit without requiring message rendering", async () => {
+    const run = await createAgentRun(testProject.id, testUser.id);
+    await createAgentEvent({
+      runId: run.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "tool_call",
+      payload: agentDisplayEventFixtures.rawToolCall.payload,
+    });
+
+    const app = createTestApp();
+    const res = await app.request(`/events?runId=${run.id}`);
+    expect(res.status).toBe(200);
+
+    const json = (await res.json()) as {
+      success: boolean;
+      data: { events: AgentEvent[] };
+    };
+    expect(json.data.events).toHaveLength(1);
+    expect(json.data.events[0]).toMatchObject({
+      type: "tool_call",
+      payload: {
+        toolCallId: agentDisplayEventFixtures.rawToolCall.payload.toolCallId,
+        toolName: "arrange_shapes",
+      },
+    });
+    expect(() => agentEventSchema.parse(json.data.events[0])).not.toThrow();
   });
 
   it("returns only events for the requested run", async () => {

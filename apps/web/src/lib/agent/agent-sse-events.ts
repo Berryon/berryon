@@ -1,0 +1,126 @@
+import { useAgentStore } from "@/stores/use-agent-store";
+import type { ActionStatus, AgentAction } from "@repo/shared";
+import type { Editor } from "tldraw";
+
+const GENERATION_ACTION_STATUS_TYPES = new Set([
+  "generate_image",
+  "generate_video",
+  "create_character",
+]);
+
+type ExecuteCanvasAction = (action: AgentAction, context: { editor: Editor }) => boolean;
+
+interface ProcessSSEEventOptions {
+  executeCanvasAction?: ExecuteCanvasAction;
+}
+
+export function processSSEEvent(
+  raw: string,
+  editor: Editor,
+  options: ProcessSSEEventOptions = {},
+): void {
+  let eventType = "";
+  let data = "";
+
+  for (const line of raw.split("\n")) {
+    if (line.startsWith("event: ")) {
+      eventType = line.slice(7).trim();
+    } else if (line.startsWith("data: ")) {
+      data = line.slice(6);
+    }
+  }
+
+  if (!eventType || !data) return;
+
+  const store = useAgentStore.getState();
+
+  switch (eventType) {
+    case "text_segment_start": {
+      store.startTextSegment();
+      break;
+    }
+    case "text_segment_end": {
+      break;
+    }
+    case "message_delta": {
+      try {
+        const parsed = JSON.parse(data) as { text: string };
+        store.appendToLastAssistant(parsed.text);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "action": {
+      try {
+        const action = JSON.parse(data) as AgentAction;
+        if (action._type === "message") break;
+
+        if (action._type === "generation_task_submitted") {
+          store.addGenerationTaskToLastAssistant({
+            taskId: action.taskId,
+            mediaType: action.mediaType,
+            status: "queued",
+            prompt: action.prompt,
+            aspectRatio: action.aspectRatio,
+            name: action.name,
+          });
+        }
+        options.executeCanvasAction?.(action, { editor });
+        store.addExecutedAction(action);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "action_status": {
+      try {
+        const status = JSON.parse(data) as ActionStatus;
+        if (status.taskId && GENERATION_ACTION_STATUS_TYPES.has(status.type)) {
+          if (status.status === "error") {
+            store.updateGenerationTaskByTaskId(status.taskId, {
+              status: "failed",
+              error: status.error,
+            });
+          }
+          break;
+        }
+        if (status.status === "pending") {
+          store.addActionToLastAssistant(status);
+        } else {
+          const didUpdate = store.updateLastAssistantAction(status.type, {
+            label: status.label,
+            status: status.status,
+            error: status.error,
+          });
+          if (!didUpdate && status.status === "error") {
+            store.addActionToLastAssistant(status);
+          }
+        }
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "text": {
+      try {
+        const parsed = JSON.parse(data) as { content: string };
+        store.appendToLastAssistant(parsed.content);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "error": {
+      try {
+        const parsed = JSON.parse(data) as { message: string };
+        store.appendToLastAssistant(`\n\nError: ${parsed.message}`);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
+    case "done":
+      break;
+  }
+}

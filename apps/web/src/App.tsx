@@ -56,6 +56,12 @@ const MARKETING_CHANGELOG_URL = "https://berryon.art/changelog";
 const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
 const MARKETING_TERMS_URL = "https://berryon.art/terms";
+const isDevAgentPanelLabEnabled = import.meta.env.DEV || import.meta.env.MODE === "test";
+const AgentPanelLabPage = isDevAgentPanelLabEnabled
+  ? lazy(() =>
+      import("./pages/dev/agent-panel-lab").then((m) => ({ default: m.AgentPanelLabPage })),
+    )
+  : null;
 
 function ExternalRedirect({ to }: { to: string }) {
   useEffect(() => {
@@ -187,6 +193,16 @@ function App() {
               <Route path="/brand-setup/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
               <Route path="/explore/*" element={<Navigate to={ROUTES.EXPLORE} replace />} />
               <Route path="/u/*" element={<Navigate to={ROUTES.HOME} replace />} />
+              {AgentPanelLabPage ? (
+                <Route
+                  path="/dev/agent-panel-lab"
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <AgentPanelLabPage />
+                    </Suspense>
+                  }
+                />
+              ) : null}
 
               {/* Protected routes - Canvas (full screen) */}
               <Route element={<CanvasLayout />}>

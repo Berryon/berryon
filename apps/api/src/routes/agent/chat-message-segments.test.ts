@@ -1,3 +1,4 @@
+import { agentMessageSegmentSchema } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -120,5 +121,53 @@ describe("Agent chat message segments", () => {
       prompt,
       aspectRatio: "1:1",
     });
+    for (const segment of rows[0].content) {
+      expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
+    }
+  });
+
+  it("persists generation submission failures as assistant-owned action segments", async () => {
+    const prompt = "Premium sunscreen bottle on a sunlit beach";
+    mockSubmitGenerationTask.mockRejectedValueOnce(new Error("generation queue unavailable"));
+    mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt));
+
+    const res = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: testProject.id,
+        message: "生成一个防晒品牌图片",
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    await res.text();
+
+    const rows = (await getDb().execute(sql`
+      SELECT content FROM "agent_messages"
+      WHERE project_id = ${testProject.id} AND role = 'assistant'
+      ORDER BY created_at ASC
+    `)) as unknown as Array<{
+      content: Array<Record<string, unknown>>;
+    }>;
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content).toContainEqual({
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "生成图片",
+        status: "error",
+        error: "generation queue unavailable",
+      },
+    });
+    for (const segment of rows[0].content) {
+      expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
+    }
   });
 });
