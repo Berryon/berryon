@@ -10,11 +10,10 @@ test("billing tab replaces history when redirecting to Stripe portal", () => {
   assert.doesNotMatch(billingTabSource, /window\.location\.href = json\.data\.portalUrl/);
 });
 
-test("billing tab promotes Pro subscription before credit packs", () => {
-  assert.match(billingTabSource, /openSubscriptionDialog/);
-  assert.match(billingTabSource, /settings:billing\.proUpsellTitle/);
-  assert.match(
-    billingTabSource,
-    /openSubscriptionDialog\(\)[\s\S]*settings:billing\.upgradeToPro[\s\S]*openRecharge\(\)/,
-  );
+test("billing tab keeps purchase actions on credit recharge while subscription is inactive", () => {
+  assert.match(billingTabSource, /openRecharge\(\)/);
+  assert.match(billingTabSource, /settings:billing\.buyCredits/);
+  assert.doesNotMatch(billingTabSource, /openSubscriptionDialog/);
+  assert.doesNotMatch(billingTabSource, /settings:billing\.upgradeToPro/);
+  assert.doesNotMatch(billingTabSource, /settings:billing\.proUpsellTitle/);
 });

@@ -16,6 +16,7 @@ export const canvas = {
     saved: "已保存",
     manualSave: "手动保存",
     openSubscription: "打开订阅方案",
+    buyCredits: "购买算力",
     script: "脚本",
     storyboard: "分镜表",
     clickToRename: "点击重命名",

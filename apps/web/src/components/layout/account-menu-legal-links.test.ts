@@ -20,11 +20,12 @@ test("account menus link to legal pages on the marketing apex", () => {
   }
 });
 
-test("mobile account header exposes Pro upgrade before billing settings", () => {
-  assert.match(appHeaderSource, /openSubscriptionDialog/);
-  assert.match(appHeaderSource, /app:header\.upgradeToPro/);
+test("mobile account header does not expose the inactive Pro upgrade entrypoint", () => {
+  assert.match(appHeaderSource, /openRechargeDialog/);
+  assert.doesNotMatch(appHeaderSource, /openSubscriptionDialog/);
+  assert.doesNotMatch(appHeaderSource, /app:header\.upgradeToPro/);
   assert.match(
     appHeaderSource,
-    /<DropdownMenuItem onClick=\{\(\) => openSubscriptionDialog\(\)\}>[\s\S]*app:header\.upgradeToPro[\s\S]*<DropdownMenuItem onClick=\{\(\) => openSettingsModal\(\)\}>/,
+    /<DropdownMenuItem onClick=\{\(\) => openSettingsModal\(\)\}>[\s\S]*<DropdownMenuItem onClick=\{\(\) => openSettingsModal\("billing"\)\}>/,
   );
 });

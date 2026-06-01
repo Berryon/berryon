@@ -18,10 +18,9 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
 import {
   CreditCard,
-  Crown,
   FileText,
   GearSix,
   Lightning,
@@ -109,10 +108,11 @@ export function AppHeader() {
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={() => openSubscriptionDialog()}
+                  onClick={() => openRechargeDialog()}
+                  aria-label={t("app:sidebar.buyCredits")}
                   className="hidden items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm transition-colors hover:bg-accent sm:flex"
                 >
-                  <Lightning className="h-4 w-4 text-yellow-500" />
+                  <Lightning className="h-4 w-4 text-primary" />
                   <span className="font-medium">
                     {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
                   </span>
@@ -161,7 +161,7 @@ export function AppHeader() {
               {/* Credits - Mobile */}
               <div className="flex flex-col gap-0.5 px-2 py-1.5 sm:hidden">
                 <div className="flex items-center gap-2">
-                  <Lightning className="h-4 w-4 text-yellow-500" />
+                  <Lightning className="h-4 w-4 text-primary" />
                   <span className="text-sm font-medium">
                     {userData?.credits == null
                       ? "..."
@@ -181,11 +181,6 @@ export function AppHeader() {
                 </div>
               </div>
               <DropdownMenuSeparator className="sm:hidden" />
-
-              <DropdownMenuItem onClick={() => openSubscriptionDialog()}>
-                <Crown className="mr-2 h-4 w-4" />
-                {t("app:header.upgradeToPro")}
-              </DropdownMenuItem>
 
               <DropdownMenuItem onClick={() => openSettingsModal()}>
                 <GearSix className="mr-2 h-4 w-4" />

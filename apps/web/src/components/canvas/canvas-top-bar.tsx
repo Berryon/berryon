@@ -3,7 +3,7 @@ import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -188,11 +188,11 @@ function CreditsBadge() {
   return (
     <button
       type="button"
-      onClick={() => openSubscriptionDialog()}
+      onClick={() => openRechargeDialog()}
       className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-popover/75 px-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-accent/85"
-      title={t("topBar.openSubscription")}
+      title={t("topBar.buyCredits")}
     >
-      <LightningIcon className="h-3.5 w-3.5 text-yellow-500" weight="fill" />
+      <LightningIcon className="h-3.5 w-3.5 text-primary" weight="fill" />
       <span className="text-xs font-medium">
         {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
       </span>

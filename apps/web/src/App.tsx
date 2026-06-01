@@ -6,7 +6,6 @@ import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
 import { RechargeDialog } from "./components/common/recharge-dialog";
-import { SubscriptionDialog } from "./components/common/subscription-dialog";
 import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
@@ -233,7 +232,6 @@ function App() {
               </Routes>
             ) : null}
             <RechargeDialog />
-            <SubscriptionDialog />
           </DialogsProvider>
         </SettingsProvider>
       </QueryClientProvider>
