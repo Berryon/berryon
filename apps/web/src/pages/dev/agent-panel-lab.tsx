@@ -67,6 +67,19 @@ const LAB_SCENARIOS: LabScenario[] = [
     events: [],
   },
   {
+    id: "image-running",
+    label: "Image running",
+    description: "Running generation keeps the live status inside the assistant message.",
+    messages: [
+      userMessage("user-image-running", "Generate a minimal sunscreen still life."),
+      assistantMessage(
+        "assistant-image-running",
+        agentDisplayMessageFixtures.imageGenerationRunning,
+      ),
+    ],
+    events: [],
+  },
+  {
     id: "image-succeeded",
     label: "Image succeeded",
     description: "Generated media result is message-owned, not an event card.",
@@ -90,14 +103,17 @@ const LAB_SCENARIOS: LabScenario[] = [
     events: [],
   },
   {
-    id: "confirmation",
-    label: "Confirmation",
-    description: "Destructive or costly action requires an explicit confirmation card.",
+    id: "submit-error",
+    label: "Submit error",
+    description: "Generation submission errors remain attached to the assistant message.",
     messages: [
-      userMessage("user-confirmation", "Delete the old logo before generating a new one."),
-      assistantMessage("assistant-confirmation", agentDisplayMessageFixtures.assistantTextOnly),
+      userMessage("user-submit-error", "Generate another product render."),
+      assistantMessage(
+        "assistant-submit-error",
+        agentDisplayMessageFixtures.generationSubmissionError,
+      ),
     ],
-    events: [agentDisplayEventFixtures.confirmationRequest],
+    events: [],
   },
   {
     id: "grouped-canvas-events",

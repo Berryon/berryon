@@ -54,7 +54,7 @@ test("assistant message renders generated image result inside the same message b
 
   assert.match(html, /Image generation/);
   assert.match(html, /Done/);
-  assert.match(html, /https:\/\/cdn\.berryon\.art\/agent-fixtures\/sunscreen\.webp/);
+  assert.match(html, /data:image\/svg\+xml,/);
   assert.doesNotMatch(html, /Generated image/);
 });
 
@@ -64,4 +64,12 @@ test("assistant message renders generation failure state inside the message bubb
   assert.match(html, /Image generation/);
   assert.match(html, /Failed/);
   assert.match(html, /生成服务暂时不可用，请稍后重试。/);
+});
+
+test("assistant message renders generation submission errors inside the message bubble", async () => {
+  const html = await renderAssistantMessage(agentDisplayMessageFixtures.generationSubmissionError);
+
+  assert.match(html, /生成图片/);
+  assert.match(html, /generation queue unavailable/);
+  assert.match(html, /Retry/);
 });

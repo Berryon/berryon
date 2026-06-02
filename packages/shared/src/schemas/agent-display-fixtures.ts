@@ -2,6 +2,23 @@ import type { AgentEvent, AgentMessageSegment } from "./agent";
 
 const RUN_ID = "run-display-contract";
 const CREATED_AT = "2026-06-01T04:00:00.000Z";
+export const agentDisplaySunscreenFixtureUrl = `data:image/svg+xml,${encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <rect width="1200" height="900" fill="#d9f1ff"/>
+  <path d="M0 570c180-46 338-38 474 24 158 71 349 54 526 8 72-19 137-26 200-18v316H0z" fill="#f5d98d"/>
+  <path d="M0 514c180-58 314-19 453-40 178-27 317-139 527-82 86 23 151 60 220 105v159H0z" fill="#78d4df" opacity=".82"/>
+  <circle cx="928" cy="158" r="92" fill="#fff1b8"/>
+  <g filter="drop-shadow(0 32px 28px rgb(111 81 38 / .26))">
+    <rect x="510" y="196" width="180" height="110" rx="34" fill="#b88d45"/>
+    <rect x="468" y="282" width="264" height="458" rx="66" fill="#fbf3df"/>
+    <rect x="538" y="394" width="124" height="48" rx="24" fill="#191919"/>
+    <text x="600" y="426" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#fff">SPF 50+</text>
+    <text x="600" y="492" text-anchor="middle" font-family="Arial,sans-serif" font-size="58" font-weight="800" fill="#a5772f">SUN</text>
+    <text x="600" y="538" text-anchor="middle" font-family="Arial,sans-serif" font-size="32" font-weight="700" fill="#191919">SHIELD</text>
+    <path d="M600 576l18 42 45 5-34 30 10 45-39-24-39 24 10-45-34-30 45-5z" fill="#d69b35"/>
+  </g>
+</svg>
+`)}`;
 
 function eventBase(id: string) {
   return {
@@ -58,7 +75,7 @@ export const agentDisplayMessageFixtures = {
       results: [
         {
           mediaId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-          url: "https://cdn.berryon.art/agent-fixtures/sunscreen.webp",
+          url: agentDisplaySunscreenFixtureUrl,
           mediaType: "image",
         },
       ],
@@ -89,6 +106,21 @@ export const agentDisplayMessageFixtures = {
       status: "failed",
       prompt: "Luxury sunscreen product campaign image",
       error: "生成服务暂时不可用，请稍后重试。",
+    },
+  ],
+  generationSubmissionError: [
+    {
+      type: "text",
+      content: "我准备生成图片，但任务提交失败了。",
+    },
+    {
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "生成图片",
+        status: "error",
+        error: "generation queue unavailable",
+      },
     },
   ],
 } satisfies Record<string, AgentMessageSegment[]>;
@@ -135,7 +167,7 @@ export const agentDisplayEventFixtures = {
     type: "media_result",
     payload: {
       mediaType: "image",
-      url: "https://cdn.berryon.art/agent-fixtures/sunscreen.webp",
+      url: agentDisplaySunscreenFixtureUrl,
       taskId: "33333333-3333-4333-8333-333333333333",
       mediaId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       prompt: "Premium sunscreen bottle with SPF 50+ label",

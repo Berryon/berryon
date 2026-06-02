@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { agentEventSchema, agentMessageSegmentSchema } from "./agent";
-import { agentDisplayEventFixtures, agentDisplayMessageFixtures } from "./agent-display-fixtures";
+import {
+  agentDisplayEventFixtures,
+  agentDisplayMessageFixtures,
+  agentDisplaySunscreenFixtureUrl,
+} from "./agent-display-fixtures";
 
 describe("agent display contract fixtures", () => {
   it("keeps every message fixture schema-valid", () => {
@@ -42,6 +46,28 @@ describe("agent display contract fixtures", () => {
       status: "succeeded",
     });
     expect(imageTask?.results).toHaveLength(1);
+  });
+
+  it("models generation submission errors as assistant action segments", () => {
+    expect(agentDisplayMessageFixtures.generationSubmissionError).toContainEqual({
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "生成图片",
+        status: "error",
+        error: "generation queue unavailable",
+      },
+    });
+  });
+
+  it("uses local stable media URLs for visual eval fixtures", () => {
+    const imageTask = agentDisplayMessageFixtures.imageGenerationSucceeded.find(
+      (segment) => segment.type === "generation_task",
+    );
+
+    expect(agentDisplaySunscreenFixtureUrl).toMatch(/^data:image\/svg\+xml,/);
+    expect(imageTask?.results?.[0]?.url).toBe(agentDisplaySunscreenFixtureUrl);
+    expect(agentDisplayEventFixtures.mediaResult.payload.url).toBe(agentDisplaySunscreenFixtureUrl);
   });
 
   it("models repeated canvas actions as runtime events", () => {
