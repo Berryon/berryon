@@ -5,14 +5,11 @@ import test from "node:test";
 
 const pricingSource = readFileSync(resolve(import.meta.dirname, "./pricing.tsx"), "utf8");
 
-test("pricing login redirect preserves the selected return page", () => {
-  assert.match(pricingSource, /useLocation\(\)/);
-  assert.match(pricingSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
-});
-
-test("pricing replaces history when redirecting to Stripe checkout", () => {
-  assert.match(pricingSource, /window\.location\.replace\(data\.checkoutUrl\)/);
-  assert.doesNotMatch(pricingSource, /window\.location\.href = data\.checkoutUrl/);
+test("pricing keeps credit package checkout disabled while payments are pending launch", () => {
+  assert.match(pricingSource, /disabled/);
+  assert.match(pricingSource, /common:actions\.comingSoon/);
+  assert.doesNotMatch(pricingSource, /api\.api\.checkout/);
+  assert.doesNotMatch(pricingSource, /window\.location\.replace\(data\.checkoutUrl\)/);
 });
 
 test("pricing hides the inactive subscription comparison modal entrypoint", () => {

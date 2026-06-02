@@ -25,6 +25,7 @@ export const common = {
     subscribe: "订阅",
     processing: "处理中...",
     currentPlan: "当前方案",
+    comingSoon: "敬请期待",
     close: "关闭",
   },
   status: {
@@ -77,7 +78,7 @@ export const common = {
   recharge: {
     title: "为创作充值算力",
     titleInsufficient: "算力不足",
-    eyebrow: "Top up · GBP",
+    eyebrow: "充值 · 美元",
     subtitle: "算力永不过期，按生成消耗扣费。Stripe 安全结算。",
     subtitleInsufficient: "当前算力不足以完成此操作，充值后即可继续。",
     balanceLabel: "Balance",

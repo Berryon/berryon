@@ -16,15 +16,13 @@ import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { getModelDisplayName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
-import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
 import { LockKeyIcon } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES, type CreditPackage } from "@repo/shared";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
 
 const FAQ_KEYS = [
   "paymentMethods",
@@ -59,24 +57,11 @@ const RECHARGE_MODEL_FAMILIES = [
 
 const MODEL_MARQUEE_SPEED_PX_PER_SECOND = 18;
 const MODEL_MARQUEE_EDGE_PAUSE_MS = 900;
-const MAX_CHECKOUT_RETURN_PATH_LENGTH = 200;
-
-function buildCheckoutReturnPath(location: ReturnType<typeof useLocation>): string {
-  const fullPath = `${location.pathname}${location.search}${location.hash}`;
-
-  if (fullPath.length <= MAX_CHECKOUT_RETURN_PATH_LENGTH) {
-    return fullPath;
-  }
-
-  return location.pathname;
-}
 
 export function RechargeDialog() {
   const { isOpen, reason, close } = useRechargeStore();
   const { t, i18n } = useTranslation(["common", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const location = useLocation();
-  const navigate = useNavigate();
   const { data: session } = useSession();
   const isAuthenticated = Boolean(session);
   const isInsufficient = reason === "insufficient_credits";
@@ -91,33 +76,6 @@ export function RechargeDialog() {
     },
     enabled: isOpen && isAuthenticated,
   });
-
-  const checkout = useMutation({
-    mutationFn: async (packageId: string) => {
-      const response = await api.api.checkout.$post({
-        json: {
-          packageId,
-          returnPath: buildCheckoutReturnPath(location),
-        },
-      });
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
-      return json.data;
-    },
-    onSuccess: (data) => {
-      window.location.replace(data.checkoutUrl);
-    },
-  });
-
-  const handleSelectPackage = (packageId: string) => {
-    if (!isAuthenticated) {
-      close();
-      navigate(ROUTES.LOGIN, { state: { from: location } });
-      return;
-    }
-
-    checkout.mutate(packageId);
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
@@ -163,14 +121,7 @@ export function RechargeDialog() {
 
         <div className="grid gap-4 px-7 pt-3 sm:grid-cols-3 sm:px-8">
           {CREDIT_PACKAGES.map((pkg, idx) => (
-            <PackageCard
-              key={pkg.id}
-              pkg={pkg}
-              index={idx + 1}
-              language={language}
-              loading={checkout.isPending}
-              onSelect={() => handleSelectPackage(pkg.id)}
-            />
+            <PackageCard key={pkg.id} pkg={pkg} index={idx + 1} language={language} />
           ))}
         </div>
 
@@ -348,11 +299,9 @@ type PackageCardProps = {
   pkg: CreditPackage;
   index: number;
   language: "zh-CN" | "en";
-  loading: boolean;
-  onSelect: () => void;
 };
 
-function PackageCard({ pkg, index, language, loading, onSelect }: PackageCardProps) {
+function PackageCard({ pkg, index, language }: PackageCardProps) {
   const { t } = useTranslation(["common", "public"]);
   const featured = pkg.popular;
   const hasBonus = pkg.bonusPercent > 0;
@@ -418,21 +367,16 @@ function PackageCard({ pkg, index, language, loading, onSelect }: PackageCardPro
         </span>
         <button
           type="button"
-          disabled={loading}
-          onClick={onSelect}
+          disabled
           className={cn(
             "mt-3 w-full rounded-md text-xs transition-colors",
             featured
-              ? "bg-foreground py-2.5 font-semibold text-background hover:opacity-90"
-              : "border border-border bg-transparent py-2 font-medium text-foreground hover:bg-muted hover:border-foreground/30",
-            loading && "cursor-wait opacity-60",
+              ? "bg-foreground py-2.5 font-semibold text-background"
+              : "border border-border bg-transparent py-2 font-medium text-foreground",
+            "cursor-not-allowed opacity-60",
           )}
         >
-          {loading
-            ? t("common:actions.processing")
-            : featured
-              ? t("common:recharge.selectNamed", { name: displayName })
-              : t("common:recharge.selectShort")}
+          {t("common:actions.comingSoon")}
         </button>
       </div>
     </article>

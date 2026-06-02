@@ -88,8 +88,7 @@ const VIDEO_1080P_TO_720P_PIXEL_RATIO = (1920 * 1080) / (1280 * 720);
 
 // Formula: credits = ceil2(supplier_cost_usd × COST_USD_TO_CREDITS_RATE), where ceil2(x) =
 // Math.ceil(x / 2) * 2 (rounds UP to the next even credit, minimum 2).
-// User-facing GBP price comes from packages/shared/src/config/pricing.ts;
-// see docs/pricing/payg-recommendation.md for the two-layer rate model.
+// User-facing package prices come from packages/shared/src/config/pricing.ts.
 //
 // All numbers below are derived from supplier per-call pricing plus the
 // shared usage conversion rate above. Treat this as the user-facing

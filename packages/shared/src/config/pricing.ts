@@ -4,24 +4,20 @@
  */
 
 // Credit packages. Per-credit rate (lower is better value for user):
-//   Starter:  300 credits  / £4.99  = £0.01663/credit (baseline)
-//   Standard: 1500 credits / £19.99 = £0.01333/credit (+20% bonus)
-//   Power:    5000 credits / £56.99 = £0.01140/credit (+32% bonus)
+//   Starter:  1000 credits  / $9  = $0.00900/credit (baseline)
+//   Standard: 3200 credits  / $29 = $0.00906/credit
+//   Power:    10400 credits / $79 = $0.00760/credit (+16% value)
 //
 // Cost basis: 133.33 credits per supplier USD (e.g. nano-banana-2 1K $0.08 -> 12 credits).
-// At USD→GBP ≈ 0.79 → ~£0.0059/credit cost.
-// Resulting model gross margin: 64% / 56% / 48% (Starter / Standard / Power).
-// Floor margin (Power) is ≥ 30% per pricing rule.
-// `bonusPercent` is the extra credits over what £price would buy at the
-// Starter baseline rate.
+// `bonusPercent` is the percentage discount against the Starter per-credit rate.
 export const CREDIT_PACKAGES = [
   {
     id: "starter",
     name: "Starter Pack",
     description: "Low-friction first purchase for trying the platform",
-    credits: 300,
-    price: 499, // £4.99 in pence
-    currency: "gbp",
+    credits: 1000,
+    price: 900, // $9.00 in cents
+    currency: "usd",
     popular: false,
     bonusPercent: 0,
   },
@@ -29,21 +25,21 @@ export const CREDIT_PACKAGES = [
     id: "professional",
     name: "Standard Pack",
     description: "Balanced pack for repeat usage",
-    credits: 1500,
-    price: 1999, // £19.99 in pence
-    currency: "gbp",
+    credits: 3200,
+    price: 2900, // $29.00 in cents
+    currency: "usd",
     popular: true,
-    bonusPercent: 20,
+    bonusPercent: 0,
   },
   {
     id: "enterprise",
     name: "Power Pack",
     description: "High-volume pack for power users",
-    credits: 5000,
-    price: 5699, // £56.99 in pence
-    currency: "gbp",
+    credits: 10400,
+    price: 7900, // $79.00 in cents
+    currency: "usd",
     popular: false,
-    bonusPercent: 32,
+    bonusPercent: 16,
   },
 ] as const;
 

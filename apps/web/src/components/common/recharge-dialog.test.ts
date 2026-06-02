@@ -20,13 +20,13 @@ test("recharge dialog places payment methods first in FAQ", () => {
 test("recharge dialog does not fetch private user or checkout data while signed out", () => {
   assert.match(dialogSource, /useSession/);
   assert.match(dialogSource, /enabled: isOpen && isAuthenticated/);
-  assert.match(dialogSource, /if \(!isAuthenticated\) \{/);
-  assert.match(dialogSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
+  assert.doesNotMatch(dialogSource, /api\.api\.checkout/);
 });
 
-test("recharge dialog replaces history when redirecting to Stripe checkout", () => {
-  assert.match(dialogSource, /window\.location\.replace\(data\.checkoutUrl\)/);
-  assert.doesNotMatch(dialogSource, /window\.location\.href = data\.checkoutUrl/);
+test("recharge dialog keeps package buttons disabled while payments are pending launch", () => {
+  assert.match(dialogSource, /disabled/);
+  assert.match(dialogSource, /common:actions\.comingSoon/);
+  assert.doesNotMatch(dialogSource, /window\.location\.replace\(data\.checkoutUrl\)/);
 });
 
 test("recharge dialog includes model lineup and Stripe trust proof", () => {

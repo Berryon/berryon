@@ -8,48 +8,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatCount, formatCurrency } from "@/i18n/format";
-import { api } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
-import { ROUTES } from "@/lib/routes";
 import { Check } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES } from "@repo/shared";
-import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
 
 export function PricingPage() {
-  const { data: session } = useSession();
-  const navigate = useNavigate();
-  const location = useLocation();
   const { t, i18n } = useTranslation(["common", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-
-  const creditCheckout = useMutation({
-    mutationFn: async (packageId: string) => {
-      const response = await api.api.checkout.$post({
-        json: { packageId, returnPath: "/pricing" },
-      });
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
-      return json.data;
-    },
-    onSuccess: (data) => {
-      window.location.replace(data.checkoutUrl);
-    },
-  });
-
-  const requireAuth = (cb: () => void) => {
-    if (!session) {
-      navigate(ROUTES.LOGIN, { state: { from: location } });
-      return;
-    }
-    cb();
-  };
-
-  let checkoutButtonLabel = t("common:actions.purchase");
-  if (creditCheckout.isPending) {
-    checkoutButtonLabel = t("common:actions.processing");
-  }
 
   return (
     <div className="container mx-auto px-4 py-12 sm:px-6">
@@ -134,13 +99,8 @@ export function PricingPage() {
                 </ul>
               </CardContent>
               <CardFooter>
-                <Button
-                  className="w-full"
-                  variant={pkg.popular ? "default" : "outline"}
-                  disabled={creditCheckout.isPending}
-                  onClick={() => requireAuth(() => creditCheckout.mutate(pkg.id))}
-                >
-                  {checkoutButtonLabel}
+                <Button className="w-full" variant={pkg.popular ? "default" : "outline"} disabled>
+                  {t("common:actions.comingSoon")}
                 </Button>
               </CardFooter>
             </Card>

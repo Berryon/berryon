@@ -25,6 +25,7 @@ export const common = {
     subscribe: "Subscribe",
     processing: "Processing...",
     currentPlan: "Current Plan",
+    comingSoon: "Coming soon",
     close: "Close",
   },
   status: {
@@ -78,7 +79,7 @@ export const common = {
   recharge: {
     title: "Top up your canvas",
     titleInsufficient: "Insufficient Credits",
-    eyebrow: "Top up · GBP",
+    eyebrow: "Top up · USD",
     subtitle:
       "Credits never expire and are charged only when you generate. Secure checkout via Stripe.",
     subtitleInsufficient: "You don't have enough credits for this operation. Top up to continue.",
