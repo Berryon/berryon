@@ -27,6 +27,10 @@ function appendCheckoutQuery(path: string, query: string): string {
   return `${pathBeforeHash}${separator}${query}${hash}`;
 }
 
+function isCreditCheckoutEnabled(): boolean {
+  return process.env.CREDIT_CHECKOUT_ENABLED === "true";
+}
+
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
   const baseUrl = frontendUrl.replace(/\/$/, "");
   const path = isSafeReturnPath(returnPath) ? returnPath : "/";
@@ -81,6 +85,10 @@ const checkoutRoute = new Hono()
    * Create a Stripe Checkout session for purchasing credits (one-time)
    */
   .post("/", zValidator("json", createCheckoutSchema), async (c) => {
+    if (!isCreditCheckoutEnabled()) {
+      return err(c, 410, "Credit checkout is not live yet.", "CHECKOUT_NOT_READY");
+    }
+
     // Beta mode: disable purchases
     if (process.env.BETA_MODE === "true") {
       return errors.badRequest(c, "Purchases are disabled during beta. Enjoy your free credits!");

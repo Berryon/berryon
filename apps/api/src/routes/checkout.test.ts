@@ -35,9 +35,11 @@ vi.mock("../lib/stripe", () => ({
 
 describe("checkout route", () => {
   const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
+  const originalCreditCheckoutEnabled = process.env.CREDIT_CHECKOUT_ENABLED;
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
+    process.env.CREDIT_CHECKOUT_ENABLED = undefined;
     mocks.getSessionOrMock.mockResolvedValue(null);
     mocks.checkoutSessionsCreate.mockReset();
     mocks.checkoutSessionsRetrieve.mockReset();
@@ -46,6 +48,11 @@ describe("checkout route", () => {
 
   afterEach(() => {
     process.env.STRIPE_SECRET_KEY = originalStripeSecretKey;
+    if (originalCreditCheckoutEnabled === undefined) {
+      process.env.CREDIT_CHECKOUT_ENABLED = undefined;
+    } else {
+      process.env.CREDIT_CHECKOUT_ENABLED = originalCreditCheckoutEnabled;
+    }
   });
 
   it("builds checkout success urls for home and safe return paths", () => {
@@ -104,7 +111,32 @@ describe("checkout route", () => {
     expect(json.error.code).toBe("SUBSCRIPTION_NOT_READY");
   });
 
+  it("rejects credit checkout requests while payments are pending launch", async () => {
+    const account = await createTestUser({ id: "test-user-id" });
+    mocks.getSessionOrMock.mockResolvedValue({
+      session: { id: "test-session-id", userId: account.id },
+      user: { id: account.id, name: account.name, email: account.email },
+    });
+
+    const app = new Hono();
+    app.route("/checkout", checkoutRoute);
+
+    const res = await app.request("/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ packageId: "starter", returnPath: "/pricing" }),
+    });
+
+    expect(res.status).toBe(410);
+    expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
+
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.code).toBe("CHECKOUT_NOT_READY");
+  });
+
   it("lets Stripe dynamically choose checkout payment methods from Dashboard settings", async () => {
+    process.env.CREDIT_CHECKOUT_ENABLED = "true";
     const account = await createTestUser({ id: "test-user-id" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
