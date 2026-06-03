@@ -7,6 +7,7 @@
     "dev": "portless run --name berryon vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "og:generate": "node scripts/generate-og-image.mjs",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",
     "test": "node --import tsx --test src/**/*.test.ts",
@@ -65,6 +66,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "@playwright/test": "^1.59.1",
     "@sentry/vite-plugin": "^5.3.0",
     "@tailwindcss/typography": "^0.5.19",
     "@types/canvas-confetti": "^1.9.0",

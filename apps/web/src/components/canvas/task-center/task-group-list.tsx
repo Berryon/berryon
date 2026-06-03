@@ -11,16 +11,13 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   getGenerationTaskModelDisplay,
+  getGenerationTaskRawPrompt,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
 } from "../generation-task-panel-utils";
+import { TaskParamChips, TaskPromptSummary } from "./task-card-details";
 import type { TaskSelectionConfig } from "./task-center-types";
-import {
-  getTaskActivityTimestamp,
-  getTaskReferenceCount,
-  getTaskResults,
-  relativeTime,
-} from "./task-center-utils";
+import { getTaskActivityTimestamp, getTaskResults, relativeTime } from "./task-center-utils";
 import { TaskMediaStrip } from "./task-media-strip";
 
 const STATUS_STYLES = {
@@ -48,7 +45,6 @@ function StatusIcon({ task }: { task: CanvasGenerationTask }) {
 function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
   const { t, i18n } = useTranslation("canvas");
   const results = getTaskResults(task);
-  const referenceCount = getTaskReferenceCount(task);
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
@@ -64,9 +60,6 @@ function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
       </span>
       {results.length > 0 ? (
         <span>{t("rail.taskCenter.resultCount", { count: results.length })}</span>
-      ) : null}
-      {referenceCount > 0 ? (
-        <span>{t("rail.taskCenter.referenceCount", { count: referenceCount })}</span>
       ) : null}
       {task.creditsReserved > 0 ? (
         <span className="inline-flex items-center gap-0.5">
@@ -118,6 +111,7 @@ export function TaskGroupList({
           bgRemove: t("rail.taskDetail.labels.bgRemove"),
           untitled: t("rail.taskDetail.labels.untitled"),
         });
+        const prompt = getGenerationTaskRawPrompt(task) ?? "";
         const results = getTaskResults(task);
         const selectedInTask =
           selection?.selectedAssets.filter((asset) => asset.taskId === task.id).length ?? 0;
@@ -146,9 +140,7 @@ export function TaskGroupList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium leading-5 text-foreground">
-                      {title}
-                    </p>
+                    <TaskPromptSummary title={title} prompt={prompt} />
                   </div>
                   {selectedInTask > 0 ? (
                     <span className="shrink-0 rounded-full border border-primary/60 bg-primary text-primary-foreground px-2 py-0.5 text-[10px] font-medium">
@@ -157,8 +149,10 @@ export function TaskGroupList({
                   ) : null}
                 </div>
                 <TaskMetaLine task={task} />
+                <TaskParamChips task={task} className="mt-2" />
                 <div className="pointer-events-auto mt-3">
                   <TaskMediaStrip
+                    task={task}
                     taskId={task.id}
                     results={results}
                     selectedMediaId={selectedTaskId === task.id ? selectedMediaId : null}

@@ -1,11 +1,15 @@
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { cn } from "@/lib/utils";
 import { CheckIcon, FilmSlateIcon, ImageIcon } from "@phosphor-icons/react";
+import type { GenerationTaskSummary } from "@repo/shared";
 import type { WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { TaskSelectionConfig } from "./task-center-types";
 import type { TaskResult } from "./task-center-types";
-import { shouldPreventHorizontalSwipeNavigation } from "./task-center-utils";
+import {
+  getTaskResultAspectRatio,
+  shouldPreventHorizontalSwipeNavigation,
+} from "./task-center-utils";
 
 function preventHorizontalSwipeNavigation(event: WheelEvent<HTMLElement>) {
   if (shouldPreventHorizontalSwipeNavigation(event.deltaX, event.deltaY)) {
@@ -14,12 +18,14 @@ function preventHorizontalSwipeNavigation(event: WheelEvent<HTMLElement>) {
 }
 
 export function TaskMediaStrip({
+  task,
   taskId,
   results,
   selectedMediaId,
   selection,
   onSelectMedia,
 }: {
+  task: Pick<GenerationTaskSummary, "requestPayload">;
   taskId: string;
   results: TaskResult[];
   selectedMediaId: string | null;
@@ -42,16 +48,18 @@ export function TaskMediaStrip({
         const isSelectedForPublish =
           selection?.selectedAssets.some((asset) => asset.mediaId === result.mediaId) ?? false;
         const Icon = result.mediaType === "video" ? FilmSlateIcon : ImageIcon;
+        const aspectRatio = getTaskResultAspectRatio(task, result);
 
         return (
           <div
             key={result.mediaId}
             className={cn(
-              "group relative h-24 w-32 shrink-0 overflow-hidden rounded-lg border bg-muted/30 transition-colors",
+              "group relative h-24 shrink-0 overflow-hidden rounded-lg border bg-muted/30 transition-colors",
               isSelectedForAction
                 ? "border-foreground"
                 : "border-border/70 hover:border-foreground/50",
             )}
+            style={{ aspectRatio }}
           >
             <button
               type="button"
@@ -69,7 +77,7 @@ export function TaskMediaStrip({
                 imagePreset="thumb"
                 videoPreset="thumb"
                 alt=""
-                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                className="h-full w-full object-contain"
                 loading="lazy"
                 decoding="async"
               />

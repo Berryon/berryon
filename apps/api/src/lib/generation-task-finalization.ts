@@ -172,6 +172,8 @@ export async function finalizeGenerationTaskSuccess(
               mediaId: insertedImages[index]?.id ?? "",
               url: img.r2Url,
               mediaType: "image",
+              width: img.width,
+              height: img.height,
               ...(img.layerMetadata ? { layerMetadata: img.layerMetadata } : {}),
             }),
           ),
@@ -274,6 +276,8 @@ export async function finalizeGenerationTaskSuccess(
             mediaId: insertedVideo.id,
             url: input.video.r2Url,
             mediaType: "video",
+            width: input.video.width,
+            height: input.video.height,
           } satisfies GenerationTaskResult,
         ],
         // Legacy dual-write (drop after migration)

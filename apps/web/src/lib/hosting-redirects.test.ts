@@ -53,3 +53,39 @@ test("app host ships crawler noindex directives in static artifacts", () => {
   assert.match(headers, /X-Robots-Tag:\s*noindex,\s*nofollow/);
   assert.match(html, /<meta name="robots" content="noindex,nofollow" \/>/);
 });
+
+test("app host exposes social preview metadata with absolute image URLs", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+
+  assert.match(html, /<meta property="og:url" content="https:\/\/app\.berryon\.art\/" \/>/);
+  assert.match(
+    html,
+    /<meta property="og:image" content="https:\/\/app\.berryon\.art\/assets\/og-image\.png" \/>/,
+  );
+  assert.match(html, /<meta property="og:image:width" content="1200" \/>/);
+  assert.match(html, /<meta property="og:image:height" content="630" \/>/);
+  assert.match(
+    html,
+    /<meta name="twitter:image" content="https:\/\/app\.berryon\.art\/assets\/og-image\.png" \/>/,
+  );
+});
+
+test("app robots allow social previews while blocking unwanted training crawlers", () => {
+  const robots = readFileSync(new URL("../../public/robots.txt", import.meta.url), "utf8");
+
+  assert.match(robots, /User-agent:\s*\*\nAllow:\s*\//);
+  assert.doesNotMatch(robots, /User-agent:\s*\*\nDisallow:\s*\//);
+
+  for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "Bytespider", "Google-Extended"]) {
+    assert.match(robots, new RegExp(`User-agent:\\s*${bot}\\nDisallow:\\s*/`));
+  }
+});
+
+test("generated app Open Graph image uses the expected social card dimensions", () => {
+  const png = readFileSync(new URL("../../public/assets/og-image.png", import.meta.url));
+
+  assert.equal(png.toString("ascii", 1, 4), "PNG");
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+  assert.ok(png.byteLength > 50_000);
+});

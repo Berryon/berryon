@@ -21,14 +21,16 @@ import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import {
   getGenerationTaskModelDisplay,
+  getGenerationTaskRawPrompt,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
 } from "../generation-task-panel-utils";
+import { TaskParamChips, TaskPromptSummary } from "./task-card-details";
 import type { TaskPreviewState, TaskResult } from "./task-center-types";
 import {
   getTaskActivityTimestamp,
   getTaskFeedGroups,
-  getTaskReferenceCount,
+  getTaskResultAspectRatio,
   getTaskResults,
   relativeTime,
 } from "./task-center-utils";
@@ -62,6 +64,7 @@ function EmptyMediaTile({ task }: { task: CanvasGenerationTask }) {
 }
 
 function TaskMediaTile({
+  task,
   result,
   index,
   onOpen,
@@ -69,6 +72,7 @@ function TaskMediaTile({
   onPlace,
   isPlacing,
 }: {
+  task: CanvasGenerationTask;
   result: TaskResult;
   index: number;
   onOpen: () => void;
@@ -78,9 +82,13 @@ function TaskMediaTile({
 }) {
   const { t } = useTranslation("canvas");
   const Icon = result.mediaType === "video" ? FilmSlateIcon : ImageIcon;
+  const aspectRatio = getTaskResultAspectRatio(task, result);
 
   return (
-    <div className="group relative min-h-[300px] overflow-hidden rounded-lg bg-muted/40 sm:min-h-[360px]">
+    <div
+      className="group relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border/70 bg-muted/35"
+      style={{ aspectRatio }}
+    >
       <button
         type="button"
         onClick={onOpen}
@@ -93,7 +101,7 @@ function TaskMediaTile({
           imagePreset="preview"
           videoPreset="assetCard"
           alt=""
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          className="h-full w-full object-contain"
           loading="lazy"
           decoding="async"
         />
@@ -152,7 +160,7 @@ function TaskFeedCard({
     bgRemove: t("rail.taskDetail.labels.bgRemove"),
     untitled: t("rail.taskDetail.labels.untitled"),
   });
-  const referenceCount = getTaskReferenceCount(task);
+  const prompt = getGenerationTaskRawPrompt(task) ?? "";
   const statusLabel = t(`rail.taskStatuses.${task.status}`, {
     defaultValue: getGenerationTaskStatusLabel(task.status),
   });
@@ -216,9 +224,7 @@ function TaskFeedCard({
   return (
     <article className="rounded-xl border border-border bg-card/70 p-4">
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
-        <p className="line-clamp-2 max-w-5xl text-sm font-medium leading-6 text-foreground">
-          {title}
-        </p>
+        <TaskPromptSummary title={title} prompt={prompt} className="max-w-5xl" />
         <div className="flex flex-wrap gap-2 text-xs text-muted-foreground lg:justify-end">
           <span>{statusLabel}</span>
           <span>{getGenerationTaskModelDisplay(task)}</span>
@@ -226,16 +232,15 @@ function TaskFeedCard({
           {results.length > 0 ? (
             <span>{t("rail.taskCenter.resultCount", { count: results.length })}</span>
           ) : null}
-          {referenceCount > 0 ? (
-            <span>{t("rail.taskCenter.referenceCount", { count: referenceCount })}</span>
-          ) : null}
         </div>
       </div>
-      <div className="mt-3 grid gap-0.5 md:grid-cols-2 xl:grid-cols-4">
+      <TaskParamChips task={task} className="mt-2" />
+      <div className="mt-3 grid items-start gap-2 md:grid-cols-2 xl:grid-cols-4">
         {results.length > 0 ? (
           results.map((result, index) => (
             <TaskMediaTile
               key={result.mediaId}
+              task={task}
               result={result}
               index={index}
               onOpen={() => onOpenPreview(task.id, result.mediaId)}

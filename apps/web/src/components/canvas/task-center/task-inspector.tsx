@@ -28,7 +28,12 @@ import {
   getGenerationTaskTitle,
 } from "../generation-task-panel-utils";
 import type { TaskResult } from "./task-center-types";
-import { getReadableTaskParams, getTaskResult, getTaskResults } from "./task-center-utils";
+import {
+  getReadableTaskParams,
+  getTaskResult,
+  getTaskResultAspectRatio,
+  getTaskResults,
+} from "./task-center-utils";
 import {
   downloadAllTaskResults,
   downloadTaskResult,
@@ -325,11 +330,12 @@ export function TaskInspector({
                   total: results.length,
                 })}
                 className={cn(
-                  "relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-md border transition-transform hover:-translate-y-0.5",
+                  "relative h-14 flex-shrink-0 overflow-hidden rounded-md border transition-transform hover:-translate-y-0.5",
                   result.mediaId === selectedResult?.mediaId
                     ? "border-foreground"
                     : "border-transparent",
                 )}
+                style={{ aspectRatio: getTaskResultAspectRatio(task, result) }}
               >
                 <CdnMediaPreview
                   src={result.url}
@@ -337,7 +343,7 @@ export function TaskInspector({
                   imagePreset="thumb"
                   videoPreset="thumb"
                   alt=""
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                   loading="lazy"
                   decoding="async"
                 />

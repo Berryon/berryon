@@ -21,7 +21,7 @@ import type {
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { getGenerationTaskTitle } from "../generation-task-panel-utils";
-import { getTaskResult } from "./task-center-utils";
+import { getTaskResult, getTaskResultAspectRatio } from "./task-center-utils";
 
 export interface PublishDraft {
   title: string;
@@ -101,7 +101,7 @@ function SelectedMediaPreview({
           {t("publish.selectedCount", { count: selectedItems.length })}
         </span>
       </div>
-      <div className="mt-3 grid max-h-[54vh] grid-cols-2 gap-2 overflow-y-auto pr-1">
+      <div className="mt-3 grid max-h-[54vh] grid-cols-2 items-start gap-2 overflow-y-auto pr-1">
         {selectedItems.map(({ task, result }, index) => {
           const title = getGenerationTaskTitle(task, {
             upscale: (factor) => t("rail.taskDetail.labels.upscale", { factor }),
@@ -114,14 +114,17 @@ function SelectedMediaPreview({
               key={`${task.id}-${result.mediaId}`}
               className="overflow-hidden rounded-lg border border-border bg-background"
             >
-              <div className="aspect-square bg-muted/30">
+              <div
+                className="bg-muted/30"
+                style={{ aspectRatio: getTaskResultAspectRatio(task, result) }}
+              >
                 <CdnMediaPreview
                   src={result.url}
                   mediaType={result.mediaType}
                   imagePreset="thumb"
                   videoPreset="thumb"
                   alt=""
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                   loading="lazy"
                   decoding="async"
                 />

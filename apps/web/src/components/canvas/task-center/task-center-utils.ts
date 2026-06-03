@@ -13,6 +13,11 @@ export interface RequestParamRow {
   value: string | number;
 }
 
+export interface TaskMediaDimensions {
+  width: number;
+  height: number;
+}
+
 const REFERENCE_ARRAY_KEYS = new Set([
   "imageUrls",
   "image_urls",
@@ -137,6 +142,71 @@ function getPayloadObject(payload: unknown): Record<string, unknown> | null {
   return record;
 }
 
+function getStringValue(payload: Record<string, unknown>, keys: readonly string[]) {
+  for (const key of keys) {
+    const value = payload[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function getNumberValue(payload: Record<string, unknown>, keys: readonly string[]) {
+  for (const key of keys) {
+    const value = payload[key];
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) return value;
+  }
+  return null;
+}
+
+function pushParamRow(rows: RequestParamRow[], labelKey: string, value: string | number | null) {
+  if (value === null) return;
+  if (rows.some((row) => row.labelKey === labelKey && row.value === value)) return;
+  rows.push({ labelKey, value });
+}
+
+function parseRatio(value: string | null): TaskMediaDimensions | null {
+  if (!value || value === "auto") return null;
+  const match = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(value);
+  if (!match) return null;
+
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return null;
+  }
+  return { width, height };
+}
+
+function getPayloadDimensions(payload: Record<string, unknown> | null): TaskMediaDimensions | null {
+  if (!payload) return null;
+
+  const width = getNumberValue(payload, ["width", "outputWidth", "output_width"]);
+  const height = getNumberValue(payload, ["height", "outputHeight", "output_height"]);
+  if (width && height) return { width, height };
+
+  const ratio = getStringValue(payload, ["aspectRatio", "aspect_ratio", "videoAspectRatio"]);
+  return parseRatio(ratio);
+}
+
+export function getTaskResultDimensions(
+  task: Pick<GenerationTaskSummary, "requestPayload">,
+  result: TaskResult,
+): TaskMediaDimensions | null {
+  if (result.width && result.height) {
+    return { width: result.width, height: result.height };
+  }
+  return getPayloadDimensions(getPayloadObject(task.requestPayload));
+}
+
+export function getTaskResultAspectRatio(
+  task: Pick<GenerationTaskSummary, "requestPayload">,
+  result: TaskResult,
+) {
+  const dimensions = getTaskResultDimensions(task, result);
+  if (!dimensions) return "1 / 1";
+  return `${dimensions.width} / ${dimensions.height}`;
+}
+
 export function getTaskReferenceCount(task: Pick<GenerationTaskSummary, "requestPayload">) {
   const payload = getPayloadObject(task.requestPayload);
   if (!payload) return 0;
@@ -162,37 +232,44 @@ export function getReadableTaskParams(
   if (!payload) return [];
 
   const rows: RequestParamRow[] = [];
-  if (typeof payload.quality === "string") {
-    rows.push({ labelKey: "quality", value: payload.quality });
-  }
+  const aspectRatio = getStringValue(payload, ["aspectRatio", "aspect_ratio", "videoAspectRatio"]);
+  pushParamRow(rows, "aspectRatio", aspectRatio);
 
-  const width = typeof payload.width === "number" ? payload.width : undefined;
-  const height = typeof payload.height === "number" ? payload.height : undefined;
+  const width = getNumberValue(payload, ["width", "outputWidth", "output_width"]);
+  const height = getNumberValue(payload, ["height", "outputHeight", "output_height"]);
   if (width && height) {
-    rows.push({ labelKey: "size", value: `${width} x ${height}` });
-  } else if (typeof payload.size === "string") {
-    rows.push({ labelKey: "size", value: payload.size });
-  } else if (typeof payload.imageSize === "string") {
-    rows.push({ labelKey: "size", value: payload.imageSize });
+    pushParamRow(rows, "size", `${width} x ${height}`);
+  } else {
+    pushParamRow(rows, "size", getStringValue(payload, ["size", "imageSize", "image_size"]));
   }
 
-  if (typeof payload.aspectRatio === "string") {
-    rows.push({ labelKey: "aspectRatio", value: payload.aspectRatio });
+  pushParamRow(rows, "resolution", getStringValue(payload, ["resolution", "videoResolution"]));
+  pushParamRow(rows, "quality", getStringValue(payload, ["quality"]));
+
+  const inputWidth = getNumberValue(payload, ["inputWidth", "input_width"]);
+  const inputHeight = getNumberValue(payload, ["inputHeight", "input_height"]);
+  if (inputWidth && inputHeight) {
+    pushParamRow(rows, "inputSize", `${inputWidth} x ${inputHeight}`);
   }
 
-  const duration = typeof payload.duration === "number" ? payload.duration : undefined;
+  const duration = getNumberValue(payload, ["duration", "videoDuration"]);
   if (duration) {
-    rows.push({ labelKey: "duration", value: `${duration}s` });
+    pushParamRow(rows, "duration", `${duration}s`);
   }
 
-  const outputs = payload.numberOfImages ?? payload.num_outputs;
+  const outputs = getNumberValue(payload, [
+    "numberOfImages",
+    "numOutputs",
+    "num_outputs",
+    "outputs",
+  ]);
   if (typeof outputs === "number") {
-    rows.push({ labelKey: "outputs", value: outputs });
+    pushParamRow(rows, "outputs", outputs);
   }
 
   const refs = getTaskReferenceCount(task);
   if (refs > 0) {
-    rows.push({ labelKey: "refImages", value: refs });
+    pushParamRow(rows, "refImages", refs);
   }
 
   return rows;

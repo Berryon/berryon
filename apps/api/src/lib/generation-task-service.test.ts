@@ -309,6 +309,7 @@ describe("generation-task-service finalization", () => {
     // Verify results contain all result image IDs and URLs
     expect(storedTask?.results).toHaveLength(2);
     expect(storedTask?.results?.[0].mediaId).toBe(result.task.results![0].mediaId);
+    expect(storedTask?.results?.[0]).toMatchObject({ width: 1024, height: 1024 });
     expect(storedTask?.results?.map((r) => r.url)).toEqual([
       "https://img.berryon.art/projects/test/image-1.png",
       "https://img.berryon.art/projects/test/image-2.png",
@@ -394,6 +395,11 @@ describe("generation-task-service finalization", () => {
     const storedVideos = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
     expect(storedVideos).toHaveLength(1);
     expect(storedVideos[0]?.creditsUsed).toBe(300);
+
+    const storedTask = await db.query.generationTasks.findFirst({
+      where: eq(generationTasks.id, taskId),
+    });
+    expect(storedTask?.results?.[0]).toMatchObject({ width: 1280, height: 720 });
   });
 
   it("marks a running task failed and refunds reserved credits exactly once", async () => {

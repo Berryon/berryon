@@ -44,6 +44,8 @@ export const generationTaskResultSchema = z.object({
   mediaId: z.string().uuid(),
   url: z.string().url(),
   mediaType: z.enum(["image", "video"]),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
   layerMetadata: layerMetadataSchema.optional(),
 });
 

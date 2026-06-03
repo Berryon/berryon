@@ -4,10 +4,12 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import {
   getAdjacentTaskResult,
   getInitialTaskSelection,
+  getReadableTaskParams,
   getTaskActivityTimestamp,
   getTaskFeedGroups,
   getTaskReferenceCount,
   getTaskResult,
+  getTaskResultAspectRatio,
   getTaskResults,
   getTaskSelectionForTaskClick,
   hasTaskResults,
@@ -122,6 +124,70 @@ test("getTaskReferenceCount counts common flat and tagged payload fields", () =>
 
   assert.equal(getTaskReferenceCount(flat), 5);
   assert.equal(getTaskReferenceCount(tagged), 4);
+});
+
+test("getReadableTaskParams exposes image and video generation settings", () => {
+  const imageTask = createTask("0197d936-0d17-7d1d-a910-94642e2597c1", {
+    requestPayload: {
+      operation: "generate",
+      payload: {
+        prompt: "portrait",
+        model: "nano-banana-2",
+        aspectRatio: "9:16",
+        imageSize: "2K",
+        quality: "high",
+        width: 864,
+        height: 1536,
+        numberOfImages: 3,
+        referenceImages: ["a", "b"],
+      },
+    },
+  });
+  const videoTask = createTask("0197d936-0d17-7d1d-a910-94642e2597c2", {
+    type: "video_generate",
+    requestPayload: {
+      prompt: "motion",
+      model: "kling-v3-pro",
+      aspectRatio: "16:9",
+      resolution: "1080p",
+      duration: 8,
+      referenceImages: ["a"],
+    },
+  });
+
+  assert.deepEqual(getReadableTaskParams(imageTask), [
+    { labelKey: "aspectRatio", value: "9:16" },
+    { labelKey: "size", value: "864 x 1536" },
+    { labelKey: "quality", value: "high" },
+    { labelKey: "outputs", value: 3 },
+    { labelKey: "refImages", value: 2 },
+  ]);
+  assert.deepEqual(getReadableTaskParams(videoTask), [
+    { labelKey: "aspectRatio", value: "16:9" },
+    { labelKey: "resolution", value: "1080p" },
+    { labelKey: "duration", value: "8s" },
+    { labelKey: "refImages", value: 1 },
+  ]);
+});
+
+test("getTaskResultAspectRatio prefers result dimensions and falls back to request payload", () => {
+  const task = createTask("0197d936-0d17-7d1d-a910-94642e2597c3", {
+    requestPayload: {
+      prompt: "poster",
+      aspectRatio: "9:16",
+      model: "nano-banana-2",
+      imageSize: "1K",
+      numberOfImages: 1,
+    },
+  });
+  const result = getTaskResults(task)[0];
+  assert.ok(result);
+
+  assert.equal(
+    getTaskResultAspectRatio(task, { ...result, width: 1024, height: 1536 }),
+    "1024 / 1536",
+  );
+  assert.equal(getTaskResultAspectRatio(task, result), "9 / 16");
 });
 
 test("getTaskActivityTimestamp keeps active task time stable across refreshes", () => {
