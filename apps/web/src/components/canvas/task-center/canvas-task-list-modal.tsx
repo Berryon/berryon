@@ -220,10 +220,9 @@ export function CanvasTaskListModal({
         style={{ zIndex: 400 }}
         className="flex h-[min(94vh,1180px)] w-[min(98vw,2160px)] flex-col gap-0 overflow-hidden border border-border bg-popover/95 p-0 text-foreground shadow-[0_28px_70px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:max-w-none"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-foreground">{title}</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
           </div>
           <button
             type="button"
@@ -303,18 +302,20 @@ export function CanvasTaskListModal({
         ) : (
           <>
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-              {isLoadingTasks && projectTasks.length === 0 ? (
-                <div className="flex min-h-64 items-center justify-center rounded-lg border border-border bg-card/60 text-sm text-muted-foreground">
-                  <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
-                  {t("publish.loadingTasks")}
-                </div>
-              ) : (
-                <TaskFeed
-                  tasks={projectTasks}
-                  initialTaskId={initialTaskId}
-                  initialMediaId={initialMediaId}
-                />
-              )}
+              <div className="mx-auto w-full max-w-[1360px]">
+                {isLoadingTasks && projectTasks.length === 0 ? (
+                  <div className="flex min-h-64 items-center justify-center rounded-lg border border-border bg-card/60 text-sm text-muted-foreground">
+                    <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
+                    {t("publish.loadingTasks")}
+                  </div>
+                ) : (
+                  <TaskFeed
+                    tasks={projectTasks}
+                    initialTaskId={initialTaskId}
+                    initialMediaId={initialMediaId}
+                  />
+                )}
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
