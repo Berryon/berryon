@@ -50,7 +50,9 @@ pnpm-debug.log*
 .history
 i18n-profile.json
 
-# Google Cloud Service Account
+# Local OAuth / Google credentials
+gsc-service-account.json
+berryon-*.json
 baryon-*.json
 .gstack/
 .wrangler/
