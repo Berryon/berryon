@@ -21,7 +21,7 @@ import type {
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { getGenerationTaskTitle } from "../generation-task-panel-utils";
-import { getTaskResult, getTaskResultAspectRatio } from "./task-center-utils";
+import { getTaskResult } from "./task-center-utils";
 
 export interface PublishDraft {
   title: string;
@@ -114,21 +114,16 @@ function SelectedMediaPreview({
               key={`${task.id}-${result.mediaId}`}
               className="overflow-hidden rounded-lg border border-border bg-background"
             >
-              <div
-                className="bg-muted/30"
-                style={{ aspectRatio: getTaskResultAspectRatio(task, result) }}
-              >
-                <CdnMediaPreview
-                  src={result.url}
-                  mediaType={result.mediaType}
-                  imagePreset="thumb"
-                  videoPreset="thumb"
-                  alt=""
-                  className="h-full w-full object-contain"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </div>
+              <CdnMediaPreview
+                src={result.url}
+                mediaType={result.mediaType}
+                imagePreset="thumb"
+                videoPreset="thumb"
+                alt=""
+                className="block h-auto w-full bg-muted/30"
+                loading="lazy"
+                decoding="async"
+              />
               <div className="p-2">
                 <div className="text-[10px] text-muted-foreground">
                   {t("rail.preview.counter", { current: index + 1, total: selectedItems.length })}

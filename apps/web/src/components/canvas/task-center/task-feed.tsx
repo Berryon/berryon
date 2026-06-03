@@ -30,7 +30,6 @@ import type { TaskPreviewState, TaskResult } from "./task-center-types";
 import {
   getTaskActivityTimestamp,
   getTaskFeedGroups,
-  getTaskResultAspectRatio,
   getTaskResults,
   relativeTime,
 } from "./task-center-utils";
@@ -64,17 +63,17 @@ function EmptyMediaTile({ task }: { task: CanvasGenerationTask }) {
 }
 
 function TaskMediaTile({
-  task,
   result,
   index,
+  resultCount,
   onOpen,
   onDownload,
   onPlace,
   isPlacing,
 }: {
-  task: CanvasGenerationTask;
   result: TaskResult;
   index: number;
+  resultCount: number;
   onOpen: () => void;
   onDownload: () => void;
   onPlace: () => void;
@@ -82,18 +81,25 @@ function TaskMediaTile({
 }) {
   const { t } = useTranslation("canvas");
   const Icon = result.mediaType === "video" ? FilmSlateIcon : ImageIcon;
-  const aspectRatio = getTaskResultAspectRatio(task, result);
+  const isSingleResult = resultCount === 1;
 
   return (
     <div
-      className="group relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border/70 bg-muted/35"
-      style={{ aspectRatio }}
+      className={
+        isSingleResult
+          ? "group relative min-w-0 w-fit max-w-full overflow-hidden rounded-lg"
+          : "group relative min-w-0 overflow-hidden rounded-lg"
+      }
     >
       <button
         type="button"
         onClick={onOpen}
         aria-label={t("rail.taskCenter.openPreview", { index: index + 1 })}
-        className="absolute inset-0 block h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={
+          isSingleResult
+            ? "inline-flex max-w-full overflow-hidden rounded-lg bg-muted/30 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            : "block w-full overflow-hidden rounded-lg bg-muted/30 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        }
       >
         <CdnMediaPreview
           src={result.url}
@@ -101,7 +107,11 @@ function TaskMediaTile({
           imagePreset="preview"
           videoPreset="assetCard"
           alt=""
-          className="h-full w-full object-contain"
+          className={
+            isSingleResult
+              ? "block h-auto max-h-[min(72vh,860px)] max-w-full w-auto"
+              : "block h-auto w-full"
+          }
           loading="lazy"
           decoding="async"
         />
@@ -137,6 +147,16 @@ function TaskMediaTile({
       </div>
     </div>
   );
+}
+
+function getTaskMediaGridClass(resultCount: number) {
+  if (resultCount > 2) {
+    return "mt-3 grid max-w-[1680px] grid-cols-2 items-start gap-1.5 xl:grid-cols-4";
+  }
+  if (resultCount === 2) {
+    return "mt-3 grid max-w-[1120px] items-start gap-1.5 md:grid-cols-2";
+  }
+  return "mt-3 grid max-w-[720px] items-start gap-1.5";
 }
 
 function TaskFeedCard({
@@ -235,14 +255,14 @@ function TaskFeedCard({
         </div>
       </div>
       <TaskParamChips task={task} className="mt-2" />
-      <div className="mt-3 grid items-start gap-2 md:grid-cols-2 xl:grid-cols-4">
+      <div className={getTaskMediaGridClass(results.length)}>
         {results.length > 0 ? (
           results.map((result, index) => (
             <TaskMediaTile
               key={result.mediaId}
-              task={task}
               result={result}
               index={index}
+              resultCount={results.length}
               onOpen={() => onOpenPreview(task.id, result.mediaId)}
               onDownload={() => void downloadTaskResult(result, index)}
               onPlace={() => void handlePlaceResult(result, index)}
