@@ -91,6 +91,19 @@ function createTestApp() {
   return app;
 }
 
+function parseSSE(streamText: string): Array<{ event: string; data: Record<string, unknown> }> {
+  return streamText
+    .split("\n\n")
+    .map((chunk) => {
+      const lines = chunk.split("\n");
+      const event = lines.find((line) => line.startsWith("event: "))?.slice("event: ".length);
+      const dataLine = lines.find((line) => line.startsWith("data: "))?.slice("data: ".length);
+      if (!event || !dataLine) return null;
+      return { event, data: JSON.parse(dataLine) as Record<string, unknown> };
+    })
+    .filter((event): event is { event: string; data: Record<string, unknown> } => Boolean(event));
+}
+
 describe("Agent chat message segments", () => {
   let testProject: { id: string };
 
@@ -101,6 +114,96 @@ describe("Agent chat message segments", () => {
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockSubmitGenerationTask.mockReset();
+  });
+
+  it("streams a generation task contract while persisting message-owned task data", async () => {
+    const taskId = "33333333-3333-4333-8333-333333333333";
+    const prompt = "Premium sunscreen bottle on a sunlit beach";
+    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
+    mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt));
+
+    const res = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: testProject.id,
+        message: "生成一个防晒品牌图片",
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    const streamText = await res.text();
+    const sseEvents = parseSSE(streamText);
+
+    expect(sseEvents.map((event) => event.event)).toEqual([
+      "text_segment_start",
+      "message_delta",
+      "text_segment_end",
+      "action_status",
+      "action",
+      "done",
+    ]);
+    expect(sseEvents.find((event) => event.event === "action_status")?.data).toMatchObject({
+      type: "generate_image",
+      status: "pending",
+      taskId,
+    });
+    expect(sseEvents.find((event) => event.event === "action")?.data).toMatchObject({
+      _type: "generation_task_submitted",
+      taskId,
+      projectId: testProject.id,
+      mediaType: "image",
+      prompt,
+      aspectRatio: "1:1",
+    });
+
+    const database = getDb();
+    const messageRows = (await database.execute(sql`
+      SELECT content FROM "agent_messages"
+      WHERE project_id = ${testProject.id} AND role = 'assistant'
+      ORDER BY created_at ASC
+    `)) as unknown as Array<{ content: Array<Record<string, unknown>> }>;
+    expect(messageRows).toHaveLength(1);
+    expect(messageRows[0].content).toEqual([
+      { type: "text", content: "我来生成一张防晒品牌图。" },
+      {
+        type: "generation_task",
+        taskId,
+        mediaType: "image",
+        status: "queued",
+        prompt,
+        aspectRatio: "1:1",
+      },
+    ]);
+    for (const segment of messageRows[0].content) {
+      expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
+    }
+
+    const eventRows = (await database.execute(sql`
+      SELECT type, payload FROM "agent_events"
+      WHERE project_id = ${testProject.id}
+      ORDER BY created_at ASC, id ASC
+    `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
+    expect(eventRows.map((event) => event.type)).toEqual([
+      "text_segment",
+      "text_segment",
+      "tool_call",
+      "tool_status",
+    ]);
+    expect(eventRows[2].payload).toMatchObject({
+      toolName: "generate_image",
+      input: { prompt, aspectRatio: "1:1" },
+    });
+    expect(eventRows[3].payload).toMatchObject({
+      toolName: "generate_image",
+      status: "pending",
+      taskId,
+    });
   });
 
   it("persists generation task segments inside the assistant message", async () => {
