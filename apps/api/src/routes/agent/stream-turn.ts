@@ -20,6 +20,17 @@ import type { ToolUseAction } from "./tool-result";
 import { extractMessagePayload, parseMessages } from "./xml-parser";
 
 const MAX_TOKENS = 8192;
+const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
+  arrange_shapes: "我来整理画布元素。",
+  create_character: "我来创建角色。",
+  create_script: "我来创建脚本。",
+  delete_shape: "我来删除元素。",
+  generate_image: "我来生成图片。",
+  generate_video: "我来生成视频。",
+  move_shape: "我来移动元素。",
+  select_shape: "我来选中元素。",
+  update_script: "我来更新脚本。",
+};
 
 export type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
@@ -279,6 +290,14 @@ export async function streamAndEmitTurn(
     messageTexts.push(outsideMessageText);
   }
 
+  if (messageTexts.length === 0 && toolUseBlocks.length > 0) {
+    const fallback = buildToolOnlyFallbackMessage(toolUseBlocks);
+    await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: fallback }) });
+    await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+    messageTexts.push(fallback);
+  }
+
   // All tool_use blocks are real actions — emit each one
   const toolStatuses: ToolExecutionStatus[] = [];
   const confirmationRequests: ToolConfirmationRequest[] = [];
@@ -392,4 +411,11 @@ function buildFallbackAssistantContent(
     });
   }
   return assistantContent;
+}
+
+function buildToolOnlyFallbackMessage(toolUseBlocks: ToolUseAction[]): string {
+  if (toolUseBlocks.length === 1) {
+    return TOOL_ONLY_FALLBACK_MESSAGES[toolUseBlocks[0].name] ?? "我来执行这个操作。";
+  }
+  return "我来执行这些画布操作。";
 }

@@ -61,6 +61,28 @@ function createMockStreamWithImageTool(taskPrompt: string) {
   };
 }
 
+function createMockStreamWithImageToolOnly(taskPrompt: string) {
+  return {
+    [Symbol.asyncIterator]: async function* () {
+      yield {
+        type: "content_block_start" as const,
+        index: 0,
+        content_block: { type: "tool_use" as const, id: "toolu_01", name: "generate_image" },
+      };
+      yield {
+        type: "content_block_delta" as const,
+        index: 0,
+        delta: {
+          type: "input_json_delta" as const,
+          partial_json: JSON.stringify({ prompt: taskPrompt, aspectRatio: "1:1" }),
+        },
+      };
+      yield { type: "content_block_stop" as const, index: 0 };
+      yield { type: "message_delta" as const, delta: { stop_reason: "tool_use" } };
+    },
+  };
+}
+
 function createTestApp() {
   const { aiService, r2Service } = createMockServices();
   const app = new Hono();
@@ -165,6 +187,69 @@ describe("Agent chat message segments", () => {
         status: "error",
         error: "generation queue unavailable",
       },
+    });
+    for (const segment of rows[0].content) {
+      expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
+    }
+  });
+
+  it("persists a server fallback text segment when the model returns only tool_use", async () => {
+    const taskId = "22222222-2222-4222-8222-222222222222";
+    const prompt = "Premium sunscreen bottle on a sunlit beach";
+    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
+    mockMessagesStream
+      .mockImplementationOnce(() => createMockStreamWithImageToolOnly(prompt))
+      .mockImplementationOnce(() => ({
+        [Symbol.asyncIterator]: async function* () {
+          yield {
+            type: "content_block_delta" as const,
+            index: 0,
+            delta: {
+              type: "text_delta" as const,
+              text: "<message>图片任务已提交。</message>",
+            },
+          };
+          yield { type: "message_delta" as const, delta: { stop_reason: "end_turn" } };
+        },
+      }));
+
+    const res = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: testProject.id,
+        message: "生成一个防晒品牌图片",
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    await res.text();
+
+    const rows = (await getDb().execute(sql`
+      SELECT content FROM "agent_messages"
+      WHERE project_id = ${testProject.id} AND role = 'assistant'
+      ORDER BY created_at ASC
+    `)) as unknown as Array<{
+      content: Array<Record<string, unknown>>;
+    }>;
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content[0]).toEqual({
+      type: "text",
+      content: "我来生成图片。",
+    });
+    expect(rows[0].content).toContainEqual({
+      type: "generation_task",
+      taskId,
+      mediaType: "image",
+      status: "queued",
+      prompt,
+      aspectRatio: "1:1",
     });
     for (const segment of rows[0].content) {
       expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
