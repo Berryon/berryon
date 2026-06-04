@@ -1,5 +1,6 @@
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { PlacedBox } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
@@ -15,7 +16,7 @@ import {
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
@@ -59,6 +60,40 @@ function EmptyMediaTile({ task }: { task: CanvasGenerationTask }) {
     <div className="flex min-h-[300px] items-center justify-center rounded-lg border border-border bg-muted/35 sm:min-h-[360px]">
       <TaskStatusMark task={task} />
     </div>
+  );
+}
+
+function TaskMediaActionButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onClick();
+          }}
+          disabled={disabled}
+          aria-label={label}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={10}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -121,29 +156,16 @@ function TaskMediaTile({
         {index + 1}
       </span>
       <div className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/90 p-1.5 opacity-0 shadow-lg backdrop-blur transition-all group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDownload();
-          }}
-          aria-label={t("rail.preview.download")}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
+        <TaskMediaActionButton label={t("rail.preview.download")} onClick={onDownload}>
           <DownloadSimpleIcon className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onPlace();
-          }}
+        </TaskMediaActionButton>
+        <TaskMediaActionButton
+          label={t("rail.preview.placeOnCanvas")}
+          onClick={onPlace}
           disabled={isPlacing}
-          aria-label={t("rail.preview.placeOnCanvas")}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           <PushPinIcon className="h-4 w-4" />
-        </button>
+        </TaskMediaActionButton>
       </div>
     </div>
   );
@@ -351,7 +373,7 @@ export function TaskFeed({
   }
 
   return (
-    <>
+    <TooltipProvider delayDuration={160}>
       <div className="space-y-6">
         {groups.map((group) => (
           <section key={group.key} className="space-y-3">
@@ -365,6 +387,6 @@ export function TaskFeed({
         ))}
       </div>
       <TaskPreviewDialog tasks={tasks} preview={preview} onPreviewChange={setPreview} />
-    </>
+    </TooltipProvider>
   );
 }
