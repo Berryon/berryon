@@ -193,7 +193,7 @@ describe("Agent chat message segments", () => {
     }
   });
 
-  it("persists a server fallback text segment when the model returns only tool_use", async () => {
+  it("persists an English server fallback text segment when the model returns only tool_use", async () => {
     const taskId = "22222222-2222-4222-8222-222222222222";
     const prompt = "Premium sunscreen bottle on a sunlit beach";
     mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
@@ -241,7 +241,7 @@ describe("Agent chat message segments", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].content[0]).toEqual({
       type: "text",
-      content: "我来生成图片。",
+      content: "I'll generate an image.",
     });
     expect(rows[0].content).toContainEqual({
       type: "generation_task",

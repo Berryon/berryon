@@ -21,15 +21,15 @@ import { extractMessagePayload, parseMessages } from "./xml-parser";
 
 const MAX_TOKENS = 8192;
 const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
-  arrange_shapes: "我来整理画布元素。",
-  create_character: "我来创建角色。",
-  create_script: "我来创建脚本。",
-  delete_shape: "我来删除元素。",
-  generate_image: "我来生成图片。",
-  generate_video: "我来生成视频。",
-  move_shape: "我来移动元素。",
-  select_shape: "我来选中元素。",
-  update_script: "我来更新脚本。",
+  arrange_shapes: "I'll arrange the canvas elements.",
+  create_character: "I'll create a character.",
+  create_script: "I'll create a script.",
+  delete_shape: "I'll delete the element.",
+  generate_image: "I'll generate an image.",
+  generate_video: "I'll generate a video.",
+  move_shape: "I'll move the element.",
+  select_shape: "I'll select the element.",
+  update_script: "I'll update the script.",
 };
 
 export type SSEStream = {
@@ -415,7 +415,7 @@ function buildFallbackAssistantContent(
 
 function buildToolOnlyFallbackMessage(toolUseBlocks: ToolUseAction[]): string {
   if (toolUseBlocks.length === 1) {
-    return TOOL_ONLY_FALLBACK_MESSAGES[toolUseBlocks[0].name] ?? "我来执行这个操作。";
+    return TOOL_ONLY_FALLBACK_MESSAGES[toolUseBlocks[0].name] ?? "I'll run this action.";
   }
-  return "我来执行这些画布操作。";
+  return "I'll run these canvas actions.";
 }
