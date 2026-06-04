@@ -28,11 +28,11 @@ describe("FalAIService", () => {
     editFalVideoMock.mockReset();
   });
 
-  it("reports Happy Horse executable when fal is configured", async () => {
+  it("uses the shared registry to reject APIMart-owned video models", async () => {
     const service = await createService();
 
-    expect(service.canExecuteModel("kling-v3-pro")).toBe(true);
-    expect(service.canExecuteModel("happy-horse")).toBe(true);
+    expect(service.canExecuteModel("kling-v3-pro")).toBe(false);
+    expect(service.canExecuteModel("happy-horse")).toBe(false);
   });
 
   it("delegates video edits to the fal adapter", async () => {

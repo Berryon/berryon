@@ -202,6 +202,7 @@ describe("fal-task-runner", () => {
       status: "retryable",
       errorCode: "PROVIDER_RETRYABLE",
       errorMessage: "429 rate limit",
+      retryAfterMs: 30_000,
     });
 
     const storedTask = await db.query.generationTasks.findFirst({
@@ -332,6 +333,7 @@ describe("fal-task-runner", () => {
       status: "retryable",
       errorCode: "PROVIDER_RETRYABLE",
       errorMessage: "timeout from provider",
+      retryAfterMs: 30_000,
     });
 
     const storedTask = await db.query.generationTasks.findFirst({
