@@ -144,7 +144,7 @@ function TaskMediaTile({
           alt=""
           className={
             isSingleResult
-              ? "block h-auto max-h-[min(72vh,860px)] max-w-full w-auto"
+              ? "block h-auto max-h-[min(56vh,560px)] max-w-full w-auto"
               : "block h-auto w-full"
           }
           loading="lazy"
@@ -173,12 +173,12 @@ function TaskMediaTile({
 
 function getTaskMediaGridClass(resultCount: number) {
   if (resultCount > 2) {
-    return "mt-3 grid max-w-[1680px] grid-cols-2 items-start gap-1.5 xl:grid-cols-4";
+    return "mt-3 grid max-w-[1280px] grid-cols-2 items-start gap-1.5 xl:grid-cols-4";
   }
   if (resultCount === 2) {
-    return "mt-3 grid max-w-[1120px] items-start gap-1.5 md:grid-cols-2";
+    return "mt-3 grid max-w-[920px] items-start gap-1.5 md:grid-cols-2";
   }
-  return "mt-3 grid max-w-[720px] items-start gap-1.5";
+  return "mt-3 grid max-w-[520px] items-start gap-1.5";
 }
 
 function TaskFeedCard({
