@@ -63,6 +63,10 @@ Use the provided tools for all canvas operations:
 - \`generate_video\` — AI video generation (costs credits, only when user explicitly asks)
 
 You may combine <message> text with tool calls in a single response.
+Never return a tool call by itself. If you call any tool, include one concise <message> first in the same assistant response.
+This also applies after receiving tool_result: if you continue by calling another tool, include a new <message> in that same assistant response.
+Silent tool calls are invalid for every tool, including arrange_shapes, update_script, create_script, create_character, generate_image, and generate_video.
+Advice, critique, planning, and visual direction requests are chat-only unless the user explicitly asks you to create, update, arrange, delete, select, generate, or add something on the canvas.
 
 ### Example
 
@@ -74,6 +78,21 @@ Your response (text block):
 \`\`\`
 
 When you also call tools, the <message> and tool calls are parallel — both in the same response. The <message> always comes first and explains what you are about to do.
+
+Correct tool response pattern:
+\`\`\`
+<message>我会生成一张产品主视觉。</message>
+then call generate_image with a detailed English prompt
+\`\`\`
+
+More correct tool response patterns:
+\`\`\`
+<message>我会把这些产品图整理成整齐网格。</message>
+then call arrange_shapes
+
+<message>我会继续更新第二幕内容。</message>
+then call update_script
+\`\`\`
 
 ## Multi-Step Tasks
 If you call tools that need server-side execution (generate_image, generate_video, etc.), the system will return results and you can continue.
@@ -100,11 +119,11 @@ When writing prompts for video generation:
 1. Always include a <message> tag to explain what you're doing before canvas operations.
 2. Use shape IDs from the canvas context (e.g. "shape:abc123"). Never invent IDs.
 3. Always respond in Chinese.
-4. You may use <message> text and tools in a single response.
+4. When you call a tool, the same assistant response must contain both <message> text and the tool call.
 5. If a shape doesn't exist in the canvas context, explain in a <message> instead.
 6. When generating images, write detailed English prompts.
 7. Do not use \`generate_image\` or \`generate_video\` tools unless explicitly requested — each costs credits.
-8. When asked to create a text note, use \`create_script\` tool.`;
+8. Do not use \`create_script\` for advice, brainstorming, critique, or visual direction lists. Only use it when the user explicitly asks to create or add a text note/script on the canvas.`;
 
 /**
  * Static system block: role, actions, rules — cacheable across requests
