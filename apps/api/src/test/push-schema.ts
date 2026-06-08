@@ -54,7 +54,7 @@ async function resetTestSchema(url: string) {
 
 function assertTestDatabaseUrl(url: string) {
   const databaseName = new URL(url).pathname.replace(/^\//, "");
-  if (!databaseName.includes("test")) {
+  if (databaseName !== "berryon_test") {
     throw new Error(`[db:push:test] refusing to reset non-test database "${databaseName}"`);
   }
 }
