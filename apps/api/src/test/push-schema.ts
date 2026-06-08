@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import postgres from "postgres";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,6 +20,7 @@ const testDbUrl =
 console.log(`[db:push:test] syncing schema to ${maskUrl(testDbUrl)}`);
 
 try {
+  await resetTestSchema(testDbUrl);
   // drizzle.config.ts reads DATABASE_URL, so we override just for this call.
   // `--force` skips the interactive "this will delete data" prompt — the test
   // DB is throwaway so we don't care about destructive changes.
@@ -37,4 +39,22 @@ try {
 
 function maskUrl(url: string): string {
   return url.replace(/:[^:@/]+@/, ":***@");
+}
+
+async function resetTestSchema(url: string) {
+  assertTestDatabaseUrl(url);
+  const sql = postgres(url, { max: 1, onnotice: () => {} });
+  try {
+    await sql`DROP SCHEMA IF EXISTS public CASCADE`;
+    await sql`CREATE SCHEMA public`;
+  } finally {
+    await sql.end();
+  }
+}
+
+function assertTestDatabaseUrl(url: string) {
+  const databaseName = new URL(url).pathname.replace(/^\//, "");
+  if (!databaseName.includes("test")) {
+    throw new Error(`[db:push:test] refusing to reset non-test database "${databaseName}"`);
+  }
 }
