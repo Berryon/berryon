@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMessages } from "./xml-parser";
+import { hasMessageEnvelope, parseMessages } from "./xml-parser";
 
 describe("parseMessages", () => {
   it("should parse a simple message tag", () => {
@@ -19,6 +19,12 @@ describe("parseMessages", () => {
     const result = parseMessages("<message>Complete</message>\n<message>Truncat");
     expect(result).toHaveLength(1);
     expect(result[0].text).toBe("Complete");
+  });
+
+  it("detects an opened message envelope even when the closing tag is missing", () => {
+    expect(hasMessageEnvelope("<message>Long answer without a closing tag")).toBe(true);
+    expect(hasMessageEnvelope("<message>Complete</message>")).toBe(true);
+    expect(hasMessageEnvelope("Just plain text")).toBe(false);
   });
 
   it("should return empty array for no message tags", () => {

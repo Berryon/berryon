@@ -34,6 +34,16 @@ export function parseMessages(text: string): ParsedMessage[] {
 }
 
 /**
+ * Detect whether the model at least entered a <message> envelope.
+ * parseMessages intentionally requires a closing tag; streaming/runtime logging
+ * only needs to know whether the model started the message contract.
+ */
+export function hasMessageEnvelope(text: string): boolean {
+  if (!text) return false;
+  return parseMessages(text).length > 0 || /<message>/i.test(text);
+}
+
+/**
  * Extract both closed <message> tags and any remaining human-readable text outside them.
  * This is intentionally forgiving because some providers only partially follow the XML contract.
  */
