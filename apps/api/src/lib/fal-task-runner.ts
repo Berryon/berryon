@@ -1,5 +1,5 @@
-import type { EditVideo, GenerateVideo, LayerMetadata } from "@repo/shared";
-import { extractImageTaskPayload } from "@repo/shared";
+import type { EditVideo, LayerMetadata } from "@repo/shared";
+import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
@@ -409,7 +409,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return { status: "completed" };
     }
 
-    const request = task.requestPayload as GenerateVideo;
+    const request = extractVideoTaskPayload(task.requestPayload).payload;
     let generation: GenerateVideoResult;
 
     try {

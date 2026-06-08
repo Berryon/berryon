@@ -1,4 +1,11 @@
 export const assets = {
+  page: {
+    subtitle: "Manage saved images, videos, prompts, and reusable style boards.",
+    sections: {
+      assets: "Assets",
+      moodboards: "Moodboards",
+    },
+  },
   dialog: {
     title: "My Assets",
     upload: "Upload",
@@ -115,5 +122,48 @@ export const assets = {
     dropDesc: "PNG / JPEG / WebP / GIF images (≤20 MB) and MP4 / WebM videos (≤50 MB)",
     orClickToUpload: "Or click to upload",
     noMatches: "No matching assets",
+  },
+  moodboards: {
+    create: "New Moodboard",
+    search: "Search moodboards...",
+    loading: "Loading moodboards...",
+    imageCount: "{{count}} image",
+    imageCount_plural: "{{count}} images",
+    emptySummary: "Add images or a style note to define this moodboard.",
+    copyName: "{{name}} Copy",
+    actions: {
+      edit: "Edit",
+      duplicate: "Duplicate",
+      delete: "Delete",
+    },
+    confirmDelete: {
+      description: "Delete this moodboard? Existing generation history will keep its snapshot.",
+    },
+    empty: {
+      title: "No moodboards yet",
+      description: "Create a reusable visual direction from saved image assets.",
+    },
+    editor: {
+      createTitle: "New Moodboard",
+      editTitle: "Edit Moodboard",
+      description: "Use saved image assets and a short style summary for generation context.",
+      name: "Name",
+      summary: "Style summary",
+      notes: "Notes",
+      tags: "Tags",
+      currentImages: "Current images",
+      noImages: "No images in this moodboard",
+      addFromAssets: "Add from image assets",
+      noAssetImages: "No available image assets",
+      selectedCount: "{{count}} selected",
+      cancel: "Cancel",
+      save: "Save",
+    },
+    toast: {
+      created: "Moodboard created",
+      updated: "Moodboard updated",
+      deleted: "Moodboard deleted",
+      duplicated: "Moodboard duplicated",
+    },
   },
 } as const;

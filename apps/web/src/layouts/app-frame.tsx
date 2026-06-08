@@ -2,21 +2,15 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { cn } from "@/lib/utils";
-import { useAssetStore } from "@/stores/use-asset-store";
-import { type ReactNode, Suspense, lazy, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Outlet } from "react-router-dom";
 
 interface AppFrameProps {
   children?: ReactNode;
 }
 
-const ManageAssetDialog = lazy(() =>
-  import("@/components/assets/asset-dialog").then((m) => ({ default: m.AssetDialog })),
-);
-
 export function AppFrame({ children }: AppFrameProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
-  const isManageAssetDialogOpen = useAssetStore((state) => state.open && state.mode === "manage");
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
@@ -48,11 +42,6 @@ export function AppFrame({ children }: AppFrameProps) {
           <main className="flex-1 overflow-auto pt-3 lg:pt-0">{children ?? <Outlet />}</main>
         </div>
       </div>
-      {isManageAssetDialogOpen ? (
-        <Suspense fallback={null}>
-          <ManageAssetDialog mode="manage" />
-        </Suspense>
-      ) : null}
     </div>
   );
 }

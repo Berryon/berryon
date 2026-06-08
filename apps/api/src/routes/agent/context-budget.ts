@@ -1,4 +1,9 @@
-import type { AgentContextInput, AgentContextShape, BrandContext } from "@repo/shared";
+import type {
+  AgentContextInput,
+  AgentContextShape,
+  BrandContext,
+  MoodboardContext,
+} from "@repo/shared";
 
 const DEFAULT_MAX_CONTEXT_CHARS = 12_000;
 const SUMMARY_SHAPE_LIMIT = 80;
@@ -37,6 +42,7 @@ export interface AgentContextBudget {
 export interface BuildContextBudgetParams {
   canvasContext: AgentContextInput;
   brandContext?: BrandContext;
+  moodboardContext?: MoodboardContext;
   modelPreferences?: AgentModelPreferencesLike;
   recentSteps?: AgentRecentStepSummary[];
   maxContextChars?: number;
@@ -45,6 +51,7 @@ export interface BuildContextBudgetParams {
 export function buildContextBudget({
   canvasContext,
   brandContext,
+  moodboardContext,
   modelPreferences,
   recentSteps = [],
   maxContextChars = DEFAULT_MAX_CONTEXT_CHARS,
@@ -61,6 +68,7 @@ export function buildContextBudget({
     formatTaskSummaries(canvasContext.taskSummaries ?? []),
     formatRecentSteps(recentSteps),
     formatBrandSummary(brandContext),
+    formatMoodboardSummary(moodboardContext),
     formatModelPreferences(modelPreferences),
   ].filter(Boolean);
 
@@ -175,6 +183,19 @@ function formatBrandSummary(brandContext?: BrandContext) {
 - Typography: ${fonts}; ${brandContext.typography.personality}
 - Voice: ${voice || "Not specified"}
 - Visual references: ${references}`;
+}
+
+function formatMoodboardSummary(moodboardContext?: MoodboardContext) {
+  if (!moodboardContext) return "";
+  return `\n## Moodboard Context
+- Name: ${moodboardContext.name}
+- Style summary: ${stripEmbeddedImageData(moodboardContext.styleSummary) || "Not specified"}
+- Reference image count: ${moodboardContext.referenceImages.length}
+
+Moodboard rules:
+- Treat this as loose visual taste for color, lighting, texture, medium, composition, and mood.
+- The backend will attach available moodboard references automatically when generation tools run.
+- If the user's explicit request conflicts with the moodboard, prioritize the user's explicit request.`;
 }
 
 function formatVisualReferences(brandContext: BrandContext): string {

@@ -26,6 +26,9 @@ const HomePage = lazy(() => import("./pages/home/index").then((m) => ({ default:
 const ProjectsPage = lazy(() =>
   import("./pages/dashboard/projects").then((m) => ({ default: m.ProjectsPage })),
 );
+const AssetsPage = lazy(() =>
+  import("./pages/assets/index").then((m) => ({ default: m.AssetsPage })),
+);
 const AdminPage = lazy(() => import("./pages/admin").then((m) => ({ default: m.AdminPage })));
 const CanvasPage = lazy(() =>
   import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage })),
@@ -164,6 +167,14 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <ProjectsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.ASSETS}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <AssetsPage />
                     </Suspense>
                   }
                 />

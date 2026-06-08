@@ -9,6 +9,7 @@ import type {
   AgentContextShape,
   AgentMessageSegment,
   BrandContext,
+  MoodboardContext,
 } from "@repo/shared";
 import {
   type AgentContextBudget,
@@ -143,6 +144,7 @@ export function buildDynamicSystemBlock(
   canvasContext: CanvasContext,
   brandContext?: BrandContext,
   modelPreferences?: AgentModelPreferences,
+  moodboardContext?: MoodboardContext,
 ): TextBlockParam {
   const parts: string[] = [];
 
@@ -161,6 +163,9 @@ export function buildDynamicSystemBlock(
   if (brandContext) {
     parts.push(formatBrandContext(brandContext));
   }
+  if (moodboardContext) {
+    parts.push(formatMoodboardContext(moodboardContext));
+  }
 
   const modelPreferenceText = formatModelPreferences(modelPreferences);
   if (modelPreferenceText) {
@@ -177,11 +182,16 @@ export function buildBudgetedDynamicSystemBlock(
   canvasContext: CanvasContext,
   brandContext?: BrandContext,
   modelPreferences?: AgentModelPreferences,
-  options: { recentSteps?: AgentRecentStepSummary[]; maxContextChars?: number } = {},
+  options: {
+    recentSteps?: AgentRecentStepSummary[];
+    moodboardContext?: MoodboardContext;
+    maxContextChars?: number;
+  } = {},
 ): { block: TextBlockParam; budget: AgentContextBudget } {
   const budget = buildContextBudget({
     canvasContext,
     brandContext,
+    moodboardContext: options.moodboardContext,
     modelPreferences,
     recentSteps: options.recentSteps,
     maxContextChars: options.maxContextChars,
@@ -196,8 +206,9 @@ export function buildSystemPrompt(
   canvasContext: CanvasContext,
   brandContext?: BrandContext,
   modelPreferences?: AgentModelPreferences,
+  moodboardContext?: MoodboardContext,
 ): string {
-  return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext, brandContext, modelPreferences).text}`;
+  return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext, brandContext, modelPreferences, moodboardContext).text}`;
 }
 
 function formatModelPreferences(modelPreferences?: AgentModelPreferences): string {
@@ -281,6 +292,20 @@ Brand rules:
 - For text-heavy assets, apply the voice, headline style, forbidden words, and CTA guidance.
 - Do not repeat large brand settings back to the user; summarize only what is relevant.
 - If the user's explicit request conflicts with the brand context, prioritize the user's explicit request and briefly mention the deviation.`;
+}
+
+function formatMoodboardContext(moodboardContext: MoodboardContext): string {
+  const summary = stripEmbeddedImageData(moodboardContext.styleSummary);
+  return `\n## Moodboard Context
+The user has selected the moodboard "${moodboardContext.name}" for generation.
+- Style summary: ${summary || "Not specified"}
+- Reference image count: ${moodboardContext.referenceImages.length}
+
+Moodboard rules:
+- Treat this as loose visual taste: color, lighting, texture, medium, composition tendency, and mood.
+- Do not treat moodboard images as guaranteed object identity or exact layout.
+- The backend will attach available moodboard references automatically when generation tools run.
+- If the user's explicit request conflicts with the moodboard, prioritize the user's explicit request.`;
 }
 
 function formatGraphicLanguage(brandContext: BrandContext): string {

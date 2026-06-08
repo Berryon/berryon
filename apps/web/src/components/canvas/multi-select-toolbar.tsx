@@ -6,6 +6,7 @@ import { DownloadIcon, SpinnerGapIcon, StackIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
+import { AddToMoodboardDropdown } from "./add-to-moodboard-dropdown";
 
 type MediaShape = TLImageShape | TLVideoShape;
 
@@ -27,6 +28,13 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
   // Merge only makes sense when all selected shapes are images and there are
   // at least two. Videos or uploading placeholders block the action.
   const imageShapes = shapes.filter((s): s is TLImageShape => s.type === "image");
+  const moodboardImageIds = imageShapes
+    .map((shape) => (shape.meta as unknown as ImageMeta).imageId)
+    .filter((imageId): imageId is string => Boolean(imageId));
+  const canAddToMoodboard =
+    !!projectId &&
+    imageShapes.length === shapes.length &&
+    moodboardImageIds.length === shapes.length;
   const canMerge =
     !!projectId &&
     shapes.length >= 2 &&
@@ -142,6 +150,14 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
           <span>{isMerging ? t("floatingToolbar.merging") : t("floatingToolbar.merge")}</span>
         </button>
       )}
+
+      {imageShapes.length > 0 ? (
+        <AddToMoodboardDropdown
+          imageIds={moodboardImageIds}
+          disabled={!canAddToMoodboard}
+          buttonClassName={toolbarButtonClassName}
+        />
+      ) : null}
 
       {/* Batch download */}
       <button

@@ -41,6 +41,7 @@ interface UseGenerationHandlersArgs {
   manualRefImages: RefImage[];
   videoRefImages?: RefImage[];
   generationParams: GenerationParams;
+  activeMoodboardId?: string | null;
 }
 
 export function useGenerationHandlers({
@@ -50,6 +51,7 @@ export function useGenerationHandlers({
   manualRefImages,
   videoRefImages,
   generationParams,
+  activeMoodboardId,
 }: UseGenerationHandlersArgs) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -134,6 +136,7 @@ export function useGenerationHandlers({
         imageSize,
         numberOfImages: currentNumberOfImages,
         referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+        moodboardId: activeMoodboardId || undefined,
         quality: currentQuality,
         width: currentWidth,
         height: currentHeight,
@@ -284,6 +287,7 @@ export function useGenerationHandlers({
         referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
         startImage: videoInputMode === "start-end" ? limitedReferenceImages[0] : undefined,
         endImage: videoInputMode === "start-end" ? limitedReferenceImages[1] : undefined,
+        moodboardId: activeMoodboardId || undefined,
         ...(requestResolution ? { resolution: requestResolution } : {}),
       });
 

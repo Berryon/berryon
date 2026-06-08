@@ -1,0 +1,294 @@
+import type { MoodboardDetail, MoodboardSummary } from "@repo/shared";
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "../../db";
+import { assets, moodboardItems, moodboards } from "../../db/schema";
+import { cleanupDatabase, createTestUser } from "../../test/setup";
+import moodboardsRoute from "./index";
+
+type ApiJson<T> = { success: true; data: T };
+type MoodboardListJson = ApiJson<{ items: MoodboardSummary[]; nextCursor: string | null }>;
+type MoodboardDetailJson = ApiJson<MoodboardDetail>;
+
+const sessionState = vi.hoisted(() => ({
+  userId: null as string | null,
+}));
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockImplementation(async () => {
+    if (!sessionState.userId) return null;
+
+    return {
+      user: {
+        id: sessionState.userId,
+        name: "Test User",
+        email: `${sessionState.userId}@example.com`,
+      },
+      session: { id: `test-session-${sessionState.userId}` },
+    };
+  }),
+}));
+
+function createTestApp() {
+  const app = new Hono();
+  app.route("/api/moodboards", moodboardsRoute);
+  return app;
+}
+
+async function createImageAsset(userId: string, title: string) {
+  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const [asset] = await db
+    .insert(assets)
+    .values({
+      userId,
+      type: "image",
+      title,
+      r2Key: `assets/${userId}/${suffix}.png`,
+      r2Url: `https://img.berryon.art/assets/${suffix}.png`,
+      thumbnailR2Url: `https://img.berryon.art/assets/${suffix}-thumb.png`,
+      fileSize: 1024,
+      mimeType: "image/png",
+      width: 1200,
+      height: 900,
+    })
+    .returning();
+  return asset;
+}
+
+async function createVideoAsset(userId: string) {
+  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const [asset] = await db
+    .insert(assets)
+    .values({
+      userId,
+      type: "video",
+      title: "Video reference",
+      r2Key: `assets/${userId}/${suffix}.mp4`,
+      r2Url: `https://img.berryon.art/assets/${suffix}.mp4`,
+      fileSize: 4096,
+      mimeType: "video/mp4",
+      width: 1280,
+      height: 720,
+      duration: 5,
+    })
+    .returning();
+  return asset;
+}
+
+async function createPromptAsset(userId: string) {
+  const [asset] = await db
+    .insert(assets)
+    .values({
+      userId,
+      type: "prompt",
+      title: "Prompt reference",
+      content: "Warm editorial daylight",
+      fileSize: 24,
+    })
+    .returning();
+  return asset;
+}
+
+describe("moodboard routes", () => {
+  beforeEach(async () => {
+    sessionState.userId = null;
+    await cleanupDatabase();
+  });
+
+  it("creates, lists, and reads a user-owned moodboard with ordered image assets", async () => {
+    const user = await createTestUser();
+    sessionState.userId = user.id;
+    const first = await createImageAsset(user.id, "Glass texture");
+    const second = await createImageAsset(user.id, "Soft light");
+    const app = createTestApp();
+
+    const create = await app.request("/api/moodboards/create", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Soft Glass",
+        description: "Reflective editorial surfaces",
+        tags: [" editorial ", "glass"],
+        styleSummary: "Soft daylight, reflective glass, restrained contrast.",
+        assetIds: [first.id, second.id],
+        coverAssetId: second.id,
+      }),
+    });
+    const created = (await create.json()) as MoodboardDetailJson;
+
+    expect(create.status).toBe(201);
+    expect(created.data).toMatchObject({
+      name: "Soft Glass",
+      imageCount: 2,
+      coverImage: { assetId: second.id },
+      tags: ["editorial", "glass"],
+    });
+
+    const list = await app.request("/api/moodboards/list", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const listed = (await list.json()) as MoodboardListJson;
+
+    expect(list.status).toBe(200);
+    expect(listed.data.items).toHaveLength(1);
+    expect(listed.data.items[0]).toMatchObject({
+      id: created.data.id,
+      previewImages: [{ assetId: first.id }, { assetId: second.id }],
+    });
+
+    const get = await app.request("/api/moodboards/get", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ moodboardId: created.data.id }),
+    });
+    const detail = (await get.json()) as MoodboardDetailJson;
+
+    expect(get.status).toBe(200);
+    expect(detail.data.items.map((item: { assetId: string }) => item.assetId)).toEqual([
+      first.id,
+      second.id,
+    ]);
+  });
+
+  it("rejects foreign assets and non-image assets", async () => {
+    const user = await createTestUser();
+    const otherUser = await createTestUser();
+    sessionState.userId = user.id;
+    const foreignImage = await createImageAsset(otherUser.id, "Foreign image");
+    const video = await createVideoAsset(user.id);
+    const prompt = await createPromptAsset(user.id);
+    const app = createTestApp();
+
+    for (const assetId of [foreignImage.id, video.id, prompt.id]) {
+      const response = await app.request("/api/moodboards/create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Invalid Board", assetIds: [assetId] }),
+      });
+
+      expect(response.status).toBe(400);
+    }
+  });
+
+  it("adds unique images, reorders items, removes items, and duplicates without copying assets", async () => {
+    const user = await createTestUser();
+    sessionState.userId = user.id;
+    const first = await createImageAsset(user.id, "First");
+    const second = await createImageAsset(user.id, "Second");
+    const third = await createImageAsset(user.id, "Third");
+    const app = createTestApp();
+
+    const create = await app.request("/api/moodboards/create", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Sequence", assetIds: [first.id] }),
+    });
+    const created = (await create.json()) as MoodboardDetailJson;
+
+    const add = await app.request("/api/moodboards/add-items", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        moodboardId: created.data.id,
+        assetIds: [first.id, second.id, third.id],
+      }),
+    });
+    const added = (await add.json()) as MoodboardDetailJson;
+
+    expect(add.status).toBe(200);
+    expect(added.data.items.map((item: { assetId: string }) => item.assetId)).toEqual([
+      first.id,
+      second.id,
+      third.id,
+    ]);
+
+    const reorderedItems = added.data.items.map((item: { id: string; assetId: string }) => ({
+      itemId: item.id,
+      sortOrder: item.assetId === third.id ? 0 : item.assetId === first.id ? 1 : 2,
+    }));
+    const reorder = await app.request("/api/moodboards/reorder-items", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ moodboardId: created.data.id, items: reorderedItems }),
+    });
+    const reordered = (await reorder.json()) as MoodboardDetailJson;
+
+    expect(reorder.status).toBe(200);
+    expect(reordered.data.items.map((item: { assetId: string }) => item.assetId)).toEqual([
+      third.id,
+      first.id,
+      second.id,
+    ]);
+
+    const secondItem = reordered.data.items.find(
+      (item: { assetId: string }) => item.assetId === second.id,
+    );
+    expect(secondItem).toBeDefined();
+    const remove = await app.request("/api/moodboards/remove-items", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ moodboardId: created.data.id, itemIds: [secondItem!.id] }),
+    });
+    const removed = (await remove.json()) as MoodboardDetailJson;
+
+    expect(remove.status).toBe(200);
+    expect(removed.data.items.map((item: { assetId: string }) => item.assetId)).toEqual([
+      third.id,
+      first.id,
+    ]);
+
+    const duplicate = await app.request("/api/moodboards/duplicate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ moodboardId: created.data.id, name: "Sequence Copy" }),
+    });
+    const duplicated = (await duplicate.json()) as MoodboardDetailJson;
+    const assetRows = await db.select().from(assets).where(eq(assets.userId, user.id));
+
+    expect(duplicate.status).toBe(201);
+    expect(duplicated.data).toMatchObject({ name: "Sequence Copy", imageCount: 2 });
+    expect(assetRows).toHaveLength(3);
+  });
+
+  it("soft-deletes moodboards without deleting underlying assets", async () => {
+    const user = await createTestUser();
+    sessionState.userId = user.id;
+    const image = await createImageAsset(user.id, "Kept image");
+    const app = createTestApp();
+
+    const create = await app.request("/api/moodboards/create", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Temporary", assetIds: [image.id] }),
+    });
+    const created = (await create.json()) as MoodboardDetailJson;
+
+    const response = await app.request("/api/moodboards/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ moodboardId: created.data.id }),
+    });
+    const list = await app.request("/api/moodboards/list", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const listed = (await list.json()) as MoodboardListJson;
+    const [board] = await db.select().from(moodboards).where(eq(moodboards.id, created.data.id));
+    const itemRows = await db
+      .select()
+      .from(moodboardItems)
+      .where(eq(moodboardItems.moodboardId, created.data.id));
+    const assetRows = await db.select().from(assets).where(eq(assets.id, image.id));
+
+    expect(response.status).toBe(200);
+    expect(listed.data.items).toHaveLength(0);
+    expect(board).toBeDefined();
+    expect(board!.deletedAt).toBeInstanceOf(Date);
+    expect(itemRows).toHaveLength(1);
+    expect(assetRows).toHaveLength(1);
+  });
+});

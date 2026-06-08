@@ -16,6 +16,12 @@ export const taskDetail = {
     outputs: "Outputs",
     refImages: "References",
     refImagesCount: "{{count}} images",
+    moodboard: "Moodboard",
+    moodboardStyle: "Style",
+    moodboardRefs: "Mood refs",
+    moodboardRefsCount: "{{count}} images",
+    moodboardApplication: "Application",
+    moodboardPartiallyApplied: "Partially applied",
   },
   credits: {
     reserved: "Reserved",

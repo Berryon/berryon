@@ -1,9 +1,11 @@
 import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
+import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { removeShapeFromCanvasSelection } from "@/lib/canvas-selection";
 import { type SelectedShapeItem, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { FileTextIcon, PaperPlaneTiltIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -144,37 +146,41 @@ function ComposerControlRow() {
     chatAutoModel,
     setChatAutoModel,
   } = useAgentStore();
+  const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
 
   return (
-    <div className="flex items-center justify-end gap-1.5 border-t border-border/60 px-1 pt-2">
-      <button
-        type="button"
-        onClick={() => setChatAutoModel(!chatAutoModel)}
-        className={`flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors ${
-          chatAutoModel
-            ? "bg-foreground/10 text-foreground"
-            : "bg-transparent text-muted-foreground hover:text-foreground"
-        }`}
-      >
-        <span
-          className={`inline-block h-2 w-2 rounded-full transition-colors ${
-            chatAutoModel ? "bg-foreground" : "bg-muted-foreground/50"
+    <div className="flex items-center justify-between gap-2 border-t border-border/60 px-1 pt-2">
+      <MoodboardPicker projectId={projectId} variant="composer" />
+      <div className="flex min-w-0 items-center justify-end gap-1.5">
+        <button
+          type="button"
+          onClick={() => setChatAutoModel(!chatAutoModel)}
+          className={`flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors ${
+            chatAutoModel
+              ? "bg-foreground/10 text-foreground"
+              : "bg-transparent text-muted-foreground hover:text-foreground"
           }`}
-        />
-        {t("chat.autoModel")}
-      </button>
-      {!chatAutoModel && (
-        <ModelSelect
-          className="min-w-0 justify-between border-transparent bg-muted/70 text-[11px]"
-          mediaMode={chatMediaMode}
-          currentModel={chatImageModel}
-          currentVideoModel={chatVideoModel}
-          onModelChange={setChatImageModel}
-          onVideoModelChange={setChatVideoModel}
-          onMediaModeChange={setChatMediaMode}
-        />
-      )}
+        >
+          <span
+            className={`inline-block h-2 w-2 rounded-full transition-colors ${
+              chatAutoModel ? "bg-foreground" : "bg-muted-foreground/50"
+            }`}
+          />
+          {t("chat.autoModel")}
+        </button>
+        {!chatAutoModel && (
+          <ModelSelect
+            className="min-w-0 justify-between border-transparent bg-muted/70 text-[11px]"
+            mediaMode={chatMediaMode}
+            currentModel={chatImageModel}
+            currentVideoModel={chatVideoModel}
+            onModelChange={setChatImageModel}
+            onVideoModelChange={setChatVideoModel}
+            onMediaModeChange={setChatMediaMode}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -184,6 +190,9 @@ export function ChatPanelComposer() {
   const composerDraft = useAgentStore((s) => s.composerDraft);
   const projectId = useAIStore((s) => s.projectId);
   const { isWorking, interrupt, selectedShapeInfo, setComposerDraft } = useAgentStore();
+  const activeMoodboardId = useMoodboardStore((s) =>
+    projectId ? (s.activeByProject[projectId] ?? null) : null,
+  );
   const queryClient = useQueryClient();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hasSelection = !!selectedShapeInfo;
@@ -239,6 +248,7 @@ export function ChatPanelComposer() {
       editor: editorRef,
       projectId,
       message: trimmed,
+      moodboardId: activeMoodboardId,
     });
 
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
@@ -247,6 +257,7 @@ export function ChatPanelComposer() {
     draftStorageKey,
     editorRef,
     isWorking,
+    activeMoodboardId,
     projectId,
     queryClient,
     setComposerDraft,

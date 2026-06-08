@@ -77,8 +77,19 @@ export type GenerationTaskMarketingToolMetadata = z.infer<
   typeof generationTaskMarketingToolMetadataSchema
 >;
 
+export const generationTaskMoodboardMetadataSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().min(1),
+  styleSummary: z.string(),
+  sourceReferenceImages: z.array(z.string().min(1)),
+  appliedReferenceImages: z.array(z.string().min(1)),
+  truncated: z.boolean(),
+});
+export type GenerationTaskMoodboardMetadata = z.infer<typeof generationTaskMoodboardMetadataSchema>;
+
 export const generationTaskMetadataSchema = z.object({
   marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
+  moodboard: generationTaskMoodboardMetadataSchema.optional(),
 });
 export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;
 
@@ -111,6 +122,13 @@ export const taggedDecomposePayloadSchema = z.object({
 });
 export type TaggedDecomposePayload = z.infer<typeof taggedDecomposePayloadSchema>;
 
+export const taggedVideoGeneratePayloadSchema = z.object({
+  operation: z.literal("video_generate"),
+  metadata: generationTaskMetadataSchema.optional(),
+  payload: generationVideoTaskPayloadSchema,
+});
+export type TaggedVideoGeneratePayload = z.infer<typeof taggedVideoGeneratePayloadSchema>;
+
 export const taggedImageTaskPayloadSchema = z.discriminatedUnion("operation", [
   taggedGeneratePayloadSchema,
   taggedUpscalePayloadSchema,
@@ -121,6 +139,7 @@ export type TaggedImageTaskPayload = z.infer<typeof taggedImageTaskPayloadSchema
 
 export const generationTaskRequestPayloadSchema = z.union([
   taggedImageTaskPayloadSchema,
+  taggedVideoGeneratePayloadSchema,
   editVideoSchema,
   generationImageTaskPayloadSchema,
   generationVideoTaskPayloadSchema,
@@ -168,6 +187,31 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
   }
 
   throw new Error(`unknown generation task operation: ${String(raw.operation)}`);
+}
+
+export function extractVideoTaskPayload(raw: unknown): TaggedVideoGeneratePayload {
+  if (!isPlainObject(raw)) {
+    throw new Error("video generation task payload is not an object");
+  }
+
+  if (raw.operation === "video_generate") {
+    const payload = raw.payload;
+    if (!isPlainObject(payload)) {
+      throw new Error("video generation task payload.payload missing");
+    }
+    return {
+      operation: "video_generate",
+      metadata: isPlainObject(raw.metadata)
+        ? (raw.metadata as TaggedVideoGeneratePayload["metadata"])
+        : undefined,
+      payload: payload as TaggedVideoGeneratePayload["payload"],
+    };
+  }
+
+  return {
+    operation: "video_generate",
+    payload: raw as TaggedVideoGeneratePayload["payload"],
+  };
 }
 
 /** Narrow to a specific operation or throw. Useful at the branch entry point. */

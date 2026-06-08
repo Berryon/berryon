@@ -6,11 +6,13 @@
 import { zValidator } from "@hono/zod-validator";
 import { generateVideoSchema, getVideoModelConfig } from "@repo/shared";
 import { Hono } from "hono";
+import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "./helpers";
@@ -85,6 +87,21 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;
 
+  const moodboardContext = data.moodboardId
+    ? await loadMoodboardContext(session.user.id, data.moodboardId)
+    : null;
+  if (data.moodboardId && !moodboardContext) {
+    return errors.notFound(c, "Moodboard not found");
+  }
+
+  const compiled = compileGenerationContext({
+    prompt,
+    referenceImages,
+    moodboardContext,
+    referenceLimit: modelConfig.maxReferenceImages ?? 1,
+    applyMoodboardReferences: !usesStartEndFrames,
+  });
+
   try {
     const task = await submitGenerationTask({
       type: "video_generate",
@@ -93,16 +110,17 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
       aiService,
       request: {
         projectId,
-        prompt,
+        prompt: compiled.prompt,
         aspectRatio,
         model,
         duration,
-        referenceImages,
+        referenceImages: compiled.referenceImages,
         videoInputMode,
         startImage,
         endImage,
         resolution,
       },
+      metadata: compiled.metadata,
     });
 
     return ok(c, { task }, 201);

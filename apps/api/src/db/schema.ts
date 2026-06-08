@@ -21,13 +21,13 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-// Asset library tables — defined in schema-assets.ts to keep this file under 500 lines
 export * from "./schema-assets";
 export * from "./schema-agent-runtime";
+export * from "./schema-moodboards";
 export * from "./schema-reward-events";
 import { assetFolders, assets } from "./schema-assets";
+import { moodboards } from "./schema-moodboards";
 
-// Users table — Better Auth manages the authentication-related columns
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -51,7 +51,6 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-// Sessions table — managed by Better Auth
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at", { mode: "date", withTimezone: true }).notNull(),
@@ -65,7 +64,6 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
 });
 
-// Accounts table — OAuth providers, managed by Better Auth
 export const account = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
@@ -403,6 +401,7 @@ export const userRelations = relations(user, ({ many }) => ({
   agentMessages: many(agentMessages),
   assets: many(assets),
   assetFolders: many(assetFolders),
+  moodboards: many(moodboards),
 }));
 export const postsRelations = relations(posts, ({ one }) => ({
   user: one(user, {

@@ -22,6 +22,7 @@ import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
 import marketingToolsRoute from "./routes/marketing-tools";
+import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
 import postsRoute from "./routes/posts";
 import profilesRoute from "./routes/profiles";
@@ -170,6 +171,7 @@ const app = baseApp
   .route("/api/admin/showcase", adminShowcaseRoute)
   .route("/api/admin", adminRoute)
   .route("/api/assets", assetsRoute)
+  .route("/api/moodboards", moodboardsRoute)
   .route("/api/agent", agentRoute);
 
 /**

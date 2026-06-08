@@ -5,6 +5,7 @@ import {
   type GenerateVideo,
   type GenerationTaskMetadata,
   extractImageTaskPayload,
+  extractVideoTaskPayload,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteUpscaleCredits,
@@ -377,7 +378,7 @@ export async function retryGenerationTasks(input: {
       let creditsToReserve: number;
 
       if (task.type === "video_generate") {
-        const videoRequest = task.requestPayload as GenerateVideo;
+        const videoRequest = extractVideoTaskPayload(task.requestPayload).payload;
         creditsToReserve = quoteVideoCredits({
           modelId: videoRequest.model,
           duration: videoRequest.duration,

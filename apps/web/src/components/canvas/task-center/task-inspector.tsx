@@ -30,6 +30,7 @@ import {
 import type { TaskResult } from "./task-center-types";
 import {
   getReadableTaskParams,
+  getTaskMoodboardSnapshot,
   getTaskResult,
   getTaskResultAspectRatio,
   getTaskResults,
@@ -161,6 +162,7 @@ export function TaskInspector({
   }, [task, t]);
   const prompt = task ? (getGenerationTaskRawPrompt(task) ?? "") : "";
   const params = task ? getReadableTaskParams(task) : [];
+  const moodboard = task ? getTaskMoodboardSnapshot(task) : null;
   const errorMessage = task?.errorMessage ?? "";
   const canRetry = task?.status === "failed" || task?.status === "cancelled";
   const canCancel = task?.status === "queued";
@@ -408,6 +410,31 @@ export function TaskInspector({
                 label={t("rail.taskDetail.param.model")}
                 value={getGenerationTaskModelDisplay(task)}
               />
+              {moodboard ? (
+                <>
+                  <DetailRow label={t("rail.taskDetail.param.moodboard")} value={moodboard.name} />
+                  {moodboard.styleSummary ? (
+                    <DetailRow
+                      label={t("rail.taskDetail.param.moodboardStyle")}
+                      value={moodboard.styleSummary}
+                    />
+                  ) : null}
+                  {moodboard.appliedReferenceImages.length > 0 ? (
+                    <DetailRow
+                      label={t("rail.taskDetail.param.moodboardRefs")}
+                      value={t("rail.taskDetail.param.moodboardRefsCount", {
+                        count: moodboard.appliedReferenceImages.length,
+                      })}
+                    />
+                  ) : null}
+                  {moodboard.truncated ? (
+                    <DetailRow
+                      label={t("rail.taskDetail.param.moodboardApplication")}
+                      value={t("rail.taskDetail.param.moodboardPartiallyApplied")}
+                    />
+                  ) : null}
+                </>
+              ) : null}
               {params.map((row) => (
                 <DetailRow
                   key={`${row.labelKey}-${row.value}`}

@@ -1,3 +1,4 @@
+import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
@@ -20,6 +21,7 @@ import { StartEndFrameRow } from "./start-end-frame-row";
 import { VideoInputModeSelect } from "./video-input-mode-select";
 
 interface FloatingActionBarSurfaceProps {
+  projectId: string | null;
   selection: SelectionState;
   editMode: "normal" | "inpaint";
   mediaMode: MediaMode;
@@ -76,6 +78,7 @@ interface FloatingActionBarSurfaceProps {
 }
 
 export function FloatingActionBarSurface({
+  projectId,
   selection,
   editMode,
   mediaMode,
@@ -258,6 +261,7 @@ export function FloatingActionBarSurface({
               />
             )}
           </div>
+          {editMode !== "inpaint" ? <MoodboardPicker projectId={projectId} /> : null}
         </div>
 
         <div className="flex items-center gap-2">

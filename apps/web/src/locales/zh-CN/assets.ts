@@ -1,4 +1,11 @@
 export const assets = {
+  page: {
+    subtitle: "管理已保存的图片、视频、Prompt 和可复用风格板。",
+    sections: {
+      assets: "素材",
+      moodboards: "风格库",
+    },
+  },
   dialog: {
     title: "我的资产",
     upload: "上传",
@@ -115,5 +122,48 @@ export const assets = {
     dropDesc: "支持 PNG/JPEG/WebP/GIF 图片 (≤20MB) 和 MP4/WebM 视频 (≤50MB)",
     orClickToUpload: "或 点击上传",
     noMatches: "没有匹配的资产",
+  },
+  moodboards: {
+    create: "新建风格板",
+    search: "搜索风格板...",
+    loading: "正在加载风格板...",
+    imageCount: "{{count}} 张图片",
+    imageCount_plural: "{{count}} 张图片",
+    emptySummary: "添加图片或风格摘要来定义这个风格板。",
+    copyName: "{{name}} 副本",
+    actions: {
+      edit: "编辑",
+      duplicate: "复制",
+      delete: "删除",
+    },
+    confirmDelete: {
+      description: "删除这个风格板？已有生成历史会保留当时的快照。",
+    },
+    empty: {
+      title: "还没有风格板",
+      description: "从已保存的图片素材创建可复用的视觉方向。",
+    },
+    editor: {
+      createTitle: "新建风格板",
+      editTitle: "编辑风格板",
+      description: "使用已保存图片和简短风格摘要作为生成上下文。",
+      name: "名称",
+      summary: "风格摘要",
+      notes: "备注",
+      tags: "标签",
+      currentImages: "当前图片",
+      noImages: "这个风格板还没有图片",
+      addFromAssets: "从图片素材添加",
+      noAssetImages: "没有可添加的图片素材",
+      selectedCount: "已选择 {{count}} 个",
+      cancel: "取消",
+      save: "保存",
+    },
+    toast: {
+      created: "风格板已创建",
+      updated: "风格板已更新",
+      deleted: "风格板已删除",
+      duplicated: "风格板已复制",
+    },
   },
 } as const;

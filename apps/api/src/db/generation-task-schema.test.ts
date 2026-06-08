@@ -248,6 +248,79 @@ describe("generation task schema contract", () => {
     });
   });
 
+  it("accepts moodboard generation metadata snapshots", () => {
+    const payload = generationTaskRequestPayloadSchema.parse({
+      operation: "generate",
+      metadata: {
+        moodboard: {
+          id: "00000000-0000-0000-0000-000000000030",
+          name: "Soft editorial glass",
+          styleSummary: "Soft daylight, reflective glass, restrained palette.",
+          sourceReferenceImages: [
+            "https://img.berryon.art/assets/source-a.png",
+            "https://img.berryon.art/assets/source-b.png",
+          ],
+          appliedReferenceImages: ["https://img.berryon.art/assets/source-a.png"],
+          truncated: true,
+        },
+      },
+      payload: {
+        prompt: "A fragrance bottle on a stone plinth",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+      },
+    });
+
+    expect(payload).toMatchObject({
+      operation: "generate",
+      metadata: {
+        moodboard: {
+          name: "Soft editorial glass",
+          truncated: true,
+          appliedReferenceImages: ["https://img.berryon.art/assets/source-a.png"],
+        },
+      },
+    });
+  });
+
+  it("accepts tagged video payloads with moodboard metadata snapshots", () => {
+    const payload = generationTaskRequestPayloadSchema.parse({
+      operation: "video_generate",
+      metadata: {
+        moodboard: {
+          id: "00000000-0000-0000-0000-000000000031",
+          name: "Warm motion",
+          styleSummary: "Handheld warm light and soft grain.",
+          sourceReferenceImages: ["https://img.berryon.art/assets/video-source.png"],
+          appliedReferenceImages: ["https://img.berryon.art/assets/video-source.png"],
+          truncated: false,
+        },
+      },
+      payload: {
+        projectId: "00000000-0000-0000-0000-000000000100",
+        prompt: "Slow camera push-in",
+        model: "happy-horse",
+        aspectRatio: "16:9",
+        duration: 5,
+      },
+    });
+
+    expect(payload).toMatchObject({
+      operation: "video_generate",
+      metadata: {
+        moodboard: {
+          name: "Warm motion",
+          truncated: false,
+        },
+      },
+      payload: {
+        prompt: "Slow camera push-in",
+      },
+    });
+  });
+
   it("normalizes legacy video referenceImage payloads to referenceImages", () => {
     const payload = generationTaskRequestPayloadSchema.parse({
       projectId: "00000000-0000-0000-0000-000000000100",

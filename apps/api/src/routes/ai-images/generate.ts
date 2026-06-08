@@ -12,11 +12,13 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { Hono } from "hono";
+import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "./helpers";
@@ -131,6 +133,21 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;
 
+  const moodboardContext = data.moodboardId
+    ? await loadMoodboardContext(session.user.id, data.moodboardId)
+    : null;
+  if (data.moodboardId && !moodboardContext) {
+    return errors.notFound(c, "Moodboard not found");
+  }
+
+  const compiled = compileGenerationContext({
+    prompt,
+    negativePrompt,
+    referenceImages: data.referenceImages,
+    moodboardContext,
+    referenceLimit: 14,
+  });
+
   try {
     const task = await submitGenerationTask({
       type: "image_generate",
@@ -139,17 +156,18 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
       aiService,
       request: {
         projectId,
-        prompt,
-        negativePrompt,
+        prompt: compiled.prompt,
+        negativePrompt: compiled.negativePrompt,
         aspectRatio: requestAspectRatio,
         imageSize,
         model,
         numberOfImages: imageCount,
-        referenceImages: data.referenceImages,
+        referenceImages: compiled.referenceImages,
         quality,
         width: requestWidth,
         height: requestHeight,
       },
+      metadata: compiled.metadata,
     });
 
     return ok(c, { task }, 201);

@@ -1,4 +1,8 @@
-import type { AgentMessageGenerationTaskSegment, BrandContext } from "@repo/shared";
+import type {
+  AgentMessageGenerationTaskSegment,
+  BrandContext,
+  MoodboardContext,
+} from "@repo/shared";
 import type { IAIService } from "../../services/types";
 import type { ToolUseAction } from "./tool-result";
 
@@ -14,6 +18,7 @@ export interface EmitActionContext {
   extraMessageTexts: string[];
   generationOverrides?: GenerationOverrides;
   brandContext?: BrandContext;
+  moodboardContext?: MoodboardContext;
 }
 
 export type SSEStream = {

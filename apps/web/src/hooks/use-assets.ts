@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, unwrap } from "@/lib/api";
 import type { AssetType } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -121,19 +121,21 @@ export function useCreatePromptAsset() {
   });
 }
 
-export function useSaveFromCanvas() {
+export function useSaveFromCanvas(options?: { showToast?: boolean }) {
   const qc = useQueryClient();
   const { t } = useTranslation("assets");
+  const showToast = options?.showToast ?? true;
 
   return useMutation({
     mutationFn: async (params: { aiImageId: string; title?: string }) => {
-      const res = await api.api.assets["save-from-canvas"].$post({ json: params });
-      return res.json();
+      return unwrap(api.api.assets["save-from-canvas"].$post({ json: params }));
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [ASSETS_KEY] });
       qc.invalidateQueries({ queryKey: [USAGE_KEY] });
-      toast.success(t("toast.savedToAssets"));
+      if (showToast) {
+        toast.success(t("toast.savedToAssets"));
+      }
     },
   });
 }

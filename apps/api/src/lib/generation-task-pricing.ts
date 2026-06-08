@@ -15,6 +15,7 @@ import type {
   GenerationTaskMetadata,
   RemoveBackgroundTaskPayload,
   TaggedImageTaskPayload,
+  TaggedVideoGeneratePayload,
   UpscaleImageTaskPayload,
 } from "@repo/shared";
 import {
@@ -167,7 +168,7 @@ export function getDbTaskType(
 /** Build the operation-tagged requestPayload written to DB. */
 export function buildRequestPayload(
   input: SubmitGenerationRequest,
-): TaggedImageTaskPayload | GenerateVideo | EditVideo {
+): TaggedImageTaskPayload | TaggedVideoGeneratePayload | GenerateVideo | EditVideo {
   if (input.type === "image_generate") {
     return {
       operation: "generate",
@@ -192,6 +193,14 @@ export function buildRequestPayload(
   if (input.type === "image_decompose") {
     return { operation: "decompose", payload: input.request };
   }
-  // video payloads stay unchanged — no operation tagging needed.
+  if (input.type === "video_generate" && input.metadata) {
+    return {
+      operation: "video_generate",
+      metadata: input.metadata,
+      payload: input.request,
+    };
+  }
+
+  // Legacy-compatible video payloads stay unchanged when no metadata is needed.
   return input.request;
 }

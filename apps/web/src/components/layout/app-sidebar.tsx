@@ -10,7 +10,6 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { useAssetStore } from "@/stores/use-asset-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import {
   ChatDots,
@@ -26,6 +25,7 @@ import {
   Sidebar,
   SidebarSimple,
 } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,6 +39,13 @@ interface AppSidebarProps {
   onExpandedChange?: (expanded: boolean) => void;
 }
 
+interface SidebarNavItem {
+  title: string;
+  href: string;
+  icon: Icon;
+  external?: boolean;
+}
+
 export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSidebarProps) {
   const { data: session } = useSession();
   const location = useLocation();
@@ -48,7 +55,6 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
   const { t, i18n } = useTranslation(["app", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const isAssetLibraryOpen = useAssetStore((state) => state.open && state.mode === "manage");
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
     queryFn: async () => {
@@ -82,8 +88,7 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
       .toUpperCase()
       .slice(0, 2) || "U";
   const { openSettingsModal } = useSettingsModal();
-  const openAssetLibrary = () => useAssetStore.getState().openDialog("manage");
-  const navItems = [
+  const navItems: SidebarNavItem[] = [
     {
       title: t("sidebar.home"),
       href: ROUTES.HOME,
@@ -101,9 +106,8 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
     },
     {
       title: t("sidebar.assets"),
-      action: openAssetLibrary,
+      href: ROUTES.ASSETS,
       icon: FolderSimple,
-      active: isAssetLibraryOpen,
     },
     {
       title: t("sidebar.changelog"),
@@ -192,35 +196,16 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
             </p>
           ) : null}
           {navItems.map((item) => {
-            const isExternal = "external" in item && item.external === true;
+            const isExternal = item.external === true;
             let routeActive = false;
             if (!isExternal && item.href === ROUTES.HOME) {
               routeActive = location.pathname === item.href;
-            } else if (!isExternal && item.href !== undefined) {
+            } else if (!isExternal) {
               routeActive = location.pathname.startsWith(item.href);
             }
-            const isActive = item.active ?? routeActive;
+            const isActive = routeActive;
 
             if (isExpanded) {
-              if (item.href === undefined) {
-                return (
-                  <button
-                    key={item.title}
-                    type="button"
-                    onClick={item.action}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left text-sm font-medium transition-colors",
-                      isActive
-                        ? "border-border bg-accent text-foreground"
-                        : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                    )}
-                  >
-                    <item.icon className="h-4 w-4 flex-shrink-0" />
-                    <span className="truncate">{item.title}</span>
-                  </button>
-                );
-              }
-
               const navClassName = cn(
                 "flex items-center gap-3 rounded-2xl border px-3 py-3 text-sm font-medium transition-colors",
                 isActive
@@ -253,22 +238,9 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
             );
 
             return (
-              <Tooltip key={item.href ?? item.title}>
+              <Tooltip key={item.href}>
                 <TooltipTrigger asChild>
-                  {item.href === undefined ? (
-                    <button
-                      type="button"
-                      onClick={item.action}
-                      className={cn(
-                        "mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors",
-                        isActive
-                          ? "border-border bg-accent text-foreground"
-                          : "border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                      )}
-                    >
-                      <item.icon className="h-4 w-4" />
-                    </button>
-                  ) : isExternal ? (
+                  {isExternal ? (
                     <a href={item.href} className={collapsedClassName}>
                       <item.icon className="h-4 w-4" />
                     </a>

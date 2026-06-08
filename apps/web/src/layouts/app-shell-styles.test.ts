@@ -38,12 +38,13 @@ test("app sidebar exposes community entry inside the main workspace", () => {
   assert.match(sidebarSource, /<FeedbackDialog[\s\S]*<SidebarCommunityLink collapsed \/>/);
 });
 
-test("app sidebar marks assets active while the asset library dialog is open", () => {
+test("app sidebar links assets to the full asset library page", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
 
-  assert.match(sidebarSource, /isAssetLibraryOpen/);
-  assert.match(sidebarSource, /active: isAssetLibraryOpen/);
+  assert.match(sidebarSource, /title: t\("sidebar\.assets"\)/);
+  assert.match(sidebarSource, /href: ROUTES\.ASSETS/);
+  assert.doesNotMatch(sidebarSource, /isAssetLibraryOpen/);
 });
 
 test("app sidebar links to explore inside the main workspace", () => {
@@ -101,13 +102,12 @@ test("app-level asset library stays independent from tldraw runtime", () => {
   }
 });
 
-test("app frame lazy-loads the manage asset dialog only when opened", () => {
+test("app frame does not mount the manage asset dialog", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const source = readFileSync(resolve(appRoot, "layouts/app-frame.tsx"), "utf8");
 
-  assert.match(source, /const ManageAssetDialog = lazy\(\(\) =>/);
-  assert.match(source, /const isManageAssetDialogOpen = useAssetStore/);
-  assert.match(source, /\{isManageAssetDialogOpen \? \(/);
+  assert.doesNotMatch(source, /ManageAssetDialog/);
+  assert.doesNotMatch(source, /isManageAssetDialogOpen/);
   assert.doesNotMatch(source, /<AssetDialog mode="manage" \/>/);
 });
 

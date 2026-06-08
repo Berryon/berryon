@@ -76,6 +76,16 @@ const brandContext = {
   },
 };
 
+const moodboardContext = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Editorial Glass",
+  styleSummary: "Soft daylight, reflective glass, restrained palette. data:image/png;base64,abc",
+  referenceImages: [
+    "https://img.berryon.art/mood-reference-1.png",
+    "https://img.berryon.art/mood-reference-2.png",
+  ],
+};
+
 describe("buildSystemPrompt", () => {
   it("should include role definition", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
@@ -213,6 +223,18 @@ describe("buildSystemPrompt", () => {
     expect(block.text).toContain("Model Preferences");
     expect(block.text).toContain("Image model: nano-banana-2");
     expect(block.text).toContain("Video model: seedance-2.0");
+  });
+
+  it("should include dynamic moodboard context guidance when provided", () => {
+    const prompt = buildSystemPrompt(emptyCanvasContext, undefined, undefined, moodboardContext);
+
+    expect(prompt).toContain("Moodboard Context");
+    expect(prompt).toContain('moodboard "Editorial Glass"');
+    expect(prompt).toContain("Soft daylight, reflective glass, restrained palette.");
+    expect(prompt).toContain("Reference image count: 2");
+    expect(prompt).toContain("loose visual taste");
+    expect(prompt).toContain("backend will attach available moodboard references");
+    expect(prompt).not.toContain("base64,abc");
   });
 });
 

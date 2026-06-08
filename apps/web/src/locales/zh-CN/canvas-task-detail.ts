@@ -16,6 +16,12 @@ export const taskDetail = {
     outputs: "输出数",
     refImages: "参考图",
     refImagesCount: "{{count}} 张",
+    moodboard: "风格板",
+    moodboardStyle: "风格",
+    moodboardRefs: "风格参考",
+    moodboardRefsCount: "{{count}} 张",
+    moodboardApplication: "应用情况",
+    moodboardPartiallyApplied: "已部分应用",
   },
   credits: {
     reserved: "预留",

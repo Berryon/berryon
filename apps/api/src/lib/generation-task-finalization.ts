@@ -1,12 +1,11 @@
 import type {
   CreditRecordType,
   EditVideo,
-  GenerateVideo,
   GenerationTaskResult,
   LayerMetadata,
   TaggedImageTaskPayload,
 } from "@repo/shared";
-import { extractImageTaskPayload } from "@repo/shared";
+import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
@@ -224,7 +223,10 @@ export async function finalizeGenerationTaskSuccess(
       throw new Error(`Video task ${task.id} is missing projectId`);
     }
 
-    const videoRequest = task.requestPayload as GenerateVideo | EditVideo;
+    const videoRequest =
+      task.type === "video_generate"
+        ? extractVideoTaskPayload(task.requestPayload).payload
+        : (task.requestPayload as EditVideo);
     const sourceVideo =
       task.type === "video_edit"
         ? await tx

@@ -16,6 +16,7 @@ import { env } from "../../env";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
 import { createLLMProvider } from "../../lib/llm-provider";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -47,6 +48,7 @@ const chatRequestSchema = z.object({
   selectedSkillId: z.string().min(1).optional(),
   generationOverrides: generationOverridesSchema,
   brandContext: brandContextSchema.optional(),
+  moodboardId: z.string().uuid().optional(),
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
@@ -221,12 +223,18 @@ chatRoute.post("/", async (c) => {
     .returning({ id: agentMessages.id });
 
   const brandContext = body.brandContext ?? (await loadServerBrandContext(body.projectId));
+  const moodboardContext = body.moodboardId
+    ? await loadMoodboardContext(session.user.id, body.moodboardId)
+    : null;
+  if (body.moodboardId && !moodboardContext) {
+    return errors.notFound(c, "Moodboard not found");
+  }
   const recentSteps = await loadRecentAgentStepSummaries(body.projectId, session.user.id);
   const dynamicContext = buildBudgetedDynamicSystemBlock(
     body.canvasContext,
     brandContext ?? undefined,
     body.generationOverrides,
-    { recentSteps },
+    { recentSteps, moodboardContext: moodboardContext ?? undefined },
   );
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const systemBlocks = [
@@ -273,6 +281,7 @@ chatRoute.post("/", async (c) => {
       aiService: c.var.aiService,
       generationOverrides: body.generationOverrides,
       brandContext: brandContext ?? undefined,
+      moodboardContext: moodboardContext ?? undefined,
       contextBudget: dynamicContext.budget.telemetry,
     }),
   );

@@ -112,6 +112,57 @@ describe("explore route regressions", () => {
     expect(requestPayload.payload).not.toHaveProperty("imageUrl");
   });
 
+  it("strips hidden moodboard reference snapshots from tagged metadata", async () => {
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const seeded = await seedExploreWork({
+      userId: user.id,
+      projectId: project.id,
+      promptVisibility: "public",
+    });
+    const taggedPayload = {
+      operation: "image_generate",
+      metadata: {
+        moodboard: {
+          id: "11111111-1111-4111-8111-111111111111",
+          name: "Editorial Glass",
+          styleSummary: "Soft daylight and reflective glass",
+          sourceReferenceImages: ["https://img.berryon.art/references/source.png"],
+          appliedReferenceImages: ["https://img.berryon.art/references/applied.png"],
+          truncated: false,
+        },
+      },
+      payload: {
+        prompt: seeded.requestPayload.prompt,
+        model: seeded.requestPayload.model,
+        aspectRatio: seeded.requestPayload.aspectRatio,
+      },
+    };
+
+    await getDb()
+      .update(exploreAssets)
+      .set({ requestPayloadSnapshot: taggedPayload })
+      .where(eq(exploreAssets.id, seeded.assetId));
+
+    const res = await createTestApp().request("/api/explore/detail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    const moodboard = json.data.work.assets[0].requestPayload.metadata.moodboard;
+    expect(moodboard).toMatchObject({
+      id: "11111111-1111-4111-8111-111111111111",
+      name: "Editorial Glass",
+      styleSummary: "Soft daylight and reflective glass",
+      truncated: false,
+    });
+    expect(moodboard).not.toHaveProperty("sourceReferenceImages");
+    expect(moodboard).not.toHaveProperty("appliedReferenceImages");
+  });
+
   it("strips hidden snake case reference fields from tagged nested request payloads", async () => {
     const user = await createTestUser({ credits: 1000 });
     const project = await createTestProject(user.id);

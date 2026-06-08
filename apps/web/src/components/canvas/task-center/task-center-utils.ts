@@ -24,6 +24,15 @@ export interface TaskWindowState<TTask> {
   canLoadMore: boolean;
 }
 
+export interface TaskMoodboardSnapshot {
+  id: string;
+  name: string;
+  styleSummary: string;
+  sourceReferenceImages: string[];
+  appliedReferenceImages: string[];
+  truncated: boolean;
+}
+
 export interface TaskMediaDimensions {
   width: number;
   height: number;
@@ -151,6 +160,44 @@ function getPayloadObject(payload: unknown): Record<string, unknown> | null {
     return record.payload as Record<string, unknown>;
   }
   return record;
+}
+
+function getPayloadMetadata(payload: unknown): Record<string, unknown> | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const record = payload as Record<string, unknown>;
+  const metadata = record.metadata;
+  return metadata && typeof metadata === "object" && !Array.isArray(metadata)
+    ? (metadata as Record<string, unknown>)
+    : null;
+}
+
+function getStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+}
+
+export function getTaskMoodboardSnapshot(
+  task: Pick<GenerationTaskSummary, "requestPayload">,
+): TaskMoodboardSnapshot | null {
+  const metadata = getPayloadMetadata(task.requestPayload);
+  const rawMoodboard = metadata?.moodboard;
+  if (!rawMoodboard || typeof rawMoodboard !== "object" || Array.isArray(rawMoodboard)) {
+    return null;
+  }
+
+  const moodboard = rawMoodboard as Record<string, unknown>;
+  const id = typeof moodboard.id === "string" ? moodboard.id : "";
+  const name = typeof moodboard.name === "string" ? moodboard.name : "";
+  if (!id || !name) return null;
+
+  return {
+    id,
+    name,
+    styleSummary: typeof moodboard.styleSummary === "string" ? moodboard.styleSummary : "",
+    sourceReferenceImages: getStringArray(moodboard.sourceReferenceImages),
+    appliedReferenceImages: getStringArray(moodboard.appliedReferenceImages),
+    truncated: moodboard.truncated === true,
+  };
 }
 
 function getStringValue(payload: Record<string, unknown>, keys: readonly string[]) {

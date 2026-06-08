@@ -7,6 +7,7 @@ import {
   getReadableTaskParams,
   getTaskActivityTimestamp,
   getTaskFeedGroups,
+  getTaskMoodboardSnapshot,
   getTaskReferenceCount,
   getTaskResult,
   getTaskResultAspectRatio,
@@ -169,6 +170,38 @@ test("getReadableTaskParams exposes image and video generation settings", () => 
     { labelKey: "duration", value: "8s" },
     { labelKey: "refImages", value: 1 },
   ]);
+});
+
+test("getTaskMoodboardSnapshot reads tagged generation metadata", () => {
+  const task = createTask("0197d936-0d17-7d1d-a910-94642e2597c4", {
+    requestPayload: {
+      operation: "generate",
+      metadata: {
+        moodboard: {
+          id: "11111111-1111-4111-8111-111111111111",
+          name: "Editorial Glass",
+          styleSummary: "Soft daylight and reflective glass",
+          sourceReferenceImages: ["https://img.berryon.art/source.png"],
+          appliedReferenceImages: ["https://img.berryon.art/applied.png"],
+          truncated: true,
+        },
+      },
+      payload: {
+        prompt: "portrait",
+        model: "nano-banana-2",
+      },
+    },
+  });
+
+  assert.deepEqual(getTaskMoodboardSnapshot(task), {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Editorial Glass",
+    styleSummary: "Soft daylight and reflective glass",
+    sourceReferenceImages: ["https://img.berryon.art/source.png"],
+    appliedReferenceImages: ["https://img.berryon.art/applied.png"],
+    truncated: true,
+  });
+  assert.equal(getTaskMoodboardSnapshot(createTask("0197d936-0d17-7d1d-a910-94642e2597c5")), null);
 });
 
 test("getTaskResultAspectRatio prefers result dimensions and falls back to request payload", () => {

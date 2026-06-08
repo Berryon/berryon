@@ -1,9 +1,5 @@
-import {
-  type AIModel,
-  type BrandContext,
-  type VideoModel,
-  getVideoModelConfig,
-} from "@repo/shared";
+import { type AIModel, type VideoModel, getVideoModelConfig } from "@repo/shared";
+import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -32,12 +28,16 @@ async function emitActionStatus(
 }
 
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
-  const prompt = mergeBrandPromptPrefix(String(tool.input.prompt || ""), ctx.brandContext);
+  const compiled = compileGenerationContext({
+    prompt: String(tool.input.prompt || ""),
+    brandContext: ctx.brandContext,
+    moodboardContext: ctx.moodboardContext,
+    referenceLimit: 14,
+  });
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = String(tool.input.aspectRatio || "1:1");
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
-  const referenceImages = getBrandReferenceImages(ctx.brandContext, 14);
 
   try {
     const task = await submitGenerationTask({
@@ -48,13 +48,14 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       source: "agent",
       request: {
         projectId: ctx.projectId,
-        prompt,
+        prompt: compiled.prompt,
         aspectRatio: aspectRatio as "1:1",
         imageSize,
         model,
         numberOfImages,
-        referenceImages,
+        referenceImages: compiled.referenceImages,
       },
+      metadata: compiled.metadata,
     });
 
     await emitActionStatus(stream, "generate_image", "生成图片", "pending", {
@@ -67,7 +68,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         projectId: ctx.projectId,
         mediaType: "image",
-        prompt,
+        prompt: compiled.prompt,
         aspectRatio,
       }),
     });
@@ -82,7 +83,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         mediaType: "image",
         status: "queued",
-        prompt,
+        prompt: compiled.prompt,
         aspectRatio,
       },
     };
@@ -97,13 +98,17 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 };
 
 export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) => {
-  const prompt = mergeBrandPromptPrefix(String(tool.input.prompt || ""), ctx.brandContext);
   const model = (ctx.generationOverrides?.videoModelId ?? DEFAULT_VIDEO_MODEL) as VideoModel;
   const aspectRatio = String(tool.input.aspectRatio || "16:9");
   const duration = Number(tool.input.duration || 5);
   const modelConfig = getVideoModelConfig(model);
   const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
-  const referenceImages = getBrandReferenceImages(ctx.brandContext, maxReferenceImages);
+  const compiled = compileGenerationContext({
+    prompt: String(tool.input.prompt || ""),
+    brandContext: ctx.brandContext,
+    moodboardContext: ctx.moodboardContext,
+    referenceLimit: maxReferenceImages,
+  });
 
   try {
     const task = await submitGenerationTask({
@@ -114,12 +119,13 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       source: "agent",
       request: {
         projectId: ctx.projectId,
-        prompt,
+        prompt: compiled.prompt,
         aspectRatio: aspectRatio as "16:9",
         model,
         duration,
-        referenceImages,
+        referenceImages: compiled.referenceImages,
       },
+      metadata: compiled.metadata,
     });
 
     await emitActionStatus(stream, "generate_video", "生成视频", "pending", {
@@ -132,7 +138,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         projectId: ctx.projectId,
         mediaType: "video",
-        prompt,
+        prompt: compiled.prompt,
         aspectRatio,
       }),
     });
@@ -147,7 +153,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         mediaType: "video",
         status: "queued",
-        prompt,
+        prompt: compiled.prompt,
         aspectRatio,
       },
     };
@@ -163,14 +169,15 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
 
 export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx) => {
   const name = String(tool.input.name || "");
-  const imagePrompt = mergeBrandPromptPrefix(
-    String(tool.input.imagePrompt || ""),
-    ctx.brandContext,
-  );
+  const compiled = compileGenerationContext({
+    prompt: String(tool.input.imagePrompt || ""),
+    brandContext: ctx.brandContext,
+    moodboardContext: ctx.moodboardContext,
+    referenceLimit: 14,
+  });
   const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
   const aspectRatio = String(tool.input.aspectRatio || "3:4");
   const imageSize = "1K";
-  const referenceImages = getBrandReferenceImages(ctx.brandContext, 14);
 
   try {
     const task = await submitGenerationTask({
@@ -181,13 +188,14 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
       source: "agent",
       request: {
         projectId: ctx.projectId,
-        prompt: imagePrompt,
+        prompt: compiled.prompt,
         aspectRatio: aspectRatio as "1:1",
         imageSize: imageSize as "1K",
         model,
         numberOfImages: 1,
-        referenceImages,
+        referenceImages: compiled.referenceImages,
       },
+      metadata: compiled.metadata,
     });
 
     await emitActionStatus(stream, "create_character", "创建角色", "pending", {
@@ -200,7 +208,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         taskId: task.id,
         projectId: ctx.projectId,
         mediaType: "image",
-        prompt: imagePrompt,
+        prompt: compiled.prompt,
         aspectRatio,
         name,
       }),
@@ -216,7 +224,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         taskId: task.id,
         mediaType: "image",
         status: "queued",
-        prompt: imagePrompt,
+        prompt: compiled.prompt,
         aspectRatio,
         name,
       },
@@ -322,24 +330,4 @@ function getGenerationErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof GenerationTaskSubmissionError) return error.message;
   if (error instanceof Error) return error.message;
   return fallback;
-}
-
-function mergeBrandPromptPrefix(prompt: string, brandContext?: BrandContext): string {
-  const promptPrefix = stripEmbeddedImageData(brandContext?.agentSummary.promptPrefix.trim() ?? "");
-  if (!promptPrefix || prompt.includes(promptPrefix)) return prompt;
-  if (!prompt.trim()) return promptPrefix;
-  return `${prompt}\n\n${promptPrefix}`;
-}
-
-function stripEmbeddedImageData(value: string) {
-  return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
-}
-
-function getBrandReferenceImages(brandContext: BrandContext | undefined, limit: number): string[] {
-  if (!brandContext) return [];
-  return brandContext.references
-    .filter((reference) => reference.useAsGenerationReference)
-    .map((reference) => reference.url)
-    .filter(Boolean)
-    .slice(0, limit);
 }

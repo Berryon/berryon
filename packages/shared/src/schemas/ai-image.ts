@@ -102,6 +102,7 @@ export const generateImageSchema = z.object({
   // the route enforces both values and runs validateGptImage2Dimensions.
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
+  moodboardId: z.string().uuid().optional(),
 });
 
 export type GenerateImage = z.infer<typeof generateImageSchema>;
@@ -207,6 +208,7 @@ const generateVideoObjectSchema = z.object({
   startImage: z.string().min(1).optional(),
   endImage: z.string().min(1).optional(),
   resolution: videoResolutionSchema.optional(),
+  moodboardId: z.string().uuid().optional(),
 });
 
 export const generateVideoSchema = z.preprocess(

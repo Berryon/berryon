@@ -56,6 +56,7 @@ interface RunAgentRuntimeParams {
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
   brandContext?: EmitActionContext["brandContext"];
+  moodboardContext?: EmitActionContext["moodboardContext"];
   contextBudget?: ContextBudgetTelemetry;
 }
 
@@ -222,6 +223,7 @@ export async function runAgentRuntime({
   aiService,
   generationOverrides,
   brandContext,
+  moodboardContext,
   contextBudget,
 }: RunAgentRuntimeParams): Promise<void> {
   const sessionId = crypto.randomUUID();
@@ -246,6 +248,7 @@ export async function runAgentRuntime({
       extraMessageTexts: [],
       generationOverrides,
       brandContext,
+      moodboardContext,
     };
 
     let currentMessages = initialMessages.map((message) => ({ ...message }));

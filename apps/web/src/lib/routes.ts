@@ -13,6 +13,7 @@ export const ROUTES = {
 
   // Protected routes - App
   PROJECTS: "/projects",
+  ASSETS: "/assets",
   CANVAS_NEW: "/canvas/new",
   CANVAS: "/canvas/:id",
   BRAND_SETUP: "/brand-setup/:projectId",

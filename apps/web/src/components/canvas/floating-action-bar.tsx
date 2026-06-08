@@ -9,6 +9,7 @@ import {
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { quoteImageCredits, quoteVideoCredits, validateGptImage2Dimensions } from "@repo/shared";
 import type {
   AspectRatio,
@@ -57,8 +58,10 @@ export function FloatingActionBar({
   const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
+  const activeMoodboardId = useMoodboardStore((s) =>
+    projectId ? (s.activeByProject[projectId] ?? null) : null,
+  );
 
-  // Params reset by remount because the parent keys this component by selection.
   const [params, setParams] = useState<DerivedParams>(() => deriveInitialParams(selection));
   const {
     currentModel,
@@ -231,6 +234,7 @@ export function FloatingActionBar({
     manualRefImages,
     videoRefImages: orderedRefImages,
     generationParams: params,
+    activeMoodboardId,
   });
 
   const handleSubmit = useCallback(() => {
@@ -392,7 +396,6 @@ export function FloatingActionBar({
     aspectRatio !== "auto" &&
     (!width || !height || validateGptImage2Dimensions(width, height) !== null);
 
-  // Only show fields the user can actually change; hide fixed values.
   let settingsSummary: string;
   if (isVideo) {
     const videoParts: string[] = [videoAspectRatio];
@@ -437,6 +440,7 @@ export function FloatingActionBar({
       }}
     >
       <FloatingActionBarSurface
+        projectId={projectId}
         selection={selection}
         editMode={editMode}
         mediaMode={mediaMode}

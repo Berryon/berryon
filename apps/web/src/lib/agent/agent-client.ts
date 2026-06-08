@@ -16,6 +16,7 @@ interface SendMessageOptions {
   editor: Editor;
   projectId: string;
   message: string;
+  moodboardId?: string | null;
 }
 
 type ConfirmationDecision = "confirm" | "cancel";
@@ -43,6 +44,7 @@ export async function sendAgentMessage({
   editor,
   projectId,
   message,
+  moodboardId,
 }: SendMessageOptions): Promise<void> {
   const store = useAgentStore.getState();
 
@@ -78,6 +80,7 @@ export async function sendAgentMessage({
         canvasContext,
         generationOverrides,
         ...(selectedSkillId ? { selectedSkillId } : {}),
+        ...(moodboardId ? { moodboardId } : {}),
       }),
     });
 
