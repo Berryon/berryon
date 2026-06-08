@@ -4,6 +4,7 @@
  */
 
 import { env } from "@/env";
+import { agentEventKeys } from "@/hooks/use-agent-events";
 import type { AgentMessageSegment } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -65,7 +66,10 @@ export function useClearAgentMessages(projectId: string | undefined) {
     },
     onSuccess: () => {
       if (projectId) {
+        queryClient.setQueryData(agentMessageKeys.detail(projectId), []);
+        queryClient.setQueryData(agentEventKeys.detail(projectId), []);
         queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+        queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
       }
     },
   });

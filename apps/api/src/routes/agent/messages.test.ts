@@ -5,16 +5,19 @@
 
 import {
   type AgentMessageSegment,
+  agentDisplayEventFixtures,
   agentDisplayMessageFixtures,
   agentMessageSegmentSchema,
 } from "@repo/shared";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import eventsRoute from "./events";
 
 // Mock the mock-session module
 vi.mock("../../lib/mock-session", () => ({
@@ -36,6 +39,7 @@ function createTestApp() {
   const app = new Hono();
   app.use("*", servicesMiddleware({ aiService, r2Service }));
   app.route("/messages", messagesRoute);
+  app.route("/events", eventsRoute);
   return app;
 }
 
@@ -59,6 +63,57 @@ async function insertMessageSegments(
     INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
     VALUES (${projectId}, ${userId}, ${role}, ${JSON.stringify(segments)}::jsonb, NOW())
   `);
+}
+
+async function insertRuntimeHistory(projectId: string, userId: string) {
+  const db = getDb();
+  const [run] = await db
+    .insert(agentRuns)
+    .values({
+      projectId,
+      userId,
+      status: "completed",
+      model: "MiniMax-M2.7",
+    })
+    .returning();
+
+  await db.insert(agentEvents).values({
+    runId: run.id,
+    projectId,
+    userId,
+    type: "confirmation_request",
+    payload: agentDisplayEventFixtures.confirmationRequest.payload,
+  });
+
+  await db.insert(agentSteps).values({
+    runId: run.id,
+    turnIndex: 0,
+    provider: "anthropic",
+    model: "MiniMax-M2.7",
+    responseContent: [{ type: "text", text: "<message>Done.</message>" }],
+    stopReason: "end_turn",
+  });
+
+  return run;
+}
+
+async function countRuntimeRows(projectId: string, userId: string) {
+  const db = getDb();
+  const runs = await db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, userId)));
+  const events = await db
+    .select({ id: agentEvents.id })
+    .from(agentEvents)
+    .where(and(eq(agentEvents.projectId, projectId), eq(agentEvents.userId, userId)));
+  const steps = await db
+    .select({ id: agentSteps.id })
+    .from(agentSteps)
+    .innerJoin(agentRuns, eq(agentSteps.runId, agentRuns.id))
+    .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, userId)));
+
+  return { runs: runs.length, events: events.length, steps: steps.length };
 }
 
 describe("Agent Messages Route", () => {
@@ -171,6 +226,41 @@ describe("Agent Messages Route", () => {
         data: { messages: unknown[] };
       };
       expect(getJson.data.messages).toHaveLength(0);
+    });
+
+    it("also clears persisted runtime events so reload cannot rehydrate stale cards", async () => {
+      await insertMessage(testProject.id, testUser.id, "user", "Hello");
+      await insertRuntimeHistory(testProject.id, testUser.id);
+      expect(await countRuntimeRows(testProject.id, testUser.id)).toEqual({
+        runs: 1,
+        events: 1,
+        steps: 1,
+      });
+
+      const app = createTestApp();
+      const res = await app.request(`/messages?projectId=${testProject.id}`, {
+        method: "DELETE",
+      });
+      expect(res.status).toBe(200);
+
+      const json = (await res.json()) as {
+        success: boolean;
+        data: { deleted: number; deletedRuns: number };
+      };
+      expect(json.data).toEqual({ deleted: 1, deletedRuns: 1 });
+
+      const eventsRes = await app.request(`/events?projectId=${testProject.id}`);
+      const eventsJson = (await eventsRes.json()) as {
+        success: boolean;
+        data: { events: unknown[] };
+      };
+      expect(eventsRes.status).toBe(200);
+      expect(eventsJson.data.events).toEqual([]);
+      expect(await countRuntimeRows(testProject.id, testUser.id)).toEqual({
+        runs: 0,
+        events: 0,
+        steps: 0,
+      });
     });
 
     it("should return 0 deleted for project with no messages", async () => {

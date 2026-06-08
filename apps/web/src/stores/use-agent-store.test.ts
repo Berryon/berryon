@@ -90,6 +90,33 @@ test("useAgentStore hydrates persisted agent events by run", () => {
   });
 });
 
+test("useAgentStore clearHistory removes hydrated runtime events", () => {
+  resetAgentStore();
+  const event: AgentEvent = {
+    ...baseEvent,
+    type: "confirmation_request",
+    payload: {
+      confirmationId: "66666666-6666-4666-8666-666666666666",
+      status: "pending",
+      toolCallId: "toolu_delete_logo",
+      toolName: "delete_shape",
+      toolInput: { shapeId: "shape:logo-old" },
+      title: "Confirm delete",
+      message: "Delete the old logo from the canvas?",
+      destructive: true,
+    },
+  };
+
+  useAgentStore.getState().addMessage("assistant", "I need your confirmation.");
+  useAgentStore.getState().hydrateAgentEvents([event]);
+  useAgentStore.getState().clearHistory();
+
+  const state = useAgentStore.getState();
+  assert.deepEqual(state.chatHistory, []);
+  assert.equal(state.activeRunId, null);
+  assert.deepEqual(state.agentEventsByRunId, {});
+});
+
 test("useAgentStore tracks the selected Product Skill for the next chat turn", () => {
   resetAgentStore();
 

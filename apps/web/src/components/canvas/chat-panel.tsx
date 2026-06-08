@@ -52,6 +52,9 @@ function BrandContextStrip({ brandContext }: ChatPanelProps) {
 
 function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
   const { closePanel, clearHistory, hydrateMessages, isWorking, chatHistory } = useAgentStore();
+  const hasAgentEvents = useAgentStore((s) =>
+    Object.values(s.agentEventsByRunId).some((events) => events.length > 0),
+  );
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
   const { data: dbMessages } = useAgentMessages(projectId ?? undefined);
@@ -84,6 +87,7 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
     clearHistory();
     clearMutation.mutate();
   }, [clearHistory, clearMutation]);
+  const canClearHistory = chatHistory.length > 0 || hasAgentEvents;
 
   return (
     <div
@@ -98,7 +102,7 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
           {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         <div className="flex items-center gap-1">
-          {chatHistory.length > 0 && (
+          {canClearHistory && (
             <button
               type="button"
               onClick={handleClear}

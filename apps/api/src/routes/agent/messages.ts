@@ -4,11 +4,11 @@
  * DELETE / — Clear project chat history
  */
 
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
-import { agentMessages } from "../../db/schema";
+import { agentMessages, agentRuns } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -57,12 +57,24 @@ messagesRoute.delete("/", async (c) => {
   const { error } = await verifyProjectAccess(c, projectId, session.user.id);
   if (error) return error;
 
-  const result = await db
-    .delete(agentMessages)
-    .where(eq(agentMessages.projectId, projectId))
-    .returning({ id: agentMessages.id });
+  const result = await db.transaction(async (tx) => {
+    const deletedMessages = await tx
+      .delete(agentMessages)
+      .where(and(eq(agentMessages.projectId, projectId), eq(agentMessages.userId, session.user.id)))
+      .returning({ id: agentMessages.id });
 
-  return ok(c, { deleted: result.length });
+    const deletedRuns = await tx
+      .delete(agentRuns)
+      .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, session.user.id)))
+      .returning({ id: agentRuns.id });
+
+    return {
+      deleted: deletedMessages.length,
+      deletedRuns: deletedRuns.length,
+    };
+  });
+
+  return ok(c, result);
 });
 
 export default messagesRoute;
