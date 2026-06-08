@@ -63,6 +63,7 @@ export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
       and(
         eq(generationTasks.userId, userId),
         inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
+        isNull(generationTasks.deletedAt),
       ),
     );
 

@@ -92,6 +92,13 @@
       "when": 1780062763410,
       "tag": "0012_agent_runtime_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1780907979732,
+      "tag": "0013_add_generation_task_deleted_at",
+      "breakpoints": true
     }
   ]
 }

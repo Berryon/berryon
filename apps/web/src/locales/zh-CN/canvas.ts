@@ -171,8 +171,10 @@ export const canvas = {
     taskActions: {
       cancel: "取消",
       retry: "重试",
+      delete: "删除",
       cancelFailed: "取消任务失败",
       retryFailed: "重试任务失败",
+      deleteFailed: "删除任务失败",
       requestFailed: "任务操作失败",
       applySuccess: "已放到画布",
       applyFailed: "放到画布失败",

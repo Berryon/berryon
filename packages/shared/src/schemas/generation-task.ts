@@ -90,6 +90,12 @@ export const retryGenerationTasksSchema = z.object({
 
 export type RetryGenerationTasks = z.infer<typeof retryGenerationTasksSchema>;
 
+export const deleteGenerationTasksSchema = z.object({
+  taskIds: generationTaskIdsSchema,
+});
+
+export type DeleteGenerationTasks = z.infer<typeof deleteGenerationTasksSchema>;
+
 export const generationTaskSourceSchema = z.enum(["ui", "agent", "marketing_tool"]);
 export type GenerationTaskSource = z.infer<typeof generationTaskSourceSchema>;
 

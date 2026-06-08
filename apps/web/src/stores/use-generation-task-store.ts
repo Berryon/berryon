@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n";
-import { ApiError, api } from "@/lib/api";
+import { api } from "@/lib/api";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
 import { queryClient } from "@/lib/query-client";
 import type {
@@ -17,12 +17,18 @@ import {
   finalizeDecomposeTask,
   finalizeFailedDecomposeTask,
 } from "./generation-task-finalize";
+import {
+  type CanvasGenerationTask,
+  getTaskOperation,
+  justFailed,
+  justSucceeded,
+  mergeTask,
+  toGenerationTaskErrorMessage as toErrorMessage,
+} from "./generation-task-store-utils";
+
+export type { CanvasGenerationTask } from "./generation-task-store-utils";
 
 const ACTIVE_STATUSES = new Set<GenerationTaskSummary["status"]>(["queued", "running"]);
-
-export interface CanvasGenerationTask extends GenerationTaskSummary {
-  shapeIds: string[];
-}
 
 interface ShapeBinding {
   taskId: string;
@@ -55,49 +61,7 @@ interface GenerationTaskStore {
   refreshTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   retryTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
-}
-
-function toErrorMessage(error: unknown, fallback: string) {
-  if (error instanceof ApiError) {
-    return error.message;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return fallback;
-}
-
-function justSucceeded(
-  prev: GenerationTaskSummary | undefined,
-  next: GenerationTaskSummary,
-): boolean {
-  return next.status === "succeeded" && prev?.status !== "succeeded";
-}
-
-function justFailed(prev: GenerationTaskSummary | undefined, next: GenerationTaskSummary): boolean {
-  return next.status === "failed" && prev?.status !== "failed";
-}
-
-function getTaskOperation(task: GenerationTaskSummary): string | null {
-  const payload = task.requestPayload;
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    return null;
-  }
-
-  const operation = (payload as { operation?: unknown }).operation;
-  return typeof operation === "string" ? operation : null;
-}
-
-function mergeTask(
-  existing: CanvasGenerationTask | undefined,
-  task: GenerationTaskSummary,
-): CanvasGenerationTask {
-  return {
-    ...task,
-    shapeIds: existing?.shapeIds ?? [],
-  };
+  deleteTasks: (taskIds: string[]) => Promise<string[]>;
 }
 
 export const selectGenerationTasks = (state: GenerationTaskStore) =>
@@ -213,6 +177,45 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       next.set(taskId, { ...task, shapeIds: [] });
       return { tasks: next };
     });
+  },
+
+  deleteTasks: async (taskIds) => {
+    if (taskIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const response = await api.api["generation-tasks"].delete.$post({
+        json: { taskIds },
+      });
+      const json = await response.json();
+
+      if (!json.success) {
+        throw new Error(json.error?.message || i18n.t("canvas:rail.taskActions.deleteFailed"));
+      }
+
+      const deletedTaskIds = json.data.taskIds;
+      if (deletedTaskIds.length > 0) {
+        set((state) => {
+          const nextTasks = new Map(state.tasks);
+          const nextDecomposeContext = new Map(state.decomposeContext);
+
+          for (const taskId of deletedTaskIds) {
+            nextTasks.delete(taskId);
+            nextDecomposeContext.delete(taskId);
+          }
+
+          return {
+            tasks: nextTasks,
+            decomposeContext: nextDecomposeContext,
+          };
+        });
+      }
+
+      return deletedTaskIds;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.deleteFailed")));
+    }
   },
 
   upsertTasks: (tasks) => {

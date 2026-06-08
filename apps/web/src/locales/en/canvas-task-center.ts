@@ -15,6 +15,15 @@ export const taskCenter = {
   totalCount: "{{count}} tasks",
   retryRequested: "Regeneration started",
   cancelRequested: "Task cancelled",
+  deleteSuccess: "Task deleted",
+  deleteUnavailable: "Only completed, failed, or cancelled tasks can be deleted.",
+  deleteConfirm: {
+    title: "Delete task?",
+    description:
+      "This removes the task from your task history. Media already placed on the canvas will stay there.",
+    confirm: "Delete",
+    cancel: "Cancel",
+  },
   groups: {
     today: "Today",
     yesterday: "Yesterday",

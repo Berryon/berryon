@@ -174,8 +174,10 @@ export const canvas = {
     taskActions: {
       cancel: "Cancel",
       retry: "Retry",
+      delete: "Delete",
       cancelFailed: "Failed to cancel task",
       retryFailed: "Failed to retry task",
+      deleteFailed: "Failed to delete task",
       requestFailed: "Task action failed",
       applySuccess: "Added to canvas",
       applyFailed: "Failed to place on canvas",

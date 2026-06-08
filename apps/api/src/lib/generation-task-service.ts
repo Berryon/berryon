@@ -11,7 +11,7 @@ import {
   quoteVideoCredits,
   quoteVideoEditCredits,
 } from "@repo/shared";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks } from "../db/schema";
 import { refundCredits } from "./credits-service";
@@ -164,7 +164,11 @@ export async function getGenerationTaskStatuses(input: {
     .select()
     .from(generationTasks)
     .where(
-      and(eq(generationTasks.userId, input.userId), inArray(generationTasks.id, input.taskIds)),
+      and(
+        eq(generationTasks.userId, input.userId),
+        inArray(generationTasks.id, input.taskIds),
+        isNull(generationTasks.deletedAt),
+      ),
     )
     .orderBy(
       asc(generationTasks.priority),
@@ -188,6 +192,7 @@ export async function browseGenerationTasks(input: {
   const conditions = [
     eq(generationTasks.userId, input.userId),
     eq(generationTasks.projectId, input.projectId),
+    isNull(generationTasks.deletedAt),
   ];
 
   if (input.cursor) {
@@ -220,6 +225,31 @@ export async function browseGenerationTasks(input: {
     hasMore && lastTask ? `${lastTask.updatedAt.toISOString()}|${lastTask.id}` : null;
 
   return { tasks: enriched, nextCursor };
+}
+
+export async function deleteGenerationTasks(input: { userId: string; taskIds: string[] }) {
+  if (input.taskIds.length === 0) {
+    return [];
+  }
+
+  const now = new Date();
+  const rows = await db
+    .update(generationTasks)
+    .set({
+      deletedAt: now,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(generationTasks.userId, input.userId),
+        inArray(generationTasks.id, input.taskIds),
+        inArray(generationTasks.status, ["succeeded", "failed", "cancelled"]),
+        isNull(generationTasks.deletedAt),
+      ),
+    )
+    .returning({ id: generationTasks.id });
+
+  return rows.map((row) => row.id);
 }
 
 export async function cancelGenerationTasks(input: { userId: string; taskIds: string[] }) {

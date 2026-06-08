@@ -15,6 +15,14 @@ export const taskCenter = {
   totalCount: "{{count}} 个任务",
   retryRequested: "已开始重新生成",
   cancelRequested: "已取消任务",
+  deleteSuccess: "已删除任务",
+  deleteUnavailable: "只能删除已完成、失败或已取消的任务。",
+  deleteConfirm: {
+    title: "删除任务？",
+    description: "这会把任务从历史记录中移除。已经放到画布上的媒体会保留。",
+    confirm: "删除",
+    cancel: "取消",
+  },
   groups: {
     today: "今天",
     yesterday: "昨天",

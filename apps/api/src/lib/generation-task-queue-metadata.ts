@@ -86,7 +86,7 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
             0
           ) AS eta_seconds
         FROM "generation_tasks"
-        WHERE status = 'queued'
+        WHERE status = 'queued' AND deleted_at IS NULL
       )
       SELECT id, queue_position, eta_seconds
       FROM ordered_queue

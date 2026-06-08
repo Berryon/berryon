@@ -1,6 +1,7 @@
 import {
   browseGenerationTasksSchema,
   cancelGenerationTasksSchema,
+  deleteGenerationTasksSchema,
   generationTaskRequestPayloadSchema,
   generationTaskStatusSchema,
   generationTaskSummarySchema,
@@ -86,6 +87,14 @@ describe("generation task schema contract", () => {
       }),
     ).toEqual({
       taskIds: ["00000000-0000-0000-0000-000000000003"],
+    });
+
+    expect(
+      deleteGenerationTasksSchema.parse({
+        taskIds: ["00000000-0000-0000-0000-000000000004"],
+      }),
+    ).toEqual({
+      taskIds: ["00000000-0000-0000-0000-000000000004"],
     });
   });
 

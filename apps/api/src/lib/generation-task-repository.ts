@@ -85,16 +85,19 @@ export class GenerationTaskRepository {
         SELECT id
         FROM "generation_tasks"
         WHERE
-          (
-            status = 'queued'
-            AND (
-              next_attempt_at IS NULL
-              OR next_attempt_at <= ${nowIso}::timestamptz
+          deleted_at IS NULL
+          AND (
+            (
+              status = 'queued'
+              AND (
+                next_attempt_at IS NULL
+                OR next_attempt_at <= ${nowIso}::timestamptz
+              )
             )
-          )
-          OR (
-            status = 'running'
-            AND COALESCE(heartbeat_at, started_at, updated_at, created_at) <= ${staleBeforeIso}::timestamptz
+            OR (
+              status = 'running'
+              AND COALESCE(heartbeat_at, started_at, updated_at, created_at) <= ${staleBeforeIso}::timestamptz
+            )
           )
         ORDER BY priority ASC, COALESCE(next_attempt_at, created_at) ASC, created_at ASC, id ASC
         FOR UPDATE SKIP LOCKED

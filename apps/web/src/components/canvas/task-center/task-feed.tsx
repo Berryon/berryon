@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/common/dialogs";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,6 +13,7 @@ import {
   PackageIcon,
   PushPinIcon,
   SpinnerGapIcon,
+  TrashIcon,
   VideoCameraIcon,
   WarningCircleIcon,
   XIcon,
@@ -192,8 +194,11 @@ function TaskFeedCard({
   const editor = useEditor();
   const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
+  const deleteTasks = useGenerationTaskStore((state) => state.deleteTasks);
+  const confirm = useConfirm();
   const [lastPlacedBox, setLastPlacedBox] = useState<PlacedBox | null>(null);
   const [isMutating, setIsMutating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isDownloadingAll, setIsDownloadingAll] = useState(false);
   const [placingMediaId, setPlacingMediaId] = useState<string | null>(null);
   const results = getTaskResults(task);
@@ -208,6 +213,8 @@ function TaskFeedCard({
   });
   const canRetry = task.status === "failed";
   const canCancel = task.status === "queued";
+  const canDelete =
+    task.status === "succeeded" || task.status === "failed" || task.status === "cancelled";
 
   const handleDownloadAll = async () => {
     if (results.length === 0 || isDownloadingAll) return;
@@ -263,6 +270,37 @@ function TaskFeedCard({
     }
   };
 
+  const handleDeleteTask = async () => {
+    if (!canDelete || isDeleting) return;
+
+    const ok = await confirm({
+      title: t("rail.taskCenter.deleteConfirm.title"),
+      description: t("rail.taskCenter.deleteConfirm.description"),
+      confirmText: t("rail.taskCenter.deleteConfirm.confirm"),
+      cancelText: t("rail.taskCenter.deleteConfirm.cancel"),
+      tone: "destructive",
+    });
+    if (!ok) return;
+
+    let didDelete = false;
+    setIsDeleting(true);
+    try {
+      const deletedTaskIds = await deleteTasks([task.id]);
+      didDelete = deletedTaskIds.includes(task.id);
+      if (didDelete) {
+        toast.success(t("rail.taskCenter.deleteSuccess"));
+      } else {
+        toast.error(t("rail.taskCenter.deleteUnavailable"));
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("rail.taskActions.deleteFailed"));
+    } finally {
+      if (!didDelete) {
+        setIsDeleting(false);
+      }
+    }
+  };
+
   return (
     <article className="rounded-xl border border-border bg-card/70 p-4">
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
@@ -314,6 +352,18 @@ function TaskFeedCard({
                 <XIcon className="h-3.5 w-3.5" />
               )}
               {canRetry ? t("rail.taskActions.retry") : t("rail.taskActions.cancel")}
+            </Button>
+          ) : null}
+          {canDelete ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDeleteTask}
+              disabled={isDeleting}
+              className="text-destructive hover:text-destructive"
+            >
+              <TrashIcon className="h-3.5 w-3.5" />
+              {t("rail.taskActions.delete")}
             </Button>
           ) : null}
         </div>
