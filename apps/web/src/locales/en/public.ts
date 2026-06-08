@@ -14,7 +14,7 @@ export const publicMessages = {
     joinDiscord: "Join Discord",
     joinCommunity: "Join Beta Community",
     legal: "Legal",
-    copyright: "© {{year}} Berryon. All rights reserved.",
+    copyright: "© {{year}} HaruTech, LLC. All rights reserved.",
   },
   pricingPage: {
     eyebrow: "Plans & Credits",

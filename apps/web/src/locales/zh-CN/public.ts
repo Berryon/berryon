@@ -13,7 +13,7 @@ export const publicMessages = {
     joinDiscord: "加入 Discord",
     joinCommunity: "加入内测社群",
     legal: "法律",
-    copyright: "© {{year}} Berryon。保留所有权利。",
+    copyright: "© {{year}} HaruTech, LLC。保留所有权利。",
   },
   pricingPage: {
     eyebrow: "方案与算力",
