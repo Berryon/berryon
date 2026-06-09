@@ -1,6 +1,8 @@
 export const assets = {
   page: {
+    title: "资产库",
     subtitle: "管理已保存的图片、视频、Prompt 和可复用风格板。",
+    selectionSubtitle: "批量操作会应用到当前资产库中已选择的内容。",
     sections: {
       assets: "素材",
       moodboards: "风格库",

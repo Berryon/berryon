@@ -139,18 +139,36 @@ export function AssetLibraryView({
   const selectedCount = selectedAssetIds.size;
 
   return (
-    <>
+    <div className={cn("flex min-h-0 flex-1 flex-col", isPage && "h-full")}>
       <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} />
 
-      <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-between border-b border-border px-5 py-3.5",
+          isPage && "gap-4 border-border/70 px-0 pb-4 pt-0",
+        )}
+      >
         {selectionMode ? (
           <>
-            <span className="text-[15px] font-semibold text-foreground">
-              {t("selection.count", { count: selectedCount })}
-            </span>
+            <div>
+              <span
+                className={cn(
+                  "text-[15px] font-semibold text-foreground",
+                  isPage && "text-xl tracking-tight",
+                )}
+              >
+                {t("selection.count", { count: selectedCount })}
+              </span>
+              {isPage ? (
+                <p className="mt-1 text-sm text-muted-foreground">{t("page.selectionSubtitle")}</p>
+              ) : null}
+            </div>
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
+                isPage && "h-9 rounded-full px-4",
+              )}
               onClick={exitSelectionMode}
             >
               {t("selection.done")}
@@ -159,18 +177,25 @@ export function AssetLibraryView({
         ) : (
           <>
             <div>
-              <span className="text-[15px] font-semibold text-foreground">{t("dialog.title")}</span>
+              <span
+                className={cn(
+                  "text-[15px] font-semibold text-foreground",
+                  isPage && "text-xl tracking-tight",
+                )}
+              >
+                {isPage ? t("page.title") : t("dialog.title")}
+              </span>
               {isPage ? (
-                <p className="mt-0.5 text-xs text-muted-foreground">{t("page.subtitle")}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t("page.subtitle")}</p>
               ) : null}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {isPage ? (
-                <div className="mr-1 flex items-center rounded-lg bg-muted/55 p-0.5">
+                <div className="mr-1 flex h-9 items-center rounded-full bg-muted/55 p-1">
                   <button
                     type="button"
                     className={cn(
-                      "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                      "rounded-full px-3 py-1 text-xs font-medium transition-colors",
                       section === "assets"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
@@ -182,7 +207,7 @@ export function AssetLibraryView({
                   <button
                     type="button"
                     className={cn(
-                      "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                      "rounded-full px-3 py-1 text-xs font-medium transition-colors",
                       section === "moodboards"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
@@ -200,7 +225,10 @@ export function AssetLibraryView({
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90",
+                          isPage && "h-9 rounded-full px-4",
+                        )}
                       >
                         {t("dialog.newButton")}
                         <CaretDownIcon className="h-3.5 w-3.5" />
@@ -220,7 +248,10 @@ export function AssetLibraryView({
 
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
+                      isPage && "h-9 rounded-full px-4",
+                    )}
                     onClick={enterSelectionMode}
                   >
                     {t("selection.enter")}
@@ -228,7 +259,7 @@ export function AssetLibraryView({
                 </>
               ) : null}
 
-              {onClose ? (
+              {onClose && !isPage ? (
                 <button
                   type="button"
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -246,26 +277,45 @@ export function AssetLibraryView({
       {isPage && section === "moodboards" ? (
         <MoodboardLibraryView />
       ) : (
-        <div className="flex min-h-0 flex-1">
-          <div className="w-48 shrink-0 overflow-y-auto border-r border-border/70 bg-muted/20 p-3">
+        <div className={cn("flex min-h-0 flex-1", isPage && "border-b border-border/70")}>
+          <div
+            className={cn(
+              "w-48 shrink-0 overflow-y-auto border-r border-border/70 bg-muted/20 p-3",
+              isPage && "w-56 bg-transparent py-4 pl-0 pr-4",
+            )}
+          >
             <AssetFoldersSidebar />
           </div>
 
           <div className="relative flex min-w-0 flex-1 flex-col">
-            <div className="flex items-center gap-3 border-b border-border/70 px-4 py-2.5">
+            <div
+              className={cn(
+                "flex items-center gap-3 border-b border-border/70 px-4 py-2.5",
+                isPage && "px-5 py-3",
+              )}
+            >
               <input
-                className="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground"
+                className={cn(
+                  "flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground",
+                  isPage && "h-10 rounded-full px-4",
+                )}
                 placeholder={t("dialog.search")}
                 value={searchInput}
                 onChange={(e) => handleSearchChange(e.target.value)}
               />
-              <div className="flex items-center rounded-lg bg-muted/55 p-0.5">
+              <div
+                className={cn(
+                  "flex items-center rounded-lg bg-muted/55 p-0.5",
+                  isPage && "h-10 rounded-full p-1",
+                )}
+              >
                 {filterTabs.map((tab) => (
                   <button
                     key={tab.key ?? "all"}
                     type="button"
                     className={cn(
                       "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                      isPage && "rounded-full px-3.5",
                       typeFilter === tab.key
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
@@ -278,7 +328,7 @@ export function AssetLibraryView({
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className={cn("min-h-0 flex-1 overflow-y-auto p-4", isPage && "px-5 py-5")}>
               <AssetGrid
                 onUploadClick={openFilePicker}
                 onAddAssetToCanvas={onAddAssetToCanvas}
@@ -303,12 +353,12 @@ export function AssetLibraryView({
       )}
 
       {section === "assets" ? (
-        <div className="border-t border-border/70 px-4 py-2.5">
+        <div className={cn("border-t border-border/70 px-4 py-2.5", isPage && "px-0 py-3")}>
           <StorageBar />
         </div>
       ) : null}
 
       <PromptEditorDialog open={promptDialogOpen} onClose={() => setPromptDialogOpen(false)} />
-    </>
+    </div>
   );
 }

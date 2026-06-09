@@ -10,8 +10,8 @@ export function AssetsPage() {
   }, []);
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-120px)] min-h-[640px] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-border/70 bg-card/40 shadow-sm">
+    <section className="flex h-[calc(100vh-104px)] min-h-[640px] w-full flex-col overflow-hidden">
       <AssetLibraryView presentation="page" mode="manage" />
-    </div>
+    </section>
   );
 }

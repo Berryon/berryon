@@ -1,6 +1,8 @@
 export const assets = {
   page: {
+    title: "Asset Library",
     subtitle: "Manage saved images, videos, prompts, and reusable style boards.",
+    selectionSubtitle: "Batch actions apply to the selected assets in this library.",
     sections: {
       assets: "Assets",
       moodboards: "Moodboards",
