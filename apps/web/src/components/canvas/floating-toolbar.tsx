@@ -31,16 +31,16 @@ import { runDecompose } from "./floating-toolbar-handlers";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
-import { useToolbarExpand } from "./use-toolbar-expand";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
 
 interface FloatingToolbarProps {
   onStartCrop?: (shapeId: TLShapeId) => void;
+  onStartExpand?: (shapeId: TLShapeId) => void;
 }
 
-export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
+export function FloatingToolbar({ onStartCrop, onStartExpand }: FloatingToolbarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { editMode, enterInpaintMode } = useAIStore();
@@ -275,6 +275,24 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     onStartCrop?.(shape.id);
   };
 
+  const handleExpand = () => {
+    const shape = getSelectedShape();
+    const imageData = getSelectedAssetUrl();
+    if (!shape || shape.type !== "image" || !imageData || !projectId) return;
+
+    const meta = getSelectedImageMeta();
+    if (meta?.source === "generating" || meta?.source === "decomposing") {
+      toast.error(t("floatingToolbar.expandUnavailableGenerating"));
+      return;
+    }
+    if (meta?.source === "uploading") {
+      toast.error(t("floatingToolbar.expandUnavailableUploading"));
+      return;
+    }
+
+    onStartExpand?.(shape.id);
+  };
+
   const handleSaveToAssets = () => {
     const meta = getSelectedImageMeta();
     if (!meta?.imageId) return;
@@ -289,15 +307,6 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     getSelectedImageMeta,
     selectedImageId,
   });
-  const { handleExpand, getExpandOptions } = useToolbarExpand({
-    editor,
-    t,
-    getSelectedShape,
-    getSelectedAssetUrl,
-    getSelectedImageMeta,
-    selectedImageId,
-  });
-
   const isMultiSelect = selectedMediaShapes.length > 1;
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
@@ -419,14 +428,15 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
             <span>{t("floatingToolbar.crop")}</span>
           </button>
 
-          <ToolbarDropdownButton
-            icon={<FrameCornersIcon className="h-4 w-4" />}
-            label={t("floatingToolbar.expand")}
-            options={getExpandOptions()}
-            onSelect={handleExpand}
-            buttonClassName={toolbarPrimaryButtonClassName}
+          <button
+            type="button"
+            onClick={handleExpand}
+            className={toolbarPrimaryButtonClassName}
             title={t("floatingToolbar.selectExpand")}
-          />
+          >
+            <FrameCornersIcon className="h-4 w-4" />
+            <span>{t("floatingToolbar.expand")}</span>
+          </button>
 
           <button
             type="button"

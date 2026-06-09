@@ -5,6 +5,7 @@ import { FloatingActionBar } from "./floating-action-bar";
 import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
 import { ImageCropOverlay } from "./image-crop-overlay";
+import { ImageExpandOverlay } from "./image-expand-overlay";
 
 interface CropAwareCanvasToolsProps {
   projectId?: string;
@@ -15,6 +16,10 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   const { selection, screenPosition, isDragging } = useSelectionState();
   const selectionKey = getSelectionKey(selection);
   const [cropMode, setCropMode] = useState<{
+    shapeId: TLShapeId;
+    restoreBounds: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const [expandMode, setExpandMode] = useState<{
     shapeId: TLShapeId;
     restoreBounds: { x: number; y: number; w: number; h: number };
   } | null>(null);
@@ -53,10 +58,48 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [cropMode, editor],
   );
 
+  const startImageExpand = useCallback(
+    (shapeId: TLShapeId) => {
+      const bounds = editor.getShapePageBounds(shapeId);
+      if (!bounds) return;
+      const viewport = editor.getViewportPageBounds();
+      setExpandMode({
+        shapeId,
+        restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
+      });
+      editor.select(shapeId);
+      const margin = Math.max(bounds.w, bounds.h) * 0.42;
+      editor.zoomToBounds(
+        {
+          x: bounds.x - margin,
+          y: bounds.y - margin,
+          w: bounds.w + margin * 2.8,
+          h: bounds.h + margin * 2,
+        },
+        { animation: { duration: 220 } },
+      );
+    },
+    [editor],
+  );
+
+  const closeImageExpand = useCallback(
+    (options?: { restoreView?: boolean }) => {
+      if (options?.restoreView && expandMode) {
+        editor.zoomToBounds(expandMode.restoreBounds, { animation: { duration: 180 } });
+      }
+      setExpandMode(null);
+    },
+    [editor, expandMode],
+  );
+
+  const isEditingImage = cropMode || expandMode;
+
   return (
     <>
-      {!cropMode && <FloatingToolbar onStartCrop={startImageCrop} />}
-      {!cropMode && (
+      {!isEditingImage && (
+        <FloatingToolbar onStartCrop={startImageCrop} onStartExpand={startImageExpand} />
+      )}
+      {!isEditingImage && (
         <FloatingActionBar
           key={selectionKey}
           selection={selection}
@@ -69,6 +112,13 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           projectId={projectId}
           shapeId={cropMode.shapeId}
           onClose={closeImageCrop}
+        />
+      ) : null}
+      {projectId && expandMode ? (
+        <ImageExpandOverlay
+          projectId={projectId}
+          shapeId={expandMode.shapeId}
+          onClose={closeImageExpand}
         />
       ) : null}
     </>
