@@ -14,10 +14,12 @@ import { getDefaultCoverMediaId, togglePublishAsset } from "../publish-task-list
 import { type PublishDraft, PublishSettingsStep } from "./publish-settings-step";
 import type { PublishStep, TaskCenterPurpose, TaskSelectionState } from "./task-center-types";
 import {
+  TASK_CENTER_PAGE_SIZE,
   getInitialTaskSelection,
   getTaskResult,
   getTaskResults,
   getTaskSelectionForTaskClick,
+  getTaskWindowState,
 } from "./task-center-utils";
 import { TaskFeed } from "./task-feed";
 import { TaskGroupList } from "./task-group-list";
@@ -55,12 +57,16 @@ export function CanvasTaskListModal({
   const navigate = useNavigate();
   const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
+  const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const publishMutation = usePublishExploreWork();
   const [selection, setSelection] = useState<TaskSelectionState>({ taskId: null, mediaId: null });
   const [selectedAssets, setSelectedAssets] = useState<PublishExploreWork["selectedAssets"]>([]);
   const [publishStep, setPublishStep] = useState<PublishStep>("select");
   const [draft, setDraft] = useState<PublishDraft>(() => createInitialDraft());
   const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+  const [isLoadingMoreTasks, setIsLoadingMoreTasks] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [visibleTaskLimit, setVisibleTaskLimit] = useState(TASK_CENTER_PAGE_SIZE);
   const loadRequestIdRef = useRef(0);
 
   const projectTasks = useMemo(
@@ -71,6 +77,16 @@ export function CanvasTaskListModal({
     () => projectTasks.find((task) => task.id === selection.taskId) ?? null,
     [projectTasks, selection.taskId],
   );
+  const taskWindow = useMemo(
+    () =>
+      getTaskWindowState(projectTasks, {
+        visibleLimit: visibleTaskLimit,
+        nextCursor,
+        preferredTaskId: initialTaskId,
+      }),
+    [initialTaskId, nextCursor, projectTasks, visibleTaskLimit],
+  );
+  const visibleProjectTasks = taskWindow.visibleTasks;
   const selectedCount = selectedAssets.length;
   const canSubmit =
     draft.title.trim().length > 0 &&
@@ -94,19 +110,24 @@ export function CanvasTaskListModal({
     setPublishStep("select");
     setDraft(createInitialDraft());
     setIsLoadingTasks(true);
+    setIsLoadingMoreTasks(false);
+    setNextCursor(null);
+    setVisibleTaskLimit(TASK_CENTER_PAGE_SIZE);
 
-    async function loadAllTaskPages() {
-      let cursor: string | null = null;
-      do {
-        const result = await browseProjectTasks(projectId, cursor);
-        if (isStale || loadRequestIdRef.current !== requestId) {
-          return;
-        }
-        cursor = result.nextCursor;
-      } while (cursor);
+    async function loadInitialTaskPage() {
+      const result = await browseProjectTasks(projectId);
+      if (isStale || loadRequestIdRef.current !== requestId) {
+        return;
+      }
+
+      setNextCursor(result.nextCursor);
+
+      if (initialTaskId && !result.tasks.some((task) => task.id === initialTaskId)) {
+        await refreshTasks([initialTaskId]);
+      }
     }
 
-    loadAllTaskPages()
+    loadInitialTaskPage()
       .catch((error) => {
         if (isStale || loadRequestIdRef.current !== requestId) {
           return;
@@ -123,7 +144,53 @@ export function CanvasTaskListModal({
     return () => {
       isStale = true;
     };
-  }, [browseProjectTasks, initialMediaId, initialTaskId, open, projectId, t]);
+  }, [browseProjectTasks, initialMediaId, initialTaskId, open, projectId, refreshTasks, t]);
+
+  const handleLoadMoreTasks = useCallback(async () => {
+    if (isLoadingTasks || isLoadingMoreTasks) {
+      return;
+    }
+
+    if (taskWindow.hasMoreLoadedTasks) {
+      setVisibleTaskLimit((current) => current + TASK_CENTER_PAGE_SIZE);
+      return;
+    }
+
+    if (!nextCursor) {
+      return;
+    }
+
+    const requestId = loadRequestIdRef.current;
+    setIsLoadingMoreTasks(true);
+
+    try {
+      const result = await browseProjectTasks(projectId, nextCursor);
+      if (loadRequestIdRef.current !== requestId) {
+        return;
+      }
+
+      setNextCursor(result.nextCursor);
+      setVisibleTaskLimit((current) => current + TASK_CENTER_PAGE_SIZE);
+    } catch (error) {
+      if (loadRequestIdRef.current !== requestId) {
+        return;
+      }
+      console.error("Failed to load more project generation tasks", error);
+      toast.error(t("publish.loadFailed"));
+    } finally {
+      if (loadRequestIdRef.current === requestId) {
+        setIsLoadingMoreTasks(false);
+      }
+    }
+  }, [
+    browseProjectTasks,
+    isLoadingMoreTasks,
+    isLoadingTasks,
+    nextCursor,
+    projectId,
+    t,
+    taskWindow.hasMoreLoadedTasks,
+  ]);
 
   useEffect(() => {
     if (!open || projectTasks.length === 0) {
@@ -256,7 +323,7 @@ export function CanvasTaskListModal({
                   </div>
                 ) : (
                   <TaskGroupList
-                    tasks={projectTasks}
+                    tasks={visibleProjectTasks}
                     selectedTaskId={selection.taskId}
                     selectedMediaId={selection.mediaId}
                     selection={{
@@ -286,6 +353,23 @@ export function CanvasTaskListModal({
                 {t("publish.selectedCount", { count: selectedCount })}
               </div>
               <div className="flex items-center gap-2">
+                {taskWindow.canLoadMore ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isLoadingMoreTasks}
+                    onClick={handleLoadMoreTasks}
+                  >
+                    {isLoadingMoreTasks ? (
+                      <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
+                    ) : null}
+                    {t(
+                      isLoadingMoreTasks
+                        ? "rail.taskCenter.loadingMore"
+                        : "rail.taskCenter.loadMore",
+                    )}
+                  </Button>
+                ) : null}
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                   {t("publish.cancel")}
                 </Button>
@@ -310,7 +394,7 @@ export function CanvasTaskListModal({
                   </div>
                 ) : (
                   <TaskFeed
-                    tasks={projectTasks}
+                    tasks={visibleProjectTasks}
                     initialTaskId={initialTaskId}
                     initialMediaId={initialMediaId}
                   />
@@ -320,11 +404,30 @@ export function CanvasTaskListModal({
 
             <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
               <div className="text-sm text-muted-foreground">
-                {t("rail.taskCenter.totalCount", { count: projectTasks.length })}
+                {t("rail.taskCenter.loadedCount", { count: taskWindow.visibleTasks.length })}
               </div>
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                {t("publish.cancel")}
-              </Button>
+              <div className="flex items-center gap-2">
+                {taskWindow.canLoadMore ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isLoadingMoreTasks}
+                    onClick={handleLoadMoreTasks}
+                  >
+                    {isLoadingMoreTasks ? (
+                      <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
+                    ) : null}
+                    {t(
+                      isLoadingMoreTasks
+                        ? "rail.taskCenter.loadingMore"
+                        : "rail.taskCenter.loadMore",
+                    )}
+                  </Button>
+                ) : null}
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+                  {t("publish.cancel")}
+                </Button>
+              </div>
             </div>
           </>
         )}

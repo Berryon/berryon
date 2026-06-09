@@ -248,9 +248,7 @@ export const generationTasks = pgTable(
     errorMessage: text("error_message"),
     attemptCount: integer("attempt_count").notNull().default(0),
     nextAttemptAt: timestamp("next_attempt_at", { mode: "date", withTimezone: true }),
-    // Legacy result columns — kept for backward compatibility during migration.
-    // New code reads from `results` JSONB; these are dual-written by finalization
-    // and will be dropped once production is fully migrated.
+    // Legacy result columns kept for compatibility; new code reads from `results` JSONB.
     resultImageId: uuid("result_image_id").references(() => aiImages.id, {
       onDelete: "set null",
     }),
@@ -259,7 +257,6 @@ export const generationTasks = pgTable(
       onDelete: "set null",
     }),
     resultUrls: text("result_urls").array(),
-    // Canonical result field — single source of truth for new code
     results: jsonb("results").$type<GenerationTaskResult[] | null>(),
     startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
     finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),
@@ -273,6 +270,9 @@ export const generationTasks = pgTable(
       .on(t.priority, t.nextAttemptAt, t.createdAt)
       .where(sql`${t.status} = 'queued'`),
     index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
+    index("generation_tasks_user_project_updated_idx")
+      .on(t.userId, t.projectId, t.updatedAt, t.id)
+      .where(sql`${t.deletedAt} IS NULL`),
     index("generation_tasks_provider_request_id_idx").on(t.provider, t.providerRequestId),
     uniqueIndex("generation_tasks_provider_task_id_unique").on(t.providerTaskId),
     check(

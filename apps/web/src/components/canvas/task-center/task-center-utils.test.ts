@@ -12,6 +12,7 @@ import {
   getTaskResultAspectRatio,
   getTaskResults,
   getTaskSelectionForTaskClick,
+  getTaskWindowState,
   hasTaskResults,
   shouldPreventHorizontalSwipeNavigation,
 } from "./task-center-utils";
@@ -244,6 +245,30 @@ test("getTaskFeedGroups groups tasks by activity calendar day", () => {
       { key: "earlier", taskIds: [earlier.id] },
     ],
   );
+});
+
+test("getTaskWindowState keeps initial task rendering bounded while preserving a preferred task", () => {
+  const tasks = [
+    createTask("0197d936-0d17-7d1d-a910-94642e259711"),
+    createTask("0197d936-0d17-7d1d-a910-94642e259712"),
+    createTask("0197d936-0d17-7d1d-a910-94642e259713"),
+    createTask("0197d936-0d17-7d1d-a910-94642e259714"),
+  ];
+
+  const state = getTaskWindowState(tasks, {
+    visibleLimit: 2,
+    nextCursor: "cursor:next",
+    preferredTaskId: tasks[2]?.id ?? null,
+  });
+
+  assert.deepEqual(
+    state.visibleTasks.map((task) => task.id),
+    [tasks[0]?.id, tasks[1]?.id, tasks[2]?.id],
+  );
+  assert.equal(state.hiddenLoadedCount, 1);
+  assert.equal(state.hasMoreLoadedTasks, true);
+  assert.equal(state.hasMoreRemoteTasks, true);
+  assert.equal(state.canLoadMore, true);
 });
 
 test("getAdjacentTaskResult wraps within the same task result batch", () => {

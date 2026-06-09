@@ -13,6 +13,17 @@ export interface RequestParamRow {
   value: string | number;
 }
 
+export const TASK_CENTER_PAGE_SIZE = 20;
+
+export interface TaskWindowState<TTask> {
+  visibleTasks: TTask[];
+  totalLoadedCount: number;
+  hiddenLoadedCount: number;
+  hasMoreLoadedTasks: boolean;
+  hasMoreRemoteTasks: boolean;
+  canLoadMore: boolean;
+}
+
 export interface TaskMediaDimensions {
   width: number;
   height: number;
@@ -336,6 +347,39 @@ export function getTaskFeedGroups<
   return (["today", "yesterday", "earlier"] as const)
     .map((key) => ({ key, tasks: groups[key] }))
     .filter((group) => group.tasks.length > 0);
+}
+
+export function getTaskWindowState<TTask extends { id: string }>(
+  tasks: TTask[],
+  options: {
+    visibleLimit: number;
+    nextCursor: string | null;
+    preferredTaskId?: string | null;
+  },
+): TaskWindowState<TTask> {
+  const visibleLimit = Math.max(0, Math.floor(options.visibleLimit));
+  const visibleTasks = tasks.slice(0, visibleLimit);
+  const preferredTask =
+    options.preferredTaskId && !visibleTasks.some((task) => task.id === options.preferredTaskId)
+      ? tasks.find((task) => task.id === options.preferredTaskId)
+      : null;
+
+  if (preferredTask) {
+    visibleTasks.push(preferredTask);
+  }
+
+  const hiddenLoadedCount = Math.max(0, tasks.length - visibleTasks.length);
+  const hasMoreLoadedTasks = hiddenLoadedCount > 0;
+  const hasMoreRemoteTasks = options.nextCursor !== null;
+
+  return {
+    visibleTasks,
+    totalLoadedCount: tasks.length,
+    hiddenLoadedCount,
+    hasMoreLoadedTasks,
+    hasMoreRemoteTasks,
+    canLoadMore: hasMoreLoadedTasks || hasMoreRemoteTasks,
+  };
 }
 
 export function relativeTime(iso: string, language: string): string {
