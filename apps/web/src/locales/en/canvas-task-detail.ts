@@ -46,6 +46,7 @@ export const taskDetail = {
   labels: {
     upscale: "Upscale {{factor}}",
     bgRemove: "Remove background",
+    expand: "Expand image",
     untitled: "Untitled task",
   },
   a11yTitle: "Task details",

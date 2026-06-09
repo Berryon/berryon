@@ -5,6 +5,7 @@
 
 import type {
   EditVideoParams,
+  ExpandImageParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -24,6 +25,7 @@ export interface IAIService {
   generateImage(params: GenerateImageParams): Promise<GenerateImageResult>;
   generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult>;
   inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult>;
+  expandImage(params: ExpandImageParams): Promise<GenerateImageResult>;
   upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult>;
   removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult>;
   estimateCredits(params: GenerateImageParams): number;

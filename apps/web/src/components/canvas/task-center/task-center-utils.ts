@@ -238,8 +238,13 @@ function parseRatio(value: string | null): TaskMediaDimensions | null {
 function getPayloadDimensions(payload: Record<string, unknown> | null): TaskMediaDimensions | null {
   if (!payload) return null;
 
-  const width = getNumberValue(payload, ["width", "outputWidth", "output_width"]);
-  const height = getNumberValue(payload, ["height", "outputHeight", "output_height"]);
+  const width = getNumberValue(payload, ["width", "outputWidth", "output_width", "targetWidth"]);
+  const height = getNumberValue(payload, [
+    "height",
+    "outputHeight",
+    "output_height",
+    "targetHeight",
+  ]);
   if (width && height) return { width, height };
 
   const ratio = getStringValue(payload, ["aspectRatio", "aspect_ratio", "videoAspectRatio"]);
@@ -293,8 +298,13 @@ export function getReadableTaskParams(
   const aspectRatio = getStringValue(payload, ["aspectRatio", "aspect_ratio", "videoAspectRatio"]);
   pushParamRow(rows, "aspectRatio", aspectRatio);
 
-  const width = getNumberValue(payload, ["width", "outputWidth", "output_width"]);
-  const height = getNumberValue(payload, ["height", "outputHeight", "output_height"]);
+  const width = getNumberValue(payload, ["width", "outputWidth", "output_width", "targetWidth"]);
+  const height = getNumberValue(payload, [
+    "height",
+    "outputHeight",
+    "output_height",
+    "targetHeight",
+  ]);
   if (width && height) {
     pushParamRow(rows, "size", `${width} x ${height}`);
   } else {

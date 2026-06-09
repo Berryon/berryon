@@ -149,6 +149,7 @@ function TaskRow({
   const title = getGenerationTaskTitle(task, {
     upscale: (factor) => t("rail.taskDetail.labels.upscale", { factor }),
     bgRemove: t("rail.taskDetail.labels.bgRemove"),
+    expand: t("rail.taskDetail.labels.expand"),
     untitled: t("rail.taskDetail.labels.untitled"),
   });
 

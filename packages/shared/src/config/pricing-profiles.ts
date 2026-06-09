@@ -15,6 +15,7 @@ export type PricingProfileId =
   | "video-happy-horse"
   | "video-edit-happy-horse"
   | "image-edit"
+  | "image-expand"
   | "image-upscale"
   | "background-remove";
 
@@ -315,6 +316,12 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   // Inpaint (nano-banana-2 edit, fal $0.08).
   "image-edit": {
     id: "image-edit",
+    baseCredits: creditsFromUsdCost(0.08),
+    roundingUnit: 2,
+  },
+  // Expand uses the same Nano Banana 2 edit endpoint as inpaint.
+  "image-expand": {
+    id: "image-expand",
     baseCredits: creditsFromUsdCost(0.08),
     roundingUnit: 2,
   },

@@ -25,6 +25,7 @@ import type {
   RemoveBackgroundResult,
 } from "./gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "./imagen-upscale";
+export { expandFalImage } from "./fal-expand-image";
 
 let falInitialized = false;
 function ensureFalInitialized(): void {

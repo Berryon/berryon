@@ -12,6 +12,7 @@ import {
 import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
 import {
   editFalVideo,
+  expandFalImage,
   generateFalImages,
   generateFalVideo,
   inpaintFalImage,
@@ -21,6 +22,7 @@ import {
 } from "../lib/fal-ai";
 import type {
   EditVideoParams,
+  ExpandImageParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -52,6 +54,10 @@ export class FalAIService implements IAIService {
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
     return inpaintFalImage(params);
+  }
+
+  async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
+    return expandFalImage(params);
   }
 
   async decomposeImage(params: { imageUrl: string }): ReturnType<IAIService["decomposeImage"]> {

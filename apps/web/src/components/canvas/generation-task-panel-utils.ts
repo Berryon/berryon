@@ -54,7 +54,7 @@ export function getGenerationTaskRawPrompt(
 /**
  * Derive a user-facing title for a generation task. Tries the natural prompt
  * first (image/video generate), falls back to an operation-specific label for
- * upscale / bg_remove, and finally to a generic "untitled" label. Never
+ * upscale / bg_remove / expand, and finally to a generic "untitled" label. Never
  * returns empty string so the UI always has something to render.
  */
 export function getGenerationTaskTitle(
@@ -62,6 +62,7 @@ export function getGenerationTaskTitle(
   copy: {
     upscale: (factor: string) => string;
     bgRemove: string;
+    expand: string;
     untitled: string;
   },
 ): string {
@@ -72,6 +73,7 @@ export function getGenerationTaskTitle(
     const tagged = extractImageTaskPayload(task.requestPayload);
     if (tagged.operation === "upscale") return copy.upscale(tagged.payload.upscaleFactor);
     if (tagged.operation === "bg_remove") return copy.bgRemove;
+    if (tagged.operation === "expand") return tagged.payload.prompt || copy.expand;
   } catch {
     // Unknown payload shape — fall through.
   }

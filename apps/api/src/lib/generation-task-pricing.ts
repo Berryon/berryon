@@ -10,6 +10,7 @@ import type {
   CreditRecordType,
   DecomposeImageRequest,
   EditVideo,
+  ExpandImageTaskPayload,
   GenerateImage,
   GenerateVideo,
   GenerationTaskMetadata,
@@ -33,6 +34,7 @@ import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
 export const DECOMPOSE_PROVIDER_MODEL = "qwen-image-layered";
+export const EXPAND_PROVIDER_MODEL = "fal-ai/nano-banana-2/edit";
 
 export type SubmitGenerationTaskType =
   | "image_generate"
@@ -40,13 +42,15 @@ export type SubmitGenerationTaskType =
   | "video_generate"
   | "image_upscale"
   | "image_background_remove"
-  | "image_decompose";
+  | "image_decompose"
+  | "image_expand";
 
 export type GenerateImageTaskRequest = Omit<GenerateImage, "projectId"> & {
   projectId?: string;
 };
 export type UpscaleImageTaskRequest = UpscaleImageTaskPayload;
 export type RemoveBackgroundTaskRequest = RemoveBackgroundTaskPayload;
+export type ExpandImageTaskRequest = ExpandImageTaskPayload;
 
 export type SubmitGenerationRequest =
   | { type: "image_generate"; request: GenerateImageTaskRequest; metadata?: GenerationTaskMetadata }
@@ -58,6 +62,7 @@ export type SubmitGenerationRequest =
       request: RemoveBackgroundTaskRequest;
       metadata?: GenerationTaskMetadata;
     }
+  | { type: "image_expand"; request: ExpandImageTaskRequest; metadata?: GenerationTaskMetadata }
   | { type: "image_decompose"; request: DecomposeImageRequest; metadata?: GenerationTaskMetadata };
 
 export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
@@ -136,6 +141,10 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
     return quoteFixedOperationCredits("image-edit").finalCredits;
   }
 
+  if (input.type === "image_expand") {
+    return quoteFixedOperationCredits("image-expand").finalCredits;
+  }
+
   return quoteFixedOperationCredits("background-remove").finalCredits;
 }
 
@@ -152,6 +161,9 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
   }
   if (input.type === "image_decompose") {
     return DECOMPOSE_PROVIDER_MODEL;
+  }
+  if (input.type === "image_expand") {
+    return EXPAND_PROVIDER_MODEL;
   }
   return BG_REMOVE_PROVIDER_MODEL;
 }
@@ -192,6 +204,13 @@ export function buildRequestPayload(
   }
   if (input.type === "image_decompose") {
     return { operation: "decompose", payload: input.request };
+  }
+  if (input.type === "image_expand") {
+    return {
+      operation: "expand",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
+    };
   }
   if (input.type === "video_generate" && input.metadata) {
     return {

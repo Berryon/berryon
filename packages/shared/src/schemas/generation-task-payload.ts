@@ -13,6 +13,7 @@
 
 import { z } from "zod";
 import {
+  expandImageTaskPayloadSchema,
   generateImageSchema,
   generateVideoSchema,
   removeBackgroundTaskPayloadSchema,
@@ -26,6 +27,7 @@ export const generationTaskOperationSchema = z.enum([
   "upscale",
   "bg_remove",
   "decompose",
+  "expand",
 ]);
 export type GenerationTaskOperation = z.infer<typeof generationTaskOperationSchema>;
 
@@ -129,11 +131,19 @@ export const taggedVideoGeneratePayloadSchema = z.object({
 });
 export type TaggedVideoGeneratePayload = z.infer<typeof taggedVideoGeneratePayloadSchema>;
 
+export const taggedExpandPayloadSchema = z.object({
+  operation: z.literal("expand"),
+  metadata: generationTaskMetadataSchema.optional(),
+  payload: expandImageTaskPayloadSchema,
+});
+export type TaggedExpandPayload = z.infer<typeof taggedExpandPayloadSchema>;
+
 export const taggedImageTaskPayloadSchema = z.discriminatedUnion("operation", [
   taggedGeneratePayloadSchema,
   taggedUpscalePayloadSchema,
   taggedBgRemovePayloadSchema,
   taggedDecomposePayloadSchema,
+  taggedExpandPayloadSchema,
 ]);
 export type TaggedImageTaskPayload = z.infer<typeof taggedImageTaskPayloadSchema>;
 
@@ -174,7 +184,8 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     raw.operation === "generate" ||
     raw.operation === "upscale" ||
     raw.operation === "bg_remove" ||
-    raw.operation === "decompose"
+    raw.operation === "decompose" ||
+    raw.operation === "expand"
   ) {
     const payload = raw.payload;
     if (!isPlainObject(payload)) {

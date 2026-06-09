@@ -74,6 +74,7 @@ interface CreateTaskRunnerOptions {
     | "editVideo"
     | "upscaleImage"
     | "removeBackground"
+    | "expandImage"
     | "decomposeImage"
   >;
   r2Service: Pick<
@@ -229,6 +230,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                   durationMs: result.durationMs,
                 } satisfies GenerateImageResult,
               ],
+              totalDurationMs: result.durationMs,
+            };
+          }
+
+          if (tagged.operation === "expand") {
+            const result = await options.aiService.expandImage({
+              ...tagged.payload,
+              onProviderRequestId: providerRequest.record,
+            });
+            return {
+              images: [result],
               totalDurationMs: result.durationMs,
             };
           }

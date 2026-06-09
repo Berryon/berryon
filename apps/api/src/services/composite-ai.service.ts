@@ -9,6 +9,7 @@
 import { findProviderForModel } from "@repo/shared";
 import type {
   EditVideoParams,
+  ExpandImageParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -27,6 +28,7 @@ import type { IAIService } from "./types";
 const UPSCALE_TOOL_MODEL_ID = "fal-ai/seedvr/upscale/image";
 const BG_REMOVE_TOOL_MODEL_ID = "bria-rmbg-2.0";
 const INPAINT_TOOL_MODEL_ID = "fal-ai/nano-banana-2/edit";
+const EXPAND_TOOL_MODEL_ID = "fal-ai/nano-banana-2/edit";
 
 // Default models used when a caller omits the `model` field on image/video
 // params. Matches the legacy defaults inside gemini-ai.ts / fal-ai.ts so
@@ -95,6 +97,10 @@ export class CompositeAIService implements IAIService {
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
     return this.resolveForModel(INPAINT_TOOL_MODEL_ID).inpaintImage(params);
+  }
+
+  async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
+    return this.resolveForModel(EXPAND_TOOL_MODEL_ID).expandImage(params);
   }
 
   async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {

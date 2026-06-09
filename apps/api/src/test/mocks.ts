@@ -1,11 +1,7 @@
-/**
- * Mock Services for Testing
- * Provides mock implementations of services that can be injected via DI
- */
-
 import { type AIProvider, findProviderForModel } from "@repo/shared";
 import type {
   EditVideoParams,
+  ExpandImageParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -39,10 +35,6 @@ const DEFAULT_MOCK_DECOMPOSE_RESULT: Awaited<ReturnType<IAIService["decomposeIma
   totalDurationMs: 2000,
 };
 
-/**
- * Mock Gemini AI Service
- * Simulates AI image generation without making actual API calls
- */
 export class MockGeminiAIService implements IAIService {
   private _isConfigured = true;
   private _providerConfigured: Record<AIProvider, boolean> = {
@@ -54,6 +46,7 @@ export class MockGeminiAIService implements IAIService {
   private _failMessage = "Mock AI generation failed";
   private _generateCalls: GenerateImageParams[] = [];
   private _inpaintCalls: InpaintImageParams[] = [];
+  private _expandCalls: ExpandImageParams[] = [];
   private _upscaleCalls: UpscaleImageParams[] = [];
   private _removeBgCalls: RemoveBackgroundParams[] = [];
   private _videoCalls: GenerateVideoParams[] = [];
@@ -120,6 +113,24 @@ export class MockGeminiAIService implements IAIService {
       height: 1024,
       mimeType: "image/png",
       durationMs: 1500,
+    };
+  }
+
+  async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._expandCalls.push(trackedParams);
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
+    }
+    return {
+      imageData: Buffer.from("mock-expanded-image-data"),
+      width: params.targetWidth,
+      height: params.targetHeight,
+      mimeType: "image/png",
+      durationMs: 1800,
     };
   }
 
@@ -280,35 +291,30 @@ export class MockGeminiAIService implements IAIService {
   setProviderRequestId(providerRequestId: string | null): void {
     this._providerRequestId = providerRequestId;
   }
-
   getGenerateCalls(): GenerateImageParams[] {
     return this._generateCalls;
   }
-
   getInpaintCalls(): InpaintImageParams[] {
     return this._inpaintCalls;
   }
-
+  getExpandCalls(): ExpandImageParams[] {
+    return this._expandCalls;
+  }
   getUpscaleCalls(): UpscaleImageParams[] {
     return this._upscaleCalls;
   }
-
   getRemoveBackgroundCalls(): RemoveBackgroundParams[] {
     return this._removeBgCalls;
   }
-
   getVideoCalls(): GenerateVideoParams[] {
     return this._videoCalls;
   }
-
   getEditVideoCalls(): EditVideoParams[] {
     return this._editVideoCalls;
   }
-
   getDecomposeCalls(): Array<{ imageUrl: string }> {
     return this._decomposeCalls;
   }
-
   setDecomposeResult(result: Awaited<ReturnType<IAIService["decomposeImage"]>>): void {
     this._decomposeResult = result;
   }
@@ -324,6 +330,7 @@ export class MockGeminiAIService implements IAIService {
     this._failMessage = "Mock AI generation failed";
     this._generateCalls = [];
     this._inpaintCalls = [];
+    this._expandCalls = [];
     this._upscaleCalls = [];
     this._removeBgCalls = [];
     this._videoCalls = [];
@@ -345,10 +352,6 @@ export class MockGeminiAIService implements IAIService {
   }
 }
 
-/**
- * Mock R2 Service
- * Simulates R2 storage operations without making actual API calls
- */
 export class MockR2Service implements IR2Service {
   private _isConfigured = true;
   private _shouldFail = false;
@@ -481,9 +484,6 @@ export class MockR2Service implements IR2Service {
   }
 }
 
-/**
- * Create fresh mock services for a test
- */
 export function createMockServices(): {
   aiService: MockGeminiAIService;
   r2Service: MockR2Service;

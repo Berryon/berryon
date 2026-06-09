@@ -15,7 +15,11 @@ import type {
 } from "../schemas/ai-image";
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
 
-export type FixedOperationPricingId = "image-edit" | "image-upscale" | "background-remove";
+export type FixedOperationPricingId =
+  | "image-edit"
+  | "image-expand"
+  | "image-upscale"
+  | "background-remove";
 
 export interface CreditQuote {
   finalCredits: number;

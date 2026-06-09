@@ -9,6 +9,7 @@ import {
   CornersOutIcon,
   CropIcon,
   FloppyDisk,
+  FrameCornersIcon,
   PaintBrushIcon,
   SelectionForegroundIcon,
   SpinnerGapIcon,
@@ -30,6 +31,7 @@ import { runDecompose } from "./floating-toolbar-handlers";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
+import { useToolbarExpand } from "./use-toolbar-expand";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
@@ -287,6 +289,14 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
     getSelectedImageMeta,
     selectedImageId,
   });
+  const { handleExpand, getExpandOptions } = useToolbarExpand({
+    editor,
+    t,
+    getSelectedShape,
+    getSelectedAssetUrl,
+    getSelectedImageMeta,
+    selectedImageId,
+  });
 
   const isMultiSelect = selectedMediaShapes.length > 1;
   const currentMeta = getSelectedImageMeta();
@@ -408,6 +418,15 @@ export function FloatingToolbar({ onStartCrop }: FloatingToolbarProps) {
             <CropIcon className="h-4 w-4" />
             <span>{t("floatingToolbar.crop")}</span>
           </button>
+
+          <ToolbarDropdownButton
+            icon={<FrameCornersIcon className="h-4 w-4" />}
+            label={t("floatingToolbar.expand")}
+            options={getExpandOptions()}
+            onSelect={handleExpand}
+            buttonClassName={toolbarPrimaryButtonClassName}
+            title={t("floatingToolbar.selectExpand")}
+          />
 
           <button
             type="button"

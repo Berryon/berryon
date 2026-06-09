@@ -55,6 +55,7 @@ function getOperationLabel(
   if (tagged.operation === "upscale") return "upscale";
   if (tagged.operation === "bg_remove") return "remove-background";
   if (tagged.operation === "decompose") return "decompose";
+  if (tagged.operation === "expand") return "expand";
   return "text-to-image";
 }
 
@@ -84,6 +85,13 @@ function getAiImageLabels(
   if (tagged.operation === "decompose") {
     return {
       prompt: "Decompose layers",
+      negativePrompt: null,
+      model: providerModel,
+    };
+  }
+  if (tagged.operation === "expand") {
+    return {
+      prompt: tagged.payload.prompt || "Expand image",
       negativePrompt: null,
       model: providerModel,
     };

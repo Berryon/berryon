@@ -20,6 +20,7 @@ import {
 } from "../lib/apimart-video-adapter";
 import type {
   EditVideoParams,
+  ExpandImageParams,
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
@@ -55,6 +56,10 @@ export class ApimartAIService implements IAIService {
 
   async inpaintImage(_params: InpaintImageParams): Promise<GenerateImageResult> {
     throw new Error("Inpainting is not supported by the APIMart provider");
+  }
+
+  async expandImage(_params: ExpandImageParams): Promise<GenerateImageResult> {
+    throw new Error("Image expand is not supported by the APIMart provider");
   }
 
   async upscaleImage(_params: UpscaleImageParams): Promise<UpscaleImageResult> {

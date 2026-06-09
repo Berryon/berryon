@@ -142,6 +142,22 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     };
   }
 
+  if (tagged.operation === "expand") {
+    const payload = tagged.payload;
+    const modelId = task.providerModel;
+    return {
+      mediaType: "image",
+      modelId,
+      modelName: getModelName(modelId),
+      prompt: payload.prompt || "Expand image",
+      aspectRatio: normalizeAspectRatio(`${payload.targetWidth}:${payload.targetHeight}`),
+      imageSize: "1K",
+      requestedWidth: payload.targetWidth,
+      requestedHeight: payload.targetHeight,
+      outputCount: 1,
+    };
+  }
+
   const modelId = task.providerModel;
   return {
     mediaType: "image",

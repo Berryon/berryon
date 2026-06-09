@@ -46,6 +46,7 @@ export const taskDetail = {
   labels: {
     upscale: "放大 {{factor}}",
     bgRemove: "移除背景",
+    expand: "扩图",
     untitled: "未命名任务",
   },
   a11yTitle: "任务详情",

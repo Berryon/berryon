@@ -237,6 +237,80 @@ export const outpaintImageSchema = z.object({
 
 export type OutpaintImage = z.infer<typeof outpaintImageSchema>;
 
+const EXPAND_MIN_DIMENSION = 64;
+const EXPAND_MAX_DIMENSION = 8192;
+const EXPAND_MAX_PIXELS = 17_000_000;
+
+const expandImagePayloadBaseSchema = z.object({
+  imageData: z.string().min(1, "Image data is required"),
+  prompt: z.string().trim().max(2000).optional(),
+  sourceWidth: z.number().int().positive(),
+  sourceHeight: z.number().int().positive(),
+  targetWidth: z.number().int().min(EXPAND_MIN_DIMENSION).max(EXPAND_MAX_DIMENSION),
+  targetHeight: z.number().int().min(EXPAND_MIN_DIMENSION).max(EXPAND_MAX_DIMENSION),
+  offsetX: z.number().int().min(0),
+  offsetY: z.number().int().min(0),
+});
+
+const validateExpandImageGeometry = (
+  value: z.infer<typeof expandImagePayloadBaseSchema>,
+  ctx: z.RefinementCtx,
+) => {
+  if (value.offsetX + value.sourceWidth > value.targetWidth) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["offsetX"],
+      message: "Source image must fit inside target width",
+    });
+  }
+  if (value.offsetY + value.sourceHeight > value.targetHeight) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["offsetY"],
+      message: "Source image must fit inside target height",
+    });
+  }
+  if (value.targetWidth * value.targetHeight > EXPAND_MAX_PIXELS) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["targetWidth"],
+      message: "Expanded image exceeds the maximum output size",
+    });
+  }
+  if (
+    value.targetWidth === value.sourceWidth &&
+    value.targetHeight === value.sourceHeight &&
+    value.offsetX === 0 &&
+    value.offsetY === 0
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["targetWidth"],
+      message: "Target canvas must be larger than the source image",
+    });
+  }
+};
+
+export const expandImagePayloadSchema = expandImagePayloadBaseSchema.superRefine(
+  validateExpandImageGeometry,
+);
+
+export const expandImageSchema = expandImagePayloadBaseSchema
+  .extend({
+    projectId: z.string().uuid(),
+  })
+  .superRefine(validateExpandImageGeometry);
+
+export type ExpandImage = z.infer<typeof expandImageSchema>;
+
+export const expandImageTaskPayloadSchema = expandImagePayloadBaseSchema
+  .extend({
+    projectId: z.string().uuid().optional(),
+  })
+  .superRefine(validateExpandImageGeometry);
+
+export type ExpandImageTaskPayload = z.infer<typeof expandImageTaskPayloadSchema>;
+
 /**
  * AI image response type (for frontend display)
  */

@@ -17,6 +17,7 @@ import { db } from "../db";
 import { generationTasks } from "../db/schema";
 import { refundCredits } from "./credits-service";
 import {
+  type ExpandImageTaskRequest,
   type GenerateImageTaskRequest,
   type RemoveBackgroundTaskRequest,
   type UpscaleImageTaskRequest,
@@ -63,6 +64,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"video_generate", GenerateVideo>
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
+  | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
 
 export async function submitGenerationTask(
@@ -414,6 +416,8 @@ export async function retryGenerationTasks(input: {
           // Decompose is priced like a generic image-edit op, same formula
           // getCreditsToReserve() uses on first submission.
           creditsToReserve = quoteFixedOperationCredits("image-edit").finalCredits;
+        } else if (tagged.operation === "expand") {
+          creditsToReserve = quoteFixedOperationCredits("image-expand").finalCredits;
         } else {
           creditsToReserve = quoteFixedOperationCredits("background-remove").finalCredits;
         }

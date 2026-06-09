@@ -32,7 +32,8 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   const registeredProvider =
     params.taskType === "image_upscale" ||
     params.taskType === "image_background_remove" ||
-    params.taskType === "image_decompose"
+    params.taskType === "image_decompose" ||
+    params.taskType === "image_expand"
       ? "fal"
       : getProviderForModel(params.providerModel);
   const provider =
