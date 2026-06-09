@@ -32,11 +32,12 @@ import {
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
-  BACKEND_ACTIVE_TASK_LIMIT,
   GenerationTaskSubmissionError,
   assertCanExecuteGenerationTaskProvider,
+  assertCanUseGenerationTaskModel,
   assertProjectAccessTx,
   getActiveTaskCountTx,
+  getGenerationMembershipEntitlementsTx,
   reserveCreditsForTaskTx,
 } from "./generation-task-service-helpers";
 import {
@@ -89,7 +90,11 @@ export async function submitGenerationTask(
   });
 
   const task = await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`);
+    const membership = await getGenerationMembershipEntitlementsTx(tx, input.userId);
+    assertCanUseGenerationTaskModel({
+      effectiveTier: membership.effectiveTier,
+      providerModel,
+    });
 
     if (input.projectId) {
       await assertProjectAccessTx(tx, {
@@ -99,12 +104,13 @@ export async function submitGenerationTask(
     }
 
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
+    const activeTaskLimit = membership.entitlements.maxActiveGenerationTasks;
 
-    if (activeTaskCount >= BACKEND_ACTIVE_TASK_LIMIT) {
+    if (activeTaskCount >= activeTaskLimit) {
       throw new GenerationTaskSubmissionError(
-        `You already have ${BACKEND_ACTIVE_TASK_LIMIT} active generation tasks`,
+        `Your plan allows ${activeTaskLimit} active generation tasks`,
         429,
-        "ACTIVE_TASK_LIMIT",
+        "LIMIT_REACHED",
       );
     }
 
@@ -115,7 +121,7 @@ export async function submitGenerationTask(
       type: dbTaskType,
       source: input.source ?? "ui",
       status: "queued",
-      priority: 0,
+      priority: membership.entitlements.queuePriority,
       requestPayload: requestPayload as Record<string, unknown>,
       provider,
       providerModel,
@@ -318,7 +324,7 @@ export async function retryGenerationTasks(input: {
   }
 
   const insertedTasks = await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`);
+    const membership = await getGenerationMembershipEntitlementsTx(tx, input.userId);
 
     const tasksToRetry = await tx
       .select()
@@ -341,11 +347,12 @@ export async function retryGenerationTasks(input: {
     }
 
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
-    if (activeTaskCount + tasksToRetry.length > BACKEND_ACTIVE_TASK_LIMIT) {
+    const activeTaskLimit = membership.entitlements.maxActiveGenerationTasks;
+    if (activeTaskCount + tasksToRetry.length > activeTaskLimit) {
       throw new GenerationTaskSubmissionError(
-        `You already have ${BACKEND_ACTIVE_TASK_LIMIT} active generation tasks`,
+        `Your plan allows ${activeTaskLimit} active generation tasks`,
         429,
-        "ACTIVE_TASK_LIMIT",
+        "LIMIT_REACHED",
       );
     }
 
@@ -373,6 +380,10 @@ export async function retryGenerationTasks(input: {
       assertCanExecuteGenerationTaskProvider(input.aiService, {
         provider,
         registeredProvider,
+        providerModel: task.providerModel,
+      });
+      assertCanUseGenerationTaskModel({
+        effectiveTier: membership.effectiveTier,
         providerModel: task.providerModel,
       });
 
@@ -423,6 +434,22 @@ export async function retryGenerationTasks(input: {
         }
       }
 
+      const [insertedTask] = await tx
+        .insert(generationTasks)
+        .values({
+          id: taskId,
+          projectId: task.projectId,
+          userId: input.userId,
+          type: task.type,
+          source: task.source,
+          status: "queued",
+          priority: membership.entitlements.queuePriority,
+          requestPayload: task.requestPayload,
+          provider,
+          providerModel: task.providerModel,
+        })
+        .returning();
+
       try {
         await reserveCreditsForTaskTx(tx, {
           userId: input.userId,
@@ -448,25 +475,12 @@ export async function retryGenerationTasks(input: {
         throw error;
       }
 
-      const [insertedTask] = await tx
-        .insert(generationTasks)
-        .values({
-          id: taskId,
-          projectId: task.projectId,
-          userId: input.userId,
-          type: task.type,
-          source: task.source,
-          status: "queued",
-          priority: task.priority,
-          requestPayload: task.requestPayload,
-          provider,
-          providerModel: task.providerModel,
-          creditsReserved: creditsToReserve,
-          creditsReservationStatus: "reserved",
-        })
-        .returning();
+      const [reservedTask] = await tx
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, insertedTask.id));
 
-      retriedTasks.push(insertedTask);
+      retriedTasks.push(reservedTask ?? insertedTask);
     }
 
     return retriedTasks;

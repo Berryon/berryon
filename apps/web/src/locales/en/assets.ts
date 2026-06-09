@@ -88,7 +88,7 @@ export const assets = {
   },
   storage: {
     used: "{{used}} / {{limit}} used",
-    withCount: "{{used}} / {{limit}} · {{count}} assets",
+    withCount: "Workspace {{used}} / {{limit}} · {{count}} assets",
     limitExceeded: "Storage limit exceeded",
   },
   toast: {

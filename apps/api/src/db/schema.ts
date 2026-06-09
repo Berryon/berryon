@@ -2,11 +2,13 @@ import type {
   AgentMessageSegment,
   GenerationTaskRequestPayload,
   GenerationTaskResult,
+  MembershipStatus,
+  MembershipTier,
+  SubscriptionBillingInterval,
 } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
-  bigint,
   boolean,
   check,
   date,
@@ -39,12 +41,32 @@ export const user = pgTable("user", {
   website: text("website"),
   credits: integer("credits").notNull().default(0),
   dailyBalance: integer("daily_balance").notNull().default(0),
+  subscriptionBalance: integer("subscription_balance").notNull().default(0),
   permanentBalance: integer("permanent_balance").notNull().default(0),
   timezone: text("timezone").notNull().default("UTC"),
   dailyGrantedAt: date("daily_granted_at", { mode: "string" }),
+  subscriptionGrantedAt: date("subscription_granted_at", { mode: "string" }),
+  membershipTier: text("membership_tier").$type<MembershipTier>().notNull().default("free"),
+  membershipStatus: text("membership_status")
+    .$type<MembershipStatus>()
+    .notNull()
+    .default("inactive"),
+  subscriptionBillingInterval: text(
+    "subscription_billing_interval",
+  ).$type<SubscriptionBillingInterval>(),
   stripeCustomerId: text("stripe_customer_id"),
-  storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" }),
-  canvasStorageLimitBytes: bigint("canvas_storage_limit_bytes", { mode: "number" }),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  subscriptionCurrentPeriodStart: timestamp("subscription_current_period_start", {
+    mode: "date",
+    withTimezone: true,
+  }),
+  subscriptionCurrentPeriodEnd: timestamp("subscription_current_period_end", {
+    mode: "date",
+    withTimezone: true,
+  }),
+  subscriptionCancelAtPeriodEnd: boolean("subscription_cancel_at_period_end")
+    .notNull()
+    .default(false),
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
@@ -98,7 +120,6 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-// Posts table — example business logic table
 export const posts = pgTable("posts", {
   id: uuid("id").primaryKey().defaultRandom(),
   title: text("title").notNull(),
@@ -126,10 +147,6 @@ export const orders = pgTable("orders", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Projects table
- * Each user can create multiple canvas projects
- */
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")
@@ -191,9 +208,6 @@ export const aiImages = pgTable(
   ],
 );
 
-/**
- * Generation task enums
- */
 export const generationTaskTypeEnum = pgEnum("generation_task_type", [
   "image_generate",
   "video_generate",
@@ -213,10 +227,6 @@ export const generationTaskCreditsReservationStatusEnum = pgEnum(
   ["pending", "reserved", "consumed", "refunded", "failed"],
 );
 
-/**
- * Generation tasks table
- * Backend-owned queue for image and video generation jobs
- */
 export const generationTasks = pgTable(
   "generation_tasks",
   {
@@ -234,6 +244,7 @@ export const generationTasks = pgTable(
     providerModel: text("provider_model").notNull(),
     creditsReserved: integer("credits_reserved").notNull().default(0),
     creditsFromDaily: integer("credits_from_daily").notNull().default(0),
+    creditsFromSubscription: integer("credits_from_subscription").notNull().default(0),
     creditsFromPermanent: integer("credits_from_permanent").notNull().default(0),
     creditsReservationStatus: generationTaskCreditsReservationStatusEnum(
       "credits_reservation_status",
@@ -280,10 +291,6 @@ export const generationTasks = pgTable(
   ],
 );
 
-/**
- * AI Usage History table
- * Detailed tracking of all AI API calls (for analytics and debugging)
- */
 export const aiUsageHistory = pgTable("ai_usage_history", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")
@@ -291,15 +298,12 @@ export const aiUsageHistory = pgTable("ai_usage_history", {
     .references(() => user.id, { onDelete: "cascade" }),
   projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
   imageId: uuid("image_id").references(() => aiImages.id, { onDelete: "set null" }),
-  // Operation details
   operation: text("operation").notNull(), // text-to-image, image-upscale, background-remove
   model: text("model").notNull(),
   provider: text("provider").notNull().default("vertex-ai"),
-  // Cost calculation
   inputTokens: integer("input_tokens"),
   outputTokens: integer("output_tokens"),
   creditsCharged: integer("credits_charged").notNull(),
-  // Performance metrics
   durationMs: integer("duration_ms"),
   success: boolean("success").notNull(),
   errorCode: text("error_code"),
@@ -307,10 +311,6 @@ export const aiUsageHistory = pgTable("ai_usage_history", {
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Credit Records table
- * Audit trail for every credit balance change
- */
 export const creditRecords = pgTable("credit_records", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")
@@ -327,10 +327,6 @@ export const creditRecords = pgTable("credit_records", {
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Feedback table
- * User-submitted bug reports and feature requests
- */
 export const feedback = pgTable("feedback", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")
@@ -344,10 +340,6 @@ export const feedback = pgTable("feedback", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Referrals table
- * Tracks referral events between users
- */
 export const referrals = pgTable("referrals", {
   id: uuid("id").primaryKey().defaultRandom(),
   referrerId: text("referrer_id")
@@ -371,10 +363,6 @@ export const referrals = pgTable("referrals", {
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-/**
- * Agent Messages table
- * Persists AI agent chat history per project
- */
 export const agentMessages = pgTable("agent_messages", {
   id: uuid("id").primaryKey().defaultRandom(),
   projectId: uuid("project_id")

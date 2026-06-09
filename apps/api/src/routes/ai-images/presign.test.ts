@@ -3,7 +3,11 @@
  * Tests for POST /api/ai-images/presign and /api/ai-images/presign/confirm endpoints
  */
 
-import { CANVAS_STORAGE_LIMITS, MAX_UPLOAD_SIZE, PRESIGN_RATE_LIMIT } from "@repo/shared";
+import {
+  BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES,
+  MAX_UPLOAD_SIZE,
+  PRESIGN_RATE_LIMIT,
+} from "@repo/shared";
 import type {
   ApiFailure,
   ApiSuccess,
@@ -23,6 +27,7 @@ import { cleanupDatabase, createTestProject, createTestUser } from "../../test/s
 
 type PresignResponse = ApiSuccess<PresignUploadResponse> | ApiFailure;
 type ConfirmResponse = ApiSuccess<ConfirmUploadResponse> | ApiFailure;
+const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
 
 // Mock the mock-session module to return test user
 vi.mock("../../lib/mock-session", () => ({
@@ -215,8 +220,8 @@ describe("Presigned Upload Routes", () => {
       if (!json.success) expect(json.error.code).toBe("RATE_LIMITED");
     });
 
-    it("returns 402 INSUFFICIENT_STORAGE when canvas quota would be exceeded", async () => {
-      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+    it("returns 402 INSUFFICIENT_STORAGE when workspace quota would be exceeded", async () => {
+      await incrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 1024);
 
       const { app } = createTestApp();
       const res = await app.request("/presign", {
@@ -236,9 +241,9 @@ describe("Presigned Upload Routes", () => {
     });
 
     it("succeeds when freeing quota first", async () => {
-      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+      await incrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 1024);
       const { decrementCanvasUpload } = await import("../../lib/storage-service");
-      await decrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+      await decrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 1024);
 
       const { app } = createTestApp();
       const res = await app.request("/presign", {
@@ -424,7 +429,7 @@ describe("Presigned Upload Routes", () => {
       expect(row.fileSize).toBe(500_000);
     });
 
-    it("increments canvas quota by actual size on successful confirm", async () => {
+    it("increments workspace storage by actual canvas upload size on successful confirm", async () => {
       const mockR2 = new MockR2Service();
       const key = `projects/${testProject.id}/images/z.png`;
       mockR2.setHeadSize(key, 700_000);
@@ -444,8 +449,8 @@ describe("Presigned Upload Routes", () => {
         }),
       });
 
-      const { getCanvasStorageUsage } = await import("../../lib/storage-service");
-      const usage = await getCanvasStorageUsage(testUser.id);
+      const { getWorkspaceStorageUsage } = await import("../../lib/storage-service");
+      const usage = await getWorkspaceStorageUsage(testUser.id);
       expect(usage.canvasUploadBytes).toBe(700_000);
     });
   });

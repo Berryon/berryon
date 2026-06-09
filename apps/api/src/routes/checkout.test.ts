@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
-import checkoutRoute, { buildCheckoutCancelUrl, buildCheckoutSuccessUrl } from "./checkout";
+import checkoutRoute, {
+  buildCheckoutCancelUrl,
+  buildCheckoutSuccessUrl,
+  buildSubscriptionCheckoutCancelUrl,
+  buildSubscriptionCheckoutSuccessUrl,
+} from "./checkout";
 
 const mocks = vi.hoisted(() => ({
   getSessionOrMock: vi.fn(),
@@ -36,10 +41,12 @@ vi.mock("../lib/stripe", () => ({
 describe("checkout route", () => {
   const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const originalCreditCheckoutEnabled = process.env.CREDIT_CHECKOUT_ENABLED;
+  const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
     process.env.CREDIT_CHECKOUT_ENABLED = undefined;
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
     mocks.getSessionOrMock.mockResolvedValue(null);
     mocks.checkoutSessionsCreate.mockReset();
     mocks.checkoutSessionsRetrieve.mockReset();
@@ -52,6 +59,11 @@ describe("checkout route", () => {
       process.env.CREDIT_CHECKOUT_ENABLED = undefined;
     } else {
       process.env.CREDIT_CHECKOUT_ENABLED = originalCreditCheckoutEnabled;
+    }
+    if (originalProMonthlyPrice === undefined) {
+      process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
+    } else {
+      process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = originalProMonthlyPrice;
     }
   });
 
@@ -94,21 +106,59 @@ describe("checkout route", () => {
     );
   });
 
-  it("rejects subscription checkout requests while Stripe subscriptions are not live", async () => {
+  it("builds subscription checkout urls for safe return paths", () => {
+    expect(buildSubscriptionCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1")).toBe(
+      "https://berryon.art/canvas/project-1?membership=success&session_id={CHECKOUT_SESSION_ID}",
+    );
+    expect(
+      buildSubscriptionCheckoutCancelUrl("https://berryon.art", "/canvas/project-1?from=billing"),
+    ).toBe("https://berryon.art/canvas/project-1?from=billing&membership=cancelled");
+  });
+
+  it("creates a Stripe subscription checkout session with a configured recurring price", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    const account = await createTestUser({ id: "test-user-id" });
+    mocks.getSessionOrMock.mockResolvedValue({
+      session: { id: "test-session-id", userId: account.id },
+      user: { id: account.id, name: account.name, email: account.email },
+    });
+    mocks.checkoutSessionsCreate.mockResolvedValue({
+      id: "cs_test_subscription",
+      url: "https://checkout.stripe.test/subscription",
+    });
+
     const app = new Hono();
     app.route("/checkout", checkoutRoute);
 
     const res = await app.request("/checkout/subscription", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tier: "pro", interval: "month" }),
+      body: JSON.stringify({ tier: "pro", interval: "monthly", returnPath: "/pricing" }),
     });
 
-    expect(res.status).toBe(410);
+    expect(res.status).toBe(200);
+    const [sessionCreateParams] = mocks.checkoutSessionsCreate.mock.calls[0];
+    expect(sessionCreateParams).toMatchObject({
+      mode: "subscription",
+      line_items: [{ price: "price_pro_monthly", quantity: 1 }],
+      client_reference_id: account.id,
+      metadata: {
+        userId: account.id,
+        membershipTier: "pro",
+        billingInterval: "monthly",
+      },
+      subscription_data: {
+        metadata: {
+          userId: account.id,
+          membershipTier: "pro",
+          billingInterval: "monthly",
+        },
+      },
+    });
 
     const json: any = await res.json();
-    expect(json.success).toBe(false);
-    expect(json.error.code).toBe("SUBSCRIPTION_NOT_READY");
+    expect(json.success).toBe(true);
+    expect(json.data.checkoutUrl).toBe("https://checkout.stripe.test/subscription");
   });
 
   it("rejects credit checkout requests while payments are pending launch", async () => {

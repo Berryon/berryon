@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   return `${(bytes / 1024 ** i).toFixed(i > 1 ? 1 : 0)} ${units[i]}`;
 }
 
@@ -14,7 +14,10 @@ export function StorageBar() {
 
   if (!data) return null;
 
-  const percent = Math.min((data.totalBytes / data.limitBytes) * 100, 100);
+  const percent = Math.min(
+    (data.workspaceStorageBytes / data.workspaceStorageLimitBytes) * 100,
+    100,
+  );
   const totalCount = (data.imageCount ?? 0) + (data.videoCount ?? 0) + (data.promptCount ?? 0);
 
   return (
@@ -24,8 +27,8 @@ export function StorageBar() {
       </div>
       <span className="text-xs tabular-nums text-muted-foreground">
         {t("storage.withCount", {
-          used: formatBytes(data.totalBytes),
-          limit: formatBytes(data.limitBytes),
+          used: formatBytes(data.workspaceStorageBytes),
+          limit: formatBytes(data.workspaceStorageLimitBytes),
           count: totalCount,
         })}
       </span>

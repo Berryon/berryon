@@ -1,7 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   DAILY_GRANT_CREDITS,
-  DEFAULT_MEMBERSHIP_TIER,
+  getEffectiveMembershipTier,
+  getMembershipEntitlements,
   paginationSchema,
   updateUserSchema,
   updateUserTimezoneSchema,
@@ -11,7 +12,7 @@ import { Hono } from "hono";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
 import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter";
-import { ensureDailyGranted } from "../lib/credits-service";
+import { ensureDailyGranted, ensureSubscriptionAllowance } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
@@ -67,8 +68,11 @@ const userRoute = new Hono()
 
     await ensureSignupBonusEvaluated(c, session.user.id, session.user.email);
 
-    // Lazy daily-credit reset + grant, wrapped in its own tx.
-    await db.transaction((tx) => ensureDailyGranted(tx, session.user.id));
+    // Lazy temporary-credit refresh, wrapped in its own tx.
+    await db.transaction(async (tx) => {
+      await ensureDailyGranted(tx, session.user.id);
+      await ensureSubscriptionAllowance(tx, session.user.id);
+    });
     await grantQualifiedReferralRewardsForUser(session.user.id);
 
     const userData = await db.query.user.findFirst({
@@ -82,8 +86,14 @@ const userRoute = new Hono()
         website: true,
         credits: true,
         dailyBalance: true,
+        subscriptionBalance: true,
         permanentBalance: true,
         timezone: true,
+        membershipTier: true,
+        membershipStatus: true,
+        subscriptionBillingInterval: true,
+        subscriptionCurrentPeriodEnd: true,
+        subscriptionCancelAtPeriodEnd: true,
       },
     });
 
@@ -91,10 +101,23 @@ const userRoute = new Hono()
       return errors.notFound(c, "User not found");
     }
 
+    const effectiveTier = getEffectiveMembershipTier({
+      tier: userData.membershipTier,
+      status: userData.membershipStatus,
+    });
+
     return ok(c, {
       ...userData,
       dailyGrantAmount: DAILY_GRANT_CREDITS,
-      membership: { tier: DEFAULT_MEMBERSHIP_TIER, status: "inactive" },
+      membership: {
+        tier: userData.membershipTier,
+        status: userData.membershipStatus,
+        effectiveTier,
+        billingInterval: userData.subscriptionBillingInterval,
+        currentPeriodEnd: userData.subscriptionCurrentPeriodEnd,
+        cancelAtPeriodEnd: userData.subscriptionCancelAtPeriodEnd,
+      },
+      entitlements: getMembershipEntitlements(effectiveTier),
     });
   })
 
@@ -123,6 +146,7 @@ const userRoute = new Hono()
         website: user.website,
         credits: user.credits,
         dailyBalance: user.dailyBalance,
+        subscriptionBalance: user.subscriptionBalance,
         permanentBalance: user.permanentBalance,
         timezone: user.timezone,
       });

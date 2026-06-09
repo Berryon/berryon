@@ -31,8 +31,9 @@ vi.mock("../../lib/mock-session", () => ({
 
 import videoRoute from "./video";
 
-const BACKEND_ACTIVE_TASK_LIMIT = 2;
+const BACKEND_ACTIVE_TASK_LIMIT = 8;
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -88,6 +89,9 @@ describe("AI Video Generation Route", () => {
       id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     testProject = await createTestProject(testUser.id);
   });
@@ -236,6 +240,9 @@ describe("AI Video Generation Route", () => {
         id: currentSessionUserId,
         credits: 20,
         dailyGrantedAt: TODAY_LOCAL,
+        membershipTier: "pro",
+        membershipStatus: "active",
+        subscriptionGrantedAt: CURRENT_MONTH_START,
       });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
@@ -270,6 +277,32 @@ describe("AI Video Generation Route", () => {
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(0);
+    });
+
+    it("requires membership for video models", async () => {
+      const db = getDb();
+      await db
+        .update(user)
+        .set({ membershipTier: "free", membershipStatus: "inactive" })
+        .where(eq(user.id, testUser.id));
+      const { app } = createTestApp();
+
+      const res = await app.request("/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          prompt: "free video",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 4,
+        }),
+      });
+
+      expect(res.status).toBe(402);
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("SUBSCRIPTION_REQUIRED");
     });
 
     it("rejects queueing video when the selected model provider is unavailable", async () => {
@@ -328,7 +361,7 @@ describe("AI Video Generation Route", () => {
 
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.code).toBe("ACTIVE_TASK_LIMIT");
+      expect(json.error.code).toBe("LIMIT_REACHED");
 
       const db = getDb();
       const tasks = await db

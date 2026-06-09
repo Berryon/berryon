@@ -134,15 +134,17 @@ export const common = {
   subscription: {
     eyebrow: "会员订阅 · 美元",
     title: "选择你的创作档位",
-    subtitle: "Free 用于基础试用。付费档位模型权限一致，区别是每月算力。",
+    subtitle: "Free 用于基础试用。付费档位模型权限一致，区别是每月算力和存储空间。",
     perMonth: "/月",
     monthlyCredits: "每月 {{count}} 算力",
     gptImages: "约 {{count}} 张标准图",
     planPill: "{{count}} 算力",
-    planCta: "即将开放",
+    planCta: "订阅",
+    checkoutLoading: "正在打开结算...",
+    checkoutFailed: "打开订阅结算失败",
     topUpCta: "先用充值包",
-    disabledCheckoutCta: "订阅结算下一步接入",
-    footerNote: "订阅结算即将上线；现在可以继续使用充值包。",
+    disabledCheckoutCta: "订阅结算",
+    footerNote: "会员算力按账期刷新，充值包算力仍可作为补充余额。",
     billing: {
       monthly: "月付",
       annual: "年付",
@@ -210,6 +212,7 @@ export const common = {
     planStats: {
       credits: "月度算力",
       gptImage2: "GPT Image 2",
+      storage: "工作区存储",
     },
     planFeatures: {
       freeModels: "基础图片模型",
@@ -253,6 +256,7 @@ export const common = {
       rows: {
         monthlyPrice: "价格",
         monthlyCredits: "算力",
+        workspaceStorage: "存储",
         standardImageOutput: "GPT Image 2",
         nanoBanana2: "Nano Banana 2",
         nanoBananaPro: "Nano Banana Pro · 1K",
@@ -302,7 +306,8 @@ export const common = {
     },
     member: {
       title: "付费档位包含什么",
-      subtitle: "Starter、Pro、Studio 都包含同一套付费权益。更高档位主要给更多月度算力和生产空间。",
+      subtitle:
+        "Starter、Pro、Studio 都包含同一套付费权益。更高档位主要给更多月度算力、存储和生产空间。",
       items: {
         monthlyGrant: {
           label: "月度额度",

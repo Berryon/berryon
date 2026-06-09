@@ -1,5 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
-import { createCheckoutSchema, getCreditPackage } from "@repo/shared";
+import {
+  createCheckoutSchema,
+  createSubscriptionCheckoutSchema,
+  getCreditPackage,
+} from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type Stripe from "stripe";
@@ -12,6 +16,7 @@ import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 import { getStripePriceId } from "../lib/stripe-prices";
+import { getStripeSubscriptionPriceId } from "../lib/stripe-subscription-prices";
 
 function isSafeReturnPath(returnPath: string | undefined): returnPath is string {
   return Boolean(
@@ -44,6 +49,27 @@ export function buildCheckoutCancelUrl(frontendUrl: string, returnPath?: string)
   const baseUrl = frontendUrl.replace(/\/$/, "");
   const path = isSafeReturnPath(returnPath) ? returnPath : "/";
   return `${baseUrl}${appendCheckoutQuery(path, "recharge=cancelled")}`;
+}
+
+export function buildSubscriptionCheckoutSuccessUrl(
+  frontendUrl: string,
+  returnPath?: string,
+): string {
+  const baseUrl = frontendUrl.replace(/\/$/, "");
+  const path = isSafeReturnPath(returnPath) ? returnPath : "/";
+  return `${baseUrl}${appendCheckoutQuery(
+    path,
+    "membership=success&session_id={CHECKOUT_SESSION_ID}",
+  )}`;
+}
+
+export function buildSubscriptionCheckoutCancelUrl(
+  frontendUrl: string,
+  returnPath?: string,
+): string {
+  const baseUrl = frontendUrl.replace(/\/$/, "");
+  const path = isSafeReturnPath(returnPath) ? returnPath : "/";
+  return `${baseUrl}${appendCheckoutQuery(path, "membership=cancelled")}`;
 }
 
 async function resolveStripeCustomerIdForPortal(
@@ -188,10 +214,79 @@ const checkoutRoute = new Hono()
 
   /**
    * POST /checkout/subscription
-   * Subscription checkout is planned but not wired to Stripe yet.
+   * Create a Stripe Checkout session for a membership subscription.
    */
-  .post("/subscription", async (c) => {
-    return err(c, 410, "Subscription checkout is not live yet.", "SUBSCRIPTION_NOT_READY");
+  .post("/subscription", zValidator("json", createSubscriptionCheckoutSchema), async (c) => {
+    if (process.env.BETA_MODE === "true") {
+      return errors.badRequest(c, "Subscriptions are disabled during beta.");
+    }
+
+    if (!process.env.STRIPE_SECRET_KEY) {
+      return errors.serviceUnavailable(c, "Stripe is not configured.");
+    }
+
+    const session = await getSessionOrMock(c);
+    if (!session) {
+      return errors.unauthorized(c);
+    }
+
+    const limit = checkRateLimit(getCheckoutRateLimitKey(session.user.id), CHECKOUT_LIMIT);
+    if (limit.limited) {
+      c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
+      return errors.tooManyRequests(c);
+    }
+
+    const { tier, interval, returnPath } = c.req.valid("json");
+    const priceId = getStripeSubscriptionPriceId(tier, interval);
+    if (!priceId) {
+      return errors.serviceUnavailable(
+        c,
+        `Stripe price is not configured for ${tier} ${interval}.`,
+      );
+    }
+
+    try {
+      const stripe = getStripe();
+      const FRONTEND_URL = env.FRONTEND_URL;
+      const [userData] = await db
+        .select({ stripeCustomerId: user.stripeCustomerId })
+        .from(user)
+        .where(eq(user.id, session.user.id));
+
+      const checkoutSession = await stripe.checkout.sessions.create({
+        line_items: [{ price: priceId, quantity: 1 }],
+        mode: "subscription",
+        success_url: buildSubscriptionCheckoutSuccessUrl(FRONTEND_URL, returnPath),
+        cancel_url: buildSubscriptionCheckoutCancelUrl(FRONTEND_URL, returnPath),
+        customer: userData?.stripeCustomerId ?? undefined,
+        customer_creation: userData?.stripeCustomerId ? undefined : "always",
+        client_reference_id: session.user.id,
+        metadata: {
+          userId: session.user.id,
+          membershipTier: tier,
+          billingInterval: interval,
+        },
+        subscription_data: {
+          metadata: {
+            userId: session.user.id,
+            membershipTier: tier,
+            billingInterval: interval,
+          },
+        },
+      });
+
+      if (!checkoutSession.url) {
+        return errors.internal(c, "Failed to create subscription checkout session");
+      }
+
+      return ok(c, {
+        checkoutUrl: checkoutSession.url,
+        sessionId: checkoutSession.id,
+      });
+    } catch (error) {
+      console.error("Stripe subscription checkout error:", error);
+      return errors.internal(c, "Failed to create subscription checkout session");
+    }
   })
 
   /**

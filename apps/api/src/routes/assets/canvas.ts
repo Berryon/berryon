@@ -1,12 +1,16 @@
 import { zValidator } from "@hono/zod-validator";
-import { copyAssetToCanvasSchema, saveFromCanvasSchema } from "@repo/shared";
+import { ERROR_CODES, copyAssetToCanvasSchema, saveFromCanvasSchema } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { getDb } from "../../db";
 import { aiImages, assets, projects } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
-import { errors, ok } from "../../lib/response";
-import { checkStorageQuota, incrementStorageUsage } from "../../lib/storage-service";
+import { err, errors, ok } from "../../lib/response";
+import {
+  checkWorkspaceStorageQuota,
+  incrementAssetStorageUsage,
+  incrementCanvasUpload,
+} from "../../lib/storage-service";
 import "../../services/types";
 
 function extFromKey(key: string): string {
@@ -35,9 +39,9 @@ export const canvasRoute = new Hono()
 
     if (!source) return errors.notFound(c, "Image not found");
 
-    const quota = await checkStorageQuota(session.user.id, source.fileSize);
+    const quota = await checkWorkspaceStorageQuota(session.user.id, source.fileSize);
     if (!quota.allowed) {
-      return errors.badRequest(c, "Storage limit exceeded");
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
 
     const ext = extFromKey(source.r2Key);
@@ -65,7 +69,7 @@ export const canvasRoute = new Hono()
       })
       .returning();
 
-    await incrementStorageUsage(session.user.id, assetType, source.fileSize);
+    await incrementAssetStorageUsage(session.user.id, assetType, source.fileSize);
 
     return ok(c, asset, 201);
   })
@@ -105,9 +109,9 @@ export const canvasRoute = new Hono()
     if (!project) return errors.notFound(c, "Project not found");
 
     const fileSize = asset.fileSize ?? 0;
-    const quota = await checkStorageQuota(session.user.id, fileSize);
+    const quota = await checkWorkspaceStorageQuota(session.user.id, fileSize);
     if (!quota.allowed) {
-      return errors.badRequest(c, "Storage limit exceeded");
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
 
     const ext = extFromKey(asset.r2Key);
@@ -136,7 +140,7 @@ export const canvasRoute = new Hono()
       })
       .returning();
 
-    await incrementStorageUsage(session.user.id, asset.type, fileSize);
+    await incrementCanvasUpload(session.user.id, fileSize);
 
     return ok(c, aiImage, 201);
   });

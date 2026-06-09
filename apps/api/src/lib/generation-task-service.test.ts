@@ -35,10 +35,14 @@ function createTaskAiService(configuredProviders: { fal: boolean; apimart: boole
 
 describe("generation-task-service submission", () => {
   const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+  const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
   it("rejects Seedream 4.5 text-only multi-image tasks when fal.ai is unavailable", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({
+      credits: 450,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
 
     await expect(
       submitGenerationTask({
@@ -65,7 +69,13 @@ describe("generation-task-service submission", () => {
 
   it("stores fal provider for Seedream 4.5 text-only multi-image tasks when fal.ai is available", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({
+      credits: 450,
+      dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
+    });
 
     const task = await submitGenerationTask({
       type: "image_generate",
@@ -87,7 +97,10 @@ describe("generation-task-service submission", () => {
     expect(storedTask?.provider).toBe("fal");
     expect(storedTask?.providerModel).toBe("seedream-4.5");
 
-    const [creditRecord] = await db.select().from(creditRecords);
+    const [creditRecord] = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.type, "generation"));
     expect(creditRecord?.metadata).toMatchObject({
       provider: "fal",
       providerModel: "seedream-4.5",
@@ -96,7 +109,13 @@ describe("generation-task-service submission", () => {
 
   it("stores fal provider for Seedream 4.5 reference-image multi-image tasks", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({
+      credits: 450,
+      dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
+    });
 
     const task = await submitGenerationTask({
       type: "image_generate",
@@ -123,10 +142,17 @@ describe("generation-task-service submission", () => {
 
 describe("generation-task-service retry", () => {
   const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+  const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
   it("retries Seedream 4.5 text-only multi-image tasks with fal provider routing", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({
+      credits: 450,
+      dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
+    });
     const originalTaskId = randomUUID();
 
     await db.insert(generationTasks).values({
@@ -164,7 +190,10 @@ describe("generation-task-service retry", () => {
     expect(retriedTask?.provider).toBe("fal");
     expect(retriedTask?.providerModel).toBe("seedream-4.5");
 
-    const [creditRecord] = await db.select().from(creditRecords);
+    const [creditRecord] = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.type, "generation"));
     expect(creditRecord?.metadata).toMatchObject({
       provider: "fal",
       providerModel: "seedream-4.5",

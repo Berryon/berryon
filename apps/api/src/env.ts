@@ -43,6 +43,12 @@ const envSchema = z.object({
   STRIPE_PRICE_STARTER: z.string().optional(),
   STRIPE_PRICE_PROFESSIONAL: z.string().optional(),
   STRIPE_PRICE_ENTERPRISE: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_STARTER_MONTHLY: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_STARTER_ANNUAL: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_PRO_ANNUAL: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_STUDIO_MONTHLY: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_STUDIO_ANNUAL: z.string().optional(),
   // Development mock session (only works when NODE_ENV=development)
   DEV_MOCK_SESSION: z
     .string()

@@ -3,7 +3,11 @@
  * Tests for POST /api/ai-videos/presign and /api/ai-videos/presign/confirm endpoints.
  */
 
-import { CANVAS_STORAGE_LIMITS, MAX_VIDEO_UPLOAD_SIZE, PRESIGN_RATE_LIMIT } from "@repo/shared";
+import {
+  BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES,
+  MAX_VIDEO_UPLOAD_SIZE,
+  PRESIGN_RATE_LIMIT,
+} from "@repo/shared";
 import type {
   ApiFailure,
   ApiSuccess,
@@ -22,6 +26,7 @@ import { cleanupDatabase, createTestProject, createTestUser } from "../../test/s
 
 type PresignResponse = ApiSuccess<PresignVideoUploadResponse> | ApiFailure;
 type ConfirmResponse = ApiSuccess<ConfirmVideoUploadResponse> | ApiFailure;
+const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -266,9 +271,9 @@ describe("Presigned Video Upload Routes", () => {
       if (!json.success) expect(json.error.code).toBe("RATE_LIMITED");
     });
 
-    it("returns 402 INSUFFICIENT_STORAGE when canvas quota would be exceeded", async () => {
+    it("returns 402 INSUFFICIENT_STORAGE when workspace quota would be exceeded", async () => {
       const { incrementCanvasUpload } = await import("../../lib/storage-service");
-      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+      await incrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 1024);
 
       const { app } = createTestApp();
       const res = await app.request("/presign", {
@@ -291,8 +296,8 @@ describe("Presigned Video Upload Routes", () => {
       const { incrementCanvasUpload, decrementCanvasUpload } = await import(
         "../../lib/storage-service"
       );
-      await incrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
-      await decrementCanvasUpload(testUser.id, CANVAS_STORAGE_LIMITS.free - 1024);
+      await incrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 1024);
+      await decrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 1024);
 
       const { app } = createTestApp();
       const res = await app.request("/presign", {
@@ -461,7 +466,7 @@ describe("Presigned Video Upload Routes", () => {
       expect(row.fileSize).toBe(500_000);
     });
 
-    it("increments canvas quota by actual size on successful confirm", async () => {
+    it("increments workspace storage by actual canvas upload size on successful confirm", async () => {
       const mockR2 = new MockR2Service();
       const key = `projects/${testProject.id}/videos/z.mp4`;
       mockR2.setHeadSize(key, 700_000);
@@ -482,8 +487,8 @@ describe("Presigned Video Upload Routes", () => {
         }),
       });
 
-      const { getCanvasStorageUsage } = await import("../../lib/storage-service");
-      const usage = await getCanvasStorageUsage(testUser.id);
+      const { getWorkspaceStorageUsage } = await import("../../lib/storage-service");
+      const usage = await getWorkspaceStorageUsage(testUser.id);
       expect(usage.canvasUploadBytes).toBe(700_000);
     });
   });

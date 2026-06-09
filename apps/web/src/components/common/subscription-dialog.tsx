@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatCount, formatCurrency } from "@/i18n/format";
+import { api } from "@/lib/api";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { useSubscriptionStore } from "@/stores/use-subscription-store";
 import { ArrowRight, Check, EnvelopeSimple } from "@phosphor-icons/react";
@@ -14,12 +15,14 @@ import {
   GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR,
   SUBSCRIPTION_BILLING_INTERVALS,
   type SubscriptionBillingInterval,
+  getMembershipEntitlements,
   getSubscriptionAnnualPriceUsd,
   getSubscriptionDiscountPercent,
   getSubscriptionMonthlyPriceUsd,
 } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { PlanMatrix } from "./subscription-dialog-comparison";
 
 const FREE_PLAN_CARD = {
@@ -67,11 +70,36 @@ export function SubscriptionDialog() {
   const { isOpen, close } = useSubscriptionStore();
   const { t, i18n } = useTranslation("common");
   const [billingInterval, setBillingInterval] = useState<SubscriptionBillingInterval>("monthly");
+  const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   const handleOpenRecharge = () => {
     close();
     openRechargeDialog();
+  };
+
+  const handleStartSubscription = async (plan: PaidSubscriptionPlan) => {
+    if (checkoutPlanId) return;
+
+    setCheckoutPlanId(plan.id);
+    try {
+      const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      const response = await api.api.checkout.subscription.$post({
+        json: {
+          tier: plan.tier,
+          interval: billingInterval,
+          returnPath: returnPath.startsWith("/") ? returnPath : "/",
+        },
+      });
+      const json = await response.json();
+      if (!json.success) {
+        throw new Error(json.error?.message || t("subscription.checkoutFailed"));
+      }
+      window.location.assign(json.data.checkoutUrl);
+    } catch (error) {
+      setCheckoutPlanId(null);
+      toast.error(error instanceof Error ? error.message : t("subscription.checkoutFailed"));
+    }
   };
 
   return (
@@ -116,6 +144,8 @@ export function SubscriptionDialog() {
                     language={language}
                     billingInterval={billingInterval}
                     onFreeCta={close}
+                    onPaidCta={handleStartSubscription}
+                    checkoutPlanId={checkoutPlanId}
                   />
                 ))}
               </div>
@@ -145,13 +175,6 @@ export function SubscriptionDialog() {
               >
                 {t("subscription.topUpCta")}
               </button>
-              <button
-                type="button"
-                disabled
-                className="inline-flex h-10 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white bg-white px-4 text-sm font-semibold text-black opacity-75"
-              >
-                {t("subscription.disabledCheckoutCta")}
-              </button>
             </div>
           </footer>
         </div>
@@ -162,6 +185,10 @@ export function SubscriptionDialog() {
 
 function formatPlanPrice(priceUsd: number, language: "zh-CN" | "en") {
   return formatCurrency(priceUsd * 100, "usd", language).replace(/\.00$/, "");
+}
+
+function formatStorageLimit(bytes: number, language: "zh-CN" | "en") {
+  return `${formatCount(bytes / 1024 / 1024 / 1024, language)} GB`;
 }
 
 function BillingToggle({
@@ -282,11 +309,15 @@ function SubscriptionPlanCard({
   language,
   billingInterval,
   onFreeCta,
+  onPaidCta,
+  checkoutPlanId,
 }: {
   plan: DisplaySubscriptionPlan;
   language: "zh-CN" | "en";
   billingInterval: SubscriptionBillingInterval;
   onFreeCta: () => void;
+  onPaidCta: (plan: PaidSubscriptionPlan) => void;
+  checkoutPlanId: string | null;
 }) {
   const { t } = useTranslation("common");
   const imageCount = Math.floor(plan.monthlyCredits / GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR);
@@ -307,11 +338,23 @@ function SubscriptionPlanCard({
     : t("subscription.gptImages", {
         count: formatCount(imageCount, language),
       });
+  const storageValue = formatStorageLimit(
+    getMembershipEntitlements(plan.id).workspaceStorageLimitBytes,
+    language,
+  );
   const annualPrice = paidPlan
     ? formatPlanPrice(getSubscriptionAnnualPriceUsd(paidPlan), language)
     : "";
   const monthlyPrice = paidPlan ? formatPlanPrice(paidPlan.monthlyPriceUsd, language) : "";
   const discountPercent = paidPlan ? getSubscriptionDiscountPercent(paidPlan) : 0;
+  const isCheckingOut = checkoutPlanId === plan.id;
+  const isCheckoutBlocked = checkoutPlanId !== null && !isCheckingOut;
+  let ctaLabel = t("subscription.planCta");
+  if (freePlan) {
+    ctaLabel = t("subscription.free.cta");
+  } else if (isCheckingOut) {
+    ctaLabel = t("subscription.checkoutLoading");
+  }
 
   return (
     <article
@@ -369,6 +412,7 @@ function SubscriptionPlanCard({
         <div className="grid gap-2 rounded-xl border border-white/10 bg-black/25 p-3">
           <PlanStat label={t("subscription.planStats.credits")} value={creditValue} />
           <PlanStat label={t("subscription.planStats.gptImage2")} value={outputValue} />
+          <PlanStat label={t("subscription.planStats.storage")} value={storageValue} />
         </div>
       </div>
 
@@ -384,15 +428,15 @@ function SubscriptionPlanCard({
 
         <button
           type="button"
-          disabled={!freePlan}
-          onClick={freePlan ? onFreeCta : undefined}
+          disabled={isCheckoutBlocked || isCheckingOut}
+          onClick={freePlan ? onFreeCta : paidPlan ? () => onPaidCta(paidPlan) : undefined}
           className={`mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium ${
             freePlan
               ? "border-white/10 bg-white/[0.035] text-foreground transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              : "cursor-not-allowed border-white bg-white text-black opacity-90"
+              : "border-white bg-white text-black transition-colors hover:bg-white/90 disabled:cursor-wait disabled:opacity-70"
           }`}
         >
-          {freePlan ? t("subscription.free.cta") : t("subscription.planCta")}
+          {ctaLabel}
           <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
       </div>

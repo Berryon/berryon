@@ -3,136 +3,32 @@
  * Centralized credit operations with audit trail and pool separation.
  * All credit mutations MUST go through this service.
  *
- * Invariant: user.credits === user.dailyBalance + user.permanentBalance
+ * Invariant: user.credits === user.dailyBalance + user.subscriptionBalance + user.permanentBalance
  */
 
-import { type CreditRecordType, DAILY_GRANT_CREDITS } from "@repo/shared";
+import type { CreditRecordType } from "@repo/shared";
 import { count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { creditRecords, generationTasks, user } from "../db/schema";
+import {
+  type CreditExecutor,
+  ensureDailyGranted,
+  ensureSubscriptionAllowance,
+  getLockedUserCredits,
+  isDateInCurrentSubscriptionPeriod,
+  writeCreditRecord,
+} from "./credit-allowance-service";
 import { formatLocalDate } from "./local-date";
+
+export {
+  type CreditExecutor,
+  ensureDailyGranted,
+  ensureSubscriptionAllowance,
+} from "./credit-allowance-service";
 
 interface CreditResult {
   balanceBefore: number;
   balanceAfter: number;
-}
-
-export type CreditExecutor = {
-  execute: typeof db.execute;
-  select: typeof db.select;
-  update: typeof db.update;
-  insert: typeof db.insert;
-  transaction: typeof db.transaction;
-};
-
-type UserCreditRow = {
-  credits: number;
-  daily_balance: number;
-  permanent_balance: number;
-  timezone: string;
-  daily_granted_at: string | null;
-};
-
-async function getLockedUserCredits(
-  executor: CreditExecutor,
-  userId: string,
-): Promise<UserCreditRow> {
-  const result = await executor.execute(sql`
-    SELECT credits, daily_balance, permanent_balance, timezone,
-           to_char(daily_granted_at, 'YYYY-MM-DD') AS daily_granted_at
-    FROM "user"
-    WHERE id = ${userId}
-    FOR UPDATE
-  `);
-
-  const [row] = result as unknown as Array<UserCreditRow>;
-  if (!row) {
-    throw new Error("User not found");
-  }
-  return row;
-}
-
-function writeRecord(
-  executor: CreditExecutor,
-  args: {
-    userId: string;
-    type: CreditRecordType;
-    amount: number;
-    balanceBefore: number;
-    balanceAfter: number;
-    metadata?: Record<string, unknown> | null;
-  },
-) {
-  return executor.insert(creditRecords).values({
-    userId: args.userId,
-    type: args.type,
-    amount: args.amount,
-    balanceBefore: args.balanceBefore,
-    balanceAfter: args.balanceAfter,
-    metadata: args.metadata ?? null,
-  });
-}
-
-/**
- * Ensure the user has today's daily grant.
- * - Compares user.daily_granted_at against today's date in user.timezone.
- * - If different, zeroes yesterday's balance (writing a `daily_expire` record
- *   if it was > 0) and grants DAILY_GRANT_CREDITS (writing a `daily_grant`
- *   record if > 0).
- * - Locks the user row for update; safe under concurrency.
- */
-export async function ensureDailyGranted(
-  executor: CreditExecutor,
-  userId: string,
-): Promise<UserCreditRow> {
-  const u = await getLockedUserCredits(executor, userId);
-  const todayLocal = formatLocalDate(new Date(), u.timezone);
-  if (u.daily_granted_at === todayLocal) return u;
-
-  const expireAmount = u.daily_balance;
-  const grantAmount = DAILY_GRANT_CREDITS;
-  const creditsBefore = u.credits;
-  const creditsAfterExpire = creditsBefore - expireAmount;
-  const creditsAfter = creditsAfterExpire + grantAmount;
-
-  await executor
-    .update(user)
-    .set({
-      dailyBalance: grantAmount,
-      dailyGrantedAt: todayLocal,
-      credits: creditsAfter,
-      updatedAt: new Date(),
-    })
-    .where(eq(user.id, userId));
-
-  if (expireAmount > 0) {
-    await writeRecord(executor, {
-      userId,
-      type: "daily_expire",
-      amount: -expireAmount,
-      balanceBefore: creditsBefore,
-      balanceAfter: creditsAfterExpire,
-    });
-  }
-
-  if (grantAmount > 0) {
-    await writeRecord(executor, {
-      userId,
-      type: "daily_grant",
-      amount: grantAmount,
-      balanceBefore: creditsAfterExpire,
-      balanceAfter: creditsAfter,
-    });
-  }
-
-  // Return an updated snapshot so callers don't need to re-lock/re-read.
-  return {
-    credits: creditsAfter,
-    daily_balance: grantAmount,
-    permanent_balance: u.permanent_balance,
-    timezone: u.timezone,
-    daily_granted_at: todayLocal,
-  };
 }
 
 async function executeAddPermanent(
@@ -155,7 +51,7 @@ async function executeAddPermanent(
     })
     .where(eq(user.id, userId));
 
-  await writeRecord(executor, {
+  await writeCreditRecord(executor, {
     userId,
     type,
     amount,
@@ -183,6 +79,7 @@ export async function addPermanentCredits(
 
 interface ReserveResult extends CreditResult {
   fromDaily: number;
+  fromSubscription: number;
   fromPermanent: number;
 }
 
@@ -196,23 +93,28 @@ async function executeReserve(
     metadata?: Record<string, unknown>;
   },
 ): Promise<ReserveResult> {
-  const u = await ensureDailyGranted(executor, params.userId);
+  await ensureDailyGranted(executor, params.userId);
+  const u = await ensureSubscriptionAllowance(executor, params.userId);
 
   if (u.credits < params.amount) {
     throw new Error("Insufficient credits");
   }
 
   const fromDaily = Math.min(params.amount, u.daily_balance);
-  const fromPermanent = params.amount - fromDaily;
+  const remainingAfterDaily = params.amount - fromDaily;
+  const fromSubscription = Math.min(remainingAfterDaily, u.subscription_balance);
+  const fromPermanent = remainingAfterDaily - fromSubscription;
   const newDaily = u.daily_balance - fromDaily;
+  const newSubscription = u.subscription_balance - fromSubscription;
   const newPermanent = u.permanent_balance - fromPermanent;
   const balanceBefore = u.credits;
-  const balanceAfter = newDaily + newPermanent;
+  const balanceAfter = newDaily + newSubscription + newPermanent;
 
   await executor
     .update(user)
     .set({
       dailyBalance: newDaily,
+      subscriptionBalance: newSubscription,
       permanentBalance: newPermanent,
       credits: balanceAfter,
       updatedAt: new Date(),
@@ -224,12 +126,13 @@ async function executeReserve(
     .set({
       creditsReserved: params.amount,
       creditsFromDaily: fromDaily,
+      creditsFromSubscription: fromSubscription,
       creditsFromPermanent: fromPermanent,
       creditsReservationStatus: "reserved",
     })
     .where(eq(generationTasks.id, params.taskId));
 
-  await writeRecord(executor, {
+  await writeCreditRecord(executor, {
     userId: params.userId,
     type: params.type,
     amount: -params.amount,
@@ -238,17 +141,18 @@ async function executeReserve(
     metadata: {
       ...(params.metadata ?? {}),
       fromDaily,
+      fromSubscription,
       fromPermanent,
       taskId: params.taskId,
       creditsReservationStatus: "reserved",
     },
   });
 
-  return { balanceBefore, balanceAfter, fromDaily, fromPermanent };
+  return { balanceBefore, balanceAfter, fromDaily, fromSubscription, fromPermanent };
 }
 
 /**
- * Reserve credits for a generation task. Pool priority: daily first, then permanent.
+ * Reserve credits for a generation task. Pool priority: daily, subscription, permanent.
  * Records which pool each portion came from on the task row for source-aware refund.
  */
 export async function reserveCredits(
@@ -267,8 +171,10 @@ export async function reserveCredits(
 
 interface RefundResult extends CreditResult {
   refundDaily: number;
+  refundSubscription: number;
   refundPermanent: number;
   crossedDay: boolean;
+  crossedSubscriptionPeriod: boolean;
 }
 
 async function executeRefund(
@@ -288,17 +194,21 @@ async function executeRefund(
   if (!task) throw new Error("Task not found");
   if (task.creditsReservationStatus !== "reserved") return null;
 
-  const u = await ensureDailyGranted(executor, task.userId);
+  await ensureDailyGranted(executor, task.userId);
+  const u = await ensureSubscriptionAllowance(executor, task.userId);
 
   const reserveDateLocal = formatLocalDate(task.createdAt, u.timezone);
   const todayLocal = formatLocalDate(new Date(), u.timezone);
   const crossedDay = reserveDateLocal !== todayLocal;
+  const crossedSubscriptionPeriod = !isDateInCurrentSubscriptionPeriod(task.createdAt, u);
 
   const refundDaily = crossedDay ? 0 : task.creditsFromDaily;
-  const refundPermanent = crossedDay
-    ? task.creditsFromDaily + task.creditsFromPermanent
-    : task.creditsFromPermanent;
-  const totalRefund = refundDaily + refundPermanent;
+  const refundSubscription = crossedSubscriptionPeriod ? 0 : task.creditsFromSubscription;
+  const refundPermanent =
+    task.creditsFromPermanent +
+    (crossedDay ? task.creditsFromDaily : 0) +
+    (crossedSubscriptionPeriod ? task.creditsFromSubscription : 0);
+  const totalRefund = refundDaily + refundSubscription + refundPermanent;
 
   const balanceBefore = u.credits;
   const balanceAfter = balanceBefore + totalRefund;
@@ -307,6 +217,7 @@ async function executeRefund(
     .update(user)
     .set({
       dailyBalance: u.daily_balance + refundDaily,
+      subscriptionBalance: u.subscription_balance + refundSubscription,
       permanentBalance: u.permanent_balance + refundPermanent,
       credits: balanceAfter,
       updatedAt: new Date(),
@@ -319,7 +230,7 @@ async function executeRefund(
     .where(eq(generationTasks.id, params.taskId));
 
   if (totalRefund > 0) {
-    await writeRecord(executor, {
+    await writeCreditRecord(executor, {
       userId: task.userId,
       type: params.refundType,
       amount: totalRefund,
@@ -328,15 +239,25 @@ async function executeRefund(
       metadata: {
         taskId: params.taskId,
         refundDaily,
+        refundSubscription,
         refundPermanent,
         crossedDay,
+        crossedSubscriptionPeriod,
         refundReason: params.refundReason ?? null,
         creditsReservationStatus: "refunded",
       },
     });
   }
 
-  return { balanceBefore, balanceAfter, refundDaily, refundPermanent, crossedDay };
+  return {
+    balanceBefore,
+    balanceAfter,
+    refundDaily,
+    refundSubscription,
+    refundPermanent,
+    crossedDay,
+    crossedSubscriptionPeriod,
+  };
 }
 
 /**
@@ -391,14 +312,17 @@ export async function spendCreditsDirect(
   tx?: CreditExecutor,
 ): Promise<ReserveResult> {
   const run = async (executor: CreditExecutor) => {
-    const u = await ensureDailyGranted(executor, params.userId);
+    await ensureDailyGranted(executor, params.userId);
+    const u = await ensureSubscriptionAllowance(executor, params.userId);
 
     if (u.credits < params.amount) {
       throw new Error("Insufficient credits");
     }
 
     const fromDaily = Math.min(params.amount, u.daily_balance);
-    const fromPermanent = params.amount - fromDaily;
+    const remainingAfterDaily = params.amount - fromDaily;
+    const fromSubscription = Math.min(remainingAfterDaily, u.subscription_balance);
+    const fromPermanent = remainingAfterDaily - fromSubscription;
     const balanceBefore = u.credits;
     const balanceAfter = balanceBefore - params.amount;
 
@@ -406,13 +330,14 @@ export async function spendCreditsDirect(
       .update(user)
       .set({
         dailyBalance: u.daily_balance - fromDaily,
+        subscriptionBalance: u.subscription_balance - fromSubscription,
         permanentBalance: u.permanent_balance - fromPermanent,
         credits: balanceAfter,
         updatedAt: new Date(),
       })
       .where(eq(user.id, params.userId));
 
-    await writeRecord(executor, {
+    await writeCreditRecord(executor, {
       userId: params.userId,
       type: params.type,
       amount: -params.amount,
@@ -421,11 +346,12 @@ export async function spendCreditsDirect(
       metadata: {
         ...(params.metadata ?? {}),
         fromDaily,
+        fromSubscription,
         fromPermanent,
       },
     });
 
-    return { balanceBefore, balanceAfter, fromDaily, fromPermanent };
+    return { balanceBefore, balanceAfter, fromDaily, fromSubscription, fromPermanent };
   };
 
   if (tx) return run(tx);

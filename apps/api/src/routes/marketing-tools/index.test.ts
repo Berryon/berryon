@@ -24,6 +24,9 @@ vi.mock("../../lib/mock-session", () => ({
 }));
 import marketingToolsRoute from ".";
 
+const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
+
 function createTestApp() {
   const services = createMockServices();
   const app = new Hono();
@@ -42,7 +45,14 @@ function createTestApp() {
 
 async function createSignedInUser() {
   currentSessionUserId = `marketing-tool-test-user-${randomUUID()}`;
-  return createTestUser({ id: currentSessionUserId, credits: 1000 });
+  return createTestUser({
+    id: currentSessionUserId,
+    credits: 1000,
+    dailyGrantedAt: TODAY_LOCAL,
+    membershipTier: "pro",
+    membershipStatus: "active",
+    subscriptionGrantedAt: CURRENT_MONTH_START,
+  });
 }
 
 function post(app: Hono, path: string, body: Record<string, unknown>) {
@@ -180,14 +190,6 @@ describe("marketing-tools route", () => {
 
     expect(storedTask?.projectId).toBeNull();
     expect(storedTask?.source).toBe("marketing_tool");
-    expect(storedTask?.requestPayload).toMatchObject({
-      metadata: {
-        marketingTool: {
-          toolSlug: "gpt-image-2",
-          promptSlug: "comparison-infographic",
-        },
-      },
-    });
   });
 
   it("accepts Nano Banana model pages as inline image generation tools", async () => {

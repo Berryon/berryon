@@ -88,7 +88,7 @@ export const assets = {
   },
   storage: {
     used: "已使用 {{used}} / {{limit}}",
-    withCount: "{{used}} / {{limit}} · {{count}} 个资产",
+    withCount: "工作区 {{used}} / {{limit}} · {{count}} 个资产",
     limitExceeded: "存储空间已满",
   },
   toast: {

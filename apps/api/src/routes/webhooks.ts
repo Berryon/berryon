@@ -1,3 +1,8 @@
+import type {
+  MembershipStatus,
+  PaidMembershipTier,
+  SubscriptionBillingInterval,
+} from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type Stripe from "stripe";
@@ -7,11 +12,64 @@ import { addPermanentCredits } from "../lib/credits-service";
 import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
+import { getSubscriptionPlanByStripePriceId } from "../lib/stripe-subscription-prices";
 
 type CheckoutProcessResult =
   | { status: "created"; userId: string; credits: number; stripeSessionId: string }
   | { status: "already_processed"; stripeSessionId: string }
   | { status: "skipped"; reason: string; stripeSessionId: string };
+
+type SubscriptionProcessResult =
+  | { status: "updated"; userId: string; stripeSubscriptionId: string }
+  | { status: "skipped"; reason: string; stripeSubscriptionId: string };
+
+function getStripeId(value: string | { id: string } | null | undefined) {
+  if (!value) return null;
+  return typeof value === "string" ? value : value.id;
+}
+
+function toDateFromStripeSeconds(value: number | null | undefined) {
+  return typeof value === "number" ? new Date(value * 1000) : null;
+}
+
+function toMembershipStatus(status: Stripe.Subscription.Status): MembershipStatus {
+  switch (status) {
+    case "active":
+      return "active";
+    case "trialing":
+      return "trialing";
+    case "past_due":
+      return "past_due";
+    case "canceled":
+      return "canceled";
+    case "unpaid":
+      return "unpaid";
+    default:
+      return "inactive";
+  }
+}
+
+function isPaidTier(value: string | undefined): value is PaidMembershipTier {
+  return value === "starter" || value === "pro" || value === "studio";
+}
+
+function isBillingInterval(value: string | undefined): value is SubscriptionBillingInterval {
+  return value === "monthly" || value === "annual";
+}
+
+function getPlanFromSubscription(subscription: Stripe.Subscription) {
+  const priceId = subscription.items.data[0]?.price?.id;
+  const mapped = getSubscriptionPlanByStripePriceId(priceId);
+  if (mapped) return mapped;
+
+  const tier = subscription.metadata?.membershipTier;
+  const interval = subscription.metadata?.billingInterval;
+  if (isPaidTier(tier) && isBillingInterval(interval)) {
+    return { tier, interval };
+  }
+
+  return undefined;
+}
 
 export async function processPaidCheckoutSession(
   session: Stripe.Checkout.Session,
@@ -113,6 +171,100 @@ export async function processPaidCheckoutSession(
   });
 }
 
+export async function processSubscriptionCheckoutSession(
+  session: Stripe.Checkout.Session,
+): Promise<SubscriptionProcessResult> {
+  if (session.mode !== "subscription") {
+    return { status: "skipped", reason: "not_subscription_mode", stripeSubscriptionId: session.id };
+  }
+
+  const userId = session.metadata?.userId;
+  const tier = session.metadata?.membershipTier;
+  const interval = session.metadata?.billingInterval;
+  const stripeSubscriptionId = getStripeId(session.subscription as Stripe.Subscription | string);
+  if (!userId || !isPaidTier(tier) || !isBillingInterval(interval) || !stripeSubscriptionId) {
+    return {
+      status: "skipped",
+      reason: "missing_subscription_metadata",
+      stripeSubscriptionId: session.id,
+    };
+  }
+
+  const stripeCustomerId = getCheckoutSessionCustomerId(session);
+  await db
+    .update(user)
+    .set({
+      ...(stripeCustomerId ? { stripeCustomerId } : {}),
+      stripeSubscriptionId,
+      membershipTier: tier,
+      membershipStatus: "active",
+      subscriptionBillingInterval: interval,
+      updatedAt: new Date(),
+    })
+    .where(eq(user.id, userId));
+
+  return { status: "updated", userId, stripeSubscriptionId };
+}
+
+export async function processStripeSubscription(
+  subscription: Stripe.Subscription,
+): Promise<SubscriptionProcessResult> {
+  const stripeSubscriptionId = subscription.id;
+  const userId = subscription.metadata?.userId;
+  if (!userId) {
+    return { status: "skipped", reason: "missing_user_id", stripeSubscriptionId };
+  }
+
+  const plan = getPlanFromSubscription(subscription);
+  if (!plan) {
+    return { status: "skipped", reason: "unknown_subscription_price", stripeSubscriptionId };
+  }
+
+  const membershipStatus = toMembershipStatus(subscription.status);
+  const remainsEntitled = membershipStatus === "active" || membershipStatus === "trialing";
+  const stripeCustomerId = getStripeId(subscription.customer);
+  const subscriptionWithPeriod = subscription as Stripe.Subscription & {
+    current_period_start?: number | null;
+    current_period_end?: number | null;
+  };
+  const periodStart = toDateFromStripeSeconds(subscriptionWithPeriod.current_period_start);
+  const periodEnd = toDateFromStripeSeconds(subscriptionWithPeriod.current_period_end);
+
+  await db.transaction(async (tx) => {
+    const [currentUser] = await tx
+      .select({
+        credits: user.credits,
+        subscriptionBalance: user.subscriptionBalance,
+      })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for("update");
+
+    if (!currentUser) return;
+
+    await tx
+      .update(user)
+      .set({
+        ...(stripeCustomerId ? { stripeCustomerId } : {}),
+        stripeSubscriptionId,
+        membershipTier: plan.tier,
+        membershipStatus,
+        subscriptionBillingInterval: plan.interval,
+        subscriptionCurrentPeriodStart: periodStart,
+        subscriptionCurrentPeriodEnd: periodEnd,
+        subscriptionCancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+        subscriptionBalance: remainsEntitled ? currentUser.subscriptionBalance : 0,
+        credits: remainsEntitled
+          ? currentUser.credits
+          : currentUser.credits - currentUser.subscriptionBalance,
+        updatedAt: new Date(),
+      })
+      .where(eq(user.id, userId));
+  });
+
+  return { status: "updated", userId, stripeSubscriptionId };
+}
+
 const webhooksRoute = new Hono()
   /**
    * POST /webhooks/stripe
@@ -143,6 +295,12 @@ const webhooksRoute = new Hono()
       switch (event.type) {
         case "checkout.session.completed":
           await processPaidCheckoutSession(event.data.object as Stripe.Checkout.Session);
+          await processSubscriptionCheckoutSession(event.data.object as Stripe.Checkout.Session);
+          break;
+        case "customer.subscription.created":
+        case "customer.subscription.updated":
+        case "customer.subscription.deleted":
+          await processStripeSubscription(event.data.object as Stripe.Subscription);
           break;
         default:
           break;

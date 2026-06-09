@@ -32,6 +32,7 @@ vi.mock("../../lib/mock-session", () => ({
 import editVideoRoute from "./edit-video";
 
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -67,6 +68,9 @@ describe("AI Video Edit Route", () => {
       id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     testProject = await createTestProject(testUser.id);
   });

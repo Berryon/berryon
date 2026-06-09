@@ -18,7 +18,7 @@ import {
   getPresignRateLimitKey,
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
-import { checkStorageQuota, incrementStorageUsage } from "../../lib/storage-service";
+import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
 import "../../services/types";
 
 function extFromMime(mime: string): string {
@@ -77,9 +77,9 @@ export const presignRoute = new Hono()
       );
     }
 
-    const quota = await checkStorageQuota(session.user.id, fileSize);
+    const quota = await checkWorkspaceStorageQuota(session.user.id, fileSize);
     if (!quota.allowed) {
-      return errors.badRequest(c, "Storage limit exceeded");
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
 
     const ext = extFromMime(contentType);
@@ -156,7 +156,7 @@ export const presignRoute = new Hono()
       })
       .returning();
 
-    await incrementStorageUsage(session.user.id, assetType, actualSize);
+    await incrementAssetStorageUsage(session.user.id, assetType, actualSize);
 
     return ok(
       c,

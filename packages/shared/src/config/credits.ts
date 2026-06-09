@@ -30,6 +30,8 @@ export const CREDIT_RECORD_TYPES = [
   "referral",
   "daily_grant",
   "daily_expire",
+  "subscription_grant",
+  "subscription_expire",
 ] as const;
 
 export type CreditRecordType = (typeof CREDIT_RECORD_TYPES)[number];
@@ -53,4 +55,6 @@ export const CREDIT_RECORD_LABELS: Record<CreditRecordType, string> = {
   referral: "Referral Reward",
   daily_grant: "Daily Grant",
   daily_expire: "Daily Credits Expired",
+  subscription_grant: "Membership Credits",
+  subscription_expire: "Membership Credits Expired",
 };

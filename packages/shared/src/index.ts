@@ -67,7 +67,7 @@ export * from "./schemas/brand-brief";
 export * from "./schemas/asset";
 export * from "./schemas/moodboard";
 
-// Storage limits + presign rate limits
+// Storage usage contracts + presign rate limits
 export * from "./schemas/storage";
 
 // Explore schemas

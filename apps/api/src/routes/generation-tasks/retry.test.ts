@@ -27,6 +27,7 @@ vi.mock("../../lib/mock-session", () => ({
 import retryRoute from "./retry";
 
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -59,6 +60,9 @@ describe("generation-tasks retry route", () => {
       id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "starter",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const otherUser = await createTestUser({ credits: 1000, dailyGrantedAt: TODAY_LOCAL });
     const testProject = await createTestProject(testUser.id);
@@ -248,6 +252,9 @@ describe("generation-tasks retry route", () => {
       id: currentSessionUserId,
       credits: 20,
       dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const testProject = await createTestProject(testUser.id);
 

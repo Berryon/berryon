@@ -30,8 +30,9 @@ vi.mock("../../lib/mock-session", () => ({
 
 import generateRoute from "./generate";
 
-const BACKEND_ACTIVE_TASK_LIMIT = 2;
+const BACKEND_ACTIVE_TASK_LIMIT = 1;
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
 function createTestApp(overrides?: {
   aiService?: MockGeminiAIService;
@@ -83,6 +84,17 @@ async function seedActiveTasks(projectId: string, userId: string, count: number)
   );
 }
 
+async function activateProMembership(userId: string) {
+  await getDb()
+    .update(user)
+    .set({
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
+    })
+    .where(eq(user.id, userId));
+}
+
 describe("AI Image Generation Route", () => {
   let testUser: { id: string; credits: number };
   let testProject: { id: string };
@@ -102,15 +114,11 @@ describe("AI Image Generation Route", () => {
     it("returns a queued image generation task instead of a completed image", async () => {
       const { app, aiService, r2Service } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a queued cat",
-          model: "nano-banana-2",
-          aspectRatio: "1:1",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "a queued cat",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
       });
 
       expect(res.status).toBe(201);
@@ -144,15 +152,11 @@ describe("AI Image Generation Route", () => {
     it("reserves credits when the image task is submitted", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "reserve credits for image",
-          model: "nano-banana-2",
-          imageSize: "1K",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "reserve credits for image",
+        model: "nano-banana-2",
+        imageSize: "1K",
       });
 
       expect(res.status).toBe(201);
@@ -188,14 +192,10 @@ describe("AI Image Generation Route", () => {
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "too expensive",
-          model: "nano-banana-2",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "too expensive",
+        model: "nano-banana-2",
       });
 
       expect(res.status).toBe(402);
@@ -224,14 +224,10 @@ describe("AI Image Generation Route", () => {
         return modelId !== "nano-banana-2";
       });
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "fal-backed prompt",
-          model: "nano-banana-2",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "fal-backed prompt",
+        model: "nano-banana-2",
       });
 
       expect(res.status).toBe(503);
@@ -258,21 +254,17 @@ describe("AI Image Generation Route", () => {
       await seedActiveTasks(testProject.id, testUser.id, BACKEND_ACTIVE_TASK_LIMIT);
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "one too many",
-          model: "nano-banana-2",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "one too many",
+        model: "nano-banana-2",
       });
 
       expect(res.status).toBe(429);
 
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.code).toBe("ACTIVE_TASK_LIMIT");
+      expect(json.error.code).toBe("LIMIT_REACHED");
 
       const db = getDb();
       const tasks = await db
@@ -375,6 +367,7 @@ describe("AI Image Generation Route", () => {
     });
 
     it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 56", async () => {
+      await activateProMembership(testUser.id);
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
@@ -439,6 +432,7 @@ describe("AI Image Generation Route", () => {
     });
 
     it("accepts auto aspect ratio without width/height", async () => {
+      await activateProMembership(testUser.id);
       const { app } = createTestApp();
       const res = await requestGenerate(app, {
         ...gpt2Base(),
@@ -480,6 +474,7 @@ describe("AI Image Generation Route", () => {
     });
 
     it("accepts preset aspect ratio with gpt-image-2 custom dimensions", async () => {
+      await activateProMembership(testUser.id);
       const { app } = createTestApp();
       const res = await requestGenerate(app, {
         ...gpt2Base(),

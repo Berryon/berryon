@@ -49,14 +49,11 @@ export function StorageCard() {
         <h4 className="text-sm font-semibold text-foreground">{t("storage.title")}</h4>
         <p className="text-xs text-muted-foreground mt-0.5">{t("storage.subtitle")}</p>
       </div>
-      <div className="space-y-3">
-        <UsageBar
-          label={t("storage.canvas")}
-          used={data.canvasUploadBytes ?? 0}
-          limit={data.canvasLimitBytes ?? 0}
-        />
-        <UsageBar label={t("storage.library")} used={data.totalBytes} limit={data.limitBytes} />
-      </div>
+      <UsageBar
+        label={t("storage.workspace")}
+        used={data.workspaceStorageBytes}
+        limit={data.workspaceStorageLimitBytes}
+      />
     </div>
   );
 }

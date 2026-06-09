@@ -21,7 +21,7 @@ import {
   getPresignRateLimitKey,
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
-import { checkCanvasStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
+import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import "../../services/types";
 import { verifyProjectAccess } from "./helpers";
 
@@ -70,10 +70,10 @@ const presignRoute = new Hono()
     const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
     if (projectError) return projectError;
 
-    // Soft quota — canvas uploads
-    const quota = await checkCanvasStorageQuota(session.user.id, fileSize);
+    // Soft quota — workspace storage
+    const quota = await checkWorkspaceStorageQuota(session.user.id, fileSize);
     if (!quota.allowed) {
-      return err(c, 402, "Canvas storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
 
     // Generate R2 key

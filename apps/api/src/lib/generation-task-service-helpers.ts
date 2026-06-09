@@ -1,8 +1,16 @@
-import type { CreditRecordType } from "@repo/shared";
+import {
+  type CreditRecordType,
+  type MembershipStatus,
+  type MembershipTier,
+  canUseModelWithMembership,
+  getEffectiveMembershipTier,
+  getMembershipEntitlements,
+  getRequiredMembershipTierForModel,
+} from "@repo/shared";
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
-import { generationTasks, projects } from "../db/schema";
+import { generationTasks, projects, user } from "../db/schema";
 import { type CreditExecutor, reserveCredits } from "./credits-service";
 import {
   type ProviderAvailabilityService,
@@ -14,7 +22,7 @@ const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"
   "running",
 ];
 
-export const BACKEND_ACTIVE_TASK_LIMIT = 2;
+export const BACKEND_ACTIVE_TASK_LIMIT = getMembershipEntitlements("free").maxActiveGenerationTasks;
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ProviderAvailabilityParams = Parameters<typeof canExecuteGenerationTaskProvider>[1];
@@ -68,6 +76,46 @@ export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
     );
 
   return activeTaskCount;
+}
+
+export async function getGenerationMembershipEntitlementsTx(tx: DbTransaction, userId: string) {
+  const [row] = await tx
+    .select({
+      membershipTier: user.membershipTier,
+      membershipStatus: user.membershipStatus,
+    })
+    .from(user)
+    .where(eq(user.id, userId))
+    .for("update");
+
+  if (!row) {
+    throw new GenerationTaskSubmissionError("User not found", 404, "NOT_FOUND");
+  }
+
+  const tier = row.membershipTier as MembershipTier;
+  const status = row.membershipStatus as MembershipStatus;
+  const effectiveTier = getEffectiveMembershipTier({ tier, status });
+
+  return {
+    tier,
+    status,
+    effectiveTier,
+    entitlements: getMembershipEntitlements(effectiveTier),
+  };
+}
+
+export function assertCanUseGenerationTaskModel(params: {
+  effectiveTier: MembershipTier;
+  providerModel: string;
+}) {
+  if (canUseModelWithMembership(params.effectiveTier, params.providerModel)) return;
+
+  const requiredTier = getRequiredMembershipTierForModel(params.providerModel);
+  throw new GenerationTaskSubmissionError(
+    `Model ${params.providerModel} requires ${requiredTier} membership`,
+    402,
+    "SUBSCRIPTION_REQUIRED",
+  );
 }
 
 export async function reserveCreditsForTaskTx(

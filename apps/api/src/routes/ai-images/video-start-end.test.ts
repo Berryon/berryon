@@ -27,6 +27,7 @@ vi.mock("../../lib/mock-session", () => ({
 import videoRoute from "./video";
 
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
+const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
 function createTestApp(overrides?: { r2Service?: MockR2Service }) {
   const { aiService, r2Service } = createMockServices();
@@ -55,6 +56,9 @@ describe("AI Video start/end frame route", () => {
       id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     testProject = await createTestProject(testUser.id);
   });

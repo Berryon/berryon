@@ -4,6 +4,7 @@ import {
   type BerryonSubscriptionPlan,
   GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR,
   type SubscriptionBillingInterval,
+  getMembershipEntitlements,
   getSubscriptionMonthlyPriceUsd,
   quoteImageCredits,
   quoteVideoCredits,
@@ -59,6 +60,10 @@ function formatPlanPrice(priceUsd: number, language: "zh-CN" | "en") {
   return formatCurrency(priceUsd * 100, "usd", language).replace(/\.00$/, "");
 }
 
+function formatStorageLimit(bytes: number, language: "zh-CN" | "en") {
+  return `${formatCount(bytes / 1024 / 1024 / 1024, language)} GB`;
+}
+
 function formatPlanBillingPrice(
   plan: BerryonSubscriptionPlan,
   billingInterval: SubscriptionBillingInterval,
@@ -96,6 +101,13 @@ export function PlanMatrix({
               count: formatCount(plan.monthlyCredits, language),
             })
           : t("subscription.planMatrix.freeMonthlyCredits"),
+      ),
+    },
+    {
+      key: "workspaceStorage",
+      group: "berryon",
+      values: MATRIX_PLANS.map((plan) =>
+        formatStorageLimit(getMembershipEntitlements(plan.id).workspaceStorageLimitBytes, language),
       ),
     },
     {

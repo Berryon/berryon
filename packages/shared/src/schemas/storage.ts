@@ -1,15 +1,9 @@
 /**
- * Storage limits and presign rate limits for canvas + asset library.
+ * Presign rate limits and workspace storage usage contracts.
  * Asset-library per-file caps live in asset.ts; image/video per-file
  * caps live in ai-image.ts / ai-video.ts (already in place).
+ * Workspace storage limits live in config/membership.ts.
  */
-
-export const CANVAS_STORAGE_LIMITS = {
-  free: 5 * 1024 * 1024 * 1024, // 5 GB
-  pro: 50 * 1024 * 1024 * 1024, // 50 GB (future Pro tier)
-} as const;
-
-export type CanvasStorageTier = keyof typeof CANVAS_STORAGE_LIMITS;
 
 /**
  * Sliding-window rate limit applied to /api/ai-images/presign and
@@ -24,11 +18,15 @@ export const PRESIGN_RATE_LIMIT = {
 } as const;
 
 /**
- * Shape returned from the storage usage endpoint after canvas counters
- * are added.
+ * Shape returned from the storage usage endpoint.
  */
-export interface CanvasStorageUsage {
+export interface WorkspaceStorageUsage {
+  totalBytes: number;
+  imageCount: number;
+  videoCount: number;
+  promptCount: number;
   canvasUploadBytes: number;
   canvasUploadCount: number;
-  canvasLimitBytes: number;
+  workspaceStorageBytes: number;
+  workspaceStorageLimitBytes: number;
 }

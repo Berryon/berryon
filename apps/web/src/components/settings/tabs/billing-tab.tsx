@@ -5,6 +5,7 @@ import { formatCount, formatCurrency, formatDate } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
+import { useSubscriptionStore } from "@/stores/use-subscription-store";
 import {
   ArrowClockwise,
   ArrowSquareOut,
@@ -26,6 +27,7 @@ export function BillingTab() {
   const { t, i18n } = useTranslation(["public", "settings"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const openRecharge = useRechargeStore((s) => s.open);
+  const openSubscription = useSubscriptionStore((s) => s.open);
   const queryClient = useQueryClient();
   const [refreshState, setRefreshState] = useState<"idle" | "refreshing" | "done">("idle");
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
@@ -87,8 +89,14 @@ export function BillingTab() {
   });
 
   const dailyBalance = userData?.dailyBalance ?? 0;
+  const subscriptionBalance = userData?.subscriptionBalance ?? 0;
   const permanentBalance = userData?.permanentBalance ?? 0;
-  const totalAvailable = dailyBalance + permanentBalance;
+  const totalAvailable = dailyBalance + subscriptionBalance + permanentBalance;
+  const effectiveTier = userData?.membership?.effectiveTier ?? "free";
+  const hasActiveMembership = effectiveTier !== "free";
+  const currentPlanLabel = hasActiveMembership
+    ? t("settings:billing.activeMembership", { tier: effectiveTier.toUpperCase() })
+    : t("settings:billing.payAsYouGo");
   const hasOrders = (ordersData?.orders.length ?? 0) > 0;
   let refreshStatusText = "";
   if (isRefreshing) {
@@ -221,13 +229,15 @@ export function BillingTab() {
               </Tooltip>
             </TooltipProvider>
             <Button
-              onClick={() => openRecharge()}
+              onClick={() => (hasActiveMembership ? openRecharge() : openSubscription())}
               size="default"
               variant="outline"
               className="gap-2"
             >
               <Plus className="h-4 w-4" weight="bold" />
-              {t("settings:billing.buyCredits")}
+              {hasActiveMembership
+                ? t("settings:billing.buyCredits")
+                : t("settings:billing.upgradeToPro")}
             </Button>
           </div>
         </div>
@@ -239,20 +249,29 @@ export function BillingTab() {
         </div>
 
         {/* Breakdown */}
-        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-4">
           <div className="space-y-1">
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
               {t("settings:billing.currentPlan")}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">{t("settings:billing.payAsYouGo")}</span>
+              <span className="text-sm font-medium">{currentPlanLabel}</span>
               <Badge
                 variant="outline"
                 className="border-border/60 px-1.5 py-0 text-[10px] font-normal"
               >
-                {t("settings:billing.defaultMode")}
+                {hasActiveMembership
+                  ? t("settings:billing.active")
+                  : t("settings:billing.defaultMode")}
               </Badge>
             </div>
+            {hasActiveMembership && userData?.membership?.currentPeriodEnd ? (
+              <p className="text-xs text-muted-foreground">
+                {t("settings:billing.renewsOn", {
+                  date: formatDate(userData.membership.currentPeriodEnd, language),
+                })}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-1">
@@ -274,6 +293,18 @@ export function BillingTab() {
                     minutes: resetCountdown.minutes,
                   })
                 : t("settings:billing.dailyHint")}
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+              {t("settings:billing.subscriptionTitle")}
+            </div>
+            <div className="text-sm font-medium tabular-nums">
+              {isLoadingUser ? "—" : formatCount(subscriptionBalance, language)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("settings:billing.subscriptionHint")}
             </p>
           </div>
 

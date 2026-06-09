@@ -11,7 +11,7 @@ import {
   getPresignRateLimitKey,
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
-import { checkCanvasStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
+import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import type { IR2Service } from "../../services/types";
 
 const MARKETING_TOOL_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
@@ -125,7 +125,7 @@ export const marketingToolUploadRoute = new Hono()
       return errors.tooManyRequests(c, rateLimitError);
     }
 
-    const quota = await checkCanvasStorageQuota(session.user.id, data.fileSize);
+    const quota = await checkWorkspaceStorageQuota(session.user.id, data.fileSize);
     if (!quota.allowed) {
       console.warn("[Marketing Tool Upload] quota_exceeded", {
         currentBytes: quota.currentBytes,
@@ -133,7 +133,7 @@ export const marketingToolUploadRoute = new Hono()
         limitBytes: quota.limitBytes,
         userId: session.user.id,
       });
-      return err(c, 402, "Canvas storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
 
     const key = generateMarketingToolUploadKey(session.user.id, data.contentType);

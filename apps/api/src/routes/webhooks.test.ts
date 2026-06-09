@@ -1,10 +1,14 @@
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { db } from "../db";
 import { creditRecords, orders, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
-import { processPaidCheckoutSession } from "./webhooks";
+import {
+  processPaidCheckoutSession,
+  processStripeSubscription,
+  processSubscriptionCheckoutSession,
+} from "./webhooks";
 
 function checkoutSession(
   overrides: Partial<Stripe.Checkout.Session> = {},
@@ -24,7 +28,65 @@ function checkoutSession(
   } as Stripe.Checkout.Session;
 }
 
+function subscriptionCheckoutSession(
+  overrides: Partial<Stripe.Checkout.Session> = {},
+): Stripe.Checkout.Session {
+  return {
+    id: "cs_test_subscription",
+    object: "checkout.session",
+    mode: "subscription",
+    customer: "cus_test_subscription",
+    subscription: "sub_test_subscription",
+    metadata: {
+      userId: "test-user-id",
+      membershipTier: "pro",
+      billingInterval: "monthly",
+    },
+    ...overrides,
+  } as Stripe.Checkout.Session;
+}
+
+function stripeSubscription(overrides: Partial<Stripe.Subscription> = {}): Stripe.Subscription {
+  return {
+    id: "sub_test_subscription",
+    object: "subscription",
+    customer: "cus_test_subscription",
+    status: "active",
+    cancel_at_period_end: false,
+    current_period_start: 1_781_000_000,
+    current_period_end: 1_783_592_000,
+    metadata: {
+      userId: "test-user-id",
+      membershipTier: "pro",
+      billingInterval: "monthly",
+    },
+    items: {
+      object: "list",
+      data: [
+        {
+          id: "si_test",
+          object: "subscription_item",
+          price: { id: "price_pro_monthly", object: "price" },
+        },
+      ],
+      has_more: false,
+      url: "",
+    },
+    ...overrides,
+  } as Stripe.Subscription;
+}
+
 describe("Stripe webhook processing", () => {
+  const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
+
+  afterEach(() => {
+    if (originalProMonthlyPrice === undefined) {
+      process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
+    } else {
+      process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = originalProMonthlyPrice;
+    }
+  });
+
   it("creates a completed order and credits the user idempotently", async () => {
     const account = await createTestUser({
       id: "test-user-id",
@@ -97,5 +159,43 @@ describe("Stripe webhook processing", () => {
       .from(creditRecords)
       .where(eq(creditRecords.userId, account.id));
     expect(records).toHaveLength(1);
+  });
+
+  it("marks a user active after subscription checkout completes", async () => {
+    const account = await createTestUser({ id: "test-user-id" });
+
+    await processSubscriptionCheckoutSession(subscriptionCheckoutSession());
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(updatedUser).toMatchObject({
+      stripeCustomerId: "cus_test_subscription",
+      stripeSubscriptionId: "sub_test_subscription",
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionBillingInterval: "monthly",
+    });
+  });
+
+  it("syncs Stripe subscription periods and clears subscription balance when canceled", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    const account = await createTestUser({
+      id: "test-user-id",
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionBalance: 500,
+      permanentBalance: 100,
+      stripeSubscriptionId: "sub_test_subscription",
+    });
+
+    await processStripeSubscription(stripeSubscription({ status: "canceled" }));
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(updatedUser.membershipTier).toBe("pro");
+    expect(updatedUser.membershipStatus).toBe("canceled");
+    expect(updatedUser.subscriptionBalance).toBe(0);
+    expect(updatedUser.permanentBalance).toBe(100);
+    expect(updatedUser.credits).toBe(100);
+    expect(updatedUser.subscriptionCurrentPeriodStart).toBeInstanceOf(Date);
+    expect(updatedUser.subscriptionCurrentPeriodEnd).toBeInstanceOf(Date);
   });
 });

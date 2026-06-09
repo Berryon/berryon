@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEMBERSHIP_TIERS, SUBSCRIPTION_BILLING_INTERVALS } from "../config/membership";
 
 /**
  * Order status enum
@@ -15,6 +16,20 @@ export const createCheckoutSchema = z.object({
 });
 
 export type CreateCheckout = z.infer<typeof createCheckoutSchema>;
+
+export const paidMembershipTierSchema = z.enum(
+  MEMBERSHIP_TIERS.filter((tier) => tier !== "free") as ["starter", "pro", "studio"],
+);
+
+export const subscriptionBillingIntervalSchema = z.enum(SUBSCRIPTION_BILLING_INTERVALS);
+
+export const createSubscriptionCheckoutSchema = z.object({
+  tier: paidMembershipTierSchema,
+  interval: subscriptionBillingIntervalSchema,
+  returnPath: z.string().max(200).startsWith("/").optional(),
+});
+
+export type CreateSubscriptionCheckout = z.infer<typeof createSubscriptionCheckoutSchema>;
 
 /**
  * Order entity schema

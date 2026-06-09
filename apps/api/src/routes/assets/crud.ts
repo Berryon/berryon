@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+  ERROR_CODES,
   assetIdsSchema,
   createPromptAssetSchema,
   listAssetsSchema,
@@ -10,11 +11,11 @@ import { Hono } from "hono";
 import { getDb } from "../../db";
 import { assets } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
-import { errors, ok } from "../../lib/response";
+import { err, errors, ok } from "../../lib/response";
 import {
-  checkStorageQuota,
-  decrementStorageUsage,
-  incrementStorageUsage,
+  checkWorkspaceStorageQuota,
+  decrementAssetStorageUsage,
+  incrementAssetStorageUsage,
 } from "../../lib/storage-service";
 import "../../services/types";
 
@@ -53,9 +54,9 @@ export const crudRoute = new Hono()
     const db = getDb();
     const fileSize = new TextEncoder().encode(content).length;
 
-    const quota = await checkStorageQuota(session.user.id, fileSize);
+    const quota = await checkWorkspaceStorageQuota(session.user.id, fileSize);
     if (!quota.allowed) {
-      return errors.badRequest(c, "Storage limit exceeded");
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
 
     const [asset] = await db
@@ -69,7 +70,7 @@ export const crudRoute = new Hono()
       })
       .returning();
 
-    await incrementStorageUsage(session.user.id, "prompt", fileSize);
+    await incrementAssetStorageUsage(session.user.id, "prompt", fileSize);
 
     return ok(c, asset, 201);
   })
@@ -122,7 +123,7 @@ export const crudRoute = new Hono()
       }
 
       await db.delete(assets).where(eq(assets.id, id));
-      await decrementStorageUsage(
+      await decrementAssetStorageUsage(
         session.user.id,
         asset.type as "image" | "video" | "prompt",
         asset.fileSize,

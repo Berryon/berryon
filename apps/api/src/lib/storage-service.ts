@@ -1,77 +1,111 @@
-import type { AssetType } from "@repo/shared";
-import { CANVAS_STORAGE_LIMITS, STORAGE_LIMITS } from "@repo/shared";
+import {
+  type AssetType,
+  getEffectiveMembershipTier,
+  getMembershipEntitlements,
+} from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { user, userStorageUsage } from "../db/schema";
 
-export interface StorageUsage {
+export interface WorkspaceStorageUsage {
   totalBytes: number;
   imageCount: number;
   videoCount: number;
   promptCount: number;
-  limitBytes: number;
+  canvasUploadBytes: number;
+  canvasUploadCount: number;
+  workspaceStorageBytes: number;
+  workspaceStorageLimitBytes: number;
 }
 
-export interface StorageQuotaResult {
+export interface WorkspaceStorageQuotaResult {
   allowed: boolean;
   currentBytes: number;
   limitBytes: number;
 }
 
-async function getStorageLimit(userId: string): Promise<number> {
+interface StorageCounters {
+  totalBytes: number;
+  imageCount: number;
+  videoCount: number;
+  promptCount: number;
+  canvasUploadBytes: number;
+  canvasUploadCount: number;
+}
+
+const EMPTY_STORAGE_COUNTERS: StorageCounters = {
+  totalBytes: 0,
+  imageCount: 0,
+  videoCount: 0,
+  promptCount: 0,
+  canvasUploadBytes: 0,
+  canvasUploadCount: 0,
+};
+
+async function getWorkspaceStorageLimit(userId: string): Promise<number> {
   const db = getDb();
-  const result = await db
-    .select({ storageLimitBytes: user.storageLimitBytes })
+  const [account] = await db
+    .select({
+      membershipTier: user.membershipTier,
+      membershipStatus: user.membershipStatus,
+    })
     .from(user)
     .where(eq(user.id, userId))
     .limit(1);
 
-  if (result[0]?.storageLimitBytes) {
-    return result[0].storageLimitBytes;
-  }
-
-  return STORAGE_LIMITS.free;
+  const tier = getEffectiveMembershipTier({
+    tier: account?.membershipTier ?? "free",
+    status: account?.membershipStatus ?? "inactive",
+  });
+  return getMembershipEntitlements(tier).workspaceStorageLimitBytes;
 }
 
-export async function getStorageUsage(userId: string): Promise<StorageUsage> {
+async function getStorageCounters(userId: string): Promise<StorageCounters> {
   const db = getDb();
   const rows = await db
-    .select()
+    .select({
+      totalBytes: userStorageUsage.totalBytes,
+      imageCount: userStorageUsage.imageCount,
+      videoCount: userStorageUsage.videoCount,
+      promptCount: userStorageUsage.promptCount,
+      canvasUploadBytes: userStorageUsage.canvasUploadBytes,
+      canvasUploadCount: userStorageUsage.canvasUploadCount,
+    })
     .from(userStorageUsage)
     .where(eq(userStorageUsage.userId, userId))
     .limit(1);
 
-  const limitBytes = await getStorageLimit(userId);
+  return rows[0] ?? EMPTY_STORAGE_COUNTERS;
+}
 
-  if (rows.length === 0) {
-    return { totalBytes: 0, imageCount: 0, videoCount: 0, promptCount: 0, limitBytes };
-  }
-
-  const row = rows[0];
+export async function getWorkspaceStorageUsage(userId: string): Promise<WorkspaceStorageUsage> {
+  const [counters, workspaceStorageLimitBytes] = await Promise.all([
+    getStorageCounters(userId),
+    getWorkspaceStorageLimit(userId),
+  ]);
+  const workspaceStorageBytes = counters.totalBytes + counters.canvasUploadBytes;
   return {
-    totalBytes: row.totalBytes,
-    imageCount: row.imageCount,
-    videoCount: row.videoCount,
-    promptCount: row.promptCount,
-    limitBytes,
+    ...counters,
+    workspaceStorageBytes,
+    workspaceStorageLimitBytes,
   };
 }
 
-export async function checkStorageQuota(
+export async function checkWorkspaceStorageQuota(
   userId: string,
   additionalBytes: number,
-): Promise<StorageQuotaResult> {
-  const usage = await getStorageUsage(userId);
+): Promise<WorkspaceStorageQuotaResult> {
+  const usage = await getWorkspaceStorageUsage(userId);
   return {
-    allowed: usage.totalBytes + additionalBytes <= usage.limitBytes,
-    currentBytes: usage.totalBytes,
-    limitBytes: usage.limitBytes,
+    allowed: usage.workspaceStorageBytes + additionalBytes <= usage.workspaceStorageLimitBytes,
+    currentBytes: usage.workspaceStorageBytes,
+    limitBytes: usage.workspaceStorageLimitBytes,
   };
 }
 
 // Drizzle's set builder silently drops computed property keys, so we build
 // the conflict set per asset type with explicit column names.
-function buildIncrementSet(assetType: AssetType, fileSize: number) {
+function buildAssetIncrementSet(assetType: AssetType, fileSize: number) {
   const totalBytes = sql`${userStorageUsage.totalBytes} + ${fileSize}`;
   const updatedAt = new Date();
   switch (assetType) {
@@ -84,7 +118,7 @@ function buildIncrementSet(assetType: AssetType, fileSize: number) {
   }
 }
 
-export async function incrementStorageUsage(
+export async function incrementAssetStorageUsage(
   userId: string,
   assetType: AssetType,
   fileSize: number,
@@ -102,11 +136,11 @@ export async function incrementStorageUsage(
     })
     .onConflictDoUpdate({
       target: userStorageUsage.userId,
-      set: buildIncrementSet(assetType, fileSize),
+      set: buildAssetIncrementSet(assetType, fileSize),
     });
 }
 
-function buildDecrementSet(assetType: AssetType, fileSize: number) {
+function buildAssetDecrementSet(assetType: AssetType, fileSize: number) {
   const totalBytes = sql`GREATEST(${userStorageUsage.totalBytes} - ${fileSize}, 0)`;
   const updatedAt = new Date();
   switch (assetType) {
@@ -131,7 +165,7 @@ function buildDecrementSet(assetType: AssetType, fileSize: number) {
   }
 }
 
-export async function decrementStorageUsage(
+export async function decrementAssetStorageUsage(
   userId: string,
   assetType: AssetType,
   fileSize: number,
@@ -140,71 +174,8 @@ export async function decrementStorageUsage(
 
   await db
     .update(userStorageUsage)
-    .set(buildDecrementSet(assetType, fileSize))
+    .set(buildAssetDecrementSet(assetType, fileSize))
     .where(eq(userStorageUsage.userId, userId));
-}
-
-// ─── Canvas storage helpers ───────────────────────────────────────────────────
-
-export interface CanvasStorageUsageRow {
-  canvasUploadBytes: number;
-  canvasUploadCount: number;
-  canvasLimitBytes: number;
-}
-
-export interface CanvasStorageQuotaResult {
-  allowed: boolean;
-  currentBytes: number;
-  limitBytes: number;
-}
-
-async function getCanvasStorageLimit(userId: string): Promise<number> {
-  const db = getDb();
-  const result = await db
-    .select({ canvasStorageLimitBytes: user.canvasStorageLimitBytes })
-    .from(user)
-    .where(eq(user.id, userId))
-    .limit(1);
-
-  if (result[0]?.canvasStorageLimitBytes) {
-    return result[0].canvasStorageLimitBytes;
-  }
-  return CANVAS_STORAGE_LIMITS.free;
-}
-
-export async function getCanvasStorageUsage(userId: string): Promise<CanvasStorageUsageRow> {
-  const db = getDb();
-  const rows = await db
-    .select({
-      canvasUploadBytes: userStorageUsage.canvasUploadBytes,
-      canvasUploadCount: userStorageUsage.canvasUploadCount,
-    })
-    .from(userStorageUsage)
-    .where(eq(userStorageUsage.userId, userId))
-    .limit(1);
-
-  const canvasLimitBytes = await getCanvasStorageLimit(userId);
-
-  if (rows.length === 0) {
-    return { canvasUploadBytes: 0, canvasUploadCount: 0, canvasLimitBytes };
-  }
-  return {
-    canvasUploadBytes: rows[0].canvasUploadBytes,
-    canvasUploadCount: rows[0].canvasUploadCount,
-    canvasLimitBytes,
-  };
-}
-
-export async function checkCanvasStorageQuota(
-  userId: string,
-  additionalBytes: number,
-): Promise<CanvasStorageQuotaResult> {
-  const usage = await getCanvasStorageUsage(userId);
-  return {
-    allowed: usage.canvasUploadBytes + additionalBytes <= usage.canvasLimitBytes,
-    currentBytes: usage.canvasUploadBytes,
-    limitBytes: usage.canvasLimitBytes,
-  };
 }
 
 export async function incrementCanvasUpload(userId: string, fileSize: number): Promise<void> {
@@ -215,7 +186,7 @@ export async function incrementCanvasUpload(userId: string, fileSize: number): P
       userId,
       canvasUploadBytes: fileSize,
       canvasUploadCount: 1,
-      // legacy asset-library counters default to 0
+      // Asset-library counters are independent workspace-usage details.
       totalBytes: 0,
       imageCount: 0,
       videoCount: 0,

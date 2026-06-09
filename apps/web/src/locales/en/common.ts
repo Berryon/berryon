@@ -140,15 +140,17 @@ export const common = {
     eyebrow: "Membership · USD",
     title: "Plans for image and video work",
     subtitle:
-      "Free is for trial use. Paid plans share model access; higher tiers add monthly credits.",
+      "Free is for trial use. Paid plans share model access; higher tiers add credits and storage.",
     perMonth: "/mo",
     monthlyCredits: "{{count}} monthly credits",
     gptImages: "≈ {{count}} standard images",
     planPill: "{{count}} credits",
-    planCta: "Coming soon",
+    planCta: "Subscribe",
+    checkoutLoading: "Opening checkout...",
+    checkoutFailed: "Failed to open subscription checkout",
     topUpCta: "Use top-up today",
-    disabledCheckoutCta: "Subscription checkout next",
-    footerNote: "Subscription checkout is coming soon. Top-up credits stay available now.",
+    disabledCheckoutCta: "Subscription checkout",
+    footerNote: "Monthly credits refresh each billing period. Top-up credits remain available.",
     billing: {
       monthly: "Monthly",
       annual: "Annual",
@@ -216,6 +218,7 @@ export const common = {
     planStats: {
       credits: "Monthly credits",
       gptImage2: "GPT Image 2",
+      storage: "Workspace storage",
     },
     planFeatures: {
       freeModels: "Basic image models",
@@ -259,6 +262,7 @@ export const common = {
       rows: {
         monthlyPrice: "Price",
         monthlyCredits: "Credits",
+        workspaceStorage: "Storage",
         standardImageOutput: "GPT Image 2",
         nanoBanana2: "Nano Banana 2",
         nanoBananaPro: "Nano Banana Pro · 1K",
@@ -309,7 +313,7 @@ export const common = {
     member: {
       title: "Included with every paid plan",
       subtitle:
-        "Starter, Pro, and Studio include the same paid features. Higher tiers mainly give you more monthly credits and production room.",
+        "Starter, Pro, and Studio include the same paid features. Higher tiers mainly give you more monthly credits, storage, and production room.",
       items: {
         monthlyGrant: {
           label: "Monthly credits",
