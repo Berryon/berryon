@@ -149,6 +149,14 @@ export const assets = {
     page: {
       title: "Moodboards",
       subtitle: "Manage reusable visual directions for Canvas and Agent generation.",
+      hero: {
+        body1: "Save the light, material, composition, and mood you keep returning to.",
+        body2:
+          "Moodboards become generation context in Canvas and Agent flows, so each result lands closer to your taste.",
+        caption1: "Dreamy portraits / blurred film / emotional light",
+        caption2: "Mediterranean wabi-sabi / handmade space / rough still life",
+        switch: "Switch featured style",
+      },
     },
     detail: {
       back: "Back to moodboards",

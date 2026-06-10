@@ -149,6 +149,13 @@ export const assets = {
     page: {
       title: "风格库",
       subtitle: "管理可复用的视觉方向，并在画布和 Agent 生成时作为参考。",
+      hero: {
+        body1: "把你反复追求的光线、材质、构图和情绪保存下来。",
+        body2: "风格板会在画布和 Agent 生成时作为参考，让每次创作更接近你的审美。",
+        caption1: "梦感人像 / 模糊胶片 / 情绪光影",
+        caption2: "地中海侘寂 / 手工空间 / 粗粝静物",
+        switch: "切换展示风格",
+      },
     },
     detail: {
       back: "返回风格库",
