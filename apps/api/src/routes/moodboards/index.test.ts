@@ -153,6 +153,51 @@ describe("moodboard routes", () => {
     ]);
   });
 
+  it("paginates moodboards by updated time and id without skipping newer UUIDs", async () => {
+    const user = await createTestUser();
+    sessionState.userId = user.id;
+    const app = createTestApp();
+    await db.insert(moodboards).values([
+      {
+        id: "55555555-5555-4555-8555-555555555555",
+        userId: user.id,
+        name: "Newest",
+        updatedAt: new Date("2026-01-03T00:00:00.000Z"),
+      },
+      {
+        id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        userId: user.id,
+        name: "Middle",
+        updatedAt: new Date("2026-01-02T00:00:00.000Z"),
+      },
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        userId: user.id,
+        name: "Oldest",
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    ]);
+
+    const firstPage = await app.request("/api/moodboards/list", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ limit: 1 }),
+    });
+    const firstListed = (await firstPage.json()) as MoodboardListJson;
+
+    const secondPage = await app.request("/api/moodboards/list", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ limit: 1, cursor: firstListed.data.nextCursor }),
+    });
+    const secondListed = (await secondPage.json()) as MoodboardListJson;
+
+    expect(firstPage.status).toBe(200);
+    expect(firstListed.data.items.map((item) => item.name)).toEqual(["Newest"]);
+    expect(secondPage.status).toBe(200);
+    expect(secondListed.data.items.map((item) => item.name)).toEqual(["Middle"]);
+  });
+
   it("rejects foreign assets and non-image assets", async () => {
     const user = await createTestUser();
     const otherUser = await createTestUser();

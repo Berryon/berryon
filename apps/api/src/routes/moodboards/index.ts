@@ -23,6 +23,7 @@ type AssetRow = typeof assets.$inferSelect;
 type MoodboardRow = typeof moodboards.$inferSelect;
 type MoodboardItemRow = typeof moodboardItems.$inferSelect;
 type JoinedMoodboardItem = { item: MoodboardItemRow; asset: AssetRow };
+type MoodboardCursor = { updatedAt: Date; id: string };
 
 function toIso(value: Date): string {
   return value.toISOString();
@@ -31,6 +32,26 @@ function toIso(value: Date): string {
 function normalizeTags(tags: string[] | undefined): string[] | undefined {
   if (!tags) return undefined;
   return [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))];
+}
+
+function encodeMoodboardCursor(board: MoodboardRow): string {
+  const payload = JSON.stringify({ updatedAt: board.updatedAt.toISOString(), id: board.id });
+  return Buffer.from(payload, "utf8").toString("base64url");
+}
+
+function parseMoodboardCursor(cursor: string): MoodboardCursor | null {
+  try {
+    const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as {
+      updatedAt?: unknown;
+      id?: unknown;
+    };
+    if (typeof decoded.updatedAt !== "string" || typeof decoded.id !== "string") return null;
+    const updatedAt = new Date(decoded.updatedAt);
+    if (Number.isNaN(updatedAt.getTime())) return null;
+    return { updatedAt, id: decoded.id };
+  } catch {
+    return null;
+  }
 }
 
 function toMoodboardImage(asset: AssetRow): MoodboardImage {
@@ -205,7 +226,16 @@ const moodboardsRoute = new Hono()
       );
       if (searchCondition) conditions.push(searchCondition);
     }
-    if (cursor) conditions.push(lt(moodboards.id, cursor));
+    if (cursor) {
+      const parsedCursor = parseMoodboardCursor(cursor);
+      if (!parsedCursor) return errors.badRequest(c, "Invalid moodboard list cursor");
+      conditions.push(
+        or(
+          lt(moodboards.updatedAt, parsedCursor.updatedAt),
+          and(eq(moodboards.updatedAt, parsedCursor.updatedAt), lt(moodboards.id, parsedCursor.id)),
+        )!,
+      );
+    }
 
     const rows = await db
       .select()
@@ -218,7 +248,7 @@ const moodboardsRoute = new Hono()
     const { groupedItems } = await loadMoodboardRows(session.user.id, boardIds);
     const coverAssets = await loadCoverAssets(session.user.id, rows);
     const items = rows.map((board) => buildMoodboardSummary(board, groupedItems, coverAssets));
-    const nextCursor = rows.length === limit ? rows[rows.length - 1].id : null;
+    const nextCursor = rows.length === limit ? encodeMoodboardCursor(rows[rows.length - 1]) : null;
 
     return ok(c, { items, nextCursor });
   })
