@@ -138,6 +138,18 @@ export const assets = {
       edit: "编辑",
       duplicate: "复制",
       delete: "删除",
+      select: "选择风格板",
+    },
+    filters: {
+      all: "全部",
+      selected: "已选",
+      search: "搜索",
+    },
+    sort: {
+      alphabetical: "按字母顺序",
+      oldest: "最旧",
+      latest: "最新",
+      imageCount: "图片数量",
     },
     confirmDelete: {
       description: "删除这个风格板？已有生成历史会保留当时的快照。",
@@ -145,6 +157,10 @@ export const assets = {
     empty: {
       title: "还没有风格板",
       description: "上传图片或从资产库选择图片，创建可复用的视觉方向。",
+      selectedTitle: "还没有选中的风格板",
+      selectedDescription: "在卡片左上角勾选风格板后，可以在这里集中查看。",
+      noMatchesTitle: "没有匹配的风格板",
+      noMatchesDescription: "换个关键词或清空搜索再试试。",
     },
     page: {
       title: "风格库",

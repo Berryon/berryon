@@ -6,7 +6,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import {
+  CheckIcon,
   DotsThreeIcon,
   ImagesSquareIcon,
   PencilSimpleIcon,
@@ -20,17 +22,50 @@ interface MoodboardCardProps {
   onEdit: (moodboard: MoodboardSummary) => void;
   onDuplicate: (moodboard: MoodboardSummary) => void;
   onDelete: (moodboard: MoodboardSummary) => void;
+  selected?: boolean;
+  onToggleSelected?: (moodboardId: string) => void;
 }
 
 const EMPTY_COLLAGE_SLOT_KEYS = ["empty-slot-0", "empty-slot-1", "empty-slot-2", "empty-slot-3"];
 
-export function MoodboardCard({ moodboard, onEdit, onDuplicate, onDelete }: MoodboardCardProps) {
+export function MoodboardCard({
+  moodboard,
+  onEdit,
+  onDuplicate,
+  onDelete,
+  selected = false,
+  onToggleSelected,
+}: MoodboardCardProps) {
   const { t } = useTranslation("assets");
   const images = moodboard.previewImages.slice(0, 4);
   const emptySlotKeys = EMPTY_COLLAGE_SLOT_KEYS.slice(images.length);
 
   return (
-    <article className="group overflow-hidden rounded-lg border border-border bg-card/70 shadow-sm transition-colors hover:border-border/90">
+    <article
+      className={cn(
+        "group relative overflow-hidden rounded-lg border bg-card/70 shadow-sm transition-colors hover:border-border/90",
+        selected ? "border-primary/70 ring-2 ring-primary/20" : "border-border",
+      )}
+    >
+      {onToggleSelected ? (
+        <button
+          type="button"
+          className={cn(
+            "absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/60 bg-black/45 text-white opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-black/65 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            selected &&
+              "border-primary bg-primary text-primary-foreground opacity-100 hover:bg-primary",
+          )}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleSelected(moodboard.id);
+          }}
+          aria-pressed={selected}
+          aria-label={t("moodboards.actions.select")}
+        >
+          {selected ? <CheckIcon className="h-3.5 w-3.5" weight="bold" /> : null}
+        </button>
+      ) : null}
+
       <button type="button" className="block w-full text-left" onClick={() => onEdit(moodboard)}>
         <div className="grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-px bg-muted">
           {images.length > 0 ? (

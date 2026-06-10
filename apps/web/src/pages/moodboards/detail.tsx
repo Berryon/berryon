@@ -94,7 +94,7 @@ function MoodboardWorkspace({
   if (!data) return <Navigate to={ROUTES.MOODBOARDS} replace />;
 
   return (
-    <section className="flex h-[calc(100vh-104px)] min-h-[640px] w-full flex-col overflow-hidden">
+    <section className="mx-auto flex h-[calc(100vh-104px)] min-h-[640px] w-full max-w-7xl flex-col overflow-hidden">
       <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} accept={IMAGE_ACCEPT} />
 
       <header className="relative shrink-0 border-b border-border/70 pb-6">
@@ -122,19 +122,17 @@ function MoodboardWorkspace({
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto py-8">
-        <div className="mx-auto max-w-6xl">
-          <AddImageActions openFilePicker={openFilePicker} t={t} />
-          <MoodboardImageGrid
-            moodboard={data}
-            removeItem={(itemId) => removeItems.mutate({ moodboardId, itemIds: [itemId] })}
-            t={t}
-          />
-          <AssetPicker
-            assets={availableAssets}
-            addAsset={(assetId) => addItems.mutate({ moodboardId, assetIds: [assetId] })}
-            t={t}
-          />
-        </div>
+        <AddImageActions openFilePicker={openFilePicker} t={t} />
+        <MoodboardImageGrid
+          moodboard={data}
+          removeItem={(itemId) => removeItems.mutate({ moodboardId, itemIds: [itemId] })}
+          t={t}
+        />
+        <AssetPicker
+          assets={availableAssets}
+          addAsset={(assetId) => addItems.mutate({ moodboardId, assetIds: [assetId] })}
+          t={t}
+        />
       </main>
     </section>
   );
@@ -209,7 +207,7 @@ function AddImageActions({
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   return (
-    <div className="mx-auto mb-8 grid max-w-3xl grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+    <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
       <button
         type="button"
         className="rounded-lg border border-border bg-card/55 p-4 text-left transition-colors hover:bg-accent/60"

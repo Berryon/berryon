@@ -138,6 +138,18 @@ export const assets = {
       edit: "Edit",
       duplicate: "Duplicate",
       delete: "Delete",
+      select: "Select moodboard",
+    },
+    filters: {
+      all: "All",
+      selected: "Selected",
+      search: "Search",
+    },
+    sort: {
+      alphabetical: "Alphabetical",
+      oldest: "Oldest",
+      latest: "Latest",
+      imageCount: "Image count",
     },
     confirmDelete: {
       description: "Delete this moodboard? Existing generation history will keep its snapshot.",
@@ -145,6 +157,10 @@ export const assets = {
     empty: {
       title: "No moodboards yet",
       description: "Upload images or choose from assets to create a reusable visual direction.",
+      selectedTitle: "No selected moodboards",
+      selectedDescription: "Select moodboards from the card corner to review them here.",
+      noMatchesTitle: "No matching moodboards",
+      noMatchesDescription: "Try another keyword or clear search.",
     },
     page: {
       title: "Moodboards",
