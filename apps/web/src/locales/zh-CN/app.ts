@@ -18,6 +18,7 @@ export const app = {
     collapse: "收起",
     expand: "展开",
     navigation: "导航",
+    betaLabel: "Beta",
     createProject: "新建项目",
     credits: "算力",
     pro: "Pro",

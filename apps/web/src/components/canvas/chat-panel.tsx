@@ -1,3 +1,4 @@
+import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentEvents } from "@/hooks/use-agent-events";
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
 import { cn } from "@/lib/utils";
@@ -190,6 +191,7 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
         <div className="flex items-center gap-2">
           <AgentIcon className="h-5 w-5 text-foreground" />
           <span className="text-sm font-semibold text-foreground">{t("chat.assistantName")}</span>
+          <BetaBadge label={t("chat.betaLabel")} />
           {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         <div className="flex items-center gap-1">

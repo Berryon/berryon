@@ -18,6 +18,7 @@ export const app = {
     collapse: "Collapse",
     expand: "Expand",
     navigation: "Navigation",
+    betaLabel: "Beta",
     createProject: "Create New Project",
     credits: "Credits",
     pro: "Pro",

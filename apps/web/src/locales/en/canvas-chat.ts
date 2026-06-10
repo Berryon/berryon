@@ -3,6 +3,7 @@ export const chat = {
   stopGeneration: "Stop generation",
   sendMessage: "Send message",
   assistantName: "AI Assistant",
+  betaLabel: "Beta",
   emptyDescription: "Describe what you want and I'll help you create it",
   selectedLabel: "Selected:",
   selectedContextLabel: "Context",

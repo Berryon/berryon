@@ -3,6 +3,7 @@ export const chat = {
   stopGeneration: "停止生成",
   sendMessage: "发送消息",
   assistantName: "AI 助手",
+  betaLabel: "Beta",
   emptyDescription: "描述你想要的内容，我来帮你创作",
   selectedLabel: "已选中:",
   selectedContextLabel: "上下文",

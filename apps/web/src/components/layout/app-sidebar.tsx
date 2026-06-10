@@ -1,3 +1,4 @@
+import { BetaBadge } from "@/components/common/beta-badge";
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { Logo, LogoIcon } from "@/components/common/logo";
 import { SidebarCommunityLink } from "@/components/layout/sidebar-community-link";
@@ -137,8 +138,9 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
             <div className="w-full space-y-4 px-1">
               <div className="space-y-3">
                 <div className="flex items-center justify-between px-2">
-                  <Link to={ROUTES.HOME}>
+                  <Link to={ROUTES.HOME} className="flex min-w-0 items-center gap-2">
                     <Logo size="lg" />
+                    <BetaBadge label={t("sidebar.betaLabel")} className="shrink-0" />
                   </Link>
                 </div>
 

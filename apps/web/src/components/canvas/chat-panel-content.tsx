@@ -1,3 +1,4 @@
+import { BetaBadge } from "@/components/common/beta-badge";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { decideAgentConfirmation } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -10,28 +11,9 @@ import { useTranslation } from "react-i18next";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
 import { MessageBubble } from "./agent-message-bubble";
-import { AgentSkillPicker } from "./agent-skill-picker";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
-
-function StarterPromptButton({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-full bg-background/80 px-3 py-1.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
-    >
-      {label}
-    </button>
-  );
-}
 
 export function ChatPanelContent() {
   const chatHistory = useAgentStore((s) => s.chatHistory);
@@ -41,7 +23,6 @@ export function ChatPanelContent() {
   });
   const editorRef = useAgentStore((s) => s.editorRef);
   const isWorking = useAgentStore((s) => s.isWorking);
-  const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const updateAgentEvent = useAgentStore((s) => s.updateAgentEvent);
   const projectId = useAIStore((s) => s.projectId);
   const queryClient = useQueryClient();
@@ -110,23 +91,11 @@ export function ChatPanelContent() {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
         <AgentIcon className="h-10 w-10 text-muted-foreground" />
         <div>
-          <p className="text-sm font-medium text-foreground">{t("chat.assistantName")}</p>
+          <div className="flex items-center justify-center gap-2">
+            <p className="text-sm font-medium text-foreground">{t("chat.assistantName")}</p>
+            <BetaBadge label={t("chat.betaLabel")} />
+          </div>
           <p className="mt-1 text-xs">{t("chat.emptyDescription")}</p>
-        </div>
-        <AgentSkillPicker />
-        <div className="flex flex-wrap justify-center gap-2">
-          <StarterPromptButton
-            label={t("chat.starterPromptCreate")}
-            onClick={() => setComposerDraft(t("chat.starterPromptCreate"))}
-          />
-          <StarterPromptButton
-            label={t("chat.starterPromptSelection")}
-            onClick={() => setComposerDraft(t("chat.starterPromptSelection"))}
-          />
-          <StarterPromptButton
-            label={t("chat.starterPromptIdeas")}
-            onClick={() => setComposerDraft(t("chat.starterPromptIdeas"))}
-          />
         </div>
       </div>
     );

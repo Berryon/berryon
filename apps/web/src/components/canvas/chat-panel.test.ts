@@ -8,10 +8,12 @@ import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 test("chat panel keeps composer visually separated from the message stream", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
 
+  assert.match(source, /import \{ BetaBadge \} from "@\/components\/common\/beta-badge"/);
   assert.match(source, /import \{ ChatPanelComposer \} from "\.\/chat-panel-composer"/);
   assert.match(source, /import \{ ChatPanelContent \} from "\.\/chat-panel-content"/);
   assert.match(source, /<ChatPanelContent \/>/);
   assert.match(source, /<ChatPanelComposer(?:\s+[^>]*)?\/>/);
+  assert.match(source, /<BetaBadge label=\{t\("chat\.betaLabel"\)\} \/>/);
   assert.match(source, /border-t border-border\/80/);
   assert.match(source, /hsl\(var\(--background\)\/0\.12\)/);
 });
@@ -77,17 +79,18 @@ test("chat panel composer lets users remove individual selected canvas context c
   assert.match(zhLocale, /removeSelectedContextItem/);
 });
 
-test("chat panel content exposes actionable empty-state prompts and clearer message hierarchy", () => {
+test("chat panel content keeps the empty state focused without speculative ability prompts", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
   const bubbleSource = readFileSync(
     resolve(import.meta.dirname, "agent-message-bubble.tsx"),
     "utf8",
   );
 
-  assert.match(source, /chat\.starterPromptCreate/);
-  assert.match(source, /chat\.starterPromptSelection/);
-  assert.match(source, /chat\.starterPromptIdeas/);
-  assert.match(source, /setComposerDraft|onStarterPrompt/);
+  assert.match(source, /chat\.assistantName/);
+  assert.match(source, /chat\.betaLabel/);
+  assert.match(source, /chat\.emptyDescription/);
+  assert.doesNotMatch(source, /chat\.starterPrompt/);
+  assert.doesNotMatch(source, /AgentSkillPicker/);
   assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);
 });
 
@@ -225,23 +228,15 @@ test("chat panel hydrates Agent Runtime v2 events when a project is open", () =>
   assert.match(source, /useAgentEvents\(projectId \?\? undefined\)/);
 });
 
-test("chat panel renders Product Skill picker only in the empty state", () => {
+test("chat panel empty state does not surface Product Skill or starter prompt chips", () => {
   const contentSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-content.tsx"),
     "utf8",
   );
-  const composerSource = readFileSync(
-    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
-    "utf8",
-  );
 
-  assert.match(contentSource, /import \{ AgentSkillPicker \} from "\.\/agent-skill-picker"/);
-  assert.match(contentSource, /<AgentSkillPicker \/>/);
-  assert.doesNotMatch(
-    composerSource,
-    /import \{ AgentSkillPicker \} from "\.\/agent-skill-picker"/,
-  );
-  assert.doesNotMatch(composerSource, /<AgentSkillPicker \/>/);
+  assert.doesNotMatch(contentSource, /chat\.starterPrompt/);
+  assert.doesNotMatch(contentSource, /AgentSkillPicker/);
+  assert.doesNotMatch(contentSource, /chat\.skills\./);
 });
 
 test("agent client sends selected Product Skill with the chat request", () => {
