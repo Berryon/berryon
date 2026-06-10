@@ -1,6 +1,6 @@
 export const publicMessages = {
   header: {
-    pricing: "Pricing",
+    pricing: "Upgrade plan",
     imageTools: "Image Tools",
     discord: "Discord",
     community: "Community",
@@ -21,7 +21,7 @@ export const publicMessages = {
     modeLabel: "Pay As You Go",
     title: "Pricing",
     description: "Pay as you go with credits. Buy only what you need.",
-    subscriptionCta: "Compare subscriptions",
+    subscriptionCta: "Upgrade plan",
     subscriptionSecondaryCta: "Plan monthly usage",
     creditsLabel: "{{count}} credits",
     badges: {

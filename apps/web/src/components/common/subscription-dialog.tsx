@@ -7,6 +7,8 @@ import {
 } from "@/components/ui/dialog";
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/routes";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { useSubscriptionStore } from "@/stores/use-subscription-store";
 import { ArrowRight, Check, EnvelopeSimple } from "@phosphor-icons/react";
@@ -22,6 +24,7 @@ import {
 } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { PlanMatrix } from "./subscription-dialog-comparison";
 
@@ -68,6 +71,9 @@ function isFreePlan(plan: DisplaySubscriptionPlan): plan is typeof FREE_PLAN_CAR
 
 export function SubscriptionDialog() {
   const { isOpen, close } = useSubscriptionStore();
+  const { data: session } = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation("common");
   const [billingInterval, setBillingInterval] = useState<SubscriptionBillingInterval>("monthly");
   const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
@@ -80,6 +86,16 @@ export function SubscriptionDialog() {
 
   const handleStartSubscription = async (plan: PaidSubscriptionPlan) => {
     if (checkoutPlanId) return;
+
+    if (!session) {
+      const loginReturnLocation =
+        location.pathname === ROUTES.LOGIN
+          ? { pathname: ROUTES.HOME, search: "", hash: "" }
+          : location;
+      close();
+      navigate(ROUTES.LOGIN, { state: { from: loginReturnLocation } });
+      return;
+    }
 
     setCheckoutPlanId(plan.id);
     try {

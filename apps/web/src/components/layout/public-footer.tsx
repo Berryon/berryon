@@ -2,11 +2,11 @@ import { Logo } from "@/components/common/logo";
 import { env } from "@/env";
 import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
-const MARKETING_PRICING_URL = "https://berryon.art/pricing";
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
 const MARKETING_TERMS_URL = "https://berryon.art/terms";
 
@@ -44,12 +44,13 @@ export function PublicFooter() {
                 </a>
               </li>
               <li>
-                <a
-                  href={MARKETING_PRICING_URL}
+                <button
+                  type="button"
+                  onClick={openSubscriptionDialog}
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t("public:header.pricing")}
-                </a>
+                </button>
               </li>
             </ul>
           </div>

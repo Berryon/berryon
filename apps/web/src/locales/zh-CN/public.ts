@@ -1,6 +1,6 @@
 export const publicMessages = {
   header: {
-    pricing: "价格",
+    pricing: "升级计划",
     imageTools: "图片工具",
     discord: "Discord",
     community: "社群",
@@ -20,7 +20,7 @@ export const publicMessages = {
     modeLabel: "按量付费",
     title: "价格",
     description: "按需购买算力，用多少买多少。",
-    subscriptionCta: "对比订阅方案",
+    subscriptionCta: "升级计划",
     subscriptionSecondaryCta: "规划月度用量",
     creditsLabel: "{{count}} 算力",
     badges: {

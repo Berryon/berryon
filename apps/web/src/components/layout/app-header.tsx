@@ -30,6 +30,7 @@ import {
   SignOut,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
@@ -40,6 +41,7 @@ const MARKETING_TERMS_URL = "https://berryon.art/terms";
 export function AppHeader() {
   const { data: session } = useSession();
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t, i18n } = useTranslation(["common", "app", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
@@ -84,7 +86,7 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-40 lg:hidden">
       <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-border/80 bg-card/95 px-3 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.18)]">
-        <Sheet>
+        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild className="lg:hidden">
             <Button
               variant="ghost"
@@ -96,7 +98,7 @@ export function AppHeader() {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-72 border-border/70 bg-background/95 p-4">
-            <AppSidebar mobile />
+            <AppSidebar mobile onRequestClose={() => setMobileMenuOpen(false)} />
           </SheetContent>
         </Sheet>
 

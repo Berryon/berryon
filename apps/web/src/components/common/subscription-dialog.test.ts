@@ -67,6 +67,12 @@ test("subscription dialog is a scrollable modal with a top-up fallback", () => {
   assert.match(dialogSource, /<DialogContent/);
   assert.match(dialogSource, /max-h-\[94vh\]/);
   assert.match(dialogSource, /overflow-y-auto/);
+  assert.match(dialogSource, /useSession/);
+  assert.match(dialogSource, /location\.pathname === ROUTES\.LOGIN/);
+  assert.match(
+    dialogSource,
+    /navigate\(ROUTES\.LOGIN, \{ state: \{ from: loginReturnLocation \} \}\)/,
+  );
   assert.match(dialogSource, /openRechargeDialog/);
   assert.match(dialogSource, /api\.api\.checkout\.subscription\.\$post/);
   assert.match(dialogSource, /window\.location\.assign\(json\.data\.checkoutUrl\)/);

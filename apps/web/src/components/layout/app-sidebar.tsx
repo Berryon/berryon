@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { openRechargeDialog } from "@/stores/use-recharge-store";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ChatDots,
   FolderSimple,
@@ -39,6 +39,7 @@ interface AppSidebarProps {
   mobile?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  onRequestClose?: () => void;
 }
 
 interface SidebarNavItem {
@@ -48,7 +49,12 @@ interface SidebarNavItem {
   external?: boolean;
 }
 
-export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSidebarProps) {
+export function AppSidebar({
+  mobile = false,
+  expanded,
+  onExpandedChange,
+  onRequestClose,
+}: AppSidebarProps) {
   const { data: session } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
@@ -81,6 +87,10 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
   const handleSignOut = async () => {
     await authClient.signOut();
     navigate(ROUTES.LOGIN);
+  };
+  const handleOpenSubscription = () => {
+    onRequestClose?.();
+    openSubscriptionDialog();
   };
   const userInitials =
     session?.user.name
@@ -160,18 +170,18 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
 
               <button
                 type="button"
-                onClick={() => openRechargeDialog()}
-                aria-label={t("sidebar.buyCredits")}
+                onClick={handleOpenSubscription}
+                aria-label={t("sidebar.openSubscription")}
                 className="group w-full rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
-                  {t("sidebar.credits")}
+                  {t("sidebar.pro")}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <Lightning className="h-4 w-4 text-primary" weight="fill" />
                   <div className="min-w-0 flex-1">
                     <div className="text-lg font-semibold text-foreground">
-                      {t("sidebar.buyCredits")}
+                      {t("sidebar.upgradeToPro")}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {userData?.credits == null
@@ -270,11 +280,11 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
               <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={() => openRechargeDialog()}
+                  onClick={handleOpenSubscription}
                   className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-primary/[0.08]"
                 >
                   <Lightning className="h-4 w-4 flex-shrink-0 text-primary" weight="fill" />
-                  <span className="truncate">{t("sidebar.buyCredits")}</span>
+                  <span className="truncate">{t("sidebar.upgradeToPro")}</span>
                 </button>
 
                 <FeedbackDialog
@@ -332,13 +342,13 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={() => openRechargeDialog()}
+                      onClick={handleOpenSubscription}
                       className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[0.04] text-foreground transition-colors hover:bg-primary/[0.08]"
                     >
                       <Lightning className="h-4 w-4 text-primary" weight="fill" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right">{t("sidebar.buyCredits")}</TooltipContent>
+                  <TooltipContent side="right">{t("sidebar.upgradeToPro")}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>

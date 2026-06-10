@@ -75,14 +75,14 @@ test("app sidebar links product updates to the marketing apex", () => {
   assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
 });
 
-test("app sidebar opens the recharge dialog from the primary billing entrypoint", () => {
+test("app sidebar opens the subscription dialog from upgrade plan entrypoints", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
 
-  assert.match(sidebarSource, /openRechargeDialog/);
-  assert.match(sidebarSource, /sidebar\.buyCredits/);
-  assert.doesNotMatch(sidebarSource, /openSubscriptionDialog/);
-  assert.doesNotMatch(sidebarSource, /sidebar\.upgradeToPro/);
+  assert.match(sidebarSource, /openSubscriptionDialog/);
+  assert.match(sidebarSource, /sidebar\.upgradeToPro/);
+  assert.match(sidebarSource, /sidebar\.openSubscription/);
+  assert.doesNotMatch(sidebarSource, /openRechargeDialog/);
 });
 
 function collectTsFiles(directory: string): string[] {

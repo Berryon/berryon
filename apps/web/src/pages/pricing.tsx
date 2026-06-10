@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatCount, formatCurrency } from "@/i18n/format";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { Check } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES } from "@repo/shared";
 import { useTranslation } from "react-i18next";
@@ -99,8 +100,12 @@ export function PricingPage() {
                 </ul>
               </CardContent>
               <CardFooter>
-                <Button className="w-full" variant={pkg.popular ? "default" : "outline"} disabled>
-                  {t("common:actions.comingSoon")}
+                <Button
+                  className="w-full"
+                  variant={pkg.popular ? "default" : "outline"}
+                  onClick={openSubscriptionDialog}
+                >
+                  {t("public:pricingPage.subscriptionCta")}
                 </Button>
               </CardFooter>
             </Card>

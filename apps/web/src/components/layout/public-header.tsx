@@ -8,12 +8,13 @@ import { useSession } from "@/lib/auth-client";
 import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { List } from "@phosphor-icons/react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
-const MARKETING_PRICING_URL = "https://berryon.art/pricing";
 
 interface PublicHeaderProps {
   transparent?: boolean;
@@ -22,6 +23,7 @@ interface PublicHeaderProps {
 export function PublicHeader({ transparent = false }: PublicHeaderProps) {
   const { data: session, isPending } = useSession();
   const scrolled = useScroll(10);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t, i18n } = useTranslation(["common", "public"]);
 
   const showSolid = !transparent || scrolled;
@@ -29,6 +31,10 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
     locale: i18n.resolvedLanguage,
     discordUrl: env.VITE_DISCORD_URL,
   });
+  const handleOpenSubscription = () => {
+    setMobileMenuOpen(false);
+    openSubscriptionDialog();
+  };
 
   return (
     <header
@@ -51,12 +57,13 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
           >
             {t("public:header.imageTools")}
           </a>
-          <a
-            href={MARKETING_PRICING_URL}
+          <button
+            type="button"
+            onClick={handleOpenSubscription}
             className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
           >
             {t("public:header.pricing")}
-          </a>
+          </button>
           <a
             href={communityLink.href}
             target="_blank"
@@ -84,7 +91,7 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
             )}
           </div>
 
-          <Sheet>
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild className="md:hidden">
               <Button variant="ghost" size="sm" className="h-10 w-10 rounded-xl px-0">
                 <List className="h-5 w-5" />
@@ -102,12 +109,13 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
                 >
                   {t("public:header.imageTools")}
                 </a>
-                <a
-                  href={MARKETING_PRICING_URL}
+                <button
+                  type="button"
+                  onClick={handleOpenSubscription}
                   className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t("public:header.pricing")}
-                </a>
+                </button>
                 <a
                   href={communityLink.href}
                   target="_blank"
