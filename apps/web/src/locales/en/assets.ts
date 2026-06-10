@@ -160,7 +160,7 @@ export const assets = {
     },
     detail: {
       back: "Back to moodboards",
-      subtitle: "Collect images and organize style notes for generation context.",
+      subtitle: "Add images. They will be used as visual references during generation.",
       save: "Save",
       namePlaceholder: "Untitled Moodboard",
       summaryPlaceholder:

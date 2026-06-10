@@ -2,7 +2,6 @@ import { AssetUploadInput, useAssetUpload } from "@/components/assets/asset-uplo
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useAssetList } from "@/hooks/use-assets";
 import {
   useAddMoodboardItems,
@@ -47,16 +46,10 @@ function MoodboardWorkspace({
   const removeItems = useRemoveMoodboardItems();
   const { data: assetData } = useAssetList({ type: "image" });
   const [name, setName] = useState("");
-  const [styleSummary, setStyleSummary] = useState("");
-  const [description, setDescription] = useState("");
-  const [tagsInput, setTagsInput] = useState("");
 
   useEffect(() => {
     if (!data) return;
     setName(data.name);
-    setStyleSummary(data.styleSummary);
-    setDescription(data.description);
-    setTagsInput(data.tags.join(", "));
   }, [data]);
 
   const uploadOptions = useMemo(
@@ -80,12 +73,6 @@ function MoodboardWorkspace({
     await updateMoodboard.mutateAsync({
       moodboardId,
       name,
-      styleSummary,
-      description,
-      tags: tagsInput
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter(Boolean),
     });
   };
 
@@ -103,77 +90,32 @@ function MoodboardWorkspace({
     <section className="flex h-[calc(100vh-104px)] min-h-[640px] w-full flex-col overflow-hidden">
       <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} accept={IMAGE_ACCEPT} />
 
-      <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border/70 pb-4">
-        <div className="min-w-0">
-          <Button asChild variant="ghost" size="sm" className="mb-2 h-8 rounded-full px-2">
-            <Link to={ROUTES.MOODBOARDS}>
-              <ArrowLeftIcon className="h-4 w-4" />
-              {t("moodboards.detail.back")}
-            </Link>
-          </Button>
+      <header className="relative shrink-0 border-b border-border/70 pb-6">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="absolute left-0 top-1 h-8 rounded-full px-2"
+        >
+          <Link to={ROUTES.MOODBOARDS}>
+            <ArrowLeftIcon className="h-4 w-4" />
+            {t("moodboards.detail.back")}
+          </Link>
+        </Button>
+
+        <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
           <Input
-            className="h-11 max-w-xl border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
+            className="h-auto border-0 bg-transparent p-0 text-center text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
             value={name}
             onChange={(event) => setName(event.target.value)}
             onBlur={handleSaveMeta}
             placeholder={t("moodboards.detail.namePlaceholder")}
           />
-          <p className="text-sm text-muted-foreground">{t("moodboards.detail.subtitle")}</p>
         </div>
-        <Button type="button" className="h-9 rounded-full px-4" onClick={handleSaveMeta}>
-          {t("moodboards.detail.save")}
-        </Button>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(280px,360px)_1fr] overflow-hidden">
-        <aside className="space-y-5 overflow-y-auto border-r border-border/70 py-5 pr-5">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="moodboard-style-summary"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              {t("moodboards.editor.summary")}
-            </label>
-            <Textarea
-              id="moodboard-style-summary"
-              className="min-h-32 resize-none"
-              value={styleSummary}
-              onChange={(event) => setStyleSummary(event.target.value)}
-              onBlur={handleSaveMeta}
-              placeholder={t("moodboards.detail.summaryPlaceholder")}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label
-              htmlFor="moodboard-description"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              {t("moodboards.editor.notes")}
-            </label>
-            <Textarea
-              id="moodboard-description"
-              className="min-h-24 resize-none"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              onBlur={handleSaveMeta}
-              placeholder={t("moodboards.detail.notesPlaceholder")}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="moodboard-tags" className="text-xs font-medium text-muted-foreground">
-              {t("moodboards.editor.tags")}
-            </label>
-            <Input
-              id="moodboard-tags"
-              value={tagsInput}
-              onChange={(event) => setTagsInput(event.target.value)}
-              onBlur={handleSaveMeta}
-              placeholder={t("moodboards.detail.tagsPlaceholder")}
-            />
-          </div>
-        </aside>
-
-        <main className="min-w-0 overflow-y-auto py-5 pl-5">
+      <main className="min-h-0 flex-1 overflow-y-auto py-8">
+        <div className="mx-auto max-w-6xl">
           <AddImageActions openFilePicker={openFilePicker} t={t} />
           <MoodboardImageGrid
             moodboard={data}
@@ -185,8 +127,8 @@ function MoodboardWorkspace({
             addAsset={(assetId) => addItems.mutate({ moodboardId, assetIds: [assetId] })}
             t={t}
           />
-        </main>
-      </div>
+        </div>
+      </main>
     </section>
   );
 }
@@ -199,7 +141,7 @@ function AddImageActions({
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   return (
-    <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+    <div className="mx-auto mb-8 grid max-w-3xl grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
       <button
         type="button"
         className="rounded-lg border border-border bg-card/55 p-4 text-left transition-colors hover:bg-accent/60"
@@ -294,7 +236,7 @@ function AssetPicker({
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   return (
-    <section className="border-t border-border/70 pt-5">
+    <section className="border-t border-border/70 pt-6">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground">
           {t("moodboards.detail.addFromAssets")}

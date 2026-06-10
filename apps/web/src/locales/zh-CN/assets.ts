@@ -159,7 +159,7 @@ export const assets = {
     },
     detail: {
       back: "返回风格库",
-      subtitle: "收集图片并整理风格摘要，用作生成时的参考上下文。",
+      subtitle: "添加图片，生成时会作为视觉参考使用。",
       save: "保存",
       namePlaceholder: "未命名风格板",
       summaryPlaceholder: "描述画面气质、色彩、构图、材质、镜头或排版偏好。",
