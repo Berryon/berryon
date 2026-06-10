@@ -119,6 +119,14 @@ test("subscription prices use compact USD formatting and rolling digits", () => 
   assert.doesNotMatch(combinedSource, /US\$/);
 });
 
+test("subscription plan cards keep comparison slots aligned", () => {
+  assert.match(dialogSource, /flex h-7 items-start justify-between/);
+  assert.match(dialogSource, /mt-3 flex h-7 items-center gap-2/);
+  assert.match(dialogSource, /mt-3 h-\[58px\]/);
+  assert.match(dialogSource, /flex h-16 flex-wrap items-end/);
+  assert.match(dialogSource, /min-h-\[74px\]/);
+});
+
 test("subscription dialog starts with plans and keeps the rest compact", () => {
   assert.match(dialogSource, /max-w-\[1320px\]/);
   assert.match(dialogSource, /space-y-8/);

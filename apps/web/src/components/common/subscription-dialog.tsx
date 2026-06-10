@@ -380,36 +380,39 @@ function SubscriptionPlanCard({
         <div className="pointer-events-none absolute inset-x-5 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.62),transparent)]" />
       ) : null}
 
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex h-7 items-start justify-between gap-4">
         <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
           {t(`subscription.planLabels.${plan.id}`)}
         </div>
         <div className="flex max-w-[68%] flex-wrap items-center justify-end gap-2">
-          {plan.visual === "pro" ? (
-            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black">
-              {t("subscription.badges.bestValue")}
-            </span>
-          ) : null}
-          {plan.visual === "pro" ? (
-            <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-xs font-medium text-foreground/70">
-              {t("subscription.badges.popular")}
-            </span>
-          ) : null}
           <div className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-xs font-medium text-foreground/60">
             {planPill}
           </div>
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-3 flex h-7 items-center gap-2">
+        {plan.visual === "pro" ? (
+          <>
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black">
+              {t("subscription.badges.bestValue")}
+            </span>
+            <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-xs font-medium text-foreground/70">
+              {t("subscription.badges.popular")}
+            </span>
+          </>
+        ) : null}
+      </div>
+
+      <div className="mt-3 h-[58px]">
         <h3 className="text-lg font-semibold">{t(`subscription.plans.${plan.id}.name`)}</h3>
         <p className="mt-1 text-sm leading-5 text-foreground/60">
           {t(`subscription.plans.${plan.id}.tagline`)}
         </p>
       </div>
 
-      <div className="mt-5 space-y-4">
-        <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+      <div className="mt-4 space-y-4">
+        <div className="flex h-16 flex-wrap items-end gap-x-2 gap-y-1">
           {annualBilling ? (
             <span className="pb-1 text-sm font-medium text-foreground/40 line-through">
               {monthlyPrice}
@@ -424,18 +427,13 @@ function SubscriptionPlanCard({
         </div>
         {paidPlan ? (
           <div
-            className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+            className={`flex min-h-[74px] flex-col justify-center gap-1 rounded-xl border px-3 py-2 text-xs ${
               plan.visual === "pro"
                 ? "border-white/20 bg-white/[0.08] text-white/85"
                 : "border-white/10 bg-white/[0.035] text-foreground/55"
             }`}
           >
-            {plan.visual === "pro" ? (
-              <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-black">
-                {t("subscription.badges.bestValue")}
-              </span>
-            ) : null}
-            <span className="font-medium">
+            <span className="font-medium leading-5">
               {annualBilling
                 ? t("subscription.billing.annualActiveSavings", {
                     percent: discountPercent,
@@ -443,13 +441,13 @@ function SubscriptionPlanCard({
                   })
                 : t("subscription.billing.annualSavings", { savings: annualSavings })}
             </span>
-            {annualBilling ? (
-              <span className="text-foreground/45">
-                {t("subscription.billing.annualBilling", { price: annualPrice })}
-              </span>
-            ) : null}
+            <span className="text-foreground/45">
+              {t("subscription.billing.annualBilling", { price: annualPrice })}
+            </span>
           </div>
-        ) : null}
+        ) : (
+          <div className="min-h-[74px]" aria-hidden />
+        )}
         <div className="grid gap-2 rounded-xl border border-white/10 bg-black/25 p-3">
           <PlanStat label={t("subscription.planStats.credits")} value={creditValue} />
           <PlanStat label={t("subscription.planStats.gptImage2")} value={outputValue} />
