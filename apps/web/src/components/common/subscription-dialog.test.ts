@@ -23,6 +23,8 @@ const zhCommonSource = readFileSync(
   resolve(import.meta.dirname, "../../locales/zh-CN/common.ts"),
   "utf8",
 );
+const priceSource = readFileSync(resolve(import.meta.dirname, "./subscription-price.tsx"), "utf8");
+const cssSource = readFileSync(resolve(import.meta.dirname, "../../index.css"), "utf8");
 
 test("subscription dialog keeps GPT Image 2 at the shared 8-credit anchor", () => {
   const combinedSource = `${dialogSource}\n${comparisonSource}`;
@@ -98,7 +100,23 @@ test("subscription dialog supports annual billing from the shared catalog", () =
   assert.match(comparisonSource, /billingInterval: SubscriptionBillingInterval/);
   assert.match(comparisonSource, /getSubscriptionMonthlyPriceUsd/);
   assert.match(enCommonSource, /Save up to 20%/);
+  assert.match(enCommonSource, /Annual saves/);
+  assert.match(enCommonSource, /Best value/);
   assert.match(zhCommonSource, /最高省 20%/);
+  assert.match(zhCommonSource, /年付每年省/);
+  assert.match(zhCommonSource, /最划算/);
+});
+
+test("subscription prices use compact USD formatting and rolling digits", () => {
+  const combinedSource = `${dialogSource}\n${comparisonSource}\n${priceSource}`;
+
+  assert.match(priceSource, /`\$\$\{formatCount\(priceUsd, language\)\}`/);
+  assert.match(priceSource, /function RollingPriceGlyphs/);
+  assert.match(priceSource, /berryon-price-roll-char/);
+  assert.match(cssSource, /@keyframes berryon-price-roll/);
+  assert.match(cssSource, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(combinedSource, /formatCurrency/);
+  assert.doesNotMatch(combinedSource, /US\$/);
 });
 
 test("subscription dialog starts with plans and keeps the rest compact", () => {

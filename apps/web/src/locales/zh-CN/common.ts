@@ -149,11 +149,14 @@ export const common = {
       monthly: "月付",
       annual: "年付",
       annualBadge: "最高省 20%",
-      annualBilling: "按年付费，{{price}}/年",
+      annualSavings: "年付每年省 {{savings}}",
+      annualActiveSavings: "省 {{percent}}% · 每年少 {{savings}}",
+      annualBilling: "按年付费 {{price}}",
       discount: "省 {{percent}}%",
     },
     badges: {
       popular: "最受欢迎",
+      bestValue: "最划算",
     },
     sections: {
       plans: {

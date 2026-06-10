@@ -5,7 +5,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCount, formatCurrency } from "@/i18n/format";
+import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { PlanMatrix } from "./subscription-dialog-comparison";
+import { PriceAmount, formatPlanPrice } from "./subscription-price";
 
 const FREE_PLAN_CARD = {
   id: "free",
@@ -199,10 +200,6 @@ export function SubscriptionDialog() {
   );
 }
 
-function formatPlanPrice(priceUsd: number, language: "zh-CN" | "en") {
-  return formatCurrency(priceUsd * 100, "usd", language).replace(/\.00$/, "");
-}
-
 function formatStorageLimit(bytes: number, language: "zh-CN" | "en") {
   return `${formatCount(bytes / 1024 / 1024 / 1024, language)} GB`;
 }
@@ -340,9 +337,8 @@ function SubscriptionPlanCard({
   const freePlan = isFreePlan(plan);
   const paidPlan = freePlan ? null : plan;
   const annualBilling = paidPlan !== null && billingInterval === "annual";
-  const planPrice = freePlan
-    ? t("subscription.free.price")
-    : formatPlanPrice(getSubscriptionMonthlyPriceUsd(plan, billingInterval), language);
+  const priceUsd = paidPlan ? getSubscriptionMonthlyPriceUsd(paidPlan, billingInterval) : 0;
+  const planPrice = freePlan ? t("subscription.free.price") : formatPlanPrice(priceUsd, language);
   const planPill = freePlan
     ? t("subscription.free.planPill")
     : t("subscription.planPill", { count: formatCount(plan.monthlyCredits, language) });
@@ -362,6 +358,10 @@ function SubscriptionPlanCard({
     ? formatPlanPrice(getSubscriptionAnnualPriceUsd(paidPlan), language)
     : "";
   const monthlyPrice = paidPlan ? formatPlanPrice(paidPlan.monthlyPriceUsd, language) : "";
+  const annualSavingsUsd = paidPlan
+    ? paidPlan.monthlyPriceUsd * 12 - getSubscriptionAnnualPriceUsd(paidPlan)
+    : 0;
+  const annualSavings = paidPlan ? formatPlanPrice(annualSavingsUsd, language) : "";
   const discountPercent = paidPlan ? getSubscriptionDiscountPercent(paidPlan) : 0;
   const isCheckingOut = checkoutPlanId === plan.id;
   const isCheckoutBlocked = checkoutPlanId !== null && !isCheckingOut;
@@ -387,6 +387,11 @@ function SubscriptionPlanCard({
         <div className="flex max-w-[68%] flex-wrap items-center justify-end gap-2">
           {plan.visual === "pro" ? (
             <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black">
+              {t("subscription.badges.bestValue")}
+            </span>
+          ) : null}
+          {plan.visual === "pro" ? (
+            <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-xs font-medium text-foreground/70">
               {t("subscription.badges.popular")}
             </span>
           ) : null}
@@ -410,19 +415,39 @@ function SubscriptionPlanCard({
               {monthlyPrice}
             </span>
           ) : null}
-          <span className="text-4xl font-semibold tracking-tight">{planPrice}</span>
+          <span className="text-4xl font-semibold tracking-tight">
+            {freePlan ? planPrice : <PriceAmount priceUsd={priceUsd} language={language} />}
+          </span>
           {freePlan ? null : (
             <span className="pb-1 text-xs text-foreground/50">{t("subscription.perMonth")}</span>
           )}
         </div>
-        {annualBilling ? (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 font-semibold text-white/80">
-              {t("subscription.billing.discount", { percent: discountPercent })}
+        {paidPlan ? (
+          <div
+            className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+              plan.visual === "pro"
+                ? "border-white/20 bg-white/[0.08] text-white/85"
+                : "border-white/10 bg-white/[0.035] text-foreground/55"
+            }`}
+          >
+            {plan.visual === "pro" ? (
+              <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-black">
+                {t("subscription.badges.bestValue")}
+              </span>
+            ) : null}
+            <span className="font-medium">
+              {annualBilling
+                ? t("subscription.billing.annualActiveSavings", {
+                    percent: discountPercent,
+                    savings: annualSavings,
+                  })
+                : t("subscription.billing.annualSavings", { savings: annualSavings })}
             </span>
-            <span className="text-foreground/50">
-              {t("subscription.billing.annualBilling", { price: annualPrice })}
-            </span>
+            {annualBilling ? (
+              <span className="text-foreground/45">
+                {t("subscription.billing.annualBilling", { price: annualPrice })}
+              </span>
+            ) : null}
           </div>
         ) : null}
         <div className="grid gap-2 rounded-xl border border-white/10 bg-black/25 p-3">

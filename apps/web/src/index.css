@@ -119,6 +119,23 @@
   }
 }
 
+@keyframes berryon-price-roll {
+  0% {
+    opacity: 0;
+    transform: translateY(0.72em);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.berryon-price-roll-char {
+  animation: berryon-price-roll 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .berryon-loader-animation {
     display: none;
@@ -127,6 +144,10 @@
   .berryon-loader-fallback {
     border-color: hsl(var(--muted-foreground) / 0.35);
     border-top-color: hsl(var(--foreground));
+    animation: none;
+  }
+
+  .berryon-price-roll-char {
     animation: none;
   }
 }

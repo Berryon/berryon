@@ -155,11 +155,14 @@ export const common = {
       monthly: "Monthly",
       annual: "Annual",
       annualBadge: "Save up to 20%",
-      annualBilling: "Billed yearly, {{price}}/year",
+      annualSavings: "Annual saves {{savings}}/year",
+      annualActiveSavings: "Save {{percent}}% · {{savings}}/year off",
+      annualBilling: "Billed yearly at {{price}}",
       discount: "Save {{percent}}%",
     },
     badges: {
       popular: "Most popular",
+      bestValue: "Best value",
     },
     sections: {
       plans: {

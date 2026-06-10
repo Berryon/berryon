@@ -1,4 +1,4 @@
-import { formatCount, formatCurrency } from "@/i18n/format";
+import { formatCount } from "@/i18n/format";
 import {
   BERRYON_SUBSCRIPTION_PLANS,
   type BerryonSubscriptionPlan,
@@ -10,6 +10,7 @@ import {
   quoteVideoCredits,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { formatPlanPrice } from "./subscription-price";
 
 const SEEDANCE_SAMPLE_SECONDS = 5;
 
@@ -54,10 +55,6 @@ function comparisonCreditDelta(monthlyCredits: number, comparisonCredits: number
     imageCount(monthlyCredits, GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR) -
     imageCount(comparisonCredits, GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR)
   );
-}
-
-function formatPlanPrice(priceUsd: number, language: "zh-CN" | "en") {
-  return formatCurrency(priceUsd * 100, "usd", language).replace(/\.00$/, "");
 }
 
 function formatStorageLimit(bytes: number, language: "zh-CN" | "en") {
