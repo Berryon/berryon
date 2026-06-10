@@ -1,10 +1,15 @@
 import { useAgentEvents } from "@/hooks/use-agent-events";
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { cn } from "@/lib/utils";
+import {
+  AGENT_PANEL_MAX_WIDTH,
+  AGENT_PANEL_MIN_WIDTH,
+  useAgentStore,
+} from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { SparkleIcon, SpinnerGapIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import type { BrandContext } from "@repo/shared";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentIcon } from "./agent-icon";
 import { ChatPanelComposer } from "./chat-panel-composer";
@@ -51,7 +56,15 @@ function BrandContextStrip({ brandContext }: ChatPanelProps) {
 }
 
 function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
-  const { closePanel, clearHistory, hydrateMessages, isWorking, chatHistory } = useAgentStore();
+  const {
+    closePanel,
+    clearHistory,
+    hydrateMessages,
+    isWorking,
+    chatHistory,
+    agentPanelWidth,
+    setAgentPanelWidth,
+  } = useAgentStore();
   const hasAgentEvents = useAgentStore((s) =>
     Object.values(s.agentEventsByRunId).some((events) => events.length > 0),
   );
@@ -62,6 +75,8 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
   const clearMutation = useClearAgentMessages(projectId ?? undefined);
   // Track which projectId we last hydrated for
   const hydratedProjectRef = useRef<string | null>(null);
+  const resizeDragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const [isResizing, setIsResizing] = useState(false);
 
   // When projectId changes, clear store so new project's messages can hydrate
   useEffect(() => {
@@ -88,12 +103,88 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
     clearMutation.mutate();
   }, [clearHistory, clearMutation]);
   const canClearHistory = chatHistory.length > 0 || hasAgentEvents;
+  const handleResizePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      resizeDragRef.current = { startX: event.clientX, startWidth: agentPanelWidth };
+      setIsResizing(true);
+    },
+    [agentPanelWidth],
+  );
+
+  const handleResizeKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setAgentPanelWidth(agentPanelWidth + 24);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setAgentPanelWidth(agentPanelWidth - 24);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        setAgentPanelWidth(AGENT_PANEL_MIN_WIDTH);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        setAgentPanelWidth(AGENT_PANEL_MAX_WIDTH);
+      }
+    },
+    [agentPanelWidth, setAgentPanelWidth],
+  );
+
+  useEffect(() => {
+    if (!isResizing) return;
+
+    const previousCursor = document.body.style.cursor;
+    const previousUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const drag = resizeDragRef.current;
+      if (!drag) return;
+      setAgentPanelWidth(drag.startWidth + drag.startX - event.clientX);
+    };
+
+    const stopResize = () => {
+      resizeDragRef.current = null;
+      setIsResizing(false);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", stopResize);
+    window.addEventListener("pointercancel", stopResize);
+
+    return () => {
+      document.body.style.cursor = previousCursor;
+      document.body.style.userSelect = previousUserSelect;
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", stopResize);
+      window.removeEventListener("pointercancel", stopResize);
+    };
+  }, [isResizing, setAgentPanelWidth]);
 
   return (
     <div
       onWheelCapture={preventHorizontalSwipe}
-      className="pointer-events-auto fixed bottom-4 right-4 top-16 z-[200] flex w-[360px] select-text flex-col rounded-[18px] border border-border/80 bg-popover/75 backdrop-blur-md overscroll-contain"
+      className="pointer-events-auto fixed inset-y-0 right-0 z-[200] flex w-full max-w-full select-text flex-col border-border/80 border-l bg-popover/[0.82] shadow-[-18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]"
+      style={{ width: agentPanelWidth }}
     >
+      <div
+        role="separator"
+        aria-label={t("chat.resizePanel")}
+        aria-orientation="vertical"
+        aria-valuemin={AGENT_PANEL_MIN_WIDTH}
+        aria-valuemax={AGENT_PANEL_MAX_WIDTH}
+        aria-valuenow={agentPanelWidth}
+        tabIndex={0}
+        onPointerDown={handleResizePointerDown}
+        onKeyDown={handleResizeKeyDown}
+        className={cn(
+          "absolute inset-y-0 -left-1.5 z-20 flex w-3 cursor-col-resize justify-center outline-none transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/[0.02] hover:before:bg-border focus-visible:before:bg-ring",
+          isResizing && "bg-foreground/[0.03] before:bg-ring",
+        )}
+      />
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">

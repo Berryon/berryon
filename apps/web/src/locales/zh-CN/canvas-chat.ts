@@ -23,6 +23,7 @@ export const chat = {
   retryAction: "重试",
   clearHistory: "清空聊天记录",
   closePanel: "关闭面板",
+  resizePanel: "调整助手面板宽度",
   retryAttempt: "（第 {{count}} 次尝试）",
   autoModel: "自动",
   generationTask: {

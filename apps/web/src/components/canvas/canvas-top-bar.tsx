@@ -3,6 +3,7 @@ import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { AGENT_PANEL_TOP_BAR_GAP, useAgentStore } from "@/stores/use-agent-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import {
   ArrowLeftIcon,
@@ -14,7 +15,14 @@ import {
 } from "@phosphor-icons/react";
 import type { BrandBrief } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
-import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BrandKitDrawer } from "./brand-kit-drawer";
@@ -39,7 +47,7 @@ function SurfaceButton({ className, ...props }: ComponentProps<typeof Button>) {
       variant="outline"
       size="sm"
       className={cn(
-        "h-10 rounded-full border-border/80 bg-popover/75 backdrop-blur-md px-4 text-foreground hover:bg-accent/85 hover:text-foreground",
+        "h-10 shrink-0 rounded-full border-border/80 bg-popover/75 backdrop-blur-md px-4 text-foreground hover:bg-accent/85 hover:text-foreground",
         className,
       )}
       {...props}
@@ -62,7 +70,7 @@ function SaveStateChip({
       onClick={onSave}
       disabled={isBusy}
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-3 text-[11px] font-medium shadow-[inset_0_1px_0_hsl(var(--background)/0.9)] transition-colors",
+        "inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-3 text-[11px] font-medium shadow-[inset_0_1px_0_hsl(var(--background)/0.9)] transition-colors",
         isBusy
           ? "cursor-wait text-foreground/80"
           : isSaved
@@ -161,7 +169,7 @@ function EditableProjectName({
     <button
       type="button"
       onClick={() => setIsEditing(true)}
-      className="px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground/80"
+      className="block min-w-0 flex-1 truncate whitespace-nowrap px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground/80"
       title={t("topBar.clickToRename")}
     >
       {name}
@@ -189,7 +197,7 @@ function CreditsBadge() {
     <button
       type="button"
       onClick={() => openRechargeDialog()}
-      className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-popover/75 px-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-accent/85"
+      className="pointer-events-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-popover/75 px-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-accent/85"
       title={t("topBar.buyCredits")}
     >
       <LightningIcon className="h-3.5 w-3.5 text-primary" weight="fill" />
@@ -214,6 +222,13 @@ export function CanvasTopBar({
   const location = useLocation();
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const [isBrandDrawerOpen, setIsBrandDrawerOpen] = useState(false);
+  const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
+  const agentPanelWidth = useAgentStore((s) => s.agentPanelWidth);
+  const topBarStyle = isAgentPanelOpen
+    ? ({
+        "--agent-panel-offset": `${agentPanelWidth + AGENT_PANEL_TOP_BAR_GAP}px`,
+      } as CSSProperties)
+    : undefined;
 
   const handleBack = useCallback(() => {
     // location.key === "default" means this is the initial history entry
@@ -227,14 +242,20 @@ export function CanvasTopBar({
 
   return (
     <>
-      <div className="pointer-events-none fixed left-6 right-6 top-6 z-[300]">
-        <div className="flex items-center justify-between gap-4">
-          <div className="pointer-events-auto flex items-center gap-2">
+      <div
+        className={cn(
+          "pointer-events-none fixed top-6 left-6 z-[300] transition-[right] duration-200 ease-out",
+          isAgentPanelOpen ? "right-6 md:right-[var(--agent-panel-offset)]" : "right-6",
+        )}
+        style={topBarStyle}
+      >
+        <div className="flex min-w-0 items-center justify-between gap-4">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-2">
             <SurfaceButton className="pl-3.5 pr-4" onClick={handleBack}>
               <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
               {t("topBar.back")}
             </SurfaceButton>
-            <div className="flex items-center gap-2 rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md">
+            <div className="flex max-w-[300px] min-w-0 items-center gap-2 overflow-hidden rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md">
               <EditableProjectName name={projectName} onRename={onRename} />
               <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
             </div>
@@ -245,7 +266,7 @@ export function CanvasTopBar({
               />
             ) : null}
           </div>
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-2">
             <SurfaceButton onClick={() => setIsPublishOpen(true)}>
               <ShareNetworkIcon className="mr-1.5 h-4 w-4" />
               {t("publish.button")}

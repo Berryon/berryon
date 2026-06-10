@@ -26,6 +26,36 @@ test("chat panel composer exposes stronger chat affordances", () => {
   assert.match(source, /autoFocus|focus\(\)/);
 });
 
+test("chat panel exposes a resizable dock edge for width changes", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
+  const topBarSource = readFileSync(resolve(import.meta.dirname, "canvas-top-bar.tsx"), "utf8");
+  const enLocale = readFileSync(
+    resolve(import.meta.dirname, "../../locales/en/canvas-chat.ts"),
+    "utf8",
+  );
+  const zhLocale = readFileSync(
+    resolve(import.meta.dirname, "../../locales/zh-CN/canvas-chat.ts"),
+    "utf8",
+  );
+
+  assert.match(source, /role="separator"/);
+  assert.match(source, /chat\.resizePanel/);
+  assert.match(source, /onPointerDown=\{handleResizePointerDown\}/);
+  assert.match(source, /cursor-col-resize/);
+  assert.match(source, /aria-valuenow=\{agentPanelWidth\}/);
+  assert.match(topBarSource, /agentPanelWidth \+ AGENT_PANEL_TOP_BAR_GAP/);
+  assert.match(enLocale, /resizePanel/);
+  assert.match(zhLocale, /resizePanel/);
+});
+
+test("canvas top bar caps the project name save capsule width", () => {
+  const topBarSource = readFileSync(resolve(import.meta.dirname, "canvas-top-bar.tsx"), "utf8");
+
+  assert.match(topBarSource, /max-w-\[300px\]/);
+  assert.match(topBarSource, /overflow-hidden rounded-full/);
+  assert.match(topBarSource, /className="block min-w-0 flex-1 truncate/);
+});
+
 test("chat panel composer lets users remove individual selected canvas context chips", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
   const enLocale = readFileSync(

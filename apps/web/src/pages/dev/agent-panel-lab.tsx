@@ -1,14 +1,16 @@
 import { AgentEventCards } from "@/components/canvas/agent-event-cards";
 import { MessageBubble } from "@/components/canvas/agent-message-bubble";
+import { CanvasTopBar } from "@/components/canvas/canvas-top-bar";
+import { ChatPanel } from "@/components/canvas/chat-panel";
 import { getVisibleAgentEvents } from "@/components/canvas/chat-panel-visible-events";
-import type { ChatMessage } from "@/stores/use-agent-store";
+import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
   type AgentEvent,
   type AgentMessageSegment,
   agentDisplayEventFixtures,
   agentDisplayMessageFixtures,
 } from "@repo/shared";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type LabScenario = {
   id: string;
@@ -39,6 +41,13 @@ function userMessage(id: string, content: string): ChatMessage {
 }
 
 const LAB_SCENARIOS: LabScenario[] = [
+  {
+    id: "resizable-dock",
+    label: "Resizable dock",
+    description: "Live canvas shell with the real top bar and resizable assistant panel.",
+    messages: [],
+    events: [],
+  },
   {
     id: "empty",
     label: "Empty state",
@@ -127,14 +136,52 @@ const LAB_SCENARIOS: LabScenario[] = [
   },
 ];
 
+function ResizableDockLab() {
+  const openPanel = useAgentStore((s) => s.openPanel);
+  const closePanel = useAgentStore((s) => s.closePanel);
+
+  useEffect(() => {
+    openPanel();
+
+    return () => {
+      closePanel();
+    };
+  }, [closePanel, openPanel]);
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-background text-foreground">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(var(--foreground)/0.09)_1px,transparent_1px)] [background-size:56px_56px]" />
+      <div className="absolute left-8 top-24 max-w-sm rounded-[14px] border border-border/70 bg-popover/70 p-4 text-sm shadow-[0_18px_48px_hsl(var(--background)/0.28)] backdrop-blur-md">
+        <p className="font-medium text-foreground">Resizable dock lab</p>
+        <p className="mt-1 text-muted-foreground">
+          Drag the assistant panel left edge. The publish and credits controls should stay 24px away
+          from the panel.
+        </p>
+      </div>
+      <CanvasTopBar
+        projectId="agent-panel-lab"
+        projectName="Agent Panel Lab Canvas"
+        isSaving={false}
+        saveStatus="saved"
+      />
+      <ChatPanel brandContext={null} />
+    </div>
+  );
+}
+
 export function AgentPanelLabPage() {
   const [activeId, setActiveId] = useState(LAB_SCENARIOS[0].id);
   const activeScenario =
     LAB_SCENARIOS.find((scenario) => scenario.id === activeId) ?? LAB_SCENARIOS[0];
+  const isResizableDock = activeScenario.id === "resizable-dock";
   const visibleEvents = useMemo(
     () => getVisibleAgentEvents(activeScenario.events, activeScenario.messages.length > 0),
     [activeScenario],
   );
+
+  if (isResizableDock) {
+    return <ResizableDockLab />;
+  }
 
   return (
     <main className="min-h-screen bg-background text-foreground">

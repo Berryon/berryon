@@ -23,6 +23,7 @@ export const chat = {
   retryAction: "Retry",
   clearHistory: "Clear chat history",
   closePanel: "Close panel",
+  resizePanel: "Resize assistant panel",
   retryAttempt: "(Attempt {{count}})",
   autoModel: "Auto",
   generationTask: {

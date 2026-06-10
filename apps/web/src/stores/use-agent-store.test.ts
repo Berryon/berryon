@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { AgentEvent } from "@repo/shared";
-import { useAgentStore } from "./use-agent-store";
+import {
+  AGENT_PANEL_DEFAULT_WIDTH,
+  AGENT_PANEL_MAX_WIDTH,
+  AGENT_PANEL_MIN_WIDTH,
+  clampAgentPanelWidth,
+  useAgentStore,
+} from "./use-agent-store";
 
 const baseEvent = {
   id: "event-1",
@@ -17,8 +23,22 @@ function resetAgentStore(): void {
     composerDraft: "",
     selectedSkillId: null,
     lastExecutedActions: [],
+    agentPanelWidth: AGENT_PANEL_DEFAULT_WIDTH,
   });
 }
+
+test("useAgentStore clamps the resizable agent panel width", () => {
+  resetAgentStore();
+
+  assert.equal(useAgentStore.getState().agentPanelWidth, AGENT_PANEL_DEFAULT_WIDTH);
+  assert.equal(clampAgentPanelWidth(100), AGENT_PANEL_MIN_WIDTH);
+  assert.equal(clampAgentPanelWidth(900, 1600), AGENT_PANEL_MAX_WIDTH);
+  assert.equal(clampAgentPanelWidth(900, 862), 542);
+  assert.equal(clampAgentPanelWidth(400, 280), 280);
+
+  useAgentStore.getState().setAgentPanelWidth(900);
+  assert.equal(useAgentStore.getState().agentPanelWidth, AGENT_PANEL_MAX_WIDTH);
+});
 
 test("useAgentStore appends agent events by run without mutating chat history", () => {
   resetAgentStore();

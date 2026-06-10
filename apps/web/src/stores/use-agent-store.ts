@@ -16,6 +16,13 @@ import type { Editor } from "tldraw";
 import { create } from "zustand";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL, type MediaMode } from "./ai-store-constants";
 
+export const AGENT_PANEL_DEFAULT_WIDTH = 400;
+export const AGENT_PANEL_MIN_WIDTH = 320;
+export const AGENT_PANEL_MAX_WIDTH = 720;
+export const AGENT_PANEL_MIN_CANVAS_WIDTH = 320;
+export const AGENT_PANEL_TOP_BAR_GAP = 24;
+const AGENT_PANEL_WIDTH_STORAGE_KEY = "berryon-agent-panel-width";
+
 export type MessageSegment = AgentMessageSegment;
 export type GenerationTaskSegmentInput = Omit<AgentMessageGenerationTaskSegment, "type">;
 
@@ -49,6 +56,7 @@ interface AgentState {
   // UI state
   isOpen: boolean;
   isWorking: boolean;
+  agentPanelWidth: number;
 
   // Chat
   chatHistory: ChatMessage[];
@@ -86,6 +94,7 @@ interface AgentState {
   togglePanel: () => void;
   openPanel: () => void;
   closePanel: () => void;
+  setAgentPanelWidth: (width: number) => void;
   setComposerDraft: (draft: string) => void;
   setSelectedSkillId: (skillId: string | null) => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
@@ -115,9 +124,56 @@ function generateId(): string {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function getViewportWidth(): number | undefined {
+  if (typeof window === "undefined") return undefined;
+  return window.innerWidth;
+}
+
+function getAgentPanelViewportMax(viewportWidth = getViewportWidth()): number {
+  if (!viewportWidth || viewportWidth <= 0) return AGENT_PANEL_MAX_WIDTH;
+  if (viewportWidth < AGENT_PANEL_MIN_WIDTH) return viewportWidth;
+
+  const widthWithCanvasReserve = viewportWidth - AGENT_PANEL_MIN_CANVAS_WIDTH;
+  if (widthWithCanvasReserve < AGENT_PANEL_MIN_WIDTH) return viewportWidth;
+
+  return Math.min(AGENT_PANEL_MAX_WIDTH, widthWithCanvasReserve);
+}
+
+export function clampAgentPanelWidth(width: number, viewportWidth = getViewportWidth()): number {
+  const maxWidth = getAgentPanelViewportMax(viewportWidth);
+  const minWidth = Math.min(AGENT_PANEL_MIN_WIDTH, maxWidth);
+  const safeWidth = Number.isFinite(width) ? width : AGENT_PANEL_DEFAULT_WIDTH;
+
+  return Math.round(Math.min(Math.max(safeWidth, minWidth), maxWidth));
+}
+
+function readPersistedAgentPanelWidth(): number {
+  if (typeof window === "undefined") return AGENT_PANEL_DEFAULT_WIDTH;
+
+  try {
+    const raw = window.localStorage.getItem(AGENT_PANEL_WIDTH_STORAGE_KEY);
+    if (!raw) return clampAgentPanelWidth(AGENT_PANEL_DEFAULT_WIDTH);
+
+    return clampAgentPanelWidth(Number(raw));
+  } catch {
+    return clampAgentPanelWidth(AGENT_PANEL_DEFAULT_WIDTH);
+  }
+}
+
+function persistAgentPanelWidth(width: number): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(AGENT_PANEL_WIDTH_STORAGE_KEY, String(width));
+  } catch {
+    // Ignore storage failures; panel resize should still work for this session.
+  }
+}
+
 export const useAgentStore = create<AgentState>()((set, get) => ({
   isOpen: false,
   isWorking: false,
+  agentPanelWidth: readPersistedAgentPanelWidth(),
   chatHistory: [],
   composerDraft: "",
   selectedSkillId: null,
@@ -156,6 +212,11 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     // Interrupt ongoing request when closing
     get().interrupt();
     set({ isOpen: false });
+  },
+  setAgentPanelWidth: (width) => {
+    const nextWidth = clampAgentPanelWidth(width);
+    persistAgentPanelWidth(nextWidth);
+    set({ agentPanelWidth: nextWidth });
   },
   setComposerDraft: (draft) => set({ composerDraft: draft }),
   setSelectedSkillId: (skillId) => set({ selectedSkillId: skillId }),
