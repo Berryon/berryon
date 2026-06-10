@@ -18,7 +18,7 @@ import {
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import type { MoodboardDetail } from "@repo/shared";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router-dom";
 
@@ -68,12 +68,19 @@ function MoodboardWorkspace({
     (asset) => asset.type === "image" && !existingAssetIds.has(asset.id),
   );
 
-  const handleSaveMeta = async () => {
-    if (!data || !name.trim()) return;
+  const handleSaveName = async () => {
+    if (!data) return;
+    const nextName = name.trim();
+    if (!nextName) {
+      setName(data.name);
+      return;
+    }
+    if (nextName === data.name) return;
     await updateMoodboard.mutateAsync({
       moodboardId,
-      name,
+      name: nextName,
     });
+    setName(nextName);
   };
 
   if (isLoading) {
@@ -104,11 +111,11 @@ function MoodboardWorkspace({
         </Button>
 
         <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-          <Input
-            className="h-auto border-0 bg-transparent p-0 text-center text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
+          <EditableMoodboardTitle
             value={name}
-            onChange={(event) => setName(event.target.value)}
-            onBlur={handleSaveMeta}
+            onChange={setName}
+            onSave={handleSaveName}
+            onCancel={() => setName(data.name)}
             placeholder={t("moodboards.detail.namePlaceholder")}
           />
         </div>
@@ -130,6 +137,67 @@ function MoodboardWorkspace({
         </div>
       </main>
     </section>
+  );
+}
+
+function EditableMoodboardTitle({
+  value,
+  onChange,
+  onSave,
+  onCancel,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSave: () => Promise<void>;
+  onCancel: () => void;
+  placeholder: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const displayValue = value.trim() || placeholder;
+
+  useEffect(() => {
+    if (!editing) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [editing]);
+
+  if (editing) {
+    return (
+      <Input
+        ref={inputRef}
+        className="h-auto max-w-full border-0 bg-transparent p-0 text-center text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={() => {
+          void onSave();
+          setEditing(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            onCancel();
+            setEditing(false);
+          }
+        }}
+        placeholder={placeholder}
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className="max-w-full cursor-text rounded-md border-b border-dashed border-transparent px-1 pb-1 text-center text-4xl font-semibold leading-tight tracking-tight text-foreground transition-colors hover:border-muted-foreground/70 focus-visible:border-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={() => setEditing(true)}
+    >
+      <span className="break-words">{displayValue}</span>
+    </button>
   );
 }
 
