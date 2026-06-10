@@ -1,7 +1,7 @@
 export const assets = {
   page: {
     title: "Asset Library",
-    subtitle: "Manage saved images, videos, prompts, and reusable style boards.",
+    subtitle: "Manage saved images, videos, and prompts.",
     selectionSubtitle: "Batch actions apply to the selected assets in this library.",
     sections: {
       assets: "Assets",
@@ -127,6 +127,7 @@ export const assets = {
   },
   moodboards: {
     create: "New Moodboard",
+    untitled: "Untitled Moodboard",
     search: "Search moodboards...",
     loading: "Loading moodboards...",
     imageCount: "{{count}} image",
@@ -143,7 +144,31 @@ export const assets = {
     },
     empty: {
       title: "No moodboards yet",
-      description: "Create a reusable visual direction from saved image assets.",
+      description: "Upload images or choose from assets to create a reusable visual direction.",
+    },
+    page: {
+      title: "Moodboards",
+      subtitle: "Manage reusable visual directions for Canvas and Agent generation.",
+    },
+    detail: {
+      back: "Back to moodboards",
+      subtitle: "Collect images and organize style notes for generation context.",
+      save: "Save",
+      namePlaceholder: "Untitled Moodboard",
+      summaryPlaceholder:
+        "Describe mood, palette, composition, material, camera, or layout preferences.",
+      notesPlaceholder: "Add usage notes, constraints, or intended scenarios.",
+      tagsPlaceholder: "Comma separated, e.g. cinematic, soft light, editorial",
+      uploadImage: "Upload images",
+      uploadImageDesc: "Upload images from your computer and add them to this moodboard.",
+      pickAssets: "Choose from assets",
+      pickAssetsDesc: "Reuse images already saved in the asset library.",
+      emptyImages: "No images yet",
+      emptyImagesDesc: "Upload images or choose from assets to start.",
+      removeImage: "Remove image",
+      addFromAssets: "Choose from assets",
+      availableCount: "{{count}} available",
+      noAvailableAssets: "No available image assets.",
     },
     editor: {
       createTitle: "New Moodboard",

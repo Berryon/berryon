@@ -14,6 +14,7 @@ export const app = {
     projects: "项目",
     explore: "探索",
     assets: "资产库",
+    moodboards: "风格库",
     changelog: "更新日志",
     collapse: "收起",
     expand: "展开",

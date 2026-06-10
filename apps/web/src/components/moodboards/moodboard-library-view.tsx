@@ -1,35 +1,39 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  useCreateMoodboard,
   useDeleteMoodboard,
   useDuplicateMoodboard,
   useMoodboardList,
 } from "@/hooks/use-moodboards";
+import { getMoodboardRoute } from "@/lib/routes";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { MoodboardSummary } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { MoodboardCard } from "./moodboard-card";
-import { MoodboardEditorDialog } from "./moodboard-editor-dialog";
 
 export function MoodboardLibraryView() {
   const { t } = useTranslation("assets");
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editingMoodboard, setEditingMoodboard] = useState<MoodboardSummary | null>(null);
   const { data, isLoading } = useMoodboardList({ search });
+  const createMoodboard = useCreateMoodboard();
   const deleteMoodboard = useDeleteMoodboard();
   const duplicateMoodboard = useDuplicateMoodboard();
   const items = data?.items ?? [];
 
-  const handleCreate = () => {
-    setEditingMoodboard(null);
-    setEditorOpen(true);
+  const handleCreate = async () => {
+    const moodboard = await createMoodboard.mutateAsync({
+      name: t("moodboards.untitled"),
+    });
+    if (!moodboard) return;
+    navigate(getMoodboardRoute(moodboard.id));
   };
 
-  const handleEdit = (moodboard: MoodboardSummary) => {
-    setEditingMoodboard(moodboard);
-    setEditorOpen(true);
+  const handleOpen = (moodboard: MoodboardSummary) => {
+    navigate(getMoodboardRoute(moodboard.id));
   };
 
   const handleDuplicate = (moodboard: MoodboardSummary) => {
@@ -75,7 +79,7 @@ export function MoodboardLibraryView() {
               <MoodboardCard
                 key={moodboard.id}
                 moodboard={moodboard}
-                onEdit={handleEdit}
+                onEdit={handleOpen}
                 onDuplicate={handleDuplicate}
                 onDelete={handleDelete}
               />
@@ -101,12 +105,6 @@ export function MoodboardLibraryView() {
           </div>
         )}
       </div>
-
-      <MoodboardEditorDialog
-        open={editorOpen}
-        moodboard={editingMoodboard}
-        onClose={() => setEditorOpen(false)}
-      />
     </div>
   );
 }

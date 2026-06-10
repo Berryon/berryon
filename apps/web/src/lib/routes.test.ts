@@ -10,6 +10,11 @@ test("explore index route is owned by the app", () => {
   assert.equal(ROUTES.EXPLORE, "/explore");
 });
 
+test("moodboards are a standalone app route", () => {
+  assert.equal(ROUTES.MOODBOARDS, "/moodboards");
+  assert.equal(ROUTES.MOODBOARD_DETAIL, "/moodboards/:id");
+});
+
 test("new canvas route can carry marketing import media without a project id", () => {
   assert.equal(ROUTES.CANVAS_NEW, "/canvas/new");
   assert.equal(

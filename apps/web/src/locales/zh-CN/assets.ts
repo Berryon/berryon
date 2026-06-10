@@ -1,7 +1,7 @@
 export const assets = {
   page: {
     title: "资产库",
-    subtitle: "管理已保存的图片、视频、Prompt 和可复用风格板。",
+    subtitle: "管理已保存的图片、视频和 Prompt。",
     selectionSubtitle: "批量操作会应用到当前资产库中已选择的内容。",
     sections: {
       assets: "素材",
@@ -127,6 +127,7 @@ export const assets = {
   },
   moodboards: {
     create: "新建风格板",
+    untitled: "未命名风格板",
     search: "搜索风格板...",
     loading: "正在加载风格板...",
     imageCount: "{{count}} 张图片",
@@ -143,7 +144,30 @@ export const assets = {
     },
     empty: {
       title: "还没有风格板",
-      description: "从已保存的图片素材创建可复用的视觉方向。",
+      description: "上传图片或从资产库选择图片，创建可复用的视觉方向。",
+    },
+    page: {
+      title: "风格库",
+      subtitle: "管理可复用的视觉方向，并在画布和 Agent 生成时作为参考。",
+    },
+    detail: {
+      back: "返回风格库",
+      subtitle: "收集图片并整理风格摘要，用作生成时的参考上下文。",
+      save: "保存",
+      namePlaceholder: "未命名风格板",
+      summaryPlaceholder: "描述画面气质、色彩、构图、材质、镜头或排版偏好。",
+      notesPlaceholder: "补充这个风格板的用途、限制或适用场景。",
+      tagsPlaceholder: "逗号分隔，例如：电影感, 柔光, 高级灰",
+      uploadImage: "上传图片",
+      uploadImageDesc: "从电脑上传图片，并自动加入这个风格板。",
+      pickAssets: "从资产库添加",
+      pickAssetsDesc: "复用已经保存的图片素材。",
+      emptyImages: "还没有图片",
+      emptyImagesDesc: "上传图片或从资产库选择图片开始。",
+      removeImage: "移除图片",
+      addFromAssets: "从资产库添加",
+      availableCount: "{{count}} 张可添加",
+      noAvailableAssets: "没有可添加的图片素材。",
     },
     editor: {
       createTitle: "新建风格板",

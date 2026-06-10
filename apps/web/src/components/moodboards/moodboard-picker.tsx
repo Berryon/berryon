@@ -160,7 +160,7 @@ export function MoodboardPicker({
 
         <div className="mt-2 border-t border-border/70 pt-2">
           <Button asChild variant="ghost" size="sm" className="h-8 w-full rounded-md text-xs">
-            <Link to={ROUTES.ASSETS}>{t("moodboardPicker.manage")}</Link>
+            <Link to={ROUTES.MOODBOARDS}>{t("moodboardPicker.manage")}</Link>
           </Button>
         </div>
       </PopoverContent>

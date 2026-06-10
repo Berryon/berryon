@@ -47,6 +47,14 @@ test("app sidebar links assets to the full asset library page", () => {
   assert.doesNotMatch(sidebarSource, /isAssetLibraryOpen/);
 });
 
+test("app sidebar exposes moodboards as a standalone workspace entry", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+
+  assert.match(sidebarSource, /title: t\("sidebar\.moodboards"\)/);
+  assert.match(sidebarSource, /href: ROUTES\.MOODBOARDS/);
+});
+
 test("app sidebar links to explore inside the main workspace", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");

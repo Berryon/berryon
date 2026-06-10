@@ -29,6 +29,12 @@ const ProjectsPage = lazy(() =>
 const AssetsPage = lazy(() =>
   import("./pages/assets/index").then((m) => ({ default: m.AssetsPage })),
 );
+const MoodboardsPage = lazy(() =>
+  import("./pages/moodboards/index").then((m) => ({ default: m.MoodboardsPage })),
+);
+const MoodboardDetailPage = lazy(() =>
+  import("./pages/moodboards/detail").then((m) => ({ default: m.MoodboardDetailPage })),
+);
 const AdminPage = lazy(() => import("./pages/admin").then((m) => ({ default: m.AdminPage })));
 const CanvasPage = lazy(() =>
   import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage })),
@@ -175,6 +181,22 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <AssetsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.MOODBOARDS}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <MoodboardsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.MOODBOARD_DETAIL}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <MoodboardDetailPage />
                     </Suspense>
                   }
                 />

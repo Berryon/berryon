@@ -19,6 +19,7 @@ import {
   Gift,
   House,
   ImageSquare,
+  ImagesSquare,
   Kanban,
   Lightning,
   Megaphone,
@@ -109,6 +110,11 @@ export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSi
       title: t("sidebar.assets"),
       href: ROUTES.ASSETS,
       icon: FolderSimple,
+    },
+    {
+      title: t("sidebar.moodboards"),
+      href: ROUTES.MOODBOARDS,
+      icon: ImagesSquare,
     },
     {
       title: t("sidebar.changelog"),

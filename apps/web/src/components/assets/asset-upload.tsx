@@ -10,6 +10,18 @@ import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+type UploadedAsset = {
+  id: string;
+  r2Url?: string | null;
+  type: string;
+  title: string;
+};
+
+interface UseAssetUploadOptions {
+  accept?: string;
+  onUploaded?: (asset: UploadedAsset) => void | Promise<void>;
+}
+
 function getImageDimensions(file: File): Promise<{ width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const img = new Image(); // cdn-image-ok: src is a local blob: URL from File, not a CDN URL
@@ -43,7 +55,7 @@ function getVideoMeta(file: File): Promise<{ width: number; height: number; dura
  * Hook that provides upload logic + a hidden input element ref.
  * Renders nothing — call `openFilePicker()` to trigger the file chooser.
  */
-export function useAssetUpload() {
+export function useAssetUpload(options?: UseAssetUploadOptions) {
   const { t } = useTranslation("assets");
   const inputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
@@ -112,6 +124,7 @@ export function useAssetUpload() {
             throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
           }
 
+          await options?.onUploaded?.(confirmJson.data as UploadedAsset);
           toast.success(t("toast.uploaded"));
         } catch (err) {
           toast.error(err instanceof Error ? err.message : `Failed to upload ${file.name}`);
@@ -121,14 +134,14 @@ export function useAssetUpload() {
       qc.invalidateQueries({ queryKey: ["assets"] });
       qc.invalidateQueries({ queryKey: ["asset-usage"] });
     },
-    [qc, t],
+    [qc, options, t],
   );
 
   const openFilePicker = useCallback(() => {
     inputRef.current?.click();
   }, []);
 
-  return { handleFiles, openFilePicker, inputRef };
+  return { handleFiles, openFilePicker, inputRef, accept: options?.accept };
 }
 
 /**
@@ -138,18 +151,20 @@ export function useAssetUpload() {
 export function AssetUploadInput({
   inputRef,
   handleFiles,
+  accept,
 }: {
   inputRef: React.RefObject<HTMLInputElement> | React.MutableRefObject<HTMLInputElement | null>;
   handleFiles: (files: FileList) => void;
+  accept?: string;
 }) {
-  const accept = ALLOWED_ASSET_MEDIA_TYPES.join(",");
+  const acceptedTypes = accept ?? ALLOWED_ASSET_MEDIA_TYPES.join(",");
 
   return (
     <input
       ref={inputRef}
       type="file"
       className="hidden"
-      accept={accept}
+      accept={acceptedTypes}
       multiple
       onChange={(e) => {
         if (e.target.files) handleFiles(e.target.files);
