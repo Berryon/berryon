@@ -330,6 +330,43 @@ export const common = {
         },
       },
     },
+    faq: {
+      eyebrow: "FAQ",
+      title: "选档前常见问题",
+      subtitle: "这些是会影响日常使用、预算和生产节奏的细节。",
+      items: {
+        monthlyCredits: {
+          question: "月度算力怎么刷新？",
+          answer:
+            "会员算力会随每个账期刷新。未用完的会员算力会被新账期额度替换，充值包算力会单独保留，用完为止。",
+        },
+        modelAccess: {
+          question: "付费档位开放的模型不同吗？",
+          answer:
+            "不是。Starter、Pro、Studio 开放同一套付费模型，包括 Nano Banana Pro、Flux 2 Pro、Kling、Veo 和 Seedance。更高档位主要增加月度算力、存储空间和活跃任务空间。",
+        },
+        activeTasks: {
+          question: "活跃任务数量限制指什么？",
+          answer:
+            "排队中和运行中的生成都会算作活跃任务。Free、Starter、Pro、Studio 分别允许 {{free}}、{{starter}}、{{pro}}、{{studio}} 个活跃任务。",
+        },
+        topUps: {
+          question: "当月算力不够怎么办？",
+          answer:
+            "可以直接加购充值包，不必马上换档。充值包算力会和会员额度一起使用，并且会保留到用完为止。",
+        },
+        storage: {
+          question: "存储空间会计算哪些内容？",
+          answer:
+            "工作区存储会计算账号内保留的上传参考图和生成资产。删除不再使用的资产可以释放空间。",
+        },
+        planChanges: {
+          question: "之后可以改档或取消吗？",
+          answer:
+            "可以。改档和取消会通过计费系统处理，站内权限会跟随 Stripe 返回的有效订阅状态更新。",
+        },
+      },
+    },
     compare: {
       title: "Free 与付费档位的区别",
       subtitle: "Free 用来试用基础能力；任一付费档位都会增加月度算力，并开放完整付费模型集合。",

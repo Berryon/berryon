@@ -336,6 +336,43 @@ export const common = {
         },
       },
     },
+    faq: {
+      eyebrow: "FAQ",
+      title: "Before you choose",
+      subtitle: "The practical details that affect usage, budget, and day-to-day production.",
+      items: {
+        monthlyCredits: {
+          question: "What happens to monthly credits?",
+          answer:
+            "Membership credits refresh each billing period. Unused membership credits are replaced by the new allowance, while top-up credits stay separate until spent.",
+        },
+        modelAccess: {
+          question: "Do paid plans unlock different models?",
+          answer:
+            "No. Starter, Pro, and Studio unlock the same paid model set, including Nano Banana Pro, Flux 2 Pro, Kling, Veo, and Seedance. Higher tiers mainly add more credits, storage, and active task room.",
+        },
+        activeTasks: {
+          question: "What does the active task limit mean?",
+          answer:
+            "Queued and running generations both count as active tasks. Free, Starter, Pro, and Studio allow {{free}}, {{starter}}, {{pro}}, and {{studio}} active tasks respectively.",
+        },
+        topUps: {
+          question: "What if I run out of credits?",
+          answer:
+            "You can add a top-up without changing plans. Top-up credits stay available alongside the membership allowance until they are spent.",
+        },
+        storage: {
+          question: "What counts toward workspace storage?",
+          answer:
+            "Workspace storage covers uploaded references and generated assets kept in your account. Deleting unused assets frees storage for new work.",
+        },
+        planChanges: {
+          question: "Can I change or cancel later?",
+          answer:
+            "Yes. Plan changes and cancellation are handled through billing, and in-app access follows the active subscription state returned by Stripe.",
+        },
+      },
+    },
     compare: {
       title: "Free vs paid access",
       subtitle:

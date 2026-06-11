@@ -7,6 +7,7 @@ const dialogSource = readFileSync(
   resolve(import.meta.dirname, "./subscription-dialog.tsx"),
   "utf8",
 );
+const faqSource = readFileSync(resolve(import.meta.dirname, "./subscription-faq.tsx"), "utf8");
 const comparisonSource = readFileSync(
   resolve(import.meta.dirname, "./subscription-dialog-comparison.tsx"),
   "utf8",
@@ -133,7 +134,7 @@ test("subscription dialog starts with plans and keeps the rest compact", () => {
   assert.match(dialogSource, /bg-\[#050506\]/);
   assert.match(
     dialogSource,
-    /aria-label=\{t\("subscription\.sections\.plans\.title"\)\}[\s\S]*<SubscriptionPlanCard[\s\S]*<ValueStrip[\s\S]*<EnterpriseContactCard[\s\S]*subscription\.sections\.planMatrix[\s\S]*<PlanMatrix/,
+    /aria-label=\{t\("subscription\.sections\.plans\.title"\)\}[\s\S]*<SubscriptionPlanCard[\s\S]*<ValueStrip[\s\S]*<EnterpriseContactCard[\s\S]*subscription\.sections\.planMatrix[\s\S]*<PlanMatrix[\s\S]*<SubscriptionFaq/,
   );
   assert.match(dialogSource, /<EnterpriseContactCard/);
   assert.match(comparisonSource, /export function PlanMatrix/);
@@ -172,11 +173,35 @@ test("subscription plan matrix keeps competitor references condensed", () => {
   }
 });
 
+test("subscription FAQ covers operational buying questions", () => {
+  assert.match(dialogSource, /<SubscriptionFaq \/>/);
+  assert.match(faqSource, /export function SubscriptionFaq/);
+  assert.match(faqSource, /Accordion/);
+  assert.match(faqSource, /FAQ_KEYS = \[/);
+  assert.match(faqSource, /"monthlyCredits"/);
+  assert.match(faqSource, /"modelAccess"/);
+  assert.match(faqSource, /"activeTasks"/);
+  assert.match(faqSource, /"topUps"/);
+  assert.match(faqSource, /"storage"/);
+  assert.match(faqSource, /"planChanges"/);
+  assert.match(faqSource, /getMembershipEntitlements\("free"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getMembershipEntitlements\("starter"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getMembershipEntitlements\("pro"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getMembershipEntitlements\("studio"\)\.maxActiveGenerationTasks/);
+  assert.match(enCommonSource, /What happens to monthly credits/);
+  assert.match(enCommonSource, /Queued and running generations both count as active tasks/);
+  assert.match(enCommonSource, /top-up credits stay separate until spent/i);
+  assert.match(zhCommonSource, /月度算力怎么刷新/);
+  assert.match(zhCommonSource, /排队中和运行中的生成都会算作活跃任务/);
+  assert.match(zhCommonSource, /充值包算力会单独保留/);
+});
+
 test("subscription copy is user-facing in both locales", () => {
   for (const source of [enCommonSource, zhCommonSource]) {
     assert.match(source, /sections/);
     assert.match(source, /planMatrix/);
     assert.match(source, /valueStrip/);
+    assert.match(source, /faq/);
   }
 
   assert.match(enCommonSource, /Lovart/);

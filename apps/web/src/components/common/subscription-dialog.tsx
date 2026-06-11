@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { PlanMatrix } from "./subscription-dialog-comparison";
+import { SubscriptionFaq } from "./subscription-faq";
 import { PriceAmount, formatPlanPrice } from "./subscription-price";
 
 const FREE_PLAN_CARD = {
@@ -178,6 +179,8 @@ export function SubscriptionDialog() {
               />
               <PlanMatrix language={language} billingInterval={billingInterval} />
             </section>
+
+            <SubscriptionFaq />
           </div>
 
           <footer className="flex flex-col gap-3 border-t border-white/10 bg-black/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
