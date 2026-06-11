@@ -86,10 +86,11 @@ test("subscription dialog supports annual billing from the shared catalog", () =
   assert.match(membershipSource, /annualMonthlyPriceUsd: 16/);
   assert.match(membershipSource, /monthlyPriceUsd: 69/);
   assert.match(membershipSource, /annualMonthlyPriceUsd: 49/);
-  assert.match(membershipSource, /annualMonthlyPriceUsd: 109/);
+  assert.match(membershipSource, /monthlyPriceUsd: 159/);
+  assert.match(membershipSource, /annualMonthlyPriceUsd: 119/);
   assert.match(membershipSource, /monthlyCredits: 2000/);
   assert.match(membershipSource, /monthlyCredits: 10000/);
-  assert.match(membershipSource, /monthlyCredits: 15000/);
+  assert.match(membershipSource, /monthlyCredits: 24000/);
   assert.match(membershipSource, /getSubscriptionAnnualPriceUsd/);
   assert.match(membershipSource, /getSubscriptionDiscountPercent/);
 
