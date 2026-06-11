@@ -1,13 +1,15 @@
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
-import { creditRecords, orders, user } from "../db/schema";
+import { creditRecords, orders, stripeWebhookEvents, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
 import {
   processPaidCheckoutSession,
   processStripeSubscription,
+  processStripeWebhookEvent,
   processSubscriptionCheckoutSession,
+  processSubscriptionPaymentProblem,
 } from "./webhooks";
 
 function checkoutSession(
@@ -76,6 +78,44 @@ function stripeSubscription(overrides: Partial<Stripe.Subscription> = {}): Strip
   } as Stripe.Subscription;
 }
 
+function paidSubscriptionInvoice(overrides: Partial<Stripe.Invoice> = {}): Stripe.Invoice {
+  return {
+    id: "in_test_subscription",
+    object: "invoice",
+    status: "paid",
+    parent: {
+      subscription_details: {
+        subscription: "sub_test_subscription",
+      },
+    },
+    ...overrides,
+  } as Stripe.Invoice;
+}
+
+function stripeEvent(
+  type: Stripe.Event.Type,
+  object: Stripe.Event.Data.Object,
+  id = `evt_${type.replaceAll(".", "_")}`,
+): Stripe.Event {
+  return {
+    id,
+    object: "event",
+    type,
+    data: { object },
+    livemode: false,
+    pending_webhooks: 1,
+    request: null,
+  } as Stripe.Event;
+}
+
+function subscriptionRetriever(subscription: Stripe.Subscription) {
+  return {
+    subscriptions: {
+      retrieve: vi.fn(async () => subscription),
+    },
+  } as unknown as Pick<Stripe, "subscriptions">;
+}
+
 describe("Stripe webhook processing", () => {
   const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
 
@@ -85,6 +125,7 @@ describe("Stripe webhook processing", () => {
     } else {
       process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = originalProMonthlyPrice;
     }
+    vi.restoreAllMocks();
   });
 
   it("creates a completed order and credits the user idempotently", async () => {
@@ -161,8 +202,12 @@ describe("Stripe webhook processing", () => {
     expect(records).toHaveLength(1);
   });
 
-  it("marks a user active after subscription checkout completes", async () => {
-    const account = await createTestUser({ id: "test-user-id" });
+  it("records subscription checkout without granting active membership", async () => {
+    const account = await createTestUser({
+      id: "test-user-id",
+      credits: 0,
+      permanentBalance: 0,
+    });
 
     await processSubscriptionCheckoutSession(subscriptionCheckoutSession());
 
@@ -171,9 +216,17 @@ describe("Stripe webhook processing", () => {
       stripeCustomerId: "cus_test_subscription",
       stripeSubscriptionId: "sub_test_subscription",
       membershipTier: "pro",
-      membershipStatus: "active",
+      membershipStatus: "inactive",
       subscriptionBillingInterval: "monthly",
+      subscriptionBalance: 0,
+      credits: 0,
     });
+
+    const records = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, account.id));
+    expect(records).toHaveLength(0);
   });
 
   it("syncs Stripe subscription periods and clears subscription balance when canceled", async () => {
@@ -197,5 +250,87 @@ describe("Stripe webhook processing", () => {
     expect(updatedUser.credits).toBe(100);
     expect(updatedUser.subscriptionCurrentPeriodStart).toBeInstanceOf(Date);
     expect(updatedUser.subscriptionCurrentPeriodEnd).toBeInstanceOf(Date);
+  });
+
+  it("grants subscription credits on a paid invoice once", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    const account = await createTestUser({
+      id: "test-user-id",
+      credits: 0,
+      permanentBalance: 0,
+      stripeSubscriptionId: "sub_test_subscription",
+    });
+    const stripe = subscriptionRetriever(stripeSubscription());
+    const event = stripeEvent("invoice.paid", paidSubscriptionInvoice(), "evt_invoice_paid_once");
+
+    await processStripeWebhookEvent(event, stripe);
+    await processStripeWebhookEvent(event, stripe);
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(updatedUser).toMatchObject({
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionBillingInterval: "monthly",
+      subscriptionBalance: 10000,
+      credits: 10000,
+    });
+    expect(updatedUser.subscriptionCurrentPeriodStart).toBeInstanceOf(Date);
+    expect(updatedUser.subscriptionCurrentPeriodEnd).toBeInstanceOf(Date);
+
+    const records = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, account.id));
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      type: "subscription_grant",
+      amount: 10000,
+      balanceBefore: 0,
+      balanceAfter: 10000,
+    });
+
+    const webhookEvents = await db.select().from(stripeWebhookEvents);
+    expect(webhookEvents).toHaveLength(1);
+    expect(webhookEvents[0]).toMatchObject({
+      stripeEventId: "evt_invoice_paid_once",
+      type: "invoice.paid",
+      objectId: "in_test_subscription",
+      processingStatus: "processed",
+    });
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks subscription past due and expires subscription credits after payment problems", async () => {
+    const account = await createTestUser({
+      id: "test-user-id",
+      membershipTier: "pro",
+      membershipStatus: "active",
+      subscriptionBalance: 500,
+      permanentBalance: 100,
+      stripeSubscriptionId: "sub_test_subscription",
+    });
+
+    await processSubscriptionPaymentProblem(
+      paidSubscriptionInvoice({ id: "in_failed_subscription", status: "open" }),
+    );
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(updatedUser.membershipStatus).toBe("past_due");
+    expect(updatedUser.subscriptionBalance).toBe(0);
+    expect(updatedUser.permanentBalance).toBe(100);
+    expect(updatedUser.credits).toBe(100);
+
+    const records = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, account.id));
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      type: "subscription_expire",
+      amount: -500,
+      balanceBefore: 600,
+      balanceAfter: 100,
+      metadata: { reason: "membership_inactive" },
+    });
   });
 });

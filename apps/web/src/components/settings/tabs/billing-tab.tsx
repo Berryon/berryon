@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCount, formatCurrency, formatDate } from "@/i18n/format";
+import { formatCount, formatCurrency, formatDate, formatDateOnly } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
@@ -94,11 +94,16 @@ export function BillingTab() {
   const totalAvailable = dailyBalance + subscriptionBalance + permanentBalance;
   const effectiveTier = userData?.membership?.effectiveTier ?? "free";
   const membershipTier = userData?.membership?.tier ?? "free";
+  const membershipStatus = userData?.membership?.status ?? "inactive";
+  const membershipNextRefreshAt = userData?.membership?.nextRefreshAt ?? null;
   const hasActiveMembership = effectiveTier !== "free";
   const hasMembershipBillingAccount = membershipTier !== "free";
-  const currentPlanLabel = hasActiveMembership
-    ? t("settings:billing.activeMembership", { tier: effectiveTier.toUpperCase() })
+  const currentPlanLabel = hasMembershipBillingAccount
+    ? t("settings:billing.activeMembership", { tier: membershipTier.toUpperCase() })
     : t("settings:billing.payAsYouGo");
+  const membershipStatusLabel = hasMembershipBillingAccount
+    ? t(`settings:billing.membershipStatuses.${membershipStatus}`)
+    : t("settings:billing.defaultMode");
   const hasOrders = (ordersData?.orders.length ?? 0) > 0;
   const canOpenBillingPortal = hasOrders || hasMembershipBillingAccount;
   let refreshStatusText = "";
@@ -263,16 +268,19 @@ export function BillingTab() {
                 variant="outline"
                 className="border-border/60 px-1.5 py-0 text-[10px] font-normal"
               >
-                {hasActiveMembership
-                  ? t("settings:billing.active")
-                  : t("settings:billing.defaultMode")}
+                {membershipStatusLabel}
               </Badge>
             </div>
-            {hasActiveMembership && userData?.membership?.currentPeriodEnd ? (
+            {hasMembershipBillingAccount && userData?.membership?.currentPeriodEnd ? (
               <p className="text-xs text-muted-foreground">
-                {t("settings:billing.renewsOn", {
-                  date: formatDate(userData.membership.currentPeriodEnd, language),
-                })}
+                {t(
+                  userData.membership.cancelAtPeriodEnd
+                    ? "settings:billing.endsOn"
+                    : "settings:billing.renewsOn",
+                  {
+                    date: formatDate(userData.membership.currentPeriodEnd, language),
+                  },
+                )}
               </p>
             ) : null}
           </div>
@@ -307,7 +315,11 @@ export function BillingTab() {
               {isLoadingUser ? "—" : formatCount(subscriptionBalance, language)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("settings:billing.subscriptionHint")}
+              {membershipNextRefreshAt
+                ? t("settings:billing.nextRefreshOn", {
+                    date: formatDateOnly(membershipNextRefreshAt, language),
+                  })
+                : t("settings:billing.subscriptionHint")}
             </p>
           </div>
 

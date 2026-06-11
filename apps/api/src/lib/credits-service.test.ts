@@ -4,11 +4,17 @@ import { db } from "../db";
 import { creditRecords, user } from "../db/schema";
 import { cleanupDatabase, createTestUser } from "../test/setup";
 
-const { addPermanentCredits, spendCreditsDirect } = await import("./credits-service");
+const { addPermanentCredits, ensureSubscriptionAllowance, spendCreditsDirect } = await import(
+  "./credits-service"
+);
 
 async function fetchUser(id: string) {
   const [u] = await db.select().from(user).where(eq(user.id, id));
   return u;
+}
+
+function formatUtcDate(date: Date) {
+  return date.toISOString().slice(0, 10);
 }
 
 describe("credits-service", () => {
@@ -90,6 +96,59 @@ describe("credits-service", () => {
       await expect(
         spendCreditsDirect({ userId: u.id, amount: 50, type: "upscale" }),
       ).rejects.toThrow(/Insufficient/);
+    });
+  });
+
+  describe("ensureSubscriptionAllowance", () => {
+    it("refreshes annual subscriptions on their internal monthly anniversary", async () => {
+      const now = new Date();
+      const currentMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      const previousMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+      const annualPeriodEnd = new Date(
+        Date.UTC(previousMonthStart.getUTCFullYear() + 1, previousMonthStart.getUTCMonth(), 1),
+      );
+      const u = await createTestUser({
+        dailyBalance: 0,
+        subscriptionBalance: 4000,
+        permanentBalance: 100,
+        subscriptionGrantedAt: formatUtcDate(previousMonthStart),
+        membershipTier: "pro",
+        membershipStatus: "active",
+        subscriptionBillingInterval: "annual",
+      });
+
+      await db
+        .update(user)
+        .set({
+          subscriptionCurrentPeriodStart: previousMonthStart,
+          subscriptionCurrentPeriodEnd: annualPeriodEnd,
+        })
+        .where(eq(user.id, u.id));
+
+      await db.transaction((tx) => ensureSubscriptionAllowance(tx, u.id));
+
+      const updated = await fetchUser(u.id);
+      expect(updated.subscriptionBalance).toBe(10000);
+      expect(updated.permanentBalance).toBe(100);
+      expect(updated.credits).toBe(10100);
+      expect(updated.subscriptionGrantedAt).toBe(formatUtcDate(currentMonthStart));
+
+      const records = await db.select().from(creditRecords).where(eq(creditRecords.userId, u.id));
+      expect(records).toHaveLength(2);
+      expect(records.map((record) => record.type)).toEqual([
+        "subscription_expire",
+        "subscription_grant",
+      ]);
+      expect(records[0]).toMatchObject({
+        amount: -4000,
+        balanceBefore: 4100,
+        balanceAfter: 100,
+      });
+      expect(records[1]).toMatchObject({
+        amount: 10000,
+        balanceBefore: 100,
+        balanceAfter: 10100,
+      });
     });
   });
 });

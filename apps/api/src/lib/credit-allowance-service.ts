@@ -4,7 +4,7 @@ import {
   getEffectiveMembershipTier,
   getMembershipEntitlements,
 } from "@repo/shared";
-import type { MembershipStatus, MembershipTier } from "@repo/shared";
+import type { MembershipStatus, MembershipTier, SubscriptionBillingInterval } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import type { db } from "../db";
 import { creditRecords, user } from "../db/schema";
@@ -28,9 +28,18 @@ export type UserCreditRow = {
   subscription_granted_at: string | null;
   membership_tier: MembershipTier;
   membership_status: MembershipStatus;
-  subscription_current_period_start: Date | null;
-  subscription_current_period_end: Date | null;
+  subscription_billing_interval: SubscriptionBillingInterval | null;
+  subscription_current_period_start: Date | string | null;
+  subscription_current_period_end: Date | string | null;
 };
+
+type SubscriptionPeriodRow = Pick<
+  UserCreditRow,
+  | "timezone"
+  | "subscription_billing_interval"
+  | "subscription_current_period_start"
+  | "subscription_current_period_end"
+>;
 
 export async function getLockedUserCredits(
   executor: CreditExecutor,
@@ -42,6 +51,7 @@ export async function getLockedUserCredits(
            to_char(subscription_granted_at, 'YYYY-MM-DD') AS subscription_granted_at,
            membership_tier,
            membership_status,
+           subscription_billing_interval,
            subscription_current_period_start,
            subscription_current_period_end
     FROM "user"
@@ -127,20 +137,110 @@ export async function ensureDailyGranted(
   };
 }
 
-export function getSubscriptionGrantDate(u: UserCreditRow): string {
-  if (u.subscription_current_period_start instanceof Date) {
-    return formatLocalDate(u.subscription_current_period_start, u.timezone);
+type LocalDateParts = {
+  year: number;
+  month: number;
+  day: number;
+};
+
+function parseLocalDate(value: string): LocalDateParts {
+  const [year, month, day] = value.split("-").map((part) => Number.parseInt(part, 10));
+  return { year, month, day };
+}
+
+function formatDateParts(parts: LocalDateParts): string {
+  return [
+    parts.year.toString().padStart(4, "0"),
+    parts.month.toString().padStart(2, "0"),
+    parts.day.toString().padStart(2, "0"),
+  ].join("-");
+}
+
+function lastDayOfMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+function addMonthsClamped(start: LocalDateParts, offset: number): LocalDateParts {
+  const zeroBasedMonth = start.month - 1 + offset;
+  const year = start.year + Math.floor(zeroBasedMonth / 12);
+  const month = (((zeroBasedMonth % 12) + 12) % 12) + 1;
+  const day = Math.min(start.day, lastDayOfMonth(year, month));
+  return { year, month, day };
+}
+
+function monthDistance(start: LocalDateParts, end: LocalDateParts): number {
+  return (end.year - start.year) * 12 + (end.month - start.month);
+}
+
+function dateStringCompare(a: string, b: string): number {
+  return a === b ? 0 : a < b ? -1 : 1;
+}
+
+function formatSubscriptionPeriodDate(value: Date | string | null, timezone: string) {
+  if (value instanceof Date) return formatLocalDate(value, timezone);
+  if (typeof value !== "string") return null;
+
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : formatLocalDate(parsed, timezone);
+}
+
+function getPaidPeriodStartDate(u: SubscriptionPeriodRow): string | null {
+  return formatSubscriptionPeriodDate(u.subscription_current_period_start, u.timezone);
+}
+
+function getPaidPeriodEndDate(u: SubscriptionPeriodRow): string | null {
+  return formatSubscriptionPeriodDate(u.subscription_current_period_end, u.timezone);
+}
+
+export function getSubscriptionGrantDate(u: SubscriptionPeriodRow): string | null {
+  const paidPeriodStart = getPaidPeriodStartDate(u);
+  if (!paidPeriodStart) return null;
+
+  const paidPeriodEnd = getPaidPeriodEndDate(u);
+  const todayLocal = formatLocalDate(new Date(), u.timezone);
+  if (dateStringCompare(todayLocal, paidPeriodStart) < 0) return null;
+  if (paidPeriodEnd && dateStringCompare(todayLocal, paidPeriodEnd) >= 0) return null;
+
+  if (u.subscription_billing_interval !== "annual") {
+    return paidPeriodStart;
   }
 
-  return `${formatLocalDate(new Date(), u.timezone).slice(0, 7)}-01`;
+  const startParts = parseLocalDate(paidPeriodStart);
+  const todayParts = parseLocalDate(todayLocal);
+  let offset = monthDistance(startParts, todayParts);
+  let grantDate = formatDateParts(addMonthsClamped(startParts, offset));
+  if (dateStringCompare(grantDate, todayLocal) > 0) {
+    offset -= 1;
+    grantDate = formatDateParts(addMonthsClamped(startParts, offset));
+  }
+
+  if (dateStringCompare(grantDate, paidPeriodStart) < 0) return null;
+  return grantDate;
+}
+
+function getSubscriptionGrantEndDate(u: SubscriptionPeriodRow, grantDate: string): string {
+  const grantEndDate = formatDateParts(addMonthsClamped(parseLocalDate(grantDate), 1));
+  const paidPeriodEnd = getPaidPeriodEndDate(u);
+  if (paidPeriodEnd && dateStringCompare(paidPeriodEnd, grantEndDate) < 0) {
+    return paidPeriodEnd;
+  }
+  return grantEndDate;
+}
+
+export function getSubscriptionNextRefreshDate(u: SubscriptionPeriodRow): string | null {
+  const grantDate = getSubscriptionGrantDate(u);
+  return grantDate ? getSubscriptionGrantEndDate(u, grantDate) : null;
 }
 
 export function isDateInCurrentSubscriptionPeriod(date: Date, u: UserCreditRow): boolean {
-  if (u.subscription_current_period_start && u.subscription_current_period_end) {
-    return date >= u.subscription_current_period_start && date < u.subscription_current_period_end;
-  }
+  const grantDate = getSubscriptionGrantDate(u);
+  if (!grantDate) return false;
 
-  return formatLocalDate(date, u.timezone).slice(0, 7) === getSubscriptionGrantDate(u).slice(0, 7);
+  const localDate = formatLocalDate(date, u.timezone);
+  const grantEndDate = getSubscriptionGrantEndDate(u, grantDate);
+  return (
+    dateStringCompare(localDate, grantDate) >= 0 && dateStringCompare(localDate, grantEndDate) < 0
+  );
 }
 
 export async function ensureSubscriptionAllowance(
@@ -176,6 +276,7 @@ export async function ensureSubscriptionAllowance(
   }
 
   const grantDate = getSubscriptionGrantDate(u);
+  if (!grantDate) return u;
   if (u.subscription_granted_at === grantDate) return u;
 
   const monthlyCredits = getMembershipEntitlements(effectiveTier).monthlyCredits;

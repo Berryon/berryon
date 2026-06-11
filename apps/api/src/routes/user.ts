@@ -11,6 +11,7 @@ import { and, count, desc, eq, inArray, notInArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
+import { getSubscriptionNextRefreshDate } from "../lib/credit-allowance-service";
 import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter";
 import { ensureDailyGranted, ensureSubscriptionAllowance } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
@@ -92,6 +93,7 @@ const userRoute = new Hono()
         membershipTier: true,
         membershipStatus: true,
         subscriptionBillingInterval: true,
+        subscriptionCurrentPeriodStart: true,
         subscriptionCurrentPeriodEnd: true,
         subscriptionCancelAtPeriodEnd: true,
       },
@@ -105,6 +107,15 @@ const userRoute = new Hono()
       tier: userData.membershipTier,
       status: userData.membershipStatus,
     });
+    const subscriptionNextRefreshAt =
+      effectiveTier === "free"
+        ? null
+        : getSubscriptionNextRefreshDate({
+            timezone: userData.timezone,
+            subscription_billing_interval: userData.subscriptionBillingInterval,
+            subscription_current_period_start: userData.subscriptionCurrentPeriodStart,
+            subscription_current_period_end: userData.subscriptionCurrentPeriodEnd,
+          });
 
     return ok(c, {
       ...userData,
@@ -115,6 +126,7 @@ const userRoute = new Hono()
         effectiveTier,
         billingInterval: userData.subscriptionBillingInterval,
         currentPeriodEnd: userData.subscriptionCurrentPeriodEnd,
+        nextRefreshAt: subscriptionNextRefreshAt,
         cancelAtPeriodEnd: userData.subscriptionCancelAtPeriodEnd,
       },
       entitlements: getMembershipEntitlements(effectiveTier),

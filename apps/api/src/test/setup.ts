@@ -27,6 +27,7 @@ const CLEANUP_TABLES = [
   "credit_records",
   "ai_usage_history",
   "ai_images",
+  "stripe_webhook_events",
   "orders",
   "posts",
   "projects",

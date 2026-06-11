@@ -20,6 +20,7 @@ import {
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
 import "../../services/types";
+import { rejectConfirmedUploadIfStorageQuotaExceeded } from "../upload-storage-quota";
 
 function extFromMime(mime: string): string {
   const map: Record<string, string> = {
@@ -139,6 +140,14 @@ export const presignRoute = new Hono()
     const assetType = isVideo ? "video" : "image";
     const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
     const actualSize = head.size;
+    const quotaError = await rejectConfirmedUploadIfStorageQuotaExceeded(c, {
+      userId: session.user.id,
+      key,
+      actualSize,
+      r2Service,
+      logPrefix: "[Asset Presign Confirm]",
+    });
+    if (quotaError) return quotaError;
 
     const [asset] = await db
       .insert(assets)

@@ -147,6 +147,17 @@ export const orders = pgTable("orders", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
+export const stripeWebhookEvents = pgTable("stripe_webhook_events", {
+  stripeEventId: text("stripe_event_id").primaryKey(),
+  type: text("type").notNull(),
+  objectId: text("object_id"),
+  processingStatus: text("processing_status").notNull().default("processing"),
+  errorMessage: text("error_message"),
+  processedAt: timestamp("processed_at", { mode: "date", withTimezone: true }),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+});
+
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")

@@ -402,6 +402,39 @@ describe("Presigned Upload Routes", () => {
       expect(rows).toHaveLength(0);
     });
 
+    it("rejects and DELETEs when confirm would exceed workspace quota", async () => {
+      await incrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 100);
+      const mockR2 = new MockR2Service();
+      const key = `projects/${testProject.id}/images/quota.png`;
+      mockR2.setHeadSize(key, 200);
+      const deleteSpy = vi.spyOn(mockR2, "delete");
+
+      const { app } = createTestApp(mockR2);
+
+      const res = await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: testProject.id,
+          key,
+          filename: "quota.png",
+          contentType: "image/png",
+          fileSize: 200,
+          width: 100,
+          height: 100,
+        }),
+      });
+
+      expect(res.status).toBe(402);
+      const json = (await res.json()) as ApiFailure;
+      if (!json.success) expect(json.error.code).toBe("INSUFFICIENT_STORAGE");
+      expect(deleteSpy).toHaveBeenCalledWith(key);
+
+      const db = getDb();
+      const rows = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
+      expect(rows).toHaveLength(0);
+    });
+
     it("accepts when HEAD reports a smaller object (partial upload), records actual size", async () => {
       const mockR2 = new MockR2Service();
       const key = `projects/${testProject.id}/images/y.png`;

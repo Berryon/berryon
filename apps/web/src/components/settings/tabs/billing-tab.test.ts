@@ -31,5 +31,9 @@ test("billing tab uses subscription upgrade for free users and recharge for acti
   assert.match(billingTabSource, /settings:billing\.upgradeToPro/);
   assert.match(billingTabSource, /settings:billing\.subscriptionTitle/);
   assert.match(billingTabSource, /subscriptionBalance/);
+  assert.match(billingTabSource, /membershipNextRefreshAt/);
+  assert.match(billingTabSource, /settings:billing\.nextRefreshOn/);
+  assert.match(billingTabSource, /membershipStatusLabel/);
+  assert.match(billingTabSource, /settings:billing\.membershipStatuses/);
   assert.doesNotMatch(billingTabSource, /settings:billing\.proUpsellTitle/);
 });

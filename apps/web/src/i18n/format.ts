@@ -19,6 +19,17 @@ export function formatDate(value: Date | string, language: AppLanguage): string 
   return new Intl.DateTimeFormat(locale).format(new Date(value));
 }
 
+export function formatDateOnly(value: string, language: AppLanguage): string {
+  const locale = language === "zh-CN" ? "zh-CN" : "en-US";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return formatDate(value, language);
+
+  const [, year, month, day] = match;
+  return new Intl.DateTimeFormat(locale).format(
+    new Date(Number(year), Number(month) - 1, Number(day)),
+  );
+}
+
 export function formatDateTime(value: Date | string, language: AppLanguage): string {
   const locale = language === "zh-CN" ? "zh-CN" : "en-US";
 

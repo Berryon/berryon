@@ -23,6 +23,7 @@ import {
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import "../../services/types";
+import { rejectConfirmedUploadIfStorageQuotaExceeded } from "../upload-storage-quota";
 import { verifyProjectAccess } from "./helpers";
 
 const presignRoute = new Hono()
@@ -144,6 +145,14 @@ const presignRoute = new Hono()
     }
 
     const actualSize = head.size; // equals or smaller than declared
+    const quotaError = await rejectConfirmedUploadIfStorageQuotaExceeded(c, {
+      userId: session.user.id,
+      key,
+      actualSize,
+      r2Service,
+      logPrefix: "[Presign Confirm]",
+    });
+    if (quotaError) return quotaError;
 
     // Get CDN URL from key
     const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
