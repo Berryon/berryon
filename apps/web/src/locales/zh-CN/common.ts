@@ -226,6 +226,7 @@ export const common = {
       gptImage2: "适合稳定生成 GPT Image 2 图片",
       nanoBanana2: "Nano Banana 2 适合较轻量图片创作",
       premiumModels: "全部付费模型",
+      activeTasks: "最多 {{count}} 个同时进行的生成任务",
       seedance2: "用 Seedance 2.0 生成短视频",
       topUp: "可叠加充值包",
       memberQueue: "会员队列权限",

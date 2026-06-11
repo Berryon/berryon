@@ -28,17 +28,18 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { PlanMatrix } from "./subscription-dialog-comparison";
 import { SubscriptionFaq } from "./subscription-faq";
+import { PlanFeatureLabel } from "./subscription-plan-feature-label";
 import { PlanCreditPill, PriceAmount, formatPlanPrice } from "./subscription-price";
 
 const FREE_PLAN_CARD = {
   id: "free",
   monthlyPriceUsd: 0,
   monthlyCredits: 0,
-  featureKeys: ["freeModels", "freeQueue"],
+  featureKeys: ["freeModels", "activeTasks", "freeQueue"],
   visual: "free",
 } as const;
 
-const PAID_PLAN_FEATURE_KEYS = ["premiumModels", "topUp"] as const;
+const PAID_PLAN_FEATURE_KEYS = ["premiumModels", "activeTasks", "topUp"] as const;
 
 const VALUE_STRIP_KEYS = ["sameAccess", "monthlyRefresh", "topUp"] as const;
 
@@ -461,7 +462,7 @@ function SubscriptionPlanCard({
           {plan.featureKeys.map((key) => (
             <li key={key} className="flex gap-2 text-sm leading-5 text-foreground/60">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/75" aria-hidden />
-              <span>{t(`subscription.planFeatures.${key}`)}</span>
+              <PlanFeatureLabel featureKey={key} planId={plan.id} language={language} />
             </li>
           ))}
         </ul>

@@ -25,6 +25,10 @@ const zhCommonSource = readFileSync(
   "utf8",
 );
 const priceSource = readFileSync(resolve(import.meta.dirname, "./subscription-price.tsx"), "utf8");
+const planFeatureSource = readFileSync(
+  resolve(import.meta.dirname, "./subscription-plan-feature-label.tsx"),
+  "utf8",
+);
 const cssSource = readFileSync(resolve(import.meta.dirname, "../../index.css"), "utf8");
 
 test("subscription dialog keeps GPT Image 2 at the shared 8-credit anchor", () => {
@@ -51,6 +55,7 @@ test("subscription dialog renders plans from the shared catalog", () => {
   );
   assert.match(dialogSource, /starter/);
   assert.match(dialogSource, /premiumModels/);
+  assert.match(dialogSource, /activeTasks/);
   assert.match(dialogSource, /sameAccess/);
 });
 
@@ -121,6 +126,9 @@ test("subscription prices use compact USD formatting and rolling digits", () => 
   assert.match(priceSource, /priceUsd \/ monthlyCredits/);
   assert.match(priceSource, /if \(priceUsd !== null && discountPercent <= 0\) return null/);
   assert.match(dialogSource, /<PlanCreditPill/);
+  assert.match(planFeatureSource, /maxActiveGenerationTasks/);
+  assert.match(planFeatureSource, /subscription\.planFeatures/);
+  assert.match(planFeatureSource, /activeTaskCount/);
   assert.match(enCommonSource, /\{\{percent\}\}% off/);
   assert.match(zhCommonSource, /省 \{\{percent\}\}%/);
   assert.match(cssSource, /@keyframes berryon-price-roll/);
@@ -220,6 +228,7 @@ test("subscription copy is user-facing in both locales", () => {
   assert.match(enCommonSource, /Plans for image and video work/);
   assert.match(enCommonSource, /Basic trial access/);
   assert.match(enCommonSource, /Full paid model set/);
+  assert.match(enCommonSource, /Active generation limit: \{\{count\}\}/);
   assert.match(enCommonSource, /Workspace storage/);
   assert.match(enCommonSource, /What each plan covers/);
   assert.match(enCommonSource, /Same paid model access/);
@@ -238,6 +247,7 @@ test("subscription copy is user-facing in both locales", () => {
   assert.match(zhCommonSource, /选择你的创作档位/);
   assert.match(zhCommonSource, /基础试用/);
   assert.match(zhCommonSource, /全部付费模型/);
+  assert.match(zhCommonSource, /最多 \{\{count\}\} 个同时进行的生成任务/);
   assert.match(zhCommonSource, /工作区存储/);
   assert.match(zhCommonSource, /每档大约能做什么/);
   assert.match(zhCommonSource, /付费模型权限一致/);

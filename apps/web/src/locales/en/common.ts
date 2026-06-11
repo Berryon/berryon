@@ -232,6 +232,7 @@ export const common = {
       gptImage2: "Create regular GPT Image 2 batches",
       nanoBanana2: "Use Nano Banana 2 for lighter image work",
       premiumModels: "Full paid model set",
+      activeTasks: "Active generation limit: {{count}}",
       seedance2: "Generate short videos with Seedance 2.0",
       topUp: "Top-ups available",
       memberQueue: "Member queue access",
