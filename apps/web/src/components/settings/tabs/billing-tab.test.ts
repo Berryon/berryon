@@ -10,6 +10,19 @@ test("billing tab replaces history when redirecting to Stripe portal", () => {
   assert.doesNotMatch(billingTabSource, /window\.location\.href = json\.data\.portalUrl/);
 });
 
+test("billing tab exposes Stripe portal for subscription billing accounts", () => {
+  assert.match(
+    billingTabSource,
+    /const membershipTier = userData\?\.membership\?\.tier \?\? "free"/,
+  );
+  assert.match(billingTabSource, /const hasMembershipBillingAccount = membershipTier !== "free"/);
+  assert.match(
+    billingTabSource,
+    /const canOpenBillingPortal = hasOrders \|\| hasMembershipBillingAccount/,
+  );
+  assert.match(billingTabSource, /\{canOpenBillingPortal \? \(/);
+});
+
 test("billing tab uses subscription upgrade for free users and recharge for active members", () => {
   assert.match(billingTabSource, /useSubscriptionStore/);
   assert.match(billingTabSource, /openRecharge\(\)/);

@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
+  type MembershipStatus,
   createCheckoutSchema,
   createSubscriptionCheckoutSchema,
   getCreditPackage,
@@ -37,10 +38,27 @@ function isCreditCheckoutEnabled(): boolean {
   return process.env.CREDIT_CHECKOUT_ENABLED === "true";
 }
 
+function isSubscriptionCheckoutEnabled(): boolean {
+  return process.env.SUBSCRIPTION_CHECKOUT_ENABLED === "true";
+}
+
 function getSubscriptionEarlyBirdCouponId(): string | undefined {
   const couponId = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
   if (!couponId || couponId === "undefined" || couponId === "null") return undefined;
   return couponId;
+}
+
+function hasManagedSubscription(input: {
+  membershipStatus: MembershipStatus;
+  stripeSubscriptionId: string | null;
+}) {
+  if (!input.stripeSubscriptionId) return false;
+  return (
+    input.membershipStatus === "active" ||
+    input.membershipStatus === "trialing" ||
+    input.membershipStatus === "past_due" ||
+    input.membershipStatus === "unpaid"
+  );
 }
 
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
@@ -224,8 +242,13 @@ const checkoutRoute = new Hono()
    * Create a Stripe Checkout session for a membership subscription.
    */
   .post("/subscription", zValidator("json", createSubscriptionCheckoutSchema), async (c) => {
-    if (process.env.BETA_MODE === "true") {
-      return errors.badRequest(c, "Subscriptions are disabled during beta.");
+    if (!isSubscriptionCheckoutEnabled()) {
+      return err(
+        c,
+        410,
+        "Subscription checkout is not live yet.",
+        "SUBSCRIPTION_CHECKOUT_NOT_READY",
+      );
     }
 
     if (!process.env.STRIPE_SECRET_KEY) {
@@ -260,9 +283,28 @@ const checkoutRoute = new Hono()
       const stripe = getStripe();
       const FRONTEND_URL = env.FRONTEND_URL;
       const [userData] = await db
-        .select({ stripeCustomerId: user.stripeCustomerId })
+        .select({
+          stripeCustomerId: user.stripeCustomerId,
+          stripeSubscriptionId: user.stripeSubscriptionId,
+          membershipStatus: user.membershipStatus,
+        })
         .from(user)
         .where(eq(user.id, session.user.id));
+
+      if (
+        userData &&
+        hasManagedSubscription({
+          membershipStatus: userData.membershipStatus,
+          stripeSubscriptionId: userData.stripeSubscriptionId,
+        })
+      ) {
+        return err(
+          c,
+          409,
+          "You already have a subscription. Manage it from billing settings.",
+          "SUBSCRIPTION_ALREADY_EXISTS",
+        );
+      }
 
       const checkoutSession = await stripe.checkout.sessions.create({
         line_items: [{ price: priceId, quantity: 1 }],

@@ -93,11 +93,14 @@ export function BillingTab() {
   const permanentBalance = userData?.permanentBalance ?? 0;
   const totalAvailable = dailyBalance + subscriptionBalance + permanentBalance;
   const effectiveTier = userData?.membership?.effectiveTier ?? "free";
+  const membershipTier = userData?.membership?.tier ?? "free";
   const hasActiveMembership = effectiveTier !== "free";
+  const hasMembershipBillingAccount = membershipTier !== "free";
   const currentPlanLabel = hasActiveMembership
     ? t("settings:billing.activeMembership", { tier: effectiveTier.toUpperCase() })
     : t("settings:billing.payAsYouGo");
   const hasOrders = (ordersData?.orders.length ?? 0) > 0;
+  const canOpenBillingPortal = hasOrders || hasMembershipBillingAccount;
   let refreshStatusText = "";
   if (isRefreshing) {
     refreshStatusText = t("settings:billing.refreshingBalance");
@@ -326,7 +329,7 @@ export function BillingTab() {
           <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             {t("settings:billing.orderHistory")}
           </h3>
-          {hasOrders ? (
+          {canOpenBillingPortal ? (
             <TooltipProvider delayDuration={200}>
               <Tooltip>
                 <TooltipTrigger asChild>

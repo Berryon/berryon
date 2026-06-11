@@ -40,6 +40,10 @@ const envSchema = z.object({
   // and Live-mode IDs in production. When unset, checkout falls back to
   // dynamic `price_data` (still works, but the order is not linked to a
   // persistent Stripe Product on the dashboard).
+  SUBSCRIPTION_CHECKOUT_ENABLED: z
+    .string()
+    .transform((v) => v === "true" || v === "1")
+    .default("false"),
   STRIPE_PRICE_STARTER: z.string().optional(),
   STRIPE_PRICE_PROFESSIONAL: z.string().optional(),
   STRIPE_PRICE_ENTERPRISE: z.string().optional(),
