@@ -154,7 +154,7 @@ export const common = {
     billing: {
       monthly: "Monthly",
       annual: "Annual",
-      annualBadge: "Save up to 20%",
+      annualBadge: "Save up to 29%",
       annualSavings: "Annual saves {{savings}}/year",
       annualActiveSavings: "Save {{percent}}% · {{savings}}/year off",
       annualBilling: "Billed yearly at {{price}}",

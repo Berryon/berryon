@@ -148,7 +148,7 @@ export const common = {
     billing: {
       monthly: "月付",
       annual: "年付",
-      annualBadge: "最高省 20%",
+      annualBadge: "最高省 29%",
       annualSavings: "年付每年省 {{savings}}",
       annualActiveSavings: "省 {{percent}}% · 每年少 {{savings}}",
       annualBilling: "按年付费 {{price}}",

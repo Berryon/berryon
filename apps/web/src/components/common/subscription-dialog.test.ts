@@ -84,10 +84,11 @@ test("subscription dialog is a scrollable modal with a top-up fallback", () => {
 test("subscription dialog supports annual billing from the shared catalog", () => {
   assert.match(membershipSource, /SUBSCRIPTION_BILLING_INTERVALS = \["monthly", "annual"\]/);
   assert.match(membershipSource, /annualMonthlyPriceUsd: 16/);
-  assert.match(membershipSource, /annualMonthlyPriceUsd: 39/);
+  assert.match(membershipSource, /monthlyPriceUsd: 69/);
+  assert.match(membershipSource, /annualMonthlyPriceUsd: 49/);
   assert.match(membershipSource, /annualMonthlyPriceUsd: 109/);
   assert.match(membershipSource, /monthlyCredits: 2000/);
-  assert.match(membershipSource, /monthlyCredits: 6000/);
+  assert.match(membershipSource, /monthlyCredits: 10000/);
   assert.match(membershipSource, /monthlyCredits: 15000/);
   assert.match(membershipSource, /getSubscriptionAnnualPriceUsd/);
   assert.match(membershipSource, /getSubscriptionDiscountPercent/);
@@ -100,10 +101,10 @@ test("subscription dialog supports annual billing from the shared catalog", () =
   assert.match(dialogSource, /getSubscriptionDiscountPercent/);
   assert.match(comparisonSource, /billingInterval: SubscriptionBillingInterval/);
   assert.match(comparisonSource, /getSubscriptionMonthlyPriceUsd/);
-  assert.match(enCommonSource, /Save up to 20%/);
+  assert.match(enCommonSource, /Save up to 29%/);
   assert.match(enCommonSource, /Annual saves/);
   assert.match(enCommonSource, /Best value/);
-  assert.match(zhCommonSource, /最高省 20%/);
+  assert.match(zhCommonSource, /最高省 29%/);
   assert.match(zhCommonSource, /年付每年省/);
   assert.match(zhCommonSource, /最划算/);
 });
