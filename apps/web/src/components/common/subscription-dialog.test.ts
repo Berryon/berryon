@@ -115,11 +115,13 @@ test("subscription dialog supports annual billing from the shared catalog", () =
   assert.match(comparisonSource, /billingInterval: SubscriptionBillingInterval/);
   assert.match(comparisonSource, /getSubscriptionMonthlyPriceUsd/);
   assert.match(enCommonSource, /Save up to 29%/);
-  assert.match(enCommonSource, /Early bird -\{\{percent\}\}%/);
+  assert.match(enCommonSource, /Beta early-bird/);
+  assert.match(enCommonSource, /-\{\{percent\}\}%/);
   assert.match(enCommonSource, /Annual saves/);
   assert.match(enCommonSource, /Best value/);
   assert.match(zhCommonSource, /最高省 29%/);
-  assert.match(zhCommonSource, /早鸟再省 \{\{percent\}\}%/);
+  assert.match(zhCommonSource, /内测早鸟价/);
+  assert.match(zhCommonSource, /-\{\{percent\}\}%/);
   assert.match(zhCommonSource, /年付每年省/);
   assert.match(zhCommonSource, /最划算/);
 });
@@ -137,6 +139,9 @@ test("subscription prices use compact USD formatting and rolling digits", () => 
   assert.match(priceSource, /if \(priceUsd !== null && discountPercent <= 0\) return null/);
   assert.match(dialogSource, /<PlanCreditPill/);
   assert.match(dialogSource, /line-through/);
+  assert.match(priceNoteSource, /Sparkle/);
+  assert.match(priceNoteSource, /earlyAccessBadge/);
+  assert.match(priceNoteSource, /earlyBirdDiscount/);
   assert.match(priceNoteSource, /earlyBirdAnnualSavings/);
   assert.match(priceNoteSource, /annualBilling/);
   assert.match(planFeatureSource, /maxActiveGenerationTasks/);
@@ -155,7 +160,7 @@ test("subscription plan cards keep comparison slots aligned", () => {
   assert.match(dialogSource, /mt-3 flex h-7 items-center gap-2/);
   assert.match(dialogSource, /mt-3 h-\[58px\]/);
   assert.match(dialogSource, /flex h-16 flex-wrap items-end/);
-  assert.match(priceNoteSource, /min-h-\[74px\]/);
+  assert.match(priceNoteSource, /min-h-\[88px\]/);
 });
 
 test("subscription dialog starts with plans and keeps the rest compact", () => {
@@ -242,7 +247,8 @@ test("subscription copy is user-facing in both locales", () => {
   assert.match(enCommonSource, /Basic trial access/);
   assert.match(enCommonSource, /Full paid model set/);
   assert.match(enCommonSource, /Active generation limit: \{\{count\}\}/);
-  assert.match(enCommonSource, /Early bird -\{\{percent\}\}% · save/);
+  assert.match(enCommonSource, /Beta early-bird/);
+  assert.match(enCommonSource, /Annual saves \{\{savings\}\}\/yr/);
   assert.match(enCommonSource, /Workspace storage/);
   assert.match(enCommonSource, /What each plan covers/);
   assert.match(enCommonSource, /Same paid model access/);
@@ -262,7 +268,8 @@ test("subscription copy is user-facing in both locales", () => {
   assert.match(zhCommonSource, /基础试用/);
   assert.match(zhCommonSource, /全部付费模型/);
   assert.match(zhCommonSource, /最多 \{\{count\}\} 个同时进行的生成任务/);
-  assert.match(zhCommonSource, /早鸟再省 \{\{percent\}\}% · 年付省/);
+  assert.match(zhCommonSource, /内测早鸟价/);
+  assert.match(zhCommonSource, /年付省 \{\{savings\}\}\/年/);
   assert.match(zhCommonSource, /工作区存储/);
   assert.match(zhCommonSource, /每档大约能做什么/);
   assert.match(zhCommonSource, /付费模型权限一致/);
