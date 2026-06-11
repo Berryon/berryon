@@ -28,7 +28,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { PlanMatrix } from "./subscription-dialog-comparison";
 import { SubscriptionFaq } from "./subscription-faq";
-import { PriceAmount, formatPlanPrice } from "./subscription-price";
+import { PlanCreditPill, PriceAmount, formatPlanPrice } from "./subscription-price";
 
 const FREE_PLAN_CARD = {
   id: "free",
@@ -342,9 +342,6 @@ function SubscriptionPlanCard({
   const annualBilling = paidPlan !== null && billingInterval === "annual";
   const priceUsd = paidPlan ? getSubscriptionMonthlyPriceUsd(paidPlan, billingInterval) : 0;
   const planPrice = freePlan ? t("subscription.free.price") : formatPlanPrice(priceUsd, language);
-  const planPill = freePlan
-    ? t("subscription.free.planPill")
-    : t("subscription.planPill", { count: formatCount(plan.monthlyCredits, language) });
   const creditValue = freePlan
     ? t("subscription.free.creditsValue")
     : formatCount(plan.monthlyCredits, language);
@@ -388,9 +385,11 @@ function SubscriptionPlanCard({
           {t(`subscription.planLabels.${plan.id}`)}
         </div>
         <div className="flex max-w-[68%] flex-wrap items-center justify-end gap-2">
-          <div className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-xs font-medium text-foreground/60">
-            {planPill}
-          </div>
+          <PlanCreditPill
+            monthlyCredits={plan.monthlyCredits}
+            priceUsd={paidPlan ? priceUsd : null}
+            language={language}
+          />
         </div>
       </div>
 

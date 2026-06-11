@@ -1,9 +1,54 @@
 import { formatCount } from "@/i18n/format";
+import { BERRYON_SUBSCRIPTION_PLANS } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 
 export type SubscriptionPriceLanguage = "zh-CN" | "en";
 
+const CREDIT_VALUE_BASE_PLAN =
+  BERRYON_SUBSCRIPTION_PLANS.find((plan) => plan.id === "starter") ?? BERRYON_SUBSCRIPTION_PLANS[0];
+
+export function getCreditValueDiscountPercent(priceUsd: number, monthlyCredits: number) {
+  if (monthlyCredits <= 0) return 0;
+
+  const baseCreditRate =
+    CREDIT_VALUE_BASE_PLAN.monthlyPriceUsd / CREDIT_VALUE_BASE_PLAN.monthlyCredits;
+  const creditRate = priceUsd / monthlyCredits;
+
+  return Math.max(0, Math.round((1 - creditRate / baseCreditRate) * 100));
+}
+
 export function formatPlanPrice(priceUsd: number, language: SubscriptionPriceLanguage) {
   return `$${formatCount(priceUsd, language)}`;
+}
+
+export function PlanCreditPill({
+  monthlyCredits,
+  priceUsd,
+  language,
+}: {
+  monthlyCredits: number;
+  priceUsd: number | null;
+  language: SubscriptionPriceLanguage;
+}) {
+  const { t } = useTranslation("common");
+  const discountPercent =
+    priceUsd === null ? 0 : getCreditValueDiscountPercent(priceUsd, monthlyCredits);
+  const creditLabel =
+    priceUsd === null
+      ? t("subscription.free.planPill")
+      : t("subscription.planPill", { count: formatCount(monthlyCredits, language) });
+
+  return (
+    <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-xs font-medium text-foreground/60">
+      <span>{creditLabel}</span>
+      {discountPercent > 0 ? (
+        <>
+          <span className="h-1 w-1 rounded-full bg-current opacity-40" aria-hidden />
+          <span>{t("subscription.creditDiscount", { percent: discountPercent })}</span>
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 function getGlyphWidth(glyph: string) {

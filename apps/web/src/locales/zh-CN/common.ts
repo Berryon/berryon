@@ -139,6 +139,7 @@ export const common = {
     monthlyCredits: "每月 {{count}} 算力",
     gptImages: "约 {{count}} 张标准图",
     planPill: "{{count}} 算力",
+    creditDiscount: "省 {{percent}}%",
     planCta: "订阅",
     checkoutLoading: "正在打开结算...",
     checkoutFailed: "打开订阅结算失败",

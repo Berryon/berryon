@@ -145,6 +145,7 @@ export const common = {
     monthlyCredits: "{{count}} monthly credits",
     gptImages: "≈ {{count}} standard images",
     planPill: "{{count}} credits",
+    creditDiscount: "{{percent}}% off",
     planCta: "Subscribe",
     checkoutLoading: "Opening checkout...",
     checkoutFailed: "Failed to open subscription checkout",

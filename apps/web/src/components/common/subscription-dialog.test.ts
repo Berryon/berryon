@@ -115,6 +115,12 @@ test("subscription prices use compact USD formatting and rolling digits", () => 
   assert.match(priceSource, /`\$\$\{formatCount\(priceUsd, language\)\}`/);
   assert.match(priceSource, /function RollingPriceGlyphs/);
   assert.match(priceSource, /berryon-price-roll-char/);
+  assert.match(priceSource, /function getCreditValueDiscountPercent/);
+  assert.match(priceSource, /plan\.id === "starter"/);
+  assert.match(priceSource, /priceUsd \/ monthlyCredits/);
+  assert.match(dialogSource, /<PlanCreditPill/);
+  assert.match(enCommonSource, /\{\{percent\}\}% off/);
+  assert.match(zhCommonSource, /省 \{\{percent\}\}%/);
   assert.match(cssSource, /@keyframes berryon-price-roll/);
   assert.match(cssSource, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(combinedSource, /formatCurrency/);
