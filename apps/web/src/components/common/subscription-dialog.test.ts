@@ -118,6 +118,7 @@ test("subscription prices use compact USD formatting and rolling digits", () => 
   assert.match(priceSource, /function getCreditValueDiscountPercent/);
   assert.match(priceSource, /plan\.id === "starter"/);
   assert.match(priceSource, /priceUsd \/ monthlyCredits/);
+  assert.match(priceSource, /if \(priceUsd !== null && discountPercent <= 0\) return null/);
   assert.match(dialogSource, /<PlanCreditPill/);
   assert.match(enCommonSource, /\{\{percent\}\}% off/);
   assert.match(zhCommonSource, /省 \{\{percent\}\}%/);

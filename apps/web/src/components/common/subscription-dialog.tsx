@@ -388,7 +388,6 @@ function SubscriptionPlanCard({
           <PlanCreditPill
             monthlyCredits={plan.monthlyCredits}
             priceUsd={paidPlan ? priceUsd : null}
-            language={language}
           />
         </div>
       </div>
