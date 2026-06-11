@@ -152,6 +152,7 @@ export const common = {
       annualBadge: "最高省 29%",
       annualSavings: "年付每年省 {{savings}}",
       annualActiveSavings: "省 {{percent}}% · 每年少 {{savings}}",
+      earlyBirdAnnualSavings: "早鸟再省 {{percent}}% · 年付省 {{savings}}/年",
       annualBilling: "按年付费 {{price}}",
       discount: "省 {{percent}}%",
     },

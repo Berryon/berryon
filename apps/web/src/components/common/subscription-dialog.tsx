@@ -18,8 +18,7 @@ import {
   SUBSCRIPTION_BILLING_INTERVALS,
   type SubscriptionBillingInterval,
   getMembershipEntitlements,
-  getSubscriptionAnnualPriceUsd,
-  getSubscriptionDiscountPercent,
+  getSubscriptionListMonthlyPriceUsd,
   getSubscriptionMonthlyPriceUsd,
 } from "@repo/shared";
 import { useState } from "react";
@@ -29,6 +28,8 @@ import { toast } from "sonner";
 import { PlanMatrix } from "./subscription-dialog-comparison";
 import { SubscriptionFaq } from "./subscription-faq";
 import { PlanFeatureLabel } from "./subscription-plan-feature-label";
+import { PlanPriceNote } from "./subscription-plan-price-note";
+import { PlanStat } from "./subscription-plan-stat";
 import { PlanCreditPill, PriceAmount, formatPlanPrice } from "./subscription-price";
 
 const FREE_PLAN_CARD = {
@@ -340,9 +341,10 @@ function SubscriptionPlanCard({
   const imageCount = Math.floor(plan.monthlyCredits / GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR);
   const freePlan = isFreePlan(plan);
   const paidPlan = freePlan ? null : plan;
-  const annualBilling = paidPlan !== null && billingInterval === "annual";
   const priceUsd = paidPlan ? getSubscriptionMonthlyPriceUsd(paidPlan, billingInterval) : 0;
+  const listPriceUsd = paidPlan ? getSubscriptionListMonthlyPriceUsd(paidPlan, billingInterval) : 0;
   const planPrice = freePlan ? t("subscription.free.price") : formatPlanPrice(priceUsd, language);
+  const listPlanPrice = paidPlan ? formatPlanPrice(listPriceUsd, language) : "";
   const creditValue = freePlan
     ? t("subscription.free.creditsValue")
     : formatCount(plan.monthlyCredits, language);
@@ -355,15 +357,6 @@ function SubscriptionPlanCard({
     getMembershipEntitlements(plan.id).workspaceStorageLimitBytes,
     language,
   );
-  const annualPrice = paidPlan
-    ? formatPlanPrice(getSubscriptionAnnualPriceUsd(paidPlan), language)
-    : "";
-  const monthlyPrice = paidPlan ? formatPlanPrice(paidPlan.monthlyPriceUsd, language) : "";
-  const annualSavingsUsd = paidPlan
-    ? paidPlan.monthlyPriceUsd * 12 - getSubscriptionAnnualPriceUsd(paidPlan)
-    : 0;
-  const annualSavings = paidPlan ? formatPlanPrice(annualSavingsUsd, language) : "";
-  const discountPercent = paidPlan ? getSubscriptionDiscountPercent(paidPlan) : 0;
   const isCheckingOut = checkoutPlanId === plan.id;
   const isCheckoutBlocked = checkoutPlanId !== null && !isCheckingOut;
   let ctaLabel = t("subscription.planCta");
@@ -415,9 +408,9 @@ function SubscriptionPlanCard({
 
       <div className="mt-4 space-y-4">
         <div className="flex h-16 flex-wrap items-end gap-x-2 gap-y-1">
-          {annualBilling ? (
+          {paidPlan ? (
             <span className="pb-1 text-sm font-medium text-foreground/40 line-through">
-              {monthlyPrice}
+              {listPlanPrice}
             </span>
           ) : null}
           <span className="text-4xl font-semibold tracking-tight">
@@ -428,25 +421,7 @@ function SubscriptionPlanCard({
           )}
         </div>
         {paidPlan ? (
-          <div
-            className={`flex min-h-[74px] flex-col justify-center gap-1 rounded-xl border px-3 py-2 text-xs ${
-              plan.visual === "pro"
-                ? "border-white/20 bg-white/[0.08] text-white/85"
-                : "border-white/10 bg-white/[0.035] text-foreground/55"
-            }`}
-          >
-            <span className="font-medium leading-5">
-              {annualBilling
-                ? t("subscription.billing.annualActiveSavings", {
-                    percent: discountPercent,
-                    savings: annualSavings,
-                  })
-                : t("subscription.billing.annualSavings", { savings: annualSavings })}
-            </span>
-            <span className="text-foreground/45">
-              {t("subscription.billing.annualBilling", { price: annualPrice })}
-            </span>
-          </div>
+          <PlanPriceNote plan={paidPlan} language={language} highlighted={plan.visual === "pro"} />
         ) : (
           <div className="min-h-[74px]" aria-hidden />
         )}
@@ -482,16 +457,5 @@ function SubscriptionPlanCard({
         </button>
       </div>
     </article>
-  );
-}
-
-function PlanStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-white/[0.025] px-3 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
-        {label}
-      </div>
-      <div className="mt-1 text-sm font-medium text-foreground">{value}</div>
-    </div>
   );
 }

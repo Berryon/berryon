@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+  BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
   createCheckoutSchema,
   createSubscriptionCheckoutSchema,
   getCreditPackage,
@@ -34,6 +35,12 @@ function appendCheckoutQuery(path: string, query: string): string {
 
 function isCreditCheckoutEnabled(): boolean {
   return process.env.CREDIT_CHECKOUT_ENABLED === "true";
+}
+
+function getSubscriptionEarlyBirdCouponId(): string | undefined {
+  const couponId = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
+  if (!couponId || couponId === "undefined" || couponId === "null") return undefined;
+  return couponId;
 }
 
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
@@ -244,6 +251,10 @@ const checkoutRoute = new Hono()
         `Stripe price is not configured for ${tier} ${interval}.`,
       );
     }
+    const earlyBirdCouponId = getSubscriptionEarlyBirdCouponId();
+    if (!earlyBirdCouponId) {
+      return errors.serviceUnavailable(c, "Stripe early bird coupon is not configured.");
+    }
 
     try {
       const stripe = getStripe();
@@ -260,17 +271,20 @@ const checkoutRoute = new Hono()
         cancel_url: buildSubscriptionCheckoutCancelUrl(FRONTEND_URL, returnPath),
         customer: userData?.stripeCustomerId ?? undefined,
         customer_creation: userData?.stripeCustomerId ? undefined : "always",
+        discounts: [{ coupon: earlyBirdCouponId }],
         client_reference_id: session.user.id,
         metadata: {
           userId: session.user.id,
           membershipTier: tier,
           billingInterval: interval,
+          earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
         },
         subscription_data: {
           metadata: {
             userId: session.user.id,
             membershipTier: tier,
             billingInterval: interval,
+            earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
           },
         },
       });

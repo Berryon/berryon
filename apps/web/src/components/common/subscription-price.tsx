@@ -1,4 +1,3 @@
-import { formatCount } from "@/i18n/format";
 import { BERRYON_SUBSCRIPTION_PLANS } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 
@@ -17,8 +16,18 @@ export function getCreditValueDiscountPercent(priceUsd: number, monthlyCredits: 
   return Math.max(0, Math.round((1 - creditRate / baseCreditRate) * 100));
 }
 
+function formatUsdAmount(priceUsd: number, language: SubscriptionPriceLanguage) {
+  const locale = language === "zh-CN" ? "zh-CN" : "en-US";
+  const cents = Math.round(priceUsd * 100) % 100;
+
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: cents === 0 ? 0 : 2,
+    maximumFractionDigits: cents === 0 ? 0 : 2,
+  }).format(priceUsd);
+}
+
 export function formatPlanPrice(priceUsd: number, language: SubscriptionPriceLanguage) {
-  return `$${formatCount(priceUsd, language)}`;
+  return `$${formatUsdAmount(priceUsd, language)}`;
 }
 
 export function PlanCreditPill({
@@ -45,6 +54,7 @@ export function PlanCreditPill({
 
 function getGlyphWidth(glyph: string) {
   if (glyph === ",") return "w-[0.34em]";
+  if (glyph === ".") return "w-[0.24em]";
   return "w-[0.62em]";
 }
 
@@ -70,7 +80,7 @@ export function PriceAmount({
   priceUsd: number;
   language: SubscriptionPriceLanguage;
 }) {
-  const value = formatCount(priceUsd, language);
+  const value = formatUsdAmount(priceUsd, language);
   const label = `$${value}`;
 
   return (
