@@ -1,4 +1,5 @@
 import { ExploreMasonryGrid } from "@/components/explore/explore-masonry-grid";
+import { AppContentShell } from "@/components/layout/app-content-shell";
 import { useExploreCategories, useInfiniteExploreWorks } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
 import { useCallback, useMemo, useState } from "react";
@@ -33,7 +34,7 @@ export function ExplorePage() {
   }, [fetchNextPage]);
 
   return (
-    <div className="mx-auto w-full max-w-[1480px] px-3 py-6 sm:px-5 lg:px-7">
+    <AppContentShell as="div" maxWidth="wide" spacing="compact">
       <section>
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -102,6 +103,6 @@ export function ExplorePage() {
           onLoadMore={handleLoadMore}
         />
       </section>
-    </div>
+    </AppContentShell>
   );
 }

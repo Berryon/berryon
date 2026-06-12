@@ -1,9 +1,10 @@
 import { AssetUploadInput, useAssetUpload } from "@/components/assets/asset-upload";
 import { CdnImage } from "@/components/common/cdn-image";
+import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useAssetList } from "@/hooks/use-assets";
 import {
+  useAddMoodboardFromUrl,
   useAddMoodboardItems,
   useMoodboardDetail,
   useRemoveMoodboardItems,
@@ -13,7 +14,7 @@ import { ROUTES } from "@/lib/routes";
 import {
   ArrowLeftIcon,
   ImageSquareIcon,
-  PlusIcon,
+  LinkSimpleIcon,
   TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
@@ -21,6 +22,7 @@ import type { MoodboardDetail } from "@repo/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { AddFromUrlDialog, AssetPickerDialog, type MoodboardAssetOption } from "./detail-dialogs";
 
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/jpg,image/webp,image/gif";
 
@@ -43,9 +45,12 @@ function MoodboardWorkspace({
   const { data, isLoading } = useMoodboardDetail(moodboardId);
   const updateMoodboard = useUpdateMoodboard();
   const addItems = useAddMoodboardItems();
+  const addFromUrl = useAddMoodboardFromUrl();
   const removeItems = useRemoveMoodboardItems();
   const { data: assetData } = useAssetList({ type: "image" });
   const [name, setName] = useState("");
+  const [assetPickerOpen, setAssetPickerOpen] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!data) return;
@@ -64,7 +69,7 @@ function MoodboardWorkspace({
   );
   const { handleFiles, openFilePicker, inputRef } = useAssetUpload(uploadOptions);
   const existingAssetIds = new Set(data?.items.map((item) => item.assetId) ?? []);
-  const availableAssets = (assetData?.items ?? []).filter(
+  const availableAssets: MoodboardAssetOption[] = (assetData?.items ?? []).filter(
     (asset) => asset.type === "image" && !existingAssetIds.has(asset.id),
   );
 
@@ -85,16 +90,27 @@ function MoodboardWorkspace({
 
   if (isLoading) {
     return (
-      <div className="flex h-[calc(100vh-104px)] items-center justify-center text-sm text-muted-foreground">
+      <AppContentShell
+        className="items-center justify-center text-sm text-muted-foreground"
+        variant="workspace"
+      >
         {t("moodboards.loading")}
-      </div>
+      </AppContentShell>
     );
   }
 
   if (!data) return <Navigate to={ROUTES.MOODBOARDS} replace />;
 
+  const handleAddAssets = async (assetIds: string[]) => {
+    await addItems.mutateAsync({ moodboardId, assetIds });
+  };
+
+  const handleAddFromUrl = async (url: string) => {
+    await addFromUrl.mutateAsync({ moodboardId, url });
+  };
+
   return (
-    <section className="mx-auto flex h-[calc(100vh-104px)] min-h-[640px] w-full max-w-7xl flex-col overflow-hidden">
+    <AppContentShell variant="workspace">
       <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} accept={IMAGE_ACCEPT} />
 
       <header className="relative shrink-0 border-b border-border/70 pb-6">
@@ -122,19 +138,34 @@ function MoodboardWorkspace({
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto py-8">
-        <AddImageActions openFilePicker={openFilePicker} t={t} />
+        <AddImageActions
+          openFilePicker={openFilePicker}
+          openLinkDialog={() => setLinkDialogOpen(true)}
+          openAssetPicker={() => setAssetPickerOpen(true)}
+          t={t}
+        />
         <MoodboardImageGrid
           moodboard={data}
           removeItem={(itemId) => removeItems.mutate({ moodboardId, itemIds: [itemId] })}
           t={t}
         />
-        <AssetPicker
+        <AddFromUrlDialog
+          open={linkDialogOpen}
+          onClose={() => setLinkDialogOpen(false)}
+          onSubmit={handleAddFromUrl}
+          pending={addFromUrl.isPending}
+          t={t}
+        />
+        <AssetPickerDialog
+          open={assetPickerOpen}
+          onClose={() => setAssetPickerOpen(false)}
           assets={availableAssets}
-          addAsset={(assetId) => addItems.mutate({ moodboardId, assetIds: [assetId] })}
+          onSubmit={handleAddAssets}
+          pending={addItems.isPending}
           t={t}
         />
       </main>
-    </section>
+    </AppContentShell>
   );
 }
 
@@ -163,9 +194,9 @@ function EditableMoodboardTitle({
 
   if (editing) {
     return (
-      <Input
+      <input
         ref={inputRef}
-        className="h-auto max-w-full border-0 bg-transparent p-0 text-center text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
+        className="h-auto max-w-full border-0 bg-transparent p-0 text-center text-4xl font-semibold leading-tight tracking-tight text-foreground outline-none placeholder:text-muted-foreground"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={() => {
@@ -201,9 +232,13 @@ function EditableMoodboardTitle({
 
 function AddImageActions({
   openFilePicker,
+  openLinkDialog,
+  openAssetPicker,
   t,
 }: {
   openFilePicker: () => void;
+  openLinkDialog: () => void;
+  openAssetPicker: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   return (
@@ -221,7 +256,24 @@ function AddImageActions({
           {t("moodboards.detail.uploadImageDesc")}
         </p>
       </button>
-      <div className="rounded-lg border border-border bg-card/35 p-4 text-left">
+      <button
+        type="button"
+        className="rounded-lg border border-border bg-card/55 p-4 text-left transition-colors hover:bg-accent/60"
+        onClick={openLinkDialog}
+      >
+        <LinkSimpleIcon className="h-5 w-5 text-primary" />
+        <p className="mt-3 text-sm font-semibold text-foreground">
+          {t("moodboards.detail.linkImage")}
+        </p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          {t("moodboards.detail.linkImageDesc")}
+        </p>
+      </button>
+      <button
+        type="button"
+        className="rounded-lg border border-border bg-card/55 p-4 text-left transition-colors hover:bg-accent/60"
+        onClick={openAssetPicker}
+      >
         <ImageSquareIcon className="h-5 w-5 text-primary" />
         <p className="mt-3 text-sm font-semibold text-foreground">
           {t("moodboards.detail.pickAssets")}
@@ -229,7 +281,7 @@ function AddImageActions({
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           {t("moodboards.detail.pickAssetsDesc")}
         </p>
-      </div>
+      </button>
     </div>
   );
 }
@@ -284,61 +336,5 @@ function MoodboardImageGrid({
         </article>
       ))}
     </div>
-  );
-}
-
-function AssetPicker({
-  assets,
-  addAsset,
-  t,
-}: {
-  assets: Array<{
-    id: string;
-    title: string;
-    r2Url?: string | null;
-    thumbnailR2Url?: string | null;
-  }>;
-  addAsset: (assetId: string) => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
-}) {
-  return (
-    <section className="border-t border-border/70 pt-6">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-foreground">
-          {t("moodboards.detail.addFromAssets")}
-        </h2>
-        <span className="text-xs text-muted-foreground">
-          {t("moodboards.detail.availableCount", { count: assets.length })}
-        </span>
-      </div>
-      {assets.length > 0 ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
-          {assets.map((asset) => (
-            <button
-              key={asset.id}
-              type="button"
-              className="overflow-hidden rounded-lg border border-border bg-card text-left transition-colors hover:border-primary/60"
-              onClick={() => addAsset(asset.id)}
-            >
-              <div className="aspect-square bg-muted">
-                <CdnImage
-                  src={asset.thumbnailR2Url ?? asset.r2Url ?? ""}
-                  alt={asset.title}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="truncate px-2 py-1.5 text-xs text-muted-foreground">
-                <PlusIcon className="mr-1 inline h-3.5 w-3.5" />
-                {asset.title}
-              </div>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-          {t("moodboards.detail.noAvailableAssets")}
-        </p>
-      )}
-    </section>
   );
 }

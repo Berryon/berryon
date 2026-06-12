@@ -1,9 +1,12 @@
 import type { MoodboardDetail, MoodboardSummary } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { assets, moodboardItems, moodboards } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 import moodboardsRoute from "./index";
 
@@ -30,8 +33,16 @@ vi.mock("../../lib/mock-session", () => ({
   }),
 }));
 
-function createTestApp() {
+function createTestApp(r2Service?: MockR2Service) {
+  const services = createMockServices();
   const app = new Hono();
+  app.use(
+    "*",
+    servicesMiddleware({
+      aiService: services.aiService,
+      r2Service: r2Service ?? services.r2Service,
+    }),
+  );
   app.route("/api/moodboards", moodboardsRoute);
   return app;
 }
@@ -94,6 +105,10 @@ describe("moodboard routes", () => {
   beforeEach(async () => {
     sessionState.userId = null;
     await cleanupDatabase();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("creates, lists, and reads a user-owned moodboard with ordered image assets", async () => {
@@ -296,6 +311,77 @@ describe("moodboard routes", () => {
     expect(duplicate.status).toBe(201);
     expect(duplicated.data).toMatchObject({ name: "Sequence Copy", imageCount: 2 });
     expect(assetRows).toHaveLength(3);
+  });
+
+  it("downloads a direct image URL into the asset library and moodboard", async () => {
+    const user = await createTestUser();
+    sessionState.userId = user.id;
+    const [board] = await db
+      .insert(moodboards)
+      .values({ userId: user.id, name: "Linked references" })
+      .returning();
+    const r2Service = new MockR2Service();
+    const app = createTestApp(r2Service);
+    const imageData = await sharp({
+      create: {
+        width: 64,
+        height: 48,
+        channels: 4,
+        background: { r: 18, g: 18, b: 18, alpha: 1 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(imageData, {
+          status: 200,
+          headers: {
+            "content-type": "image/png",
+            "content-length": String(imageData.length),
+          },
+        });
+      }),
+    );
+
+    const response = await app.request("/api/moodboards/add-from-url", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        moodboardId: board.id,
+        url: "https://example.com/references/soft-light.png",
+      }),
+    });
+    const json = (await response.json()) as MoodboardDetailJson;
+    const assetRows = await db.select().from(assets).where(eq(assets.userId, user.id));
+    const itemRows = await db
+      .select()
+      .from(moodboardItems)
+      .where(eq(moodboardItems.moodboardId, board.id));
+
+    expect(response.status).toBe(201);
+    expect(json.data.imageCount).toBe(1);
+    expect(json.data.items[0]).toMatchObject({
+      image: {
+        title: "soft-light.png",
+        width: 64,
+        height: 48,
+      },
+    });
+    expect(assetRows).toHaveLength(1);
+    expect(assetRows[0]).toMatchObject({
+      type: "image",
+      title: "soft-light.png",
+      mimeType: "image/png",
+      width: 64,
+      height: 48,
+    });
+    expect(itemRows).toHaveLength(1);
+    expect(r2Service.getUploadCalls()).toHaveLength(1);
+    expect(r2Service.getUploadCalls()[0].contentType).toBe("image/png");
+    expect(r2Service.getUploadCalls()[0].data.equals(imageData)).toBe(true);
   });
 
   it("soft-deletes moodboards without deleting underlying assets", async () => {

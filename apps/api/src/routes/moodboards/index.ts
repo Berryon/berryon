@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
-import type { MoodboardDetail, MoodboardImage, MoodboardSummary } from "@repo/shared";
 import {
+  addMoodboardFromUrlSchema,
   addMoodboardItemsSchema,
   createMoodboardSchema,
   deleteMoodboardSchema,
@@ -12,22 +12,25 @@ import {
   updateMoodboardSchema,
 } from "@repo/shared";
 import type { SQL } from "drizzle-orm";
-import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { getDb } from "../../db";
 import { assets, moodboardItems, moodboards } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
+import { checkStorageQuota, incrementStorageUsage } from "../../lib/storage-service";
+import {
+  assertMoodboardExists,
+  assertOwnedImageAssets,
+  buildMoodboardSummary,
+  loadCoverAssets,
+  loadMoodboardDetail,
+  loadMoodboardRows,
+} from "./read-model";
+import { RemoteImageDownloadError, downloadRemoteImage } from "./remote-image";
 
-type AssetRow = typeof assets.$inferSelect;
 type MoodboardRow = typeof moodboards.$inferSelect;
-type MoodboardItemRow = typeof moodboardItems.$inferSelect;
-type JoinedMoodboardItem = { item: MoodboardItemRow; asset: AssetRow };
 type MoodboardCursor = { updatedAt: Date; id: string };
-
-function toIso(value: Date): string {
-  return value.toISOString();
-}
 
 function normalizeTags(tags: string[] | undefined): string[] | undefined {
   if (!tags) return undefined;
@@ -52,157 +55,6 @@ function parseMoodboardCursor(cursor: string): MoodboardCursor | null {
   } catch {
     return null;
   }
-}
-
-function toMoodboardImage(asset: AssetRow): MoodboardImage {
-  return {
-    assetId: asset.id,
-    title: asset.title,
-    url: asset.r2Url ?? "",
-    thumbnailUrl: asset.thumbnailR2Url ?? null,
-    width: asset.width,
-    height: asset.height,
-  };
-}
-
-function buildMoodboardSummary(
-  board: MoodboardRow,
-  groupedItems: Map<string, JoinedMoodboardItem[]>,
-  coverAssets: Map<string, AssetRow>,
-): MoodboardSummary {
-  const items = groupedItems.get(board.id) ?? [];
-  const previewImages = items.slice(0, 4).map(({ asset }) => toMoodboardImage(asset));
-  const coverAsset = board.coverAssetId ? coverAssets.get(board.coverAssetId) : null;
-
-  return {
-    id: board.id,
-    name: board.name,
-    description: board.description,
-    tags: board.tags,
-    styleSummary: board.styleSummary,
-    imageCount: items.length,
-    coverImage: coverAsset ? toMoodboardImage(coverAsset) : (previewImages[0] ?? null),
-    previewImages,
-    createdAt: toIso(board.createdAt),
-    updatedAt: toIso(board.updatedAt),
-  };
-}
-
-function buildMoodboardDetail(
-  board: MoodboardRow,
-  groupedItems: Map<string, JoinedMoodboardItem[]>,
-  coverAssets: Map<string, AssetRow>,
-): MoodboardDetail {
-  const summary = buildMoodboardSummary(board, groupedItems, coverAssets);
-  const items = (groupedItems.get(board.id) ?? []).map(({ item, asset }) => ({
-    id: item.id,
-    assetId: item.assetId,
-    note: item.note,
-    sortOrder: item.sortOrder,
-    image: toMoodboardImage(asset),
-    createdAt: toIso(item.createdAt),
-    updatedAt: toIso(item.updatedAt),
-  }));
-
-  return { ...summary, items };
-}
-
-async function loadMoodboardRows(userId: string, boardIds: string[]) {
-  if (boardIds.length === 0) {
-    return {
-      groupedItems: new Map<string, JoinedMoodboardItem[]>(),
-      coverAssets: new Map<string, AssetRow>(),
-    };
-  }
-
-  const db = getDb();
-  const rows = await db
-    .select({ item: moodboardItems, asset: assets })
-    .from(moodboardItems)
-    .innerJoin(assets, eq(moodboardItems.assetId, assets.id))
-    .where(and(inArray(moodboardItems.moodboardId, boardIds), eq(assets.userId, userId)))
-    .orderBy(asc(moodboardItems.sortOrder), asc(moodboardItems.createdAt));
-
-  const groupedItems = new Map<string, JoinedMoodboardItem[]>();
-  for (const row of rows) {
-    const list = groupedItems.get(row.item.moodboardId) ?? [];
-    list.push(row);
-    groupedItems.set(row.item.moodboardId, list);
-  }
-
-  return { groupedItems, coverAssets: new Map<string, AssetRow>() };
-}
-
-async function loadCoverAssets(userId: string, boards: MoodboardRow[]) {
-  const coverIds = [
-    ...new Set(boards.map((board) => board.coverAssetId).filter((id): id is string => Boolean(id))),
-  ];
-  if (coverIds.length === 0) return new Map<string, AssetRow>();
-
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(assets)
-    .where(and(eq(assets.userId, userId), inArray(assets.id, coverIds), eq(assets.type, "image")));
-
-  return new Map(rows.map((asset) => [asset.id, asset]));
-}
-
-async function loadMoodboardDetail(userId: string, moodboardId: string) {
-  const db = getDb();
-  const [board] = await db
-    .select()
-    .from(moodboards)
-    .where(
-      and(
-        eq(moodboards.id, moodboardId),
-        eq(moodboards.userId, userId),
-        isNull(moodboards.deletedAt),
-      ),
-    )
-    .limit(1);
-
-  if (!board) return null;
-
-  const { groupedItems } = await loadMoodboardRows(userId, [board.id]);
-  const coverAssets = await loadCoverAssets(userId, [board]);
-  return buildMoodboardDetail(board, groupedItems, coverAssets);
-}
-
-async function assertOwnedImageAssets(userId: string, assetIds: string[]) {
-  const uniqueIds = [...new Set(assetIds)];
-  if (uniqueIds.length === 0) return [];
-
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(assets)
-    .where(and(eq(assets.userId, userId), eq(assets.type, "image"), inArray(assets.id, uniqueIds)));
-
-  if (rows.length !== uniqueIds.length) {
-    return null;
-  }
-
-  const assetsById = new Map(rows.map((asset) => [asset.id, asset]));
-  return uniqueIds
-    .map((id) => assetsById.get(id))
-    .filter((asset): asset is AssetRow => Boolean(asset));
-}
-
-async function assertMoodboardExists(userId: string, moodboardId: string) {
-  const db = getDb();
-  const [board] = await db
-    .select()
-    .from(moodboards)
-    .where(
-      and(
-        eq(moodboards.id, moodboardId),
-        eq(moodboards.userId, userId),
-        isNull(moodboards.deletedAt),
-      ),
-    )
-    .limit(1);
-  return board ?? null;
 }
 
 const moodboardsRoute = new Hono()
@@ -432,6 +284,98 @@ const moodboardsRoute = new Hono()
 
     const detail = await loadMoodboardDetail(session.user.id, board.id);
     return ok(c, detail);
+  })
+
+  .post("/add-from-url", zValidator("json", addMoodboardFromUrlSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    const { moodboardId, url, title } = c.req.valid("json");
+    const board = await assertMoodboardExists(session.user.id, moodboardId);
+    if (!board) return errors.notFound(c, "Moodboard not found");
+
+    const r2Service = c.var.r2Service;
+    if (!r2Service.isConfigured()) {
+      return errors.serviceUnavailable(c, "Storage is not configured");
+    }
+
+    let image: Awaited<ReturnType<typeof downloadRemoteImage>>;
+    try {
+      image = await downloadRemoteImage(url, title);
+    } catch (error) {
+      if (error instanceof RemoteImageDownloadError) {
+        return errors.badRequest(c, error.message);
+      }
+      console.error("[Moodboards] Failed to download linked image:", error);
+      return errors.internal(c, "Failed to download linked image");
+    }
+
+    const quota = await checkStorageQuota(session.user.id, image.fileSize);
+    if (!quota.allowed) {
+      return errors.badRequest(c, "Storage limit exceeded");
+    }
+
+    const assetKey = r2Service.generateAssetKey(session.user.id, image.ext);
+    let uploadedUrl: string;
+    try {
+      const upload = await r2Service.upload({
+        key: assetKey,
+        data: image.data,
+        contentType: image.contentType,
+      });
+      uploadedUrl = upload.url;
+    } catch (error) {
+      console.error("[Moodboards] Failed to store linked image:", error);
+      return errors.internal(c, "Failed to store linked image");
+    }
+
+    const db = getDb();
+    try {
+      await db.transaction(async (tx) => {
+        const [asset] = await tx
+          .insert(assets)
+          .values({
+            userId: session.user.id,
+            type: "image",
+            title: image.title,
+            r2Key: assetKey,
+            r2Url: uploadedUrl,
+            mimeType: image.contentType,
+            width: image.width,
+            height: image.height,
+            fileSize: image.fileSize,
+          })
+          .returning();
+
+        const maxSort = await tx
+          .select({ value: sql<number>`coalesce(max(${moodboardItems.sortOrder}), -1)::int` })
+          .from(moodboardItems)
+          .where(eq(moodboardItems.moodboardId, board.id));
+
+        await tx.insert(moodboardItems).values({
+          moodboardId: board.id,
+          assetId: asset.id,
+          sortOrder: (maxSort[0]?.value ?? -1) + 1,
+        });
+        await tx
+          .update(moodboards)
+          .set({ updatedAt: new Date() })
+          .where(eq(moodboards.id, board.id));
+      });
+    } catch (error) {
+      try {
+        await r2Service.delete(assetKey);
+      } catch (deleteError) {
+        console.error("[Moodboards] Failed to delete orphaned linked image:", deleteError);
+      }
+      console.error("[Moodboards] Failed to save linked image:", error);
+      return errors.internal(c, "Failed to save linked image");
+    }
+
+    await incrementStorageUsage(session.user.id, "image", image.fileSize);
+
+    const detail = await loadMoodboardDetail(session.user.id, board.id);
+    return ok(c, detail, 201);
   })
 
   .post("/remove-items", zValidator("json", removeMoodboardItemsSchema), async (c) => {

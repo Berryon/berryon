@@ -1,5 +1,6 @@
 import { api, unwrap } from "@/lib/api";
 import type {
+  AddMoodboardFromUrl,
   AddMoodboardItems,
   CreateMoodboard,
   DuplicateMoodboard,
@@ -103,6 +104,22 @@ export function useAddMoodboardItems() {
       unwrap(api.api.moodboards["add-items"].$post({ json: params })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [MOODBOARDS_KEY] });
+    },
+  });
+}
+
+export function useAddMoodboardFromUrl() {
+  const qc = useQueryClient();
+  const { t } = useTranslation("assets");
+
+  return useMutation({
+    mutationFn: (params: AddMoodboardFromUrl) =>
+      unwrap(api.api.moodboards["add-from-url"].$post({ json: params })),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [MOODBOARDS_KEY] });
+      qc.invalidateQueries({ queryKey: ["assets"] });
+      qc.invalidateQueries({ queryKey: ["asset-usage"] });
+      toast.success(t("moodboards.toast.linkAdded"));
     },
   });
 }

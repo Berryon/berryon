@@ -1,3 +1,4 @@
+import { AppContentShell } from "@/components/layout/app-content-shell";
 import { MoodboardLibraryView } from "@/components/moodboards/moodboard-library-view";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -22,7 +23,7 @@ export function MoodboardsPage() {
   const heroImages = HERO_IMAGE_SETS[heroSetIndex] ?? HERO_IMAGE_SETS[0];
 
   return (
-    <section className="mx-auto flex h-[calc(100vh-104px)] min-h-[640px] w-full max-w-7xl flex-col overflow-hidden">
+    <AppContentShell variant="workspace">
       <div className="shrink-0 border-b border-border/70 pb-7">
         <div className="grid gap-7 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)] lg:items-center">
           <div className="relative h-60 w-full max-w-[420px]">
@@ -66,6 +67,6 @@ export function MoodboardsPage() {
         </div>
       </div>
       <MoodboardLibraryView />
-    </section>
+    </AppContentShell>
   );
 }

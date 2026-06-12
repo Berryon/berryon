@@ -1,5 +1,6 @@
 import { useConfirm } from "@/components/common/dialogs";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import {
@@ -104,7 +105,7 @@ export function ProjectsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
+    <AppContentShell as="div" maxWidth="6xl">
       <motion.div
         variants={fadeInUp}
         initial="initial"
@@ -276,6 +277,6 @@ export function ProjectsPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </AppContentShell>
   );
 }

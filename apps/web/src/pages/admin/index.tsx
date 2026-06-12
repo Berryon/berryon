@@ -1,3 +1,4 @@
+import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
@@ -61,7 +62,7 @@ export function AdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <AppContentShell as="div" className="space-y-6" maxWidth="6xl">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <ShieldCheck className="h-7 w-7" />
@@ -101,6 +102,6 @@ export function AdminPage() {
           <PricingPanel />
         </TabsContent>
       </Tabs>
-    </div>
+    </AppContentShell>
   );
 }

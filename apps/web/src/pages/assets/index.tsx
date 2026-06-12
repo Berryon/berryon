@@ -1,4 +1,5 @@
 import { AssetLibraryView } from "@/components/assets/asset-library-view";
+import { AppContentShell } from "@/components/layout/app-content-shell";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { useEffect } from "react";
 
@@ -10,8 +11,8 @@ export function AssetsPage() {
   }, []);
 
   return (
-    <section className="flex h-[calc(100vh-104px)] min-h-[640px] w-full flex-col overflow-hidden">
+    <AppContentShell maxWidth="full" variant="workspace">
       <AssetLibraryView presentation="page" mode="manage" />
-    </section>
+    </AppContentShell>
   );
 }

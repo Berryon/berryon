@@ -85,6 +85,12 @@ export const addMoodboardItemsSchema = z.object({
   assetIds: z.array(z.string().uuid()).min(1).max(50),
 });
 
+export const addMoodboardFromUrlSchema = z.object({
+  moodboardId: z.string().uuid(),
+  url: z.string().trim().url().max(2048),
+  title: z.string().trim().min(1).max(255).optional(),
+});
+
 export const removeMoodboardItemsSchema = z.object({
   moodboardId: z.string().uuid(),
   itemIds: z.array(z.string().uuid()).min(1).max(50),
@@ -115,5 +121,6 @@ export type UpdateMoodboard = z.infer<typeof updateMoodboardSchema>;
 export type DeleteMoodboard = z.infer<typeof deleteMoodboardSchema>;
 export type DuplicateMoodboard = z.infer<typeof duplicateMoodboardSchema>;
 export type AddMoodboardItems = z.infer<typeof addMoodboardItemsSchema>;
+export type AddMoodboardFromUrl = z.infer<typeof addMoodboardFromUrlSchema>;
 export type RemoveMoodboardItems = z.infer<typeof removeMoodboardItemsSchema>;
 export type ReorderMoodboardItems = z.infer<typeof reorderMoodboardItemsSchema>;

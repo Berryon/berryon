@@ -26,7 +26,7 @@ import { useNavigate } from "react-router-dom";
 import { MoodboardCard } from "./moodboard-card";
 
 type MoodboardViewFilter = "all" | "selected";
-type MoodboardSortMode = "latest" | "oldest" | "alphabetical" | "imageCount";
+type MoodboardSortMode = "latest" | "oldest";
 
 export function MoodboardLibraryView() {
   const { t } = useTranslation("assets");
@@ -43,10 +43,8 @@ export function MoodboardLibraryView() {
   const selectedCount = selectedMoodboardIds.size;
 
   const sortOptions: Array<{ value: MoodboardSortMode; label: string }> = [
-    { value: "alphabetical", label: t("moodboards.sort.alphabetical") },
     { value: "oldest", label: t("moodboards.sort.oldest") },
     { value: "latest", label: t("moodboards.sort.latest") },
-    { value: "imageCount", label: t("moodboards.sort.imageCount") },
   ];
   const sortLabel = sortOptions.find((option) => option.value === sortMode)?.label;
 
@@ -56,14 +54,8 @@ export function MoodboardLibraryView() {
         ? items.filter((moodboard) => selectedMoodboardIds.has(moodboard.id))
         : items;
     return [...filtered].sort((a, b) => {
-      if (sortMode === "alphabetical") {
-        return a.name.localeCompare(b.name);
-      }
       if (sortMode === "oldest") {
         return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
-      }
-      if (sortMode === "imageCount") {
-        return b.imageCount - a.imageCount;
       }
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
