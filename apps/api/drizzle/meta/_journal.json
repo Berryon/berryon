@@ -127,6 +127,13 @@
       "when": 1781176229687,
       "tag": "0017_stripe_webhook_events",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1781255048157,
+      "tag": "0018_rename_membership_columns",
+      "breakpoints": true
     }
   ]
 }
