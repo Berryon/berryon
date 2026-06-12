@@ -12,6 +12,25 @@ import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+const RESOLVED_GENERATION_TASK_STATUSES = new Set<AgentMessageGenerationTaskSegment["status"]>([
+  "succeeded",
+  "failed",
+  "cancelled",
+]);
+
+const STALE_GENERATION_PENDING_TEXT_PATTERNS = [
+  /^图片正在生成中[，,。.\s]*(请)?稍等(片刻)?[。.!！\s]*$/,
+  /^图像正在生成中[，,。.\s]*(请)?稍等(片刻)?[。.!！\s]*$/,
+  /^image generation is (still )?(in progress|running)[,.!\s]*(please wait)?[,.!\s]*$/i,
+  /^the image is (still )?(being )?generated[,.!\s]*(please wait)?[,.!\s]*$/i,
+];
+
+function isStaleGenerationPendingText(content: string) {
+  const normalized = content.replace(/\s+/g, " ").trim();
+  if (!normalized || normalized.length > 120) return false;
+  return STALE_GENERATION_PENDING_TEXT_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const { t } = useTranslation("canvas");
@@ -151,11 +170,16 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
     );
   }
 
+  const hasResolvedGenerationTask = message.segments.some(
+    (seg) => seg.type === "generation_task" && RESOLVED_GENERATION_TASK_STATUSES.has(seg.status),
+  );
   const visibleSegments = message.segments.filter(
     (seg) =>
       seg.type === "action" ||
       seg.type === "generation_task" ||
-      (seg.type === "text" && seg.content.trim().length > 0),
+      (seg.type === "text" &&
+        seg.content.trim().length > 0 &&
+        !(hasResolvedGenerationTask && isStaleGenerationPendingText(seg.content))),
   );
   if (visibleSegments.length === 0) return null;
 
