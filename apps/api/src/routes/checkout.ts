@@ -53,12 +53,7 @@ function hasManagedSubscription(input: {
   stripeSubscriptionId: string | null;
 }) {
   if (!input.stripeSubscriptionId) return false;
-  return (
-    input.membershipStatus === "active" ||
-    input.membershipStatus === "trialing" ||
-    input.membershipStatus === "past_due" ||
-    input.membershipStatus === "unpaid"
-  );
+  return input.membershipStatus !== "canceled";
 }
 
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {

@@ -42,7 +42,12 @@ describe("AI Video Generation moodboard context", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     currentSessionUserId = `video-moodboard-test-user-${randomUUID()}`;
-    testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    testUser = await createTestUser({
+      id: currentSessionUserId,
+      credits: 1000,
+      membershipTier: "pro",
+      membershipStatus: "active",
+    });
     testProject = await createTestProject(testUser.id);
   });
 

@@ -239,6 +239,39 @@ describe("checkout route", () => {
     expect(json.error.code).toBe("SUBSCRIPTION_ALREADY_EXISTS");
   });
 
+  it("rejects subscription checkout while a Stripe subscription is waiting for invoice payment", async () => {
+    process.env.SUBSCRIPTION_CHECKOUT_ENABLED = "true";
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    const account = await createTestUser({
+      id: "test-user-id",
+      membershipTier: "pro",
+      membershipStatus: "inactive",
+      subscriptionBillingInterval: "monthly",
+      stripeSubscriptionId: "sub_test_pending_invoice",
+    });
+    mocks.getSessionOrMock.mockResolvedValue({
+      session: { id: "test-session-id", userId: account.id },
+      user: { id: account.id, name: account.name, email: account.email },
+    });
+
+    const app = new Hono();
+    app.route("/checkout", checkoutRoute);
+
+    const res = await app.request("/checkout/subscription", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tier: "pro", interval: "monthly", returnPath: "/pricing" }),
+    });
+
+    expect(res.status).toBe(409);
+    expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
+
+    const json: any = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error.code).toBe("SUBSCRIPTION_ALREADY_EXISTS");
+  });
+
   it("rejects subscription checkout when the early bird coupon is missing", async () => {
     process.env.SUBSCRIPTION_CHECKOUT_ENABLED = "true";
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";

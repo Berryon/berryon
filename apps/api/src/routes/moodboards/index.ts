@@ -18,7 +18,7 @@ import { getDb } from "../../db";
 import { assets, moodboardItems, moodboards } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
-import { checkStorageQuota, incrementStorageUsage } from "../../lib/storage-service";
+import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
 import {
   assertMoodboardExists,
   assertOwnedImageAssets,
@@ -310,7 +310,7 @@ const moodboardsRoute = new Hono()
       return errors.internal(c, "Failed to download linked image");
     }
 
-    const quota = await checkStorageQuota(session.user.id, image.fileSize);
+    const quota = await checkWorkspaceStorageQuota(session.user.id, image.fileSize);
     if (!quota.allowed) {
       return errors.badRequest(c, "Storage limit exceeded");
     }
@@ -372,7 +372,7 @@ const moodboardsRoute = new Hono()
       return errors.internal(c, "Failed to save linked image");
     }
 
-    await incrementStorageUsage(session.user.id, "image", image.fileSize);
+    await incrementAssetStorageUsage(session.user.id, "image", image.fileSize);
 
     const detail = await loadMoodboardDetail(session.user.id, board.id);
     return ok(c, detail, 201);
