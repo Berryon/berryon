@@ -1,7 +1,8 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useMoodboardList } from "@/hooks/use-moodboards";
+import { useMoodboardList, useUpdateMoodboard } from "@/hooks/use-moodboards";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
@@ -9,11 +10,12 @@ import {
   CaretDownIcon,
   CheckIcon,
   ImagesSquareIcon,
+  PencilSimpleIcon,
   SpinnerGapIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type { MoodboardSummary } from "@repo/shared";
-import { useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -25,7 +27,7 @@ interface MoodboardPickerProps {
 }
 
 function isMoodboardSelectable(moodboard: MoodboardSummary) {
-  return moodboard.imageCount > 0 || moodboard.styleSummary.trim().length > 0;
+  return moodboard.imageCount > 0;
 }
 
 export function MoodboardPicker({
@@ -40,8 +42,14 @@ export function MoodboardPicker({
   );
   const setActiveMoodboard = useMoodboardStore((state) => state.setActiveMoodboard);
   const clearActiveMoodboard = useMoodboardStore((state) => state.clearActiveMoodboard);
-  const { data, isLoading } = useMoodboardList({ enabled: Boolean(projectId) });
+  const shouldLoadMoodboards = Boolean(projectId && (open || activeMoodboardId));
+  const { data, isLoading } = useMoodboardList({ enabled: shouldLoadMoodboards });
+  const updateMoodboard = useUpdateMoodboard();
   const moodboards = data?.items ?? [];
+  const imageMoodboards = useMemo(
+    () => moodboards.filter((moodboard) => isMoodboardSelectable(moodboard)),
+    [moodboards],
+  );
   const activeMoodboard = useMemo(
     () => moodboards.find((moodboard) => moodboard.id === activeMoodboardId) ?? null,
     [activeMoodboardId, moodboards],
@@ -61,13 +69,22 @@ export function MoodboardPicker({
   }, [activeMoodboard, activeMoodboardId, clearActiveMoodboard, data, isLoading, projectId, t]);
 
   const isComposer = variant === "composer";
-  const triggerLabel = activeMoodboard?.name ?? t("moodboardPicker.empty");
+  const triggerLabel =
+    activeMoodboard?.name ??
+    (activeMoodboardId ? t("moodboardPicker.selected") : t("moodboardPicker.empty"));
 
   const handleSelect = (moodboard: MoodboardSummary) => {
     if (!projectId) return;
     if (!isMoodboardSelectable(moodboard)) return;
     setActiveMoodboard(projectId, moodboard.id);
     setOpen(false);
+  };
+
+  const handleRename = async (moodboard: MoodboardSummary, name: string) => {
+    await updateMoodboard.mutateAsync({
+      moodboardId: moodboard.id,
+      name,
+    });
   };
 
   const handleClear = () => {
@@ -136,15 +153,15 @@ export function MoodboardPicker({
               <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
               {t("moodboardPicker.loading")}
             </div>
-          ) : moodboards.length > 0 ? (
+          ) : imageMoodboards.length > 0 ? (
             <div className="space-y-1">
-              {moodboards.map((moodboard) => (
+              {imageMoodboards.map((moodboard) => (
                 <MoodboardPickerItem
                   key={moodboard.id}
                   moodboard={moodboard}
                   selected={moodboard.id === activeMoodboardId}
-                  disabled={!isMoodboardSelectable(moodboard)}
                   onSelect={handleSelect}
+                  onRename={handleRename}
                 />
               ))}
             </div>
@@ -152,7 +169,9 @@ export function MoodboardPicker({
             <div className="rounded-md border border-dashed border-border px-3 py-8 text-center">
               <ImagesSquareIcon className="mx-auto h-7 w-7 text-muted-foreground" />
               <p className="mt-2 text-xs font-medium text-foreground">
-                {t("moodboardPicker.emptyList")}
+                {moodboards.length > 0
+                  ? t("moodboardPicker.emptyImageList")
+                  : t("moodboardPicker.emptyList")}
               </p>
             </div>
           )}
@@ -171,49 +190,123 @@ export function MoodboardPicker({
 interface MoodboardPickerItemProps {
   moodboard: MoodboardSummary;
   selected: boolean;
-  disabled: boolean;
   onSelect: (moodboard: MoodboardSummary) => void;
+  onRename: (moodboard: MoodboardSummary, name: string) => Promise<void>;
 }
 
 function MoodboardPickerItem({
   moodboard,
   selected,
-  disabled,
   onSelect,
+  onRename,
 }: MoodboardPickerItemProps) {
   const { t } = useTranslation("canvas");
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(moodboard.name);
   const preview = moodboard.coverImage ?? moodboard.previewImages[0] ?? null;
-  const subtitle = disabled
-    ? t("moodboardPicker.unavailable")
-    : moodboard.styleSummary || t("moodboardPicker.imageCount", { count: moodboard.imageCount });
+  const subtitle =
+    moodboard.styleSummary || t("moodboardPicker.imageCount", { count: moodboard.imageCount });
+
+  useEffect(() => {
+    if (!editing) setName(moodboard.name);
+  }, [editing, moodboard.name]);
+
+  const saveRename = async () => {
+    const nextName = name.trim();
+    setEditing(false);
+    if (!nextName || nextName === moodboard.name) {
+      setName(moodboard.name);
+      return;
+    }
+    try {
+      await onRename(moodboard, nextName);
+    } catch {
+      setName(moodboard.name);
+      toast.error(t("moodboardPicker.renameFailed"));
+    }
+  };
+
+  const handleRenameSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void saveRename();
+  };
 
   return (
-    <button
-      type="button"
-      disabled={disabled}
+    <div
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-2 py-2 text-left transition-colors",
+        "group flex w-full items-center gap-2 rounded-md transition-colors",
         selected ? "bg-accent text-accent-foreground" : "hover:bg-accent/70",
-        disabled && "cursor-not-allowed opacity-50 hover:bg-transparent",
       )}
-      onClick={() => onSelect(moodboard)}
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-        {preview ? (
-          <CdnImage
-            src={preview.thumbnailUrl ?? preview.url}
-            alt={preview.title}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <ImagesSquareIcon className="h-5 w-5 text-muted-foreground" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-semibold text-foreground">{moodboard.name}</p>
-        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</p>
-      </div>
-      {selected ? <CheckIcon className="h-4 w-4 shrink-0" weight="bold" /> : null}
-    </button>
+      {editing ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2">
+          <MoodboardPickerPreview preview={preview} />
+          <form onSubmit={handleRenameSubmit} className="min-w-0 flex-1">
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              onBlur={() => {
+                void saveRename();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  setName(moodboard.name);
+                  setEditing(false);
+                }
+              }}
+              autoFocus
+              className="h-7 rounded-md bg-background px-2 text-xs font-semibold"
+            />
+          </form>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left"
+            onClick={() => onSelect(moodboard)}
+          >
+            <MoodboardPickerPreview preview={preview} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-foreground">{moodboard.name}</p>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</p>
+            </div>
+          </button>
+          <button
+            type="button"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-background/70 hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
+            aria-label={t("moodboardPicker.rename")}
+            onClick={(event) => {
+              event.stopPropagation();
+              setEditing(true);
+            }}
+          >
+            <PencilSimpleIcon className="h-3.5 w-3.5" />
+          </button>
+        </>
+      )}
+      {selected ? <CheckIcon className="mr-2 h-4 w-4 shrink-0" weight="bold" /> : null}
+    </div>
+  );
+}
+
+function MoodboardPickerPreview({
+  preview,
+}: {
+  preview: MoodboardSummary["coverImage"] | MoodboardSummary["previewImages"][number] | null;
+}) {
+  return (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+      {preview ? (
+        <CdnImage
+          src={preview.thumbnailUrl ?? preview.url}
+          alt={preview.title}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <ImagesSquareIcon className="h-5 w-5 text-muted-foreground" />
+      )}
+    </div>
   );
 }
