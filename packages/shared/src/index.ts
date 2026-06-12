@@ -30,7 +30,7 @@ export * from "./schemas/decompose-image";
 export * from "./config/pricing";
 export * from "./config/pricing-profiles";
 export * from "./config/model-pricing-map";
-export * from "./config/membership";
+export * from "./config/plans";
 
 // Model config
 export * from "./config/models";

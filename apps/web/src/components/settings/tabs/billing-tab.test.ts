@@ -11,14 +11,11 @@ test("billing tab replaces history when redirecting to Stripe portal", () => {
 });
 
 test("billing tab exposes Stripe portal for subscription billing accounts", () => {
+  assert.match(billingTabSource, /const planTier = userData\?\.plan\?\.tier \?\? "free"/);
+  assert.match(billingTabSource, /const hasSubscriptionBillingAccount = planTier !== "free"/);
   assert.match(
     billingTabSource,
-    /const membershipTier = userData\?\.membership\?\.tier \?\? "free"/,
-  );
-  assert.match(billingTabSource, /const hasMembershipBillingAccount = membershipTier !== "free"/);
-  assert.match(
-    billingTabSource,
-    /const canOpenBillingPortal = hasOrders \|\| hasMembershipBillingAccount/,
+    /const canOpenBillingPortal = hasOrders \|\| hasSubscriptionBillingAccount/,
   );
   assert.match(billingTabSource, /\{canOpenBillingPortal \? \(/);
 });
@@ -27,14 +24,14 @@ test("billing tab disables subscription upgrades while preserving active member 
   assert.doesNotMatch(billingTabSource, /useSubscriptionStore/);
   assert.match(billingTabSource, /openRecharge\(\)/);
   assert.doesNotMatch(billingTabSource, /openSubscription\(\)/);
-  assert.match(billingTabSource, /disabled=\{!hasActiveMembership\}/);
+  assert.match(billingTabSource, /disabled=\{!hasActivePlan\}/);
   assert.match(billingTabSource, /settings:billing\.buyCredits/);
   assert.match(billingTabSource, /settings:billing\.membershipComingSoon/);
   assert.match(billingTabSource, /settings:billing\.subscriptionTitle/);
   assert.match(billingTabSource, /subscriptionBalance/);
-  assert.match(billingTabSource, /membershipNextRefreshAt/);
+  assert.match(billingTabSource, /subscriptionNextRefreshAt/);
   assert.match(billingTabSource, /settings:billing\.nextRefreshOn/);
-  assert.match(billingTabSource, /membershipStatusLabel/);
-  assert.match(billingTabSource, /settings:billing\.membershipStatuses/);
+  assert.match(billingTabSource, /subscriptionStatusLabel/);
+  assert.match(billingTabSource, /settings:billing\.subscriptionStatuses/);
   assert.doesNotMatch(billingTabSource, /settings:billing\.proUpsellTitle/);
 });

@@ -47,7 +47,7 @@ export function CheckoutReturnHandler() {
       return;
     }
 
-    if (returnState === "success" || returnState === "membership_success") {
+    if (returnState === "success" || returnState === "subscription_success") {
       showCheckoutSuccessToast(t("recharge.paymentSuccess"));
       queryClient.invalidateQueries({ queryKey: ["user", "me"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
@@ -56,7 +56,7 @@ export function CheckoutReturnHandler() {
       if (!prefersReducedMotion) {
         runCheckoutConfettiFireworks(confetti);
       }
-    } else if (returnState !== "membership_cancelled") {
+    } else if (returnState !== "subscription_cancelled") {
       openRechargeDialog();
     }
 

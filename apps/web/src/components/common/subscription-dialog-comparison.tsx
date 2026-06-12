@@ -4,7 +4,7 @@ import {
   type BerryonSubscriptionPlan,
   GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR,
   type SubscriptionBillingInterval,
-  getMembershipEntitlements,
+  getPlanEntitlements,
   getSubscriptionMonthlyPriceUsd,
   quoteImageCredits,
   quoteVideoCredits,
@@ -104,7 +104,7 @@ export function PlanMatrix({
       key: "workspaceStorage",
       group: "berryon",
       values: MATRIX_PLANS.map((plan) =>
-        formatStorageLimit(getMembershipEntitlements(plan.id).workspaceStorageLimitBytes, language),
+        formatStorageLimit(getPlanEntitlements(plan.id).workspaceStorageLimitBytes, language),
       ),
     },
     {

@@ -89,8 +89,8 @@ describe("AI Video Generation Route", () => {
       id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     testProject = await createTestProject(testUser.id);
@@ -240,8 +240,8 @@ describe("AI Video Generation Route", () => {
         id: currentSessionUserId,
         credits: 20,
         dailyGrantedAt: TODAY_LOCAL,
-        membershipTier: "pro",
-        membershipStatus: "active",
+        planTier: "pro",
+        subscriptionStatus: "active",
         subscriptionGrantedAt: CURRENT_MONTH_START,
       });
       testProject = await createTestProject(testUser.id);
@@ -283,7 +283,7 @@ describe("AI Video Generation Route", () => {
       const db = getDb();
       await db
         .update(user)
-        .set({ membershipTier: "free", membershipStatus: "inactive" })
+        .set({ planTier: "free", subscriptionStatus: "inactive" })
         .where(eq(user.id, testUser.id));
       const { app } = createTestApp();
 

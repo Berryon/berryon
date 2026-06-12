@@ -45,8 +45,8 @@ describe("AI Video Generation moodboard context", () => {
     testUser = await createTestUser({
       id: currentSessionUserId,
       credits: 1000,
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
     });
     testProject = await createTestProject(testUser.id);
   });

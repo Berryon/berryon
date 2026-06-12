@@ -90,20 +90,20 @@ export function BillingTab() {
   const subscriptionBalance = userData?.subscriptionBalance ?? 0;
   const permanentBalance = userData?.permanentBalance ?? 0;
   const totalAvailable = dailyBalance + subscriptionBalance + permanentBalance;
-  const effectiveTier = userData?.membership?.effectiveTier ?? "free";
-  const membershipTier = userData?.membership?.tier ?? "free";
-  const membershipStatus = userData?.membership?.status ?? "inactive";
-  const membershipNextRefreshAt = userData?.membership?.nextRefreshAt ?? null;
-  const hasActiveMembership = effectiveTier !== "free";
-  const hasMembershipBillingAccount = membershipTier !== "free";
-  const currentPlanLabel = hasMembershipBillingAccount
-    ? t("settings:billing.activeMembership", { tier: membershipTier.toUpperCase() })
+  const effectiveTier = userData?.plan?.effectiveTier ?? "free";
+  const planTier = userData?.plan?.tier ?? "free";
+  const subscriptionStatus = userData?.plan?.subscriptionStatus ?? "inactive";
+  const subscriptionNextRefreshAt = userData?.plan?.nextRefreshAt ?? null;
+  const hasActivePlan = effectiveTier !== "free";
+  const hasSubscriptionBillingAccount = planTier !== "free";
+  const currentPlanLabel = hasSubscriptionBillingAccount
+    ? t("settings:billing.activePlan", { tier: planTier.toUpperCase() })
     : t("settings:billing.payAsYouGo");
-  const membershipStatusLabel = hasMembershipBillingAccount
-    ? t(`settings:billing.membershipStatuses.${membershipStatus}`)
+  const subscriptionStatusLabel = hasSubscriptionBillingAccount
+    ? t(`settings:billing.subscriptionStatuses.${subscriptionStatus}`)
     : t("settings:billing.defaultMode");
   const hasOrders = (ordersData?.orders.length ?? 0) > 0;
-  const canOpenBillingPortal = hasOrders || hasMembershipBillingAccount;
+  const canOpenBillingPortal = hasOrders || hasSubscriptionBillingAccount;
   let refreshStatusText = "";
   if (isRefreshing) {
     refreshStatusText = t("settings:billing.refreshingBalance");
@@ -235,14 +235,14 @@ export function BillingTab() {
               </Tooltip>
             </TooltipProvider>
             <Button
-              onClick={hasActiveMembership ? () => openRecharge() : undefined}
+              onClick={hasActivePlan ? () => openRecharge() : undefined}
               size="default"
               variant="outline"
-              disabled={!hasActiveMembership}
+              disabled={!hasActivePlan}
               className="gap-2"
             >
               <Plus className="h-4 w-4" weight="bold" />
-              {hasActiveMembership
+              {hasActivePlan
                 ? t("settings:billing.buyCredits")
                 : t("settings:billing.membershipComingSoon")}
             </Button>
@@ -267,17 +267,17 @@ export function BillingTab() {
                 variant="outline"
                 className="border-border/60 px-1.5 py-0 text-[10px] font-normal"
               >
-                {membershipStatusLabel}
+                {subscriptionStatusLabel}
               </Badge>
             </div>
-            {hasMembershipBillingAccount && userData?.membership?.currentPeriodEnd ? (
+            {hasSubscriptionBillingAccount && userData?.plan?.currentPeriodEnd ? (
               <p className="text-xs text-muted-foreground">
                 {t(
-                  userData.membership.cancelAtPeriodEnd
+                  userData.plan.cancelAtPeriodEnd
                     ? "settings:billing.endsOn"
                     : "settings:billing.renewsOn",
                   {
-                    date: formatDate(userData.membership.currentPeriodEnd, language),
+                    date: formatDate(userData.plan.currentPeriodEnd, language),
                   },
                 )}
               </p>
@@ -314,9 +314,9 @@ export function BillingTab() {
               {isLoadingUser ? "—" : formatCount(subscriptionBalance, language)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {membershipNextRefreshAt
+              {subscriptionNextRefreshAt
                 ? t("settings:billing.nextRefreshOn", {
-                    date: formatDateOnly(membershipNextRefreshAt, language),
+                    date: formatDateOnly(subscriptionNextRefreshAt, language),
                   })
                 : t("settings:billing.subscriptionHint")}
             </p>

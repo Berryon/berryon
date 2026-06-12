@@ -12,8 +12,8 @@ const comparisonSource = readFileSync(
   resolve(import.meta.dirname, "./subscription-dialog-comparison.tsx"),
   "utf8",
 );
-const membershipSource = readFileSync(
-  resolve(import.meta.dirname, "../../../../../packages/shared/src/config/membership.ts"),
+const planSource = readFileSync(
+  resolve(import.meta.dirname, "../../../../../packages/shared/src/config/plans.ts"),
   "utf8",
 );
 const enCommonSource = readFileSync(
@@ -52,11 +52,8 @@ test("subscription dialog renders plans from the shared catalog", () => {
   assert.match(dialogSource, /SUBSCRIPTION_DISPLAY_PLANS/);
   assert.match(dialogSource, /PAID_PLAN_FEATURE_KEYS/);
   assert.match(dialogSource, /VALUE_STRIP_KEYS/);
-  assert.match(dialogSource, /getMembershipEntitlements\(plan\.id\)\.workspaceStorageLimitBytes/);
-  assert.match(
-    comparisonSource,
-    /getMembershipEntitlements\(plan\.id\)\.workspaceStorageLimitBytes/,
-  );
+  assert.match(dialogSource, /getPlanEntitlements\(plan\.id\)\.workspaceStorageLimitBytes/);
+  assert.match(comparisonSource, /getPlanEntitlements\(plan\.id\)\.workspaceStorageLimitBytes/);
   assert.match(dialogSource, /starter/);
   assert.match(dialogSource, /premiumModels/);
   assert.match(dialogSource, /activeTasks/);
@@ -91,19 +88,19 @@ test("subscription dialog is a scrollable modal with a top-up fallback", () => {
 });
 
 test("subscription dialog supports annual billing from the shared catalog", () => {
-  assert.match(membershipSource, /SUBSCRIPTION_BILLING_INTERVALS = \["monthly", "annual"\]/);
-  assert.match(membershipSource, /annualMonthlyPriceUsd: 16/);
-  assert.match(membershipSource, /monthlyPriceUsd: 69/);
-  assert.match(membershipSource, /annualMonthlyPriceUsd: 49/);
-  assert.match(membershipSource, /monthlyPriceUsd: 159/);
-  assert.match(membershipSource, /annualMonthlyPriceUsd: 119/);
-  assert.match(membershipSource, /monthlyCredits: 2000/);
-  assert.match(membershipSource, /monthlyCredits: 10000/);
-  assert.match(membershipSource, /monthlyCredits: 24000/);
-  assert.match(membershipSource, /BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT = 20/);
-  assert.match(membershipSource, /getSubscriptionListMonthlyPriceUsd/);
-  assert.match(membershipSource, /getSubscriptionAnnualPriceUsd/);
-  assert.match(membershipSource, /getSubscriptionDiscountPercent/);
+  assert.match(planSource, /SUBSCRIPTION_BILLING_INTERVALS = \["monthly", "annual"\]/);
+  assert.match(planSource, /annualMonthlyPriceUsd: 16/);
+  assert.match(planSource, /monthlyPriceUsd: 69/);
+  assert.match(planSource, /annualMonthlyPriceUsd: 49/);
+  assert.match(planSource, /monthlyPriceUsd: 159/);
+  assert.match(planSource, /annualMonthlyPriceUsd: 119/);
+  assert.match(planSource, /monthlyCredits: 2000/);
+  assert.match(planSource, /monthlyCredits: 10000/);
+  assert.match(planSource, /monthlyCredits: 24000/);
+  assert.match(planSource, /BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT = 20/);
+  assert.match(planSource, /getSubscriptionListMonthlyPriceUsd/);
+  assert.match(planSource, /getSubscriptionAnnualPriceUsd/);
+  assert.match(planSource, /getSubscriptionDiscountPercent/);
 
   assert.match(dialogSource, /useState<SubscriptionBillingInterval>\("monthly"\)/);
   assert.match(dialogSource, /function BillingToggle/);
@@ -219,10 +216,10 @@ test("subscription FAQ covers operational buying questions", () => {
   assert.match(faqSource, /"topUps"/);
   assert.match(faqSource, /"storage"/);
   assert.match(faqSource, /"planChanges"/);
-  assert.match(faqSource, /getMembershipEntitlements\("free"\)\.maxActiveGenerationTasks/);
-  assert.match(faqSource, /getMembershipEntitlements\("starter"\)\.maxActiveGenerationTasks/);
-  assert.match(faqSource, /getMembershipEntitlements\("pro"\)\.maxActiveGenerationTasks/);
-  assert.match(faqSource, /getMembershipEntitlements\("studio"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getPlanEntitlements\("free"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getPlanEntitlements\("starter"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getPlanEntitlements\("pro"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getPlanEntitlements\("studio"\)\.maxActiveGenerationTasks/);
   assert.match(enCommonSource, /What happens to monthly credits/);
   assert.match(enCommonSource, /Queued and running generations both count as active tasks/);
   assert.match(enCommonSource, /top-up credits stay separate until spent/i);
@@ -255,7 +252,7 @@ test("subscription copy is user-facing in both locales", () => {
   assert.match(enCommonSource, /Custom credits, onboarding, and support for teams/);
   assert.doesNotMatch(
     enCommonSource,
-    /Anchor model|8-credit reference|Cost logic|Why Berryon can be cheaper|What membership means|Cost table × shared rate/,
+    /Anchor model|8-credit reference|Cost logic|Why Berryon can be cheaper|What plans mean|Cost table × shared rate/,
   );
   assert.doesNotMatch(
     enCommonSource,

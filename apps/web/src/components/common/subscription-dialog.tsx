@@ -17,7 +17,7 @@ import {
   GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR,
   SUBSCRIPTION_BILLING_INTERVALS,
   type SubscriptionBillingInterval,
-  getMembershipEntitlements,
+  getPlanEntitlements,
   getSubscriptionListMonthlyPriceUsd,
   getSubscriptionMonthlyPriceUsd,
 } from "@repo/shared";
@@ -354,7 +354,7 @@ function SubscriptionPlanCard({
         count: formatCount(imageCount, language),
       });
   const storageValue = formatStorageLimit(
-    getMembershipEntitlements(plan.id).workspaceStorageLimitBytes,
+    getPlanEntitlements(plan.id).workspaceStorageLimitBytes,
     language,
   );
   const isCheckingOut = checkoutPlanId === plan.id;

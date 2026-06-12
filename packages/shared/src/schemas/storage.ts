@@ -2,7 +2,7 @@
  * Presign rate limits and workspace storage usage contracts.
  * Asset-library per-file caps live in asset.ts; image/video per-file
  * caps live in ai-image.ts / ai-video.ts (already in place).
- * Workspace storage limits live in config/membership.ts.
+ * Workspace storage limits live in config/plans.ts.
  */
 
 /**

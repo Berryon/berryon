@@ -1,8 +1,4 @@
-import type {
-  MembershipStatus,
-  PaidMembershipTier,
-  SubscriptionBillingInterval,
-} from "@repo/shared";
+import type { SubscriptionStatus, PaidPlanTier, SubscriptionBillingInterval } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type Stripe from "stripe";
@@ -52,7 +48,7 @@ function toDateFromStripeSeconds(value: number | null | undefined) {
   return typeof value === "number" ? new Date(value * 1000) : null;
 }
 
-function toMembershipStatus(status: Stripe.Subscription.Status): MembershipStatus {
+function toSubscriptionStatus(status: Stripe.Subscription.Status): SubscriptionStatus {
   switch (status) {
     case "active":
       return "active";
@@ -69,7 +65,7 @@ function toMembershipStatus(status: Stripe.Subscription.Status): MembershipStatu
   }
 }
 
-function isPaidTier(value: string | undefined): value is PaidMembershipTier {
+function isPaidTier(value: string | undefined): value is PaidPlanTier {
   return value === "starter" || value === "pro" || value === "studio";
 }
 
@@ -77,7 +73,7 @@ function isBillingInterval(value: string | undefined): value is SubscriptionBill
   return value === "monthly" || value === "annual";
 }
 
-function isEntitledMembershipStatus(status: MembershipStatus) {
+function isEntitledSubscriptionStatus(status: SubscriptionStatus) {
   return status === "active" || status === "trialing";
 }
 
@@ -86,7 +82,7 @@ function getPlanFromSubscription(subscription: Stripe.Subscription) {
   const mapped = getSubscriptionPlanByStripePriceId(priceId);
   if (mapped) return mapped;
 
-  const tier = subscription.metadata?.membershipTier;
+  const tier = subscription.metadata?.planTier;
   const interval = subscription.metadata?.billingInterval;
   if (isPaidTier(tier) && isBillingInterval(interval)) {
     return { tier, interval };
@@ -203,7 +199,7 @@ export async function processSubscriptionCheckoutSession(
   }
 
   const userId = session.metadata?.userId;
-  const tier = session.metadata?.membershipTier;
+  const tier = session.metadata?.planTier;
   const interval = session.metadata?.billingInterval;
   const stripeSubscriptionId = getStripeId(session.subscription as Stripe.Subscription | string);
   if (!userId || !isPaidTier(tier) || !isBillingInterval(interval) || !stripeSubscriptionId) {
@@ -217,7 +213,7 @@ export async function processSubscriptionCheckoutSession(
   const stripeCustomerId = getCheckoutSessionCustomerId(session);
   await db.transaction(async (tx) => {
     const [currentUser] = await tx
-      .select({ membershipStatus: user.membershipStatus })
+      .select({ subscriptionStatus: user.subscriptionStatus })
       .from(user)
       .where(eq(user.id, userId))
       .for("update");
@@ -229,9 +225,9 @@ export async function processSubscriptionCheckoutSession(
       .set({
         ...(stripeCustomerId ? { stripeCustomerId } : {}),
         stripeSubscriptionId,
-        membershipTier: tier,
-        membershipStatus: isEntitledMembershipStatus(currentUser.membershipStatus)
-          ? currentUser.membershipStatus
+        planTier: tier,
+        subscriptionStatus: isEntitledSubscriptionStatus(currentUser.subscriptionStatus)
+          ? currentUser.subscriptionStatus
           : "inactive",
         subscriptionBillingInterval: interval,
         updatedAt: new Date(),
@@ -256,8 +252,8 @@ export async function processStripeSubscription(
     return { status: "skipped", reason: "unknown_subscription_price", stripeSubscriptionId };
   }
 
-  const membershipStatus = toMembershipStatus(subscription.status);
-  const remainsEntitled = membershipStatus === "active" || membershipStatus === "trialing";
+  const subscriptionStatus = toSubscriptionStatus(subscription.status);
+  const remainsEntitled = subscriptionStatus === "active" || subscriptionStatus === "trialing";
   const stripeCustomerId = getStripeId(subscription.customer);
   const subscriptionWithPeriod = subscription as Stripe.Subscription & {
     current_period_start?: number | null;
@@ -272,7 +268,7 @@ export async function processStripeSubscription(
         credits: user.credits,
         subscriptionBalance: user.subscriptionBalance,
         subscriptionCurrentPeriodStart: user.subscriptionCurrentPeriodStart,
-        membershipStatus: user.membershipStatus,
+        subscriptionStatus: user.subscriptionStatus,
       })
       .from(user)
       .where(eq(user.id, userId))
@@ -281,21 +277,21 @@ export async function processStripeSubscription(
     if (!currentUser) return;
 
     const alreadyHasPaidPeriod = currentUser.subscriptionCurrentPeriodStart !== null;
-    const nextMembershipStatus =
+    const nextSubscriptionStatus =
       remainsEntitled &&
       !alreadyHasPaidPeriod &&
-      !isEntitledMembershipStatus(currentUser.membershipStatus)
+      !isEntitledSubscriptionStatus(currentUser.subscriptionStatus)
         ? "inactive"
-        : membershipStatus;
-    const keepsEntitlement = isEntitledMembershipStatus(nextMembershipStatus);
+        : subscriptionStatus;
+    const keepsEntitlement = isEntitledSubscriptionStatus(nextSubscriptionStatus);
 
     await tx
       .update(user)
       .set({
         ...(stripeCustomerId ? { stripeCustomerId } : {}),
         stripeSubscriptionId,
-        membershipTier: plan.tier,
-        membershipStatus: nextMembershipStatus,
+        planTier: plan.tier,
+        subscriptionStatus: nextSubscriptionStatus,
         subscriptionBillingInterval: plan.interval,
         ...(remainsEntitled
           ? {}
@@ -338,8 +334,8 @@ export async function processPaidSubscriptionInvoice(
     return { status: "skipped", reason: "unknown_subscription_price", stripeSubscriptionId };
   }
 
-  const membershipStatus = toMembershipStatus(subscription.status);
-  if (!isEntitledMembershipStatus(membershipStatus)) {
+  const subscriptionStatus = toSubscriptionStatus(subscription.status);
+  if (!isEntitledSubscriptionStatus(subscriptionStatus)) {
     return { status: "updated", userId: subscriptionResult.userId, stripeSubscriptionId };
   }
 
@@ -357,8 +353,8 @@ export async function processPaidSubscriptionInvoice(
     await tx
       .update(user)
       .set({
-        membershipTier: plan.tier,
-        membershipStatus,
+        planTier: plan.tier,
+        subscriptionStatus,
         subscriptionBillingInterval: plan.interval,
         subscriptionCurrentPeriodStart: periodStart,
         subscriptionCurrentPeriodEnd: periodEnd,
@@ -395,7 +391,7 @@ export async function processSubscriptionPaymentProblem(
   await db.transaction(async (tx) => {
     await tx
       .update(user)
-      .set({ membershipStatus: "past_due", updatedAt: new Date() })
+      .set({ subscriptionStatus: "past_due", updatedAt: new Date() })
       .where(eq(user.id, subscriptionUser.id));
 
     await ensureSubscriptionAllowance(tx, subscriptionUser.id);

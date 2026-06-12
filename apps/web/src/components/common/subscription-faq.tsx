@@ -4,7 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { getMembershipEntitlements } from "@repo/shared";
+import { getPlanEntitlements } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 
 const FAQ_KEYS = [
@@ -17,10 +17,10 @@ const FAQ_KEYS = [
 ] as const;
 
 const ACTIVE_TASK_LIMITS = {
-  free: getMembershipEntitlements("free").maxActiveGenerationTasks,
-  starter: getMembershipEntitlements("starter").maxActiveGenerationTasks,
-  pro: getMembershipEntitlements("pro").maxActiveGenerationTasks,
-  studio: getMembershipEntitlements("studio").maxActiveGenerationTasks,
+  free: getPlanEntitlements("free").maxActiveGenerationTasks,
+  starter: getPlanEntitlements("starter").maxActiveGenerationTasks,
+  pro: getPlanEntitlements("pro").maxActiveGenerationTasks,
+  studio: getPlanEntitlements("studio").maxActiveGenerationTasks,
 } as const;
 
 export function SubscriptionFaq() {

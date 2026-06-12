@@ -49,8 +49,8 @@ export const settings = {
     plan: "访问级别",
     credits: "算力",
     active: "已生效",
-    activeMembership: "{{tier}} 会员",
-    membershipTitle: "会员订阅",
+    activePlan: "{{tier}} 套餐",
+    planTitle: "会员订阅",
     proUpsellTitle: "订阅是优先推荐的主方案",
     proUpsellDescription:
       "会员方案提供每月算力、优先使用条件和高级生成模型资格。算力包仍可作为额外余额补充。",
@@ -96,7 +96,7 @@ export const settings = {
     stripePortal: "Stripe 门户",
     openingStripePortal: "打开中...",
     stripePortalHint: "在 Stripe 查看收据与付款记录",
-    membershipStatuses: {
+    subscriptionStatuses: {
       inactive: "未生效",
       trialing: "试用中",
       active: "已生效",

@@ -84,12 +84,12 @@ async function seedActiveTasks(projectId: string, userId: string, count: number)
   );
 }
 
-async function activateProMembership(userId: string) {
+async function activateProPlan(userId: string) {
   await getDb()
     .update(user)
     .set({
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     })
     .where(eq(user.id, userId));
@@ -367,7 +367,7 @@ describe("AI Image Generation Route", () => {
     });
 
     it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 56", async () => {
-      await activateProMembership(testUser.id);
+      await activateProPlan(testUser.id);
       const { app } = createTestApp();
 
       const res = await app.request("/generate", {
@@ -432,7 +432,7 @@ describe("AI Image Generation Route", () => {
     });
 
     it("accepts auto aspect ratio without width/height", async () => {
-      await activateProMembership(testUser.id);
+      await activateProPlan(testUser.id);
       const { app } = createTestApp();
       const res = await requestGenerate(app, {
         ...gpt2Base(),
@@ -474,7 +474,7 @@ describe("AI Image Generation Route", () => {
     });
 
     it("accepts preset aspect ratio with gpt-image-2 custom dimensions", async () => {
-      await activateProMembership(testUser.id);
+      await activateProPlan(testUser.id);
       const { app } = createTestApp();
       const res = await requestGenerate(app, {
         ...gpt2Base(),

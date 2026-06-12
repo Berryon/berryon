@@ -55,6 +55,6 @@ export const CREDIT_RECORD_LABELS: Record<CreditRecordType, string> = {
   referral: "Referral Reward",
   daily_grant: "Daily Grant",
   daily_expire: "Daily Credits Expired",
-  subscription_grant: "Membership Credits",
-  subscription_expire: "Membership Credits Expired",
+  subscription_grant: "Subscription Credits",
+  subscription_expire: "Subscription Credits Expired",
 };

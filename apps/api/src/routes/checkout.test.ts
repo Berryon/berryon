@@ -122,11 +122,11 @@ describe("checkout route", () => {
 
   it("builds subscription checkout urls for safe return paths", () => {
     expect(buildSubscriptionCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1")).toBe(
-      "https://berryon.art/canvas/project-1?membership=success&session_id={CHECKOUT_SESSION_ID}",
+      "https://berryon.art/canvas/project-1?subscription=success&session_id={CHECKOUT_SESSION_ID}",
     );
     expect(
       buildSubscriptionCheckoutCancelUrl("https://berryon.art", "/canvas/project-1?from=billing"),
-    ).toBe("https://berryon.art/canvas/project-1?from=billing&membership=cancelled");
+    ).toBe("https://berryon.art/canvas/project-1?from=billing&subscription=cancelled");
   });
 
   it("creates a Stripe subscription checkout session with a configured recurring price", async () => {
@@ -161,14 +161,14 @@ describe("checkout route", () => {
       client_reference_id: account.id,
       metadata: {
         userId: account.id,
-        membershipTier: "pro",
+        planTier: "pro",
         billingInterval: "monthly",
         earlyBirdDiscountPercent: "20",
       },
       subscription_data: {
         metadata: {
           userId: account.id,
-          membershipTier: "pro",
+          planTier: "pro",
           billingInterval: "monthly",
           earlyBirdDiscountPercent: "20",
         },
@@ -212,8 +212,8 @@ describe("checkout route", () => {
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({
       id: "test-user-id",
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionBillingInterval: "monthly",
       stripeSubscriptionId: "sub_test_current",
     });
@@ -245,8 +245,8 @@ describe("checkout route", () => {
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({
       id: "test-user-id",
-      membershipTier: "pro",
-      membershipStatus: "inactive",
+      planTier: "pro",
+      subscriptionStatus: "inactive",
       subscriptionBillingInterval: "monthly",
       stripeSubscriptionId: "sub_test_pending_invoice",
     });

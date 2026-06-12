@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
-  type MembershipStatus,
+  type SubscriptionStatus,
   createCheckoutSchema,
   createSubscriptionCheckoutSchema,
   getCreditPackage,
@@ -49,11 +49,11 @@ function getSubscriptionEarlyBirdCouponId(): string | undefined {
 }
 
 function hasManagedSubscription(input: {
-  membershipStatus: MembershipStatus;
+  subscriptionStatus: SubscriptionStatus;
   stripeSubscriptionId: string | null;
 }) {
   if (!input.stripeSubscriptionId) return false;
-  return input.membershipStatus !== "canceled";
+  return input.subscriptionStatus !== "canceled";
 }
 
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
@@ -79,7 +79,7 @@ export function buildSubscriptionCheckoutSuccessUrl(
   const path = isSafeReturnPath(returnPath) ? returnPath : "/";
   return `${baseUrl}${appendCheckoutQuery(
     path,
-    "membership=success&session_id={CHECKOUT_SESSION_ID}",
+    "subscription=success&session_id={CHECKOUT_SESSION_ID}",
   )}`;
 }
 
@@ -89,7 +89,7 @@ export function buildSubscriptionCheckoutCancelUrl(
 ): string {
   const baseUrl = frontendUrl.replace(/\/$/, "");
   const path = isSafeReturnPath(returnPath) ? returnPath : "/";
-  return `${baseUrl}${appendCheckoutQuery(path, "membership=cancelled")}`;
+  return `${baseUrl}${appendCheckoutQuery(path, "subscription=cancelled")}`;
 }
 
 async function resolveStripeCustomerIdForPortal(
@@ -234,7 +234,7 @@ const checkoutRoute = new Hono()
 
   /**
    * POST /checkout/subscription
-   * Create a Stripe Checkout session for a membership subscription.
+   * Create a Stripe Checkout session for a plan subscription.
    */
   .post("/subscription", zValidator("json", createSubscriptionCheckoutSchema), async (c) => {
     if (!isSubscriptionCheckoutEnabled()) {
@@ -281,7 +281,7 @@ const checkoutRoute = new Hono()
         .select({
           stripeCustomerId: user.stripeCustomerId,
           stripeSubscriptionId: user.stripeSubscriptionId,
-          membershipStatus: user.membershipStatus,
+          subscriptionStatus: user.subscriptionStatus,
         })
         .from(user)
         .where(eq(user.id, session.user.id));
@@ -289,7 +289,7 @@ const checkoutRoute = new Hono()
       if (
         userData &&
         hasManagedSubscription({
-          membershipStatus: userData.membershipStatus,
+          subscriptionStatus: userData.subscriptionStatus,
           stripeSubscriptionId: userData.stripeSubscriptionId,
         })
       ) {
@@ -312,14 +312,14 @@ const checkoutRoute = new Hono()
         client_reference_id: session.user.id,
         metadata: {
           userId: session.user.id,
-          membershipTier: tier,
+          planTier: tier,
           billingInterval: interval,
           earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
         },
         subscription_data: {
           metadata: {
             userId: session.user.id,
-            membershipTier: tier,
+            planTier: tier,
             billingInterval: interval,
             earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
           },

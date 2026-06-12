@@ -1,8 +1,4 @@
-import {
-  type AssetType,
-  getEffectiveMembershipTier,
-  getMembershipEntitlements,
-} from "@repo/shared";
+import { type AssetType, getEffectivePlanTier, getPlanEntitlements } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { user, userStorageUsage } from "../db/schema";
@@ -46,18 +42,18 @@ async function getWorkspaceStorageLimit(userId: string): Promise<number> {
   const db = getDb();
   const [account] = await db
     .select({
-      membershipTier: user.membershipTier,
-      membershipStatus: user.membershipStatus,
+      planTier: user.planTier,
+      subscriptionStatus: user.subscriptionStatus,
     })
     .from(user)
     .where(eq(user.id, userId))
     .limit(1);
 
-  const tier = getEffectiveMembershipTier({
-    tier: account?.membershipTier ?? "free",
-    status: account?.membershipStatus ?? "inactive",
+  const tier = getEffectivePlanTier({
+    tier: account?.planTier ?? "free",
+    status: account?.subscriptionStatus ?? "inactive",
   });
-  return getMembershipEntitlements(tier).workspaceStorageLimitBytes;
+  return getPlanEntitlements(tier).workspaceStorageLimitBytes;
 }
 
 async function getStorageCounters(userId: string): Promise<StorageCounters> {

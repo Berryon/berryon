@@ -27,15 +27,15 @@ describe("storage-service", () => {
       expect(usage.workspaceStorageLimitBytes).toBe(FREE_WORKSPACE_LIMIT);
     });
 
-    it("uses the active membership tier for workspace storage limits", async () => {
-      const pro = await createTestUser({ membershipTier: "pro", membershipStatus: "active" });
+    it("uses the active plan tier for workspace storage limits", async () => {
+      const pro = await createTestUser({ planTier: "pro", subscriptionStatus: "active" });
       const pastDuePro = await createTestUser({
-        membershipTier: "pro",
-        membershipStatus: "past_due",
+        planTier: "pro",
+        subscriptionStatus: "past_due",
       });
       const studio = await createTestUser({
-        membershipTier: "studio",
-        membershipStatus: "active",
+        planTier: "studio",
+        subscriptionStatus: "active",
       });
 
       await expect(getWorkspaceStorageUsage(pro.id)).resolves.toMatchObject({
@@ -117,8 +117,8 @@ describe("storage-service", () => {
 
     it("allows larger workspace usage for active paid members", async () => {
       const user = await createTestUser({
-        membershipTier: "starter",
-        membershipStatus: "active",
+        planTier: "starter",
+        subscriptionStatus: "active",
       });
       const threeGiB = 3 * 1024 * 1024 * 1024;
       const result = await checkWorkspaceStorageQuota(user.id, threeGiB);

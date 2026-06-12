@@ -1,11 +1,11 @@
 import {
   type CreditRecordType,
-  type MembershipStatus,
-  type MembershipTier,
-  canUseModelWithMembership,
-  getEffectiveMembershipTier,
-  getMembershipEntitlements,
-  getRequiredMembershipTierForModel,
+  type SubscriptionStatus,
+  type PlanTier,
+  canUseModelWithPlan,
+  getEffectivePlanTier,
+  getPlanEntitlements,
+  getRequiredPlanTierForModel,
 } from "@repo/shared";
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -22,7 +22,7 @@ const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"
   "running",
 ];
 
-export const BACKEND_ACTIVE_TASK_LIMIT = getMembershipEntitlements("free").maxActiveGenerationTasks;
+export const BACKEND_ACTIVE_TASK_LIMIT = getPlanEntitlements("free").maxActiveGenerationTasks;
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ProviderAvailabilityParams = Parameters<typeof canExecuteGenerationTaskProvider>[1];
@@ -78,11 +78,11 @@ export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
   return activeTaskCount;
 }
 
-export async function getGenerationMembershipEntitlementsTx(tx: DbTransaction, userId: string) {
+export async function getGenerationPlanEntitlementsTx(tx: DbTransaction, userId: string) {
   const [row] = await tx
     .select({
-      membershipTier: user.membershipTier,
-      membershipStatus: user.membershipStatus,
+      planTier: user.planTier,
+      subscriptionStatus: user.subscriptionStatus,
     })
     .from(user)
     .where(eq(user.id, userId))
@@ -92,27 +92,27 @@ export async function getGenerationMembershipEntitlementsTx(tx: DbTransaction, u
     throw new GenerationTaskSubmissionError("User not found", 404, "NOT_FOUND");
   }
 
-  const tier = row.membershipTier as MembershipTier;
-  const status = row.membershipStatus as MembershipStatus;
-  const effectiveTier = getEffectiveMembershipTier({ tier, status });
+  const tier = row.planTier as PlanTier;
+  const status = row.subscriptionStatus as SubscriptionStatus;
+  const effectiveTier = getEffectivePlanTier({ tier, status });
 
   return {
     tier,
     status,
     effectiveTier,
-    entitlements: getMembershipEntitlements(effectiveTier),
+    entitlements: getPlanEntitlements(effectiveTier),
   };
 }
 
 export function assertCanUseGenerationTaskModel(params: {
-  effectiveTier: MembershipTier;
+  effectiveTier: PlanTier;
   providerModel: string;
 }) {
-  if (canUseModelWithMembership(params.effectiveTier, params.providerModel)) return;
+  if (canUseModelWithPlan(params.effectiveTier, params.providerModel)) return;
 
-  const requiredTier = getRequiredMembershipTierForModel(params.providerModel);
+  const requiredTier = getRequiredPlanTierForModel(params.providerModel);
   throw new GenerationTaskSubmissionError(
-    `Model ${params.providerModel} requires ${requiredTier} membership`,
+    `Model ${params.providerModel} requires the ${requiredTier} plan`,
     402,
     "SUBSCRIPTION_REQUIRED",
   );

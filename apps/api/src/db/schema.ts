@@ -2,8 +2,8 @@ import type {
   AgentMessageSegment,
   GenerationTaskRequestPayload,
   GenerationTaskResult,
-  MembershipStatus,
-  MembershipTier,
+  SubscriptionStatus,
+  PlanTier,
   SubscriptionBillingInterval,
 } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
@@ -46,9 +46,9 @@ export const user = pgTable("user", {
   timezone: text("timezone").notNull().default("UTC"),
   dailyGrantedAt: date("daily_granted_at", { mode: "string" }),
   subscriptionGrantedAt: date("subscription_granted_at", { mode: "string" }),
-  membershipTier: text("membership_tier").$type<MembershipTier>().notNull().default("free"),
-  membershipStatus: text("membership_status")
-    .$type<MembershipStatus>()
+  planTier: text("plan_tier").$type<PlanTier>().notNull().default("free"),
+  subscriptionStatus: text("subscription_status")
+    .$type<SubscriptionStatus>()
     .notNull()
     .default("inactive"),
   subscriptionBillingInterval: text(

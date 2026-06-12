@@ -60,8 +60,8 @@ describe("generation-tasks retry route", () => {
       id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
-      membershipTier: "starter",
-      membershipStatus: "active",
+      planTier: "starter",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const otherUser = await createTestUser({ credits: 1000, dailyGrantedAt: TODAY_LOCAL });
@@ -252,8 +252,8 @@ describe("generation-tasks retry route", () => {
       id: currentSessionUserId,
       credits: 20,
       dailyGrantedAt: TODAY_LOCAL,
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const testProject = await createTestProject(testUser.id);

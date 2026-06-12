@@ -68,8 +68,8 @@ describe("AI Video Edit Route", () => {
       id: currentSessionUserId,
       credits: 1000,
       dailyGrantedAt: TODAY_LOCAL,
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     testProject = await createTestProject(testUser.id);

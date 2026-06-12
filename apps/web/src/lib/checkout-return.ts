@@ -1,10 +1,16 @@
 export type CheckoutReturnState =
   | "success"
   | "cancelled"
-  | "membership_success"
-  | "membership_cancelled";
+  | "subscription_success"
+  | "subscription_cancelled";
 
-const CHECKOUT_RETURN_PARAM_KEYS = ["recharge", "membership", "session_id", "success", "canceled"];
+const CHECKOUT_RETURN_PARAM_KEYS = [
+  "recharge",
+  "subscription",
+  "session_id",
+  "success",
+  "canceled",
+];
 
 export function getCheckoutReturnState(search: string): CheckoutReturnState | null {
   const params = new URLSearchParams(search);
@@ -14,9 +20,9 @@ export function getCheckoutReturnState(search: string): CheckoutReturnState | nu
     return state;
   }
 
-  const membershipState = params.get("membership");
-  if (membershipState === "success" || membershipState === "cancelled") {
-    return `membership_${membershipState}`;
+  const subscriptionState = params.get("subscription");
+  if (subscriptionState === "success" || subscriptionState === "cancelled") {
+    return `subscription_${subscriptionState}`;
   }
 
   return null;

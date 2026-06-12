@@ -49,8 +49,8 @@ async function createSignedInUser() {
     id: currentSessionUserId,
     credits: 1000,
     dailyGrantedAt: TODAY_LOCAL,
-    membershipTier: "pro",
-    membershipStatus: "active",
+    planTier: "pro",
+    subscriptionStatus: "active",
     subscriptionGrantedAt: CURRENT_MONTH_START,
   });
 }

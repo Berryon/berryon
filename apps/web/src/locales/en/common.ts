@@ -137,7 +137,7 @@ export const common = {
     },
   },
   subscription: {
-    eyebrow: "Membership · USD",
+    eyebrow: "Plans · USD",
     title: "Plans for image and video work",
     subtitle:
       "Free is for trial use. Paid plans share model access; higher tiers add credits and storage.",
@@ -170,8 +170,8 @@ export const common = {
     },
     sections: {
       plans: {
-        eyebrow: "Membership",
-        title: "Membership plans",
+        eyebrow: "Plans",
+        title: "Subscription plans",
         subtitle: "Same access, different monthly volume.",
       },
       planMatrix: {
@@ -349,7 +349,7 @@ export const common = {
         monthlyCredits: {
           question: "What happens to monthly credits?",
           answer:
-            "Membership credits refresh each billing period. Unused membership credits are replaced by the new allowance, while top-up credits stay separate until spent.",
+            "Subscription credits refresh each billing period. Unused subscription credits are replaced by the new allowance, while top-up credits stay separate until spent.",
         },
         modelAccess: {
           question: "Do paid plans unlock different models?",
@@ -364,7 +364,7 @@ export const common = {
         topUps: {
           question: "What if I run out of credits?",
           answer:
-            "You can add a top-up without changing plans. Top-up credits stay available alongside the membership allowance until they are spent.",
+            "You can add a top-up without changing plans. Top-up credits stay available alongside the subscription allowance until they are spent.",
         },
         storage: {
           question: "What counts toward workspace storage?",

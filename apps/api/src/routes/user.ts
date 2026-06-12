@@ -1,8 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   DAILY_GRANT_CREDITS,
-  getEffectiveMembershipTier,
-  getMembershipEntitlements,
+  getEffectivePlanTier,
+  getPlanEntitlements,
   paginationSchema,
   updateUserSchema,
   updateUserTimezoneSchema,
@@ -90,8 +90,8 @@ const userRoute = new Hono()
         subscriptionBalance: true,
         permanentBalance: true,
         timezone: true,
-        membershipTier: true,
-        membershipStatus: true,
+        planTier: true,
+        subscriptionStatus: true,
         subscriptionBillingInterval: true,
         subscriptionCurrentPeriodStart: true,
         subscriptionCurrentPeriodEnd: true,
@@ -103,9 +103,9 @@ const userRoute = new Hono()
       return errors.notFound(c, "User not found");
     }
 
-    const effectiveTier = getEffectiveMembershipTier({
-      tier: userData.membershipTier,
-      status: userData.membershipStatus,
+    const effectiveTier = getEffectivePlanTier({
+      tier: userData.planTier,
+      status: userData.subscriptionStatus,
     });
     const subscriptionNextRefreshAt =
       effectiveTier === "free"
@@ -120,16 +120,16 @@ const userRoute = new Hono()
     return ok(c, {
       ...userData,
       dailyGrantAmount: DAILY_GRANT_CREDITS,
-      membership: {
-        tier: userData.membershipTier,
-        status: userData.membershipStatus,
+      plan: {
+        tier: userData.planTier,
         effectiveTier,
+        subscriptionStatus: userData.subscriptionStatus,
         billingInterval: userData.subscriptionBillingInterval,
         currentPeriodEnd: userData.subscriptionCurrentPeriodEnd,
         nextRefreshAt: subscriptionNextRefreshAt,
         cancelAtPeriodEnd: userData.subscriptionCancelAtPeriodEnd,
       },
-      entitlements: getMembershipEntitlements(effectiveTier),
+      entitlements: getPlanEntitlements(effectiveTier),
     });
   })
 

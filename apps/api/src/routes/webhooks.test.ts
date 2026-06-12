@@ -41,7 +41,7 @@ function subscriptionCheckoutSession(
     subscription: "sub_test_subscription",
     metadata: {
       userId: "test-user-id",
-      membershipTier: "pro",
+      planTier: "pro",
       billingInterval: "monthly",
     },
     ...overrides,
@@ -59,7 +59,7 @@ function stripeSubscription(overrides: Partial<Stripe.Subscription> = {}): Strip
     current_period_end: 1_783_592_000,
     metadata: {
       userId: "test-user-id",
-      membershipTier: "pro",
+      planTier: "pro",
       billingInterval: "monthly",
     },
     items: {
@@ -202,7 +202,7 @@ describe("Stripe webhook processing", () => {
     expect(records).toHaveLength(1);
   });
 
-  it("records subscription checkout without granting active membership", async () => {
+  it("records subscription checkout without activating the plan", async () => {
     const account = await createTestUser({
       id: "test-user-id",
       credits: 0,
@@ -215,8 +215,8 @@ describe("Stripe webhook processing", () => {
     expect(updatedUser).toMatchObject({
       stripeCustomerId: "cus_test_subscription",
       stripeSubscriptionId: "sub_test_subscription",
-      membershipTier: "pro",
-      membershipStatus: "inactive",
+      planTier: "pro",
+      subscriptionStatus: "inactive",
       subscriptionBillingInterval: "monthly",
       subscriptionBalance: 0,
       credits: 0,
@@ -233,8 +233,8 @@ describe("Stripe webhook processing", () => {
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
     const account = await createTestUser({
       id: "test-user-id",
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionBalance: 500,
       permanentBalance: 100,
       stripeSubscriptionId: "sub_test_subscription",
@@ -243,8 +243,8 @@ describe("Stripe webhook processing", () => {
     await processStripeSubscription(stripeSubscription({ status: "canceled" }));
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(updatedUser.membershipTier).toBe("pro");
-    expect(updatedUser.membershipStatus).toBe("canceled");
+    expect(updatedUser.planTier).toBe("pro");
+    expect(updatedUser.subscriptionStatus).toBe("canceled");
     expect(updatedUser.subscriptionBalance).toBe(0);
     expect(updatedUser.permanentBalance).toBe(100);
     expect(updatedUser.credits).toBe(100);
@@ -268,8 +268,8 @@ describe("Stripe webhook processing", () => {
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
     expect(updatedUser).toMatchObject({
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionBillingInterval: "monthly",
       subscriptionBalance: 10000,
       credits: 10000,
@@ -303,8 +303,8 @@ describe("Stripe webhook processing", () => {
   it("marks subscription past due and expires subscription credits after payment problems", async () => {
     const account = await createTestUser({
       id: "test-user-id",
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionBalance: 500,
       permanentBalance: 100,
       stripeSubscriptionId: "sub_test_subscription",
@@ -315,7 +315,7 @@ describe("Stripe webhook processing", () => {
     );
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(updatedUser.membershipStatus).toBe("past_due");
+    expect(updatedUser.subscriptionStatus).toBe("past_due");
     expect(updatedUser.subscriptionBalance).toBe(0);
     expect(updatedUser.permanentBalance).toBe(100);
     expect(updatedUser.credits).toBe(100);
@@ -330,7 +330,7 @@ describe("Stripe webhook processing", () => {
       amount: -500,
       balanceBefore: 600,
       balanceAfter: 100,
-      metadata: { reason: "membership_inactive" },
+      metadata: { reason: "subscription_inactive" },
     });
   });
 });

@@ -1700,15 +1700,15 @@
           "primaryKey": false,
           "notNull": false
         },
-        "membership_tier": {
-          "name": "membership_tier",
+        "plan_tier": {
+          "name": "plan_tier",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "'free'"
         },
-        "membership_status": {
-          "name": "membership_status",
+        "subscription_status": {
+          "name": "subscription_status",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

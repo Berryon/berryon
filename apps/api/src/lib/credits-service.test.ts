@@ -112,8 +112,8 @@ describe("credits-service", () => {
         subscriptionBalance: 4000,
         permanentBalance: 100,
         subscriptionGrantedAt: formatUtcDate(previousMonthStart),
-        membershipTier: "pro",
-        membershipStatus: "active",
+        planTier: "pro",
+        subscriptionStatus: "active",
         subscriptionBillingInterval: "annual",
       });
 

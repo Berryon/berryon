@@ -72,8 +72,8 @@ describe("generation-task-service submission", () => {
     const account = await createTestUser({
       credits: 450,
       dailyGrantedAt: TODAY_LOCAL,
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     });
 
@@ -112,8 +112,8 @@ describe("generation-task-service submission", () => {
     const account = await createTestUser({
       credits: 450,
       dailyGrantedAt: TODAY_LOCAL,
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     });
 
@@ -149,8 +149,8 @@ describe("generation-task-service retry", () => {
     const account = await createTestUser({
       credits: 450,
       dailyGrantedAt: TODAY_LOCAL,
-      membershipTier: "pro",
-      membershipStatus: "active",
+      planTier: "pro",
+      subscriptionStatus: "active",
       subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const originalTaskId = randomUUID();

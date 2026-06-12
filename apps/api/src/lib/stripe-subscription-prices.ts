@@ -1,9 +1,6 @@
-import type { PaidMembershipTier, SubscriptionBillingInterval } from "@repo/shared";
+import type { PaidPlanTier, SubscriptionBillingInterval } from "@repo/shared";
 
-const SUBSCRIPTION_PRICE_ENV: Record<
-  PaidMembershipTier,
-  Record<SubscriptionBillingInterval, string>
-> = {
+const SUBSCRIPTION_PRICE_ENV: Record<PaidPlanTier, Record<SubscriptionBillingInterval, string>> = {
   starter: {
     monthly: "STRIPE_SUBSCRIPTION_PRICE_STARTER_MONTHLY",
     annual: "STRIPE_SUBSCRIPTION_PRICE_STARTER_ANNUAL",
@@ -19,7 +16,7 @@ const SUBSCRIPTION_PRICE_ENV: Record<
 };
 
 export function getStripeSubscriptionPriceId(
-  tier: PaidMembershipTier,
+  tier: PaidPlanTier,
   interval: SubscriptionBillingInterval,
 ): string | undefined {
   return process.env[SUBSCRIPTION_PRICE_ENV[tier][interval]];
@@ -27,13 +24,13 @@ export function getStripeSubscriptionPriceId(
 
 export function getSubscriptionPlanByStripePriceId(priceId: string | null | undefined):
   | {
-      tier: PaidMembershipTier;
+      tier: PaidPlanTier;
       interval: SubscriptionBillingInterval;
     }
   | undefined {
   if (!priceId) return undefined;
 
-  for (const tier of Object.keys(SUBSCRIPTION_PRICE_ENV) as PaidMembershipTier[]) {
+  for (const tier of Object.keys(SUBSCRIPTION_PRICE_ENV) as PaidPlanTier[]) {
     for (const interval of Object.keys(
       SUBSCRIPTION_PRICE_ENV[tier],
     ) as SubscriptionBillingInterval[]) {

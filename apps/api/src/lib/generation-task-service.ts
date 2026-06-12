@@ -37,7 +37,7 @@ import {
   assertCanUseGenerationTaskModel,
   assertProjectAccessTx,
   getActiveTaskCountTx,
-  getGenerationMembershipEntitlementsTx,
+  getGenerationPlanEntitlementsTx,
   reserveCreditsForTaskTx,
 } from "./generation-task-service-helpers";
 import {
@@ -90,9 +90,9 @@ export async function submitGenerationTask(
   });
 
   const task = await db.transaction(async (tx) => {
-    const membership = await getGenerationMembershipEntitlementsTx(tx, input.userId);
+    const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
     assertCanUseGenerationTaskModel({
-      effectiveTier: membership.effectiveTier,
+      effectiveTier: plan.effectiveTier,
       providerModel,
     });
 
@@ -104,7 +104,7 @@ export async function submitGenerationTask(
     }
 
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
-    const activeTaskLimit = membership.entitlements.maxActiveGenerationTasks;
+    const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
 
     if (activeTaskCount >= activeTaskLimit) {
       throw new GenerationTaskSubmissionError(
@@ -121,7 +121,7 @@ export async function submitGenerationTask(
       type: dbTaskType,
       source: input.source ?? "ui",
       status: "queued",
-      priority: membership.entitlements.queuePriority,
+      priority: plan.entitlements.queuePriority,
       requestPayload: requestPayload as Record<string, unknown>,
       provider,
       providerModel,
@@ -324,7 +324,7 @@ export async function retryGenerationTasks(input: {
   }
 
   const insertedTasks = await db.transaction(async (tx) => {
-    const membership = await getGenerationMembershipEntitlementsTx(tx, input.userId);
+    const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
 
     const tasksToRetry = await tx
       .select()
@@ -347,7 +347,7 @@ export async function retryGenerationTasks(input: {
     }
 
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
-    const activeTaskLimit = membership.entitlements.maxActiveGenerationTasks;
+    const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
     if (activeTaskCount + tasksToRetry.length > activeTaskLimit) {
       throw new GenerationTaskSubmissionError(
         `Your plan allows ${activeTaskLimit} active generation tasks`,
@@ -383,7 +383,7 @@ export async function retryGenerationTasks(input: {
         providerModel: task.providerModel,
       });
       assertCanUseGenerationTaskModel({
-        effectiveTier: membership.effectiveTier,
+        effectiveTier: plan.effectiveTier,
         providerModel: task.providerModel,
       });
 
@@ -443,7 +443,7 @@ export async function retryGenerationTasks(input: {
           type: task.type,
           source: task.source,
           status: "queued",
-          priority: membership.entitlements.queuePriority,
+          priority: plan.entitlements.queuePriority,
           requestPayload: task.requestPayload,
           provider,
           providerModel: task.providerModel,

@@ -1,10 +1,10 @@
 import {
   type CreditRecordType,
   DAILY_GRANT_CREDITS,
-  getEffectiveMembershipTier,
-  getMembershipEntitlements,
+  getEffectivePlanTier,
+  getPlanEntitlements,
 } from "@repo/shared";
-import type { MembershipStatus, MembershipTier, SubscriptionBillingInterval } from "@repo/shared";
+import type { SubscriptionStatus, PlanTier, SubscriptionBillingInterval } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import type { db } from "../db";
 import { creditRecords, user } from "../db/schema";
@@ -26,8 +26,8 @@ export type UserCreditRow = {
   timezone: string;
   daily_granted_at: string | null;
   subscription_granted_at: string | null;
-  membership_tier: MembershipTier;
-  membership_status: MembershipStatus;
+  plan_tier: PlanTier;
+  subscription_status: SubscriptionStatus;
   subscription_billing_interval: SubscriptionBillingInterval | null;
   subscription_current_period_start: Date | string | null;
   subscription_current_period_end: Date | string | null;
@@ -49,8 +49,8 @@ export async function getLockedUserCredits(
     SELECT credits, daily_balance, subscription_balance, permanent_balance, timezone,
            to_char(daily_granted_at, 'YYYY-MM-DD') AS daily_granted_at,
            to_char(subscription_granted_at, 'YYYY-MM-DD') AS subscription_granted_at,
-           membership_tier,
-           membership_status,
+           plan_tier,
+           subscription_status,
            subscription_billing_interval,
            subscription_current_period_start,
            subscription_current_period_end
@@ -248,9 +248,9 @@ export async function ensureSubscriptionAllowance(
   userId: string,
 ): Promise<UserCreditRow> {
   const u = await getLockedUserCredits(executor, userId);
-  const effectiveTier = getEffectiveMembershipTier({
-    tier: u.membership_tier,
-    status: u.membership_status,
+  const effectiveTier = getEffectivePlanTier({
+    tier: u.plan_tier,
+    status: u.subscription_status,
   });
 
   if (effectiveTier === "free") {
@@ -269,7 +269,7 @@ export async function ensureSubscriptionAllowance(
       amount: -u.subscription_balance,
       balanceBefore,
       balanceAfter,
-      metadata: { reason: "membership_inactive" },
+      metadata: { reason: "subscription_inactive" },
     });
 
     return { ...u, credits: balanceAfter, subscription_balance: 0 };
@@ -279,7 +279,7 @@ export async function ensureSubscriptionAllowance(
   if (!grantDate) return u;
   if (u.subscription_granted_at === grantDate) return u;
 
-  const monthlyCredits = getMembershipEntitlements(effectiveTier).monthlyCredits;
+  const monthlyCredits = getPlanEntitlements(effectiveTier).monthlyCredits;
   const expireAmount = u.subscription_balance;
   const balanceBefore = u.credits;
   const balanceAfterExpire = balanceBefore - expireAmount;
