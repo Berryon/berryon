@@ -235,7 +235,7 @@ export function BillingTab() {
               </Tooltip>
             </TooltipProvider>
             <Button
-              onClick={hasActiveMembership ? openRecharge : undefined}
+              onClick={hasActiveMembership ? () => openRecharge() : undefined}
               size="default"
               variant="outline"
               disabled={!hasActiveMembership}
