@@ -20,13 +20,12 @@ test("billing tab exposes Stripe portal for subscription billing accounts", () =
   assert.match(billingTabSource, /\{canOpenBillingPortal \? \(/);
 });
 
-test("billing tab disables subscription upgrades while preserving active member top-ups", () => {
-  assert.doesNotMatch(billingTabSource, /useSubscriptionStore/);
+test("billing tab uses subscription upgrade for free users and recharge for active members", () => {
+  assert.match(billingTabSource, /useSubscriptionStore/);
   assert.match(billingTabSource, /openRecharge\(\)/);
-  assert.doesNotMatch(billingTabSource, /openSubscription\(\)/);
-  assert.match(billingTabSource, /disabled=\{!hasActivePlan\}/);
+  assert.match(billingTabSource, /openSubscription\(\)/);
   assert.match(billingTabSource, /settings:billing\.buyCredits/);
-  assert.match(billingTabSource, /settings:billing\.membershipComingSoon/);
+  assert.match(billingTabSource, /settings:billing\.upgradeToPro/);
   assert.match(billingTabSource, /settings:billing\.subscriptionTitle/);
   assert.match(billingTabSource, /subscriptionBalance/);
   assert.match(billingTabSource, /subscriptionNextRefreshAt/);

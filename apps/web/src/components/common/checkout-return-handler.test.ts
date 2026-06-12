@@ -11,6 +11,5 @@ test("checkout return handler strips checkout params without opening recharge wh
   assert.match(source, /if \(!isAuthenticated\) \{/);
   assert.match(source, /cleanCheckoutReturnSearch\(location\.search\)/);
   assert.match(source, /openRechargeDialog\(\)/);
-  assert.match(source, /returnState !== "subscription_cancelled"/);
-  assert.doesNotMatch(source, /openSubscriptionDialog/);
+  assert.match(source, /openSubscriptionDialog\(\)/);
 });

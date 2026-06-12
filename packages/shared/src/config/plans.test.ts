@@ -70,7 +70,7 @@ describe("plan config", () => {
     expect(GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR).toBe(8);
   });
 
-  it("allows free plan to use all generation models while subscriptions are paused", () => {
+  it("requires a paid plan for premium generation models", () => {
     for (const modelId of [
       "gpt-image-2",
       "nano-banana-pro",
@@ -81,11 +81,11 @@ describe("plan config", () => {
       "happy-horse",
       "new-provider-model",
     ]) {
-      expect(getRequiredPlanTierForModel(modelId)).toBe("free");
+      expect(getRequiredPlanTierForModel(modelId)).toBe("starter");
     }
 
     expect(getRequiredPlanTierForModel("nano-banana-2")).toBe("free");
-    expect(canUseModelWithPlan("free", "nano-banana-pro")).toBe(true);
+    expect(canUseModelWithPlan("free", "nano-banana-pro")).toBe(false);
     expect(canUseModelWithPlan("starter", "nano-banana-pro")).toBe(true);
     expect(isPlanTierAtLeast("studio", "pro")).toBe(true);
     expect(isPlanTierAtLeast("pro", "starter")).toBe(true);

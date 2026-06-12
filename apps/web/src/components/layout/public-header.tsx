@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth-client";
 import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { List } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,6 +31,10 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
     locale: i18n.resolvedLanguage,
     discordUrl: env.VITE_DISCORD_URL,
   });
+  const handleOpenSubscription = () => {
+    setMobileMenuOpen(false);
+    openSubscriptionDialog();
+  };
 
   return (
     <header
@@ -54,10 +59,10 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
           </a>
           <button
             type="button"
-            disabled
-            className="cursor-not-allowed text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground/60"
+            onClick={handleOpenSubscription}
+            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
           >
-            {t("public:header.membershipComingSoon")}
+            {t("public:header.pricing")}
           </button>
           <a
             href={communityLink.href}
@@ -106,10 +111,10 @@ export function PublicHeader({ transparent = false }: PublicHeaderProps) {
                 </a>
                 <button
                   type="button"
-                  disabled
-                  className="cursor-not-allowed text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground/60"
+                  onClick={handleOpenSubscription}
+                  className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  {t("public:header.membershipComingSoon")}
+                  {t("public:header.pricing")}
                 </button>
                 <a
                   href={communityLink.href}

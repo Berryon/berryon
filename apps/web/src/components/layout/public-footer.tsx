@@ -2,6 +2,7 @@ import { Logo } from "@/components/common/logo";
 import { env } from "@/env";
 import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -45,10 +46,10 @@ export function PublicFooter() {
               <li>
                 <button
                   type="button"
-                  disabled
-                  className="cursor-not-allowed text-sm text-muted-foreground/60"
+                  onClick={openSubscriptionDialog}
+                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  {t("public:header.membershipComingSoon")}
+                  {t("public:header.pricing")}
                 </button>
               </li>
             </ul>

@@ -203,6 +203,9 @@ export const PAID_REQUIRED_MODEL_IDS = [
   "happy-horse",
 ] as const;
 
+const FREE_ALLOWED_MODEL_ID_SET = new Set<string>(FREE_ALLOWED_MODEL_IDS);
+const PAID_REQUIRED_MODEL_ID_SET = new Set<string>(PAID_REQUIRED_MODEL_IDS);
+
 export function isPlanTierAtLeast(tier: PlanTier, requiredTier: PlanTier) {
   return PLAN_TIER_RANK[tier] >= PLAN_TIER_RANK[requiredTier];
 }
@@ -231,9 +234,9 @@ export function getPlanEntitlements(tier: PlanTier): BerryonPlanEntitlements {
   return BERRYON_PLAN_ENTITLEMENTS[tier];
 }
 
-export function getRequiredPlanTierForModel(_modelId: string): PlanTier {
-  // Model gating is disabled while the subscription rollout is paused.
-  return "free";
+export function getRequiredPlanTierForModel(modelId: string): PlanTier {
+  if (FREE_ALLOWED_MODEL_ID_SET.has(modelId)) return "free";
+  return PAID_REQUIRED_MODEL_ID_SET.has(modelId) ? "starter" : "starter";
 }
 
 export function canUseModelWithPlan(tier: PlanTier, modelId: string) {
