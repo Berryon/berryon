@@ -1,3 +1,4 @@
+import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { ALLOWED_IMAGE_TYPES, type AllowedImageType, MAX_ASSET_IMAGE_SIZE } from "@repo/shared";
 import sharp from "sharp";
@@ -59,6 +60,9 @@ function isPrivateIpv4(hostname: string): boolean {
 
 function isPrivateIpv6(hostname: string): boolean {
   const normalized = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (normalized.startsWith("::ffff:")) {
+    return isPrivateIpv4(normalized.slice("::ffff:".length));
+  }
   return (
     normalized === "::" ||
     normalized === "::1" ||
@@ -99,6 +103,29 @@ function assertPublicHttpUrl(rawUrl: string): URL {
   }
 
   return parsed;
+}
+
+function isPrivateAddress(address: string): boolean {
+  const ipVersion = isIP(address.replace(/^\[|\]$/g, ""));
+  if (ipVersion === 4) return isPrivateIpv4(address);
+  if (ipVersion === 6) return isPrivateIpv6(address);
+  return true;
+}
+
+async function assertPublicResolvedHost(url: URL): Promise<void> {
+  const hostname = url.hostname.toLowerCase();
+  if (isIP(hostname.replace(/^\[|\]$/g, ""))) return;
+
+  let addresses: { address: string }[];
+  try {
+    addresses = await lookup(hostname, { all: true, verbatim: true });
+  } catch {
+    throw new RemoteImageDownloadError("Could not resolve image URL host");
+  }
+
+  if (addresses.length === 0 || addresses.some((entry) => isPrivateAddress(entry.address))) {
+    throw new RemoteImageDownloadError("Only public image URLs are supported");
+  }
 }
 
 function normalizeContentType(value: string | null): string | null {
@@ -162,6 +189,8 @@ async function readLimitedBody(response: Response): Promise<Buffer> {
 }
 
 async function fetchRemoteImage(url: URL, redirectCount = 0): Promise<Response> {
+  await assertPublicResolvedHost(url);
+
   const response = await fetch(url, {
     method: "GET",
     redirect: "manual",

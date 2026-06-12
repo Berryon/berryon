@@ -18,6 +18,14 @@ const sessionState = vi.hoisted(() => ({
   userId: null as string | null,
 }));
 
+const dnsState = vi.hoisted(() => ({
+  addresses: [{ address: "93.184.216.34" }],
+}));
+
+vi.mock("node:dns/promises", () => ({
+  lookup: vi.fn(async () => dnsState.addresses),
+}));
+
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockImplementation(async () => {
     if (!sessionState.userId) return null;
@@ -104,6 +112,7 @@ async function createPromptAsset(userId: string) {
 describe("moodboard routes", () => {
   beforeEach(async () => {
     sessionState.userId = null;
+    dnsState.addresses = [{ address: "93.184.216.34" }];
     await cleanupDatabase();
   });
 
@@ -382,6 +391,32 @@ describe("moodboard routes", () => {
     expect(r2Service.getUploadCalls()).toHaveLength(1);
     expect(r2Service.getUploadCalls()[0].contentType).toBe("image/png");
     expect(r2Service.getUploadCalls()[0].data.equals(imageData)).toBe(true);
+  });
+
+  it("rejects image URLs whose host resolves to a private address", async () => {
+    const user = await createTestUser();
+    sessionState.userId = user.id;
+    dnsState.addresses = [{ address: "127.0.0.1" }];
+    const [board] = await db
+      .insert(moodboards)
+      .values({ userId: user.id, name: "Linked references" })
+      .returning();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const app = createTestApp(new MockR2Service());
+
+    const response = await app.request("/api/moodboards/add-from-url", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        moodboardId: board.id,
+        url: "https://public-looking.example/references/soft-light.png",
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.text()).resolves.toContain("Only public image URLs are supported");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("soft-deletes moodboards without deleting underlying assets", async () => {
