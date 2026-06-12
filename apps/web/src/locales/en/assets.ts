@@ -132,7 +132,6 @@ export const assets = {
     loading: "Loading moodboards...",
     imageCount: "{{count}} image",
     imageCount_plural: "{{count}} images",
-    emptySummary: "Add images or a style note to define this moodboard.",
     copyName: "{{name}} Copy",
     actions: {
       edit: "Edit",

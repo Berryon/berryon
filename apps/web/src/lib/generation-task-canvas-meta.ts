@@ -1,11 +1,13 @@
 import {
   type AIModel,
+  type GenerationTaskMoodboardMetadata,
   type GenerationTaskResult,
   type GenerationTaskSummary,
   IMAGE_MODEL_REGISTRY,
   VIDEO_MODEL_REGISTRY,
   type VideoModel,
   extractImageTaskPayload,
+  extractVideoTaskPayload,
   findToolModel,
 } from "@repo/shared";
 import { normalizeAspectRatio } from "./aspect-ratio";
@@ -29,6 +31,7 @@ interface TaskCanvasDetails {
   resolution?: string;
   sourceVideoUrl?: string;
   outputCount: number;
+  moodboard?: GenerationTaskMoodboardMetadata;
 }
 
 interface BuildCanvasMetaOptions {
@@ -58,7 +61,8 @@ function getModelName(modelId: string): string {
 
 function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
   if (task.type === "video_generate") {
-    const payload = task.requestPayload as Record<string, unknown>;
+    const tagged = extractVideoTaskPayload(task.requestPayload);
+    const payload = tagged.payload;
     const modelId = typeof payload.model === "string" ? payload.model : task.providerModel;
     return {
       mediaType: "video",
@@ -70,6 +74,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
       duration: typeof payload.duration === "number" ? payload.duration : undefined,
       resolution: typeof payload.resolution === "string" ? payload.resolution : undefined,
       outputCount: 1,
+      moodboard: tagged.metadata?.moodboard,
     };
   }
 
@@ -113,6 +118,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
       requestedWidth: payload.width,
       requestedHeight: payload.height,
       outputCount: payload.numberOfImages ?? 1,
+      moodboard: tagged.metadata?.moodboard,
     };
   }
 
@@ -224,6 +230,7 @@ export function buildCanvasMetaFromTaskResult(
     duration: details.duration,
     resolution: details.resolution,
     sourceVideoUrl: details.sourceVideoUrl,
+    moodboard: details.moodboard,
     generatedAt: Date.now(),
   });
 

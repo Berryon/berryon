@@ -15,6 +15,7 @@ import {
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+import { logImageGenerationProviderRequest } from "./generation-task-worker-logging";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";
@@ -82,6 +83,7 @@ interface CreateTaskRunnerOptions {
     "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete"
   >;
   providerConcurrency: number;
+  logger?: Pick<Console, "log">;
 }
 
 async function uploadGeneratedImages(
@@ -182,6 +184,7 @@ async function cleanupUploadedAssets(keys: string[], r2Service: Pick<IR2Service,
 
 export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
   const gate = new ConcurrencyGate(Math.max(1, options.providerConcurrency));
+  const logger = options.logger ?? console;
 
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
     const startedAt = Date.now();
@@ -289,6 +292,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             };
           }
 
+          logImageGenerationProviderRequest(task, tagged, logger);
           const result = await options.aiService.generateImages({
             ...tagged.payload,
             onProviderRequestId: providerRequest.record,

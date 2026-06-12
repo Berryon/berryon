@@ -60,10 +60,6 @@ export const floatingToolbar = {
   addToMoodboardUnavailable: "Only saved images can be added to a moodboard",
   addToMoodboardFailed: "Failed to add to moodboard",
   addedToMoodboard: "Added to moodboard",
-  createMoodboardFromSelection: "New moodboard",
-  createMoodboardFromSelectionDescription: "Create from {{count}} selected image",
-  createMoodboardFromSelectionDescription_plural: "Create from {{count}} selected images",
-  newMoodboardName: "Canvas moodboard",
   moodboardImageCount: "{{count}} image",
   moodboardImageCount_plural: "{{count}} images",
 };

@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { extractImageTaskPayload } from "./generation-task-payload";
+
+describe("extractImageTaskPayload", () => {
+  it("preserves tagged generation metadata", () => {
+    const tagged = extractImageTaskPayload({
+      operation: "generate",
+      metadata: {
+        moodboard: {
+          id: "00000000-0000-4000-8000-000000000001",
+          name: "Editorial Glass",
+          styleSummary: "Soft daylight, reflective glass.",
+          sourceReferenceImages: ["https://img.berryon.art/source.png"],
+          appliedReferenceImages: ["https://img.berryon.art/source.png"],
+          truncated: false,
+        },
+      },
+      payload: {
+        projectId: "00000000-0000-4000-8000-000000000002",
+        prompt: "A perfume bottle",
+        model: "gpt-image-2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+      },
+    });
+
+    expect(tagged.metadata?.moodboard?.name).toBe("Editorial Glass");
+    expect(tagged.metadata?.moodboard?.appliedReferenceImages).toEqual([
+      "https://img.berryon.art/source.png",
+    ]);
+  });
+});

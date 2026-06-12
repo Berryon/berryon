@@ -1,3 +1,4 @@
+import type { GenerationTaskMoodboardMetadata } from "@repo/shared";
 import { type SerializableMetaValue, sanitizeSerializableMeta } from "../generation-binding";
 import type { GenerationBinding } from "../generation-binding";
 
@@ -31,6 +32,7 @@ export interface ImageMeta {
   // AI generation info (only for ai-generated)
   modelId?: string;
   modelName?: string;
+  moodboard?: GenerationTaskMoodboardMetadata;
   prompt?: string;
   aspectRatio?: string;
   imageSize?: string;

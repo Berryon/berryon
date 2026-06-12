@@ -151,6 +151,18 @@ export function InfoPopover({
             {meta?.source === "ai-generated" && meta.modelName && (
               <InfoRow label={t("info.model")}>{meta.modelName}</InfoRow>
             )}
+            {meta?.source === "ai-generated" && meta.moodboard ? (
+              <>
+                <InfoRow label={t("info.moodboard")}>{meta.moodboard.name}</InfoRow>
+                {meta.moodboard.appliedReferenceImages.length > 0 ? (
+                  <InfoRow label={t("info.moodboardRefs")}>
+                    {t("info.moodboardRefsCount", {
+                      count: meta.moodboard.appliedReferenceImages.length,
+                    })}
+                  </InfoRow>
+                ) : null}
+              </>
+            ) : null}
             {resolutionValue && <InfoRow label={t("info.resolution")}>{resolutionValue}</InfoRow>}
             {meta?.source === "ai-generated" && meta.aspectRatio && (
               <InfoRow label={t("info.aspectRatio")}>

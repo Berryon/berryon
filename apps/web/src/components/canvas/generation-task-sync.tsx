@@ -1,4 +1,6 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { buildCanvasMetaFromTaskResult } from "@/lib/generation-task-canvas-meta";
+import type { ImageMeta } from "@/lib/image-assets";
 import {
   removePlaceholderShape,
   updatePlaceholderWithImage,
@@ -13,7 +15,7 @@ import {
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useEditor } from "tldraw";
+import { type TLShapeId, useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 import {
@@ -171,15 +173,33 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
             continue;
           }
 
+          const shape = editor.getShape(binding.shapeId as TLShapeId);
+          const currentMeta = shape?.meta as ImageMeta | undefined;
+          const taskResult = task.results[binding.outputIndex];
+          const resolvedMeta = taskResult
+            ? buildCanvasMetaFromTaskResult(task, {
+                result: taskResult,
+                outputIndex: binding.outputIndex,
+                name: currentMeta?.name ?? "",
+              })
+            : undefined;
+
           if (result.kind === "image") {
             await updatePlaceholderWithImage(
               editor,
               binding.shapeId,
               result.resultUrl,
               result.mediaId,
+              resolvedMeta,
             );
           } else {
-            updatePlaceholderWithVideo(editor, binding.shapeId, result.resultUrl, result.mediaId);
+            updatePlaceholderWithVideo(
+              editor,
+              binding.shapeId,
+              result.resultUrl,
+              result.mediaId,
+              resolvedMeta,
+            );
           }
         }
 

@@ -191,8 +191,12 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     if (!isPlainObject(payload)) {
       throw new Error(`generation task payload.payload missing for operation=${raw.operation}`);
     }
+    const metadata = isPlainObject(raw.metadata)
+      ? (raw.metadata as GenerationTaskMetadata)
+      : undefined;
     return {
       operation: raw.operation,
+      ...(metadata ? { metadata } : {}),
       payload: payload as TaggedImageTaskPayload["payload"],
     } as TaggedImageTaskPayload;
   }

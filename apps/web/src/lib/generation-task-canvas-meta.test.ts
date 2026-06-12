@@ -22,6 +22,16 @@ function makeTask(overrides: Partial<GenerationTaskSummary>): GenerationTaskSumm
     priority: 0,
     requestPayload: {
       operation: "generate",
+      metadata: {
+        moodboard: {
+          id: "00000000-0000-4000-8000-000000000004",
+          name: "Editorial Glass",
+          styleSummary: "Soft daylight, reflective glass.",
+          sourceReferenceImages: ["https://img.berryon.art/mood.png"],
+          appliedReferenceImages: ["https://img.berryon.art/mood.png"],
+          truncated: false,
+        },
+      },
       payload: {
         projectId: PROJECT_ID,
         prompt: "poster for an apple car campaign",
@@ -73,6 +83,14 @@ test("buildCanvasMetaFromTaskResult creates full AI metadata for placed image ta
   assert.equal(meta.imageId, MEDIA_ID);
   assert.equal(meta.modelId, "gpt-image-2");
   assert.equal(meta.modelName, "GPT-Image-2");
+  assert.deepEqual(meta.moodboard, {
+    id: "00000000-0000-4000-8000-000000000004",
+    name: "Editorial Glass",
+    styleSummary: "Soft daylight, reflective glass.",
+    sourceReferenceImages: ["https://img.berryon.art/mood.png"],
+    appliedReferenceImages: ["https://img.berryon.art/mood.png"],
+    truncated: false,
+  });
   assert.equal(meta.prompt, "poster for an apple car campaign");
   assert.equal(meta.aspectRatio, "3:2");
   assert.equal(meta.imageSize, "1K");

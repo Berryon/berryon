@@ -24,15 +24,22 @@ export function compileGenerationContext(
   const brandPrompt = stripEmbeddedImageData(
     input.brandContext?.agentSummary.promptPrefix ?? "",
   ).trim();
+  const applyMoodboardReferences = input.applyMoodboardReferences !== false;
   const moodboardSummary = stripEmbeddedImageData(
     input.moodboardContext?.styleSummary ?? "",
   ).trim();
+  const moodboardPrompt = buildMoodboardPrompt({
+    moodboardContext: input.moodboardContext,
+    moodboardSummary,
+    useReferenceImages:
+      applyMoodboardReferences && (input.moodboardContext?.referenceImages.length ?? 0) > 0,
+  });
 
   if (brandPrompt && !promptParts.includes(brandPrompt)) {
     promptParts.push(brandPrompt);
   }
-  if (moodboardSummary) {
-    promptParts.push(`Moodboard visual direction: ${moodboardSummary}`);
+  if (moodboardPrompt) {
+    promptParts.push(moodboardPrompt);
   }
 
   const negativePromptParts = [
@@ -42,8 +49,9 @@ export function compileGenerationContext(
 
   const existingReferences = input.referenceImages ?? [];
   const brandReferences = getBrandReferenceImages(input.brandContext);
-  const moodboardReferences =
-    input.applyMoodboardReferences === false ? [] : (input.moodboardContext?.referenceImages ?? []);
+  const moodboardReferences = applyMoodboardReferences
+    ? (input.moodboardContext?.referenceImages ?? [])
+    : [];
   const compiledReferences: string[] = [];
   const appliedMoodboardReferences: string[] = [];
 
@@ -88,6 +96,30 @@ function getBrandReferenceImages(brandContext: BrandContext | undefined): string
     .filter((reference) => reference.useAsGenerationReference)
     .map((reference) => reference.url)
     .filter(Boolean);
+}
+
+function buildMoodboardPrompt(input: {
+  moodboardContext?: MoodboardContext | null;
+  moodboardSummary: string;
+  useReferenceImages: boolean;
+}): string | null {
+  if (!input.moodboardContext) return null;
+
+  const name = stripEmbeddedImageData(input.moodboardContext.name).trim();
+  const lines = [
+    name ? `Selected moodboard: ${name}` : "Selected moodboard",
+    input.useReferenceImages
+      ? "Use the selected moodboard reference image(s) as the primary visual style reference."
+      : "Use the selected moodboard as the primary visual style direction.",
+    "Match its overall color palette, lighting, contrast, atmosphere, texture, and composition mood while preserving the user's requested subject and scene.",
+    "Do not copy specific objects or scene layout from the moodboard unless the user explicitly asks for them.",
+  ];
+
+  if (input.moodboardSummary) {
+    lines.push(`Moodboard visual direction: ${input.moodboardSummary}`);
+  }
+
+  return lines.join("\n");
 }
 
 function stripEmbeddedImageData(value: string) {

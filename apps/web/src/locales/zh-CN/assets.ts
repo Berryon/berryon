@@ -132,7 +132,6 @@ export const assets = {
     loading: "正在加载风格板...",
     imageCount: "{{count}} 张图片",
     imageCount_plural: "{{count}} 张图片",
-    emptySummary: "添加图片或风格摘要来定义这个风格板。",
     copyName: "{{name}} 副本",
     actions: {
       edit: "编辑",

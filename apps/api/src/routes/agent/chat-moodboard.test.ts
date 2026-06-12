@@ -135,8 +135,12 @@ describe("Agent Chat moodboard context", () => {
 
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
     const submitted = mockSubmitGenerationTask.mock.calls[0][0];
-    expect(submitted.request.prompt).toBe(
-      "A perfume bottle\n\nMoodboard visual direction: Soft daylight, reflective glass, restrained palette.",
+    expect(submitted.request.prompt).toContain("Selected moodboard: Editorial Glass");
+    expect(submitted.request.prompt).toContain(
+      "Use the selected moodboard reference image(s) as the primary visual style reference.",
+    );
+    expect(submitted.request.prompt).toContain(
+      "Moodboard visual direction: Soft daylight, reflective glass, restrained palette.",
     );
     expect(submitted.request.referenceImages).toEqual([
       "https://img.berryon.art/agent-mood-reference.png",

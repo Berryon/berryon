@@ -26,7 +26,6 @@ import {
   createShapeId,
   useEditor,
 } from "tldraw";
-import { AddToMoodboardDropdown } from "./add-to-moodboard-dropdown";
 import { runDecompose } from "./floating-toolbar-handlers";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
@@ -395,14 +394,6 @@ export function FloatingToolbar({ onStartCrop, onStartExpand }: FloatingToolbarP
         )}
         <span>{t("floatingToolbar.saveToAssets")}</span>
       </button>
-
-      {!isVideo ? (
-        <AddToMoodboardDropdown
-          imageIds={meta?.imageId ? [meta.imageId] : []}
-          disabled={isUploading || !meta?.imageId}
-          buttonClassName={toolbarSecondaryButtonClassName}
-        />
-      ) : null}
 
       {!isVideo && (
         <>

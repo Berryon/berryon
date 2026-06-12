@@ -51,6 +51,13 @@ function makeMoodboardContext(): MoodboardContext {
   };
 }
 
+const MOODBOARD_PROMPT =
+  "Selected moodboard: Soft Glass\n" +
+  "Use the selected moodboard reference image(s) as the primary visual style reference.\n" +
+  "Match its overall color palette, lighting, contrast, atmosphere, texture, and composition mood while preserving the user's requested subject and scene.\n" +
+  "Do not copy specific objects or scene layout from the moodboard unless the user explicitly asks for them.\n" +
+  "Moodboard visual direction: Soft daylight and reflective glass.";
+
 describe("compileGenerationContext", () => {
   it("keeps selected references first, then brand references, then moodboard references", () => {
     const compiled = compileGenerationContext({
@@ -63,7 +70,7 @@ describe("compileGenerationContext", () => {
     });
 
     expect(compiled.prompt).toBe(
-      "A fragrance bottle\n\nBrand prompt prefix\n\nMoodboard visual direction: Soft daylight and reflective glass.",
+      `A fragrance bottle\n\nBrand prompt prefix\n\n${MOODBOARD_PROMPT}`,
     );
     expect(compiled.negativePrompt).toBe("low quality\n\navoid clutter");
     expect(compiled.referenceImages).toEqual([
@@ -88,8 +95,32 @@ describe("compileGenerationContext", () => {
     });
 
     expect(compiled.referenceImages).toBeUndefined();
+    expect(compiled.prompt).toContain(
+      "Use the selected moodboard as the primary visual style direction.",
+    );
     expect(compiled.metadata?.moodboard?.sourceReferenceImages).toHaveLength(2);
     expect(compiled.metadata?.moodboard?.appliedReferenceImages).toEqual([]);
     expect(compiled.metadata?.moodboard?.truncated).toBe(true);
+  });
+
+  it("adds moodboard style guidance even when the moodboard has no summary", () => {
+    const compiled = compileGenerationContext({
+      prompt: "A desert landscape",
+      moodboardContext: {
+        ...makeMoodboardContext(),
+        styleSummary: "",
+      },
+      referenceLimit: 2,
+    });
+
+    expect(compiled.prompt).toContain("Selected moodboard: Soft Glass");
+    expect(compiled.prompt).toContain(
+      "Use the selected moodboard reference image(s) as the primary visual style reference.",
+    );
+    expect(compiled.prompt).not.toContain("Moodboard visual direction:");
+    expect(compiled.referenceImages).toEqual([
+      "https://img.berryon.art/mood-a.png",
+      "https://img.berryon.art/mood-b.png",
+    ]);
   });
 });

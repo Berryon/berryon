@@ -60,10 +60,6 @@ export const floatingToolbar = {
   addToMoodboardUnavailable: "只有已保存的图片能加入风格板",
   addToMoodboardFailed: "加入风格板失败",
   addedToMoodboard: "已加入风格板",
-  createMoodboardFromSelection: "新建风格板",
-  createMoodboardFromSelectionDescription: "用 {{count}} 张选中图片创建",
-  createMoodboardFromSelectionDescription_plural: "用 {{count}} 张选中图片创建",
-  newMoodboardName: "画布风格板",
   moodboardImageCount: "{{count}} 张图",
   moodboardImageCount_plural: "{{count}} 张图",
 };

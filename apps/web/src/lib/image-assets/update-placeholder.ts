@@ -18,6 +18,7 @@ export const updatePlaceholderWithImage = async (
   shapeId: string,
   imageUrl: string,
   imageId?: string,
+  metaOverride?: Partial<ImageMeta>,
 ): Promise<void> => {
   const shape = editor.getShape(shapeId as TLShapeId);
   if (!shape || shape.type !== "image") return;
@@ -73,20 +74,22 @@ export const updatePlaceholderWithImage = async (
     requestedWidth: currentMeta.requestedWidth,
     requestedHeight: currentMeta.requestedHeight,
     generatedAt: Date.now(),
-    imageId,
-    originalWidth: dimensions.width,
-    originalHeight: dimensions.height,
+    ...metaOverride,
+    imageId: metaOverride?.imageId ?? imageId,
+    originalWidth: metaOverride?.originalWidth ?? dimensions.width,
+    originalHeight: metaOverride?.originalHeight ?? dimensions.height,
   });
 
   const currentBinding =
     currentMeta.generation?.status === "pending" ? currentMeta.generation : undefined;
-  const resolvedMeta = currentBinding
-    ? writeGenerationBinding(newMeta, {
-        ...currentBinding,
-        status: "succeeded",
-        mediaId: imageId,
-      })
-    : newMeta;
+  const resolvedMeta =
+    currentBinding && !metaOverride?.generation
+      ? writeGenerationBinding(newMeta, {
+          ...currentBinding,
+          status: "succeeded",
+          mediaId: imageId,
+        })
+      : newMeta;
 
   // Update shape with new asset and meta
   safeUpdateShape(editor, {
@@ -106,6 +109,7 @@ export const updatePlaceholderWithVideo = (
   shapeId: string,
   videoUrl: string,
   videoId: string,
+  metaOverride?: Partial<ImageMeta>,
 ): void => {
   const shape = editor.getShape(shapeId as TLShapeId);
   if (!shape || shape.type !== "image") return;
@@ -145,23 +149,25 @@ export const updatePlaceholderWithVideo = (
       ? normalizeAspectRatio(currentMeta.aspectRatio)
       : currentMeta.aspectRatio,
     generatedAt: Date.now(),
-    imageId: videoId,
-    videoUrl,
     duration: currentMeta.duration,
     resolution: currentMeta.resolution,
     sourceVideoUrl: currentMeta.sourceVideoUrl,
-    originalWidth: currentMeta.originalWidth ?? w,
-    originalHeight: currentMeta.originalHeight ?? h,
+    ...metaOverride,
+    imageId: metaOverride?.imageId ?? videoId,
+    videoUrl: metaOverride?.videoUrl ?? videoUrl,
+    originalWidth: metaOverride?.originalWidth ?? currentMeta.originalWidth ?? w,
+    originalHeight: metaOverride?.originalHeight ?? currentMeta.originalHeight ?? h,
   });
   const currentBinding =
     currentMeta.generation?.status === "pending" ? currentMeta.generation : undefined;
-  const resolvedMeta = currentBinding
-    ? writeGenerationBinding(newMeta, {
-        ...currentBinding,
-        status: "succeeded",
-        mediaId: videoId,
-      })
-    : newMeta;
+  const resolvedMeta =
+    currentBinding && !metaOverride?.generation
+      ? writeGenerationBinding(newMeta, {
+          ...currentBinding,
+          status: "succeeded",
+          mediaId: videoId,
+        })
+      : newMeta;
 
   // Replace placeholder image shape with video shape
   const newShapeId = createShapeId();
