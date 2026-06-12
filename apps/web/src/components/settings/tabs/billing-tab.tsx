@@ -5,7 +5,6 @@ import { formatCount, formatCurrency, formatDate, formatDateOnly } from "@/i18n/
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
-import { useSubscriptionStore } from "@/stores/use-subscription-store";
 import {
   ArrowClockwise,
   ArrowSquareOut,
@@ -27,7 +26,6 @@ export function BillingTab() {
   const { t, i18n } = useTranslation(["public", "settings"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const openRecharge = useRechargeStore((s) => s.open);
-  const openSubscription = useSubscriptionStore((s) => s.open);
   const queryClient = useQueryClient();
   const [refreshState, setRefreshState] = useState<"idle" | "refreshing" | "done">("idle");
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
@@ -237,15 +235,16 @@ export function BillingTab() {
               </Tooltip>
             </TooltipProvider>
             <Button
-              onClick={() => (hasActiveMembership ? openRecharge() : openSubscription())}
+              onClick={hasActiveMembership ? openRecharge : undefined}
               size="default"
               variant="outline"
+              disabled={!hasActiveMembership}
               className="gap-2"
             >
               <Plus className="h-4 w-4" weight="bold" />
               {hasActiveMembership
                 ? t("settings:billing.buyCredits")
-                : t("settings:billing.upgradeToPro")}
+                : t("settings:billing.membershipComingSoon")}
             </Button>
           </div>
         </div>

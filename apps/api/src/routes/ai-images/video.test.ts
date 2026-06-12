@@ -279,7 +279,7 @@ describe("AI Video Generation Route", () => {
       expect(records).toHaveLength(0);
     });
 
-    it("requires membership for video models", async () => {
+    it("allows free users to queue video models while subscription gating is paused", async () => {
       const db = getDb();
       await db
         .update(user)
@@ -299,10 +299,16 @@ describe("AI Video Generation Route", () => {
         }),
       });
 
-      expect(res.status).toBe(402);
+      expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.success).toBe(false);
-      expect(json.error.code).toBe("SUBSCRIPTION_REQUIRED");
+      expect(json.success).toBe(true);
+      expect(json.data.task).toMatchObject({
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "video_generate",
+        status: "queued",
+        providerModel: "veo-3.1-fast-generate-preview",
+      });
     });
 
     it("rejects queueing video when the selected model provider is unavailable", async () => {

@@ -75,13 +75,13 @@ test("app sidebar links product updates to the marketing apex", () => {
   assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
 });
 
-test("app sidebar opens the subscription dialog from upgrade plan entrypoints", () => {
+test("app sidebar disables subscription plan entrypoints while plans are paused", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
 
-  assert.match(sidebarSource, /openSubscriptionDialog/);
-  assert.match(sidebarSource, /sidebar\.upgradeToPro/);
-  assert.match(sidebarSource, /sidebar\.openSubscription/);
+  assert.doesNotMatch(sidebarSource, /openSubscriptionDialog/);
+  assert.match(sidebarSource, /disabled/);
+  assert.match(sidebarSource, /sidebar\.membershipComingSoon/);
   assert.doesNotMatch(sidebarSource, /openRechargeDialog/);
 });
 

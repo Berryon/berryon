@@ -25,6 +25,8 @@ export const app = {
     pro: "Pro",
     openSubscription: "Open subscription plans",
     upgradeToPro: "Upgrade plan",
+    membershipComingSoon: "Coming soon",
+    membershipComingSoonHint: "Membership plans are paused for now",
     creditsAvailable: "{{count}} credits available",
     buyCredits: "Buy credits",
     inviteAndEarn: "Invite & Earn",

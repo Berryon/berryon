@@ -56,6 +56,7 @@ export const settings = {
     proUpsellDescription:
       "Use a member plan for monthly credits, priority terms, and premium generation model eligibility. Credit packs remain available when you need extra balance.",
     upgradeToPro: "Upgrade plan",
+    membershipComingSoon: "Coming soon",
     payAsYouGo: "Pay as you go",
     defaultMode: "Default",
     payAsYouGoDescription: "Buy credits when you need them. No subscription required.",

@@ -3,7 +3,6 @@ import { type ApiFailure, type ApiSuccess, isPaywallError } from "@repo/shared";
 import { toast } from "sonner";
 import { env } from "../env";
 import { openRechargeDialog } from "../stores/use-recharge-store";
-import { openSubscriptionDialog } from "../stores/use-subscription-store";
 
 /**
  * Custom API error with error code support
@@ -48,7 +47,8 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       // If parsing fails, use default message
     }
 
-    // Paywall errors open the recharge dialog.
+    // Credit paywall errors open the recharge dialog.
+    // Subscription-plan errors stay as toasts while membership plans are paused.
     // 401/UNAUTHORIZED is silently thrown — route guards (AppLayout/CanvasLayout)
     // detect the missing session and redirect to /login, so a toast would be redundant.
     // Other errors show a toast.
@@ -57,7 +57,7 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       errorCode === "LIMIT_REACHED" ||
       errorCode === "INSUFFICIENT_STORAGE"
     ) {
-      openSubscriptionDialog();
+      toast.error(errorMessage);
     } else if (isPaywallError(errorCode)) {
       openRechargeDialog("insufficient_credits");
     } else if (response.status !== 401 && errorCode !== "UNAUTHORIZED") {

@@ -14,14 +14,15 @@ const zhPublicSource = readFileSync(
   "utf8",
 );
 
-test("public pricing entrypoints open upgrade plans inside the app", () => {
+test("public pricing entrypoints stay disabled while membership plans are paused", () => {
   for (const source of [headerSource, footerSource]) {
-    assert.match(source, /openSubscriptionDialog/);
-    assert.match(source, /public:header\.pricing/);
+    assert.doesNotMatch(source, /openSubscriptionDialog/);
+    assert.match(source, /disabled/);
+    assert.match(source, /public:header\.membershipComingSoon/);
     assert.doesNotMatch(source, /MARKETING_PRICING_URL/);
     assert.doesNotMatch(source, /https:\/\/berryon\.art\/pricing/);
   }
 
-  assert.match(enPublicSource, /pricing: "Upgrade plan"/);
-  assert.match(zhPublicSource, /pricing: "升级计划"/);
+  assert.match(enPublicSource, /membershipComingSoon: "Plans coming soon"/);
+  assert.match(zhPublicSource, /membershipComingSoon: "会员敬请期待"/);
 });

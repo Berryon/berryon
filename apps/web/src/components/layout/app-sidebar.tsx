@@ -6,12 +6,10 @@ import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ChatDots,
   FolderSimple,
@@ -49,31 +47,14 @@ interface SidebarNavItem {
   external?: boolean;
 }
 
-export function AppSidebar({
-  mobile = false,
-  expanded,
-  onExpandedChange,
-  onRequestClose,
-}: AppSidebarProps) {
+export function AppSidebar({ mobile = false, expanded, onExpandedChange }: AppSidebarProps) {
   const { data: session } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
   const [internalExpanded, setInternalExpanded] = useState(true);
   const isExpanded = expanded ?? internalExpanded;
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
-  const { t, i18n } = useTranslation(["app", "common"]);
-  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) {
-        throw new Error(json.error?.message || t("common:errors.userDataFailed"));
-      }
-      return json.data;
-    },
-  });
+  const { t } = useTranslation(["app", "common"]);
   const { data: adminData } = useQuery({
     queryKey: ["admin", "check"],
     queryFn: async () => {
@@ -87,10 +68,6 @@ export function AppSidebar({
   const handleSignOut = async () => {
     await authClient.signOut();
     navigate(ROUTES.LOGIN);
-  };
-  const handleOpenSubscription = () => {
-    onRequestClose?.();
-    openSubscriptionDialog();
   };
   const userInitials =
     session?.user.name
@@ -170,9 +147,9 @@ export function AppSidebar({
 
               <button
                 type="button"
-                onClick={handleOpenSubscription}
-                aria-label={t("sidebar.openSubscription")}
-                className="group w-full rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
+                disabled
+                aria-label={t("sidebar.membershipComingSoon")}
+                className="w-full cursor-not-allowed rounded-2xl border border-border/70 bg-secondary/35 px-3 py-3 text-left opacity-70"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
                   {t("sidebar.pro")}
@@ -181,14 +158,10 @@ export function AppSidebar({
                   <Lightning className="h-4 w-4 text-primary" weight="fill" />
                   <div className="min-w-0 flex-1">
                     <div className="text-lg font-semibold text-foreground">
-                      {t("sidebar.upgradeToPro")}
+                      {t("sidebar.membershipComingSoon")}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {userData?.credits == null
-                        ? "..."
-                        : t("sidebar.creditsAvailable", {
-                            count: formatCount(userData.credits, language),
-                          })}
+                      {t("sidebar.membershipComingSoonHint")}
                     </div>
                   </div>
                 </div>
@@ -280,11 +253,11 @@ export function AppSidebar({
               <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={handleOpenSubscription}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-primary/[0.08]"
+                  disabled
+                  className="flex w-full cursor-not-allowed items-center gap-3 rounded-2xl border border-border/70 bg-secondary/35 px-3 py-3 text-sm font-medium text-muted-foreground opacity-70"
                 >
                   <Lightning className="h-4 w-4 flex-shrink-0 text-primary" weight="fill" />
-                  <span className="truncate">{t("sidebar.upgradeToPro")}</span>
+                  <span className="truncate">{t("sidebar.membershipComingSoon")}</span>
                 </button>
 
                 <FeedbackDialog
@@ -342,13 +315,13 @@ export function AppSidebar({
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={handleOpenSubscription}
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[0.04] text-foreground transition-colors hover:bg-primary/[0.08]"
+                      disabled
+                      className="flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-2xl border border-border/70 bg-secondary/35 text-muted-foreground opacity-70"
                     >
                       <Lightning className="h-4 w-4 text-primary" weight="fill" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right">{t("sidebar.upgradeToPro")}</TooltipContent>
+                  <TooltipContent side="right">{t("sidebar.membershipComingSoon")}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>

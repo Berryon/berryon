@@ -25,6 +25,8 @@ export const app = {
     pro: "Pro",
     openSubscription: "打开订阅方案",
     upgradeToPro: "升级计划",
+    membershipComingSoon: "敬请期待",
+    membershipComingSoonHint: "会员方案暂缓开放",
     creditsAvailable: "当前可用 {{count}} 算力",
     buyCredits: "购买算力",
     inviteAndEarn: "邀请赚取",

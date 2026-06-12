@@ -3,7 +3,6 @@ import { runCheckoutConfettiFireworks } from "@/lib/checkout-confetti";
 import { cleanCheckoutReturnSearch, getCheckoutReturnState } from "@/lib/checkout-return";
 import { showCheckoutSuccessToast } from "@/lib/checkout-success-feedback";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { useQueryClient } from "@tanstack/react-query";
 import confetti from "canvas-confetti";
 import { useEffect, useRef } from "react";
@@ -57,9 +56,7 @@ export function CheckoutReturnHandler() {
       if (!prefersReducedMotion) {
         runCheckoutConfettiFireworks(confetti);
       }
-    } else if (returnState === "membership_cancelled") {
-      openSubscriptionDialog();
-    } else {
+    } else if (returnState !== "membership_cancelled") {
       openRechargeDialog();
     }
 
