@@ -404,5 +404,6 @@ Helpers in `lib/response.ts`: `ok(c, data, status)`, `errors.unauthorized(c)`, `
 | `/api/referral` | Referral code + stats |
 | `/api/feedback` | Submit feedback |
 | `/api/admin` | Admin: users, credits, feedback |
-| `/api/webhooks/stripe` | Stripe webhook handler |
+| `/api/webhooks/stripe` | Stripe credit-pack webhook handler |
+| `/api/webhooks/stripe/subscriptions` | Stripe subscription webhook handler |
 | `/api/auth/*` | Better Auth (OAuth, sessions) |

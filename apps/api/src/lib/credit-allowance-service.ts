@@ -4,7 +4,7 @@ import {
   getEffectivePlanTier,
   getPlanEntitlements,
 } from "@repo/shared";
-import type { SubscriptionStatus, PlanTier, SubscriptionBillingInterval } from "@repo/shared";
+import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import type { db } from "../db";
 import { creditRecords, user } from "../db/schema";

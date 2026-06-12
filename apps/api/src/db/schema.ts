@@ -2,9 +2,9 @@ import type {
   AgentMessageSegment,
   GenerationTaskRequestPayload,
   GenerationTaskResult,
-  SubscriptionStatus,
   PlanTier,
   SubscriptionBillingInterval,
+  SubscriptionStatus,
 } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {

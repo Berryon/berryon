@@ -1,6 +1,6 @@
-import type { SubscriptionStatus, PaidPlanTier, SubscriptionBillingInterval } from "@repo/shared";
+import type { PaidPlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
 import { eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
@@ -37,7 +37,8 @@ type InvoiceProcessResult =
 type WebhookEventProcessResult =
   | { status: "processed"; stripeEventId: string }
   | { status: "already_processed"; stripeEventId: string }
-  | { status: "already_processing"; stripeEventId: string };
+  | { status: "already_processing"; stripeEventId: string }
+  | { status: "ignored"; reason: string; stripeEventId: string };
 
 function getStripeId(value: string | { id: string } | null | undefined) {
   if (!value) return null;
@@ -400,9 +401,9 @@ export async function processSubscriptionPaymentProblem(
   return { status: "updated", userId: subscriptionUser.id, stripeSubscriptionId };
 }
 
-export async function processStripeWebhookEvent(
+async function processReservedStripeWebhookEvent(
   event: Stripe.Event,
-  stripe: StripeSubscriptionRetriever = getStripe(),
+  handler: () => Promise<void>,
 ): Promise<WebhookEventProcessResult> {
   const reservation = await reserveStripeWebhookEvent(event);
   if (reservation === "already_processed") {
@@ -413,13 +414,30 @@ export async function processStripeWebhookEvent(
   }
 
   try {
+    await handler();
+    await markStripeWebhookEventProcessed(event.id);
+    return { status: "processed", stripeEventId: event.id };
+  } catch (error) {
+    await markStripeWebhookEventFailed(event.id, error);
+    throw error;
+  }
+}
+
+export async function processStripeWebhookEvent(
+  event: Stripe.Event,
+  stripe?: StripeSubscriptionRetriever,
+): Promise<WebhookEventProcessResult> {
+  return processReservedStripeWebhookEvent(event, async () => {
     switch (event.type) {
       case "checkout.session.completed":
         await processPaidCheckoutSession(event.data.object as Stripe.Checkout.Session);
         await processSubscriptionCheckoutSession(event.data.object as Stripe.Checkout.Session);
         break;
       case "invoice.paid":
-        await processPaidSubscriptionInvoice(event.data.object as Stripe.Invoice, stripe);
+        await processPaidSubscriptionInvoice(
+          event.data.object as Stripe.Invoice,
+          stripe ?? getStripe(),
+        );
         break;
       case "invoice.payment_failed":
       case "invoice.payment_action_required":
@@ -433,12 +451,96 @@ export async function processStripeWebhookEvent(
       default:
         break;
     }
+  });
+}
 
-    await markStripeWebhookEventProcessed(event.id);
-    return { status: "processed", stripeEventId: event.id };
+export async function processStripeCreditWebhookEvent(
+  event: Stripe.Event,
+): Promise<WebhookEventProcessResult> {
+  if (event.type !== "checkout.session.completed") {
+    return { status: "ignored", reason: "unsupported_credit_event", stripeEventId: event.id };
+  }
+
+  const session = event.data.object as Stripe.Checkout.Session;
+  if (session.mode !== "payment") {
+    return { status: "ignored", reason: "not_payment_checkout", stripeEventId: event.id };
+  }
+
+  return processReservedStripeWebhookEvent(event, async () => {
+    await processPaidCheckoutSession(session);
+  });
+}
+
+export async function processStripeSubscriptionWebhookEvent(
+  event: Stripe.Event,
+  stripe?: StripeSubscriptionRetriever,
+): Promise<WebhookEventProcessResult> {
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    if (session.mode !== "subscription") {
+      return { status: "ignored", reason: "not_subscription_checkout", stripeEventId: event.id };
+    }
+
+    return processReservedStripeWebhookEvent(event, async () => {
+      await processSubscriptionCheckoutSession(session);
+    });
+  }
+
+  switch (event.type) {
+    case "invoice.paid":
+    case "invoice.payment_failed":
+    case "invoice.payment_action_required":
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      break;
+    default:
+      return {
+        status: "ignored",
+        reason: "unsupported_subscription_event",
+        stripeEventId: event.id,
+      };
+  }
+
+  return processReservedStripeWebhookEvent(event, async () => {
+    switch (event.type) {
+      case "invoice.paid":
+        await processPaidSubscriptionInvoice(
+          event.data.object as Stripe.Invoice,
+          stripe ?? getStripe(),
+        );
+        break;
+      case "invoice.payment_failed":
+      case "invoice.payment_action_required":
+        await processSubscriptionPaymentProblem(event.data.object as Stripe.Invoice);
+        break;
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await processStripeSubscription(event.data.object as Stripe.Subscription);
+        break;
+      default:
+        break;
+    }
+  });
+}
+
+async function constructStripeWebhookEvent(
+  c: Context,
+  stripe: Stripe,
+  webhookSecret: string,
+): Promise<Stripe.Event | Response> {
+  const signature = c.req.header("stripe-signature");
+  if (!signature) {
+    return errors.badRequest(c, "Missing stripe-signature header");
+  }
+
+  try {
+    const rawBody = await c.req.text();
+    return stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (error) {
-    await markStripeWebhookEventFailed(event.id, error);
-    throw error;
+    console.error("Webhook signature verification failed:", error);
+    return errors.badRequest(c, "Invalid signature");
   }
 }
 
@@ -454,24 +556,40 @@ const webhooksRoute = new Hono()
     }
 
     const stripe = getStripe();
-    const signature = c.req.header("stripe-signature");
-    if (!signature) {
-      return errors.badRequest(c, "Missing stripe-signature header");
-    }
-
-    let event: Stripe.Event;
-    try {
-      const rawBody = await c.req.text();
-      event = stripe.webhooks.constructEvent(rawBody, signature, process.env.STRIPE_WEBHOOK_SECRET);
-    } catch (error) {
-      console.error("Webhook signature verification failed:", error);
-      return errors.badRequest(c, "Invalid signature");
-    }
+    const event = await constructStripeWebhookEvent(c, stripe, process.env.STRIPE_WEBHOOK_SECRET);
+    if (event instanceof Response) return event;
 
     try {
-      await processStripeWebhookEvent(event, stripe);
+      await processStripeCreditWebhookEvent(event);
     } catch (error) {
       console.error(`Webhook handler error for ${event.type}:`, error);
+      return errors.internal(c, "Failed to process webhook event");
+    }
+
+    return ok(c, { received: true });
+  })
+  /**
+   * POST /webhooks/stripe/subscriptions
+   * Handle Stripe subscription webhook events
+   */
+  .post("/stripe/subscriptions", async (c) => {
+    if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_SUBSCRIPTION_WEBHOOK_SECRET) {
+      console.error("Stripe subscription webhook received but Stripe is not configured");
+      return errors.serviceUnavailable(c, "Stripe is not configured.");
+    }
+
+    const stripe = getStripe();
+    const event = await constructStripeWebhookEvent(
+      c,
+      stripe,
+      process.env.STRIPE_SUBSCRIPTION_WEBHOOK_SECRET,
+    );
+    if (event instanceof Response) return event;
+
+    try {
+      await processStripeSubscriptionWebhookEvent(event, stripe);
+    } catch (error) {
+      console.error(`Subscription webhook handler error for ${event.type}:`, error);
       return errors.internal(c, "Failed to process webhook event");
     }
 

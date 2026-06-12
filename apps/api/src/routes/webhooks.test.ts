@@ -6,7 +6,9 @@ import { creditRecords, orders, stripeWebhookEvents, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
 import {
   processPaidCheckoutSession,
+  processStripeCreditWebhookEvent,
   processStripeSubscription,
+  processStripeSubscriptionWebhookEvent,
   processStripeWebhookEvent,
   processSubscriptionCheckoutSession,
   processSubscriptionPaymentProblem,
@@ -227,6 +229,44 @@ describe("Stripe webhook processing", () => {
       .from(creditRecords)
       .where(eq(creditRecords.userId, account.id));
     expect(records).toHaveLength(0);
+  });
+
+  it("keeps credit webhook idempotency separate from subscription checkout events", async () => {
+    const result = await processStripeCreditWebhookEvent(
+      stripeEvent(
+        "checkout.session.completed",
+        subscriptionCheckoutSession(),
+        "evt_subscription_checkout_for_credit_webhook",
+      ),
+    );
+
+    expect(result).toMatchObject({
+      status: "ignored",
+      reason: "not_payment_checkout",
+      stripeEventId: "evt_subscription_checkout_for_credit_webhook",
+    });
+
+    const webhookEvents = await db.select().from(stripeWebhookEvents);
+    expect(webhookEvents).toHaveLength(0);
+  });
+
+  it("keeps subscription webhook idempotency separate from credit checkout events", async () => {
+    const result = await processStripeSubscriptionWebhookEvent(
+      stripeEvent(
+        "checkout.session.completed",
+        checkoutSession(),
+        "evt_credit_checkout_for_subscription_webhook",
+      ),
+    );
+
+    expect(result).toMatchObject({
+      status: "ignored",
+      reason: "not_subscription_checkout",
+      stripeEventId: "evt_credit_checkout_for_subscription_webhook",
+    });
+
+    const webhookEvents = await db.select().from(stripeWebhookEvents);
+    expect(webhookEvents).toHaveLength(0);
   });
 
   it("syncs Stripe subscription periods and clears subscription balance when canceled", async () => {

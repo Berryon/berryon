@@ -3,7 +3,7 @@
  * Initializes test environment and provides utilities for database cleanup
  */
 
-import type { SubscriptionStatus, PlanTier, SubscriptionBillingInterval } from "@repo/shared";
+import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { closeDatabase, getDb } from "../db";
