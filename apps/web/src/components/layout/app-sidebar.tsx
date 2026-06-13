@@ -105,8 +105,22 @@ export function AppSidebar({
   const effectiveTier = userData?.plan?.effectiveTier ?? "free";
   const hasActivePlan = effectiveTier !== "free";
   const totalCredits = userData?.credits ?? 0;
+  const subscriptionBalance = userData?.subscriptionBalance ?? 0;
+  const subscriptionMonthlyCredits = userData?.entitlements?.monthlyCredits ?? 0;
+  const showSubscriptionProgress = hasActivePlan && subscriptionMonthlyCredits > 0;
+  const subscriptionProgressPercent = showSubscriptionProgress
+    ? Math.round(Math.min(1, Math.max(0, subscriptionBalance / subscriptionMonthlyCredits)) * 100)
+    : 0;
+  const subscriptionProgressWidth = `${subscriptionProgressPercent}%`;
   const creditsAmountLabel = t("sidebar.creditsAmount", {
     count: formatCount(totalCredits, language),
+  });
+  const subscriptionProgressLabel = t("sidebar.periodAllowancePercent", {
+    percent: `${subscriptionProgressPercent}%`,
+  });
+  const subscriptionProgressRatioLabel = t("sidebar.periodAllowanceRatio", {
+    remaining: formatCount(subscriptionBalance, language),
+    total: formatCount(subscriptionMonthlyCredits, language),
   });
   const planActionLabel = hasActivePlan ? t("sidebar.managePlan") : t("sidebar.upgradeToPro");
   const handlePlanAction = hasActivePlan ? handleOpenBilling : handleOpenSubscription;
@@ -182,15 +196,32 @@ export function AppSidebar({
                 type="button"
                 onClick={handleOpenBilling}
                 aria-label={t("sidebar.creditsStatus")}
-                className="w-full rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
+                className="group/credits w-full overflow-hidden rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
               >
                 <div className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
                   <Lightning className="h-3.5 w-3.5 text-primary" weight="fill" />
-                  <span className="truncate">{t("sidebar.credits")}</span>
+                  <span className="truncate">{t("sidebar.currentAvailable")}</span>
                 </div>
                 <div className="mt-3 truncate text-2xl font-semibold leading-none text-foreground">
                   {creditsAmountLabel}
                 </div>
+                {showSubscriptionProgress ? (
+                  <div className="mt-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      <span className="truncate">{t("sidebar.periodAllowance")}</span>
+                      <span className="shrink-0 tabular-nums">{subscriptionProgressLabel}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-primary/[0.10]">
+                      <div
+                        className="relative h-full rounded-full bg-primary/80 transition-[width] duration-500 after:absolute after:inset-0 after:-translate-x-full after:bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.70),transparent)] after:opacity-0 after:transition-[opacity,transform] after:duration-700 group-hover/credits:after:translate-x-full group-hover/credits:after:opacity-60"
+                        style={{ width: subscriptionProgressWidth }}
+                      />
+                    </div>
+                    <div className="truncate text-[11px] tabular-nums text-muted-foreground/75">
+                      {subscriptionProgressRatioLabel}
+                    </div>
+                  </div>
+                ) : null}
               </button>
             </div>
           ) : (
