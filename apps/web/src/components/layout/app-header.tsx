@@ -1,5 +1,6 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { PlanBadge } from "@/components/layout/plan-badge";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,7 @@ export function AppHeader() {
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
+  const effectiveTier = userData?.plan?.effectiveTier ?? "free";
 
   return (
     <header className="sticky top-0 z-40 lg:hidden">
@@ -127,6 +129,11 @@ export function AppHeader() {
                   })}
                 </div>
                 <div>
+                  {t("app:header.subscriptionRemaining", {
+                    n: formatCount(userData?.subscriptionBalance ?? 0, language),
+                  })}
+                </div>
+                <div>
                   {t("app:header.permanentRemaining", {
                     n: formatCount(userData?.permanentBalance ?? 0, language),
                   })}
@@ -154,7 +161,10 @@ export function AppHeader() {
             <DropdownMenuContent align="end" className="w-56 border-border/70 bg-popover/75">
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium">{session?.user.name}</p>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <p className="truncate text-sm font-medium">{session?.user.name}</p>
+                    <PlanBadge tier={effectiveTier} className="shrink-0" />
+                  </div>
                   <p className="text-xs text-muted-foreground">{session?.user.email}</p>
                 </div>
               </DropdownMenuLabel>
@@ -175,6 +185,10 @@ export function AppHeader() {
                 <div className="pl-6 text-xs text-muted-foreground">
                   {t("app:header.dailyRemaining", {
                     n: formatCount(userData?.dailyBalance ?? 0, language),
+                  })}
+                  {" · "}
+                  {t("app:header.subscriptionRemaining", {
+                    n: formatCount(userData?.subscriptionBalance ?? 0, language),
                   })}
                   {" · "}
                   {t("app:header.permanentRemaining", {

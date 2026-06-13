@@ -1,3 +1,4 @@
+import { PlanBadge } from "@/components/layout/plan-badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -179,6 +180,9 @@ export function AccountTab() {
           <div className="flex items-center gap-2">
             <User className="h-5 w-5" />
             <CardTitle>{t("account.profileTitle")}</CardTitle>
+            {userData ? (
+              <PlanBadge tier={userData.plan.effectiveTier} className="shrink-0" />
+            ) : null}
           </div>
           <CardDescription>{t("account.profileDescription")}</CardDescription>
         </div>

@@ -38,10 +38,6 @@ function isCreditCheckoutEnabled(): boolean {
   return process.env.CREDIT_CHECKOUT_ENABLED === "true";
 }
 
-function isSubscriptionCheckoutEnabled(): boolean {
-  return process.env.SUBSCRIPTION_CHECKOUT_ENABLED === "true";
-}
-
 function getSubscriptionEarlyBirdCouponId(): string | undefined {
   const couponId = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
   if (!couponId || couponId === "undefined" || couponId === "null") return undefined;
@@ -54,6 +50,43 @@ function hasManagedSubscription(input: {
 }) {
   if (!input.stripeSubscriptionId) return false;
   return input.subscriptionStatus !== "canceled";
+}
+
+function isMissingStripeCustomerError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const stripeError = error as { type?: string; code?: string; param?: string };
+  return (
+    stripeError.type === "StripeInvalidRequestError" &&
+    stripeError.code === "resource_missing" &&
+    stripeError.param === "customer"
+  );
+}
+
+async function createCheckoutSessionWithCustomerFallback(
+  stripe: Stripe,
+  input: {
+    userId: string;
+    stripeCustomerId: string | null | undefined;
+    buildParams: (stripeCustomerId: string | undefined) => Stripe.Checkout.SessionCreateParams;
+  },
+): Promise<Stripe.Checkout.Session> {
+  const stripeCustomerId = input.stripeCustomerId ?? undefined;
+
+  try {
+    return await stripe.checkout.sessions.create(input.buildParams(stripeCustomerId));
+  } catch (error) {
+    if (!stripeCustomerId || !isMissingStripeCustomerError(error)) {
+      throw error;
+    }
+
+    console.warn(`Clearing stale Stripe customer ${stripeCustomerId} for user ${input.userId}`);
+    await db
+      .update(user)
+      .set({ stripeCustomerId: null, updatedAt: new Date() })
+      .where(and(eq(user.id, input.userId), eq(user.stripeCustomerId, stripeCustomerId)));
+
+    return stripe.checkout.sessions.create(input.buildParams(undefined));
+  }
 }
 
 export function buildCheckoutSuccessUrl(frontendUrl: string, returnPath?: string): string {
@@ -193,19 +226,23 @@ const checkoutRoute = new Hono()
             quantity: 1,
           };
 
-      const checkoutSession = await stripe.checkout.sessions.create({
-        line_items: [lineItem],
-        mode: "payment",
-        success_url: buildCheckoutSuccessUrl(FRONTEND_URL, returnPath),
-        cancel_url: buildCheckoutCancelUrl(FRONTEND_URL, returnPath),
-        customer: userData?.stripeCustomerId ?? undefined,
-        customer_creation: userData?.stripeCustomerId ? undefined : "always",
-        client_reference_id: session.user.id,
-        metadata: {
-          userId: session.user.id,
-          packageId: creditPackage.id,
-          credits: creditPackage.credits.toString(),
-        },
+      const checkoutSession = await createCheckoutSessionWithCustomerFallback(stripe, {
+        userId: session.user.id,
+        stripeCustomerId: userData?.stripeCustomerId,
+        buildParams: (stripeCustomerId) => ({
+          line_items: [lineItem],
+          mode: "payment",
+          success_url: buildCheckoutSuccessUrl(FRONTEND_URL, returnPath),
+          cancel_url: buildCheckoutCancelUrl(FRONTEND_URL, returnPath),
+          customer: stripeCustomerId,
+          customer_creation: stripeCustomerId ? undefined : "always",
+          client_reference_id: session.user.id,
+          metadata: {
+            userId: session.user.id,
+            packageId: creditPackage.id,
+            credits: creditPackage.credits.toString(),
+          },
+        }),
       });
 
       if (!checkoutSession.url) {
@@ -237,15 +274,6 @@ const checkoutRoute = new Hono()
    * Create a Stripe Checkout session for a plan subscription.
    */
   .post("/subscription", zValidator("json", createSubscriptionCheckoutSchema), async (c) => {
-    if (!isSubscriptionCheckoutEnabled()) {
-      return err(
-        c,
-        410,
-        "Subscription checkout is not live yet.",
-        "SUBSCRIPTION_CHECKOUT_NOT_READY",
-      );
-    }
-
     if (!process.env.STRIPE_SECRET_KEY) {
       return errors.serviceUnavailable(c, "Stripe is not configured.");
     }
@@ -301,29 +329,32 @@ const checkoutRoute = new Hono()
         );
       }
 
-      const checkoutSession = await stripe.checkout.sessions.create({
-        line_items: [{ price: priceId, quantity: 1 }],
-        mode: "subscription",
-        success_url: buildSubscriptionCheckoutSuccessUrl(FRONTEND_URL, returnPath),
-        cancel_url: buildSubscriptionCheckoutCancelUrl(FRONTEND_URL, returnPath),
-        customer: userData?.stripeCustomerId ?? undefined,
-        customer_creation: userData?.stripeCustomerId ? undefined : "always",
-        discounts: [{ coupon: earlyBirdCouponId }],
-        client_reference_id: session.user.id,
-        metadata: {
-          userId: session.user.id,
-          planTier: tier,
-          billingInterval: interval,
-          earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
-        },
-        subscription_data: {
+      const checkoutSession = await createCheckoutSessionWithCustomerFallback(stripe, {
+        userId: session.user.id,
+        stripeCustomerId: userData?.stripeCustomerId,
+        buildParams: (stripeCustomerId) => ({
+          line_items: [{ price: priceId, quantity: 1 }],
+          mode: "subscription",
+          success_url: buildSubscriptionCheckoutSuccessUrl(FRONTEND_URL, returnPath),
+          cancel_url: buildSubscriptionCheckoutCancelUrl(FRONTEND_URL, returnPath),
+          customer: stripeCustomerId,
+          discounts: [{ coupon: earlyBirdCouponId }],
+          client_reference_id: session.user.id,
           metadata: {
             userId: session.user.id,
             planTier: tier,
             billingInterval: interval,
             earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
           },
-        },
+          subscription_data: {
+            metadata: {
+              userId: session.user.id,
+              planTier: tier,
+              billingInterval: interval,
+              earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
+            },
+          },
+        }),
       });
 
       if (!checkoutSession.url) {

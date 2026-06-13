@@ -1,11 +1,13 @@
 import { BetaBadge } from "@/components/common/beta-badge";
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { Logo, LogoIcon } from "@/components/common/logo";
+import { PlanBadge } from "@/components/layout/plan-badge";
 import { SidebarCommunityLink } from "@/components/layout/sidebar-community-link";
 import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
@@ -60,7 +62,9 @@ export function AppSidebar({
   const [internalExpanded, setInternalExpanded] = useState(true);
   const isExpanded = expanded ?? internalExpanded;
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
-  const { t } = useTranslation(["app", "common"]);
+  const { t, i18n } = useTranslation(["app", "common"]);
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const { openSettingsModal } = useSettingsModal();
   const { data: adminData } = useQuery({
     queryKey: ["admin", "check"],
     queryFn: async () => {
@@ -71,6 +75,15 @@ export function AppSidebar({
     },
     retry: false,
   });
+  const { data: userData } = useQuery({
+    queryKey: ["user", "me"],
+    queryFn: async () => {
+      const response = await api.api.user.me.$get();
+      const json = await response.json();
+      if (!json.success) throw new Error(json.error?.message || "Failed to fetch user data");
+      return json.data;
+    },
+  });
   const handleSignOut = async () => {
     await authClient.signOut();
     navigate(ROUTES.LOGIN);
@@ -79,6 +92,10 @@ export function AppSidebar({
     onRequestClose?.();
     openSubscriptionDialog();
   };
+  const handleOpenBilling = () => {
+    onRequestClose?.();
+    openSettingsModal("billing");
+  };
   const userInitials =
     session?.user.name
       ?.split(" ")
@@ -86,7 +103,14 @@ export function AppSidebar({
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
-  const { openSettingsModal } = useSettingsModal();
+  const effectiveTier = userData?.plan?.effectiveTier ?? "free";
+  const hasActivePlan = effectiveTier !== "free";
+  const totalCredits = userData?.credits ?? 0;
+  const planLabel = t("sidebar.currentPlan", { tier: effectiveTier.toUpperCase() });
+  const planHint = t("sidebar.creditsAvailable", { count: formatCount(totalCredits, language) });
+  const planActionLabel = hasActivePlan ? t("sidebar.openBilling") : t("sidebar.upgradeToPro");
+  const planActionHint = hasActivePlan ? planHint : t("sidebar.openSubscription");
+  const handlePlanAction = hasActivePlan ? handleOpenBilling : handleOpenSubscription;
   const navItems: SidebarNavItem[] = [
     {
       title: t("sidebar.home"),
@@ -157,22 +181,24 @@ export function AppSidebar({
 
               <button
                 type="button"
-                onClick={handleOpenSubscription}
-                aria-label={t("sidebar.openSubscription")}
+                onClick={handlePlanAction}
+                aria-label={planActionLabel}
                 className="group w-full rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
-                  {t("sidebar.pro")}
-                </p>
+                {hasActivePlan ? (
+                  <PlanBadge tier={effectiveTier} size="md" />
+                ) : (
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
+                    {t("sidebar.pro")}
+                  </p>
+                )}
                 <div className="mt-2 flex items-center gap-2">
                   <Lightning className="h-4 w-4 text-primary" weight="fill" />
                   <div className="min-w-0 flex-1">
                     <div className="text-lg font-semibold text-foreground">
-                      {t("sidebar.upgradeToPro")}
+                      {hasActivePlan ? planLabel : t("sidebar.upgradeToPro")}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {t("sidebar.openSubscription")}
-                    </div>
+                    <div className="text-xs text-muted-foreground">{planActionHint}</div>
                   </div>
                 </div>
               </button>
@@ -263,11 +289,11 @@ export function AppSidebar({
               <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={handleOpenSubscription}
+                  onClick={handlePlanAction}
                   className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-primary/[0.08]"
                 >
                   <Lightning className="h-4 w-4 flex-shrink-0 text-primary" weight="fill" />
-                  <span className="truncate">{t("sidebar.upgradeToPro")}</span>
+                  <span className="truncate">{planActionLabel}</span>
                 </button>
 
                 <FeedbackDialog
@@ -301,6 +327,7 @@ export function AppSidebar({
                   userInitials={userInitials}
                   userName={session?.user.name}
                   userEmail={session?.user.email}
+                  planTier={effectiveTier}
                   isAdmin={adminData?.isAdmin}
                   onSignOut={handleSignOut}
                 />
@@ -325,14 +352,14 @@ export function AppSidebar({
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={handleOpenSubscription}
-                      aria-label={t("sidebar.openSubscription")}
+                      onClick={handlePlanAction}
+                      aria-label={planActionLabel}
                       className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[0.04] text-foreground transition-colors hover:bg-primary/[0.08]"
                     >
                       <Lightning className="h-4 w-4 text-primary" weight="fill" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right">{t("sidebar.upgradeToPro")}</TooltipContent>
+                  <TooltipContent side="right">{planActionLabel}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -378,6 +405,7 @@ export function AppSidebar({
                   userInitials={userInitials}
                   userName={session?.user.name}
                   userEmail={session?.user.email}
+                  planTier={effectiveTier}
                   isAdmin={adminData?.isAdmin}
                   onSignOut={handleSignOut}
                 />

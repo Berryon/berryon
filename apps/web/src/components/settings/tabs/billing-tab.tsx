@@ -1,3 +1,4 @@
+import { PlanBadge } from "@/components/layout/plan-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -262,11 +263,14 @@ export function BillingTab() {
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
               {t("settings:billing.currentPlan")}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {hasSubscriptionBillingAccount ? (
+                <PlanBadge tier={planTier} className="shrink-0" />
+              ) : null}
               <span className="text-sm font-medium">{currentPlanLabel}</span>
               <Badge
                 variant="outline"
-                className="border-border/60 px-1.5 py-0 text-[10px] font-normal"
+                className="whitespace-nowrap border-border/60 px-1.5 py-0 text-[10px] font-normal"
               >
                 {subscriptionStatusLabel}
               </Badge>

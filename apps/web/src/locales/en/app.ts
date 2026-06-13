@@ -7,6 +7,7 @@ export const app = {
     admin: "Admin",
     signOut: "Sign out",
     dailyRemaining: "Daily: {{n}}",
+    subscriptionRemaining: "Subscription: {{n}}",
     permanentRemaining: "Permanent: {{n}}",
   },
   sidebar: {
@@ -25,6 +26,8 @@ export const app = {
     pro: "Pro",
     openSubscription: "Open subscription plans",
     upgradeToPro: "Upgrade plan",
+    openBilling: "Open billing",
+    currentPlan: "{{tier}} plan",
     membershipComingSoon: "Upgrade plan",
     membershipComingSoonHint: "Open subscription plans",
     creditsAvailable: "{{count}} credits available",

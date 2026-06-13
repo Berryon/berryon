@@ -41,14 +41,12 @@ vi.mock("../lib/stripe", () => ({
 describe("checkout route", () => {
   const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const originalCreditCheckoutEnabled = process.env.CREDIT_CHECKOUT_ENABLED;
-  const originalSubscriptionCheckoutEnabled = process.env.SUBSCRIPTION_CHECKOUT_ENABLED;
   const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
   const originalEarlyBirdCoupon = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
     process.env.CREDIT_CHECKOUT_ENABLED = undefined;
-    process.env.SUBSCRIPTION_CHECKOUT_ENABLED = undefined;
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = undefined;
     mocks.getSessionOrMock.mockResolvedValue(null);
@@ -63,11 +61,6 @@ describe("checkout route", () => {
       process.env.CREDIT_CHECKOUT_ENABLED = undefined;
     } else {
       process.env.CREDIT_CHECKOUT_ENABLED = originalCreditCheckoutEnabled;
-    }
-    if (originalSubscriptionCheckoutEnabled === undefined) {
-      process.env.SUBSCRIPTION_CHECKOUT_ENABLED = undefined;
-    } else {
-      process.env.SUBSCRIPTION_CHECKOUT_ENABLED = originalSubscriptionCheckoutEnabled;
     }
     if (originalProMonthlyPrice === undefined) {
       process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
@@ -130,7 +123,6 @@ describe("checkout route", () => {
   });
 
   it("creates a Stripe subscription checkout session with a configured recurring price", async () => {
-    process.env.SUBSCRIPTION_CHECKOUT_ENABLED = "true";
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({ id: "test-user-id" });
@@ -174,20 +166,34 @@ describe("checkout route", () => {
         },
       },
     });
+    expect(sessionCreateParams).not.toHaveProperty("customer_creation");
 
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(json.data.checkoutUrl).toBe("https://checkout.stripe.test/subscription");
   });
 
-  it("rejects subscription checkout while subscriptions are pending launch", async () => {
+  it("clears a stale Stripe customer and retries subscription checkout once", async () => {
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
-    const account = await createTestUser({ id: "test-user-id" });
+    const account = await createTestUser({ id: "test-user-stale-customer" });
+    await db.update(user).set({ stripeCustomerId: "cus_stale" }).where(eq(user.id, account.id));
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
       user: { id: account.id, name: account.name, email: account.email },
     });
+    mocks.checkoutSessionsCreate
+      .mockRejectedValueOnce(
+        Object.assign(new Error("No such customer"), {
+          type: "StripeInvalidRequestError",
+          code: "resource_missing",
+          param: "customer",
+        }),
+      )
+      .mockResolvedValueOnce({
+        id: "cs_test_subscription_retry",
+        url: "https://checkout.stripe.test/subscription-retry",
+      });
 
     const app = new Hono();
     app.route("/checkout", checkoutRoute);
@@ -198,16 +204,24 @@ describe("checkout route", () => {
       body: JSON.stringify({ tier: "pro", interval: "monthly", returnPath: "/pricing" }),
     });
 
-    expect(res.status).toBe(410);
-    expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(mocks.checkoutSessionsCreate).toHaveBeenCalledTimes(2);
+    expect(mocks.checkoutSessionsCreate.mock.calls[0][0]).toMatchObject({
+      customer: "cus_stale",
+    });
+    expect(mocks.checkoutSessionsCreate.mock.calls[1][0]).toMatchObject({
+      customer: undefined,
+    });
+    expect(mocks.checkoutSessionsCreate.mock.calls[1][0]).not.toHaveProperty("customer_creation");
 
-    const json: any = await res.json();
-    expect(json.success).toBe(false);
-    expect(json.error.code).toBe("SUBSCRIPTION_CHECKOUT_NOT_READY");
+    const [updatedUser] = await db
+      .select({ stripeCustomerId: user.stripeCustomerId })
+      .from(user)
+      .where(eq(user.id, account.id));
+    expect(updatedUser.stripeCustomerId).toBeNull();
   });
 
   it("rejects subscription checkout when the user already has a managed subscription", async () => {
-    process.env.SUBSCRIPTION_CHECKOUT_ENABLED = "true";
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({
@@ -240,7 +254,6 @@ describe("checkout route", () => {
   });
 
   it("rejects subscription checkout while a Stripe subscription is waiting for invoice payment", async () => {
-    process.env.SUBSCRIPTION_CHECKOUT_ENABLED = "true";
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({
@@ -273,7 +286,6 @@ describe("checkout route", () => {
   });
 
   it("rejects subscription checkout when the early bird coupon is missing", async () => {
-    process.env.SUBSCRIPTION_CHECKOUT_ENABLED = "true";
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
     const account = await createTestUser({ id: "test-user-id" });
     mocks.getSessionOrMock.mockResolvedValue({

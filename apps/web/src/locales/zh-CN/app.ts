@@ -7,6 +7,7 @@ export const app = {
     admin: "管理后台",
     signOut: "退出登录",
     dailyRemaining: "每日：{{n}}",
+    subscriptionRemaining: "会员：{{n}}",
     permanentRemaining: "永久：{{n}}",
   },
   sidebar: {
@@ -25,6 +26,8 @@ export const app = {
     pro: "Pro",
     openSubscription: "打开订阅方案",
     upgradeToPro: "升级计划",
+    openBilling: "打开计费",
+    currentPlan: "{{tier}} 套餐",
     membershipComingSoon: "升级计划",
     membershipComingSoonHint: "打开订阅方案",
     creditsAvailable: "当前可用 {{count}} 算力",
