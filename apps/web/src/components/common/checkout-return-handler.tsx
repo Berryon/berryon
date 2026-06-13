@@ -1,14 +1,57 @@
+import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { runCheckoutConfettiFireworks } from "@/lib/checkout-confetti";
-import { cleanCheckoutReturnSearch, getCheckoutReturnState } from "@/lib/checkout-return";
+import {
+  cleanCheckoutReturnSearch,
+  getCheckoutReturnSessionId,
+  getCheckoutReturnState,
+} from "@/lib/checkout-return";
 import { showCheckoutSuccessToast } from "@/lib/checkout-success-feedback";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import confetti from "canvas-confetti";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+
+const USER_ME_QUERY_KEY = ["user", "me"] as const;
+const ORDERS_QUERY_KEY = ["orders"] as const;
+const CHECKOUT_REFRESH_DELAYS_MS = [0, 700, 1400, 2600, 4200] as const;
+
+interface UserMeCacheData {
+  plan?: {
+    effectiveTier?: string;
+  };
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function confirmReturnedSubscription(sessionId: string | null) {
+  if (!sessionId) return;
+  await api.api.checkout.subscription.confirm.$post({ json: { sessionId } });
+}
+
+async function refreshCheckoutQueries(queryClient: QueryClient, expectSubscription: boolean) {
+  for (const delayMs of CHECKOUT_REFRESH_DELAYS_MS) {
+    if (delayMs > 0) {
+      await wait(delayMs);
+    }
+
+    await queryClient.invalidateQueries({ queryKey: USER_ME_QUERY_KEY });
+    await queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+    await queryClient.refetchQueries({ queryKey: USER_ME_QUERY_KEY });
+
+    if (!expectSubscription) return;
+
+    const userData = queryClient.getQueryData<UserMeCacheData>(USER_ME_QUERY_KEY);
+    if (userData?.plan?.effectiveTier && userData.plan.effectiveTier !== "free") {
+      return;
+    }
+  }
+}
 
 export function CheckoutReturnHandler() {
   const handledSearchRef = useRef<string | null>(null);
@@ -48,30 +91,44 @@ export function CheckoutReturnHandler() {
       return;
     }
 
+    const finishCheckoutReturn = () => {
+      const nextSearch = cleanCheckoutReturnSearch(location.search);
+      navigate(
+        {
+          pathname: location.pathname,
+          search: nextSearch ? `?${nextSearch}` : "",
+          hash: location.hash,
+        },
+        { replace: true },
+      );
+    };
+
     if (returnState === "success" || returnState === "subscription_success") {
       showCheckoutSuccessToast(t("recharge.paymentSuccess"));
-      queryClient.invalidateQueries({ queryKey: ["user", "me"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
 
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!prefersReducedMotion) {
         runCheckoutConfettiFireworks(confetti);
       }
+
+      const sessionId = getCheckoutReturnSessionId(location.search);
+      void (async () => {
+        try {
+          if (returnState === "subscription_success") {
+            await confirmReturnedSubscription(sessionId);
+          }
+          await refreshCheckoutQueries(queryClient, returnState === "subscription_success");
+        } finally {
+          finishCheckoutReturn();
+        }
+      })();
     } else if (returnState === "subscription_cancelled") {
       openSubscriptionDialog();
+      finishCheckoutReturn();
     } else {
       openRechargeDialog();
+      finishCheckoutReturn();
     }
-
-    const nextSearch = cleanCheckoutReturnSearch(location.search);
-    navigate(
-      {
-        pathname: location.pathname,
-        search: nextSearch ? `?${nextSearch}` : "",
-        hash: location.hash,
-      },
-      { replace: true },
-    );
   }, [
     isAuthenticated,
     isPending,

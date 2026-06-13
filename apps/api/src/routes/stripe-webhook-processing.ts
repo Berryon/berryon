@@ -329,6 +329,12 @@ export async function processPaidSubscriptionInvoice(
     return { status: "skipped", reason: "missing_subscription", stripeSubscriptionId: invoice.id };
   }
 
+  return processPaidSubscriptionEntitlement(subscription);
+}
+
+export async function processPaidSubscriptionEntitlement(
+  subscription: Stripe.Subscription,
+): Promise<InvoiceProcessResult> {
   const stripeSubscriptionId = subscription.id;
   const subscriptionResult = await processStripeSubscription(subscription);
   if (subscriptionResult.status === "skipped") return subscriptionResult;

@@ -107,9 +107,14 @@ export function AppSidebar({
   const hasActivePlan = effectiveTier !== "free";
   const totalCredits = userData?.credits ?? 0;
   const planLabel = t("sidebar.currentPlan", { tier: effectiveTier.toUpperCase() });
-  const planHint = t("sidebar.creditsAvailable", { count: formatCount(totalCredits, language) });
+  const creditsAmountLabel = t("sidebar.creditsAmount", {
+    count: formatCount(totalCredits, language),
+  });
   const planActionLabel = hasActivePlan ? t("sidebar.openBilling") : t("sidebar.upgradeToPro");
-  const planActionHint = hasActivePlan ? planHint : t("sidebar.openSubscription");
+  const planStatusLabel = hasActivePlan ? planLabel : t("sidebar.freePlan");
+  const planActionHint = hasActivePlan
+    ? t("sidebar.managePlanHint")
+    : t("sidebar.openSubscription");
   const handlePlanAction = hasActivePlan ? handleOpenBilling : handleOpenSubscription;
   const navItems: SidebarNavItem[] = [
     {
@@ -179,29 +184,36 @@ export function AppSidebar({
                 </Link>
               </div>
 
-              <button
-                type="button"
-                onClick={handlePlanAction}
-                aria-label={planActionLabel}
-                className="group w-full rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:border-border hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99]"
+              <section
+                aria-label={t("sidebar.creditsStatus")}
+                className="rounded-2xl border border-border/70 bg-secondary/45 px-3 py-3"
               >
-                {hasActivePlan ? (
-                  <PlanBadge tier={effectiveTier} size="md" />
-                ) : (
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
-                    {t("sidebar.pro")}
-                  </p>
-                )}
-                <div className="mt-2 flex items-center gap-2">
-                  <Lightning className="h-4 w-4 text-primary" weight="fill" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-lg font-semibold text-foreground">
-                      {hasActivePlan ? planLabel : t("sidebar.upgradeToPro")}
-                    </div>
-                    <div className="text-xs text-muted-foreground">{planActionHint}</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
+                    <Lightning className="h-3.5 w-3.5 text-primary" weight="fill" />
+                    <span className="truncate">{t("sidebar.credits")}</span>
                   </div>
+                  <PlanBadge tier={effectiveTier} size="sm" className="shrink-0" />
                 </div>
-              </button>
+                <div className="mt-3 space-y-1">
+                  <div className="truncate text-2xl font-semibold leading-none text-foreground">
+                    {creditsAmountLabel}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">{planStatusLabel}</div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-background/55 px-2.5 py-2">
+                  <span className="min-w-0 truncate text-xs text-muted-foreground">
+                    {planActionHint}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handlePlanAction}
+                    className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    {planActionLabel}
+                  </button>
+                </div>
+              </section>
             </div>
           ) : (
             <Link to={ROUTES.HOME} className="flex h-full w-full items-center justify-center">
@@ -287,15 +299,6 @@ export function AppSidebar({
           <div className="mt-auto border-t border-border/70 p-3">
             {isExpanded ? (
               <div className="space-y-1.5">
-                <button
-                  type="button"
-                  onClick={handlePlanAction}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-primary/[0.08]"
-                >
-                  <Lightning className="h-4 w-4 flex-shrink-0 text-primary" weight="fill" />
-                  <span className="truncate">{planActionLabel}</span>
-                </button>
-
                 <FeedbackDialog
                   trigger={
                     <span className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground">

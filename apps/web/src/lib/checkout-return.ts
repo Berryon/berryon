@@ -28,6 +28,11 @@ export function getCheckoutReturnState(search: string): CheckoutReturnState | nu
   return null;
 }
 
+export function getCheckoutReturnSessionId(search: string): string | null {
+  const params = new URLSearchParams(search);
+  return params.get("session_id");
+}
+
 export function cleanCheckoutReturnSearch(search: string): string {
   const params = new URLSearchParams(search);
 

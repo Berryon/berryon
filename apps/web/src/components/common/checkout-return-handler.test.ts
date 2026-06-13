@@ -10,6 +10,12 @@ test("checkout return handler strips checkout params without opening recharge wh
   assert.match(source, /if \(isPending\) \{/);
   assert.match(source, /if \(!isAuthenticated\) \{/);
   assert.match(source, /cleanCheckoutReturnSearch\(location\.search\)/);
+  assert.match(source, /getCheckoutReturnSessionId\(location\.search\)/);
+  assert.match(source, /api\.api\.checkout\.subscription\.confirm\.\$post/);
+  assert.match(
+    source,
+    /refreshCheckoutQueries\(queryClient, returnState === "subscription_success"\)/,
+  );
   assert.match(source, /openRechargeDialog\(\)/);
   assert.match(source, /openSubscriptionDialog\(\)/);
 });

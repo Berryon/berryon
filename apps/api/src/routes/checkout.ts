@@ -19,6 +19,7 @@ import { getStripe } from "../lib/stripe";
 import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 import { getStripePriceId } from "../lib/stripe-prices";
 import { getStripeSubscriptionPriceId } from "../lib/stripe-subscription-prices";
+import subscriptionCheckoutConfirmRoute from "./checkout-subscription-confirm";
 
 function isSafeReturnPath(returnPath: string | undefined): returnPath is string {
   return Boolean(
@@ -370,6 +371,8 @@ const checkoutRoute = new Hono()
       return errors.internal(c, "Failed to create subscription checkout session");
     }
   })
+
+  .route("/subscription/confirm", subscriptionCheckoutConfirmRoute)
 
   /**
    * POST /checkout/manage

@@ -31,6 +31,12 @@ export const createSubscriptionCheckoutSchema = z.object({
 
 export type CreateSubscriptionCheckout = z.infer<typeof createSubscriptionCheckoutSchema>;
 
+export const confirmSubscriptionCheckoutSchema = z.object({
+  sessionId: z.string().min(1, "Session ID is required").max(255),
+});
+
+export type ConfirmSubscriptionCheckout = z.infer<typeof confirmSubscriptionCheckoutSchema>;
+
 /**
  * Order entity schema
  */
