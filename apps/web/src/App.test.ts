@@ -14,17 +14,33 @@ test("toaster mounts before checkout return handler so redirect toasts are not m
   assert.ok(toasterIndex < checkoutHandlerIndex);
 });
 
-test("app shell mounts recharge and subscription dialogs", () => {
+test("app shell lazy-loads payment dialogs only when opened", () => {
+  assert.match(appSource, /import \{ useRechargeStore \} from "\.\/stores\/use-recharge-store";/);
   assert.match(
+    appSource,
+    /import \{ useSubscriptionStore \} from "\.\/stores\/use-subscription-store";/,
+  );
+  assert.match(
+    appSource,
+    /const RechargeDialog = lazy\(\(\) =>[\s\S]*import\("\.\/components\/common\/recharge-dialog"\)/,
+  );
+  assert.match(
+    appSource,
+    /const SubscriptionDialog = lazy\(\(\) =>[\s\S]*import\("\.\/components\/common\/subscription-dialog"\)/,
+  );
+  assert.match(appSource, /function GlobalPaymentDialogs\(\)/);
+  assert.match(appSource, /if \(!isRechargeOpen && !isSubscriptionOpen\) return null;/);
+  assert.match(appSource, /isRechargeOpen \? <RechargeDialog \/> : null/);
+  assert.match(appSource, /isSubscriptionOpen \? <SubscriptionDialog \/> : null/);
+  assert.match(appSource, /<GlobalPaymentDialogs \/>/);
+  assert.doesNotMatch(
     appSource,
     /import \{ RechargeDialog \} from "\.\/components\/common\/recharge-dialog";/,
   );
-  assert.match(
+  assert.doesNotMatch(
     appSource,
     /import \{ SubscriptionDialog \} from "\.\/components\/common\/subscription-dialog";/,
   );
-  assert.match(appSource, /<RechargeDialog \/>/);
-  assert.match(appSource, /<SubscriptionDialog \/>/);
 });
 
 test("Google One Tap prompt mounts inside the SPA shell", () => {

@@ -5,8 +5,6 @@ import { Toaster } from "sonner";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
-import { RechargeDialog } from "./components/common/recharge-dialog";
-import { SubscriptionDialog } from "./components/common/subscription-dialog";
 import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
 import { LoadingScreen } from "./components/loading-screen";
@@ -15,6 +13,8 @@ import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { useCaptureInviteCode } from "./hooks/use-capture-invite-code";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
+import { useRechargeStore } from "./stores/use-recharge-store";
+import { useSubscriptionStore } from "./stores/use-subscription-store";
 
 // Layouts
 import { AppLayout } from "./layouts/app-layout";
@@ -56,6 +56,14 @@ const ExploreDetailRoute = lazy(() =>
 const ProfileRoute = lazy(() =>
   import("./pages/profile/profile-route").then((m) => ({ default: m.ProfileRoute })),
 );
+const RechargeDialog = lazy(() =>
+  import("./components/common/recharge-dialog").then((m) => ({ default: m.RechargeDialog })),
+);
+const SubscriptionDialog = lazy(() =>
+  import("./components/common/subscription-dialog").then((m) => ({
+    default: m.SubscriptionDialog,
+  })),
+);
 
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
@@ -88,6 +96,20 @@ function LegacySettingsRedirect() {
     params.get("success") === "true" || params.get("recharge") === "success";
 
   return <Navigate to={`${ROUTES.HOME}${isCheckoutSuccess ? "?recharge=success" : ""}`} replace />;
+}
+
+function GlobalPaymentDialogs() {
+  const isRechargeOpen = useRechargeStore((state) => state.isOpen);
+  const isSubscriptionOpen = useSubscriptionStore((state) => state.isOpen);
+
+  if (!isRechargeOpen && !isSubscriptionOpen) return null;
+
+  return (
+    <Suspense fallback={null}>
+      {isRechargeOpen ? <RechargeDialog /> : null}
+      {isSubscriptionOpen ? <SubscriptionDialog /> : null}
+    </Suspense>
+  );
 }
 
 function App() {
@@ -281,8 +303,7 @@ function App() {
                 />
               </Routes>
             ) : null}
-            <RechargeDialog />
-            <SubscriptionDialog />
+            <GlobalPaymentDialogs />
           </DialogsProvider>
         </SettingsProvider>
       </QueryClientProvider>
