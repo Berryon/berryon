@@ -22,10 +22,8 @@ import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../li
 import {
   assertMoodboardExists,
   assertOwnedImageAssets,
-  buildMoodboardSummary,
-  loadCoverAssets,
   loadMoodboardDetail,
-  loadMoodboardRows,
+  loadMoodboardSummaries,
 } from "./read-model";
 import { RemoteImageDownloadError, downloadRemoteImage } from "./remote-image";
 
@@ -96,10 +94,7 @@ const moodboardsRoute = new Hono()
       .orderBy(desc(moodboards.updatedAt), desc(moodboards.id))
       .limit(limit);
 
-    const boardIds = rows.map((board) => board.id);
-    const { groupedItems } = await loadMoodboardRows(session.user.id, boardIds);
-    const coverAssets = await loadCoverAssets(session.user.id, rows);
-    const items = rows.map((board) => buildMoodboardSummary(board, groupedItems, coverAssets));
+    const items = await loadMoodboardSummaries(session.user.id, rows);
     const nextCursor = rows.length === limit ? encodeMoodboardCursor(rows[rows.length - 1]) : null;
 
     return ok(c, { items, nextCursor });

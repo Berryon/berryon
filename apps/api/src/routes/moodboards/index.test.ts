@@ -177,6 +177,39 @@ describe("moodboard routes", () => {
     ]);
   });
 
+  it("keeps list summaries bounded while detail returns all moodboard images", async () => {
+    const user = await createTestUser();
+    sessionState.userId = user.id;
+    const imageAssets = await Promise.all(
+      Array.from({ length: 6 }, (_, index) => createImageAsset(user.id, `Reference ${index + 1}`)),
+    );
+    const app = createTestApp();
+    const post = (path: string, json: Record<string, unknown>) =>
+      app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(json),
+      });
+
+    const created = (await (
+      await post("/api/moodboards/create", {
+        name: "Large Board",
+        assetIds: imageAssets.map((asset) => asset.id),
+      })
+    ).json()) as MoodboardDetailJson;
+    const listed = (await (await post("/api/moodboards/list", {})).json()) as MoodboardListJson;
+    const detail = (await (
+      await post("/api/moodboards/get", { moodboardId: created.data.id })
+    ).json()) as MoodboardDetailJson;
+
+    expect(listed.data.items[0]).toMatchObject({ id: created.data.id, imageCount: 6 });
+    expect(listed.data.items[0].previewImages.map((image) => image.assetId)).toEqual(
+      imageAssets.slice(0, 4).map((asset) => asset.id),
+    );
+    expect(detail.data.items.map((item) => item.assetId)).toEqual(
+      imageAssets.map((asset) => asset.id),
+    );
+  });
   it("paginates moodboards by updated time and id without skipping newer UUIDs", async () => {
     const user = await createTestUser();
     sessionState.userId = user.id;
