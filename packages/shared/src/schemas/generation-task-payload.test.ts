@@ -25,6 +25,10 @@ describe("extractImageTaskPayload", () => {
       },
     });
 
+    expect(tagged.operation).toBe("generate");
+    if (tagged.operation !== "generate") {
+      throw new Error("Expected tagged generate payload");
+    }
     expect(tagged.metadata?.moodboard?.name).toBe("Editorial Glass");
     expect(tagged.metadata?.moodboard?.appliedReferenceImages).toEqual([
       "https://img.berryon.art/source.png",
