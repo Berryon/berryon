@@ -1,3 +1,4 @@
+import { appLogger } from "../../lib/logger";
 import type { EmitActionContext, SSEStream, ToolExecutionStatus } from "./tool-execution";
 import { getAgentToolDefinition } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
@@ -9,6 +10,8 @@ export type {
   ToolConfirmationRequest,
   ToolExecutionStatus,
 } from "./tool-execution";
+
+const actionLogger = appLogger.child({ component: "agent-emit-action" });
 
 export async function emitToolAction(
   tool: ToolUseAction,
@@ -27,7 +30,7 @@ export async function emitToolAction(
 
   if (!definition?.handler) {
     const error = `Unknown tool: ${tool.name}`;
-    console.warn("[Agent]", error);
+    actionLogger.warn({ toolName: tool.name, toolCallId: tool.toolUseId }, error);
     return { ...baseStatus, status: "error", error };
   }
 

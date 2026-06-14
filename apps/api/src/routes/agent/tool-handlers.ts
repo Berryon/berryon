@@ -30,6 +30,7 @@ async function emitActionStatus(
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
   const compiled = compileGenerationContext({
     prompt: String(tool.input.prompt || ""),
+    referenceImages: ctx.referenceImages,
     brandContext: ctx.brandContext,
     moodboardContext: ctx.moodboardContext,
     referenceLimit: 14,
@@ -105,6 +106,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
   const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
   const compiled = compileGenerationContext({
     prompt: String(tool.input.prompt || ""),
+    referenceImages: ctx.referenceImages,
     brandContext: ctx.brandContext,
     moodboardContext: ctx.moodboardContext,
     referenceLimit: maxReferenceImages,
@@ -171,6 +173,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
   const name = String(tool.input.name || "");
   const compiled = compileGenerationContext({
     prompt: String(tool.input.imagePrompt || ""),
+    referenceImages: ctx.referenceImages,
     brandContext: ctx.brandContext,
     moodboardContext: ctx.moodboardContext,
     referenceLimit: 14,

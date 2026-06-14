@@ -4,6 +4,7 @@ import type { AgentEvent, AgentMessageSegment } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
+import { appLogger } from "../../lib/logger";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 import type { ContextBudgetTelemetry } from "./context-budget";
@@ -18,6 +19,7 @@ import { getAgentToolDefinition } from "./tool-registry";
 import { type ToolUseAction, buildToolResult } from "./tool-result";
 
 const MAX_TURNS = 20;
+const runtimeLogger = appLogger.child({ component: "agent-runtime" });
 const TOOL_ACTION_LABELS: Record<string, string> = {
   arrange_shapes: "排列元素",
   create_character: "创建角色",
@@ -50,11 +52,13 @@ interface RunAgentRuntimeParams {
   }>;
   tools: Anthropic.Tool[];
   runId: string;
+  userMessageId?: string;
   projectId: string;
   userId: string;
   userMessage: string;
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
+  referenceImages?: string[];
   brandContext?: EmitActionContext["brandContext"];
   moodboardContext?: EmitActionContext["moodboardContext"];
   contextBudget?: ContextBudgetTelemetry;
@@ -217,17 +221,21 @@ export async function runAgentRuntime({
   initialMessages,
   tools,
   runId,
+  userMessageId,
   projectId,
   userId,
   userMessage,
   aiService,
   generationOverrides,
+  referenceImages,
   brandContext,
   moodboardContext,
   contextBudget,
 }: RunAgentRuntimeParams): Promise<void> {
-  const sessionId = crypto.randomUUID();
+  const sessionId = projectId;
+  const startedAt = new Date().toISOString();
   const sessionStart = performance.now();
+  const logCtx = { sessionId, runId, projectId };
   const turnLogs: TurnLog[] = [];
   const allMessageTexts: string[] = [];
   const assistantSegments: AgentMessageSegment[] = [];
@@ -236,7 +244,7 @@ export async function runAgentRuntime({
 
   const clientAbort = new AbortController();
   stream.onAbort(() => {
-    console.log("[Agent] SSE stream aborted by client");
+    runtimeLogger.info(logCtx, "sse stream aborted by client");
     clientAbort.abort();
   });
 
@@ -247,6 +255,7 @@ export async function runAgentRuntime({
       projectId,
       extraMessageTexts: [],
       generationOverrides,
+      referenceImages,
       brandContext,
       moodboardContext,
     };
@@ -255,11 +264,11 @@ export async function runAgentRuntime({
 
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       if (clientAbort.signal.aborted) {
-        console.log("[Agent] Client disconnected, stopping multi-turn loop");
+        runtimeLogger.info({ ...logCtx, turn }, "client disconnected, stopping multi-turn loop");
         break;
       }
 
-      console.log(`[Agent] === Turn ${turn + 1}/${MAX_TURNS} start ===`);
+      runtimeLogger.debug({ ...logCtx, turn }, "agent turn started");
       const turnResult = await streamAndEmitTurn(
         client,
         modelName,
@@ -324,7 +333,10 @@ export async function runAgentRuntime({
         turnResult.toolUseBlocks.length === 0 &&
         !turnResult.rawText.trim();
       if (isEmpty) {
-        console.warn(`[Agent] Turn ${turn + 1} returned empty response, emitting fallback`);
+        runtimeLogger.warn(
+          { ...logCtx, turn },
+          "agent turn returned empty response, emitting fallback",
+        );
         const fallback = "Sorry, I didn't generate a response. Please try again.";
         await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
         await stream.writeSSE({
@@ -341,9 +353,15 @@ export async function runAgentRuntime({
         break;
       }
 
-      console.log(
-        `[Agent] === Turn ${turn + 1} end === shouldContinue:`,
-        turnResult.shouldContinue,
+      runtimeLogger.debug(
+        {
+          ...logCtx,
+          turn,
+          shouldContinue: turnResult.shouldContinue,
+          toolNames: turnResult.toolUseBlocks.map((tool) => tool.name),
+          messageTextCount: turnResult.messageTexts.length,
+        },
+        "agent turn completed",
       );
 
       if (turnResult.confirmationRequests.length > 0) {
@@ -399,7 +417,7 @@ export async function runAgentRuntime({
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     sessionError = message;
-    console.error("[Agent] Stream error:", message);
+    runtimeLogger.error({ err, ...logCtx }, "agent stream error");
     await writeAgentEvent(runId, projectId, userId, "error", {
       message,
       retryable: true,
@@ -410,23 +428,42 @@ export async function runAgentRuntime({
       .where(eq(agentRuns.id, runId));
     await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
   } finally {
-    try {
-      writeSessionLog({
-        sessionId,
-        projectId,
-        userId,
-        timestamp: new Date().toISOString(),
-        userMessage,
-        model: modelName,
-        totalTurns: turnLogs.length,
-        totalDurationMs: performance.now() - sessionStart,
-        finalMessageTexts: allMessageTexts,
-        turns: turnLogs,
-        error: sessionError,
-      });
-    } catch {
-      // Logging must never crash the request
+    const totalDurationMs = performance.now() - sessionStart;
+    let status: "completed" | "failed" | "cancelled" | "waiting_for_confirmation";
+    if (clientAbort.signal.aborted) {
+      status = "cancelled";
+    } else if (sessionError) {
+      status = "failed";
+    } else {
+      status = finalRunStatus;
     }
+    runtimeLogger.info(
+      {
+        ...logCtx,
+        finalRunStatus: status,
+        totalTurns: turnLogs.length,
+        totalDurationMs: Math.round(totalDurationMs),
+        error: sessionError,
+      },
+      "agent runtime session finished",
+    );
+    writeSessionLog({
+      sessionId,
+      runId,
+      userMessageId,
+      projectId,
+      userId,
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      userMessage,
+      model: modelName,
+      status,
+      totalTurns: turnLogs.length,
+      totalDurationMs,
+      finalMessageTexts: allMessageTexts,
+      turns: turnLogs,
+      error: sessionError,
+    });
   }
 }
 

@@ -96,7 +96,8 @@ then call update_script
 \`\`\`
 
 ## Multi-Step Tasks
-If you call tools that need server-side execution (generate_image, generate_video, etc.), the system will return results and you can continue.
+Synchronous canvas tools can return results for follow-up reasoning in the same user request.
+Asynchronous generation tools such as generate_image, generate_video, and create_character only submit long-running tasks. After calling them, do not write a follow-up waiting or completion message based on the tool result. The UI renders task status from the structured generation_task segment, and actual completion notes are generated only after the task succeeds.
 Maximum 5 turns per user message.
 
 ## Image Prompt Best Practices
@@ -185,6 +186,7 @@ export function buildBudgetedDynamicSystemBlock(
   options: {
     recentSteps?: AgentRecentStepSummary[];
     moodboardContext?: MoodboardContext;
+    referenceImages?: string[];
     maxContextChars?: number;
   } = {},
 ): { block: TextBlockParam; budget: AgentContextBudget } {
@@ -192,6 +194,7 @@ export function buildBudgetedDynamicSystemBlock(
     canvasContext,
     brandContext,
     moodboardContext: options.moodboardContext,
+    referenceImages: options.referenceImages,
     modelPreferences,
     recentSteps: options.recentSteps,
     maxContextChars: options.maxContextChars,

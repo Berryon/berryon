@@ -296,7 +296,7 @@ describe("Agent chat message segments", () => {
     }
   });
 
-  it("persists an English server fallback text segment when the model returns only tool_use", async () => {
+  it("does not continue async generation submissions into stale waiting text", async () => {
     const taskId = "22222222-2222-4222-8222-222222222222";
     const prompt = "Premium sunscreen bottle on a sunlit beach";
     mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
@@ -331,7 +331,7 @@ describe("Agent chat message segments", () => {
     });
 
     expect(res.status).toBe(200);
-    await res.text();
+    const streamText = await res.text();
 
     const rows = (await getDb().execute(sql`
       SELECT content FROM "agent_messages"
@@ -342,9 +342,15 @@ describe("Agent chat message segments", () => {
     }>;
 
     expect(rows).toHaveLength(1);
+    expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+    expect(streamText).not.toContain("图片任务已提交");
     expect(rows[0].content[0]).toEqual({
       type: "text",
       content: "I'll generate an image.",
+    });
+    expect(rows[0].content).not.toContainEqual({
+      type: "text",
+      content: "图片任务已提交。",
     });
     expect(rows[0].content).toContainEqual({
       type: "generation_task",

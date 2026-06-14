@@ -17,6 +17,7 @@ export interface EmitActionContext {
   projectId: string;
   extraMessageTexts: string[];
   generationOverrides?: GenerationOverrides;
+  referenceImages?: string[];
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;
 }

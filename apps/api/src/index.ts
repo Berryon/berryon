@@ -3,12 +3,13 @@ import type { ServerType } from "@hono/node-server";
 import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { logger } from "hono/logger";
 import { auth } from "./auth";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
+import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
 import { ipRateLimit } from "./middleware/rate-limit";
+import { requestLogging } from "./middleware/request-logging";
 import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import adminShowcaseRoute from "./routes/admin-showcase";
@@ -48,10 +49,10 @@ if (proxyUrl) {
   import("undici")
     .then(({ ProxyAgent, setGlobalDispatcher }) => {
       setGlobalDispatcher(new ProxyAgent(proxyUrl));
-      console.log(`[Proxy] HTTP proxy configured: ${proxyUrl}`);
+      appLogger.info({ hasProxyUrl: true }, "http proxy configured");
     })
     .catch(() => {
-      console.warn("[Proxy] Failed to configure proxy: undici not available");
+      appLogger.warn("failed to configure http proxy: undici not available");
     });
 }
 
@@ -81,7 +82,7 @@ if (isSentryConfigured()) {
 
 // Global error handler - catches unhandled errors to prevent crashes
 baseApp.onError((err, c) => {
-  console.error("[Error] Unhandled error:", err.message, err.stack);
+  appLogger.error({ err }, "unhandled request error");
   return c.json(
     {
       success: false,
@@ -94,7 +95,7 @@ baseApp.onError((err, c) => {
   );
 });
 
-baseApp.use("*", logger());
+baseApp.use("*", requestLogging());
 
 // Global IP rate limit — first line of defense against floods on any path.
 // Unauthenticated and authenticated traffic both pass through this.
@@ -185,7 +186,13 @@ let server: ServerType | null = null;
 
 if (process.env.NODE_ENV !== "test") {
   const publicUrl = process.env.PORTLESS_URL || `http://localhost:${env.PORT}`;
-  console.log(`🚀 Server running on ${publicUrl}`);
+  appLogger.info(
+    {
+      publicUrl,
+      localLogFile: process.env.NODE_ENV === "production" ? undefined : getApiLogFilePath(),
+    },
+    "server running",
+  );
   server = serve({
     fetch: app.fetch,
     port: env.PORT,
@@ -197,24 +204,24 @@ if (process.env.NODE_ENV !== "test") {
  * Ensures in-flight requests complete and resources are cleaned up
  */
 async function gracefulShutdown(signal: string) {
-  console.log(`\n[Shutdown] ${signal} received, starting graceful shutdown...`);
+  appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
 
   // Give load balancer time to stop sending traffic (health check returns 503)
   const drainDelay = 5000;
-  console.log(`[Shutdown] Waiting ${drainDelay}ms for traffic to drain...`);
+  appLogger.info({ drainDelay }, "waiting for traffic to drain");
   await new Promise((resolve) => setTimeout(resolve, drainDelay));
 
   // Close HTTP server (stop accepting new connections)
   if (server) {
-    console.log("[Shutdown] Closing HTTP server...");
+    appLogger.info("closing http server");
     await new Promise<void>((resolve, reject) => {
       server!.close((err) => {
         if (err) {
-          console.error("[Shutdown] Error closing server:", err);
+          appLogger.error({ err }, "error closing http server");
           reject(err);
         } else {
-          console.log("[Shutdown] HTTP server closed");
+          appLogger.info("http server closed");
           resolve();
         }
       });
@@ -222,15 +229,15 @@ async function gracefulShutdown(signal: string) {
   }
 
   // Close database connections
-  console.log("[Shutdown] Closing database connections...");
+  appLogger.info("closing database connections");
   await closeDatabase();
-  console.log("[Shutdown] Database connections closed");
+  appLogger.info("database connections closed");
 
   if (isSentryConfigured()) {
     await Sentry.flush(2000);
   }
 
-  console.log("[Shutdown] Graceful shutdown complete");
+  appLogger.info("graceful shutdown complete");
   process.exit(0);
 }
 
@@ -240,12 +247,12 @@ process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 
 // Handle uncaught exceptions and unhandled rejections
 process.on("uncaughtException", (err) => {
-  console.error("[Fatal] Uncaught exception:", err);
+  appLogger.fatal({ err }, "uncaught exception");
   gracefulShutdown("uncaughtException");
 });
 
 process.on("unhandledRejection", (reason, promise) => {
-  console.error("[Fatal] Unhandled rejection at:", promise, "reason:", reason);
+  appLogger.error({ reason, promise }, "unhandled rejection");
   // Don't exit on unhandled rejection, just log it
   // This prevents the server from crashing on recoverable errors
 });

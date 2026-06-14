@@ -15,11 +15,13 @@ import { agentMessages, agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
 import { createLLMProvider } from "../../lib/llm-provider";
+import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
+import { writeSessionLog } from "./agent-logger";
 import { runAgentRuntime, writeAgentEvent } from "./agent-runtime";
 import {
   type AgentRecentStepSummary,
@@ -47,6 +49,7 @@ const chatRequestSchema = z.object({
   canvasContext: agentContextSchema,
   selectedSkillId: z.string().min(1).optional(),
   generationOverrides: generationOverridesSchema,
+  referenceImages: z.array(z.string().min(1)).max(14).optional(),
   brandContext: brandContextSchema.optional(),
   moodboardId: z.string().uuid().optional(),
 });
@@ -54,12 +57,13 @@ const chatRequestSchema = z.object({
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 const chatRoute = new Hono();
+const chatLogger = appLogger.child({ component: "agent-chat-route" });
 
 async function loadServerBrandContext(projectId: string) {
   try {
     return buildBrandContextForAgent(await readBrandBrief(projectId));
   } catch (error) {
-    console.warn("[Agent] Failed to load brand brief:", error);
+    chatLogger.warn({ err: error, projectId }, "failed to load brand brief for agent");
     return null;
   }
 }
@@ -147,6 +151,8 @@ chatRoute.post("/", async (c) => {
     selectedSkillId: body.selectedSkillId,
   });
   if (skillRoute.kind === "needs_choice") {
+    const startedAt = new Date().toISOString();
+    const startMs = performance.now();
     const [userMessage] = await db
       .insert(agentMessages)
       .values({
@@ -183,6 +189,22 @@ chatRoute.post("/", async (c) => {
     await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
       role: "assistant",
       text: choiceMessage,
+    });
+    writeSessionLog({
+      sessionId: body.projectId,
+      projectId: body.projectId,
+      userId: session.user.id,
+      runId: agentRun.id,
+      userMessageId: userMessage.id,
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      userMessage: body.message,
+      model: "skill-router",
+      status: "completed",
+      totalTurns: 0,
+      totalDurationMs: performance.now() - startMs,
+      finalMessageTexts: [choiceMessage],
+      turns: [],
     });
 
     return streamSSE(c, async (stream) => {
@@ -234,7 +256,11 @@ chatRoute.post("/", async (c) => {
     body.canvasContext,
     brandContext ?? undefined,
     body.generationOverrides,
-    { recentSteps, moodboardContext: moodboardContext ?? undefined },
+    {
+      recentSteps,
+      moodboardContext: moodboardContext ?? undefined,
+      referenceImages: body.referenceImages,
+    },
   );
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const systemBlocks = [
@@ -275,11 +301,13 @@ chatRoute.post("/", async (c) => {
       initialMessages: messages.map((message) => ({ ...message })),
       tools: agentTools,
       runId: agentRun.id,
+      userMessageId: userMessage.id,
       projectId: body.projectId,
       userId: session.user.id,
       userMessage: body.message,
       aiService: c.var.aiService,
       generationOverrides: body.generationOverrides,
+      referenceImages: body.referenceImages,
       brandContext: brandContext ?? undefined,
       moodboardContext: moodboardContext ?? undefined,
       contextBudget: dynamicContext.budget.telemetry,

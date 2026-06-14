@@ -1,5 +1,6 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createTurnLog } from "./agent-logger";
+import { buildSessionLogEvents, createTurnLog, getSessionLogFilePath } from "./agent-logger";
 
 describe("agent logger", () => {
   it("flags tool-only provider turns that omit message text", () => {
@@ -18,5 +19,74 @@ describe("agent logger", () => {
     });
 
     expect(log.anomalies).toContain("TOOL_USE_WITHOUT_MESSAGE");
+  });
+
+  it("builds append-only typed events for one session run", () => {
+    const turn = createTurnLog("project-1", 0, {
+      model: "MiniMax-M2.7",
+      systemPromptChars: 1000,
+      messageCount: 1,
+      toolCount: 9,
+      rawText: "<message>I will generate an image.</message>",
+      stopReason: "tool_use",
+      ttfcMs: 800,
+      totalMs: 1800,
+      hasMessageTag: true,
+      toolUseBlocks: [{ name: "generate_image", inputKeys: ["prompt"] }],
+      shouldContinue: false,
+    });
+
+    const events = buildSessionLogEvents(
+      {
+        sessionId: "project-1",
+        projectId: "project-1",
+        userId: "user-1",
+        runId: "run-1",
+        userMessageId: "message-1",
+        startedAt: "2026-06-12T06:00:00.000Z",
+        finishedAt: "2026-06-12T06:00:02.000Z",
+        userMessage: "Generate a Xinjiang landscape image",
+        model: "MiniMax-M2.7",
+        status: "completed",
+        totalTurns: 1,
+        totalDurationMs: 1234.56,
+        finalMessageTexts: ["I will generate an image."],
+        turns: [turn],
+      },
+      { includeSessionStarted: true },
+    );
+
+    expect(events.map((event) => event.type)).toEqual([
+      "session_started",
+      "user_message",
+      "agent_run_started",
+      "llm_turn",
+      "assistant_message",
+      "agent_run_finished",
+    ]);
+    expect(events[1]).toMatchObject({
+      type: "user_message",
+      sessionId: "project-1",
+      runId: "run-1",
+      messageId: "message-1",
+      text: "Generate a Xinjiang landscape image",
+    });
+    expect(events[3]).toMatchObject({
+      type: "llm_turn",
+      sessionId: "project-1",
+      runId: "run-1",
+      turn: { turnIndex: 0 },
+    });
+    expect(events[5]).toMatchObject({
+      type: "agent_run_finished",
+      status: "completed",
+      totalDurationMs: 1235,
+      finalMessageTextCount: 1,
+    });
+  });
+
+  it("uses a stable session jsonl file per project", () => {
+    const path = getSessionLogFilePath("project/one");
+    expect(path.endsWith(join("logs", "agent", "project_one", "session.jsonl"))).toBe(true);
   });
 });

@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
+import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
 import type {
   EmitActionContext,
@@ -20,6 +21,7 @@ import type { ToolUseAction } from "./tool-result";
 import { extractMessagePayload, parseMessages } from "./xml-parser";
 
 const MAX_TOKENS = 8192;
+const streamLogger = appLogger.child({ component: "agent-stream-turn" });
 const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
   arrange_shapes: "I'll arrange the canvas elements.",
   create_character: "I'll create a character.",
@@ -125,7 +127,10 @@ export async function streamAndEmitTurn(
   let abortHandler: (() => void) | undefined;
   if (abortSignal) {
     abortHandler = () => {
-      console.log("[Agent] Client disconnected, aborting LLM stream");
+      streamLogger.info(
+        { requestHash, model: modelName },
+        "client disconnected, aborting llm stream",
+      );
       messageStream.abort();
     };
     if (abortSignal.aborted) {
@@ -140,13 +145,16 @@ export async function streamAndEmitTurn(
     for await (const event of messageStream) {
       // Check if aborted mid-stream (defensive, stream should already be aborted)
       if (abortSignal?.aborted || stream.aborted) {
-        console.log("[Agent] Detected abort during stream iteration, breaking");
+        streamLogger.info({ requestHash, model: modelName }, "detected abort during llm stream");
         break;
       }
 
       if (!llmFirstChunk) {
         llmFirstChunk = performance.now();
-        console.log(`[Agent] LLM first chunk: ${(llmFirstChunk - llmStart).toFixed(0)}ms`);
+        streamLogger.debug(
+          { requestHash, model: modelName, ttfcMs: Math.round(llmFirstChunk - llmStart) },
+          "llm first chunk received",
+        );
       }
       if (event.type === "content_block_start") {
         if (event.content_block.type === "tool_use") {
@@ -221,7 +229,15 @@ export async function streamAndEmitTurn(
               input,
             });
           } catch {
-            console.warn("[Agent] Failed to parse tool input:", currentToolInput.slice(0, 200));
+            streamLogger.warn(
+              {
+                requestHash,
+                model: modelName,
+                toolName: currentToolName,
+                inputPreview: currentToolInput.slice(0, 200),
+              },
+              "failed to parse tool input",
+            );
           }
           currentToolName = "";
           currentToolId = "";
@@ -325,19 +341,36 @@ export async function streamAndEmitTurn(
     toolStatuses.push(await emitToolAction(tool, stream, turnCtx));
   }
 
-  // Flow control: continue only if LLM requested tool_use and there are tools to process
-  const shouldContinue =
-    confirmationRequests.length === 0 && finalStopReason === "tool_use" && toolUseBlocks.length > 0;
+  const hasSubmittedAsyncGenerationTask = toolStatuses.some(
+    (status) => status.status === "pending" && Boolean(status.generationTask),
+  );
 
-  console.log(
-    `[Agent] LLM timing: total=${(llmEnd - llmStart).toFixed(0)}ms, TTFC=${llmFirstChunk ? (llmFirstChunk - llmStart).toFixed(0) : "N/A"}ms`,
+  // Flow control: continue only for synchronous tool results. Async generation tasks are
+  // represented by generation_task segments and complete outside the current LLM turn.
+  const shouldContinue =
+    confirmationRequests.length === 0 &&
+    !hasSubmittedAsyncGenerationTask &&
+    finalStopReason === "tool_use" &&
+    toolUseBlocks.length > 0;
+
+  streamLogger.info(
+    {
+      requestHash,
+      model: modelName,
+      totalMs: Math.round(llmEnd - llmStart),
+      ttfcMs: llmFirstChunk ? Math.round(llmFirstChunk - llmStart) : null,
+      toolNames: toolUseBlocks.map((t) => t.name),
+      stopReason: finalStopReason,
+      shouldContinue,
+      hasMessageTag: everEnteredMessage,
+      rawTextChars: fullText.length,
+      messageCount: turnMessages.length,
+      toolCount: tools.length,
+      asyncGenerationSubmitted: hasSubmittedAsyncGenerationTask,
+    },
+    "agent llm turn completed",
   );
-  console.log("[Agent] Raw text:", fullText.slice(0, 500));
-  console.log(
-    "[Agent] Tool use blocks:",
-    toolUseBlocks.map((t) => t.name),
-  );
-  console.log("[Agent] Stop reason:", finalStopReason, "shouldContinue:", shouldContinue);
+  streamLogger.debug({ requestHash, model: modelName, rawText: fullText }, "agent llm raw text");
 
   const turnLogData: TurnResult["turnLogData"] = {
     model: modelName,

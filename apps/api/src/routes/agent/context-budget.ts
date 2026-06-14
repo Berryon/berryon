@@ -43,6 +43,7 @@ export interface BuildContextBudgetParams {
   canvasContext: AgentContextInput;
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;
+  referenceImages?: string[];
   modelPreferences?: AgentModelPreferencesLike;
   recentSteps?: AgentRecentStepSummary[];
   maxContextChars?: number;
@@ -52,6 +53,7 @@ export function buildContextBudget({
   canvasContext,
   brandContext,
   moodboardContext,
+  referenceImages,
   modelPreferences,
   recentSteps = [],
   maxContextChars = DEFAULT_MAX_CONTEXT_CHARS,
@@ -68,6 +70,7 @@ export function buildContextBudget({
     formatTaskSummaries(canvasContext.taskSummaries ?? []),
     formatRecentSteps(recentSteps),
     formatBrandSummary(brandContext),
+    formatExplicitReferenceImages(referenceImages),
     formatMoodboardSummary(moodboardContext),
     formatModelPreferences(modelPreferences),
   ].filter(Boolean);
@@ -196,6 +199,17 @@ Moodboard rules:
 - Treat this as loose visual taste for color, lighting, texture, medium, composition, and mood.
 - The backend will attach available moodboard references automatically when generation tools run.
 - If the user's explicit request conflicts with the moodboard, prioritize the user's explicit request.`;
+}
+
+function formatExplicitReferenceImages(referenceImages?: string[]) {
+  if (!referenceImages?.length) return "";
+  return `\n## User-Attached Reference Images
+- Count: ${referenceImages.length}
+
+Reference rules:
+- The user explicitly attached these images for this message.
+- Treat them as primary visual references for generation when relevant.
+- The backend will attach these references automatically when generation tools run.`;
 }
 
 function formatVisualReferences(brandContext: BrandContext): string {

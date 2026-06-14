@@ -379,6 +379,50 @@ describe("Agent Chat Route", () => {
       expect(firstLlmCall.system[1].text).not.toContain("base64,abc");
     });
 
+    it("should attach explicit reference images to generated image requests", async () => {
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockStreamWithTools(
+          "<message>Generating with your references.</message>",
+          [
+            {
+              id: "toolu_01",
+              name: "generate_image",
+              input: {
+                prompt: "A premium product hero image",
+                aspectRatio: "1:1",
+              },
+            },
+          ],
+          "tool_use",
+        ),
+      );
+
+      const app = createTestApp();
+      const res = await app.request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validRequestBody,
+          brandContext,
+          referenceImages: ["https://cdn.example.com/reference.png"],
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      await res.text();
+
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+      const submitted = mockSubmitGenerationTask.mock.calls[0][0];
+      expect(submitted.request.referenceImages).toEqual([
+        "https://cdn.example.com/reference.png",
+        "data:image/png;base64,abc",
+      ]);
+
+      const firstLlmCall = mockMessagesStream.mock.calls[0][0];
+      expect(firstLlmCall.system[1].text).toContain("User-Attached Reference Images");
+      expect(firstLlmCall.system[1].text).toContain("Count: 1");
+    });
+
     it("should handle empty canvas context", async () => {
       const app = createTestApp();
       const res = await app.request("/chat", {
