@@ -2,7 +2,6 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
-import { PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -374,59 +373,36 @@ export function ChatPanelComposer() {
         className="sr-only"
         onChange={handleReferenceFiles}
       />
-      <div className="rounded-[14px] bg-muted/55 p-2 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
-        <ComposerContextRow
-          referenceImages={referenceImages}
-          onRemoveReferenceImage={removeReferenceImage}
-        />
-        <div className="mt-2 flex items-end gap-2">
-          <div className="relative min-w-0 flex-1">
-            {showMentionMenu ? (
-              <ChatComposerMentionMenu
-                candidates={filteredMentionCandidates}
-                activeIndex={activeMentionIndex}
-                onActiveIndexChange={setActiveMentionIndex}
-                onSelectCandidate={handleSelectMentionCandidate}
-                onSelectAction={handleSelectMentionAction}
-              />
-            ) : null}
-            <textarea
-              ref={textareaRef}
-              value={composerDraft}
-              onChange={handleInput}
-              onKeyDown={handleKeyDown}
-              onSelect={(event) =>
-                refreshMentionTrigger(event.currentTarget.value, event.currentTarget.selectionStart)
-              }
-              placeholder={
-                hasSelection ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")
-              }
-              rows={1}
-              disabled={isWorking || !editorRef}
-              className="min-h-[72px] w-full resize-none rounded-[12px] bg-background/[0.72] px-3 py-3 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-background/90 focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+      <div className="overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25">
+        <div className="relative min-h-[138px] px-4 pb-2 pt-4">
+          <ComposerContextRow
+            referenceImages={referenceImages}
+            onRemoveReferenceImage={removeReferenceImage}
+          />
+          {showMentionMenu ? (
+            <ChatComposerMentionMenu
+              candidates={filteredMentionCandidates}
+              activeIndex={activeMentionIndex}
+              onActiveIndexChange={setActiveMentionIndex}
+              onSelectCandidate={handleSelectMentionCandidate}
+              onSelectAction={handleSelectMentionAction}
             />
-          </div>
-          {isWorking ? (
-            <button
-              type="button"
-              onClick={interrupt}
-              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-background/90 px-3 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              aria-label={t("chat.stopGeneration")}
-            >
-              <SquareIcon className="h-4 w-4" />
-              <span className="text-xs font-medium">{t("chat.stopGenerationHint")}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSend}
-              disabled={!composerDraft.trim() || !projectId || !editorRef}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
-              aria-label={t("chat.sendMessage")}
-            >
-              <PaperPlaneTiltIcon className="h-4 w-4" />
-            </button>
-          )}
+          ) : null}
+          <textarea
+            ref={textareaRef}
+            value={composerDraft}
+            onChange={handleInput}
+            onKeyDown={handleKeyDown}
+            onSelect={(event) =>
+              refreshMentionTrigger(event.currentTarget.value, event.currentTarget.selectionStart)
+            }
+            placeholder={
+              hasSelection ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")
+            }
+            rows={1}
+            disabled={isWorking || !editorRef}
+            className="min-h-[96px] w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50"
+          />
         </div>
         <ComposerControlRow
           referenceDisabled={
@@ -436,20 +412,11 @@ export function ChatPanelComposer() {
           onUploadReference={handleUploadReference}
           onPickReferenceFromCanvas={handlePickReferenceFromCanvas}
           onUseSelectedCanvasReferences={handleUseSelectedCanvasReferences}
+          isWorking={isWorking}
+          canSend={!!composerDraft.trim() && !!projectId && !!editorRef}
+          onSend={handleSend}
+          onInterrupt={interrupt}
         />
-        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
-          {isWorking ? (
-            <>
-              <span>{t("chat.workingLabel")}</span>
-              <span>{t("chat.stopGenerationHint")}</span>
-            </>
-          ) : (
-            <>
-              <span>{t("chat.composerHint")}</span>
-              <span>{t("chat.composerHintNewline")}</span>
-            </>
-          )}
-        </div>
       </div>
     </div>
   );

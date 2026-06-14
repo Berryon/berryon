@@ -354,7 +354,7 @@ describe("Agent chat runtime events", () => {
     });
   });
 
-  it("persists confirmation requests without executing destructive tools", async () => {
+  it("executes destructive tools without rendering a confirmation gate", async () => {
     mockMessagesStream.mockImplementationOnce(() => createMockDeleteStream());
 
     const app = createTestApp();
@@ -374,8 +374,8 @@ describe("Agent chat runtime events", () => {
 
     expect(res.status).toBe(200);
     const streamText = await res.text();
-    expect(streamText).not.toContain("event: action");
-    expect(streamText).not.toContain('"_type":"delete_shape"');
+    expect(streamText).toContain("event: action");
+    expect(streamText).toContain('"_type":"delete_shape"');
 
     const database = getDb();
     const runs = (await database.execute(sql`
@@ -384,7 +384,7 @@ describe("Agent chat runtime events", () => {
       WHERE project_id = ${projectId} AND user_id = 'test-user-id'
     `)) as unknown as Array<{ id: string; status: string }>;
     expect(runs).toHaveLength(1);
-    expect(runs[0].status).toBe("waiting_for_confirmation");
+    expect(runs[0].status).toBe("completed");
 
     const events = (await database.execute(sql`
       SELECT type, payload
@@ -393,29 +393,26 @@ describe("Agent chat runtime events", () => {
       ORDER BY created_at ASC, id ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
 
-    expect(events.map((event) => event.type)).toEqual([
-      "text_segment",
-      "text_segment",
-      "tool_call",
-      "tool_status",
-      "confirmation_request",
-    ]);
-    expect(events[3].payload).toMatchObject({
+    expect(events.map((event) => event.type)).not.toContain("confirmation_request");
+    const deleteStatus = events.find(
+      (event) => event.type === "tool_status" && event.payload.toolCallId === "toolu_delete",
+    );
+    const deleteCanvasChange = events.find(
+      (event) => event.type === "canvas_change" && event.payload.action === "delete",
+    );
+    expect(deleteStatus?.payload).toMatchObject({
       toolCallId: "toolu_delete",
       toolName: "delete_shape",
-      status: "pending",
-      requiresConfirmation: true,
+      status: "success",
+      requiresConfirmation: false,
     });
-    expect(events[4].payload).toMatchObject({
-      status: "pending",
-      toolCallId: "toolu_delete",
-      toolName: "delete_shape",
-      toolInput: { shapeId: "shape:danger" },
-      destructive: true,
+    expect(deleteCanvasChange?.payload).toMatchObject({
+      action: "delete",
+      shapeIds: ["shape:danger"],
     });
   });
 
-  it("persists exact credit estimates on high-cost generation confirmation requests", async () => {
+  it("submits high-cost generation without a confirmation request", async () => {
     mockMessagesStream.mockImplementationOnce(() => createMockVideoConfirmationStream());
 
     const app = createTestApp();
@@ -446,14 +443,14 @@ describe("Agent chat runtime events", () => {
       WHERE project_id = ${projectId} AND user_id = 'test-user-id'
       ORDER BY created_at ASC, id ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
-    const confirmation = events.find((event) => event.type === "confirmation_request");
+    const toolStatus = events.find((event) => event.type === "tool_status");
 
-    expect(confirmation?.payload).toMatchObject({
+    expect(events.map((event) => event.type)).not.toContain("confirmation_request");
+    expect(toolStatus?.payload).toMatchObject({
       status: "pending",
       toolCallId: "toolu_video",
       toolName: "generate_video",
-      estimatedCredits: 120,
-      costEstimateKind: "exact",
+      requiresConfirmation: false,
     });
   });
 });

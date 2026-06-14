@@ -9,6 +9,7 @@ const GENERATION_TOOL_EVENT_NAMES = new Set([
 export function getVisibleAgentEvents(events: AgentEvent[], hasChatHistory: boolean): AgentEvent[] {
   return events.filter((event) => {
     if (event.type === "tool_call") return false;
+    if (event.type === "confirmation_request") return false;
     if (hasChatHistory && event.type === "text_segment") return false;
     if (
       hasChatHistory &&

@@ -96,6 +96,12 @@ describe("agent tool registry contract", () => {
     expect(buildAgentTools().map((tool) => tool.name)).toEqual(expectedNames);
   });
 
+  it("does not expose runtime confirmation gates in the current product flow", () => {
+    expect(agentToolRegistry.map((tool) => [tool.name, tool.requiresConfirmation])).toEqual(
+      agentToolRegistry.map((tool) => [tool.name, false]),
+    );
+  });
+
   it("derives default Anthropic tools from the registry definitions", () => {
     expect(buildAgentTools()).toEqual(agentToolRegistry.map((tool) => tool.anthropicTool));
   });

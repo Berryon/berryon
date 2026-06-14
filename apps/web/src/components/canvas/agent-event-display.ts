@@ -1,6 +1,5 @@
 import type {
   AgentCanvasChangeEvent,
-  AgentConfirmationRequestEvent,
   AgentErrorEvent,
   AgentEvent,
   AgentMediaResultEvent,
@@ -13,7 +12,6 @@ type AgentDisplayEvent =
   | AgentToolStatusEvent
   | AgentMediaResultEvent
   | AgentCanvasChangeEvent
-  | AgentConfirmationRequestEvent
   | AgentErrorEvent
   | AgentTextSegmentEvent
   | AgentSuggestionEvent;
@@ -22,7 +20,6 @@ export type AgentEventDisplayItem =
   | { type: "tool_status"; event: AgentToolStatusEvent; count: number }
   | { type: "media_result"; event: AgentMediaResultEvent; count: number }
   | { type: "canvas_change"; event: AgentCanvasChangeEvent; count: number }
-  | { type: "confirmation_request"; event: AgentConfirmationRequestEvent; count: number }
   | { type: "error"; event: AgentErrorEvent; count: number }
   | { type: "text_segment"; event: AgentTextSegmentEvent; count: number }
   | { type: "suggestion"; event: AgentSuggestionEvent; count: number };
@@ -66,6 +63,7 @@ export function getAgentEventDisplayItems(events: AgentEvent[]): AgentEventDispl
 
 function toDisplayEvent(event: AgentEvent, hasCanvasChange: boolean): AgentDisplayEvent | null {
   if (event.type === "tool_call") return null;
+  if (event.type === "confirmation_request") return null;
 
   if (event.type === "tool_status" && shouldSuppressToolStatus(event, hasCanvasChange)) {
     return null;

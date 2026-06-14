@@ -123,7 +123,7 @@ export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
     execution: "server",
     mutatesCanvas: true,
     costsCredits: true,
-    requiresConfirmation: true,
+    requiresConfirmation: false,
     parallelSafe: false,
     handler: handleGenerateVideo,
     renderHint: {
@@ -330,7 +330,7 @@ export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: true,
+    requiresConfirmation: false,
     parallelSafe: false,
     handler: handleDeleteShape,
     renderHint: {

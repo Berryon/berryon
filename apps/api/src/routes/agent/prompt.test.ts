@@ -177,6 +177,7 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Never return a tool call by itself");
     expect(prompt).toContain("<message>我会生成一张产品主视觉。</message>");
     expect(prompt).toContain("then call generate_image");
+    expect(prompt).toContain("then call delete_shape");
     expect(prompt).toContain("This also applies after receiving tool_result");
     expect(prompt).toContain(
       "Advice, critique, planning, and visual direction requests are chat-only",

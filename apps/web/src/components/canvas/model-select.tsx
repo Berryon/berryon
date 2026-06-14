@@ -2,7 +2,7 @@ import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
-import { CaretDownIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ImageIcon, SparkleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import {
   type ImageModelConfig,
   type VideoModelConfig,
@@ -21,6 +21,10 @@ interface ModelSelectProps {
   className?: string;
   placement?: "top" | "bottom";
   surface?: "glass" | "solid";
+  autoOption?: {
+    label: string;
+    onSelect: () => void;
+  };
   mediaMode: MediaMode;
   currentModel: ImageModelConfig;
   currentVideoModel: VideoModelConfig;
@@ -33,6 +37,7 @@ export function ModelSelect({
   className,
   placement = "top",
   surface = "glass",
+  autoOption,
   mediaMode,
   currentModel,
   currentVideoModel,
@@ -121,6 +126,19 @@ export function ModelSelect({
 
           {/* Model list */}
           <div className="p-1">
+            {autoOption ? (
+              <button
+                type="button"
+                onClick={() => {
+                  autoOption.onSelect();
+                  setOpen(false);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+              >
+                <SparkleIcon className="h-4 w-4 shrink-0" />
+                <span className="font-medium">{autoOption.label}</span>
+              </button>
+            ) : null}
             {models.map((model) => {
               const isActive = model.id === activeModel.id;
               const icon = getModelIcon(model.id, model.provider);

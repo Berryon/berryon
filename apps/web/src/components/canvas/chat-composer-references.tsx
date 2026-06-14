@@ -81,8 +81,8 @@ export function ReferenceChip({
     <span className="group relative inline-flex shrink-0">
       <Tooltip delayDuration={200}>
         <TooltipTrigger asChild>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 py-0.5 pr-3 pl-0.5 text-xs text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
-            <span className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted">
+          <span className="inline-flex h-9 max-w-[156px] items-center gap-2 rounded-full border border-border/80 bg-background/[0.86] py-1 pr-3.5 pl-1 text-sm text-foreground shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)] transition-colors group-hover:border-border group-hover:bg-background">
+            <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_hsl(var(--border)/0.55)]">
               <OptimizedCdnImage
                 src={refImage.src}
                 preset="tiny"
@@ -93,11 +93,11 @@ export function ReferenceChip({
               />
               {isUploading ? (
                 <span className="absolute inset-0 flex items-center justify-center bg-background/75">
-                  <SpinnerGapIcon className="h-3 w-3 animate-spin text-muted-foreground" />
+                  <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
                 </span>
               ) : null}
             </span>
-            <span className="font-medium">{t("chat.referenceImageLabel")}</span>
+            <span className="min-w-0 truncate font-medium">{t("chat.referenceImageLabel")}</span>
           </span>
         </TooltipTrigger>
         <TooltipContent
@@ -122,10 +122,10 @@ export function ReferenceChip({
           event.stopPropagation();
           onRemove(refImage.id);
         }}
-        className="-right-1 -top-1 absolute flex h-4 w-4 items-center justify-center rounded-full border border-border/80 bg-popover text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-accent hover:text-foreground focus:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-focus-within:opacity-100 group-hover:opacity-100"
+        className="-right-1 -top-1 absolute z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-border/80 bg-popover text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-accent hover:text-foreground focus:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-focus-within:opacity-100 group-hover:opacity-100"
         aria-label={t("chat.removeReferenceImage")}
       >
-        <XIcon className="h-2.5 w-2.5" weight="bold" />
+        <XIcon className="h-3 w-3" weight="bold" />
       </button>
     </span>
   );
@@ -151,7 +151,7 @@ export function ComposerReferenceMenu({
         <button
           type="button"
           disabled={disabled}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background/85 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
           aria-label={t("chat.addReference")}
         >
           <PlusIcon className="h-4 w-4" />

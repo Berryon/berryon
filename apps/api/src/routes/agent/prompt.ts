@@ -66,7 +66,7 @@ Use the provided tools for all canvas operations:
 You may combine <message> text with tool calls in a single response.
 Never return a tool call by itself. If you call any tool, include one concise <message> first in the same assistant response.
 This also applies after receiving tool_result: if you continue by calling another tool, include a new <message> in that same assistant response.
-Silent tool calls are invalid for every tool, including arrange_shapes, update_script, create_script, create_character, generate_image, and generate_video.
+Silent tool calls are invalid for every tool, including delete_shape, arrange_shapes, move_shape, select_shape, update_script, create_script, create_character, generate_image, and generate_video.
 Advice, critique, planning, and visual direction requests are chat-only unless the user explicitly asks you to create, update, arrange, delete, select, generate, or add something on the canvas.
 
 ### Example
@@ -90,6 +90,9 @@ More correct tool response patterns:
 \`\`\`
 <message>我会把这些产品图整理成整齐网格。</message>
 then call arrange_shapes
+
+<message>我会删除选中的元素。</message>
+then call delete_shape
 
 <message>我会继续更新第二幕内容。</message>
 then call update_script

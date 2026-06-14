@@ -20,11 +20,21 @@ test("chat panel keeps composer visually separated from the message stream", () 
 
 test("chat panel composer exposes stronger chat affordances", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+  const controlsSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-controls.tsx"),
+    "utf8",
+  );
+  const contextSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-context-row.tsx"),
+    "utf8",
+  );
 
   assert.match(source, /localStorage/);
-  assert.match(source, /chat\.composerHint/);
-  assert.match(source, /chat\.composerHintNewline/);
-  assert.match(source, /chat\.selectedContextLabel/);
+  assert.match(source, /rounded-\[24px\]/);
+  assert.match(source, /<ComposerControlRow/);
+  assert.match(controlsSource, /onInterrupt/);
+  assert.match(controlsSource, /chat\.sendMessage/);
+  assert.match(contextSource, /chat\.selectedContextLabel/);
   assert.match(source, /autoFocus|focus\(\)/);
 });
 
@@ -59,7 +69,10 @@ test("canvas top bar caps the project name save capsule width", () => {
 });
 
 test("chat panel composer lets users remove individual selected canvas context chips", () => {
-  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+  const source = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-context-row.tsx"),
+    "utf8",
+  );
   const enLocale = readFileSync(
     resolve(import.meta.dirname, "../../locales/en/canvas-chat.ts"),
     "utf8",
@@ -95,8 +108,12 @@ test("chat panel content keeps the empty state focused without speculative abili
 });
 
 test("chat panel surfaces clearer working and retry feedback", () => {
-  const composerSource = readFileSync(
-    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+  const controlsSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-controls.tsx"),
+    "utf8",
+  );
+  const panelContentSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-content.tsx"),
     "utf8",
   );
   const contentSource = readFileSync(
@@ -104,8 +121,8 @@ test("chat panel surfaces clearer working and retry feedback", () => {
     "utf8",
   );
 
-  assert.match(composerSource, /chat\.workingLabel/);
-  assert.match(composerSource, /chat\.stopGenerationHint/);
+  assert.match(panelContentSource, /chat\.workingLabel/);
+  assert.match(controlsSource, /chat\.stopGeneration/);
   assert.match(contentSource, /chat\.retryAction/);
   assert.match(contentSource, /chat\.errorStateLabel/);
 });
@@ -119,14 +136,14 @@ test("chat panel content renders Agent Runtime v2 event cards when a run is acti
   assert.match(source, /<AgentEventCards[\s\S]*events=\{visibleAgentEvents\}/);
 });
 
-test("chat panel wires confirmation cards to backend decisions", () => {
+test("chat panel does not wire confirmation cards into the user timeline", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
 
-  assert.match(source, /decideAgentConfirmation/);
-  assert.match(source, /handleConfirmConfirmation/);
-  assert.match(source, /handleCancelConfirmation/);
-  assert.match(source, /onConfirmConfirmation=\{handleConfirmConfirmation\}/);
-  assert.match(source, /onCancelConfirmation=\{handleCancelConfirmation\}/);
+  assert.doesNotMatch(source, /decideAgentConfirmation/);
+  assert.doesNotMatch(source, /handleConfirmConfirmation/);
+  assert.doesNotMatch(source, /handleCancelConfirmation/);
+  assert.doesNotMatch(source, /onConfirmConfirmation/);
+  assert.doesNotMatch(source, /onCancelConfirmation/);
 });
 
 test("chat panel hides runtime-only event cards from the user-facing timeline", () => {
@@ -192,7 +209,7 @@ test("chat panel keeps generation status and media results inside message-owned 
   ]);
 });
 
-test("chat panel keeps confirmation and error events visible with chat history", () => {
+test("chat panel suppresses confirmation events and keeps errors visible with chat history", () => {
   const confirmationEvent = {
     id: "event-confirmation",
     runId: "run-1",
@@ -215,10 +232,8 @@ test("chat panel keeps confirmation and error events visible with chat history",
     },
   } satisfies AgentEvent;
 
-  assert.deepEqual(getVisibleAgentEvents([confirmationEvent, errorEvent], true), [
-    confirmationEvent,
-    errorEvent,
-  ]);
+  assert.deepEqual(getVisibleAgentEvents([confirmationEvent, errorEvent], true), [errorEvent]);
+  assert.deepEqual(getVisibleAgentEvents([confirmationEvent], false), []);
 });
 
 test("chat panel hydrates Agent Runtime v2 events when a project is open", () => {
@@ -247,15 +262,4 @@ test("agent client sends selected Product Skill with the chat request", () => {
 
   assert.match(source, /selectedSkillId/);
   assert.match(source, /setSelectedSkillId\(null\)/);
-});
-
-test("agent client confirms pending tool actions through the shared SSE action path", () => {
-  const source = readFileSync(
-    resolve(import.meta.dirname, "../../lib/agent/agent-client.ts"),
-    "utf8",
-  );
-
-  assert.match(source, /confirmations\/\$\{decision\}/);
-  assert.match(source, /streamEvents/);
-  assert.match(source, /processSSEEvent\(`event: \$\{event\.event\}\\ndata: \$\{event\.data\}`/);
 });

@@ -4,14 +4,12 @@ import {
   CircleNotchIcon,
   CursorClickIcon,
   ImageIcon,
-  QuestionIcon,
   SparkleIcon,
   VideoCameraIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
 import type {
   AgentCanvasChangeEvent,
-  AgentConfirmationRequestEvent,
   AgentErrorEvent,
   AgentEvent,
   AgentMediaResultEvent,
@@ -23,8 +21,6 @@ import { type AgentEventDisplayItem, getAgentEventDisplayItems } from "./agent-e
 interface AgentEventCardsProps {
   events: AgentEvent[];
   onAddMediaToCanvas?: (event: AgentMediaResultEvent) => void;
-  onCancelConfirmation?: (event: AgentConfirmationRequestEvent) => void | Promise<void>;
-  onConfirmConfirmation?: (event: AgentConfirmationRequestEvent) => void | Promise<void>;
   onRetry?: (event: AgentErrorEvent | AgentToolStatusEvent) => void;
 }
 
@@ -229,63 +225,6 @@ function CanvasChangeCard({ event, count }: { event: AgentCanvasChangeEvent; cou
   );
 }
 
-function ConfirmationCard({
-  event,
-  onCancelConfirmation,
-  onConfirmConfirmation,
-}: {
-  event: AgentConfirmationRequestEvent;
-  onCancelConfirmation?: (event: AgentConfirmationRequestEvent) => void | Promise<void>;
-  onConfirmConfirmation?: (event: AgentConfirmationRequestEvent) => void | Promise<void>;
-}) {
-  const { t } = useTranslation("canvas");
-  const creditsRange = event.payload.estimatedCreditsRange;
-
-  return (
-    <EventCard
-      icon={<QuestionIcon className="h-3.5 w-3.5" />}
-      title={event.payload.title ?? t("agentEvents.confirmation.title")}
-    >
-      <p>{event.payload.message}</p>
-      {typeof event.payload.estimatedCredits === "number" ? (
-        <p className="mt-1">
-          {t("agentEvents.confirmation.credits", { credits: event.payload.estimatedCredits })}
-        </p>
-      ) : null}
-      {creditsRange ? (
-        <p className="mt-1">
-          {t("agentEvents.confirmation.creditRange", {
-            min: creditsRange.min,
-            max: creditsRange.max,
-          })}
-        </p>
-      ) : null}
-      {onCancelConfirmation || onConfirmConfirmation ? (
-        <div className="mt-2 flex gap-2">
-          {onCancelConfirmation ? (
-            <button
-              type="button"
-              onClick={() => onCancelConfirmation(event)}
-              className="rounded-full bg-background/80 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
-            >
-              {event.payload.cancelLabel ?? t("agentEvents.confirmation.cancel")}
-            </button>
-          ) : null}
-          {onConfirmConfirmation ? (
-            <button
-              type="button"
-              onClick={() => onConfirmConfirmation(event)}
-              className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              {event.payload.confirmLabel ?? t("agentEvents.confirmation.confirm")}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </EventCard>
-  );
-}
-
 function ErrorCard({
   event,
   onRetry,
@@ -316,13 +255,7 @@ function ErrorCard({
   );
 }
 
-export function AgentEventCards({
-  events,
-  onAddMediaToCanvas,
-  onCancelConfirmation,
-  onConfirmConfirmation,
-  onRetry,
-}: AgentEventCardsProps) {
+export function AgentEventCards({ events, onAddMediaToCanvas, onRetry }: AgentEventCardsProps) {
   const { t } = useTranslation("canvas");
   const displayItems = getAgentEventDisplayItems(events);
   if (displayItems.length === 0) return null;
@@ -343,16 +276,6 @@ export function AgentEventCards({
         }
         if (item.type === "canvas_change") {
           return <CanvasChangeCard key={key} event={item.event} count={item.count} />;
-        }
-        if (item.type === "confirmation_request") {
-          return (
-            <ConfirmationCard
-              key={key}
-              event={item.event}
-              onCancelConfirmation={onCancelConfirmation}
-              onConfirmConfirmation={onConfirmConfirmation}
-            />
-          );
         }
         if (item.type === "error") {
           return <ErrorCard key={key} event={item.event} onRetry={onRetry} />;
