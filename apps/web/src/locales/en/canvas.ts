@@ -401,6 +401,9 @@ export const canvas = {
     image: "Image",
     video: "Video",
   },
+  modelSelect: {
+    memberOnly: "Member plan required",
+  },
   modelDescriptions: {
     image: {
       gpt_image_2: "Final-quality renders with steadier text",

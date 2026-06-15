@@ -398,6 +398,9 @@ export const canvas = {
     image: "图像",
     video: "视频",
   },
+  modelSelect: {
+    memberOnly: "会员专享",
+  },
   modelDescriptions: {
     image: {
       gpt_image_2: "成稿级画面，文字细节更稳",
