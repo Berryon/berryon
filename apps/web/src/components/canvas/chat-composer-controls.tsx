@@ -70,7 +70,8 @@ export function ComposerControlRow({
           </button>
         ) : (
           <ModelSelect
-            className="h-8 w-[176px] max-w-[42vw] min-w-0 justify-between rounded-full border-transparent bg-muted/70 text-xs"
+            className="h-8 w-8 shrink-0 rounded-full border-transparent bg-muted/70"
+            triggerVariant="icon"
             autoOption={{
               label: t("chat.autoModel"),
               onSelect: () => setChatAutoModel(true),

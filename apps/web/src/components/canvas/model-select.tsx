@@ -31,6 +31,7 @@ interface ModelSelectProps {
   className?: string;
   placement?: "top" | "bottom";
   surface?: "glass" | "solid";
+  triggerVariant?: "label" | "icon";
   autoOption?: {
     label: string;
     onSelect: () => void;
@@ -47,6 +48,7 @@ export function ModelSelect({
   className,
   placement = "top",
   surface = "glass",
+  triggerVariant = "label",
   autoOption,
   mediaMode,
   currentModel,
@@ -122,6 +124,7 @@ export function ModelSelect({
   }, [open, updateMenuPosition]);
 
   const isVideo = mediaMode === "video";
+  const isIconTrigger = triggerVariant === "icon";
   const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
   const activeModel = isVideo ? currentVideoModel : currentModel;
   const activeIcon = getModelIcon(activeModel.id, activeModel.provider);
@@ -242,20 +245,29 @@ export function ModelSelect({
       <button
         type="button"
         onClick={() => setOpen(!open)}
+        aria-label={activeModel.name}
+        title={activeModel.name}
         className={cn(
-          `flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-[9px] px-2.5 text-xs transition-colors ${
+          `flex h-8 min-w-0 items-center overflow-hidden rounded-[9px] text-xs transition-colors ${
             open
               ? "bg-background/95 text-foreground"
               : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground"
           }`,
+          isIconTrigger ? "w-8 justify-center px-0" : "gap-2 px-2.5",
           className,
         )}
       >
-        <ActiveIcon size={14} className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium leading-none">
-          {activeModel.name}
-        </span>
-        <CaretDownIcon className="h-3 w-3 shrink-0" />
+        <ActiveIcon size={isIconTrigger ? 17 : 14} className="shrink-0" />
+        {isIconTrigger ? (
+          <span className="sr-only">{activeModel.name}</span>
+        ) : (
+          <>
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium leading-none">
+              {activeModel.name}
+            </span>
+            <CaretDownIcon className="h-3 w-3 shrink-0" />
+          </>
+        )}
       </button>
 
       {menu ? createPortal(menu, document.body) : null}

@@ -161,6 +161,14 @@ describe("Agent chat message segments", () => {
       prompt,
       aspectRatio: "1:1",
     });
+    expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({
+          model: "gpt-image-2",
+        }),
+        source: "agent",
+      }),
+    );
 
     const database = getDb();
     const messageRows = (await database.execute(sql`

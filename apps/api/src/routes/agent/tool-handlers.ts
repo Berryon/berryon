@@ -4,7 +4,8 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
-import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
+import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
+import { AGENT_AUTO_IMAGE_MODEL } from "./generation-defaults";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(stream: SSEStream, action: Record<string, unknown>): Promise<void> {
@@ -35,7 +36,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     moodboardContext: ctx.moodboardContext,
     referenceLimit: 14,
   });
-  const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
+  const model = (ctx.generationOverrides?.imageModelId ?? AGENT_AUTO_IMAGE_MODEL) as AIModel;
   const aspectRatio = String(tool.input.aspectRatio || "1:1");
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
@@ -178,7 +179,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
     moodboardContext: ctx.moodboardContext,
     referenceLimit: 14,
   });
-  const model = (ctx.generationOverrides?.imageModelId ?? DEFAULT_MODEL) as AIModel;
+  const model = (ctx.generationOverrides?.imageModelId ?? AGENT_AUTO_IMAGE_MODEL) as AIModel;
   const aspectRatio = String(tool.input.aspectRatio || "3:4");
   const imageSize = "1K";
 

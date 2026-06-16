@@ -55,7 +55,9 @@ test("chat panel model picker floats above the composer and keeps labels single-
   assert.match(modelSelectSource, /position: "fixed"/);
   assert.match(modelSelectSource, /trigger\.closest\(COMPOSER_SHELL_SELECTOR\)/);
   assert.match(modelSelectSource, /truncate whitespace-nowrap/);
-  assert.match(controlsSource, /w-\[176px\]/);
+  assert.match(modelSelectSource, /triggerVariant/);
+  assert.match(controlsSource, /triggerVariant="icon"/);
+  assert.match(controlsSource, /w-8 shrink-0/);
 });
 
 test("chat panel exposes a resizable dock edge for width changes", () => {
