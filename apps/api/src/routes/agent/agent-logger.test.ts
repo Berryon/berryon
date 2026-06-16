@@ -15,6 +15,14 @@ describe("agent logger", () => {
       totalMs: 1800,
       hasMessageTag: false,
       toolUseBlocks: [{ name: "generate_image", inputKeys: ["prompt"] }],
+      toolStatuses: [
+        {
+          name: "generate_image",
+          status: "pending",
+          taskId: "task-1",
+          hasGenerationTask: true,
+        },
+      ],
       shouldContinue: true,
     });
 
@@ -33,6 +41,14 @@ describe("agent logger", () => {
       totalMs: 1800,
       hasMessageTag: true,
       toolUseBlocks: [{ name: "generate_image", inputKeys: ["prompt"] }],
+      toolStatuses: [
+        {
+          name: "generate_image",
+          status: "pending",
+          taskId: "task-1",
+          hasGenerationTask: true,
+        },
+      ],
       shouldContinue: false,
     });
 
@@ -75,7 +91,17 @@ describe("agent logger", () => {
       type: "llm_turn",
       sessionId: "project-1",
       runId: "run-1",
-      turn: { turnIndex: 0 },
+      turn: {
+        turnIndex: 0,
+        toolStatuses: [
+          {
+            name: "generate_image",
+            status: "pending",
+            taskId: "task-1",
+            hasGenerationTask: true,
+          },
+        ],
+      },
     });
     expect(events[5]).toMatchObject({
       type: "agent_run_finished",

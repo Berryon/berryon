@@ -383,6 +383,13 @@ export async function streamAndEmitTurn(
     totalMs: llmEnd - llmStart,
     hasMessageTag: everEnteredMessage,
     toolUseBlocks: toolUseBlocks.map((t) => ({ name: t.name, inputKeys: Object.keys(t.input) })),
+    toolStatuses: toolStatuses.map((status) => ({
+      name: status.toolName,
+      status: status.status,
+      taskId: status.taskId,
+      hasGenerationTask: Boolean(status.generationTask),
+      error: status.error,
+    })),
     shouldContinue,
   };
 

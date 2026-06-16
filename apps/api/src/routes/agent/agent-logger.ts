@@ -35,6 +35,13 @@ interface TurnLog {
 
   // Tool use
   toolUseBlocks: { name: string; inputKeys: string[] }[];
+  toolStatuses: {
+    name: string;
+    status: string;
+    taskId?: string;
+    hasGenerationTask: boolean;
+    error?: string;
+  }[];
 
   // Flow control
   shouldContinue: boolean;
