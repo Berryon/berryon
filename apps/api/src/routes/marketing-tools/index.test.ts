@@ -280,6 +280,40 @@ describe("marketing-tools route", () => {
     );
   });
 
+  it("injects the watermark cleanup prompt on the server", async () => {
+    const user = await createSignedInUser();
+    const { app, r2Service } = createTestApp();
+    const referenceImage = registerMarketingUpload(r2Service, user.id, "watermarked-source.png");
+
+    const res = await post(app, "/marketing-tools/generate", {
+      toolSlug: "ai-watermark-remover",
+      promptSlug: "automatic-watermark-cleanup",
+      model: "gpt-image-2",
+      aspectRatio: "4:3",
+      imageSize: "1K",
+      referenceImages: [referenceImage],
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    expect(json.data.task.requestPayload).toMatchObject({
+      metadata: {
+        marketingTool: {
+          toolSlug: "ai-watermark-remover",
+          promptSlug: "automatic-watermark-cleanup",
+        },
+      },
+      payload: {
+        aspectRatio: "4:3",
+        model: "gpt-image-2",
+        referenceImages: [referenceImage],
+      },
+    });
+    expect(json.data.task.requestPayload.payload.prompt).toContain(
+      "Use the uploaded image as the only source",
+    );
+  });
+
   it("rejects unknown logo generator styles", async () => {
     await createSignedInUser();
     const { app } = createTestApp();

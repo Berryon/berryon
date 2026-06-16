@@ -28,7 +28,10 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
-import { buildLogoGenerationPrompt } from "./logo-prompts";
+import {
+  type ResolvedMarketingGenerationData,
+  normalizeMarketingGenerationData,
+} from "./generation-prompts";
 import {
   isImageGenerationMarketingTool,
   validateMarketingToolReferenceImages,
@@ -49,7 +52,7 @@ const marketingToolImageUrlSchema = z
 const generateMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
-  prompt: z.string().trim().min(1).max(6000),
+  prompt: z.string().trim().min(1).max(6000).optional(),
   model: aiModelSchema.default("gpt-image-2"),
   aspectRatio: aspectRatioSchema.default("4:5"),
   imageSize: imageSizeSchema.default("1K"),
@@ -59,6 +62,8 @@ const generateMarketingToolSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 });
+
+type GenerateMarketingToolData = z.infer<typeof generateMarketingToolSchema>;
 
 const upscaleMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
@@ -87,7 +92,7 @@ function getDefaultDimensions(aspectRatio: AspectRatio): { width: number; height
 }
 
 function normalizeImageRequest(
-  data: z.infer<typeof generateMarketingToolSchema>,
+  data: ResolvedMarketingGenerationData<GenerateMarketingToolData>,
 ): GenerateImageTaskRequest {
   const modelConfig = getImageModelConfig(data.model as AIModel);
   const imageCount = data.numberOfImages || 1;
@@ -155,22 +160,6 @@ function normalizeImageRequest(
     quality,
     width,
     height,
-  };
-}
-
-function normalizeMarketingGenerationData(data: z.infer<typeof generateMarketingToolSchema>) {
-  if (data.toolSlug !== "ai-logo-generator") return data;
-
-  const logoPrompt = buildLogoGenerationPrompt({
-    promptSlug: data.promptSlug,
-    userBrief: data.prompt,
-  });
-  if (!logoPrompt) return null;
-
-  return {
-    ...data,
-    prompt: logoPrompt.prompt,
-    promptSlug: logoPrompt.promptSlug,
   };
 }
 
