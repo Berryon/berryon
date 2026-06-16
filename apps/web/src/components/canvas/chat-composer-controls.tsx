@@ -44,7 +44,7 @@ export function ComposerControlRow({
 
   return (
     <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
         <ComposerReferenceMenu
           disabled={referenceDisabled}
           canUseSelectedCanvasImages={canUseSelectedCanvasImages}
@@ -58,19 +58,19 @@ export function ComposerControlRow({
           className="h-8 max-w-[132px] rounded-full bg-muted/70 px-2.5 text-xs"
         />
       </div>
-      <div className="flex min-w-0 items-center justify-end gap-1.5">
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         {chatAutoModel ? (
           <button
             type="button"
             onClick={() => setChatAutoModel(false)}
             className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
           >
-            <span className="inline-block h-2 w-2 rounded-full bg-foreground" />
-            {t("chat.autoModel")}
+            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-foreground" />
+            <span className="whitespace-nowrap">{t("chat.autoModel")}</span>
           </button>
         ) : (
           <ModelSelect
-            className="h-8 max-w-[150px] min-w-0 justify-between rounded-full border-transparent bg-muted/70 text-xs"
+            className="h-8 w-[176px] max-w-[42vw] min-w-0 justify-between rounded-full border-transparent bg-muted/70 text-xs"
             autoOption={{
               label: t("chat.autoModel"),
               onSelect: () => setChatAutoModel(true),

@@ -373,7 +373,10 @@ export function ChatPanelComposer() {
         className="sr-only"
         onChange={handleReferenceFiles}
       />
-      <div className="overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25">
+      <div
+        data-agent-composer-shell
+        className="overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
+      >
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
           <ComposerContextRow
             referenceImages={referenceImages}

@@ -38,6 +38,26 @@ test("chat panel composer exposes stronger chat affordances", () => {
   assert.match(source, /autoFocus|focus\(\)/);
 });
 
+test("chat panel model picker floats above the composer and keeps labels single-line", () => {
+  const composerSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
+  const controlsSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-controls.tsx"),
+    "utf8",
+  );
+  const modelSelectSource = readFileSync(resolve(import.meta.dirname, "model-select.tsx"), "utf8");
+
+  assert.match(composerSource, /data-agent-composer-shell/);
+  assert.match(modelSelectSource, /createPortal/);
+  assert.match(modelSelectSource, /COMPOSER_SHELL_SELECTOR/);
+  assert.match(modelSelectSource, /position: "fixed"/);
+  assert.match(modelSelectSource, /trigger\.closest\(COMPOSER_SHELL_SELECTOR\)/);
+  assert.match(modelSelectSource, /truncate whitespace-nowrap/);
+  assert.match(controlsSource, /w-\[176px\]/);
+});
+
 test("chat panel exposes a resizable dock edge for width changes", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
   const topBarSource = readFileSync(resolve(import.meta.dirname, "canvas-top-bar.tsx"), "utf8");

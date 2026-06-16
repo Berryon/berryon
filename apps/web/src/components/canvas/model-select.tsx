@@ -9,8 +9,18 @@ import {
   quoteImageCredits,
   quoteVideoCredits,
 } from "@repo/shared";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+
+const MENU_WIDTH = 320;
+const MENU_GAP = 10;
+const MENU_VIEWPORT_PADDING = 12;
+const COMPOSER_SHELL_SELECTOR = "[data-agent-composer-shell]";
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
 
 /**
  * Fully controlled component. All state is owned by the parent — there is
@@ -47,17 +57,69 @@ export function ModelSelect({
 }: ModelSelectProps) {
   const { t } = useTranslation("canvas");
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      const target = e.target as Node;
+      if (ref.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = ref.current;
+    if (!trigger || typeof window === "undefined") return;
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const composerShell = trigger.closest(COMPOSER_SHELL_SELECTOR);
+    const anchorRect =
+      placement === "top" && composerShell instanceof HTMLElement
+        ? composerShell.getBoundingClientRect()
+        : triggerRect;
+    const availableWidth = Math.max(220, window.innerWidth - MENU_VIEWPORT_PADDING * 2);
+    const width = Math.min(MENU_WIDTH, availableWidth);
+    const maxLeft = Math.max(
+      MENU_VIEWPORT_PADDING,
+      window.innerWidth - width - MENU_VIEWPORT_PADDING,
+    );
+    const left = clamp(triggerRect.right - width, MENU_VIEWPORT_PADDING, maxLeft);
+    const availableHeight =
+      placement === "top"
+        ? anchorRect.top - MENU_GAP - MENU_VIEWPORT_PADDING
+        : window.innerHeight - anchorRect.bottom - MENU_GAP - MENU_VIEWPORT_PADDING;
+
+    setMenuStyle({
+      position: "fixed",
+      zIndex: 260,
+      width,
+      left,
+      maxHeight: Math.max(180, availableHeight),
+      overflowY: "auto",
+      ...(placement === "top"
+        ? { bottom: window.innerHeight - anchorRect.top + MENU_GAP }
+        : { top: anchorRect.bottom + MENU_GAP }),
+    });
+  }, [placement]);
+
+  useEffect(() => {
+    if (!open) {
+      setMenuStyle(null);
+      return;
+    }
+
+    updateMenuPosition();
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
+    return () => {
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+    };
+  }, [open, updateMenuPosition]);
 
   const isVideo = mediaMode === "video";
   const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
@@ -74,13 +136,114 @@ export function ModelSelect({
     { value: "video", label: t("mediaMode.video"), icon: VideoCameraIcon },
   ];
 
+  const menu =
+    open && menuStyle && typeof document !== "undefined" ? (
+      <div
+        ref={menuRef}
+        className={`isolate overflow-hidden rounded-[12px] border text-popover-foreground ${menuSurfaceClass}`}
+        style={menuStyle}
+      >
+        {/* Image / Video tab switcher */}
+        <div className="border-b border-border/60 p-1.5">
+          <div className="flex items-center rounded-[9px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.6)]">
+            {mediaTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = mediaMode === tab.value;
+              return (
+                <button
+                  type="button"
+                  key={tab.value}
+                  onClick={() => setMediaMode(tab.value)}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                    isActive
+                      ? "bg-background/95 text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate whitespace-nowrap">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Model list */}
+        <div className="p-1">
+          {autoOption ? (
+            <button
+              type="button"
+              onClick={() => {
+                autoOption.onSelect();
+                setOpen(false);
+              }}
+              className="flex w-full min-w-0 items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+            >
+              <SparkleIcon className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 truncate whitespace-nowrap font-medium">
+                {autoOption.label}
+              </span>
+            </button>
+          ) : null}
+          {models.map((model) => {
+            const isActive = model.id === activeModel.id;
+            const icon = getModelIcon(model.id, model.provider);
+            const Icon = icon.Color;
+            const descriptionKey = getModelDescriptionKey(model);
+            const credits = isVideo
+              ? quoteVideoCredits({
+                  modelId: (model as VideoModelConfig).id,
+                  duration: (model as VideoModelConfig).supportedDurations[0],
+                }).finalCredits
+              : quoteImageCredits({
+                  modelId: (model as ImageModelConfig).id,
+                  imageSize: "1K",
+                  numberOfImages: 1,
+                }).finalCredits;
+            return (
+              <button
+                type="button"
+                key={model.id}
+                onClick={() => {
+                  if (isVideo) {
+                    setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
+                  } else {
+                    setCurrentModel(model as (typeof IMAGE_MODELS)[number]);
+                  }
+                  setOpen(false);
+                }}
+                className={`flex w-full min-w-0 items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs transition-colors ${
+                  isActive
+                    ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
+                    : "text-muted-foreground hover:bg-accent/85 hover:text-foreground"
+                }`}
+              >
+                <Icon size={16} className="shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate whitespace-nowrap font-medium">{model.name}</div>
+                  {descriptionKey && (
+                    <div className="truncate whitespace-nowrap text-[10px] text-muted-foreground">
+                      {t(descriptionKey)}
+                    </div>
+                  )}
+                </div>
+                <span className="ml-2 shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">
+                  {credits} {t("settings.creditsSuffix")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    ) : null;
+
   return (
     <div className={cn("relative", open && "z-[260]")} ref={ref}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          `flex h-8 items-center gap-2 rounded-[9px] px-2.5 text-xs transition-colors ${
+          `flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-[9px] px-2.5 text-xs transition-colors ${
             open
               ? "bg-background/95 text-foreground"
               : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground"
@@ -88,106 +251,14 @@ export function ModelSelect({
           className,
         )}
       >
-        <ActiveIcon size={14} />
-        <span className="font-medium">{activeModel.name}</span>
-        <CaretDownIcon className="h-3 w-3" />
+        <ActiveIcon size={14} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium leading-none">
+          {activeModel.name}
+        </span>
+        <CaretDownIcon className="h-3 w-3 shrink-0" />
       </button>
 
-      {open && (
-        <div
-          className={`isolate absolute right-0 z-[260] min-w-[240px] overflow-hidden rounded-[12px] border text-popover-foreground ${menuSurfaceClass} ${
-            placement === "top" ? "bottom-full mb-3" : "top-full mt-3"
-          }`}
-        >
-          {/* Image / Video tab switcher */}
-          <div className="border-b border-border/60 p-1.5">
-            <div className="flex items-center rounded-[9px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.6)]">
-              {mediaTabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = mediaMode === tab.value;
-                return (
-                  <button
-                    type="button"
-                    key={tab.value}
-                    onClick={() => setMediaMode(tab.value)}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                      isActive
-                        ? "bg-background/95 text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Model list */}
-          <div className="p-1">
-            {autoOption ? (
-              <button
-                type="button"
-                onClick={() => {
-                  autoOption.onSelect();
-                  setOpen(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
-              >
-                <SparkleIcon className="h-4 w-4 shrink-0" />
-                <span className="font-medium">{autoOption.label}</span>
-              </button>
-            ) : null}
-            {models.map((model) => {
-              const isActive = model.id === activeModel.id;
-              const icon = getModelIcon(model.id, model.provider);
-              const Icon = icon.Color;
-              const descriptionKey = getModelDescriptionKey(model);
-              const credits = isVideo
-                ? quoteVideoCredits({
-                    modelId: (model as VideoModelConfig).id,
-                    duration: (model as VideoModelConfig).supportedDurations[0],
-                  }).finalCredits
-                : quoteImageCredits({
-                    modelId: (model as ImageModelConfig).id,
-                    imageSize: "1K",
-                    numberOfImages: 1,
-                  }).finalCredits;
-              return (
-                <button
-                  type="button"
-                  key={model.id}
-                  onClick={() => {
-                    if (isVideo) {
-                      setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
-                    } else {
-                      setCurrentModel(model as (typeof IMAGE_MODELS)[number]);
-                    }
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs transition-colors ${
-                    isActive
-                      ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
-                      : "text-muted-foreground hover:bg-accent/85 hover:text-foreground"
-                  }`}
-                >
-                  <Icon size={16} className="shrink-0" />
-                  <div className="flex-1">
-                    <div className="font-medium">{model.name}</div>
-                    {descriptionKey && (
-                      <div className="text-[10px] text-muted-foreground">{t(descriptionKey)}</div>
-                    )}
-                  </div>
-                  <span className="ml-2 text-[10px] text-muted-foreground">
-                    {credits} {t("settings.creditsSuffix")}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {menu ? createPortal(menu, document.body) : null}
     </div>
   );
 }
