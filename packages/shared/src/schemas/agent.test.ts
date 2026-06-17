@@ -4,6 +4,7 @@ import {
   agentConfirmationDecisionSchema,
   agentConfirmationRequestEventSchema,
   agentMediaResultEventSchema,
+  agentMessageSegmentSchema,
   agentToolStatusEventSchema,
 } from "./agent";
 
@@ -14,6 +15,35 @@ const baseEvent = {
 };
 
 describe("agent event schemas", () => {
+  it("accepts user message reference segments for persisted context chips", () => {
+    const parsed = agentMessageSegmentSchema.parse({
+      type: "references",
+      items: [
+        {
+          id: "attached:1",
+          source: "attached",
+          mediaType: "image",
+          url: "https://cdn.berryon.art/reference.webp",
+          label: "Reference 1",
+        },
+        {
+          id: "shape:selected",
+          source: "selected_shape",
+          mediaType: "image",
+          shapeId: "shape:selected",
+          url: "https://cdn.berryon.art/selected.webp",
+          label: "Selected image",
+        },
+      ],
+    });
+
+    expect(parsed.type).toBe("references");
+    if (parsed.type === "references") {
+      expect(parsed.items).toHaveLength(2);
+      expect(parsed.items[1].shapeId).toBe("shape:selected");
+    }
+  });
+
   it("accepts media result events for generated image cards", () => {
     const parsed = agentMediaResultEventSchema.parse({
       ...baseEvent,

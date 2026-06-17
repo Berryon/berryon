@@ -142,6 +142,40 @@ function pickSummaryProps(props: Record<string, unknown> | undefined) {
     const value = props[key];
     if (typeof value === "string" && value.length > 0) out[key] = truncateText(value, 160);
   }
+
+  if (props.source === "ai-generated") {
+    for (const key of [
+      "source",
+      "mediaType",
+      "name",
+      "prompt",
+      "modelId",
+      "modelName",
+      "aspectRatio",
+      "imageSize",
+      "quality",
+      "taskId",
+      "mediaId",
+      "resolution",
+      "sourceVideoUrl",
+    ]) {
+      const value = props[key];
+      if (typeof value === "string" && value.length > 0) out[key] = truncateText(value, 240);
+    }
+
+    for (const key of [
+      "outputIndex",
+      "originalWidth",
+      "originalHeight",
+      "requestedWidth",
+      "requestedHeight",
+      "duration",
+    ]) {
+      const value = props[key];
+      if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
+    }
+  }
+
   return Object.keys(out).length > 0 ? out : null;
 }
 

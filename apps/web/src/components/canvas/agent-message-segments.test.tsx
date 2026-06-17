@@ -8,7 +8,10 @@ import { I18nextProvider, initReactI18next } from "react-i18next";
 import { canvas as canvasEn } from "../../locales/en/canvas";
 import { MessageBubble } from "./agent-message-bubble";
 
-async function renderAssistantMessage(segments: AgentMessageSegment[]): Promise<string> {
+async function renderMessage(
+  role: "user" | "assistant",
+  segments: AgentMessageSegment[],
+): Promise<string> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     lng: "en",
@@ -32,7 +35,7 @@ async function renderAssistantMessage(segments: AgentMessageSegment[]): Promise<
       createElement(MessageBubble, {
         message: {
           id: "message-fixture",
-          role: "assistant",
+          role,
           segments,
           timestamp: Date.parse("2026-06-01T04:00:00.000Z"),
         },
@@ -40,6 +43,36 @@ async function renderAssistantMessage(segments: AgentMessageSegment[]): Promise<
     ),
   );
 }
+
+function renderAssistantMessage(segments: AgentMessageSegment[]): Promise<string> {
+  return renderMessage("assistant", segments);
+}
+
+function renderUserMessage(segments: AgentMessageSegment[]): Promise<string> {
+  return renderMessage("user", segments);
+}
+
+test("user message renders persisted reference chips", async () => {
+  const html = await renderUserMessage([
+    { type: "text", content: "Use this as the reference." },
+    {
+      type: "references",
+      items: [
+        {
+          id: "attached:1",
+          source: "attached",
+          mediaType: "image",
+          url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E",
+          label: "Reference 1",
+        },
+      ],
+    },
+  ]);
+
+  assert.match(html, /Use this as the reference/);
+  assert.match(html, /Reference 1/);
+  assert.match(html, /data:image\/svg\+xml/);
+});
 
 test("assistant message renders queued generation task inside the message bubble", async () => {
   const html = await renderAssistantMessage(agentDisplayMessageFixtures.imageGenerationQueued);

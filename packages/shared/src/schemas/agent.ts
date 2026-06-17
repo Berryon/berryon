@@ -185,6 +185,20 @@ export const agentMessageActionSegmentSchema = z.object({
   action: actionStatusSchema,
 });
 
+export const agentMessageReferenceItemSchema = z.object({
+  id: z.string(),
+  source: z.enum(["attached", "selected_shape"]),
+  mediaType: z.enum(["image", "video"]).optional(),
+  url: z.string().optional(),
+  label: z.string().optional(),
+  shapeId: z.string().optional(),
+});
+
+export const agentMessageReferencesSegmentSchema = z.object({
+  type: z.literal("references"),
+  items: z.array(agentMessageReferenceItemSchema).min(1).max(16),
+});
+
 export const agentMessageGenerationTaskSegmentSchema = z.object({
   type: z.literal("generation_task"),
   taskId: z.string(),
@@ -200,6 +214,7 @@ export const agentMessageGenerationTaskSegmentSchema = z.object({
 export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageTextSegmentSchema,
   agentMessageActionSegmentSchema,
+  agentMessageReferencesSegmentSchema,
   agentMessageGenerationTaskSegmentSchema,
 ]);
 

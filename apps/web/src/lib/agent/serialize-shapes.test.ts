@@ -188,6 +188,67 @@ test("buildCanvasContext enriches selected image and video metadata only", () =>
   assert.equal(context.shapes[2].props, undefined);
 });
 
+test("buildCanvasContext keeps compact generation metadata for unselected AI media", () => {
+  const generatedImage = makeShape({
+    id: "shape:generated-image",
+    type: "image",
+    props: { assetId: "asset:generated", w: 512, h: 288 },
+    meta: {
+      source: "ai-generated",
+      mediaType: "image",
+      prompt: "A candid live TV broadcast still for Brazil fans",
+      modelId: "gpt-image-2",
+      modelName: "GPT Image 2",
+      aspectRatio: "16:9",
+      requestedWidth: 1536,
+      requestedHeight: 864,
+      originalWidth: 1536,
+      originalHeight: 864,
+      generation: {
+        version: 1,
+        taskId: "task:worldcup-brazil",
+        outputIndex: 0,
+        status: "applied",
+        mediaType: "image",
+        mediaId: "media:brazil",
+      },
+    },
+  });
+
+  const context = buildCanvasContext(
+    makeEditor([generatedImage], {
+      selectedShapeIds: [],
+      assetsById: {
+        "asset:generated": {
+          props: {
+            src: "https://cdn.berryon.art/worldcup-brazil.webp",
+            name: "worldcup-brazil.webp",
+            mimeType: "image/webp",
+          },
+        },
+      },
+    }),
+  );
+
+  assert.deepEqual(context.shapes[0].props, {
+    assetUrl: "https://cdn.berryon.art/worldcup-brazil.webp",
+    name: "worldcup-brazil.webp",
+    source: "ai-generated",
+    mediaType: "image",
+    prompt: "A candid live TV broadcast still for Brazil fans",
+    modelId: "gpt-image-2",
+    modelName: "GPT Image 2",
+    aspectRatio: "16:9",
+    originalWidth: 1536,
+    originalHeight: 864,
+    requestedWidth: 1536,
+    requestedHeight: 864,
+    taskId: "task:worldcup-brazil",
+    outputIndex: 0,
+    mediaId: "media:brazil",
+  });
+});
+
 test("buildCanvasContext enriches selected script and storyboard props", () => {
   const selectedScript = makeShape({
     id: "shape:script-selected",

@@ -5,7 +5,12 @@
  * Delegates the multi-turn loop to agent-runtime.ts
  */
 
-import { agentContextSchema, brandContextSchema } from "@repo/shared";
+import {
+  type AgentContextInput,
+  type AgentMessageSegment,
+  agentContextSchema,
+  brandContextSchema,
+} from "@repo/shared";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
@@ -119,6 +124,78 @@ function toRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
+type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
+type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];
+
+function buildUserMessageContent(input: {
+  message: string;
+  referenceImages?: string[];
+  canvasContext: AgentContextInput;
+}): AgentMessageSegment[] {
+  const content: AgentMessageSegment[] = [{ type: "text", content: input.message }];
+  const referenceItems = buildUserReferenceItems(input.referenceImages, input.canvasContext);
+  if (referenceItems.length > 0) {
+    content.push({ type: "references", items: referenceItems });
+  }
+  return content;
+}
+
+function buildUserReferenceItems(
+  referenceImages: string[] | undefined,
+  canvasContext: AgentContextInput,
+): AgentMessageReferenceItem[] {
+  const items: AgentMessageReferenceItem[] = [];
+  const seenUrls = new Set<string>();
+  const seenIds = new Set<string>();
+
+  for (const [index, url] of (referenceImages ?? []).entries()) {
+    if (seenUrls.has(url)) continue;
+    const item = {
+      id: `attached:${index + 1}`,
+      source: "attached" as const,
+      mediaType: "image" as const,
+      url,
+      label: `Reference ${index + 1}`,
+    };
+    items.push(item);
+    seenUrls.add(url);
+    seenIds.add(item.id);
+  }
+
+  const selectedSet = new Set(canvasContext.selectedShapeIds);
+  for (const shape of canvasContext.shapes) {
+    if (!selectedSet.has(shape.id)) continue;
+    if (shape.type !== "image" && shape.type !== "video") continue;
+
+    const props = toRecord(shape.props);
+    const url = pickString(props.assetUrl, props.videoUrl, props.sourceVideoUrl);
+    if (url && seenUrls.has(url)) continue;
+    const id = shape.id;
+    if (seenIds.has(id)) continue;
+
+    const mediaType =
+      props.mediaType === "video" || shape.type === "video"
+        ? ("video" as const)
+        : ("image" as const);
+    items.push({
+      id,
+      source: "selected_shape",
+      mediaType,
+      shapeId: shape.id,
+      ...(url ? { url } : {}),
+      label: shape.type,
+    });
+    if (url) seenUrls.add(url);
+    seenIds.add(id);
+  }
+
+  return items.slice(0, 16);
+}
+
+function pickString(...values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === "string" && value.length > 0);
+}
+
 chatRoute.post("/", async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
@@ -159,7 +236,7 @@ chatRoute.post("/", async (c) => {
         projectId: body.projectId,
         userId: session.user.id,
         role: "user",
-        content: [{ type: "text", content: body.message }],
+        content: buildUserMessageContent(body),
       })
       .returning({ id: agentMessages.id });
 
@@ -240,7 +317,7 @@ chatRoute.post("/", async (c) => {
       projectId: body.projectId,
       userId: session.user.id,
       role: "user",
-      content: [{ type: "text", content: body.message }],
+      content: buildUserMessageContent(body),
     })
     .returning({ id: agentMessages.id });
 

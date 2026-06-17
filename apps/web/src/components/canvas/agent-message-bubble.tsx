@@ -4,11 +4,16 @@ import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
   CheckCircleIcon,
   CircleNotchIcon,
+  FileTextIcon,
   ImageIcon,
   VideoCameraIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import type { ActionStatus, AgentMessageGenerationTaskSegment } from "@repo/shared";
+import type {
+  ActionStatus,
+  AgentMessageGenerationTaskSegment,
+  AgentMessageSegment,
+} from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -18,6 +23,63 @@ import {
   getAgentTaskResultGridClass,
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
+
+type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
+type VisibleAssistantSegment =
+  | Extract<AgentMessageSegment, { type: "action" }>
+  | Extract<AgentMessageSegment, { type: "generation_task" }>
+  | Extract<AgentMessageSegment, { type: "text" }>;
+
+function isVisibleAssistantSegment(
+  segment: AgentMessageSegment,
+): segment is VisibleAssistantSegment {
+  return (
+    segment.type === "action" ||
+    segment.type === "generation_task" ||
+    (segment.type === "text" && segment.content.trim().length > 0)
+  );
+}
+
+function UserReferenceChips({ segment }: { segment: AgentMessageReferencesSegment }) {
+  const { t } = useTranslation("canvas");
+
+  return (
+    <div className="flex max-w-[78%] flex-wrap justify-end gap-1.5">
+      {segment.items.map((item) => {
+        const label = item.label || t("chat.referenceImageLabel");
+        const isVideo = item.mediaType === "video";
+        const FallbackIcon = isVideo
+          ? VideoCameraIcon
+          : item.mediaType === "image"
+            ? ImageIcon
+            : FileTextIcon;
+
+        return (
+          <span
+            key={item.id}
+            className="inline-flex h-9 max-w-[168px] items-center gap-2 rounded-full border border-border/80 bg-background/[0.86] py-1 pr-3.5 pl-1 text-foreground text-sm shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]"
+          >
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_hsl(var(--border)/0.55)]">
+              {item.url && item.mediaType === "image" ? (
+                <OptimizedCdnImage
+                  src={item.url}
+                  preset="tiny"
+                  alt={label}
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <FallbackIcon className="h-3.5 w-3.5 text-muted-foreground" />
+              )}
+            </span>
+            <span className="min-w-0 truncate font-medium">{label}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
@@ -156,24 +218,31 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
 
   if (isUser) {
-    const content = message.segments[0]?.type === "text" ? message.segments[0].content : "";
-    if (!content.trim()) return null;
+    const content = message.segments
+      .filter((seg): seg is Extract<AgentMessageSegment, { type: "text" }> => seg.type === "text")
+      .map((seg) => seg.content)
+      .join("\n")
+      .trim();
+    const referenceSegments = message.segments.filter(
+      (seg): seg is AgentMessageReferencesSegment => seg.type === "references",
+    );
+    if (!content && referenceSegments.length === 0) return null;
 
     return (
-      <div className="flex flex-col items-end">
-        <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
-          <p className="whitespace-pre-wrap break-words">{content}</p>
-        </div>
+      <div className="flex flex-col items-end gap-1.5">
+        {content ? (
+          <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
+            <p className="whitespace-pre-wrap break-words">{content}</p>
+          </div>
+        ) : null}
+        {referenceSegments.map((segment, index) => (
+          <UserReferenceChips key={`${message.id}-references-${index}`} segment={segment} />
+        ))}
       </div>
     );
   }
 
-  const visibleSegments = message.segments.filter(
-    (seg) =>
-      seg.type === "action" ||
-      seg.type === "generation_task" ||
-      (seg.type === "text" && seg.content.trim().length > 0),
-  );
+  const visibleSegments = message.segments.filter(isVisibleAssistantSegment);
   if (visibleSegments.length === 0) return null;
 
   return (

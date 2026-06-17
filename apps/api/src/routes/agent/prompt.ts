@@ -393,13 +393,7 @@ export function buildMessages(
   // Add chat history (last 20 messages max to control token usage)
   const recentHistory = chatHistory.slice(-20);
   for (const msg of recentHistory) {
-    const textContent =
-      typeof msg.content === "string"
-        ? msg.content
-        : msg.content
-            .filter((segment) => segment.type === "text")
-            .map((segment) => segment.content)
-            .join("\n");
+    const textContent = formatHistoryMessageContent(msg.content);
     if (!textContent.trim()) continue;
     messages.push({ role: msg.role, content: textContent });
   }
@@ -419,6 +413,67 @@ export function buildMessages(
   });
 
   return messages;
+}
+
+function formatHistoryMessageContent(content: ChatMessage["content"]): string {
+  if (typeof content === "string") return content;
+
+  return content
+    .map((segment) => {
+      if (segment.type === "text") return segment.content;
+      if (segment.type === "generation_task") return formatGenerationTaskHistorySegment(segment);
+      if (segment.type === "references") return formatReferencesHistorySegment(segment);
+      return "";
+    })
+    .filter((text) => text.trim().length > 0)
+    .join("\n");
+}
+
+function formatGenerationTaskHistorySegment(
+  segment: Extract<AgentMessageSegment, { type: "generation_task" }>,
+): string {
+  const parts = [
+    `[Generation task ${segment.taskId}]`,
+    `${segment.mediaType}`,
+    `status=${segment.status}`,
+    segment.aspectRatio ? `aspectRatio=${segment.aspectRatio}` : "",
+    segment.results ? `results=${segment.results.length}` : "",
+    segment.prompt ? `prompt="${truncateInlineText(segment.prompt, 360)}"` : "",
+  ].filter(Boolean);
+
+  const sizes = (segment.results ?? [])
+    .map((result) =>
+      typeof result.width === "number" && typeof result.height === "number"
+        ? `${result.width}x${result.height}`
+        : "",
+    )
+    .filter(Boolean);
+
+  if (sizes.length > 0) {
+    parts.push(`resultSizes=${Array.from(new Set(sizes)).join(",")}`);
+  }
+
+  return parts.join(" ");
+}
+
+function formatReferencesHistorySegment(
+  segment: Extract<AgentMessageSegment, { type: "references" }>,
+): string {
+  const items = segment.items.map((item) => {
+    const parts = [
+      item.label || item.id,
+      `source=${item.source}`,
+      item.mediaType ? `mediaType=${item.mediaType}` : "",
+      item.shapeId ? `shapeId=${item.shapeId}` : "",
+      item.url ? `url=${item.url}` : "",
+    ].filter(Boolean);
+    return `- ${parts.join(" ")}`;
+  });
+  return `[User references]\n${items.join("\n")}`;
+}
+
+function truncateInlineText(text: string, maxLength: number): string {
+  return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
 
 /**

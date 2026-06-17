@@ -83,6 +83,22 @@ function createMockStreamWithImageToolOnly(taskPrompt: string) {
   };
 }
 
+function createMockStreamWithText(text = "收到，我会参考这些内容。") {
+  return {
+    [Symbol.asyncIterator]: async function* () {
+      yield {
+        type: "content_block_delta" as const,
+        index: 0,
+        delta: {
+          type: "text_delta" as const,
+          text: `<message>${text}</message>`,
+        },
+      };
+      yield { type: "message_delta" as const, delta: { stop_reason: "end_turn" } };
+    },
+  };
+}
+
 function createTestApp() {
   const { aiService, r2Service } = createMockServices();
   const app = new Hono();
@@ -215,6 +231,79 @@ describe("Agent chat message segments", () => {
       status: "pending",
       taskId,
     });
+  });
+
+  it("persists user reference segments for attached references and selected canvas shapes", async () => {
+    mockMessagesStream.mockImplementationOnce(() => createMockStreamWithText());
+
+    const res = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: testProject.id,
+        message: "Use this prompt direction and make another country.",
+        referenceImages: ["https://cdn.berryon.art/attached-reference.webp"],
+        canvasContext: {
+          shapes: [
+            {
+              id: "shape:selected",
+              type: "image",
+              x: 0,
+              y: 0,
+              w: 512,
+              h: 288,
+              props: {
+                assetUrl: "https://cdn.berryon.art/selected-reference.webp",
+                mediaType: "image",
+                source: "ai-generated",
+                prompt: "A candid live TV broadcast still for Brazil fans",
+              },
+            },
+          ],
+          selectedShapeIds: ["shape:selected"],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    await res.text();
+
+    const rows = (await getDb().execute(sql`
+      SELECT content FROM "agent_messages"
+      WHERE project_id = ${testProject.id} AND role = 'user'
+      ORDER BY created_at ASC
+    `)) as unknown as Array<{
+      content: Array<Record<string, unknown>>;
+    }>;
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content).toEqual([
+      { type: "text", content: "Use this prompt direction and make another country." },
+      {
+        type: "references",
+        items: [
+          {
+            id: "attached:1",
+            source: "attached",
+            mediaType: "image",
+            url: "https://cdn.berryon.art/attached-reference.webp",
+            label: "Reference 1",
+          },
+          {
+            id: "shape:selected",
+            source: "selected_shape",
+            mediaType: "image",
+            shapeId: "shape:selected",
+            url: "https://cdn.berryon.art/selected-reference.webp",
+            label: "image",
+          },
+        ],
+      },
+    ]);
+    for (const segment of rows[0].content) {
+      expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
+    }
   });
 
   it("normalizes GPT Image 2 dimensions for agent image tasks", async () => {

@@ -273,6 +273,76 @@ describe("buildMessages", () => {
     expect(messages[2].content).toContain("What do you see?");
   });
 
+  it("should preserve generation task summaries from assistant history", () => {
+    const history = [
+      {
+        role: "assistant" as const,
+        content: [
+          { type: "text" as const, content: "I will generate the image." },
+          {
+            type: "generation_task" as const,
+            taskId: "task:worldcup-brazil",
+            mediaType: "image" as const,
+            status: "succeeded" as const,
+            prompt:
+              "A candid live TV broadcast still of a male fan sitting in the stands at a FIFA World Cup match in Brazil.",
+            aspectRatio: "16:9",
+            results: [
+              {
+                mediaType: "image" as const,
+                url: "https://cdn.berryon.art/worldcup-brazil.webp",
+                mediaId: "media:brazil",
+                width: 1536,
+                height: 864,
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    const messages = buildMessages(history, "Now make four other countries in the same style.", {
+      ...emptyCanvasContext,
+      shapes: [{ id: "shape:brazil", type: "image", x: 0, y: 0, w: 512, h: 288 }],
+    });
+
+    expect(messages[0].role).toBe("assistant");
+    expect(messages[0].content).toContain("task:worldcup-brazil");
+    expect(messages[0].content).toContain("A candid live TV broadcast still");
+    expect(messages[0].content).toContain("results=1");
+    expect(messages[0].content).toContain("1536x864");
+  });
+
+  it("should preserve user reference summaries from chat history", () => {
+    const history = [
+      {
+        role: "user" as const,
+        content: [
+          { type: "text" as const, content: "Use this as visual reference." },
+          {
+            type: "references" as const,
+            items: [
+              {
+                id: "attached:1",
+                source: "attached" as const,
+                mediaType: "image" as const,
+                url: "https://cdn.berryon.art/reference.webp",
+                label: "Reference 1",
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    const messages = buildMessages(history, "Make one more variant.", emptyCanvasContext);
+
+    expect(messages[0].role).toBe("user");
+    expect(messages[0].content).toContain("Use this as visual reference.");
+    expect(messages[0].content).toContain("Reference 1");
+    expect(messages[0].content).toContain("https://cdn.berryon.art/reference.webp");
+  });
+
   it("should include selected shape details in user message", () => {
     const ctx = {
       ...emptyCanvasContext,
@@ -345,6 +415,23 @@ describe("buildContextBudget", () => {
               assetUrl: "https://cdn.berryon.art/unselected.webp",
             },
           },
+          {
+            id: "shape:recent-ai",
+            type: "image",
+            x: 1160,
+            y: 20,
+            w: 512,
+            h: 288,
+            props: {
+              source: "ai-generated",
+              assetUrl: "https://cdn.berryon.art/recent-ai.webp",
+              prompt: "A candid live TV broadcast still for Argentina fans",
+              modelId: "gpt-image-2",
+              aspectRatio: "16:9",
+              originalWidth: 1536,
+              originalHeight: 864,
+            },
+          },
         ],
         selectedShapeIds: ["shape:selected-image"],
         taskSummaries: [
@@ -385,9 +472,13 @@ describe("buildContextBudget", () => {
     expect(budget.text).toContain("## Brand Context");
     expect(budget.text).toContain("Nova Labs");
     expect(budget.text).toContain("Image model: nano-banana-2");
+    expect(budget.text).toContain("shape:recent-ai");
+    expect(budget.text).toContain("A candid live TV broadcast still for Argentina fans");
+    expect(budget.text).toContain("gpt-image-2");
+    expect(budget.text).toContain("1536");
     expect(budget.text).not.toContain("do-not-send-full-unselected-prompt");
     expect(budget.telemetry).toMatchObject({
-      shapeCount: 2,
+      shapeCount: 3,
       selectedShapeCount: 1,
       taskSummaryCount: 1,
       recentStepCount: 1,

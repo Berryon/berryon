@@ -69,11 +69,11 @@ function extractRelevantProps(
     case "image":
       return isSelected
         ? extractSelectedMediaProps(editor, props, shape.meta, "image")
-        : extractMediaSummary(props);
+        : extractMediaSummary(editor, props, shape.meta, "image");
     case "video":
       return isSelected
         ? extractSelectedMediaProps(editor, props, shape.meta, "video")
-        : extractMediaSummary(props);
+        : extractMediaSummary(editor, props, shape.meta, "video");
     case "text":
       return props.text ? { text: props.text } : null;
     case "script": {
@@ -95,9 +95,51 @@ function extractRelevantProps(
   }
 }
 
-function extractMediaSummary(props: Record<string, unknown>): Record<string, unknown> | null {
-  const assetUrl = pickString(props.url, props.assetUrl);
-  return assetUrl ? { assetUrl } : null;
+function extractMediaSummary(
+  editor: Editor,
+  props: Record<string, unknown>,
+  metaInput: unknown,
+  mediaType: "image" | "video",
+): Record<string, unknown> | null {
+  const meta = toRecord(metaInput);
+  const assetId = pickString(props.assetId);
+  const assetProps = assetId ? getAssetProps(editor, assetId) : {};
+  const assetUrl =
+    mediaType === "video"
+      ? pickString(meta.videoUrl, assetProps.src, props.url, props.assetUrl)
+      : pickString(meta.localPreviewUrl, assetProps.src, props.url, props.assetUrl);
+  const out: Record<string, unknown> = {};
+  addValue(out, "assetUrl", assetUrl);
+
+  if (meta.source !== "ai-generated" && !toRecordOrUndefined(meta.generation)) {
+    return Object.keys(out).length > 0 ? out : null;
+  }
+
+  addValue(out, "name", pickString(meta.name, assetProps.name));
+  addValue(out, "source", pickString(meta.source));
+  addValue(out, "mediaType", pickString(meta.mediaType) ?? mediaType);
+  addValue(out, "prompt", pickString(meta.prompt));
+  addValue(out, "modelId", pickString(meta.modelId));
+  addValue(out, "modelName", pickString(meta.modelName));
+  addValue(out, "aspectRatio", pickString(meta.aspectRatio));
+  addValue(out, "imageSize", pickString(meta.imageSize));
+  addValue(out, "quality", pickString(meta.quality));
+  addValue(out, "duration", pickNumber(meta.duration));
+  addValue(out, "resolution", pickString(meta.resolution));
+  addValue(out, "sourceVideoUrl", pickString(meta.sourceVideoUrl));
+  addValue(out, "originalWidth", pickNumber(meta.originalWidth, assetProps.w));
+  addValue(out, "originalHeight", pickNumber(meta.originalHeight, assetProps.h));
+  addValue(out, "requestedWidth", pickNumber(meta.requestedWidth));
+  addValue(out, "requestedHeight", pickNumber(meta.requestedHeight));
+
+  const generation = toRecordOrUndefined(meta.generation);
+  if (generation) {
+    addValue(out, "taskId", pickString(generation.taskId));
+    addValue(out, "outputIndex", pickNumber(generation.outputIndex));
+    addValue(out, "mediaId", pickString(generation.mediaId));
+  }
+
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 function extractSelectedMediaProps(
