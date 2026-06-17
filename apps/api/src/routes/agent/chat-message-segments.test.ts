@@ -31,7 +31,7 @@ vi.mock("../../lib/generation-task-service", () => ({
 
 import chatRoute from "./chat";
 
-function createMockStreamWithImageTool(taskPrompt: string) {
+function createMockStreamWithImageTool(taskPrompt: string, aspectRatio = "1:1") {
   return {
     [Symbol.asyncIterator]: async function* () {
       yield {
@@ -52,7 +52,7 @@ function createMockStreamWithImageTool(taskPrompt: string) {
         index: 1,
         delta: {
           type: "input_json_delta" as const,
-          partial_json: JSON.stringify({ prompt: taskPrompt, aspectRatio: "1:1" }),
+          partial_json: JSON.stringify({ prompt: taskPrompt, aspectRatio }),
         },
       };
       yield { type: "content_block_stop" as const, index: 1 };
@@ -165,6 +165,9 @@ describe("Agent chat message segments", () => {
       expect.objectContaining({
         request: expect.objectContaining({
           model: "gpt-image-2",
+          quality: "medium",
+          width: 1024,
+          height: 1024,
         }),
         source: "agent",
       }),
@@ -211,6 +214,50 @@ describe("Agent chat message segments", () => {
       toolName: "generate_image",
       status: "pending",
       taskId,
+    });
+  });
+
+  it("normalizes GPT Image 2 dimensions for agent image tasks", async () => {
+    const taskId = "77777777-7777-4777-8777-777777777777";
+    const prompt = "Wide cinematic sunscreen campaign";
+    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
+    mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt, "16:9"));
+
+    const res = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: testProject.id,
+        message: "生成一张 16:9 的防晒品牌图片",
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    const streamText = await res.text();
+    const sseEvents = parseSSE(streamText);
+
+    expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({
+          model: "gpt-image-2",
+          aspectRatio: "16:9",
+          quality: "medium",
+          width: 1536,
+          height: 864,
+        }),
+        source: "agent",
+      }),
+    );
+    expect(sseEvents.find((event) => event.event === "action")?.data).toMatchObject({
+      _type: "generation_task_submitted",
+      taskId,
+      mediaType: "image",
+      aspectRatio: "16:9",
     });
   });
 

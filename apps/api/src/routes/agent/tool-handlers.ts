@@ -5,7 +5,7 @@ import {
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
-import { AGENT_AUTO_IMAGE_MODEL } from "./generation-defaults";
+import { AGENT_AUTO_IMAGE_MODEL, resolveAgentImageRequestDefaults } from "./generation-defaults";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(stream: SSEStream, action: Record<string, unknown>): Promise<void> {
@@ -40,6 +40,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   const aspectRatio = String(tool.input.aspectRatio || "1:1");
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
+  const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio);
 
   try {
     const task = await submitGenerationTask({
@@ -51,11 +52,11 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       request: {
         projectId: ctx.projectId,
         prompt: compiled.prompt,
-        aspectRatio: aspectRatio as "1:1",
         imageSize,
         model,
         numberOfImages,
         referenceImages: compiled.referenceImages,
+        ...imageDefaults,
       },
       metadata: compiled.metadata,
     });
@@ -71,7 +72,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         projectId: ctx.projectId,
         mediaType: "image",
         prompt: compiled.prompt,
-        aspectRatio,
+        aspectRatio: imageDefaults.aspectRatio,
       }),
     });
 
@@ -86,7 +87,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         mediaType: "image",
         status: "queued",
         prompt: compiled.prompt,
-        aspectRatio,
+        aspectRatio: imageDefaults.aspectRatio,
       },
     };
   } catch (error) {
@@ -182,6 +183,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
   const model = (ctx.generationOverrides?.imageModelId ?? AGENT_AUTO_IMAGE_MODEL) as AIModel;
   const aspectRatio = String(tool.input.aspectRatio || "3:4");
   const imageSize = "1K";
+  const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio);
 
   try {
     const task = await submitGenerationTask({
@@ -193,11 +195,11 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
       request: {
         projectId: ctx.projectId,
         prompt: compiled.prompt,
-        aspectRatio: aspectRatio as "1:1",
         imageSize: imageSize as "1K",
         model,
         numberOfImages: 1,
         referenceImages: compiled.referenceImages,
+        ...imageDefaults,
       },
       metadata: compiled.metadata,
     });
@@ -213,7 +215,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         projectId: ctx.projectId,
         mediaType: "image",
         prompt: compiled.prompt,
-        aspectRatio,
+        aspectRatio: imageDefaults.aspectRatio,
         name,
       }),
     });
@@ -229,7 +231,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         mediaType: "image",
         status: "queued",
         prompt: compiled.prompt,
-        aspectRatio,
+        aspectRatio: imageDefaults.aspectRatio,
         name,
       },
     };

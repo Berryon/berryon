@@ -46,6 +46,23 @@ describe("agent display contract fixtures", () => {
       status: "succeeded",
     });
     expect(imageTask?.results).toHaveLength(1);
+    expect(imageTask?.results?.[0]).toMatchObject({ width: 1200, height: 900 });
+  });
+
+  it("models batch generated media as one message-owned task segment", () => {
+    const batchTask = agentDisplayMessageFixtures.imageGenerationBatchSucceeded.find(
+      (segment) => segment.type === "generation_task",
+    );
+
+    expect(batchTask).toMatchObject({
+      type: "generation_task",
+      mediaType: "image",
+      status: "succeeded",
+    });
+    expect(batchTask?.results).toHaveLength(3);
+    expect(
+      batchTask?.results?.every((result) => result.width === 1200 && result.height === 900),
+    ).toBe(true);
   });
 
   it("models generation submission errors as assistant action segments", () => {

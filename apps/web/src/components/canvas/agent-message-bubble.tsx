@@ -1,4 +1,5 @@
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
   CheckCircleIcon,
@@ -11,6 +12,12 @@ import type { ActionStatus, AgentMessageGenerationTaskSegment } from "@repo/shar
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import {
+  getAgentTaskFallbackAspectRatio,
+  getAgentTaskResultAspectRatio,
+  getAgentTaskResultGridClass,
+  getAgentTaskResultTileClass,
+} from "./agent-generation-task-layout";
 
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
@@ -87,36 +94,46 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
       </div>
 
       {isActive ? (
-        <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[10px] bg-background/50">
+        <div
+          className="flex w-full items-center justify-center overflow-hidden rounded-[10px] bg-background/50"
+          style={{ aspectRatio: getAgentTaskFallbackAspectRatio(task) }}
+        >
           <div className="h-full w-full animate-pulse bg-[linear-gradient(110deg,hsl(var(--muted)/0.2),hsl(var(--background)/0.68),hsl(var(--muted)/0.2))]" />
         </div>
       ) : null}
 
       {hasResults ? (
-        <div className={results.length === 1 ? "space-y-2" : "grid grid-cols-2 gap-2"}>
-          {results.map((result) =>
-            result.mediaType === "video" ? (
-              <video
-                key={result.mediaId}
-                controls
-                muted
-                playsInline
-                src={result.url}
-                className="aspect-video w-full rounded-[10px] bg-background object-cover"
-                aria-label={t("chat.generationTask.videoLabel")}
-              />
-            ) : (
-              <OptimizedCdnImage
-                key={result.mediaId}
-                src={result.url}
-                preset="preview"
-                alt={task.name ?? t("chat.generationTask.imageAlt")}
-                className="aspect-[4/3] w-full rounded-[10px] bg-background object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            ),
-          )}
+        <div className={getAgentTaskResultGridClass(results.length)}>
+          {results.map((result, index) => (
+            <div
+              key={result.mediaId}
+              className={cn(
+                "overflow-hidden rounded-[10px] border border-border/50 bg-background/70",
+                getAgentTaskResultTileClass(results.length, index),
+              )}
+              style={{ aspectRatio: getAgentTaskResultAspectRatio(result, task) }}
+            >
+              {result.mediaType === "video" ? (
+                <video
+                  controls
+                  muted
+                  playsInline
+                  src={result.url}
+                  className="h-full w-full bg-background object-contain"
+                  aria-label={t("chat.generationTask.videoLabel")}
+                />
+              ) : (
+                <OptimizedCdnImage
+                  src={result.url}
+                  preset="preview"
+                  alt={task.name ?? t("chat.generationTask.imageAlt")}
+                  className="h-full w-full bg-background object-contain"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+            </div>
+          ))}
         </div>
       ) : null}
 

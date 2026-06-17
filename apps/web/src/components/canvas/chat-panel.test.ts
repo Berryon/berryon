@@ -231,6 +231,14 @@ test("chat panel keeps generation status and media results inside message-owned 
   ]);
 });
 
+test("agent generation task cards preserve output ratios without cropping media", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "agent-message-bubble.tsx"), "utf8");
+
+  assert.match(source, /getAgentTaskResultAspectRatio\(result, task\)/);
+  assert.match(source, /getAgentTaskResultGridClass\(results\.length\)/);
+  assert.match(source, /object-contain/);
+});
+
 test("chat panel suppresses confirmation events and keeps errors visible with chat history", () => {
   const confirmationEvent = {
     id: "event-confirmation",

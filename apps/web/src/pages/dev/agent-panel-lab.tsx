@@ -102,6 +102,19 @@ const LAB_SCENARIOS: LabScenario[] = [
     events: [agentDisplayEventFixtures.generationToolStatus, agentDisplayEventFixtures.mediaResult],
   },
   {
+    id: "image-batch-succeeded",
+    label: "Image batch succeeded",
+    description: "Multiple generated outputs stay grouped in one assistant task card.",
+    messages: [
+      userMessage("user-image-batch", "Generate three cohesive campaign directions."),
+      assistantMessage(
+        "assistant-image-batch",
+        agentDisplayMessageFixtures.imageGenerationBatchSucceeded,
+      ),
+    ],
+    events: [],
+  },
+  {
     id: "generation-failed",
     label: "Generation failed",
     description: "Failure copy is rendered in the message-owned task card.",
@@ -170,7 +183,22 @@ function ResizableDockLab() {
 }
 
 export function AgentPanelLabPage() {
-  const [activeId, setActiveId] = useState(LAB_SCENARIOS[0].id);
+  const [activeId, setActiveId] = useState(() => {
+    if (typeof window === "undefined") {
+      return LAB_SCENARIOS[0].id;
+    }
+
+    const requestedScenarioId = new URLSearchParams(window.location.search).get("scenario");
+
+    if (
+      requestedScenarioId &&
+      LAB_SCENARIOS.some((scenario) => scenario.id === requestedScenarioId)
+    ) {
+      return requestedScenarioId;
+    }
+
+    return LAB_SCENARIOS[0].id;
+  });
   const activeScenario =
     LAB_SCENARIOS.find((scenario) => scenario.id === activeId) ?? LAB_SCENARIOS[0];
   const isResizableDock = activeScenario.id === "resizable-dock";

@@ -30,12 +30,21 @@ test("Agent Panel Lab keeps the core display eval scenarios visible", () => {
     "Image queued",
     "Image running",
     "Image succeeded",
+    "Image batch succeeded",
     "Generation failed",
     "Submit error",
     "Grouped canvas events",
   ]) {
     assert.match(source, new RegExp(`label: "${label}"`));
   }
+});
+
+test("Agent Panel Lab supports direct scenario URLs for browser evals", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "agent-panel-lab.tsx"), "utf8");
+
+  assert.match(source, /new URLSearchParams\(window\.location\.search\)/);
+  assert.match(source, /get\("scenario"\)/);
+  assert.match(source, /scenario\.id === requestedScenarioId/);
 });
 
 test("App mounts Agent Panel Lab only behind dev or test mode", () => {
