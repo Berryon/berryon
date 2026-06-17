@@ -446,11 +446,28 @@ describe("Agent Chat Route", () => {
         SELECT role, content FROM "agent_messages"
         WHERE project_id = ${testProject.id}
         ORDER BY created_at ASC
-      `)) as unknown as Array<{ role: string; content: Array<{ type: string; content: string }> }>;
+      `)) as unknown as Array<{
+        role: string;
+        content: Array<{ type: string; content?: string; items?: unknown[] }>;
+      }>;
 
       expect(rows).toHaveLength(2);
       expect(rows[0].role).toBe("user");
-      expect(rows[0].content).toEqual([{ type: "text", content: "What do you see on my canvas?" }]);
+      expect(rows[0].content).toEqual([
+        { type: "text", content: "What do you see on my canvas?" },
+        {
+          type: "references",
+          items: [
+            {
+              id: "shape:1",
+              source: "selected_shape",
+              mediaType: "image",
+              shapeId: "shape:1",
+              label: "image",
+            },
+          ],
+        },
+      ]);
       expect(rows[1].role).toBe("assistant");
       const assistantText = rows[1].content.map((s) => s.content).join("");
       expect(assistantText).toContain("I can see your canvas!");
