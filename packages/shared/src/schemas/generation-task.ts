@@ -74,6 +74,7 @@ export type BrowseGenerationTasks = z.infer<typeof browseGenerationTasksSchema>;
 
 export const statusGenerationTasksSchema = z.object({
   taskIds: generationTaskIdsSchema,
+  includePayload: z.boolean().default(false),
 });
 
 export type StatusGenerationTasks = z.infer<typeof statusGenerationTasksSchema>;

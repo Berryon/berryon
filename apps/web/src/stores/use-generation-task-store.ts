@@ -7,7 +7,6 @@ import type {
   EditVideo,
   GenerateImage,
   GenerateVideo,
-  GenerationTaskStatusUpdate,
   GenerationTaskSummary,
   RemoveBackgroundImage,
   UpscaleImage,
@@ -60,7 +59,10 @@ interface GenerationTaskStore {
   submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
   submitDecomposeTask: (input: DecomposeImageRequest) => Promise<GenerationTaskSummary>;
   browseProjectTasks: (projectId: string, cursor?: string | null) => Promise<BrowseResult>;
-  refreshTasks: (taskIds: string[]) => Promise<GenerationTaskStatusUpdate[]>;
+  refreshTasks: (
+    taskIds: string[],
+    options?: { includePayload?: boolean },
+  ) => Promise<GenerationTaskStoreUpdate[]>;
   cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   retryTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   deleteTasks: (taskIds: string[]) => Promise<string[]>;
@@ -426,14 +428,14 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  refreshTasks: async (taskIds) => {
+  refreshTasks: async (taskIds, options = {}) => {
     if (taskIds.length === 0) {
       return [];
     }
 
     try {
       const response = await api.api["generation-tasks"].status.$post({
-        json: { taskIds },
+        json: { taskIds, includePayload: options.includePayload ?? false },
       });
       const json = await response.json();
 

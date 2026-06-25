@@ -14,6 +14,6 @@ test("publish payload sends the selected public category and no tags", () => {
 test("task center uses bounded browse instead of draining every task page on open", () => {
   assert.doesNotMatch(source, /loadAllTaskPages/);
   assert.match(source, /browseProjectTasks\(projectId\)/);
-  assert.match(source, /refreshTasks\(\[initialTaskId\]\)/);
+  assert.match(source, /refreshTasks\(\[initialTaskId\], \{ includePayload: true \}\)/);
   assert.match(source, /handleLoadMoreTasks/);
 });

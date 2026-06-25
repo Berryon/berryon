@@ -166,7 +166,7 @@ describe("generation-tasks status route", () => {
     ]);
 
     const app = createTestApp();
-    const res = await app.request("/status", {
+    const lightweightRes = await app.request("/status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -174,14 +174,16 @@ describe("generation-tasks status route", () => {
       }),
     });
 
-    expect(res.status).toBe(200);
+    expect(lightweightRes.status).toBe(200);
 
-    const json: any = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data.tasks).toHaveLength(2);
+    const lightweightJson: any = await lightweightRes.json();
+    expect(lightweightJson.success).toBe(true);
+    expect(lightweightJson.data.tasks).toHaveLength(2);
 
-    const requestedQueued = json.data.tasks.find((task: any) => task.id === requestedQueuedId);
-    const requestedSucceeded = json.data.tasks.find(
+    const requestedQueued = lightweightJson.data.tasks.find(
+      (task: any) => task.id === requestedQueuedId,
+    );
+    const requestedSucceeded = lightweightJson.data.tasks.find(
       (task: any) => task.id === requestedSucceededId,
     );
 
@@ -200,7 +202,36 @@ describe("generation-tasks status route", () => {
     expect(requestedQueued).not.toHaveProperty("requestPayload");
     expect(requestedSucceeded).not.toHaveProperty("requestPayload");
 
-    expect(json.data.tasks.some((task: any) => task.id === unrequestedQueuedId)).toBe(false);
-    expect(json.data.tasks.some((task: any) => task.id === foreignRequestedId)).toBe(false);
+    expect(lightweightJson.data.tasks.some((task: any) => task.id === unrequestedQueuedId)).toBe(
+      false,
+    );
+    expect(lightweightJson.data.tasks.some((task: any) => task.id === foreignRequestedId)).toBe(
+      false,
+    );
+
+    const fullRes = await app.request("/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskIds: [requestedQueuedId],
+        includePayload: true,
+      }),
+    });
+
+    expect(fullRes.status).toBe(200);
+
+    const fullJson: any = await fullRes.json();
+    expect(fullJson.success).toBe(true);
+    expect(fullJson.data.tasks).toHaveLength(1);
+    expect(fullJson.data.tasks[0]).toMatchObject({
+      id: requestedQueuedId,
+      requestPayload: {
+        prompt: "requested-queued",
+        model: "nano-banana-2",
+        projectId: testProject.id,
+      },
+      queuePosition: null,
+      etaSeconds: null,
+    });
   });
 });

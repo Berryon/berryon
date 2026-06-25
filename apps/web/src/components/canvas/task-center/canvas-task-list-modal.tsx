@@ -123,7 +123,7 @@ export function CanvasTaskListModal({
       setNextCursor(result.nextCursor);
 
       if (initialTaskId && !result.tasks.some((task) => task.id === initialTaskId)) {
-        await refreshTasks([initialTaskId]);
+        await refreshTasks([initialTaskId], { includePayload: true });
       }
     }
 

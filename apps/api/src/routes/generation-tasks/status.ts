@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { statusGenerationTasksSchema } from "@repo/shared";
 import { Hono } from "hono";
+import { getGenerationTaskStatuses } from "../../lib/generation-task-service";
 import { getGenerationTaskStatusUpdates } from "../../lib/generation-task-status-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
@@ -14,11 +15,17 @@ const statusRoute = new Hono().post(
       return errors.unauthorized(c);
     }
 
-    const { taskIds } = c.req.valid("json");
-    const tasks = await getGenerationTaskStatusUpdates({
-      userId: session.user.id,
-      taskIds,
-    });
+    const { includePayload, taskIds } = c.req.valid("json");
+    const tasks = includePayload
+      ? await getGenerationTaskStatuses({
+          userId: session.user.id,
+          taskIds,
+          includeQueueMetadata: false,
+        })
+      : await getGenerationTaskStatusUpdates({
+          userId: session.user.id,
+          taskIds,
+        });
 
     return ok(c, { tasks });
   },
