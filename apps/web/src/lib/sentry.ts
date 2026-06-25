@@ -37,10 +37,7 @@ export async function initSentry(): Promise<void> {
   });
 }
 
-export function captureException(
-  error: unknown,
-  context?: CaptureExceptionContext,
-): void {
+export function captureException(error: unknown, context?: CaptureExceptionContext): void {
   if (!isSentryEnabled()) return;
   void loadSentry().then((Sentry) => {
     Sentry.captureException(error, context);

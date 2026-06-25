@@ -156,6 +156,7 @@ test("chat panel content renders Agent Runtime v2 event cards when a run is acti
   assert.match(source, /activeRunId/);
   assert.match(source, /agentEventsByRunId/);
   assert.match(source, /<AgentEventCards[\s\S]*events=\{visibleAgentEvents\}/);
+  assert.doesNotMatch(source, /useAgentStore\.subscribe/);
 });
 
 test("chat panel does not wire confirmation cards into the user timeline", () => {

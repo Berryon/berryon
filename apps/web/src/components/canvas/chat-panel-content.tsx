@@ -2,7 +2,7 @@ import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { SpinnerGapIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
@@ -22,15 +22,11 @@ export function ChatPanelContent() {
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
 
-  const scrollToBottom = useCallback(() => {
+  useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, []);
-
-  useEffect(() => {
-    return useAgentStore.subscribe(scrollToBottom);
-  }, [scrollToBottom]);
+  });
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
     return (

@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import type { GenerationTaskStatusUpdate, GenerationTaskSummary } from "@repo/shared";
 import { type CanvasGenerationTask, mergeTask } from "./generation-task-store-utils";
