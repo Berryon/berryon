@@ -7,6 +7,7 @@ import type {
   EditVideo,
   GenerateImage,
   GenerateVideo,
+  GenerationTaskStatusUpdate,
   GenerationTaskSummary,
   RemoveBackgroundImage,
   UpscaleImage,
@@ -19,6 +20,7 @@ import {
 } from "./generation-task-finalize";
 import {
   type CanvasGenerationTask,
+  type GenerationTaskStoreUpdate,
   getTaskOperation,
   justFailed,
   justSucceeded,
@@ -48,7 +50,7 @@ interface GenerationTaskStore {
   bindTask: (task: GenerationTaskSummary, shapeId: string) => void;
   syncBindings: (bindings: ShapeBinding[]) => void;
   clearTaskBindings: (taskId: string) => void;
-  upsertTasks: (tasks: GenerationTaskSummary[]) => void;
+  upsertTasks: (tasks: GenerationTaskStoreUpdate[]) => void;
   setDecomposeContext: (taskId: string, ctx: DecomposeContextEntry) => void;
   clearDecomposeContext: (taskId: string) => void;
   submitImageTask: (input: GenerateImage) => Promise<GenerationTaskSummary>;
@@ -58,7 +60,7 @@ interface GenerationTaskStore {
   submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
   submitDecomposeTask: (input: DecomposeImageRequest) => Promise<GenerationTaskSummary>;
   browseProjectTasks: (projectId: string, cursor?: string | null) => Promise<BrowseResult>;
-  refreshTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
+  refreshTasks: (taskIds: string[]) => Promise<GenerationTaskStatusUpdate[]>;
   cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   retryTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   deleteTasks: (taskIds: string[]) => Promise<string[]>;
@@ -227,8 +229,8 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     // Capture terminal transitions so we can fire side effects exactly once
     // per task (e.g. decompose finalization). We collect inside the setter
     // (where we have both `prev` and `next`) and dispatch after.
-    const newlySucceeded: GenerationTaskSummary[] = [];
-    const newlyFailed: GenerationTaskSummary[] = [];
+    const newlySucceeded: CanvasGenerationTask[] = [];
+    const newlyFailed: CanvasGenerationTask[] = [];
 
     set((state) => {
       const next = new Map(state.tasks);
@@ -247,16 +249,20 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
           continue;
         }
         const existing = next.get(task.id);
-        if (shouldRefreshUserCreditsForTaskUpdate(existing, task)) {
+        const mergedTask = mergeTask(existing, task);
+        if (!mergedTask) {
+          continue;
+        }
+        if (shouldRefreshUserCreditsForTaskUpdate(existing, mergedTask)) {
           creditsMayHaveChanged = true;
         }
-        if (justSucceeded(existing, task)) {
-          newlySucceeded.push(task);
+        if (justSucceeded(existing, mergedTask)) {
+          newlySucceeded.push(mergedTask);
         }
-        if (justFailed(existing, task)) {
-          newlyFailed.push(task);
+        if (justFailed(existing, mergedTask)) {
+          newlyFailed.push(mergedTask);
         }
-        next.set(task.id, mergeTask(existing, task));
+        next.set(task.id, mergedTask);
       }
 
       return { tasks: next };

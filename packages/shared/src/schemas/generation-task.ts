@@ -128,3 +128,16 @@ export const generationTaskSummarySchema = z.object({
 });
 
 export type GenerationTaskSummary = z.infer<typeof generationTaskSummarySchema>;
+
+export const generationTaskStatusUpdateSchema = generationTaskSummarySchema
+  .omit({
+    requestPayload: true,
+    queuePosition: true,
+    etaSeconds: true,
+  })
+  .extend({
+    queuePosition: z.number().int().nonnegative().nullable().optional(),
+    etaSeconds: z.number().int().nonnegative().nullable().optional(),
+  });
+
+export type GenerationTaskStatusUpdate = z.infer<typeof generationTaskStatusUpdateSchema>;

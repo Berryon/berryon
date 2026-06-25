@@ -1,4 +1,6 @@
-import type { GenerationTaskSummary } from "@repo/shared";
+import type { GenerationTaskStatusUpdate, GenerationTaskSummary } from "@repo/shared";
+
+type GenerationTaskCreditUpdate = GenerationTaskSummary | GenerationTaskStatusUpdate;
 
 const CREDIT_CHANGING_STATUSES = new Set<GenerationTaskSummary["creditsReservationStatus"]>([
   "reserved",
@@ -7,7 +9,7 @@ const CREDIT_CHANGING_STATUSES = new Set<GenerationTaskSummary["creditsReservati
 
 export function shouldRefreshUserCreditsForTaskUpdate(
   prev: GenerationTaskSummary | undefined,
-  next: GenerationTaskSummary,
+  next: GenerationTaskCreditUpdate,
 ): boolean {
   if (next.creditsReserved <= 0) {
     return false;

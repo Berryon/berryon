@@ -188,8 +188,8 @@ describe("generation-tasks status route", () => {
     expect(requestedQueued).toMatchObject({
       id: requestedQueuedId,
       status: "queued",
-      queuePosition: 3,
-      etaSeconds: 270,
+      queuePosition: null,
+      etaSeconds: null,
     });
     expect(requestedSucceeded).toMatchObject({
       id: requestedSucceededId,
@@ -197,6 +197,8 @@ describe("generation-tasks status route", () => {
       queuePosition: null,
       etaSeconds: null,
     });
+    expect(requestedQueued).not.toHaveProperty("requestPayload");
+    expect(requestedSucceeded).not.toHaveProperty("requestPayload");
 
     expect(json.data.tasks.some((task: any) => task.id === unrequestedQueuedId)).toBe(false);
     expect(json.data.tasks.some((task: any) => task.id === foreignRequestedId)).toBe(false);

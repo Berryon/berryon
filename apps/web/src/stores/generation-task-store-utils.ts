@@ -1,9 +1,11 @@
 import { ApiError } from "@/lib/api";
-import type { GenerationTaskSummary } from "@repo/shared";
+import type { GenerationTaskStatusUpdate, GenerationTaskSummary } from "@repo/shared";
 
 export interface CanvasGenerationTask extends GenerationTaskSummary {
   shapeIds: string[];
 }
+
+export type GenerationTaskStoreUpdate = GenerationTaskSummary | GenerationTaskStatusUpdate;
 
 export function toGenerationTaskErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError) {
@@ -43,8 +45,22 @@ export function getTaskOperation(task: GenerationTaskSummary): string | null {
 
 export function mergeTask(
   existing: CanvasGenerationTask | undefined,
-  task: GenerationTaskSummary,
-): CanvasGenerationTask {
+  task: GenerationTaskStoreUpdate,
+): CanvasGenerationTask | null {
+  if (!("requestPayload" in task)) {
+    if (!existing) {
+      return null;
+    }
+
+    return {
+      ...existing,
+      ...task,
+      queuePosition: task.queuePosition ?? existing.queuePosition,
+      etaSeconds: task.etaSeconds ?? existing.etaSeconds,
+      shapeIds: existing.shapeIds,
+    };
+  }
+
   return {
     ...task,
     shapeIds: existing?.shapeIds ?? [],
