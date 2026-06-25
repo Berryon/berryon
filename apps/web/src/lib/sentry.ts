@@ -1,8 +1,16 @@
 import { env } from "@/env";
 import { APP_VERSION } from "@/lib/app-version";
-import * as Sentry from "@sentry/react";
 
 const DEFAULT_TRACES_SAMPLE_RATE = 0;
+type SentryModule = typeof import("@sentry/react");
+type CaptureExceptionContext = Parameters<SentryModule["captureException"]>[1];
+
+let sentryModulePromise: Promise<SentryModule> | null = null;
+
+function loadSentry() {
+  sentryModulePromise ??= import("@sentry/react");
+  return sentryModulePromise;
+}
 
 function parseSampleRate(value: string | undefined): number {
   if (!value) return DEFAULT_TRACES_SAMPLE_RATE;
@@ -15,9 +23,10 @@ export function isSentryEnabled(): boolean {
   return Boolean(env.VITE_SENTRY_DSN);
 }
 
-export function initSentry(): void {
+export async function initSentry(): Promise<void> {
   if (!env.VITE_SENTRY_DSN) return;
 
+  const Sentry = await loadSentry();
   Sentry.init({
     dsn: env.VITE_SENTRY_DSN,
     environment: env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,
@@ -30,8 +39,10 @@ export function initSentry(): void {
 
 export function captureException(
   error: unknown,
-  context?: Parameters<typeof Sentry.captureException>[1],
+  context?: CaptureExceptionContext,
 ): void {
   if (!isSentryEnabled()) return;
-  Sentry.captureException(error, context);
+  void loadSentry().then((Sentry) => {
+    Sentry.captureException(error, context);
+  });
 }

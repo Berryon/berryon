@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
+import { captureException } from "@/lib/sentry";
 import { Bug, Calculator, Chat, ShieldCheck, Users } from "@phosphor-icons/react";
-import * as Sentry from "@sentry/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
@@ -35,7 +35,7 @@ function ErrorButton() {
       size="sm"
       onClick={() => {
         const error = new Error("This is your first error!");
-        Sentry.captureException(error);
+        captureException(error);
         throw error;
       }}
     >
