@@ -60,9 +60,9 @@ test("processSSEEvent handles the backend generation submission stream shape", (
   useAgentStore.getState().addMessage("assistant", "");
 
   const events = [
-    'event: text_segment_start\ndata: {}',
+    "event: text_segment_start\ndata: {}",
     'event: message_delta\ndata: {"text":"我来为你生成一张新疆美景的图片。"}',
-    'event: text_segment_end\ndata: {}',
+    "event: text_segment_end\ndata: {}",
     [
       "event: action_status",
       'data: {"type":"generate_image","label":"生成图片","status":"pending","taskId":"task-xj"}',
@@ -71,7 +71,7 @@ test("processSSEEvent handles the backend generation submission stream shape", (
       "event: action",
       'data: {"_type":"generation_task_submitted","taskId":"task-xj","projectId":"project-1","mediaType":"image","prompt":"Breathtaking Xinjiang landscape","aspectRatio":"16:9"}',
     ].join("\n"),
-    'event: done\ndata: {}',
+    "event: done\ndata: {}",
   ];
 
   for (const event of events) {
