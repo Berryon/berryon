@@ -33,7 +33,6 @@ export const app = {
     openSubscription: "打开订阅方案",
     upgradeToPro: "升级计划",
     openBilling: "打开计费",
-    managePlan: "管理计划",
     currentPlan: "{{tier}} 套餐",
     membershipComingSoon: "升级计划",
     membershipComingSoonHint: "打开订阅方案",

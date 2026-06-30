@@ -122,8 +122,7 @@ export function AppSidebar({
     remaining: formatCount(subscriptionBalance, language),
     total: formatCount(subscriptionMonthlyCredits, language),
   });
-  const planActionLabel = hasActivePlan ? t("sidebar.managePlan") : t("sidebar.upgradeToPro");
-  const handlePlanAction = hasActivePlan ? handleOpenBilling : handleOpenSubscription;
+  const planActionLabel = t("sidebar.upgradeToPro");
   const navItems: SidebarNavItem[] = [
     {
       title: t("sidebar.home"),
@@ -310,7 +309,7 @@ export function AppSidebar({
               <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={handlePlanAction}
+                  onClick={handleOpenSubscription}
                   className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-primary/[0.08]"
                 >
                   <Lightning className="h-4 w-4 flex-shrink-0 text-primary" weight="fill" />
@@ -373,7 +372,7 @@ export function AppSidebar({
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={handlePlanAction}
+                      onClick={handleOpenSubscription}
                       aria-label={planActionLabel}
                       className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[0.04] text-foreground transition-colors hover:bg-primary/[0.08]"
                     >

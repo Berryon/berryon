@@ -33,7 +33,6 @@ export const app = {
     openSubscription: "Open subscription plans",
     upgradeToPro: "Upgrade plan",
     openBilling: "Open billing",
-    managePlan: "Manage plan",
     currentPlan: "{{tier}} plan",
     membershipComingSoon: "Upgrade plan",
     membershipComingSoonHint: "Open subscription plans",

@@ -81,15 +81,17 @@ test("app sidebar keeps credits status separate from the subscription action", (
 
   assert.match(sidebarSource, /openSubscriptionDialog/);
   assert.match(sidebarSource, /sidebar\.upgradeToPro/);
-  assert.match(sidebarSource, /sidebar\.managePlan/);
   assert.match(sidebarSource, /sidebar\.creditsStatus/);
   assert.match(sidebarSource, /sidebar\.currentAvailable/);
   assert.match(sidebarSource, /sidebar\.periodAllowance/);
+  assert.match(sidebarSource, /const planActionLabel = t\("sidebar\.upgradeToPro"\);/);
   assert.match(sidebarSource, /creditsAmountLabel/);
   assert.match(sidebarSource, /subscriptionBalance \/ subscriptionMonthlyCredits/);
   assert.match(sidebarSource, /hasActivePlan && subscriptionMonthlyCredits > 0/);
   assert.match(sidebarSource, /onClick=\{handleOpenBilling\}[\s\S]*sidebar\.creditsStatus/);
-  assert.match(sidebarSource, /onClick=\{handlePlanAction\}/);
+  assert.match(sidebarSource, /onClick=\{handleOpenSubscription\}/);
+  assert.doesNotMatch(sidebarSource, /handlePlanAction/);
+  assert.doesNotMatch(sidebarSource, /sidebar\.managePlan/);
   assert.doesNotMatch(sidebarSource, /planActionHint/);
   assert.doesNotMatch(sidebarSource, /className="group w-full rounded-2xl/);
   assert.doesNotMatch(sidebarSource, /openRechargeDialog/);
