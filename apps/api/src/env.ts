@@ -30,7 +30,7 @@ const envSchema = z.object({
   // OAuth providers (optional in development, required in production)
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
-  // Zeabur Email API (required for magic link auth)
+  // Email delivery for passwordless auth
   ZEABUR_EMAIL_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("noreply@berryon.art"),
   // Stripe keys are optional in development, required in production

@@ -80,7 +80,7 @@ export async function applyReferral(referredUserId: string, referralCode: string
     if (referredUser.referredBy) return;
 
     // Referral rewards are signup-only. The post-login apply endpoint exists to bridge
-    // OAuth/magic-link redirects, so keep a short grace window after account creation.
+    // external auth redirects, so keep a short grace window after account creation.
     if (!isWithinReferralSignupApplyWindow(referredUser.createdAt, now)) {
       throw new Error("Referral can only be applied during signup");
     }

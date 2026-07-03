@@ -15,7 +15,7 @@ describe("auth captcha protection", () => {
     expect(captchaPlugin?.options).toMatchObject({
       provider: "cloudflare-turnstile",
       secretKey: "test-turnstile-secret",
-      endpoints: ["/sign-in/magic-link", "/sign-in/social"],
+      endpoints: ["/email-otp/send-verification-otp", "/sign-in/social"],
     });
   });
 
@@ -27,6 +27,24 @@ describe("auth captcha protection", () => {
     const captchaPlugin = auth.options.plugins?.find((plugin) => plugin.id === "captcha");
 
     expect(captchaPlugin).toBeUndefined();
+  });
+});
+
+describe("auth email OTP", () => {
+  it("uses email OTP instead of magic link for passwordless auth", async () => {
+    const { auth } = await import("./auth");
+
+    const pluginIds = auth.options.plugins?.map((plugin) => plugin.id) ?? [];
+    const emailOtpPlugin = auth.options.plugins?.find((plugin) => plugin.id === "email-otp");
+
+    expect(pluginIds).toContain("email-otp");
+    expect(pluginIds).not.toContain("magic-link");
+    expect(emailOtpPlugin?.options).toMatchObject({
+      allowedAttempts: 3,
+      expiresIn: 600,
+      otpLength: 6,
+      storeOTP: "hashed",
+    });
   });
 });
 

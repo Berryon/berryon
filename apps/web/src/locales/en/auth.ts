@@ -2,14 +2,17 @@ export const auth = {
   title: "Welcome",
   description: "Sign in or create your account to continue",
   emailPlaceholder: "Enter your email address",
-  sendMagicLink: "Send sign-in link",
+  sendCode: "Send verification code",
   orContinueWith: "or continue with",
   continueWithGoogle: "Continue with Google",
   agreement: "By continuing, you agree to our Terms of Service and Privacy Policy.",
-  magicLink: {
+  emailOtp: {
     checkEmail: "Check your email",
-    sentTo: "We sent a sign-in link to {{email}}",
-    expiresIn: "The link expires in 10 minutes.",
+    sentTo: "We sent a verification code to {{email}}",
+    codePlaceholder: "Enter 6-digit code",
+    verifyCode: "Verify code",
+    resendCode: "Resend code",
+    expiresIn: "The code expires in 10 minutes.",
     useDifferentEmail: "Use a different email",
   },
 } as const;

@@ -8,21 +8,25 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { isOtpCodeComplete, normalizeOtpCode } from "./login-otp";
 import { getLoginRedirectTarget } from "./login-redirect";
 
 export function LoginPage() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
+  const navigate = useNavigate();
   const from = getLoginRedirectTarget(
     (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)
       ?.from,
   );
   const { t } = useTranslation(["common", "auth"]);
   const [email, setEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
-  const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
-  const [magicLinkSent, setMagicLinkSent] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
   const [error, setError] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
@@ -43,7 +47,7 @@ export function LoginPage() {
     setError(t("common:errors.unexpected"));
   }, [resetTurnstile, t]);
 
-  const isLoading = isLoadingGoogle || isLoadingMagicLink;
+  const isLoading = isLoadingGoogle || isSendingOtp || isVerifyingOtp;
 
   const getCaptchaToken = useCallback(async () => {
     if (!isTurnstileRequired) return "";
@@ -85,17 +89,17 @@ export function LoginPage() {
     }
   };
 
-  const handleMagicLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
+  const sendOtp = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
 
     setError("");
-    setIsLoadingMagicLink(true);
+    setIsSendingOtp(true);
     try {
       const captchaToken = await getCaptchaToken();
-      const result = await authClient.signIn.magicLink({
-        email: email.trim(),
-        callbackURL: `${window.location.origin}${from}`,
+      const result = await authClient.emailOtp.sendVerificationOtp({
+        email: trimmedEmail,
+        type: "sign-in",
         fetchOptions: captchaToken
           ? {
               headers: {
@@ -107,20 +111,53 @@ export function LoginPage() {
       if (result.error) {
         setError(result.error.message || t("common:errors.unexpected"));
         resetTurnstile();
-        setIsLoadingMagicLink(false);
+        setIsSendingOtp(false);
       } else {
-        setMagicLinkSent(true);
-        setIsLoadingMagicLink(false);
+        setOtpSent(true);
+        setOtpCode("");
+        setIsSendingOtp(false);
       }
     } catch {
       setError(t("common:errors.unexpected"));
       resetTurnstile();
-      setIsLoadingMagicLink(false);
+      setIsSendingOtp(false);
     }
   };
 
-  // Success state — magic link sent
-  if (magicLinkSent) {
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendOtp();
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = normalizeOtpCode(otpCode);
+    if (!isOtpCodeComplete(code)) return;
+
+    setError("");
+    setIsVerifyingOtp(true);
+
+    try {
+      const result = await authClient.signIn.emailOtp({
+        email: email.trim(),
+        otp: code,
+      });
+
+      if (result.error) {
+        setError(result.error.message || t("common:errors.unexpected"));
+        setIsVerifyingOtp(false);
+        return;
+      }
+
+      navigate(from, { replace: true });
+    } catch {
+      setError(t("common:errors.unexpected"));
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  // Verification state — OTP sent
+  if (otpSent) {
     return (
       <div className="container mx-auto flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16 sm:px-6">
         <Card className="w-full max-w-md border-white/10 bg-card/70 backdrop-blur-xl">
@@ -128,22 +165,68 @@ export function LoginPage() {
             <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
               <EnvelopeSimple size={24} weight="duotone" />
             </div>
-            <CardTitle className="text-2xl font-bold">{t("auth:magicLink.checkEmail")}</CardTitle>
-            <CardDescription>{t("auth:magicLink.sentTo", { email })}</CardDescription>
+            <CardTitle className="text-2xl font-bold">{t("auth:emailOtp.checkEmail")}</CardTitle>
+            <CardDescription>{t("auth:emailOtp.sentTo", { email })}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {error && (
+              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+            {isTurnstileRequired && (
+              <TurnstileWidget
+                ref={turnstileRef}
+                key={turnstileResetKey}
+                siteKey={env.VITE_TURNSTILE_SITE_KEY}
+                action="login"
+                execution="execute"
+                appearance="interaction-only"
+                onToken={handleTurnstileToken}
+                onExpire={handleTurnstileExpire}
+                onError={handleTurnstileError}
+                className="min-h-0 border-0 bg-transparent p-0"
+              />
+            )}
+            <form onSubmit={handleVerifyOtp} className="space-y-3">
+              <Input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder={t("auth:emailOtp.codePlaceholder")}
+                value={otpCode}
+                onChange={(e) => setOtpCode(normalizeOtpCode(e.target.value))}
+                disabled={isLoading}
+                required
+                autoFocus
+                className="bg-background text-center text-lg tracking-[0.22em]"
+              />
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isLoading || !isOtpCodeComplete(otpCode)}
+              >
+                {isVerifyingOtp ? t("common:status.loading") : t("auth:emailOtp.verifyCode")}
+              </Button>
+            </form>
             <p className="text-center text-xs text-muted-foreground">
-              {t("auth:magicLink.expiresIn")}
+              {t("auth:emailOtp.expiresIn")}
             </p>
+            <Button variant="outline" className="w-full" disabled={isLoading} onClick={sendOtp}>
+              {isSendingOtp ? t("common:status.sending") : t("auth:emailOtp.resendCode")}
+            </Button>
             <Button
               variant="ghost"
               className="w-full"
               onClick={() => {
-                setMagicLinkSent(false);
+                setOtpSent(false);
                 setEmail("");
+                setOtpCode("");
+                setError("");
+                resetTurnstile();
               }}
             >
-              {t("auth:magicLink.useDifferentEmail")}
+              {t("auth:emailOtp.useDifferentEmail")}
             </Button>
           </CardContent>
         </Card>
@@ -179,8 +262,8 @@ export function LoginPage() {
             />
           )}
 
-          {/* Magic link email form */}
-          <form onSubmit={handleMagicLink} className="space-y-3">
+          {/* Email OTP form */}
+          <form onSubmit={handleSendOtp} className="space-y-3">
             <Input
               type="email"
               placeholder={t("auth:emailPlaceholder")}
@@ -191,7 +274,7 @@ export function LoginPage() {
               className="bg-background"
             />
             <Button type="submit" className="w-full" disabled={isLoading || !email.trim()}>
-              {isLoadingMagicLink ? t("common:status.sending") : t("auth:sendMagicLink")}
+              {isSendingOtp ? t("common:status.sending") : t("auth:sendCode")}
             </Button>
           </form>
 

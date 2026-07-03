@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { captcha, oneTap } from "better-auth/plugins";
-import { magicLink } from "better-auth/plugins/magic-link";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { Resend } from "resend";
 import { db } from "./db";
 import { env } from "./env";
@@ -13,7 +13,7 @@ import {
 import { applyReferral } from "./lib/referral-service";
 import { grantSignupBonusForNewUser } from "./lib/signup-bonus-service";
 
-const AUTH_CAPTCHA_ENDPOINTS = ["/sign-in/magic-link", "/sign-in/social"];
+const AUTH_CAPTCHA_ENDPOINTS = ["/email-otp/send-verification-otp", "/sign-in/social"];
 
 /**
  * Build social providers config based on available environment variables
@@ -33,9 +33,9 @@ function buildSocialProviders() {
 }
 
 /**
- * Build magic link email HTML with inline styles
+ * Build email OTP HTML with inline styles
  */
-function buildMagicLinkEmail(url: string): string {
+function buildEmailOtpEmail(otp: string): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -51,10 +51,10 @@ function buildMagicLinkEmail(url: string): string {
           <h1 style="margin:0;font-size:20px;font-weight:600;color:#FAFAFA;">Sign in to Berryon</h1>
         </td></tr>
         <tr><td align="center" style="padding-bottom:32px;">
-          <p style="margin:0;font-size:14px;color:#A1A1AA;line-height:1.5;">Click the button below to sign in. This link expires in 10 minutes.</p>
+          <p style="margin:0;font-size:14px;color:#A1A1AA;line-height:1.5;">Enter this verification code in Berryon. It expires in 10 minutes.</p>
         </td></tr>
         <tr><td align="center" style="padding-bottom:32px;">
-          <a href="${url}" style="display:inline-block;padding:12px 32px;background:#FAFAFA;color:#09090B;font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;">Sign in</a>
+          <div style="display:inline-block;padding:14px 24px;background:#FAFAFA;color:#09090B;font-size:28px;font-weight:700;letter-spacing:0.22em;border-radius:8px;">${otp}</div>
         </td></tr>
         <tr><td align="center">
           <p style="margin:0;font-size:12px;color:#52525B;line-height:1.5;">If you didn't request this email, you can safely ignore it.</p>
@@ -74,7 +74,7 @@ async function sendEmail(to: string, subject: string, html: string) {
   const from = process.env.EMAIL_FROM || "noreply@berryon.art";
 
   if (!apiKey) {
-    console.error("❌ RESEND_API_KEY is not configured, cannot send magic link email");
+    console.error("❌ RESEND_API_KEY is not configured, cannot send auth email");
     throw new Error("Email service not configured");
   }
 
@@ -113,10 +113,13 @@ function buildAuthPlugins() {
           }),
         ]
       : []),
-    magicLink({
+    emailOTP({
+      allowedAttempts: 3,
       expiresIn: 600, // 10 minutes
-      sendMagicLink: async ({ email, url }) => {
-        await sendEmail(email, "Sign in to Berryon", buildMagicLinkEmail(url));
+      otpLength: 6,
+      storeOTP: "hashed",
+      sendVerificationOTP: async ({ email, otp }) => {
+        await sendEmail(email, "Your Berryon verification code", buildEmailOtpEmail(otp));
       },
     }),
   ];
