@@ -8,7 +8,7 @@ import { createTestProject, createTestUser } from "../test/setup";
 import { createFalTaskRunner } from "./fal-task-runner";
 
 describe("fal-task-runner expand", () => {
-  it("dispatches expand image tasks to the expand provider method", async () => {
+  it("dispatches expand image tasks with the recorded expand model", async () => {
     const db = getDb();
     const account = await createTestUser({ credits: 450 });
     const project = await createTestProject(account.id);
@@ -37,8 +37,8 @@ describe("fal-task-runner expand", () => {
       priority: 0,
       requestPayload,
       provider: "fal",
-      providerModel: "fal-ai/nano-banana-2/edit",
-      creditsReserved: 12,
+      providerModel: "fal-ai/flux-2-pro/outpaint",
+      creditsReserved: 4,
       creditsReservationStatus: "reserved",
       attemptCount: 1,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -59,15 +59,20 @@ describe("fal-task-runner expand", () => {
         status: "running",
         type: "image_generate",
         provider: "fal",
-        providerModel: "fal-ai/nano-banana-2/edit",
+        providerModel: "fal-ai/flux-2-pro/outpaint",
         providerTaskId: null,
-        creditsReserved: 12,
+        creditsReserved: 4,
         requestPayload,
         attemptCount: 1,
       }),
     ).resolves.toEqual({ status: "completed" });
 
-    expect(aiService.getExpandCalls()).toEqual([requestPayload.payload]);
+    expect(aiService.getExpandCalls()).toEqual([
+      {
+        ...requestPayload.payload,
+        providerModel: "fal-ai/flux-2-pro/outpaint",
+      },
+    ]);
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, taskId),
     });

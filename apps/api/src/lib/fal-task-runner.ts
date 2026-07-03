@@ -240,6 +240,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           if (tagged.operation === "expand") {
             const result = await options.aiService.expandImage({
               ...tagged.payload,
+              providerModel: task.providerModel ?? undefined,
               onProviderRequestId: providerRequest.record,
             });
             return {

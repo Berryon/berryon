@@ -2,8 +2,8 @@
  * AI Image Expand Route
  * POST /ai-images/expand
  *
- * Submits an outpaint/expand task to the generation queue. The worker builds
- * a larger canvas + mask and runs Nano Banana 2 Edit through fal.ai.
+ * Submits an outpaint/expand task to the generation queue. The worker runs the
+ * fixed product default expand model recorded on the task.
  */
 
 import { zValidator } from "@hono/zod-validator";

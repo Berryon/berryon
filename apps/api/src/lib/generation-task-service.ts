@@ -6,6 +6,7 @@ import {
   type GenerationTaskMetadata,
   extractImageTaskPayload,
   extractVideoTaskPayload,
+  quoteExpandCredits,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteUpscaleCredits,
@@ -433,7 +434,10 @@ export async function retryGenerationTasks(input: {
           // getCreditsToReserve() uses on first submission.
           creditsToReserve = quoteFixedOperationCredits("image-edit").finalCredits;
         } else if (tagged.operation === "expand") {
-          creditsToReserve = quoteFixedOperationCredits("image-expand").finalCredits;
+          creditsToReserve = quoteExpandCredits({
+            targetWidth: tagged.payload.targetWidth,
+            targetHeight: tagged.payload.targetHeight,
+          }).finalCredits;
         } else {
           creditsToReserve = quoteFixedOperationCredits("background-remove").finalCredits;
         }

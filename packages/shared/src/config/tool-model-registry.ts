@@ -12,13 +12,14 @@
 
 import type { AIProvider } from "./model-registry";
 
-export type ToolModelCategory = "upscale" | "bg_remove" | "decompose" | "inpaint";
+export type ToolModelCategory = "upscale" | "bg_remove" | "decompose" | "inpaint" | "expand";
 
 export type ToolModelId =
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
   | "qwen-image-layered"
-  | "fal-ai/nano-banana-2/edit";
+  | "fal-ai/nano-banana-2/edit"
+  | "fal-ai/flux-2-pro/outpaint";
 
 export interface ToolModelEntry {
   id: ToolModelId;
@@ -56,6 +57,12 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
     provider: "fal",
     category: "inpaint",
     displayName: "Nano Banana 2 Edit",
+  },
+  "fal-ai/flux-2-pro/outpaint": {
+    id: "fal-ai/flux-2-pro/outpaint",
+    provider: "fal",
+    category: "expand",
+    displayName: "Flux 2 Pro Outpaint",
   },
 };
 

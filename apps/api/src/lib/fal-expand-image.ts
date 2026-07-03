@@ -1,13 +1,29 @@
 import { fal } from "@fal-ai/client";
 import sharp from "sharp";
 import { env } from "../env";
+import {
+  DEFAULT_EXPAND_MODEL_ID,
+  type ExpandMargins,
+  type ExpandModelId,
+  LEGACY_EXPAND_MODEL_ID,
+  getDefaultExpandModelId,
+  isExpandModelId,
+} from "./expand-model";
 import { downloadFalFile, withRetry } from "./fal-ai-utils";
 import type { ExpandImageParams, GenerateImageResult } from "./gemini-ai";
 import { resolveImageToBuffer } from "./imagen-upscale";
 
-const FAL_EXPAND_MODEL = "fal-ai/nano-banana-2/edit";
 const EXPAND_TIMEOUT_MS = 600_000;
 const MAX_EXPAND_PIXELS = 17_000_000;
+
+export interface ActualExpandGeometry {
+  actualWidth: number;
+  actualHeight: number;
+  targetWidth: number;
+  targetHeight: number;
+  offsetX: number;
+  offsetY: number;
+}
 
 let falExpandInitialized = false;
 function ensureFalExpandInitialized(): void {
@@ -53,12 +69,21 @@ function assertGeometryFits(input: {
   }
 }
 
+function getActualExpandMargins(geometry: ActualExpandGeometry): ExpandMargins {
+  return {
+    left: geometry.offsetX,
+    right: geometry.targetWidth - geometry.offsetX - geometry.actualWidth,
+    top: geometry.offsetY,
+    bottom: geometry.targetHeight - geometry.offsetY - geometry.actualHeight,
+  };
+}
+
 async function uploadBuffer(buffer: Buffer, filename: string, mimeType: string) {
   const file = new File([new Uint8Array(buffer)], filename, { type: mimeType });
   return fal.storage.upload(file);
 }
 
-async function buildExpandInputs(params: ExpandImageParams) {
+async function readExpandSource(params: ExpandImageParams) {
   const imageBuffer = await resolveImageToBuffer(params.imageData);
   const imageMeta = await sharp(imageBuffer).metadata();
   const actualWidth = imageMeta.width ?? 0;
@@ -68,8 +93,14 @@ async function buildExpandInputs(params: ExpandImageParams) {
   }
 
   const geometry = getScaledGeometry(params, actualWidth, actualHeight);
-  assertGeometryFits({ actualWidth, actualHeight, ...geometry });
+  const actualGeometry: ActualExpandGeometry = { actualWidth, actualHeight, ...geometry };
+  assertGeometryFits(actualGeometry);
 
+  return { imageBuffer, geometry: actualGeometry };
+}
+
+async function buildLegacyExpandInputs(params: ExpandImageParams) {
+  const { imageBuffer, geometry } = await readExpandSource(params);
   const canvas = await sharp({
     create: {
       width: geometry.targetWidth,
@@ -100,8 +131,8 @@ async function buildExpandInputs(params: ExpandImageParams) {
       {
         input: {
           create: {
-            width: actualWidth,
-            height: actualHeight,
+            width: geometry.actualWidth,
+            height: geometry.actualHeight,
             channels: 3,
             background: "black",
           },
@@ -121,11 +152,39 @@ async function buildExpandInputs(params: ExpandImageParams) {
   };
 }
 
-export async function expandFalImage(params: ExpandImageParams): Promise<GenerateImageResult> {
-  ensureFalExpandInitialized();
+async function uploadSourceImage(imageBuffer: Buffer) {
+  return uploadBuffer(await sharp(imageBuffer).png().toBuffer(), "expand-source.png", "image/png");
+}
 
+export function buildFluxOutpaintInput(imageUrl: string, margins: ExpandMargins) {
+  return {
+    image_url: imageUrl,
+    expand_left: margins.left,
+    expand_right: margins.right,
+    expand_top: margins.top,
+    expand_bottom: margins.bottom,
+    auto_crop: false,
+    enable_safety_checker: true,
+    output_format: "png",
+  };
+}
+
+function getRequestedExpandModel(params: ExpandImageParams): ExpandModelId {
+  if (!params.providerModel) return getDefaultExpandModelId();
+  if (isExpandModelId(params.providerModel)) return params.providerModel;
+  throw new Error(`Unsupported expand model "${params.providerModel}"`);
+}
+
+function getFirstResultImage(data: {
+  images?: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
+  image?: { url: string; width?: number; height?: number; content_type?: string };
+}) {
+  return data.images?.[0] ?? data.image;
+}
+
+async function runLegacyExpand(params: ExpandImageParams): Promise<GenerateImageResult> {
   const startTime = Date.now();
-  const { canvas, mask, targetWidth, targetHeight } = await buildExpandInputs(params);
+  const { canvas, mask, targetWidth, targetHeight } = await buildLegacyExpandInputs(params);
   const [canvasUrl, maskUrl] = await Promise.all([
     uploadBuffer(canvas, "expand-canvas.png", "image/png"),
     uploadBuffer(mask, "expand-mask.png", "image/png"),
@@ -135,14 +194,14 @@ export async function expandFalImage(params: ExpandImageParams): Promise<Generat
   const expandPrompt = `The first image is an expanded transparent canvas containing the original image. The second image is a mask: white pixels are empty areas to fill, black pixels are original content to preserve. Fill ONLY the white masked area so the result looks like one coherent image. Keep all black-mask original content unchanged. User intent: ${prompt}`;
 
   console.log("[fal.ai] Starting image expand", {
-    model: FAL_EXPAND_MODEL,
+    model: LEGACY_EXPAND_MODEL_ID,
     targetWidth,
     targetHeight,
   });
 
   const result = await withRetry(
     () =>
-      fal.subscribe(FAL_EXPAND_MODEL, {
+      fal.subscribe(LEGACY_EXPAND_MODEL_ID, {
         input: {
           prompt: expandPrompt,
           image_urls: [canvasUrl, maskUrl],
@@ -176,4 +235,70 @@ export async function expandFalImage(params: ExpandImageParams): Promise<Generat
     mimeType: img.content_type ?? "image/png",
     durationMs: Date.now() - startTime,
   };
+}
+
+async function runDirectOutpaint(
+  modelId: Exclude<ExpandModelId, typeof LEGACY_EXPAND_MODEL_ID>,
+  params: ExpandImageParams,
+): Promise<GenerateImageResult> {
+  const startTime = Date.now();
+  const { imageBuffer, geometry } = await readExpandSource(params);
+  const margins = getActualExpandMargins(geometry);
+  const imageUrl = await uploadSourceImage(imageBuffer);
+
+  const input = buildFluxOutpaintInput(imageUrl, margins);
+
+  console.log("[fal.ai] Starting image expand", {
+    model: modelId,
+    targetWidth: geometry.targetWidth,
+    targetHeight: geometry.targetHeight,
+    margins,
+  });
+
+  const result = await withRetry(
+    () =>
+      fal.subscribe(modelId, {
+        input,
+        timeout: EXPAND_TIMEOUT_MS,
+        onEnqueue: params.onProviderRequestId,
+      }),
+    `expand(${modelId})`,
+  );
+
+  params.onProviderRequestId?.(result.requestId);
+  const img = getFirstResultImage(
+    result.data as {
+      images?: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
+      image?: { url: string; width?: number; height?: number; content_type?: string };
+    },
+  );
+  if (!img?.url) {
+    throw new Error(`No expanded image returned from ${modelId}`);
+  }
+
+  const response = await downloadFalFile(img.url, `expand:${modelId}`);
+  if (!response.ok) {
+    throw new Error(`Failed to download fal.ai expanded image: ${response.status}`);
+  }
+
+  return {
+    imageData: Buffer.from(await response.arrayBuffer()),
+    width: img.width ?? geometry.targetWidth,
+    height: img.height ?? geometry.targetHeight,
+    mimeType: img.content_type ?? "image/png",
+    durationMs: Date.now() - startTime,
+  };
+}
+
+export async function expandFalImage(params: ExpandImageParams): Promise<GenerateImageResult> {
+  ensureFalExpandInitialized();
+
+  const modelId = getRequestedExpandModel(params);
+  if (modelId === LEGACY_EXPAND_MODEL_ID) {
+    return runLegacyExpand(params);
+  }
+  if (modelId === DEFAULT_EXPAND_MODEL_ID) {
+    return runDirectOutpaint(modelId, params);
+  }
+  throw new Error(`Unsupported expand model "${modelId}"`);
 }

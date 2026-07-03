@@ -96,8 +96,8 @@ describe("AI Image Expand Route", () => {
       type: "image_generate",
       status: "queued",
       provider: "fal",
-      providerModel: "fal-ai/nano-banana-2/edit",
-      creditsReserved: 12,
+      providerModel: "fal-ai/flux-2-pro/outpaint",
+      creditsReserved: 4,
       creditsReservationStatus: "reserved",
       results: null,
     });

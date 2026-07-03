@@ -20,6 +20,7 @@ import type {
   UpscaleImageTaskPayload,
 } from "@repo/shared";
 import {
+  quoteExpandCredits,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteUpscaleCredits,
@@ -27,6 +28,7 @@ import {
   quoteVideoEditCredits,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
+import { getDefaultExpandModelId } from "./expand-model";
 import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
 
 // Provider model IDs for upscale / bg-remove / decompose. These don't come from
@@ -34,7 +36,7 @@ import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
 export const DECOMPOSE_PROVIDER_MODEL = "qwen-image-layered";
-export const EXPAND_PROVIDER_MODEL = "fal-ai/nano-banana-2/edit";
+export const EXPAND_MODEL_ID = getDefaultExpandModelId();
 
 export type SubmitGenerationTaskType =
   | "image_generate"
@@ -142,7 +144,10 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
   }
 
   if (input.type === "image_expand") {
-    return quoteFixedOperationCredits("image-expand").finalCredits;
+    return quoteExpandCredits({
+      targetWidth: input.request.targetWidth,
+      targetHeight: input.request.targetHeight,
+    }).finalCredits;
   }
 
   return quoteFixedOperationCredits("background-remove").finalCredits;
@@ -163,7 +168,7 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
     return DECOMPOSE_PROVIDER_MODEL;
   }
   if (input.type === "image_expand") {
-    return EXPAND_PROVIDER_MODEL;
+    return EXPAND_MODEL_ID;
   }
   return BG_REMOVE_PROVIDER_MODEL;
 }

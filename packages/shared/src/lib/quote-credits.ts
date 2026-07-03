@@ -267,6 +267,46 @@ export function quoteFixedOperationCredits(operation: FixedOperationPricingId): 
   });
 }
 
+// Flux 2 Pro Outpaint supplier pricing (fal-ai/flux-2-pro/outpaint):
+// $0.03 for the first output megapixel, then $0.015 per additional output
+// megapixel, with output resolution rounded up by 1024×1024 megapixel units.
+const FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL = 1024 * 1024;
+const FLUX_OUTPAINT_FIRST_MEGAPIXEL_COST_USD = 0.03;
+const FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_COST_USD = 0.015;
+
+export function quoteExpandCredits(input: {
+  targetWidth: number;
+  targetHeight: number;
+}): CreditQuote {
+  const profile = getPricingProfile("image-expand");
+  const roundingUnit = profile.roundingUnit ?? 2;
+  const outputPixels = Math.max(0, input.targetWidth * input.targetHeight);
+  const billableOutputMegapixels = Math.max(
+    1,
+    Math.ceil(outputPixels / FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL),
+  );
+  const costUsd =
+    FLUX_OUTPAINT_FIRST_MEGAPIXEL_COST_USD +
+    Math.max(0, billableOutputMegapixels - 1) * FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_COST_USD;
+  const rawCredits = costUsd * COST_USD_TO_CREDITS_RATE;
+  const finalCredits = Math.max(
+    roundingUnit,
+    Math.ceil((rawCredits - 1e-9) / roundingUnit) * roundingUnit,
+  );
+
+  return {
+    finalCredits,
+    profileId: profile.id,
+    breakdown: {
+      baseCredits: rawCredits / billableOutputMegapixels,
+      multiplier: billableOutputMegapixels,
+      quantity: 1,
+      roundingUnit,
+      roundedFrom: rawCredits,
+    },
+  };
+}
+
 // Upscale supplier cost (fal-ai/seedvr/upscale/image): $0.001 per output
 // megapixel. The MIN_CREDITS floor dominates in almost every realistic case,
 // giving users a flat 5-credit feel.

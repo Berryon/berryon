@@ -15,7 +15,7 @@ import {
   SpinnerGapIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { quoteFixedOperationCredits } from "@repo/shared";
+import { quoteExpandCredits } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -148,12 +148,17 @@ function RatioGlyph({ ratio }: { ratio: ExpandRatioPreset }) {
 export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandOverlayProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const credits = quoteFixedOperationCredits("image-expand").finalCredits;
   const [scale, setScale] = useState<ExpandScale>("1");
   const [ratio, setRatio] = useState<ExpandRatioPreset>(() => getInitialRatio(editor, shapeId));
   const [overlayState, setOverlayState] = useState<ExpandOverlayState | null>(() =>
     getOverlayState(editor, shapeId, ratio, scale),
   );
+  const credits = overlayState
+    ? quoteExpandCredits({
+        targetWidth: overlayState.geometry.targetWidth,
+        targetHeight: overlayState.geometry.targetHeight,
+      }).finalCredits
+    : quoteExpandCredits({ targetWidth: 1024, targetHeight: 1024 }).finalCredits;
   const { submitExpand, isSubmitting } = useSubmitImageExpand({ editor, t });
 
   const refreshOverlay = useCallback(() => {

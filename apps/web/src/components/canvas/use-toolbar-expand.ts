@@ -6,7 +6,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Editor, TLImageShape } from "tldraw";
-import { EXPAND_MODEL_ID, EXPAND_MODEL_NAME, type ExpandGeometry } from "./image-expand-utils";
+import { EXPAND_MODEL_ID, type ExpandGeometry, getExpandModelName } from "./image-expand-utils";
 
 interface SubmitImageExpandParams {
   projectId: string;
@@ -49,8 +49,8 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
         taskId: task.id,
         outputIndex: 0,
         aspectRatio: `${geometry.targetWidth}:${geometry.targetHeight}`,
-        modelId: EXPAND_MODEL_ID,
-        modelName: EXPAND_MODEL_NAME,
+        modelId: task.providerModel ?? EXPAND_MODEL_ID,
+        modelName: getExpandModelName(task.providerModel),
         prompt: t("floatingToolbar.expand"),
         imageSize: "1K",
         mediaType: "image",

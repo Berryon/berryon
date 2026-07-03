@@ -319,10 +319,11 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseCredits: creditsFromUsdCost(0.08),
     roundingUnit: 2,
   },
-  // Expand uses the same Nano Banana 2 edit endpoint as inpaint.
+  // Expand uses Flux 2 Pro Outpaint. The real quote is output-MP based in
+  // quoteExpandCredits(); this flat value is only the 1MP fallback floor.
   "image-expand": {
     id: "image-expand",
-    baseCredits: creditsFromUsdCost(0.08),
+    baseCredits: creditsFromUsdCost(0.03),
     roundingUnit: 2,
   },
   // Upscale via fal-ai/seedvr/upscale/image. fal charges $0.001 per

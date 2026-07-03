@@ -1,4 +1,5 @@
 import {
+  quoteExpandCredits,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteVideoCredits,
@@ -229,10 +230,19 @@ describe("quote credits", () => {
     expect(quoteVideoEditCredits({ duration: 60, resolution: "1080p" }).finalCredits).toBe(4560);
   });
 
-  it("fixed operations: image-edit=12, image-upscale=5, background-remove=4", () => {
+  it("fixed operations: image-edit=12, image-expand fallback=4, image-upscale=5, background-remove=4", () => {
     expect(quoteFixedOperationCredits("image-edit").finalCredits).toBe(12);
+    expect(quoteFixedOperationCredits("image-expand").finalCredits).toBe(4);
     expect(quoteFixedOperationCredits("image-upscale").finalCredits).toBe(5);
     expect(quoteFixedOperationCredits("background-remove").finalCredits).toBe(4);
+  });
+
+  it("image expand follows Flux 2 Pro Outpaint output megapixel pricing", () => {
+    expect(quoteExpandCredits({ targetWidth: 512, targetHeight: 512 }).finalCredits).toBe(4);
+    expect(quoteExpandCredits({ targetWidth: 1024, targetHeight: 1024 }).finalCredits).toBe(4);
+    expect(quoteExpandCredits({ targetWidth: 1365, targetHeight: 768 }).finalCredits).toBe(4);
+    expect(quoteExpandCredits({ targetWidth: 1920, targetHeight: 1080 }).finalCredits).toBe(6);
+    expect(quoteExpandCredits({ targetWidth: 2048, targetHeight: 2048 }).finalCredits).toBe(10);
   });
 });
 
