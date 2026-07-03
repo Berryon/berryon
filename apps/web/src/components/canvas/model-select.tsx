@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
@@ -163,6 +164,7 @@ export function ModelSelect({
   const firstAllowedImageModel = getFirstAllowedModel(IMAGE_MODELS, effectiveTier);
   const firstAllowedVideoModel = getFirstAllowedModel(VIDEO_MODELS, effectiveTier);
   const memberOnlyLabel = t("modelSelect.memberOnly");
+  const premiumLabel = t("modelSelect.premiumLabel");
   const activeIcon = getModelIcon(activeModel.id, activeModel.provider);
   const ActiveIcon = activeIcon.Color;
   const menuSurfaceClass =
@@ -261,11 +263,11 @@ export function ModelSelect({
                   imageSize: "1K",
                   numberOfImages: 1,
                 }).finalCredits;
-            return (
+            const modelButton = (
               <button
                 type="button"
-                key={model.id}
-                disabled={isLocked}
+                key={isLocked ? undefined : model.id}
+                aria-disabled={isLocked}
                 title={isLocked ? memberOnlyLabel : undefined}
                 onClick={() => {
                   if (isLocked) return;
@@ -282,7 +284,7 @@ export function ModelSelect({
                     ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
                     : "text-muted-foreground",
                   isLocked
-                    ? "cursor-not-allowed opacity-45"
+                    ? "cursor-not-allowed opacity-75 hover:bg-accent/45"
                     : "hover:bg-accent/85 hover:text-foreground",
                 )}
               >
@@ -300,14 +302,24 @@ export function ModelSelect({
                     {credits} {t("settings.creditsSuffix")}
                   </span>
                   {isLocked ? (
-                    <LockSimpleIcon
-                      className="h-3 w-3 text-muted-foreground"
-                      weight="bold"
-                      aria-label={memberOnlyLabel}
-                    />
+                    <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/[0.08] px-1.5 py-0.5 font-semibold text-[9px] text-primary uppercase tracking-[0.08em]">
+                      <LockSimpleIcon className="h-2.5 w-2.5" weight="bold" aria-hidden />
+                      {premiumLabel}
+                    </span>
                   ) : null}
                 </span>
               </button>
+            );
+
+            if (!isLocked) return modelButton;
+
+            return (
+              <Tooltip key={model.id}>
+                <TooltipTrigger asChild>{modelButton}</TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8} className="z-[280]">
+                  {memberOnlyLabel}
+                </TooltipContent>
+              </Tooltip>
             );
           })}
         </div>
@@ -315,43 +327,45 @@ export function ModelSelect({
     ) : null;
 
   return (
-    <div className={cn("relative", open && "z-[260]")} ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-label={activeModel.name}
-        title={activeModelLocked ? `${activeModel.name} · ${memberOnlyLabel}` : activeModel.name}
-        className={cn(
-          `flex h-8 min-w-0 items-center overflow-hidden rounded-[9px] text-xs transition-colors ${
-            open
-              ? "bg-background/95 text-foreground"
-              : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground"
-          }`,
-          isIconTrigger ? "w-8 justify-center px-0" : "gap-2 px-2.5",
-          className,
-        )}
-      >
-        <ActiveIcon size={isIconTrigger ? 17 : 14} className="shrink-0" />
-        {isIconTrigger ? (
-          <span className="sr-only">{activeModel.name}</span>
-        ) : (
-          <>
-            <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium leading-none">
-              {activeModel.name}
-            </span>
-            {activeModelLocked ? (
-              <LockSimpleIcon
-                className="h-3 w-3 shrink-0 text-muted-foreground"
-                weight="bold"
-                aria-label={memberOnlyLabel}
-              />
-            ) : null}
-            <CaretDownIcon className="h-3 w-3 shrink-0" />
-          </>
-        )}
-      </button>
+    <TooltipProvider delayDuration={160}>
+      <div className={cn("relative", open && "z-[260]")} ref={ref}>
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-label={activeModel.name}
+          title={activeModelLocked ? `${activeModel.name} · ${memberOnlyLabel}` : activeModel.name}
+          className={cn(
+            `flex h-8 min-w-0 items-center overflow-hidden rounded-[9px] text-xs transition-colors ${
+              open
+                ? "bg-background/95 text-foreground"
+                : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground"
+            }`,
+            isIconTrigger ? "w-8 justify-center px-0" : "gap-2 px-2.5",
+            className,
+          )}
+        >
+          <ActiveIcon size={isIconTrigger ? 17 : 14} className="shrink-0" />
+          {isIconTrigger ? (
+            <span className="sr-only">{activeModel.name}</span>
+          ) : (
+            <>
+              <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium leading-none">
+                {activeModel.name}
+              </span>
+              {activeModelLocked ? (
+                <LockSimpleIcon
+                  className="h-3 w-3 shrink-0 text-muted-foreground"
+                  weight="bold"
+                  aria-label={memberOnlyLabel}
+                />
+              ) : null}
+              <CaretDownIcon className="h-3 w-3 shrink-0" />
+            </>
+          )}
+        </button>
 
-      {menu ? createPortal(menu, document.body) : null}
-    </div>
+        {menu ? createPortal(menu, document.body) : null}
+      </div>
+    </TooltipProvider>
   );
 }

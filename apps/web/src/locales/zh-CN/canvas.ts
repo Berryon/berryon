@@ -399,7 +399,8 @@ export const canvas = {
     video: "视频",
   },
   modelSelect: {
-    memberOnly: "会员专享",
+    memberOnly: "仅限会员使用",
+    premiumLabel: "会员",
   },
   modelDescriptions: {
     image: {

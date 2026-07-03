@@ -180,30 +180,14 @@ export function getSubscriptionDiscountPercent(plan: BerryonSubscriptionPlan) {
   );
 }
 
-export const FREE_ALLOWED_MODEL_IDS = [
-  "nano-banana-2",
-  "fal-ai/seedvr/upscale/image",
-  "bria-rmbg-2.0",
-  "qwen-image-layered",
-] as const;
-
 export const PAID_REQUIRED_MODEL_IDS = [
-  "gpt-image-2",
-  "gpt-image-1.5",
   "nano-banana-pro",
   "flux-2-pro",
-  "seedream-4.5",
-  "seedream-5-lite",
   "veo-3.1-generate-preview",
-  "veo-3.1-fast-generate-preview",
   "kling-v3-pro",
   "seedance-2.0",
-  "seedance-2.0-fast",
-  "seedance-v1.5-pro",
-  "happy-horse",
 ] as const;
 
-const FREE_ALLOWED_MODEL_ID_SET = new Set<string>(FREE_ALLOWED_MODEL_IDS);
 const PAID_REQUIRED_MODEL_ID_SET = new Set<string>(PAID_REQUIRED_MODEL_IDS);
 
 export function isPlanTierAtLeast(tier: PlanTier, requiredTier: PlanTier) {
@@ -235,8 +219,7 @@ export function getPlanEntitlements(tier: PlanTier): BerryonPlanEntitlements {
 }
 
 export function getRequiredPlanTierForModel(modelId: string): PlanTier {
-  if (FREE_ALLOWED_MODEL_ID_SET.has(modelId)) return "free";
-  return PAID_REQUIRED_MODEL_ID_SET.has(modelId) ? "starter" : "starter";
+  return PAID_REQUIRED_MODEL_ID_SET.has(modelId) ? "starter" : "free";
 }
 
 export function canUseModelWithPlan(tier: PlanTier, modelId: string) {

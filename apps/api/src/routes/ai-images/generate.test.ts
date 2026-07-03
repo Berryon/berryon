@@ -265,6 +265,7 @@ describe("AI Image Generation Route", () => {
       const json: any = await res.json();
       expect(json.success).toBe(false);
       expect(json.error.code).toBe("LIMIT_REACHED");
+      expect(json.error.message).toContain("Queued and running generations both count");
 
       const db = getDb();
       const tasks = await db
@@ -277,18 +278,32 @@ describe("AI Image Generation Route", () => {
       expect(updatedUser.credits).toBe(1000);
     });
 
-    it("rejects unsupported image sizes for the selected model", async () => {
+    it("requires a paid plan for premium image models", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "unsupported size",
-          model: "nano-banana-pro",
-          imageSize: "0.5K",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "premium model",
+        model: "nano-banana-pro",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+      });
+
+      expect(res.status).toBe(402);
+      const json: any = await res.json();
+      expect(json.success).toBe(false);
+      expect(json.error.code).toBe("SUBSCRIPTION_REQUIRED");
+    });
+
+    it("rejects unsupported image sizes for the selected model", async () => {
+      await activateProPlan(testUser.id);
+      const { app } = createTestApp();
+
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "unsupported size",
+        model: "nano-banana-pro",
+        imageSize: "0.5K",
       });
 
       expect(res.status).toBe(400);
@@ -305,17 +320,14 @@ describe("AI Image Generation Route", () => {
     });
 
     it("rejects unsupported aspect ratios for the selected model", async () => {
+      await activateProPlan(testUser.id);
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "unsupported ratio",
-          model: "nano-banana-pro",
-          aspectRatio: "auto",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "unsupported ratio",
+        model: "nano-banana-pro",
+        aspectRatio: "auto",
       });
 
       expect(res.status).toBe(400);
@@ -329,18 +341,14 @@ describe("AI Image Generation Route", () => {
     it("rejects missing quality for gpt-image-1.5", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "gpt-image-1.5",
-          aspectRatio: "1:1",
-          imageSize: "1K",
-          numberOfImages: 1,
-          // no quality
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "a cat",
+        model: "gpt-image-1.5",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+        // no quality
       });
 
       expect(res.status).toBe(400);
@@ -349,18 +357,14 @@ describe("AI Image Generation Route", () => {
     it("rejects unsupported aspect ratio for gpt-image-1.5", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "gpt-image-1.5",
-          aspectRatio: "16:9", // not in supportedAspectRatios
-          imageSize: "1K",
-          numberOfImages: 1,
-          quality: "medium",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "a cat",
+        model: "gpt-image-1.5",
+        aspectRatio: "16:9", // not in supportedAspectRatios
+        imageSize: "1K",
+        numberOfImages: 1,
+        quality: "medium",
       });
 
       expect(res.status).toBe(400);
@@ -370,18 +374,14 @@ describe("AI Image Generation Route", () => {
       await activateProPlan(testUser.id);
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "gpt-image-1.5",
-          aspectRatio: "3:2",
-          imageSize: "1K",
-          numberOfImages: 2,
-          quality: "high",
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "a cat",
+        model: "gpt-image-1.5",
+        aspectRatio: "3:2",
+        imageSize: "1K",
+        numberOfImages: 2,
+        quality: "high",
       });
 
       expect(res.status).toBe(201);
@@ -394,18 +394,14 @@ describe("AI Image Generation Route", () => {
     it("silently ignores quality on non-supportsQuality models", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a cat",
-          model: "nano-banana-2",
-          aspectRatio: "1:1",
-          imageSize: "1K",
-          numberOfImages: 1,
-          quality: "high", // must be ignored, not forwarded
-        }),
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "a cat",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+        quality: "high", // must be ignored, not forwarded
       });
 
       expect(res.status).toBe(201);
@@ -431,8 +427,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(400);
     });
 
-    it("accepts auto aspect ratio without width/height", async () => {
-      await activateProPlan(testUser.id);
+    it("allows free users to queue gpt-image-2 outside the premium blacklist", async () => {
       const { app } = createTestApp();
       const res = await requestGenerate(app, {
         ...gpt2Base(),

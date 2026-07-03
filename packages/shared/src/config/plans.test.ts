@@ -70,22 +70,35 @@ describe("plan config", () => {
     expect(GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR).toBe(8);
   });
 
-  it("requires a paid plan for premium generation models", () => {
+  it("uses a premium-model blacklist instead of locking unknown models by default", () => {
     for (const modelId of [
-      "gpt-image-2",
       "nano-banana-pro",
       "flux-2-pro",
-      "veo-3.1-fast-generate-preview",
       "kling-v3-pro",
       "seedance-2.0",
-      "happy-horse",
-      "new-provider-model",
+      "veo-3.1-generate-preview",
     ]) {
       expect(getRequiredPlanTierForModel(modelId)).toBe("starter");
     }
 
+    for (const modelId of [
+      "gpt-image-2",
+      "gpt-image-1.5",
+      "seedream-4.5",
+      "seedream-5-lite",
+      "seedance-2.0-fast",
+      "seedance-v1.5-pro",
+      "veo-3.1-fast-generate-preview",
+      "happy-horse",
+      "new-provider-model",
+    ]) {
+      expect(getRequiredPlanTierForModel(modelId)).toBe("free");
+    }
+
     expect(getRequiredPlanTierForModel("nano-banana-2")).toBe("free");
     expect(canUseModelWithPlan("free", "nano-banana-pro")).toBe(false);
+    expect(canUseModelWithPlan("free", "gpt-image-2")).toBe(true);
+    expect(canUseModelWithPlan("free", "veo-3.1-fast-generate-preview")).toBe(true);
     expect(canUseModelWithPlan("starter", "nano-banana-pro")).toBe(true);
     expect(isPlanTierAtLeast("studio", "pro")).toBe(true);
     expect(isPlanTierAtLeast("pro", "starter")).toBe(true);

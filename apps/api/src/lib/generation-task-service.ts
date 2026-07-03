@@ -68,6 +68,11 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
 
+function formatActiveTaskLimitMessage(limit: number) {
+  const label = limit === 1 ? "task" : "tasks";
+  return `Your plan allows ${limit} active generation ${label}. Queued and running generations both count. Wait for one to finish or upgrade your plan.`;
+}
+
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
   options?: { taskId?: string },
@@ -108,7 +113,7 @@ export async function submitGenerationTask(
 
     if (activeTaskCount >= activeTaskLimit) {
       throw new GenerationTaskSubmissionError(
-        `Your plan allows ${activeTaskLimit} active generation tasks`,
+        formatActiveTaskLimitMessage(activeTaskLimit),
         429,
         "LIMIT_REACHED",
       );
@@ -350,7 +355,7 @@ export async function retryGenerationTasks(input: {
     const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
     if (activeTaskCount + tasksToRetry.length > activeTaskLimit) {
       throw new GenerationTaskSubmissionError(
-        `Your plan allows ${activeTaskLimit} active generation tasks`,
+        formatActiveTaskLimitMessage(activeTaskLimit),
         429,
         "LIMIT_REACHED",
       );

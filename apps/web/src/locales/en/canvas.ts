@@ -403,6 +403,7 @@ export const canvas = {
   },
   modelSelect: {
     memberOnly: "Member plan required",
+    premiumLabel: "Premium",
   },
   modelDescriptions: {
     image: {

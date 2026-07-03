@@ -140,7 +140,7 @@ export const common = {
     eyebrow: "Plans · USD",
     title: "Plans for image and video work",
     subtitle:
-      "Free is for trial use. Paid plans share model access; higher tiers add credits and storage.",
+      "Free can use standard models with credits. Paid plans add monthly credits, storage, and Premium model access.",
     perMonth: "/mo",
     monthlyCredits: "{{count}} monthly credits",
     gptImages: "≈ {{count}} standard images",
@@ -234,7 +234,7 @@ export const common = {
       monthlyCredits: "Monthly credits",
       gptImage2: "Create regular GPT Image 2 batches",
       nanoBanana2: "Use Nano Banana 2 for lighter image work",
-      premiumModels: "Full paid model set",
+      premiumModels: "Premium model access",
       activeTasks: "Active generation limit: {{count}}",
       seedance2: "Generate short videos with Seedance 2.0",
       topUp: "Top-ups available",
@@ -244,7 +244,7 @@ export const common = {
       topUpBoost: "Member top-up bonuses planned for later",
     },
     valueStrip: {
-      sameAccess: "Same paid model access",
+      sameAccess: "Same Premium model access",
       monthlyRefresh: "Credits refresh monthly",
       topUp: "Top-ups still work",
     },
@@ -255,7 +255,7 @@ export const common = {
       monthlyCredits: "Monthly grant",
       gptImage2: "GPT Image 2",
       nanoBanana2: "Nano Banana 2",
-      premiumModels: "Paid models",
+      premiumModels: "Premium models",
       seedance2: "Seedance 2.0",
       topUp: "Top-up",
       memberQueue: "Member queue",
@@ -288,10 +288,10 @@ export const common = {
       videoValue: "{{count}}s video",
       advantageValue: "+{{count}} images",
       modelAccessValues: {
-        free: "Basic model access",
-        starter: "All paid image and video models",
-        pro: "All paid image and video models",
-        studio: "All paid image and video models",
+        free: "Standard model access",
+        starter: "Premium image and video models",
+        pro: "Premium image and video models",
+        studio: "Premium image and video models",
       },
     },
     enterprise: {
@@ -321,7 +321,7 @@ export const common = {
     member: {
       title: "Included with every paid plan",
       subtitle:
-        "Starter, Pro, and Studio include the same paid features. Higher tiers mainly give you more monthly credits, storage, and production room.",
+        "Starter, Pro, and Studio include the same Premium model access. Higher tiers mainly give you more monthly credits, storage, and production room.",
       items: {
         monthlyGrant: {
           label: "Monthly credits",
@@ -332,8 +332,8 @@ export const common = {
           body: "Starter, Pro, and Studio all use the paid member queue.",
         },
         launchAccess: {
-          label: "Paid image and video models",
-          body: "Use GPT Image 2, Nano Banana Pro, Seedance 2.0, and future premium generation models as they roll out.",
+          label: "Premium image and video models",
+          body: "Use Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, Seedance 2.0, and future premium generation models as they roll out.",
         },
         topUp: {
           label: "Top-ups still work",
@@ -354,7 +354,7 @@ export const common = {
         modelAccess: {
           question: "Do paid plans unlock different models?",
           answer:
-            "No. Starter, Pro, and Studio unlock the same paid model set, including Nano Banana Pro, Flux 2 Pro, Kling, Veo, and Seedance. Higher tiers mainly add more credits, storage, and active task room.",
+            "No. Starter, Pro, and Studio unlock the same Premium model set: Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, and Seedance 2.0. Standard models stay available on Free when you have credits.",
         },
         activeTasks: {
           question: "What does the active task limit mean?",
@@ -381,7 +381,7 @@ export const common = {
     compare: {
       title: "Free vs paid access",
       subtitle:
-        "Free is for trying the product with basic access. Any paid plan adds monthly credits and unlocks the full paid model set.",
+        "Free can use standard models with granted or top-up credits. Any paid plan adds monthly credits and unlocks Premium models.",
       headers: {
         topic: "What changes",
         member: "Paid member",
@@ -395,8 +395,8 @@ export const common = {
         },
         modelAccess: {
           topic: "Model access",
-          member: "Paid image and video models available.",
-          payg: "Basic model set only.",
+          member: "Premium image and video models available.",
+          payg: "Standard models; Premium models stay locked.",
         },
         costModel: {
           topic: "Extra usage",

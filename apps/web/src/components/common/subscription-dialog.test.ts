@@ -242,13 +242,13 @@ test("subscription copy is user-facing in both locales", () => {
   assert.match(enCommonSource, /Seedance 2\.0/);
   assert.match(enCommonSource, /Plans for image and video work/);
   assert.match(enCommonSource, /Basic trial access/);
-  assert.match(enCommonSource, /Full paid model set/);
+  assert.match(enCommonSource, /Premium model access/);
   assert.match(enCommonSource, /Active generation limit: \{\{count\}\}/);
   assert.match(enCommonSource, /Beta early-bird/);
   assert.match(enCommonSource, /Annual saves \{\{savings\}\}\/yr/);
   assert.match(enCommonSource, /Workspace storage/);
   assert.match(enCommonSource, /What each plan covers/);
-  assert.match(enCommonSource, /Same paid model access/);
+  assert.match(enCommonSource, /Same Premium model access/);
   assert.match(enCommonSource, /Custom credits, onboarding, and support for teams/);
   assert.doesNotMatch(
     enCommonSource,
@@ -263,13 +263,13 @@ test("subscription copy is user-facing in both locales", () => {
   assert.match(zhCommonSource, /Seedance 2\.0/);
   assert.match(zhCommonSource, /选择你的创作档位/);
   assert.match(zhCommonSource, /基础试用/);
-  assert.match(zhCommonSource, /全部付费模型/);
+  assert.match(zhCommonSource, /高级模型权限/);
   assert.match(zhCommonSource, /最多 \{\{count\}\} 个同时进行的生成任务/);
   assert.match(zhCommonSource, /内测早鸟价/);
   assert.match(zhCommonSource, /年付省 \{\{savings\}\}\/年/);
   assert.match(zhCommonSource, /工作区存储/);
   assert.match(zhCommonSource, /每档大约能做什么/);
-  assert.match(zhCommonSource, /付费模型权限一致/);
+  assert.match(zhCommonSource, /高级模型权限一致/);
   assert.match(zhCommonSource, /为团队定制算力/);
   assert.doesNotMatch(
     zhCommonSource,

@@ -134,7 +134,7 @@ export const common = {
   subscription: {
     eyebrow: "会员订阅 · 美元",
     title: "选择你的创作档位",
-    subtitle: "Free 用于基础试用。付费档位模型权限一致，区别是每月算力和存储空间。",
+    subtitle: "Free 有算力时可用标准模型。付费档位增加月度算力、存储空间和高级模型权限。",
     perMonth: "/月",
     monthlyCredits: "每月 {{count}} 算力",
     gptImages: "约 {{count}} 张标准图",
@@ -228,7 +228,7 @@ export const common = {
       monthlyCredits: "月度算力",
       gptImage2: "适合稳定生成 GPT Image 2 图片",
       nanoBanana2: "Nano Banana 2 适合较轻量图片创作",
-      premiumModels: "全部付费模型",
+      premiumModels: "高级模型权限",
       activeTasks: "最多 {{count}} 个同时进行的生成任务",
       seedance2: "用 Seedance 2.0 生成短视频",
       topUp: "可叠加充值包",
@@ -238,7 +238,7 @@ export const common = {
       topUpBoost: "后续计划给会员充值加赠",
     },
     valueStrip: {
-      sameAccess: "付费模型权限一致",
+      sameAccess: "高级模型权限一致",
       monthlyRefresh: "算力每月刷新",
       topUp: "充值包仍可使用",
     },
@@ -249,7 +249,7 @@ export const common = {
       monthlyCredits: "月度额度",
       gptImage2: "GPT Image 2",
       nanoBanana2: "Nano Banana 2",
-      premiumModels: "付费模型",
+      premiumModels: "高级模型",
       seedance2: "Seedance 2.0",
       topUp: "充值包",
       memberQueue: "会员队列",
@@ -282,10 +282,10 @@ export const common = {
       videoValue: "{{count}} 秒视频",
       advantageValue: "多 {{count}} 张",
       modelAccessValues: {
-        free: "基础模型权限",
-        starter: "全部付费图片和视频模型",
-        pro: "全部付费图片和视频模型",
-        studio: "全部付费图片和视频模型",
+        free: "标准模型权限",
+        starter: "高级图片和视频模型",
+        pro: "高级图片和视频模型",
+        studio: "高级图片和视频模型",
       },
     },
     enterprise: {
@@ -315,7 +315,7 @@ export const common = {
     member: {
       title: "付费档位包含什么",
       subtitle:
-        "Starter、Pro、Studio 都包含同一套付费权益。更高档位主要给更多月度算力、存储和生产空间。",
+        "Starter、Pro、Studio 都包含同一套高级模型权限。更高档位主要给更多月度算力、存储和生产空间。",
       items: {
         monthlyGrant: {
           label: "月度额度",
@@ -326,8 +326,8 @@ export const common = {
           body: "Starter、Pro、Studio 都使用付费会员队列。",
         },
         launchAccess: {
-          label: "付费图片和视频模型",
-          body: "可使用 GPT Image 2、Nano Banana Pro、Seedance 2.0，以及后续上线的高级生成模型。",
+          label: "高级图片和视频模型",
+          body: "可使用 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo、Seedance 2.0，以及后续上线的高级生成模型。",
         },
         topUp: {
           label: "可叠加充值包",
@@ -348,7 +348,7 @@ export const common = {
         modelAccess: {
           question: "付费档位开放的模型不同吗？",
           answer:
-            "不是。Starter、Pro、Studio 开放同一套付费模型，包括 Nano Banana Pro、Flux 2 Pro、Kling、Veo 和 Seedance。更高档位主要增加月度算力、存储空间和活跃任务空间。",
+            "不是。Starter、Pro、Studio 开放同一套高级模型，包括 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo 和 Seedance 2.0。Free 有算力时仍可使用标准模型。",
         },
         activeTasks: {
           question: "活跃任务数量限制指什么？",
@@ -374,7 +374,8 @@ export const common = {
     },
     compare: {
       title: "Free 与付费档位的区别",
-      subtitle: "Free 用来试用基础能力；任一付费档位都会增加月度算力，并开放完整付费模型集合。",
+      subtitle:
+        "Free 有赠送或充值算力时可使用标准模型；任一付费档位都会增加月度算力，并开放高级模型。",
       headers: {
         topic: "变化",
         member: "付费会员",
@@ -388,8 +389,8 @@ export const common = {
         },
         modelAccess: {
           topic: "模型权限",
-          member: "可使用付费图片和视频模型。",
-          payg: "仅保留基础模型集合。",
+          member: "可使用高级图片和视频模型。",
+          payg: "可用标准模型，高级模型保持锁定。",
         },
         costModel: {
           topic: "额外用量",

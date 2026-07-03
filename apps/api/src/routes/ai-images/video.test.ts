@@ -58,6 +58,14 @@ function createTestApp(overrides?: {
   };
 }
 
+function requestVideo(app: Hono, body: Record<string, unknown>) {
+  return app.request("/video", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 async function seedActiveTasks(projectId: string, userId: string, count: number) {
   const db = getDb();
 
@@ -100,16 +108,12 @@ describe("AI Video Generation Route", () => {
     it("returns a queued video generation task instead of a completed video", async () => {
       const { app, aiService, r2Service } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "a queued video",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "16:9",
-          duration: 4,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "a queued video",
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio: "16:9",
+        duration: 4,
       });
 
       expect(res.status).toBe(201);
@@ -143,16 +147,12 @@ describe("AI Video Generation Route", () => {
     it("reserves credits when the video task is submitted", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "reserve credits for video",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "16:9",
-          duration: 4,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "reserve credits for video",
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio: "16:9",
+        duration: 4,
       });
 
       expect(res.status).toBe(201);
@@ -174,18 +174,14 @@ describe("AI Video Generation Route", () => {
     it("queues Happy Horse reference-to-video with 720p pricing and multiple references", async () => {
       const { app, aiService } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "turn these references into a cinematic shot",
-          model: "happy-horse",
-          aspectRatio: "16:9",
-          duration: 5,
-          referenceImages: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
-          resolution: "720p",
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "turn these references into a cinematic shot",
+        model: "happy-horse",
+        aspectRatio: "16:9",
+        duration: 5,
+        referenceImages: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
+        resolution: "720p",
       });
 
       expect(res.status).toBe(201);
@@ -247,16 +243,12 @@ describe("AI Video Generation Route", () => {
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "too expensive video",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "16:9",
-          duration: 4,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "too expensive video",
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio: "16:9",
+        duration: 4,
       });
 
       expect(res.status).toBe(402);
@@ -279,7 +271,7 @@ describe("AI Video Generation Route", () => {
       expect(records).toHaveLength(0);
     });
 
-    it("requires a paid plan for video models", async () => {
+    it("requires a paid plan for premium video models", async () => {
       const db = getDb();
       await db
         .update(user)
@@ -287,16 +279,12 @@ describe("AI Video Generation Route", () => {
         .where(eq(user.id, testUser.id));
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "free video",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "16:9",
-          duration: 4,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "free video",
+        model: "veo-3.1-generate-preview",
+        aspectRatio: "16:9",
+        duration: 4,
       });
 
       expect(res.status).toBe(402);
@@ -305,20 +293,41 @@ describe("AI Video Generation Route", () => {
       expect(json.error.code).toBe("SUBSCRIPTION_REQUIRED");
     });
 
+    it.each(["seedance-2.0-fast", "veo-3.1-fast-generate-preview"] as const)(
+      "allows free users to queue %s outside the premium blacklist",
+      async (model) => {
+        const db = getDb();
+        await db
+          .update(user)
+          .set({ planTier: "free", subscriptionStatus: "inactive" })
+          .where(eq(user.id, testUser.id));
+        const { app } = createTestApp();
+
+        const res = await requestVideo(app, {
+          projectId: testProject.id,
+          prompt: "free fast video",
+          model,
+          aspectRatio: "16:9",
+          duration: 4,
+        });
+
+        expect(res.status).toBe(201);
+        const json: any = await res.json();
+        expect(json.success).toBe(true);
+        expect(json.data.task.providerModel).toBe(model);
+      },
+    );
+
     it("rejects queueing video when the selected model provider is unavailable", async () => {
       const { app, aiService } = createTestApp();
       (aiService as MockGeminiAIService).setProviderConfigured("apimart", false);
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "apimart-backed video",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "16:9",
-          duration: 4,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "apimart-backed video",
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio: "16:9",
+        duration: 4,
       });
 
       expect(res.status).toBe(503);
@@ -345,16 +354,12 @@ describe("AI Video Generation Route", () => {
       await seedActiveTasks(testProject.id, testUser.id, BACKEND_ACTIVE_TASK_LIMIT);
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "too many active videos",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "16:9",
-          duration: 4,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "too many active videos",
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio: "16:9",
+        duration: 4,
       });
 
       expect(res.status).toBe(429);
@@ -362,6 +367,7 @@ describe("AI Video Generation Route", () => {
       const json: any = await res.json();
       expect(json.success).toBe(false);
       expect(json.error.code).toBe("LIMIT_REACHED");
+      expect(json.error.message).toContain("Queued and running generations both count");
 
       const db = getDb();
       const tasks = await db
@@ -380,16 +386,12 @@ describe("AI Video Generation Route", () => {
     it("rejects unsupported durations for the selected video model", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "unsupported duration",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "16:9",
-          duration: 5,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "unsupported duration",
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio: "16:9",
+        duration: 5,
       });
 
       expect(res.status).toBe(400);
@@ -401,16 +403,12 @@ describe("AI Video Generation Route", () => {
     it("rejects unsupported aspect ratios for the selected video model", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "unsupported ratio",
-          model: "veo-3.1-fast-generate-preview",
-          aspectRatio: "1:1",
-          duration: 4,
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "unsupported ratio",
+        model: "veo-3.1-fast-generate-preview",
+        aspectRatio: "1:1",
+        duration: 4,
       });
 
       expect(res.status).toBe(400);
@@ -422,17 +420,13 @@ describe("AI Video Generation Route", () => {
     it("rejects multiple reference images for video models without R2V support", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "unsupported multi reference",
-          model: "kling-v3-pro",
-          aspectRatio: "16:9",
-          duration: 5,
-          referenceImages: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "unsupported multi reference",
+        model: "kling-v3-pro",
+        aspectRatio: "16:9",
+        duration: 5,
+        referenceImages: ["https://example.com/ref-1.png", "https://example.com/ref-2.png"],
       });
 
       expect(res.status).toBe(400);
@@ -452,21 +446,17 @@ describe("AI Video Generation Route", () => {
     it("rejects Happy Horse video submissions with more than nine reference images", async () => {
       const { app } = createTestApp();
 
-      const res = await app.request("/video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          prompt: "too many references",
-          model: "happy-horse",
-          aspectRatio: "16:9",
-          duration: 5,
-          referenceImages: Array.from(
-            { length: 10 },
-            (_, index) => `https://example.com/ref-${index}.png`,
-          ),
-          resolution: "720p",
-        }),
+      const res = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "too many references",
+        model: "happy-horse",
+        aspectRatio: "16:9",
+        duration: 5,
+        referenceImages: Array.from(
+          { length: 10 },
+          (_, index) => `https://example.com/ref-${index}.png`,
+        ),
+        resolution: "720p",
       });
 
       expect(res.status).toBe(400);
