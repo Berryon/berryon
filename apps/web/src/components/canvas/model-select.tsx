@@ -4,6 +4,7 @@ import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   CaretDownIcon,
   ImageIcon,
@@ -267,10 +268,14 @@ export function ModelSelect({
               <button
                 type="button"
                 key={isLocked ? undefined : model.id}
-                aria-disabled={isLocked}
+                aria-label={isLocked ? `${model.name} · ${memberOnlyLabel}` : model.name}
                 title={isLocked ? memberOnlyLabel : undefined}
                 onClick={() => {
-                  if (isLocked) return;
+                  if (isLocked) {
+                    openSubscriptionDialog();
+                    setOpen(false);
+                    return;
+                  }
                   if (isVideo) {
                     setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
                   } else {
@@ -284,7 +289,7 @@ export function ModelSelect({
                     ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
                     : "text-muted-foreground",
                   isLocked
-                    ? "cursor-not-allowed opacity-75 hover:bg-accent/45"
+                    ? "cursor-pointer opacity-80 hover:bg-accent/70 hover:text-foreground active:bg-accent/90"
                     : "hover:bg-accent/85 hover:text-foreground",
                 )}
               >
