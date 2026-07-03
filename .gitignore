@@ -50,6 +50,13 @@ pnpm-debug.log*
 .history
 i18n-profile.json
 
+# Local agent skill installs
+/.agents/skills/*
+!/.agents/skills/source-command-agent-test/
+!/.agents/skills/source-command-agent-test/**
+/.claude/skills/
+/skills-lock.json
+
 # Local OAuth / Google credentials
 gsc-service-account.json
 berryon-*.json
