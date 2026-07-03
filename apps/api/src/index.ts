@@ -19,6 +19,7 @@ import aiVideosRoute from "./routes/ai-videos/index";
 import { assetsRoute } from "./routes/assets";
 import brandBriefsRoute from "./routes/brand-briefs";
 import checkoutRoute from "./routes/checkout";
+import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
@@ -161,6 +162,7 @@ const app = baseApp
   .route("/api/brand-briefs", brandBriefsRoute)
   .route("/api/generation-tasks", generationTasksRoute)
   .route("/api/checkout", checkoutRoute)
+  .route("/api/dev", devRoute)
   .route("/api/orders", ordersRoute)
   .route("/api/webhooks", webhooksRoute)
   .route("/api/user", userRoute)

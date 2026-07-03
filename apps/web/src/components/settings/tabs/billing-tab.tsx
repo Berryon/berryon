@@ -1,4 +1,5 @@
 import { PlanBadge } from "@/components/layout/plan-badge";
+import { DevPlanStatePanel } from "@/components/settings/dev-plan-state-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -338,6 +339,8 @@ export function BillingTab() {
           </div>
         </div>
       </div>
+
+      <DevPlanStatePanel userData={userData} language={language} />
 
       {/* Order history */}
       <div>

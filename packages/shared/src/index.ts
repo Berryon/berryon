@@ -10,6 +10,9 @@ export * from "./schemas/order";
 // User schemas
 export * from "./schemas/user";
 
+// Development-only schemas
+export * from "./schemas/dev";
+
 // Signup reward schemas
 export * from "./schemas/signup-rewards";
 

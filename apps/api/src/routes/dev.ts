@@ -1,0 +1,168 @@
+import { zValidator } from "@hono/zod-validator";
+import {
+  DAILY_GRANT_CREDITS,
+  type DevPlanStateInput,
+  type PlanTier,
+  type SubscriptionBillingInterval,
+  type SubscriptionStatus,
+  devPlanStateSchema,
+  getPlanEntitlements,
+} from "@repo/shared";
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import type { Context, Next } from "hono";
+import { db } from "../db";
+import { user } from "../db/schema";
+import { env } from "../env";
+import { formatLocalDate } from "../lib/local-date";
+import { getSessionOrMock } from "../lib/mock-session";
+import { errors, ok } from "../lib/response";
+import { requireAdmin } from "../middleware/admin";
+
+type DevPlanStateResult = {
+  userId: string;
+  tier: PlanTier;
+  effectiveTier: PlanTier;
+  subscriptionStatus: SubscriptionStatus;
+  billingInterval: SubscriptionBillingInterval | null;
+  cancelAtPeriodEnd: boolean;
+  dailyBalance: number;
+  subscriptionBalance: number;
+  permanentBalance: number;
+  credits: number;
+  currentPeriodEnd: Date | null;
+};
+
+async function requireDevEnvironment(c: Context, next: Next) {
+  if (env.NODE_ENV === "production") {
+    return errors.notFound(c);
+  }
+  await next();
+}
+
+function addMonths(date: Date, months: number) {
+  const next = new Date(date);
+  next.setUTCMonth(next.getUTCMonth() + months);
+  return next;
+}
+
+function getBalanceForPreset(max: number, preset: DevPlanStateInput["balancePreset"]) {
+  switch (preset) {
+    case "empty":
+      return 0;
+    case "half":
+      return Math.floor(max / 2);
+    case "full":
+      return max;
+  }
+}
+
+function getSubscriptionStatus(input: DevPlanStateInput): SubscriptionStatus {
+  if (input.tier === "free") return "inactive";
+  return input.scenario === "past_due" ? "past_due" : "active";
+}
+
+function getEffectiveTier(input: DevPlanStateInput): PlanTier {
+  if (input.tier === "free") return "free";
+  return input.scenario === "past_due" ? "free" : input.tier;
+}
+
+export async function applyDevPlanState(
+  userId: string,
+  input: DevPlanStateInput,
+): Promise<DevPlanStateResult> {
+  const [account] = await db
+    .select({ id: user.id, timezone: user.timezone })
+    .from(user)
+    .where(eq(user.id, userId));
+  if (!account) throw new Error("User not found");
+
+  const now = new Date();
+  const isPaidTier = input.tier !== "free";
+  const effectiveTier = getEffectiveTier(input);
+  const subscriptionStatus = getSubscriptionStatus(input);
+  const billingInterval = isPaidTier ? input.billingInterval : null;
+  const currentPeriodStart = isPaidTier ? now : null;
+  const currentPeriodEnd = isPaidTier
+    ? addMonths(now, input.billingInterval === "annual" ? 12 : 1)
+    : null;
+  const dailyBalance = getBalanceForPreset(DAILY_GRANT_CREDITS, input.balancePreset);
+  const monthlyCredits =
+    effectiveTier === "free" ? 0 : getPlanEntitlements(effectiveTier).monthlyCredits;
+  const subscriptionBalance = getBalanceForPreset(monthlyCredits, input.balancePreset);
+  const permanentBalance = 0;
+  const credits = dailyBalance + subscriptionBalance + permanentBalance;
+  const todayLocal = formatLocalDate(now, account.timezone);
+
+  const [updated] = await db
+    .update(user)
+    .set({
+      planTier: input.tier,
+      subscriptionStatus,
+      subscriptionBillingInterval: billingInterval,
+      subscriptionCurrentPeriodStart: currentPeriodStart,
+      subscriptionCurrentPeriodEnd: currentPeriodEnd,
+      subscriptionCancelAtPeriodEnd: isPaidTier && input.scenario === "canceling",
+      subscriptionGrantedAt: effectiveTier === "free" ? null : todayLocal,
+      dailyGrantedAt: todayLocal,
+      dailyBalance,
+      subscriptionBalance,
+      permanentBalance,
+      credits,
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      updatedAt: now,
+    })
+    .where(eq(user.id, userId))
+    .returning({
+      id: user.id,
+      planTier: user.planTier,
+      subscriptionStatus: user.subscriptionStatus,
+      subscriptionBillingInterval: user.subscriptionBillingInterval,
+      subscriptionCancelAtPeriodEnd: user.subscriptionCancelAtPeriodEnd,
+      subscriptionCurrentPeriodEnd: user.subscriptionCurrentPeriodEnd,
+      dailyBalance: user.dailyBalance,
+      subscriptionBalance: user.subscriptionBalance,
+      permanentBalance: user.permanentBalance,
+      credits: user.credits,
+    });
+
+  if (!updated) throw new Error("User not found");
+
+  return {
+    userId: updated.id,
+    tier: updated.planTier,
+    effectiveTier,
+    subscriptionStatus: updated.subscriptionStatus,
+    billingInterval: updated.subscriptionBillingInterval,
+    cancelAtPeriodEnd: updated.subscriptionCancelAtPeriodEnd,
+    dailyBalance: updated.dailyBalance,
+    subscriptionBalance: updated.subscriptionBalance,
+    permanentBalance: updated.permanentBalance,
+    credits: updated.credits,
+    currentPeriodEnd: updated.subscriptionCurrentPeriodEnd,
+  };
+}
+
+const devRoute = new Hono().post(
+  "/plan-state",
+  requireDevEnvironment,
+  requireAdmin,
+  zValidator("json", devPlanStateSchema),
+  async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    try {
+      const result = await applyDevPlanState(session.user.id, c.req.valid("json"));
+      return ok(c, result);
+    } catch (error) {
+      if (error instanceof Error && error.message === "User not found") {
+        return errors.notFound(c, "User not found");
+      }
+      throw error;
+    }
+  },
+);
+
+export default devRoute;
