@@ -1,3 +1,5 @@
+import { isOtpCodeComplete, normalizeOtpCode } from "@/components/auth/otp-code";
+import { OtpCodeInput } from "@/components/auth/otp-code-input";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
@@ -9,7 +11,6 @@ import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { isOtpCodeComplete, normalizeOtpCode } from "./login-otp";
 import { getLoginRedirectTarget } from "./login-redirect";
 
 export function LoginPage() {
@@ -189,17 +190,12 @@ export function LoginPage() {
               />
             )}
             <form onSubmit={handleVerifyOtp} className="space-y-3">
-              <Input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder={t("auth:emailOtp.codePlaceholder")}
+              <OtpCodeInput
+                ariaLabel={t("auth:emailOtp.codePlaceholder")}
                 value={otpCode}
-                onChange={(e) => setOtpCode(normalizeOtpCode(e.target.value))}
+                onChange={setOtpCode}
                 disabled={isLoading}
-                required
                 autoFocus
-                className="bg-background text-center text-lg tracking-[0.22em]"
               />
               <Button
                 type="submit"
