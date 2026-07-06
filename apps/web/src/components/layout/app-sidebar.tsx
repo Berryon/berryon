@@ -11,9 +11,11 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ChatDots,
+  Coins,
   FolderSimple,
   GearSix,
   Gift,
@@ -90,6 +92,10 @@ export function AppSidebar({
   const handleOpenSubscription = () => {
     onRequestClose?.();
     openSubscriptionDialog();
+  };
+  const handleOpenRecharge = () => {
+    onRequestClose?.();
+    openRechargeDialog();
   };
   const handleOpenBilling = () => {
     onRequestClose?.();
@@ -309,8 +315,16 @@ export function AppSidebar({
               <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={handleOpenSubscription}
+                  onClick={handleOpenRecharge}
                   className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.04] px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-primary/[0.08]"
+                >
+                  <Coins className="h-4 w-4 flex-shrink-0 text-primary" weight="fill" />
+                  <span className="truncate">{t("sidebar.buyCredits")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenSubscription}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-border/70 px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
                 >
                   <Lightning className="h-4 w-4 flex-shrink-0 text-primary" weight="fill" />
                   <span className="truncate">{planActionLabel}</span>
@@ -372,9 +386,22 @@ export function AppSidebar({
                   <TooltipTrigger asChild>
                     <button
                       type="button"
+                      onClick={handleOpenRecharge}
+                      aria-label={t("sidebar.buyCredits")}
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[0.04] text-foreground transition-colors hover:bg-primary/[0.08]"
+                    >
+                      <Coins className="h-4 w-4 text-primary" weight="fill" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t("sidebar.buyCredits")}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
                       onClick={handleOpenSubscription}
                       aria-label={planActionLabel}
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[0.04] text-foreground transition-colors hover:bg-primary/[0.08]"
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
                     >
                       <Lightning className="h-4 w-4 text-primary" weight="fill" />
                     </button>

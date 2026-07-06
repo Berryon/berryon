@@ -100,6 +100,9 @@ export const common = {
     trustModelsText: "Use one credit balance across supported image and video model families.",
     securePaymentLabel: "Secure checkout",
     securePaymentText: "Stripe processes your payment details over an encrypted checkout session.",
+    subscriptionPrompt:
+      "Creating regularly or need Premium model access? A subscription is usually better value.",
+    subscriptionCta: "View subscription plans",
     packageHelpers: {
       starterTagline: "First taste",
       standardTagline: "Daily work · Featured",

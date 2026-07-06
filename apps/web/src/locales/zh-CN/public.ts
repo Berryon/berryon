@@ -18,9 +18,24 @@ export const publicMessages = {
   },
   pricingPage: {
     eyebrow: "方案与算力",
-    modeLabel: "按量付费",
-    title: "价格",
-    description: "按需购买算力，用多少买多少。",
+    modeLabel: "购买方式",
+    title: "选择购买方式",
+    description: "订阅适合稳定创作，算力包适合一次性补充余额。两种方式可以同时使用。",
+    tabs: {
+      subscription: "订阅计划",
+      credits: "购买算力",
+    },
+    subscriptionSection: {
+      title: "订阅计划",
+      description: "每月刷新算力，并解锁高级模型、并发和存储权益。",
+      monthlyCredits: "每月 {{count}} 算力",
+      storage: "{{count}} GB 工作区存储",
+    },
+    creditSection: {
+      title: "算力包",
+      description: "一次性购买，永久有效，适合补充余额或低频使用。",
+      cta: "购买算力",
+    },
     subscriptionCta: "升级计划",
     subscriptionSecondaryCta: "规划月度用量",
     creditsLabel: "{{count}} 算力",

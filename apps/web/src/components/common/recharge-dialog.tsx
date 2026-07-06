@@ -11,18 +11,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCount, formatCurrency } from "@/i18n/format";
+import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { getModelDisplayName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
+import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { LockKeyIcon } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES, type CreditPackage } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { PackageCard } from "./recharge-package-card";
 
 const FAQ_KEYS = [
   "paymentMethods",
@@ -35,15 +40,6 @@ const FAQ_KEYS = [
   "videoCost",
   "editCost",
 ] as const;
-
-const STD_CREDITS_PER_IMAGE = 8;
-const PREMIUM_CREDITS_PER_IMAGE = 16;
-
-const PACKAGE_TAGLINE_KEY: Record<CreditPackage["id"], string> = {
-  starter: "starterTagline",
-  professional: "standardTagline",
-  enterprise: "powerTagline",
-};
 
 const RECHARGE_MODEL_FAMILIES = [
   { id: "gpt-image-2", name: getModelDisplayName("gpt-image-2") },
@@ -63,6 +59,9 @@ export function RechargeDialog() {
   const { t, i18n } = useTranslation(["common", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const { data: session } = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [checkoutPackageId, setCheckoutPackageId] = useState<string | null>(null);
   const isAuthenticated = Boolean(session);
   const isInsufficient = reason === "insufficient_credits";
 
@@ -76,6 +75,48 @@ export function RechargeDialog() {
     },
     enabled: isOpen && isAuthenticated,
   });
+
+  useEffect(() => {
+    if (!isOpen) setCheckoutPackageId(null);
+  }, [isOpen]);
+
+  const handleOpenSubscription = () => {
+    close();
+    openSubscriptionDialog();
+  };
+
+  const handlePurchasePackage = async (pkg: CreditPackage) => {
+    if (checkoutPackageId) return;
+
+    if (!session) {
+      const loginReturnLocation =
+        location.pathname === ROUTES.LOGIN
+          ? { pathname: ROUTES.HOME, search: "", hash: "" }
+          : location;
+      close();
+      navigate(ROUTES.LOGIN, { state: { from: loginReturnLocation } });
+      return;
+    }
+
+    setCheckoutPackageId(pkg.id);
+    try {
+      const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      const response = await api.api.checkout.$post({
+        json: {
+          packageId: pkg.id,
+          returnPath: returnPath.startsWith("/") ? returnPath : "/",
+        },
+      });
+      const json = await response.json();
+      if (!json.success) {
+        throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
+      }
+      window.location.assign(json.data.checkoutUrl);
+    } catch (error) {
+      setCheckoutPackageId(null);
+      toast.error(error instanceof Error ? error.message : t("common:errors.checkoutFailed"));
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
@@ -121,7 +162,14 @@ export function RechargeDialog() {
 
         <div className="grid gap-4 px-7 pt-3 sm:grid-cols-3 sm:px-8">
           {CREDIT_PACKAGES.map((pkg, idx) => (
-            <PackageCard key={pkg.id} pkg={pkg} index={idx + 1} language={language} />
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              index={idx + 1}
+              language={language}
+              checkoutPackageId={checkoutPackageId}
+              onPurchase={handlePurchasePackage}
+            />
           ))}
         </div>
 
@@ -155,6 +203,19 @@ export function RechargeDialog() {
             </Accordion>
           </div>
         </section>
+
+        <footer className="mx-7 mb-7 flex flex-col gap-3 rounded-xl border border-border bg-muted/20 px-5 py-4 sm:mx-8 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {t("common:recharge.subscriptionPrompt")}
+          </p>
+          <button
+            type="button"
+            onClick={handleOpenSubscription}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            {t("common:recharge.subscriptionCta")}
+          </button>
+        </footer>
       </DialogContent>
     </Dialog>
   );
@@ -292,146 +353,5 @@ function StripeWordmark({ className }: { className?: string }) {
         d="M414,113.4c0-25.6-12.4-45.8-36.1-45.8c-23.8,0-38.2,20.2-38.2,45.6c0,30.1,17,45.3,41.4,45.3c11.9,0,20.9-2.7,27.7-6.5v-20c-6.8,3.4-14.6,5.5-24.5,5.5c-9.7,0-18.3-3.4-19.4-15.2h48.9C413.8,121,414,115.8,414,113.4z M364.6,103.9c0-11.3,6.9-16,13.2-16c6.1,0,12.6,4.7,12.6,16H364.6z M301.1,67.6c-9.8,0-16.1,4.6-19.6,7.8l-1.3-6.2h-22v116.6l25-5.3l0.1-28.3c3.6,2.6,8.9,6.3,17.7,6.3c17.9,0,34.2-14.4,34.2-46.1C335.1,83.4,318.6,67.6,301.1,67.6z M295.1,136.5c-5.9,0-9.4-2.1-11.8-4.7l-0.1-37.1c2.6-2.9,6.2-4.9,11.9-4.9c9.1,0,15.4,10.2,15.4,23.3C310.5,126.5,304.3,136.5,295.1,136.5z M223.8,61.7l25.1-5.4V36l-25.1,5.3V61.7z M223.8,69.3h25.1v87.5h-25.1V69.3z M196.9,76.7l-1.6-7.4h-21.6v87.5h25V97.5c5.9-7.7,15.9-6.3,19-5.2v-23C214.5,68.1,202.8,65.9,196.9,76.7z M146.9,47.6l-24.4,5.2l-0.1,80.1c0,14.8,11.1,25.7,25.9,25.7c8.2,0,14.2-1.5,17.5-3.3V135c-3.2,1.3-19,5.9-19-8.9V90.6h19V69.3h-19L146.9,47.6z M79.3,94.7c0-3.9,3.2-5.4,8.5-5.4c7.6,0,17.2,2.3,24.8,6.4V72.2c-8.3-3.3-16.5-4.6-24.8-4.6C67.5,67.6,54,78.2,54,95.9c0,27.6,38,23.2,38,35.1c0,4.6-4,6.1-9.6,6.1c-8.3,0-18.9-3.4-27.3-8v23.8c9.3,4,18.7,5.7,27.3,5.7c20.8,0,35.1-10.3,35.1-28.2C117.4,100.6,79.3,105.9,79.3,94.7z"
       />
     </svg>
-  );
-}
-
-type PackageCardProps = {
-  pkg: CreditPackage;
-  index: number;
-  language: "zh-CN" | "en";
-};
-
-function PackageCard({ pkg, index, language }: PackageCardProps) {
-  const { t } = useTranslation(["common", "public"]);
-  const featured = pkg.popular;
-  const hasBonus = pkg.bonusPercent > 0;
-
-  const taglineKey = PACKAGE_TAGLINE_KEY[pkg.id];
-  const tagline = t(`common:recharge.packageHelpers.${taglineKey}`);
-
-  const imageHi = Math.floor(pkg.credits / STD_CREDITS_PER_IMAGE);
-  const imageLo = Math.floor(pkg.credits / PREMIUM_CREDITS_PER_IMAGE);
-
-  const displayName = t(`public:pricingPage.creditPackNames.${pkg.id}`);
-
-  return (
-    <article
-      className={cn(
-        "relative flex flex-col rounded-xl p-5 transition-colors",
-        featured
-          ? "border border-primary/45 bg-gradient-to-b from-muted/40 to-card shadow-[0_0_0_1px_hsl(var(--primary)/0.08),0_24px_48px_-16px_rgba(0,0,0,0.6)]"
-          : "border border-border bg-muted/40 hover:border-border/80",
-      )}
-    >
-      {hasBonus && (
-        <BonusStamp percent={pkg.bonusPercent} variant={featured ? "primary" : "outline"} />
-      )}
-
-      <header>
-        <p className="font-serif text-2xl italic leading-none text-muted-foreground">
-          {String(index).padStart(2, "0")}
-        </p>
-        <h3 className={cn("mt-3 text-sm tracking-tight", featured ? "font-bold" : "font-semibold")}>
-          {displayName}
-          {featured && (
-            <span className="ml-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
-              {t("common:recharge.recommendedTag")}
-            </span>
-          )}
-        </h3>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">{tagline}</p>
-      </header>
-
-      <div className="mt-6">
-        <p
-          className={cn(
-            "font-bold tabular-nums tracking-tight leading-[0.94]",
-            featured ? "text-5xl text-foreground" : "text-4xl",
-          )}
-        >
-          {formatCount(pkg.credits, language)}
-        </p>
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {t("common:recharge.packageHelpers.imageRange", {
-            hi: imageHi,
-            lo: imageLo,
-          })}
-        </p>
-      </div>
-
-      <div
-        className={cn("mt-auto pt-6 border-t", featured ? "border-primary/25" : "border-border")}
-      >
-        <span className="text-2xl font-bold tabular-nums tracking-tight">
-          {formatCurrency(pkg.price, pkg.currency, language)}
-        </span>
-        <button
-          type="button"
-          disabled
-          className={cn(
-            "mt-3 w-full rounded-md text-xs transition-colors",
-            featured
-              ? "bg-foreground py-2.5 font-semibold text-background"
-              : "border border-border bg-transparent py-2 font-medium text-foreground",
-            "cursor-not-allowed opacity-60",
-          )}
-        >
-          {t("common:actions.comingSoon")}
-        </button>
-      </div>
-    </article>
-  );
-}
-
-type BonusStampProps = {
-  percent: number;
-  variant: "primary" | "outline";
-};
-
-function BonusStamp({ percent, variant }: BonusStampProps) {
-  const { t } = useTranslation("common");
-  const isPrimary = variant === "primary";
-
-  return (
-    <div
-      className={cn(
-        "absolute -top-5 -right-5 z-10 flex h-[76px] w-[76px] flex-col items-center justify-center rounded-full text-center font-extrabold leading-none",
-        // Tilt direction differs to add visual rhythm between the two stamps
-        isPrimary ? "rotate-[8deg]" : "-rotate-[7deg]",
-        // Color & shadow stack
-        isPrimary
-          ? [
-              "bg-primary text-primary-foreground",
-              "shadow-[0_0_0_3px_hsl(var(--background)),0_0_0_4px_hsl(var(--primary)/0.5),0_8px_24px_-4px_hsl(var(--primary)/0.45),0_4px_10px_-2px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-2px_4px_rgba(0,0,0,0.08)]",
-            ]
-          : [
-              "border-[1.5px] border-primary/60 bg-muted text-foreground",
-              "shadow-[0_0_0_3px_hsl(var(--background)),0_6px_16px_-4px_rgba(0,0,0,0.5),inset_0_1px_0_hsl(var(--primary)/0.1)]",
-            ],
-      )}
-    >
-      <span className="text-[8px] font-extrabold uppercase tracking-[0.14em] opacity-85">
-        {t("common:recharge.bonusLabel")}
-      </span>
-      <span
-        className={cn(
-          "my-0.5 text-lg font-extrabold tracking-tight",
-          isPrimary ? "" : "text-primary",
-        )}
-      >
-        +{percent}%
-      </span>
-      <span className="text-[8px] font-extrabold uppercase tracking-[0.14em] opacity-85">
-        {t("common:recharge.bonusExtraLabel")}
-      </span>
-      {/* Dashed inner ring */}
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-[5px] rounded-full border-[1.5px] border-dashed",
-          isPrimary ? "border-primary-foreground/45" : "border-primary/35",
-        )}
-      />
-    </div>
   );
 }

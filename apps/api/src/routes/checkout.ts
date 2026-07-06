@@ -35,10 +35,6 @@ function appendCheckoutQuery(path: string, query: string): string {
   return `${pathBeforeHash}${separator}${query}${hash}`;
 }
 
-function isCreditCheckoutEnabled(): boolean {
-  return process.env.CREDIT_CHECKOUT_ENABLED === "true";
-}
-
 function getSubscriptionEarlyBirdCouponId(): string | undefined {
   const couponId = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
   if (!couponId || couponId === "undefined" || couponId === "null") return undefined;
@@ -165,10 +161,6 @@ const checkoutRoute = new Hono()
    * Create a Stripe Checkout session for purchasing credits (one-time)
    */
   .post("/", zValidator("json", createCheckoutSchema), async (c) => {
-    if (!isCreditCheckoutEnabled()) {
-      return err(c, 410, "Credit checkout is not live yet.", "CHECKOUT_NOT_READY");
-    }
-
     // Beta mode: disable purchases
     if (process.env.BETA_MODE === "true") {
       return errors.badRequest(c, "Purchases are disabled during beta. Enjoy your free credits!");

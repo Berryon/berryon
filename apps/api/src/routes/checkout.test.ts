@@ -40,13 +40,11 @@ vi.mock("../lib/stripe", () => ({
 
 describe("checkout route", () => {
   const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
-  const originalCreditCheckoutEnabled = process.env.CREDIT_CHECKOUT_ENABLED;
   const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
   const originalEarlyBirdCoupon = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
-    process.env.CREDIT_CHECKOUT_ENABLED = undefined;
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = undefined;
     mocks.getSessionOrMock.mockResolvedValue(null);
@@ -57,11 +55,6 @@ describe("checkout route", () => {
 
   afterEach(() => {
     process.env.STRIPE_SECRET_KEY = originalStripeSecretKey;
-    if (originalCreditCheckoutEnabled === undefined) {
-      process.env.CREDIT_CHECKOUT_ENABLED = undefined;
-    } else {
-      process.env.CREDIT_CHECKOUT_ENABLED = originalCreditCheckoutEnabled;
-    }
     if (originalProMonthlyPrice === undefined) {
       process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
     } else {
@@ -306,11 +299,17 @@ describe("checkout route", () => {
     expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
   });
 
-  it("rejects credit checkout requests while payments are pending launch", async () => {
+  it("creates a Stripe payment checkout session for a credit pack", async () => {
     const account = await createTestUser({ id: "test-user-id" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
       user: { id: account.id, name: account.name, email: account.email },
+    });
+    mocks.checkoutSessionsCreate.mockResolvedValue({
+      id: "cs_test_credit_pack",
+      url: "https://checkout.stripe.test/credit-pack",
+      amount_total: 900,
+      currency: "usd",
     });
 
     const app = new Hono();
@@ -322,17 +321,32 @@ describe("checkout route", () => {
       body: JSON.stringify({ packageId: "starter", returnPath: "/pricing" }),
     });
 
-    expect(res.status).toBe(410);
-    expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    const [sessionCreateParams] = mocks.checkoutSessionsCreate.mock.calls[0];
+    expect(sessionCreateParams).toMatchObject({
+      mode: "payment",
+      client_reference_id: account.id,
+      metadata: {
+        userId: account.id,
+        packageId: "starter",
+        credits: "1000",
+      },
+    });
+    expect(sessionCreateParams.line_items[0]).toMatchObject({
+      price_data: {
+        currency: "usd",
+        unit_amount: 900,
+      },
+      quantity: 1,
+    });
 
     const json: any = await res.json();
-    expect(json.success).toBe(false);
-    expect(json.error.code).toBe("CHECKOUT_NOT_READY");
+    expect(json.success).toBe(true);
+    expect(json.data.checkoutUrl).toBe("https://checkout.stripe.test/credit-pack");
   });
 
   it("lets Stripe dynamically choose checkout payment methods from Dashboard settings", async () => {
-    process.env.CREDIT_CHECKOUT_ENABLED = "true";
-    const account = await createTestUser({ id: "test-user-id" });
+    const account = await createTestUser({ id: "test-user-dynamic-payment-methods" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
       user: { id: account.id, name: account.name, email: account.email },

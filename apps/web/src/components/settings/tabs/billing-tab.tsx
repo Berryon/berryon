@@ -94,11 +94,9 @@ export function BillingTab() {
   const subscriptionBalance = userData?.subscriptionBalance ?? 0;
   const permanentBalance = userData?.permanentBalance ?? 0;
   const totalAvailable = dailyBalance + subscriptionBalance + permanentBalance;
-  const effectiveTier = userData?.plan?.effectiveTier ?? "free";
   const planTier = userData?.plan?.tier ?? "free";
   const subscriptionStatus = userData?.plan?.subscriptionStatus ?? "inactive";
   const subscriptionNextRefreshAt = userData?.plan?.nextRefreshAt ?? null;
-  const hasActivePlan = effectiveTier !== "free";
   const hasSubscriptionBillingAccount = planTier !== "free";
   const currentPlanLabel = hasSubscriptionBillingAccount
     ? t("settings:billing.activePlan", { tier: planTier.toUpperCase() })
@@ -238,16 +236,18 @@ export function BillingTab() {
                 <TooltipContent>{t("settings:billing.refreshBalance")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
+            <Button onClick={() => openRecharge()} size="default" className="gap-2">
+              <Plus className="h-4 w-4" weight="bold" />
+              {t("settings:billing.buyCredits")}
+            </Button>
             <Button
-              onClick={() => (hasActivePlan ? openRecharge() : openSubscription())}
+              onClick={() => openSubscription()}
               size="default"
               variant="outline"
               className="gap-2"
             >
-              <Plus className="h-4 w-4" weight="bold" />
-              {hasActivePlan
-                ? t("settings:billing.buyCredits")
-                : t("settings:billing.upgradeToPro")}
+              <Lightning className="h-4 w-4" weight="fill" />
+              {t("settings:billing.upgradeToPro")}
             </Button>
           </div>
         </div>

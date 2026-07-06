@@ -1,10 +1,4 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -136,21 +130,7 @@ export function SubscriptionDialog() {
               "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.012) 24%, rgba(5,5,6,1) 58%), #050506",
           }}
         >
-          <DialogHeader className="relative overflow-hidden border-b border-white/10 px-5 py-7 text-center sm:px-8 lg:px-10">
-            <div className="mx-auto max-w-3xl">
-              <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
-                {t("subscription.eyebrow")}
-              </div>
-              <DialogTitle className="mt-3 font-serif text-2xl font-normal leading-tight tracking-tight text-foreground sm:text-4xl">
-                {t("subscription.title")}
-              </DialogTitle>
-              <DialogDescription className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/55">
-                {t("subscription.subtitle")}
-              </DialogDescription>
-            </div>
-          </DialogHeader>
-
-          <div className="space-y-8 px-5 py-6 sm:px-8 lg:px-10">
+          <div className="space-y-8 px-5 pt-5 pb-6 sm:px-8 sm:pt-6 lg:px-10">
             <section className="space-y-4" aria-label={t("subscription.sections.plans.title")}>
               <BillingToggle
                 billingInterval={billingInterval}

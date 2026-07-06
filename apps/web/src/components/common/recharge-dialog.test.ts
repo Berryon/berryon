@@ -4,6 +4,10 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 const dialogSource = readFileSync(resolve(import.meta.dirname, "./recharge-dialog.tsx"), "utf8");
+const packageCardSource = readFileSync(
+  resolve(import.meta.dirname, "./recharge-package-card.tsx"),
+  "utf8",
+);
 const enCommonSource = readFileSync(
   resolve(import.meta.dirname, "../../locales/en/common.ts"),
   "utf8",
@@ -17,16 +21,22 @@ test("recharge dialog places payment methods first in FAQ", () => {
   assert.match(dialogSource, /const FAQ_KEYS = \[\s*"paymentMethods",/);
 });
 
-test("recharge dialog does not fetch private user or checkout data while signed out", () => {
+test("recharge dialog does not fetch private user data while signed out", () => {
   assert.match(dialogSource, /useSession/);
   assert.match(dialogSource, /enabled: isOpen && isAuthenticated/);
-  assert.doesNotMatch(dialogSource, /api\.api\.checkout/);
 });
 
-test("recharge dialog keeps package buttons disabled while payments are pending launch", () => {
-  assert.match(dialogSource, /disabled/);
-  assert.match(dialogSource, /common:actions\.comingSoon/);
-  assert.doesNotMatch(dialogSource, /window\.location\.replace\(data\.checkoutUrl\)/);
+test("recharge dialog launches credit checkout from package buttons", () => {
+  assert.match(dialogSource, /api\.api\.checkout\.\$post/);
+  assert.match(dialogSource, /packageId: pkg\.id/);
+  assert.match(dialogSource, /window\.location\.assign\(json\.data\.checkoutUrl\)/);
+  assert.match(packageCardSource, /common:recharge\.buyNow/);
+  assert.doesNotMatch(packageCardSource, /common:actions\.comingSoon/);
+});
+
+test("recharge dialog sends signed-out users to login before checkout", () => {
+  assert.match(dialogSource, /if \(!session\)/);
+  assert.match(dialogSource, /navigate\(ROUTES\.LOGIN/);
 });
 
 test("recharge dialog includes model lineup and Stripe trust proof", () => {

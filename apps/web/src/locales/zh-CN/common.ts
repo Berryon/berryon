@@ -98,6 +98,8 @@ export const common = {
     trustModelsText: "同一份算力余额可用于已支持的图像与视频模型家族。",
     securePaymentLabel: "安全结算",
     securePaymentText: "Stripe 通过加密结算页面处理你的支付信息。",
+    subscriptionPrompt: "稳定创作或需要高级模型权限？订阅计划通常更划算。",
+    subscriptionCta: "查看订阅计划",
     packageHelpers: {
       starterTagline: "尝鲜试用",
       standardTagline: "日常创作 · 主推",

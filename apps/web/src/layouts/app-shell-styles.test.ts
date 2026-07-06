@@ -75,11 +75,13 @@ test("app sidebar links product updates to the marketing apex", () => {
   assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
 });
 
-test("app sidebar keeps credits status separate from the subscription action", () => {
+test("app sidebar keeps credits status separate from purchase actions", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
 
+  assert.match(sidebarSource, /openRechargeDialog/);
   assert.match(sidebarSource, /openSubscriptionDialog/);
+  assert.match(sidebarSource, /sidebar\.buyCredits/);
   assert.match(sidebarSource, /sidebar\.upgradeToPro/);
   assert.match(sidebarSource, /sidebar\.creditsStatus/);
   assert.match(sidebarSource, /sidebar\.currentAvailable/);
@@ -89,12 +91,12 @@ test("app sidebar keeps credits status separate from the subscription action", (
   assert.match(sidebarSource, /subscriptionBalance \/ subscriptionMonthlyCredits/);
   assert.match(sidebarSource, /hasActivePlan && subscriptionMonthlyCredits > 0/);
   assert.match(sidebarSource, /onClick=\{handleOpenBilling\}[\s\S]*sidebar\.creditsStatus/);
+  assert.match(sidebarSource, /onClick=\{handleOpenRecharge\}/);
   assert.match(sidebarSource, /onClick=\{handleOpenSubscription\}/);
   assert.doesNotMatch(sidebarSource, /handlePlanAction/);
   assert.doesNotMatch(sidebarSource, /sidebar\.managePlan/);
   assert.doesNotMatch(sidebarSource, /planActionHint/);
   assert.doesNotMatch(sidebarSource, /className="group w-full rounded-2xl/);
-  assert.doesNotMatch(sidebarSource, /openRechargeDialog/);
 });
 
 function collectTsFiles(directory: string): string[] {

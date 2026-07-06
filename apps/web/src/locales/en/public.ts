@@ -19,9 +19,25 @@ export const publicMessages = {
   },
   pricingPage: {
     eyebrow: "Plans & Credits",
-    modeLabel: "Pay As You Go",
-    title: "Pricing",
-    description: "Pay as you go with credits. Buy only what you need.",
+    modeLabel: "Purchase mode",
+    title: "Choose how to buy",
+    description:
+      "Use subscriptions for steady monthly work, or buy credit packs for one-time balance top-ups. Both can be used together.",
+    tabs: {
+      subscription: "Subscription plans",
+      credits: "Buy credits",
+    },
+    subscriptionSection: {
+      title: "Subscription plans",
+      description: "Monthly credits plus premium model, concurrency, and storage benefits.",
+      monthlyCredits: "{{count}} credits monthly",
+      storage: "{{count}} GB workspace storage",
+    },
+    creditSection: {
+      title: "Credit packs",
+      description: "One-time purchase, never expires, best for top-ups or occasional usage.",
+      cta: "Buy Credits",
+    },
     subscriptionCta: "Upgrade plan",
     subscriptionSecondaryCta: "Plan monthly usage",
     creditsLabel: "{{count}} credits",
