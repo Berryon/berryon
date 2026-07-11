@@ -52,6 +52,8 @@ const envSchema = z.object({
   STRIPE_SUBSCRIPTION_PRICE_PRO_ANNUAL: z.string().optional(),
   STRIPE_SUBSCRIPTION_PRICE_STUDIO_MONTHLY: z.string().optional(),
   STRIPE_SUBSCRIPTION_PRICE_STUDIO_ANNUAL: z.string().optional(),
+  STRIPE_EARLY_BIRD_COUPON_ID: z.string().optional(),
+  // Temporary compatibility fallback; migrate deployments to STRIPE_EARLY_BIRD_COUPON_ID.
   STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID: z.string().optional(),
   // Development mock session (only works when NODE_ENV=development)
   DEV_MOCK_SESSION: z

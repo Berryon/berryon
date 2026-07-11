@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import {
-  BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
+  BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
   type SubscriptionStatus,
   createCheckoutSchema,
   createSubscriptionCheckoutSchema,
@@ -35,10 +35,16 @@ function appendCheckoutQuery(path: string, query: string): string {
   return `${pathBeforeHash}${separator}${query}${hash}`;
 }
 
-function getSubscriptionEarlyBirdCouponId(): string | undefined {
-  const couponId = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
-  if (!couponId || couponId === "undefined" || couponId === "null") return undefined;
-  return couponId;
+function configuredStripeValue(value: string | undefined): string | undefined {
+  if (!value || value === "undefined" || value === "null") return undefined;
+  return value;
+}
+
+function getEarlyBirdCouponId(): string | undefined {
+  return (
+    configuredStripeValue(process.env.STRIPE_EARLY_BIRD_COUPON_ID) ??
+    configuredStripeValue(process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID)
+  );
 }
 
 function hasManagedSubscription(input: {
@@ -192,6 +198,10 @@ const checkoutRoute = new Hono()
     if (!creditPackage) {
       return errors.badRequest(c, "Invalid package ID");
     }
+    const earlyBirdCouponId = getEarlyBirdCouponId();
+    if (!earlyBirdCouponId) {
+      return errors.serviceUnavailable(c, "Stripe early bird coupon is not configured.");
+    }
 
     try {
       const stripe = getStripe();
@@ -214,7 +224,7 @@ const checkoutRoute = new Hono()
                 name: creditPackage.name,
                 description: `${creditPackage.credits} credits`,
               },
-              unit_amount: creditPackage.price,
+              unit_amount: creditPackage.listPrice,
             },
             quantity: 1,
           };
@@ -229,11 +239,13 @@ const checkoutRoute = new Hono()
           cancel_url: buildCheckoutCancelUrl(FRONTEND_URL, returnPath),
           customer: stripeCustomerId,
           customer_creation: stripeCustomerId ? undefined : "always",
+          discounts: [{ coupon: earlyBirdCouponId }],
           client_reference_id: session.user.id,
           metadata: {
             userId: session.user.id,
             packageId: creditPackage.id,
             credits: creditPackage.credits.toString(),
+            earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
           },
         }),
       });
@@ -290,7 +302,7 @@ const checkoutRoute = new Hono()
         `Stripe price is not configured for ${tier} ${interval}.`,
       );
     }
-    const earlyBirdCouponId = getSubscriptionEarlyBirdCouponId();
+    const earlyBirdCouponId = getEarlyBirdCouponId();
     if (!earlyBirdCouponId) {
       return errors.serviceUnavailable(c, "Stripe early bird coupon is not configured.");
     }
@@ -337,14 +349,14 @@ const checkoutRoute = new Hono()
             userId: session.user.id,
             planTier: tier,
             billingInterval: interval,
-            earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
+            earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
           },
           subscription_data: {
             metadata: {
               userId: session.user.id,
               planTier: tier,
               billingInterval: interval,
-              earlyBirdDiscountPercent: String(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT),
+              earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
             },
           },
         }),

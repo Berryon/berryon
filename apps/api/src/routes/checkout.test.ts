@@ -40,12 +40,16 @@ vi.mock("../lib/stripe", () => ({
 
 describe("checkout route", () => {
   const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
+  const originalStarterPrice = process.env.STRIPE_PRICE_STARTER;
   const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
-  const originalEarlyBirdCoupon = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
+  const originalEarlyBirdCoupon = process.env.STRIPE_EARLY_BIRD_COUPON_ID;
+  const originalLegacyEarlyBirdCoupon = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
+    process.env.STRIPE_PRICE_STARTER = undefined;
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
+    process.env.STRIPE_EARLY_BIRD_COUPON_ID = undefined;
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = undefined;
     mocks.getSessionOrMock.mockResolvedValue(null);
     mocks.checkoutSessionsCreate.mockReset();
@@ -55,15 +59,21 @@ describe("checkout route", () => {
 
   afterEach(() => {
     process.env.STRIPE_SECRET_KEY = originalStripeSecretKey;
+    process.env.STRIPE_PRICE_STARTER = originalStarterPrice;
     if (originalProMonthlyPrice === undefined) {
       process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
     } else {
       process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = originalProMonthlyPrice;
     }
     if (originalEarlyBirdCoupon === undefined) {
+      process.env.STRIPE_EARLY_BIRD_COUPON_ID = undefined;
+    } else {
+      process.env.STRIPE_EARLY_BIRD_COUPON_ID = originalEarlyBirdCoupon;
+    }
+    if (originalLegacyEarlyBirdCoupon === undefined) {
       process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = undefined;
     } else {
-      process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = originalEarlyBirdCoupon;
+      process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = originalLegacyEarlyBirdCoupon;
     }
   });
 
@@ -117,7 +127,8 @@ describe("checkout route", () => {
 
   it("creates a Stripe subscription checkout session with a configured recurring price", async () => {
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
-    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    process.env.STRIPE_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_legacy_20";
     const account = await createTestUser({ id: "test-user-id" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
@@ -300,6 +311,7 @@ describe("checkout route", () => {
   });
 
   it("creates a Stripe payment checkout session for a credit pack", async () => {
+    process.env.STRIPE_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({ id: "test-user-id" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
@@ -308,7 +320,7 @@ describe("checkout route", () => {
     mocks.checkoutSessionsCreate.mockResolvedValue({
       id: "cs_test_credit_pack",
       url: "https://checkout.stripe.test/credit-pack",
-      amount_total: 900,
+      amount_total: 960,
       currency: "usd",
     });
 
@@ -331,11 +343,12 @@ describe("checkout route", () => {
         packageId: "starter",
         credits: "1000",
       },
+      discounts: [{ coupon: "coupon_early_bird_20" }],
     });
     expect(sessionCreateParams.line_items[0]).toMatchObject({
       price_data: {
         currency: "usd",
-        unit_amount: 900,
+        unit_amount: 1200,
       },
       quantity: 1,
     });
@@ -346,6 +359,7 @@ describe("checkout route", () => {
   });
 
   it("lets Stripe dynamically choose checkout payment methods from Dashboard settings", async () => {
+    process.env.STRIPE_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({ id: "test-user-dynamic-payment-methods" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
@@ -370,6 +384,26 @@ describe("checkout route", () => {
     expect(res.status).toBe(200);
     const [sessionCreateParams] = mocks.checkoutSessionsCreate.mock.calls[0];
     expect(sessionCreateParams).not.toHaveProperty("payment_method_types");
+  });
+
+  it("rejects credit pack checkout when the early bird coupon is missing", async () => {
+    const account = await createTestUser({ id: "test-user-missing-credit-coupon" });
+    mocks.getSessionOrMock.mockResolvedValue({
+      session: { id: "test-session-id", userId: account.id },
+      user: { id: account.id, name: account.name, email: account.email },
+    });
+
+    const app = new Hono();
+    app.route("/checkout", checkoutRoute);
+
+    const res = await app.request("/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ packageId: "starter", returnPath: "/pricing" }),
+    });
+
+    expect(res.status).toBe(503);
+    expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
   });
 
   it("backfills a Stripe customer from purchase history before opening the billing portal", async () => {
