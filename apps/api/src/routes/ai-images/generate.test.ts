@@ -3,6 +3,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { getPlanEntitlements } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +31,6 @@ vi.mock("../../lib/mock-session", () => ({
 
 import generateRoute from "./generate";
 
-const BACKEND_ACTIVE_TASK_LIMIT = 1;
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
@@ -251,7 +251,8 @@ describe("AI Image Generation Route", () => {
     });
 
     it("rejects submissions when the user is already at the backend active task limit", async () => {
-      await seedActiveTasks(testProject.id, testUser.id, BACKEND_ACTIVE_TASK_LIMIT);
+      const freeActiveTaskLimit = getPlanEntitlements("free").maxActiveGenerationTasks;
+      await seedActiveTasks(testProject.id, testUser.id, freeActiveTaskLimit);
       const { app } = createTestApp();
 
       const res = await requestGenerate(app, {
@@ -272,7 +273,7 @@ describe("AI Image Generation Route", () => {
         .select()
         .from(generationTasks)
         .where(eq(generationTasks.userId, testUser.id));
-      expect(tasks).toHaveLength(BACKEND_ACTIVE_TASK_LIMIT);
+      expect(tasks).toHaveLength(freeActiveTaskLimit);
 
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
       expect(updatedUser.credits).toBe(1000);
