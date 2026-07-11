@@ -112,7 +112,7 @@ describe("credits-service", () => {
         subscriptionBalance: 4000,
         permanentBalance: 100,
         subscriptionGrantedAt: formatUtcDate(previousMonthStart),
-        planTier: "pro",
+        planTier: "creator",
         subscriptionStatus: "active",
         subscriptionBillingInterval: "annual",
       });
@@ -128,9 +128,9 @@ describe("credits-service", () => {
       await db.transaction((tx) => ensureSubscriptionAllowance(tx, u.id));
 
       const updated = await fetchUser(u.id);
-      expect(updated.subscriptionBalance).toBe(10000);
+      expect(updated.subscriptionBalance).toBe(6000);
       expect(updated.permanentBalance).toBe(100);
-      expect(updated.credits).toBe(10100);
+      expect(updated.credits).toBe(6100);
       expect(updated.subscriptionGrantedAt).toBe(formatUtcDate(currentMonthStart));
 
       const records = await db.select().from(creditRecords).where(eq(creditRecords.userId, u.id));
@@ -145,9 +145,9 @@ describe("credits-service", () => {
         balanceAfter: 100,
       });
       expect(records[1]).toMatchObject({
-        amount: 10000,
+        amount: 6000,
         balanceBefore: 100,
-        balanceAfter: 10100,
+        balanceAfter: 6100,
       });
     });
   });

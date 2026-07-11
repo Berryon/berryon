@@ -59,8 +59,8 @@ test("Creator uses a paired Lovart comparison fallback without inventing a publi
 
 test("subscription dialog renders plans from the shared catalog", () => {
   assert.match(dialogSource, /BERRYON_SUBSCRIPTION_PLANS/);
-  assert.match(dialogSource, /FREE_PLAN_CARD/);
-  assert.match(dialogSource, /SUBSCRIPTION_DISPLAY_PLANS/);
+  assert.doesNotMatch(dialogSource, /FREE_PLAN_CARD/);
+  assert.doesNotMatch(dialogSource, /SUBSCRIPTION_DISPLAY_PLANS/);
   assert.match(dialogSource, /PAID_PLAN_FEATURE_KEYS/);
   assert.match(dialogSource, /VALUE_STRIP_KEYS/);
   assert.match(dialogSource, /getPlanEntitlements\(plan\.id\)\.workspaceStorageLimitBytes/);
@@ -71,15 +71,13 @@ test("subscription dialog renders plans from the shared catalog", () => {
   assert.match(dialogSource, /sameAccess/);
 });
 
-test("subscription dialog includes Free without a recommended plan marker", () => {
-  assert.match(dialogSource, /function isFreePlan/);
+test("subscription dialog keeps four paid cards and Pro as the featured plan", () => {
+  assert.doesNotMatch(dialogSource, /function isFreePlan/);
   assert.match(dialogSource, /PLAN_CARD_CLASSES/);
-  assert.match(dialogSource, /free: "border-white/);
   assert.match(dialogSource, /creator: "border-white/);
   assert.match(dialogSource, /pro: "border-white/);
   assert.match(dialogSource, /studio: "border-white\/10 bg-\[#09090a\] hover:border-white\/20"/);
-  assert.match(dialogSource, /plan\.visual === "pro"/);
-  assert.doesNotMatch(dialogSource, /plan\.visual === "pro" \|\| plan\.visual === "studio"/);
+  assert.match(dialogSource, /plan\.id === "pro"/);
   assert.doesNotMatch(dialogSource, /plan\.featured/);
   assert.doesNotMatch(dialogSource, /subscription\.badges\.recommended/);
 });
@@ -235,6 +233,7 @@ test("subscription FAQ covers operational buying questions", () => {
   assert.match(faqSource, /"planChanges"/);
   assert.match(faqSource, /getPlanEntitlements\("free"\)\.maxActiveGenerationTasks/);
   assert.match(faqSource, /getPlanEntitlements\("starter"\)\.maxActiveGenerationTasks/);
+  assert.match(faqSource, /getPlanEntitlements\("creator"\)\.maxActiveGenerationTasks/);
   assert.match(faqSource, /getPlanEntitlements\("pro"\)\.maxActiveGenerationTasks/);
   assert.match(faqSource, /getPlanEntitlements\("studio"\)\.maxActiveGenerationTasks/);
   assert.match(enCommonSource, /What happens to monthly credits/);

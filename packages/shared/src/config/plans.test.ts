@@ -136,7 +136,7 @@ describe("plan config", () => {
           BERRYON_PLAN_ENTITLEMENTS[tier as keyof typeof BERRYON_PLAN_ENTITLEMENTS]
             .maxActiveGenerationTasks,
       ),
-    ).toEqual([1, 4, 6, 8, 12]);
+    ).toEqual([2, 4, 6, 8, 12]);
     expect(
       PLAN_TIERS.map(
         (tier) =>

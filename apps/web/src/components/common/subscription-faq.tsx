@@ -19,6 +19,7 @@ const FAQ_KEYS = [
 const ACTIVE_TASK_LIMITS = {
   free: getPlanEntitlements("free").maxActiveGenerationTasks,
   starter: getPlanEntitlements("starter").maxActiveGenerationTasks,
+  creator: getPlanEntitlements("creator").maxActiveGenerationTasks,
   pro: getPlanEntitlements("pro").maxActiveGenerationTasks,
   studio: getPlanEntitlements("studio").maxActiveGenerationTasks,
 } as const;

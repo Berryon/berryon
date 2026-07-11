@@ -330,7 +330,7 @@ export const common = {
     member: {
       title: "Included with every paid plan",
       subtitle:
-        "Starter, Pro, and Studio include the same Premium model access. Higher tiers mainly give you more monthly credits, storage, and production room.",
+        "Starter, Creator, Pro, and Studio include the same Premium model access. Higher tiers mainly give you more monthly credits, storage, and production room.",
       items: {
         monthlyGrant: {
           label: "Monthly credits",
@@ -338,7 +338,7 @@ export const common = {
         },
         priority: {
           label: "Member queue",
-          body: "Starter, Pro, and Studio all use the paid member queue.",
+          body: "Starter, Creator, Pro, and Studio all use the paid member queue.",
         },
         launchAccess: {
           label: "Premium image and video models",
@@ -363,12 +363,12 @@ export const common = {
         modelAccess: {
           question: "Do paid plans unlock different models?",
           answer:
-            "No. Starter, Pro, and Studio unlock the same Premium model set: Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, and Seedance 2.0. Standard models stay available on Free when you have credits.",
+            "No. Starter, Creator, Pro, and Studio unlock the same Premium model set: Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, and Seedance 2.0. Standard models stay available on Free when you have credits.",
         },
         activeTasks: {
           question: "What does the active task limit mean?",
           answer:
-            "Queued and running generations both count as active tasks. Free, Starter, Pro, and Studio allow {{free}}, {{starter}}, {{pro}}, and {{studio}} active tasks respectively.",
+            "Queued and running generations both count as active tasks. Free, Starter, Creator, Pro, and Studio allow {{free}}, {{starter}}, {{creator}}, {{pro}}, and {{studio}} active tasks respectively.",
         },
         topUps: {
           question: "What if I run out of credits?",

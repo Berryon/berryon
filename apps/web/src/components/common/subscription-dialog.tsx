@@ -26,47 +26,18 @@ import { PlanPriceNote } from "./subscription-plan-price-note";
 import { PlanStat } from "./subscription-plan-stat";
 import { PlanCreditPill, PriceAmount, formatPlanPrice } from "./subscription-price";
 
-const FREE_PLAN_CARD = {
-  id: "free",
-  monthlyPriceUsd: 0,
-  monthlyCredits: 0,
-  featureKeys: ["freeModels", "activeTasks", "freeQueue"],
-  visual: "free",
-} as const;
-
 const PAID_PLAN_FEATURE_KEYS = ["premiumModels", "activeTasks", "topUp"] as const;
 
 const VALUE_STRIP_KEYS = ["sameAccess", "monthlyRefresh", "topUp"] as const;
 
 type PaidSubscriptionPlan = (typeof BERRYON_SUBSCRIPTION_PLANS)[number];
 
-type DisplaySubscriptionPlan =
-  | typeof FREE_PLAN_CARD
-  | (PaidSubscriptionPlan & {
-      featureKeys: typeof PAID_PLAN_FEATURE_KEYS;
-      visual: PaidSubscriptionPlan["id"];
-    });
-
-const SUBSCRIPTION_DISPLAY_PLANS: DisplaySubscriptionPlan[] = [
-  FREE_PLAN_CARD,
-  ...BERRYON_SUBSCRIPTION_PLANS.map((plan) => ({
-    ...plan,
-    featureKeys: PAID_PLAN_FEATURE_KEYS,
-    visual: plan.id,
-  })),
-];
-
-const PLAN_CARD_CLASSES: Record<DisplaySubscriptionPlan["visual"], string> = {
-  free: "border-white/10 bg-white/[0.018] opacity-60",
+const PLAN_CARD_CLASSES: Record<PaidSubscriptionPlan["id"], string> = {
   starter: "border-white/10 bg-[#09090a] hover:border-white/20",
   creator: "border-white/10 bg-[#09090a] hover:border-white/20",
   pro: "border-white/20 bg-[linear-gradient(155deg,rgba(113,82,255,0.18),rgba(9,9,12,0.98)_34%,rgba(5,5,6,0.99))] shadow-[0_24px_90px_rgba(88,80,220,0.12)]",
   studio: "border-white/10 bg-[#09090a] hover:border-white/20",
 };
-
-function isFreePlan(plan: DisplaySubscriptionPlan): plan is typeof FREE_PLAN_CARD {
-  return plan.id === "free";
-}
 
 export function SubscriptionDialog() {
   const { isOpen, close } = useSubscriptionStore();
@@ -138,13 +109,12 @@ export function SubscriptionDialog() {
                 onBillingIntervalChange={setBillingInterval}
               />
               <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
-                {SUBSCRIPTION_DISPLAY_PLANS.map((plan) => (
+                {BERRYON_SUBSCRIPTION_PLANS.map((plan) => (
                   <SubscriptionPlanCard
                     key={plan.id}
                     plan={plan}
                     language={language}
                     billingInterval={billingInterval}
-                    onFreeCta={close}
                     onPaidCta={handleStartSubscription}
                     checkoutPlanId={checkoutPlanId}
                   />
@@ -307,51 +277,37 @@ function SubscriptionPlanCard({
   plan,
   language,
   billingInterval,
-  onFreeCta,
   onPaidCta,
   checkoutPlanId,
 }: {
-  plan: DisplaySubscriptionPlan;
+  plan: PaidSubscriptionPlan;
   language: "zh-CN" | "en";
   billingInterval: SubscriptionBillingInterval;
-  onFreeCta: () => void;
   onPaidCta: (plan: PaidSubscriptionPlan) => void;
   checkoutPlanId: string | null;
 }) {
   const { t } = useTranslation("common");
   const imageCount = Math.floor(plan.monthlyCredits / GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR);
-  const freePlan = isFreePlan(plan);
-  const paidPlan = freePlan ? null : plan;
-  const priceUsd = paidPlan ? getSubscriptionMonthlyPriceUsd(paidPlan, billingInterval) : 0;
-  const listPriceUsd = paidPlan ? getSubscriptionListMonthlyPriceUsd(paidPlan, billingInterval) : 0;
-  const planPrice = freePlan ? t("subscription.free.price") : formatPlanPrice(priceUsd, language);
-  const listPlanPrice = paidPlan ? formatPlanPrice(listPriceUsd, language) : "";
-  const creditValue = freePlan
-    ? t("subscription.free.creditsValue")
-    : formatCount(plan.monthlyCredits, language);
-  const outputValue = freePlan
-    ? t("subscription.free.outputValue")
-    : t("subscription.gptImages", {
-        count: formatCount(imageCount, language),
-      });
+  const priceUsd = getSubscriptionMonthlyPriceUsd(plan, billingInterval);
+  const listPriceUsd = getSubscriptionListMonthlyPriceUsd(plan, billingInterval);
+  const listPlanPrice = formatPlanPrice(listPriceUsd, language);
+  const creditValue = formatCount(plan.monthlyCredits, language);
+  const outputValue = t("subscription.gptImages", {
+    count: formatCount(imageCount, language),
+  });
   const storageValue = formatStorageLimit(
     getPlanEntitlements(plan.id).workspaceStorageLimitBytes,
     language,
   );
   const isCheckingOut = checkoutPlanId === plan.id;
   const isCheckoutBlocked = checkoutPlanId !== null && !isCheckingOut;
-  let ctaLabel = t("subscription.planCta");
-  if (freePlan) {
-    ctaLabel = t("subscription.free.cta");
-  } else if (isCheckingOut) {
-    ctaLabel = t("subscription.checkoutLoading");
-  }
+  const ctaLabel = isCheckingOut ? t("subscription.checkoutLoading") : t("subscription.planCta");
 
   return (
     <article
-      className={`relative flex h-full min-h-[430px] flex-col overflow-hidden rounded-2xl border p-4 transition-[border-color,transform,box-shadow,opacity] duration-200 hover:-translate-y-0.5 sm:p-5 ${PLAN_CARD_CLASSES[plan.visual]}`}
+      className={`relative flex h-full min-h-[430px] flex-col overflow-hidden rounded-2xl border p-4 transition-[border-color,transform,box-shadow,opacity] duration-200 hover:-translate-y-0.5 sm:p-5 ${PLAN_CARD_CLASSES[plan.id]}`}
     >
-      {plan.visual === "pro" ? (
+      {plan.id === "pro" ? (
         <div className="pointer-events-none absolute inset-x-5 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.62),transparent)]" />
       ) : null}
 
@@ -360,15 +316,12 @@ function SubscriptionPlanCard({
           {t(`subscription.planLabels.${plan.id}`)}
         </div>
         <div className="flex max-w-[68%] flex-wrap items-center justify-end gap-2">
-          <PlanCreditPill
-            monthlyCredits={plan.monthlyCredits}
-            priceUsd={paidPlan ? priceUsd : null}
-          />
+          <PlanCreditPill monthlyCredits={plan.monthlyCredits} priceUsd={priceUsd} />
         </div>
       </div>
 
       <div className="mt-3 flex h-7 items-center gap-2">
-        {plan.visual === "pro" ? (
+        {plan.id === "pro" ? (
           <>
             <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black">
               {t("subscription.badges.bestValue")}
@@ -389,23 +342,15 @@ function SubscriptionPlanCard({
 
       <div className="mt-4 space-y-4">
         <div className="flex h-16 flex-wrap items-end gap-x-2 gap-y-1">
-          {paidPlan ? (
-            <span className="pb-1 text-sm font-medium text-foreground/40 line-through">
-              {listPlanPrice}
-            </span>
-          ) : null}
-          <span className="text-4xl font-semibold tracking-tight">
-            {freePlan ? planPrice : <PriceAmount priceUsd={priceUsd} language={language} />}
+          <span className="pb-1 text-sm font-medium text-foreground/40 line-through">
+            {listPlanPrice}
           </span>
-          {freePlan ? null : (
-            <span className="pb-1 text-xs text-foreground/50">{t("subscription.perMonth")}</span>
-          )}
+          <span className="text-4xl font-semibold tracking-tight">
+            <PriceAmount priceUsd={priceUsd} language={language} />
+          </span>
+          <span className="pb-1 text-xs text-foreground/50">{t("subscription.perMonth")}</span>
         </div>
-        {paidPlan ? (
-          <PlanPriceNote plan={paidPlan} language={language} highlighted={plan.visual === "pro"} />
-        ) : (
-          <div className="min-h-[74px]" aria-hidden />
-        )}
+        <PlanPriceNote plan={plan} language={language} highlighted={plan.id === "pro"} />
         <div className="grid gap-2 rounded-xl border border-white/10 bg-black/25 p-3">
           <PlanStat label={t("subscription.planStats.credits")} value={creditValue} />
           <PlanStat label={t("subscription.planStats.gptImage2")} value={outputValue} />
@@ -415,7 +360,7 @@ function SubscriptionPlanCard({
 
       <div className="mt-auto pt-6">
         <ul className="space-y-2">
-          {plan.featureKeys.map((key) => (
+          {PAID_PLAN_FEATURE_KEYS.map((key) => (
             <li key={key} className="flex gap-2 text-sm leading-5 text-foreground/60">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/75" aria-hidden />
               <PlanFeatureLabel featureKey={key} planId={plan.id} language={language} />
@@ -426,12 +371,8 @@ function SubscriptionPlanCard({
         <button
           type="button"
           disabled={isCheckoutBlocked || isCheckingOut}
-          onClick={freePlan ? onFreeCta : paidPlan ? () => onPaidCta(paidPlan) : undefined}
-          className={`mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium ${
-            freePlan
-              ? "border-white/10 bg-white/[0.035] text-foreground transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              : "border-white bg-white text-black transition-colors hover:bg-white/90 disabled:cursor-wait disabled:opacity-70"
-          }`}
+          onClick={() => onPaidCta(plan)}
+          className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white bg-white px-4 text-sm font-medium text-black transition-colors hover:bg-white/90 disabled:cursor-wait disabled:opacity-70"
         >
           {ctaLabel}
           <ArrowRight className="h-4 w-4" aria-hidden />

@@ -103,7 +103,7 @@ export const BERRYON_PLAN_ENTITLEMENTS = {
   free: {
     tier: "free",
     monthlyCredits: 0,
-    maxActiveGenerationTasks: 1,
+    maxActiveGenerationTasks: 2,
     workspaceStorageLimitBytes: BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free,
     queuePriority: 0,
   },

@@ -323,7 +323,7 @@ export const common = {
     member: {
       title: "付费档位包含什么",
       subtitle:
-        "Starter、Pro、Studio 都包含同一套高级模型权限。更高档位主要给更多月度算力、存储和生产空间。",
+        "Starter、Creator、Pro、Studio 都包含同一套高级模型权限。更高档位主要给更多月度算力、存储和生产空间。",
       items: {
         monthlyGrant: {
           label: "月度额度",
@@ -331,7 +331,7 @@ export const common = {
         },
         priority: {
           label: "会员队列",
-          body: "Starter、Pro、Studio 都使用付费会员队列。",
+          body: "Starter、Creator、Pro、Studio 都使用付费会员队列。",
         },
         launchAccess: {
           label: "高级图片和视频模型",
@@ -356,12 +356,12 @@ export const common = {
         modelAccess: {
           question: "付费档位开放的模型不同吗？",
           answer:
-            "不是。Starter、Pro、Studio 开放同一套高级模型，包括 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo 和 Seedance 2.0。Free 有算力时仍可使用标准模型。",
+            "不是。Starter、Creator、Pro、Studio 开放同一套高级模型，包括 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo 和 Seedance 2.0。Free 有算力时仍可使用标准模型。",
         },
         activeTasks: {
           question: "活跃任务数量限制指什么？",
           answer:
-            "排队中和运行中的生成都会算作活跃任务。Free、Starter、Pro、Studio 分别允许 {{free}}、{{starter}}、{{pro}}、{{studio}} 个活跃任务。",
+            "排队中和运行中的生成都会算作活跃任务。Free、Starter、Creator、Pro、Studio 分别允许 {{free}}、{{starter}}、{{creator}}、{{pro}}、{{studio}} 个活跃任务。",
         },
         topUps: {
           question: "当月算力不够怎么办？",
