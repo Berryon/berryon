@@ -1,6 +1,8 @@
 import {
   type CanvasRemixDraft,
   getCanvasImageRequestContext,
+  resolveCanvasManualReferenceUrls,
+  shouldRestoreCanvasRemixPrompt,
 } from "@/components/canvas/canvas-remix";
 import {
   getSelectedImageIds,
@@ -33,7 +35,7 @@ import { resizePlaceholderShape } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { useRef } from "react";
+import { type Dispatch, type SetStateAction, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
@@ -41,7 +43,7 @@ import { type TLShapeId, useEditor } from "tldraw";
 interface UseGenerationHandlersArgs {
   selection: SelectionState;
   prompt: string;
-  setPrompt: (value: string) => void;
+  setPrompt: Dispatch<SetStateAction<string>>;
   manualRefImages: RefImage[];
   videoRefImages?: RefImage[];
   generationParams: GenerationParams;
@@ -76,6 +78,9 @@ export function useGenerationHandlers({
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
   const hasShownVideoRefsTruncatedToast = useRef(false);
+  const activeRemixDraftRef = useRef(remixDraft);
+  const imageGenerationRequestTokenRef = useRef(0);
+  activeRemixDraftRef.current = remixDraft;
 
   const {
     currentModel,
@@ -98,6 +103,7 @@ export function useGenerationHandlers({
     if (!prompt.trim() || !projectId) return false;
 
     const currentPrompt = prompt.trim();
+    const requestToken = ++imageGenerationRequestTokenRef.current;
     const currentAspectRatio = aspectRatio;
     const currentNumberOfImages = numberOfImages;
     const currentQuality = quality;
@@ -116,7 +122,7 @@ export function useGenerationHandlers({
     setPrompt("");
 
     try {
-      const manualUrls = resolveReferenceImageUrls(manualRefImages);
+      const manualUrls = resolveCanvasManualReferenceUrls(manualRefImages, remixDraft);
       const requestContext = getCanvasImageRequestContext({
         selection,
         manualReferenceImages: manualUrls,
@@ -225,7 +231,19 @@ export function useGenerationHandlers({
       editor.selectNone();
       return true;
     } catch (err) {
-      if (remixDraft) setPrompt(currentPrompt);
+      if (remixDraft) {
+        setPrompt((current) =>
+          shouldRestoreCanvasRemixPrompt({
+            submittedDraft: remixDraft,
+            activeDraft: activeRemixDraftRef.current,
+            currentPrompt: current,
+            submittedRequestToken: requestToken,
+            activeRequestToken: imageGenerationRequestTokenRef.current,
+          })
+            ? currentPrompt
+            : current,
+        );
+      }
       console.error("Failed to generate images:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {

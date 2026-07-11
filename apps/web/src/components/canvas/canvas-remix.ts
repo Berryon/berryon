@@ -17,6 +17,7 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { getSelectedImageUrls } from "./floating-action-bar-utils";
+import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import type { RefImage } from "./reference-image-row";
 
 export interface CanvasRemixDraft {
@@ -68,6 +69,14 @@ export interface CanvasImageRequestContext {
   referenceImages: string[];
   negativePrompt: string | undefined;
   moodboardId: string | undefined;
+}
+
+interface ShouldRestoreCanvasRemixPromptInput {
+  submittedDraft: CanvasRemixDraft;
+  activeDraft: CanvasRemixDraft | null | undefined;
+  currentPrompt: string;
+  submittedRequestToken: number;
+  activeRequestToken: number;
 }
 
 function hasSupportedSettings(payload: {
@@ -208,6 +217,13 @@ export function getCanvasImageRequestContext({
   };
 }
 
+export function resolveCanvasManualReferenceUrls(
+  manualReferenceImages: RefImage[],
+  remixDraft?: CanvasRemixDraft | null,
+): string[] {
+  return remixDraft ? [] : resolveReferenceImageUrls(manualReferenceImages);
+}
+
 export function createCanvasRemixParams(
   current: GenerationParams,
   draft: CanvasRemixDraft,
@@ -233,4 +249,25 @@ export function createCanvasRemixReferenceImages(draft: CanvasRemixDraft): RefIm
     src,
     locked: true,
   }));
+}
+
+export function getCanvasRemixPromptFocusKey(
+  isRemixMode: boolean,
+  focusRequestKey: number,
+): number | undefined {
+  return isRemixMode ? focusRequestKey : undefined;
+}
+
+export function shouldRestoreCanvasRemixPrompt({
+  submittedDraft,
+  activeDraft,
+  currentPrompt,
+  submittedRequestToken,
+  activeRequestToken,
+}: ShouldRestoreCanvasRemixPromptInput): boolean {
+  return (
+    activeDraft === submittedDraft &&
+    submittedRequestToken === activeRequestToken &&
+    currentPrompt.trim().length === 0
+  );
 }

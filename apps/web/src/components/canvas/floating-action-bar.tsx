@@ -22,7 +22,11 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
-import { createCanvasRemixParams, createCanvasRemixReferenceImages } from "./canvas-remix";
+import {
+  createCanvasRemixParams,
+  createCanvasRemixReferenceImages,
+  getCanvasRemixPromptFocusKey,
+} from "./canvas-remix";
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
@@ -33,10 +37,7 @@ import {
   getFloatingActionBarPlaceholder,
 } from "./floating-action-bar-utils";
 import type { CanvasRemixSession } from "./use-canvas-remix-session";
-import {
-  type FloatingActionBarReferenceSnapshot,
-  useFloatingActionBarReferences,
-} from "./use-floating-action-bar-references";
+import { useFloatingActionBarReferences } from "./use-floating-action-bar-references";
 import { VideoEditBar } from "./video-edit-bar";
 
 const POSITION_GAP = 16;
@@ -52,7 +53,6 @@ interface FloatingActionBarProps {
 interface FloatingActionBarSnapshot {
   prompt: string;
   params: DerivedParams;
-  references: FloatingActionBarReferenceSnapshot;
   showSettings: boolean;
 }
 
@@ -201,6 +201,9 @@ export function FloatingActionBar({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-canvas-remix-trigger]")) {
+        return;
+      }
       if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
         setShowSettings(false);
       }
@@ -215,7 +218,7 @@ export function FloatingActionBar({
   );
   let referenceLimit = MAX_IMAGE_REFERENCE_IMAGES;
   if (isRemixMode) {
-    referenceLimit = Math.min(inheritedRefImages.length, MAX_IMAGE_REFERENCE_IMAGES);
+    referenceLimit = inheritedRefImages.length;
   } else if (isVideo) {
     referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
   }
@@ -227,8 +230,6 @@ export function FloatingActionBar({
     handleUploadRef,
     handlePickFromCanvas,
     handleSwapStartEndFrames,
-    snapshot: snapshotReferences,
-    restore: restoreReferences,
   } = useFloatingActionBarReferences({
     selection,
     projectId,
@@ -245,7 +246,6 @@ export function FloatingActionBar({
       normalStateRef.current = {
         prompt,
         params: { ...params },
-        references: snapshotReferences(),
         showSettings,
       };
       setPrompt(draft.prompt);
@@ -255,21 +255,12 @@ export function FloatingActionBar({
       const normalState = normalStateRef.current;
       setPrompt(normalState.prompt);
       setParams(normalState.params);
-      restoreReferences(normalState.references);
       setShowSettings(normalState.showSettings);
       normalStateRef.current = null;
     }
 
     wasRemixModeRef.current = isRemixMode;
-  }, [
-    isRemixMode,
-    params,
-    prompt,
-    remixSession.draft,
-    restoreReferences,
-    showSettings,
-    snapshotReferences,
-  ]);
+  }, [isRemixMode, params, prompt, remixSession.draft, showSettings]);
   const mentionItems = useMemo(
     () => deriveMentionItemsFromRefs(visibleRefImages, t),
     [visibleRefImages, t],
@@ -475,7 +466,10 @@ export function FloatingActionBar({
         isRemixMode={isRemixMode}
         remixReferenceCount={inheritedRefImages.length}
         onExitRemix={remixSession.exit}
-        promptFocusRequestKey={remixSession.focusRequestKey}
+        promptFocusRequestKey={getCanvasRemixPromptFocusKey(
+          isRemixMode,
+          remixSession.focusRequestKey,
+        )}
       />
     </div>
   );

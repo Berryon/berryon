@@ -20,6 +20,7 @@ export function FloatingToolbarRemixButton({
   return (
     <button
       type="button"
+      data-canvas-remix-trigger
       onClick={onActivate}
       disabled={isChecking}
       className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${

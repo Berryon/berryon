@@ -52,7 +52,7 @@ export function ReferenceImageRow({
   if (refs.length === 0 && !empty) return null;
 
   return (
-    <div className="relative flex items-center gap-2.5 px-3.5 py-1.5">
+    <div className="relative flex items-center gap-2.5 overflow-x-auto px-3.5 py-1.5">
       {refs.map((ref) => {
         const isUploading = ref.status === "uploading";
         return (

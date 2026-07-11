@@ -7,11 +7,6 @@ import { getNextReferenceImageOrder, orderReferenceImages } from "./reference-im
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
 
-export interface FloatingActionBarReferenceSnapshot {
-  manualRefImages: RefImage[];
-  refImageOrderIds: string[];
-}
-
 interface UseFloatingActionBarReferencesArgs {
   selection: SelectionState;
   projectId: string | null;
@@ -132,19 +127,6 @@ export function useFloatingActionBarReferences({
     });
   }, [refImages]);
 
-  const snapshot = useCallback(
-    (): FloatingActionBarReferenceSnapshot => ({
-      manualRefImages: manualRefImages.map((ref) => ({ ...ref })),
-      refImageOrderIds: [...refImageOrderIds],
-    }),
-    [manualRefImages, refImageOrderIds],
-  );
-
-  const restore = useCallback((next: FloatingActionBarReferenceSnapshot) => {
-    setManualRefImages(next.manualRefImages.map((ref) => ({ ...ref })));
-    setRefImageOrderIds([...next.refImageOrderIds]);
-  }, []);
-
   return {
     manualRefImages,
     orderedRefImages,
@@ -153,7 +135,5 @@ export function useFloatingActionBarReferences({
     handleUploadRef,
     handlePickFromCanvas,
     handleSwapStartEndFrames,
-    snapshot,
-    restore,
   };
 }

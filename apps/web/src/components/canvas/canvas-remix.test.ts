@@ -9,7 +9,10 @@ import {
   createCanvasRemixReferenceImages,
   getCanvasImageRequestContext,
   getCanvasRemixCandidate,
+  getCanvasRemixPromptFocusKey,
+  resolveCanvasManualReferenceUrls,
   resolveCanvasRemixDraft,
+  shouldRestoreCanvasRemixPrompt,
 } from "./canvas-remix";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
@@ -326,6 +329,27 @@ test("getCanvasImageRequestContext uses only inherited inputs during Remix", () 
   );
 });
 
+test("resolveCanvasManualReferenceUrls skips hidden pending uploads during Remix", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+
+  assert.deepEqual(
+    resolveCanvasManualReferenceUrls(
+      [
+        {
+          id: "upload:pending",
+          src: "blob:https://berryon.localhost/pending",
+          locked: false,
+          status: "uploading",
+        },
+      ],
+      draftResult.draft,
+    ),
+    [],
+  );
+});
+
 test("getCanvasImageRequestContext preserves selected references and Moodboard outside Remix", () => {
   assert.deepEqual(
     getCanvasImageRequestContext({
@@ -378,4 +402,72 @@ test("createCanvasRemixReferenceImages creates stable locked inherited reference
       locked: true,
     },
   ]);
+});
+
+test("getCanvasRemixPromptFocusKey only focuses after Remix activation", () => {
+  assert.equal(getCanvasRemixPromptFocusKey(false, 0), undefined);
+  assert.equal(getCanvasRemixPromptFocusKey(false, 3), undefined);
+  assert.equal(getCanvasRemixPromptFocusKey(true, 3), 3);
+});
+
+test("shouldRestoreCanvasRemixPrompt ignores failures after leaving the submitted session", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+
+  assert.equal(
+    shouldRestoreCanvasRemixPrompt({
+      submittedDraft: draftResult.draft,
+      activeDraft: null,
+      currentPrompt: "",
+      submittedRequestToken: 1,
+      activeRequestToken: 1,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRestoreCanvasRemixPrompt({
+      submittedDraft: draftResult.draft,
+      activeDraft: draftResult.draft,
+      currentPrompt: "newer user text",
+      submittedRequestToken: 1,
+      activeRequestToken: 1,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRestoreCanvasRemixPrompt({
+      submittedDraft: draftResult.draft,
+      activeDraft: draftResult.draft,
+      currentPrompt: "",
+      submittedRequestToken: 1,
+      activeRequestToken: 1,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldRestoreCanvasRemixPrompt({
+      submittedDraft: draftResult.draft,
+      activeDraft: draftResult.draft,
+      currentPrompt: "",
+      submittedRequestToken: 1,
+      activeRequestToken: 2,
+    }),
+    false,
+  );
+});
+
+test("createCanvasRemixReferenceImages exposes every inherited provider reference", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+
+  const referenceImages = Array.from(
+    { length: 14 },
+    (_, index) => `https://img.berryon.art/references/${index}.png`,
+  );
+  const refs = createCanvasRemixReferenceImages({ ...draftResult.draft, referenceImages });
+
+  assert.equal(refs.length, 14);
+  assert.equal(refs[13]?.src, referenceImages[13]);
 });

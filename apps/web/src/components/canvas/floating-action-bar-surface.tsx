@@ -85,7 +85,7 @@ interface FloatingActionBarSurfaceProps {
   isRemixMode: boolean;
   remixReferenceCount: number;
   onExitRemix: () => void;
-  promptFocusRequestKey: number;
+  promptFocusRequestKey?: number;
 }
 
 export function FloatingActionBarSurface({
@@ -258,7 +258,7 @@ export function FloatingActionBarSurface({
         <div className="flex items-center gap-2">
           {isRemixMode ? (
             <span className="px-2.5 text-xs font-medium text-muted-foreground">
-              {settingsSummary}
+              {currentModel.name} · {settingsSummary}
             </span>
           ) : (
             <div className="relative" ref={settingsRef}>
