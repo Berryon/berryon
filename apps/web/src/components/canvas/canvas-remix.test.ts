@@ -4,6 +4,7 @@ import type { SelectionState } from "@/hooks/use-selection-state";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   buildCanvasRemixDraft,
+  getCanvasImageRequestContext,
   getCanvasRemixCandidate,
   resolveCanvasRemixDraft,
 } from "./canvas-remix";
@@ -300,4 +301,39 @@ test("resolveCanvasRemixDraft marks a cold-store non-generate task ineligible", 
   );
 
   assert.deepEqual(resolution, { status: "ineligible" });
+});
+
+test("getCanvasImageRequestContext uses only inherited inputs during Remix", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+
+  assert.deepEqual(
+    getCanvasImageRequestContext({
+      selection: makeSelection(),
+      manualReferenceImages: ["https://img.berryon.art/references/manual.png"],
+      activeMoodboardId: "00000000-0000-4000-8000-000000000004",
+      remixDraft: draftResult.draft,
+    }),
+    {
+      referenceImages: [REFERENCE_URL],
+      negativePrompt: "blurred text",
+      moodboardId: undefined,
+    },
+  );
+});
+
+test("getCanvasImageRequestContext preserves selected references and Moodboard outside Remix", () => {
+  assert.deepEqual(
+    getCanvasImageRequestContext({
+      selection: makeSelection(),
+      manualReferenceImages: ["https://img.berryon.art/references/manual.png"],
+      activeMoodboardId: "00000000-0000-4000-8000-000000000004",
+    }),
+    {
+      referenceImages: [RESULT_URL, "https://img.berryon.art/references/manual.png"],
+      negativePrompt: undefined,
+      moodboardId: "00000000-0000-4000-8000-000000000004",
+    },
+  );
 });

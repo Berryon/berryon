@@ -1,3 +1,6 @@
+import type { SelectionState } from "@/hooks/use-selection-state";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
 import type {
   AIModel,
   AspectRatio,
@@ -11,6 +14,7 @@ import {
   taggedGeneratePayloadSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
+import { getSelectedImageUrls } from "./floating-action-bar-utils";
 
 export interface CanvasRemixDraft {
   sourceTaskId: string;
@@ -48,6 +52,19 @@ interface CanvasRemixResolverDependencies {
     options?: { includePayload?: boolean },
   ) => Promise<GenerationTaskStoreUpdate[]>;
   isCurrent: () => boolean;
+}
+
+interface CanvasImageRequestContextInput {
+  selection: SelectionState;
+  manualReferenceImages: string[];
+  activeMoodboardId?: string | null;
+  remixDraft?: CanvasRemixDraft | null;
+}
+
+export interface CanvasImageRequestContext {
+  referenceImages: string[];
+  negativePrompt: string | undefined;
+  moodboardId: string | undefined;
 }
 
 function hasSupportedSettings(payload: {
@@ -166,6 +183,24 @@ export async function resolveCanvasRemixDraft(
   const result = buildCanvasRemixDraft(task, candidate.sourceShapeId);
   return result.ok ? { status: "eligible", draft: result.draft } : { status: "ineligible" };
 }
-import type { SelectionState } from "@/hooks/use-selection-state";
-import { readGenerationBinding } from "@/lib/generation-binding";
-import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
+
+export function getCanvasImageRequestContext({
+  selection,
+  manualReferenceImages,
+  activeMoodboardId,
+  remixDraft,
+}: CanvasImageRequestContextInput): CanvasImageRequestContext {
+  if (remixDraft) {
+    return {
+      referenceImages: [...remixDraft.referenceImages],
+      negativePrompt: remixDraft.negativePrompt,
+      moodboardId: undefined,
+    };
+  }
+
+  return {
+    referenceImages: [...getSelectedImageUrls(selection), ...manualReferenceImages],
+    negativePrompt: undefined,
+    moodboardId: activeMoodboardId || undefined,
+  };
+}

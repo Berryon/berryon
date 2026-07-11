@@ -1,4 +1,8 @@
 import {
+  type CanvasRemixDraft,
+  getCanvasImageRequestContext,
+} from "@/components/canvas/canvas-remix";
+import {
   getSelectedImageIds,
   getSelectedImageUrls,
 } from "@/components/canvas/floating-action-bar-utils";
@@ -42,6 +46,7 @@ interface UseGenerationHandlersArgs {
   videoRefImages?: RefImage[];
   generationParams: GenerationParams;
   activeMoodboardId?: string | null;
+  remixDraft?: CanvasRemixDraft | null;
 }
 
 export function useGenerationHandlers({
@@ -52,6 +57,7 @@ export function useGenerationHandlers({
   videoRefImages,
   generationParams,
   activeMoodboardId,
+  remixDraft,
 }: UseGenerationHandlersArgs) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -110,9 +116,14 @@ export function useGenerationHandlers({
     setPrompt("");
 
     try {
-      const lockedUrls = getSelectedImageUrls(selection);
       const manualUrls = resolveReferenceImageUrls(manualRefImages);
-      const referenceImages = [...lockedUrls, ...manualUrls];
+      const requestContext = getCanvasImageRequestContext({
+        selection,
+        manualReferenceImages: manualUrls,
+        activeMoodboardId,
+        remixDraft,
+      });
+      const referenceImages = requestContext.referenceImages;
 
       const { width: placeholderWidth, height: placeholderHeight } =
         getPlaceholderDimensions(geomAspectRatio);
@@ -131,12 +142,13 @@ export function useGenerationHandlers({
       const task = await submitImageTask({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
+        negativePrompt: requestContext.negativePrompt,
         model: currentModel.id,
         aspectRatio: currentAspectRatio,
         imageSize,
         numberOfImages: currentNumberOfImages,
         referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-        moodboardId: activeMoodboardId || undefined,
+        moodboardId: requestContext.moodboardId,
         quality: currentQuality,
         width: currentWidth,
         height: currentHeight,
@@ -213,6 +225,7 @@ export function useGenerationHandlers({
       editor.selectNone();
       return true;
     } catch (err) {
+      if (remixDraft) setPrompt(currentPrompt);
       console.error("Failed to generate images:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
