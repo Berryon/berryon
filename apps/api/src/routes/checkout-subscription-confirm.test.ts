@@ -29,6 +29,14 @@ vi.mock("../lib/stripe", () => ({
   }),
 }));
 
+function currentSubscriptionPeriod() {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  return {
+    current_period_start: nowSeconds - 60 * 60,
+    current_period_end: nowSeconds + 30 * 24 * 60 * 60,
+  };
+}
+
 describe("subscription checkout confirmation route", () => {
   const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
@@ -85,8 +93,7 @@ describe("subscription checkout confirmation route", () => {
       customer: "cus_test_subscription",
       status: "active",
       cancel_at_period_end: false,
-      current_period_start: 1_781_000_000,
-      current_period_end: 1_783_592_000,
+      ...currentSubscriptionPeriod(),
       metadata: {
         userId: account.id,
         planTier: "pro",

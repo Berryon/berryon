@@ -50,20 +50,29 @@ function subscriptionCheckoutSession(
   } as Stripe.Checkout.Session;
 }
 
+function currentSubscriptionPeriod() {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  return {
+    current_period_start: nowSeconds - 60 * 60,
+    current_period_end: nowSeconds + 30 * 24 * 60 * 60,
+  };
+}
+
 function stripeSubscription(
   overrides: Partial<Stripe.Subscription> & {
     current_period_start?: number;
     current_period_end?: number;
   } = {},
 ): Stripe.Subscription {
+  const period = currentSubscriptionPeriod();
   return {
     id: "sub_test_subscription",
     object: "subscription",
     customer: "cus_test_subscription",
     status: "active",
     cancel_at_period_end: false,
-    current_period_start: 1_781_000_000,
-    current_period_end: 1_783_592_000,
+    current_period_start: period.current_period_start,
+    current_period_end: period.current_period_end,
     metadata: {
       userId: "test-user-id",
       planTier: "pro",
@@ -75,8 +84,8 @@ function stripeSubscription(
         {
           id: "si_test",
           object: "subscription_item",
-          current_period_start: 1_781_000_000,
-          current_period_end: 1_783_592_000,
+          current_period_start: period.current_period_start,
+          current_period_end: period.current_period_end,
           price: { id: "price_pro_monthly", object: "price" },
         },
       ],
