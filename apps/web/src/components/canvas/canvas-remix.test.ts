@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { SelectionState } from "@/hooks/use-selection-state";
+import { createDefaultGenerationParams } from "@/lib/generation-params";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   buildCanvasRemixDraft,
+  createCanvasRemixParams,
+  createCanvasRemixReferenceImages,
   getCanvasImageRequestContext,
   getCanvasRemixCandidate,
   resolveCanvasRemixDraft,
@@ -336,4 +339,43 @@ test("getCanvasImageRequestContext preserves selected references and Moodboard o
       moodboardId: "00000000-0000-4000-8000-000000000004",
     },
   );
+});
+
+test("createCanvasRemixParams restores image settings without discarding the video draft", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+
+  const current = {
+    ...createDefaultGenerationParams(),
+    mediaMode: "video" as const,
+    videoDuration: 9,
+    videoAspectRatio: "16:9" as const,
+  };
+  const result = createCanvasRemixParams(current, draftResult.draft);
+
+  assert.equal(result.mediaMode, "image");
+  assert.equal(result.currentModel.id, "gpt-image-2");
+  assert.equal(result.aspectRatio, "3:2");
+  assert.equal(result.imageSize, "1K");
+  assert.equal(result.numberOfImages, 2);
+  assert.equal(result.quality, "high");
+  assert.equal(result.width, 1536);
+  assert.equal(result.height, 1024);
+  assert.equal(result.videoDuration, 9);
+  assert.equal(result.videoAspectRatio, "16:9");
+});
+
+test("createCanvasRemixReferenceImages creates stable locked inherited references", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+
+  assert.deepEqual(createCanvasRemixReferenceImages(draftResult.draft), [
+    {
+      id: `remix:${TASK_ID}:0`,
+      src: REFERENCE_URL,
+      locked: true,
+    },
+  ]);
 });

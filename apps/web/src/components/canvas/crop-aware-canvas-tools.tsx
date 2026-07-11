@@ -6,6 +6,7 @@ import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
 import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageExpandOverlay } from "./image-expand-overlay";
+import { useCanvasRemixSession } from "./use-canvas-remix-session";
 
 interface CropAwareCanvasToolsProps {
   projectId?: string;
@@ -15,6 +16,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   const editor = useEditor();
   const { selection, screenPosition, isDragging } = useSelectionState();
   const selectionKey = getSelectionKey(selection);
+  const remixSession = useCanvasRemixSession(selection, selectionKey);
   const [cropMode, setCropMode] = useState<{
     shapeId: TLShapeId;
     restoreBounds: { x: number; y: number; w: number; h: number };
@@ -97,7 +99,12 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   return (
     <>
       {!isEditingImage && (
-        <FloatingToolbar onStartCrop={startImageCrop} onStartExpand={startImageExpand} />
+        <FloatingToolbar
+          onStartCrop={startImageCrop}
+          onStartExpand={startImageExpand}
+          remixStatus={remixSession.status}
+          onActivateRemix={remixSession.activate}
+        />
       )}
       {!isEditingImage && (
         <FloatingActionBar
@@ -105,6 +112,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           selection={selection}
           screenPosition={screenPosition}
           isDragging={isDragging}
+          remixSession={remixSession}
         />
       )}
       {projectId && cropMode ? (

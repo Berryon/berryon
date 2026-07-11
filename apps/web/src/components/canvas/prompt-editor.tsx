@@ -10,6 +10,7 @@ interface PromptEditorProps {
   onSubmit: () => void;
   placeholder: string;
   mentionItems: MentionItem[];
+  focusRequestKey?: number;
 }
 
 /**
@@ -27,6 +28,7 @@ export function PromptEditor({
   onSubmit,
   placeholder,
   mentionItems,
+  focusRequestKey,
 }: PromptEditorProps) {
   const isInternalUpdate = useRef(false);
   const onSubmitRef = useRef(onSubmit);
@@ -114,6 +116,11 @@ export function PromptEditor({
       editor.commands.setContent(value || "");
     }
   }, [editor, value]);
+
+  useEffect(() => {
+    if (!editor || focusRequestKey === undefined) return;
+    editor.commands.focus("end");
+  }, [editor, focusRequestKey]);
 
   return (
     <div className="prompt-editor-wrapper relative">

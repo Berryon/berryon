@@ -21,8 +21,8 @@ import type {
 } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { createCanvasRemixParams, createCanvasRemixReferenceImages } from "./canvas-remix";
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
@@ -32,9 +32,11 @@ import {
   deriveInitialParams,
   getFloatingActionBarPlaceholder,
 } from "./floating-action-bar-utils";
-import { getNextReferenceImageOrder, orderReferenceImages } from "./reference-image-order";
-import type { RefImage } from "./reference-image-row";
-import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
+import type { CanvasRemixSession } from "./use-canvas-remix-session";
+import {
+  type FloatingActionBarReferenceSnapshot,
+  useFloatingActionBarReferences,
+} from "./use-floating-action-bar-references";
 import { VideoEditBar } from "./video-edit-bar";
 
 const POSITION_GAP = 16;
@@ -44,16 +46,25 @@ interface FloatingActionBarProps {
   selection: SelectionState;
   screenPosition: SelectionScreenPosition | null;
   isDragging: boolean;
+  remixSession: CanvasRemixSession;
+}
+
+interface FloatingActionBarSnapshot {
+  prompt: string;
+  params: DerivedParams;
+  references: FloatingActionBarReferenceSnapshot;
+  showSettings: boolean;
 }
 
 export function FloatingActionBar({
   selection,
   screenPosition,
   isDragging,
+  remixSession,
 }: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, enterPickRefImageModeForGeneration } = useAIStore();
+  const { editMode } = useAIStore();
   const restoredPrompt = useAIStore((s) => s.currentPrompt);
   const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
@@ -79,6 +90,7 @@ export function FloatingActionBar({
     height,
   } = params;
   const isVideo = mediaMode === "video";
+  const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
 
   // Switching models can invalidate params; clamp through the shared policy.
   const setCurrentModel = useCallback((model: ImageModel) => {
@@ -175,10 +187,10 @@ export function FloatingActionBar({
 
   const [prompt, setPrompt] = useState("");
   const [showSettings, setShowSettings] = useState(false);
-  const [manualRefImages, setManualRefImages] = useState<RefImage[]>([]);
-  const [refImageOrderIds, setRefImageOrderIds] = useState<string[]>([]);
   const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const normalStateRef = useRef<FloatingActionBarSnapshot | null>(null);
+  const wasRemixModeRef = useRef(false);
 
   useEffect(() => {
     const nextPrompt = restoredPrompt.trim();
@@ -197,26 +209,67 @@ export function FloatingActionBar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const refImages = useMemo<RefImage[]>(() => {
-    const locked: RefImage[] = [];
-    if (selection.type === "single-image") {
-      locked.push({ id: selection.shapeId, src: selection.image.src, locked: true });
-    } else if (selection.type === "multi-image") {
-      for (const img of selection.images.slice(0, 5)) {
-        locked.push({ id: img.id, src: img.src, locked: true });
-      }
-    }
-    return [...locked, ...manualRefImages];
-  }, [selection, manualRefImages]);
-
-  const orderedRefImages = useMemo(
-    () => orderReferenceImages(refImages, refImageOrderIds),
-    [refImages, refImageOrderIds],
+  const inheritedRefImages = useMemo(
+    () => (remixSession.draft ? createCanvasRemixReferenceImages(remixSession.draft) : []),
+    [remixSession.draft],
   );
-  const referenceLimit = isVideo
-    ? getVideoInputReferenceLimit(currentVideoModel, videoInputMode)
-    : MAX_IMAGE_REFERENCE_IMAGES;
-  const visibleRefImages = orderedRefImages.slice(0, referenceLimit);
+  let referenceLimit = MAX_IMAGE_REFERENCE_IMAGES;
+  if (isRemixMode) {
+    referenceLimit = Math.min(inheritedRefImages.length, MAX_IMAGE_REFERENCE_IMAGES);
+  } else if (isVideo) {
+    referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
+  }
+  const {
+    manualRefImages,
+    orderedRefImages,
+    visibleRefImages,
+    handleRemoveRef,
+    handleUploadRef,
+    handlePickFromCanvas,
+    handleSwapStartEndFrames,
+    snapshot: snapshotReferences,
+    restore: restoreReferences,
+  } = useFloatingActionBarReferences({
+    selection,
+    projectId,
+    referenceLimit,
+    referenceOverride: isRemixMode ? inheritedRefImages : null,
+  });
+
+  useEffect(() => {
+    const enteringRemix = isRemixMode && !wasRemixModeRef.current;
+    const exitingRemix = !isRemixMode && wasRemixModeRef.current;
+
+    if (enteringRemix && remixSession.draft) {
+      const draft = remixSession.draft;
+      normalStateRef.current = {
+        prompt,
+        params: { ...params },
+        references: snapshotReferences(),
+        showSettings,
+      };
+      setPrompt(draft.prompt);
+      setParams((current) => createCanvasRemixParams(current, draft));
+      setShowSettings(false);
+    } else if (exitingRemix && normalStateRef.current) {
+      const normalState = normalStateRef.current;
+      setPrompt(normalState.prompt);
+      setParams(normalState.params);
+      restoreReferences(normalState.references);
+      setShowSettings(normalState.showSettings);
+      normalStateRef.current = null;
+    }
+
+    wasRemixModeRef.current = isRemixMode;
+  }, [
+    isRemixMode,
+    params,
+    prompt,
+    remixSession.draft,
+    restoreReferences,
+    showSettings,
+    snapshotReferences,
+  ]);
   const mentionItems = useMemo(
     () => deriveMentionItemsFromRefs(visibleRefImages, t),
     [visibleRefImages, t],
@@ -235,87 +288,13 @@ export function FloatingActionBar({
     videoRefImages: orderedRefImages,
     generationParams: params,
     activeMoodboardId,
+    remixDraft: isRemixMode ? remixSession.draft : null,
   });
 
   const handleSubmit = useCallback(() => {
     if (currentEditMode === "inpaint") handleInpaint();
     else void handleGenerate();
   }, [currentEditMode, handleInpaint, handleGenerate]);
-
-  const handleRemoveRef = useCallback((id: string) => {
-    setManualRefImages((prev) => prev.filter((r) => r.id !== id));
-  }, []);
-
-  const placeRefInOrder = useCallback(
-    (id: string, slotIndex?: number) => {
-      setRefImageOrderIds(getNextReferenceImageOrder(orderedRefImages, id, slotIndex));
-    },
-    [orderedRefImages],
-  );
-
-  const handleUploadRef = useCallback(
-    (slotIndex?: number) => {
-      if (!projectId) {
-        toast.error(t("errors.projectIdMissing"));
-        return;
-      }
-      const availableSlots = Math.max(0, referenceLimit - orderedRefImages.length);
-      if (availableSlots <= 0) {
-        toast.info(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
-        return;
-      }
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "image/*";
-      input.multiple = slotIndex === undefined;
-      input.onchange = (e) => {
-        const files = Array.from((e.target as HTMLInputElement).files ?? []);
-        const acceptedFiles = files.slice(0, slotIndex === undefined ? availableSlots : 1);
-        if (files.length > acceptedFiles.length) {
-          toast.info(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
-        }
-        const newRefs = acceptedFiles.map(createUploadingReferenceImage);
-        if (newRefs.length === 0) return;
-        setManualRefImages((prev) => [...prev, ...newRefs]);
-        if (slotIndex === undefined) {
-          setRefImageOrderIds((prev) => [...prev, ...newRefs.map((ref) => ref.id)]);
-        } else {
-          placeRefInOrder(newRefs[0].id, slotIndex);
-        }
-        uploadReferenceImageRefs({
-          projectId,
-          refs: newRefs,
-          updateRefs: setManualRefImages,
-          onError: (error) =>
-            toast.error(error instanceof Error ? error.message : t("errors.uploadFailed")),
-        });
-      };
-      input.click();
-    },
-    [orderedRefImages.length, placeRefInOrder, projectId, referenceLimit, t],
-  );
-
-  const handlePickFromCanvas = useCallback(
-    (slotIndex?: number) => {
-      enterPickRefImageModeForGeneration((pickedShapeId: string, src: string) => {
-        const id = `canvas-${pickedShapeId}`;
-        setManualRefImages((prev) => {
-          if (prev.some((r) => r.id === id)) return prev;
-          return [...prev, { id, src, locked: false }];
-        });
-        placeRefInOrder(id, slotIndex);
-      });
-    },
-    [enterPickRefImageModeForGeneration, placeRefInOrder],
-  );
-
-  const handleSwapStartEndFrames = useCallback(() => {
-    setRefImageOrderIds((prev) => {
-      const orderedIds = orderReferenceImages(refImages, prev).map((ref) => ref.id);
-      if (orderedIds.length < 2) return prev;
-      return [orderedIds[1], orderedIds[0], ...orderedIds.slice(2)];
-    });
-  }, [refImages]);
 
   // Keep selected placeholder previews in sync with aspect changes.
   const handleImageAspectRatioChange = useCallback(
@@ -493,6 +472,10 @@ export function FloatingActionBar({
         onUploadRef={handleUploadRef}
         onPickFromCanvas={handlePickFromCanvas}
         mentionItems={mentionItems}
+        isRemixMode={isRemixMode}
+        remixReferenceCount={inheritedRefImages.length}
+        onExitRemix={remixSession.exit}
+        promptFocusRequestKey={remixSession.focusRequestKey}
       />
     </div>
   );

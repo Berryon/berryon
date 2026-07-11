@@ -11,6 +11,7 @@ export const floatingToolbar = {
   exportPng: "PNG",
   exportWebp: "WebP",
   exportFailed: "Export failed",
+  remix: "Remix",
   inpaint: "Inpaint",
   crop: "Crop",
   inpaintUnavailableGenerating: "Please wait for the image to finish generating",

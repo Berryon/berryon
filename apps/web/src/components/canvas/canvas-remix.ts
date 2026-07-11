@@ -1,5 +1,7 @@
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { readGenerationBinding } from "@/lib/generation-binding";
+import type { GenerationParams } from "@/lib/generation-params";
+import { IMAGE_MODELS } from "@/stores/ai-store-constants";
 import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
 import type {
   AIModel,
@@ -15,6 +17,7 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { getSelectedImageUrls } from "./floating-action-bar-utils";
+import type { RefImage } from "./reference-image-row";
 
 export interface CanvasRemixDraft {
   sourceTaskId: string;
@@ -203,4 +206,31 @@ export function getCanvasImageRequestContext({
     negativePrompt: undefined,
     moodboardId: activeMoodboardId || undefined,
   };
+}
+
+export function createCanvasRemixParams(
+  current: GenerationParams,
+  draft: CanvasRemixDraft,
+): GenerationParams {
+  const currentModel =
+    IMAGE_MODELS.find((model) => model.id === draft.model) ?? current.currentModel;
+  return {
+    ...current,
+    mediaMode: "image",
+    currentModel,
+    aspectRatio: draft.aspectRatio,
+    imageSize: draft.imageSize,
+    numberOfImages: draft.numberOfImages,
+    quality: draft.quality,
+    width: draft.width,
+    height: draft.height,
+  };
+}
+
+export function createCanvasRemixReferenceImages(draft: CanvasRemixDraft): RefImage[] {
+  return draft.referenceImages.map((src, index) => ({
+    id: `remix:${draft.sourceTaskId}:${index}`,
+    src,
+    locked: true,
+  }));
 }

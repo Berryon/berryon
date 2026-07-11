@@ -38,7 +38,16 @@ export function useCanvasRemixSession(
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const requestTokenRef = useRef(0);
   const [state, setState] = useState<CanvasRemixState>(EMPTY_STATE);
-  const candidate = useMemo(() => getCanvasRemixCandidate(selection), [selection]);
+  const nextCandidate = getCanvasRemixCandidate(selection);
+  const candidateTaskId = nextCandidate?.taskId ?? "";
+  const candidateShapeId = nextCandidate?.sourceShapeId ?? "";
+  const candidate = useMemo(
+    () =>
+      candidateTaskId && candidateShapeId
+        ? { taskId: candidateTaskId, sourceShapeId: candidateShapeId }
+        : null,
+    [candidateShapeId, candidateTaskId],
+  );
   const candidateKey = candidate ? `${selectionKey}:${candidate.taskId}` : "";
 
   useEffect(() => {

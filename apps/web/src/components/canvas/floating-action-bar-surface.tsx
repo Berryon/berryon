@@ -2,7 +2,14 @@ import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
-import { ArrowRightIcon, CaretUpIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  ArrowsClockwiseIcon,
+  CaretUpIcon,
+  LightningIcon,
+  SpinnerGapIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import type {
   AspectRatio,
   ImageQuality,
@@ -75,6 +82,10 @@ interface FloatingActionBarSurfaceProps {
   onUploadRef: (slotIndex?: number) => void;
   onPickFromCanvas: (slotIndex?: number) => void;
   mentionItems: MentionItem[];
+  isRemixMode: boolean;
+  remixReferenceCount: number;
+  onExitRemix: () => void;
+  promptFocusRequestKey: number;
 }
 
 export function FloatingActionBarSurface({
@@ -131,6 +142,10 @@ export function FloatingActionBarSurface({
   onUploadRef,
   onPickFromCanvas,
   mentionItems,
+  isRemixMode,
+  remixReferenceCount,
+  onExitRemix,
+  promptFocusRequestKey,
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
@@ -138,6 +153,8 @@ export function FloatingActionBarSurface({
   const controlButtonClass =
     "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
   const controlButtonActiveClass = "bg-background/95 text-foreground";
+  const showStartEndFrames = isVideo && videoInputMode === "start-end";
+  const showReferenceImageRow = !showStartEndFrames && !(isRemixMode && refImages.length === 0);
 
   return (
     <div className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass}`}>
@@ -147,6 +164,27 @@ export function FloatingActionBarSurface({
       {isInpaintMode && (
         <div className="relative px-3.5 py-2">
           <p className="text-sm text-muted-foreground">{t("actionBar.inpaintModeHint")}</p>
+        </div>
+      )}
+
+      {isRemixMode && !isInpaintMode && (
+        <div className="relative flex items-center justify-between border-b border-border/70 px-3.5 py-2">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-foreground">
+            <ArrowsClockwiseIcon className="h-3.5 w-3.5 flex-shrink-0" />
+            <span className="font-medium">{t("actionBar.remixMode")}</span>
+            <span className="truncate text-muted-foreground">
+              {t("actionBar.remixInheritedReferences", { count: remixReferenceCount })}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onExitRemix}
+            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
+            title={t("actionBar.exitRemix")}
+            aria-label={t("actionBar.exitRemix")}
+          >
+            <XIcon className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -160,7 +198,7 @@ export function FloatingActionBarSurface({
               onChange={setVideoInputMode}
             />
           )}
-          {isVideo && videoInputMode === "start-end" ? (
+          {showStartEndFrames && (
             <StartEndFrameRow
               refs={refImages}
               onRemove={onRemoveRef}
@@ -168,15 +206,16 @@ export function FloatingActionBarSurface({
               onPickFromCanvas={onPickFromCanvas}
               onSwap={onSwapStartEndFrames}
             />
-          ) : (
+          )}
+          {showReferenceImageRow && (
             <ReferenceImageRow
               refs={refImages}
               onRemove={onRemoveRef}
               onUpload={() => onUploadRef()}
               onPickFromCanvas={() => onPickFromCanvas()}
               maxRefs={maxReferenceImages}
-              empty={!isVideo || refImages.length === 0}
-              hideAddWhenFull={isVideo && videoInputMode === "first-frame"}
+              empty={!isRemixMode && (!isVideo || refImages.length === 0)}
+              hideAddWhenFull={isRemixMode || (isVideo && videoInputMode === "first-frame")}
             />
           )}
         </>
@@ -200,6 +239,7 @@ export function FloatingActionBarSurface({
             onSubmit={handleSubmit}
             placeholder={getPlaceholder()}
             mentionItems={mentionItems}
+            focusRequestKey={promptFocusRequestKey}
           />
           <div className="absolute right-2 top-2">
             <PromptLibraryPopover
@@ -216,59 +256,65 @@ export function FloatingActionBarSurface({
       {/* Controls row */}
       <div className="relative flex items-center justify-between whitespace-nowrap px-3 py-1.5">
         <div className="flex items-center gap-2">
-          <div className="relative" ref={settingsRef}>
-            <button
-              type="button"
-              onClick={() => setShowSettings(!showSettings)}
-              className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors ${
-                showSettings ? controlButtonActiveClass : controlButtonClass
-              }`}
-            >
-              <span className="font-medium">{settingsSummary}</span>
-              <CaretUpIcon className="h-3 w-3" />
-            </button>
-            {showSettings && (
-              <SettingsPanel
-                align="left"
-                mediaMode={mediaMode}
-                onImageAspectRatioChange={handleImageAspectRatioChange}
-                onVideoAspectRatioChange={handleVideoAspectRatioChange}
-                imageSettingsProps={{
-                  currentModel,
-                  aspectRatio,
-                  setAspectRatio,
-                  imageSize,
-                  setImageSize,
-                  numberOfImages,
-                  setNumberOfImages,
-                  quality,
-                  setQuality,
-                  width,
-                  height,
-                  setDimensions,
-                  setWidth,
-                  setHeight,
-                }}
-                videoSettingsProps={{
-                  currentVideoModel,
-                  videoAspectRatio,
-                  setVideoAspectRatio,
-                  videoDuration,
-                  setVideoDuration,
-                  videoResolution,
-                  setVideoResolution,
-                }}
-              />
-            )}
-          </div>
-          {editMode !== "inpaint" ? <MoodboardPicker projectId={projectId} /> : null}
+          {isRemixMode ? (
+            <span className="px-2.5 text-xs font-medium text-muted-foreground">
+              {settingsSummary}
+            </span>
+          ) : (
+            <div className="relative" ref={settingsRef}>
+              <button
+                type="button"
+                onClick={() => setShowSettings(!showSettings)}
+                className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors ${
+                  showSettings ? controlButtonActiveClass : controlButtonClass
+                }`}
+              >
+                <span className="font-medium">{settingsSummary}</span>
+                <CaretUpIcon className="h-3 w-3" />
+              </button>
+              {showSettings && (
+                <SettingsPanel
+                  align="left"
+                  mediaMode={mediaMode}
+                  onImageAspectRatioChange={handleImageAspectRatioChange}
+                  onVideoAspectRatioChange={handleVideoAspectRatioChange}
+                  imageSettingsProps={{
+                    currentModel,
+                    aspectRatio,
+                    setAspectRatio,
+                    imageSize,
+                    setImageSize,
+                    numberOfImages,
+                    setNumberOfImages,
+                    quality,
+                    setQuality,
+                    width,
+                    height,
+                    setDimensions,
+                    setWidth,
+                    setHeight,
+                  }}
+                  videoSettingsProps={{
+                    currentVideoModel,
+                    videoAspectRatio,
+                    setVideoAspectRatio,
+                    videoDuration,
+                    setVideoDuration,
+                    videoResolution,
+                    setVideoResolution,
+                  }}
+                />
+              )}
+            </div>
+          )}
+          {editMode !== "inpaint" && !isRemixMode && <MoodboardPicker projectId={projectId} />}
         </div>
 
         <div className="flex items-center gap-2">
           {isInpainting && (
             <p className="text-xs text-muted-foreground">{t("actionBar.inpainting")}</p>
           )}
-          {editMode !== "inpaint" && (
+          {editMode !== "inpaint" && !isRemixMode && (
             <ModelSelect
               className="justify-between border-transparent bg-muted/70"
               mediaMode={mediaMode}

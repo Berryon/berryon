@@ -27,9 +27,11 @@ import {
   useEditor,
 } from "tldraw";
 import { runDecompose } from "./floating-toolbar-handlers";
+import { FloatingToolbarRemixButton } from "./floating-toolbar-remix-button";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
+import type { CanvasRemixStatus } from "./use-canvas-remix-session";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
@@ -37,9 +39,16 @@ type ToolbarShape = TLImageShape | TLVideoShape;
 interface FloatingToolbarProps {
   onStartCrop?: (shapeId: TLShapeId) => void;
   onStartExpand?: (shapeId: TLShapeId) => void;
+  remixStatus: CanvasRemixStatus;
+  onActivateRemix: () => void;
 }
 
-export function FloatingToolbar({ onStartCrop, onStartExpand }: FloatingToolbarProps) {
+export function FloatingToolbar({
+  onStartCrop,
+  onStartExpand,
+  remixStatus,
+  onActivateRemix,
+}: FloatingToolbarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { editMode, enterInpaintMode } = useAIStore();
@@ -398,6 +407,8 @@ export function FloatingToolbar({ onStartCrop, onStartExpand }: FloatingToolbarP
       {!isVideo && (
         <>
           <div className="h-5 w-px bg-border/80" />
+
+          <FloatingToolbarRemixButton status={remixStatus} onActivate={onActivateRemix} />
 
           <button
             type="button"
