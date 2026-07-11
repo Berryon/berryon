@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { SelectionState } from "@/hooks/use-selection-state";
 import type { GenerationTaskSummary } from "@repo/shared";
-import { buildCanvasRemixDraft } from "./canvas-remix";
+import {
+  buildCanvasRemixDraft,
+  getCanvasRemixCandidate,
+  resolveCanvasRemixDraft,
+} from "./canvas-remix";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 const TASK_ID = "00000000-0000-4000-8000-000000000002";
@@ -169,4 +174,130 @@ test("buildCanvasRemixDraft rejects source settings that are no longer executabl
     ok: false,
     reason: "unsupported-settings",
   });
+});
+
+function makeSelection(
+  metaOverrides: Record<string, unknown> = {},
+): Extract<SelectionState, { type: "single-image" }> {
+  return {
+    type: "single-image",
+    shapeId: "shape:result",
+    image: {
+      id: "shape:result",
+      src: RESULT_URL,
+      meta: {
+        source: "ai-generated",
+        prompt: "compiled mountain house prompt",
+        generation: {
+          version: 1,
+          taskId: TASK_ID,
+          outputIndex: 0,
+          status: "applied",
+          mediaType: "image",
+        },
+        ...metaOverrides,
+      },
+    },
+  };
+}
+
+test("getCanvasRemixCandidate accepts a completed bound AI image", () => {
+  assert.deepEqual(getCanvasRemixCandidate(makeSelection()), {
+    taskId: TASK_ID,
+    sourceShapeId: "shape:result",
+  });
+});
+
+test("getCanvasRemixCandidate rejects images without a recoverable completed generation", () => {
+  assert.equal(getCanvasRemixCandidate({ type: "none" }), null);
+  assert.equal(getCanvasRemixCandidate(makeSelection({ source: "upload" })), null);
+  assert.equal(getCanvasRemixCandidate(makeSelection({ prompt: "   " })), null);
+  assert.equal(getCanvasRemixCandidate(makeSelection({ generation: undefined })), null);
+  assert.equal(
+    getCanvasRemixCandidate(
+      makeSelection({
+        generation: {
+          version: 1,
+          taskId: TASK_ID,
+          outputIndex: 0,
+          status: "pending",
+          mediaType: "image",
+        },
+      }),
+    ),
+    null,
+  );
+});
+
+test("resolveCanvasRemixDraft uses a cached full task without refreshing", async () => {
+  let refreshCount = 0;
+  const resolution = await resolveCanvasRemixDraft(
+    { taskId: TASK_ID, sourceShapeId: "shape:result" },
+    {
+      getTask: () => makeTask(),
+      refreshTasks: async () => {
+        refreshCount += 1;
+        return [];
+      },
+      isCurrent: () => true,
+    },
+  );
+
+  assert.equal(resolution.status, "eligible");
+  assert.equal(refreshCount, 0);
+});
+
+test("resolveCanvasRemixDraft refreshes a missing task with payload included", async () => {
+  const refreshCalls: Array<{ taskIds: string[]; includePayload?: boolean }> = [];
+  const resolution = await resolveCanvasRemixDraft(
+    { taskId: TASK_ID, sourceShapeId: "shape:result" },
+    {
+      getTask: () => undefined,
+      refreshTasks: async (taskIds, options) => {
+        refreshCalls.push({ taskIds, includePayload: options?.includePayload });
+        return [makeTask()];
+      },
+      isCurrent: () => true,
+    },
+  );
+
+  assert.equal(resolution.status, "eligible");
+  assert.deepEqual(refreshCalls, [{ taskIds: [TASK_ID], includePayload: true }]);
+});
+
+test("resolveCanvasRemixDraft discards a refresh result after selection changes", async () => {
+  let current = true;
+  const resolution = await resolveCanvasRemixDraft(
+    { taskId: TASK_ID, sourceShapeId: "shape:result" },
+    {
+      getTask: () => undefined,
+      refreshTasks: async () => {
+        current = false;
+        return [makeTask()];
+      },
+      isCurrent: () => current,
+    },
+  );
+
+  assert.deepEqual(resolution, { status: "stale" });
+});
+
+test("resolveCanvasRemixDraft marks a cold-store non-generate task ineligible", async () => {
+  const resolution = await resolveCanvasRemixDraft(
+    { taskId: TASK_ID, sourceShapeId: "shape:result" },
+    {
+      getTask: () => undefined,
+      refreshTasks: async () => [
+        makeTask({
+          requestPayload: {
+            operation: "bg_remove",
+            payload: { imageData: REFERENCE_URL },
+          },
+        }),
+      ],
+      isCurrent: () => true,
+    },
+  );
+
+  assert.deepEqual(resolution, { status: "ineligible" });
 });

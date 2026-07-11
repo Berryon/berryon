@@ -31,6 +31,25 @@ export type CanvasRemixDraftResult =
   | { ok: true; draft: CanvasRemixDraft }
   | { ok: false; reason: "not-generate" | "invalid-payload" | "unsupported-settings" };
 
+export interface CanvasRemixCandidate {
+  taskId: string;
+  sourceShapeId: string;
+}
+
+export type CanvasRemixResolution =
+  | { status: "eligible"; draft: CanvasRemixDraft }
+  | { status: "ineligible" }
+  | { status: "stale" };
+
+interface CanvasRemixResolverDependencies {
+  getTask: (taskId: string) => GenerationTaskSummary | undefined;
+  refreshTasks: (
+    taskIds: string[],
+    options?: { includePayload?: boolean },
+  ) => Promise<GenerationTaskStoreUpdate[]>;
+  isCurrent: () => boolean;
+}
+
 function hasSupportedSettings(payload: {
   model: AIModel;
   aspectRatio: AspectRatio;
@@ -104,3 +123,49 @@ export function buildCanvasRemixDraft(
     },
   };
 }
+
+export function getCanvasRemixCandidate(selection: SelectionState): CanvasRemixCandidate | null {
+  if (selection.type !== "single-image") return null;
+
+  const meta = selection.image.meta;
+  if (meta?.source !== "ai-generated" || !meta.prompt?.trim()) return null;
+
+  const binding = readGenerationBinding(meta);
+  if (!binding || (binding.status !== "applied" && binding.status !== "succeeded")) return null;
+
+  return {
+    taskId: binding.taskId,
+    sourceShapeId: selection.shapeId,
+  };
+}
+
+export async function resolveCanvasRemixDraft(
+  candidate: CanvasRemixCandidate,
+  dependencies: CanvasRemixResolverDependencies,
+): Promise<CanvasRemixResolution> {
+  const { getTask, refreshTasks, isCurrent } = dependencies;
+  let task = getTask(candidate.taskId);
+
+  if (!task) {
+    try {
+      const refreshed = await refreshTasks([candidate.taskId], { includePayload: true });
+      if (!isCurrent()) return { status: "stale" };
+      const matching = refreshed.find(
+        (item): item is GenerationTaskSummary =>
+          item.id === candidate.taskId && "requestPayload" in item,
+      );
+      task = matching;
+    } catch {
+      return isCurrent() ? { status: "ineligible" } : { status: "stale" };
+    }
+  }
+
+  if (!isCurrent()) return { status: "stale" };
+  if (!task) return { status: "ineligible" };
+
+  const result = buildCanvasRemixDraft(task, candidate.sourceShapeId);
+  return result.ok ? { status: "eligible", draft: result.draft } : { status: "ineligible" };
+}
+import type { SelectionState } from "@/hooks/use-selection-state";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
