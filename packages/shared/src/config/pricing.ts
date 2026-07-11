@@ -3,20 +3,23 @@
  * Hardcoded for simplicity - change here and redeploy to update pricing
  */
 
-// Credit packages. Per-credit rate (lower is better value for user):
-//   Starter:  1000 credits  / $9  = $0.00900/credit (baseline)
-//   Standard: 3200 credits  / $29 = $0.00906/credit
-//   Power:    10400 credits / $79 = $0.00760/credit (+16% value)
+import { applyEarlyBirdDiscountCents } from "./plans";
+
+// List-price per-credit rate (lower is better value for user):
+//   Starter:  1000 credits  / $12 = $0.01200/credit (baseline)
+//   Standard: 3200 credits  / $36 = $0.01125/credit (+6% value)
+//   Power:   10000 credits  / $99 = $0.00990/credit (+18% value)
 //
 // Cost basis: 133.33 credits per supplier USD (e.g. nano-banana-2 1K $0.08 -> 12 credits).
-// `bonusPercent` is the percentage discount against the Starter per-credit rate.
+// `bonusPercent` is the rounded list-price value gain against the Starter per-credit rate.
 export const CREDIT_PACKAGES = [
   {
     id: "starter",
     name: "Starter Pack",
     description: "Low-friction first purchase for trying the platform",
     credits: 1000,
-    price: 900, // $9.00 in cents
+    listPrice: 1200,
+    price: applyEarlyBirdDiscountCents(1200),
     currency: "usd",
     popular: false,
     bonusPercent: 0,
@@ -26,20 +29,22 @@ export const CREDIT_PACKAGES = [
     name: "Standard Pack",
     description: "Balanced pack for repeat usage",
     credits: 3200,
-    price: 2900, // $29.00 in cents
+    listPrice: 3600,
+    price: applyEarlyBirdDiscountCents(3600),
     currency: "usd",
     popular: true,
-    bonusPercent: 0,
+    bonusPercent: 6,
   },
   {
     id: "enterprise",
     name: "Power Pack",
     description: "High-volume pack for power users",
-    credits: 10400,
-    price: 7900, // $79.00 in cents
+    credits: 10000,
+    listPrice: 9900,
+    price: applyEarlyBirdDiscountCents(9900),
     currency: "usd",
     popular: false,
-    bonusPercent: 16,
+    bonusPercent: 18,
   },
 ] as const;
 

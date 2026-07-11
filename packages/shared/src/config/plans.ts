@@ -1,4 +1,4 @@
-export const PLAN_TIERS = ["free", "starter", "pro", "studio"] as const;
+export const PLAN_TIERS = ["free", "starter", "creator", "pro", "studio"] as const;
 
 export type PlanTier = (typeof PLAN_TIERS)[number];
 export type PaidPlanTier = Exclude<PlanTier, "free">;
@@ -22,13 +22,16 @@ export const SUBSCRIPTION_BILLING_INTERVALS = ["monthly", "annual"] as const;
 
 export type SubscriptionBillingInterval = (typeof SUBSCRIPTION_BILLING_INTERVALS)[number];
 
-export const BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT = 20;
+export const BERRYON_EARLY_BIRD_DISCOUNT_PERCENT = 20;
+
+export const BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT = BERRYON_EARLY_BIRD_DISCOUNT_PERCENT;
 
 const PLAN_TIER_RANK: Record<PlanTier, number> = {
   free: 0,
   starter: 1,
-  pro: 2,
-  studio: 3,
+  creator: 2,
+  pro: 3,
+  studio: 4,
 };
 
 const GIBIBYTE_BYTES = 1024 * 1024 * 1024;
@@ -36,13 +39,25 @@ const GIBIBYTE_BYTES = 1024 * 1024 * 1024;
 export const BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES = {
   free: 2 * GIBIBYTE_BYTES,
   starter: 20 * GIBIBYTE_BYTES,
+  creator: 50 * GIBIBYTE_BYTES,
   pro: 100 * GIBIBYTE_BYTES,
   studio: 300 * GIBIBYTE_BYTES,
 } as const satisfies Record<PlanTier, number>;
 
 export const GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR = 8;
 
-export const BERRYON_SUBSCRIPTION_PLANS = [
+export type BerryonSubscriptionPlan = Readonly<{
+  id: PaidPlanTier;
+  tier: PaidPlanTier;
+  monthlyPriceUsd: number;
+  annualMonthlyPriceUsd: number;
+  monthlyCredits: number;
+  lovartComparisonCredits?: number;
+  lovartComparisonPlanKey?: "starter" | "basic" | "pro" | "ultimate";
+  featured: boolean;
+}>;
+
+export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
   {
     id: "starter",
     tier: "starter",
@@ -51,6 +66,14 @@ export const BERRYON_SUBSCRIPTION_PLANS = [
     monthlyCredits: 2000,
     lovartComparisonCredits: 2000,
     lovartComparisonPlanKey: "starter",
+    featured: false,
+  },
+  {
+    id: "creator",
+    tier: "creator",
+    monthlyPriceUsd: 45,
+    annualMonthlyPriceUsd: 35,
+    monthlyCredits: 6000,
     featured: false,
   },
   {
@@ -73,18 +96,7 @@ export const BERRYON_SUBSCRIPTION_PLANS = [
     lovartComparisonPlanKey: "pro",
     featured: false,
   },
-] as const satisfies readonly {
-  id: Exclude<PlanTier, "free">;
-  tier: Exclude<PlanTier, "free">;
-  monthlyPriceUsd: number;
-  annualMonthlyPriceUsd: number;
-  monthlyCredits: number;
-  lovartComparisonCredits: number;
-  lovartComparisonPlanKey: "starter" | "basic" | "pro" | "ultimate";
-  featured: boolean;
-}[];
-
-export type BerryonSubscriptionPlan = (typeof BERRYON_SUBSCRIPTION_PLANS)[number];
+] as const;
 
 export const BERRYON_PLAN_ENTITLEMENTS = {
   free: {
@@ -99,6 +111,13 @@ export const BERRYON_PLAN_ENTITLEMENTS = {
     monthlyCredits: 2000,
     maxActiveGenerationTasks: 4,
     workspaceStorageLimitBytes: BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.starter,
+    queuePriority: 0,
+  },
+  creator: {
+    tier: "creator",
+    monthlyCredits: 6000,
+    maxActiveGenerationTasks: 6,
+    workspaceStorageLimitBytes: BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.creator,
     queuePriority: 0,
   },
   pro: {
@@ -128,8 +147,12 @@ export const BERRYON_PLAN_ENTITLEMENTS = {
 
 export type BerryonPlanEntitlements = (typeof BERRYON_PLAN_ENTITLEMENTS)[PlanTier];
 
-function applyEarlyBirdDiscount(priceUsd: number) {
-  return Math.round(priceUsd * (100 - BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT)) / 100;
+export function applyEarlyBirdDiscountCents(priceCents: number) {
+  return Math.round((priceCents * (100 - BERRYON_EARLY_BIRD_DISCOUNT_PERCENT)) / 100);
+}
+
+export function applyEarlyBirdDiscountUsd(priceUsd: number) {
+  return applyEarlyBirdDiscountCents(Math.round(priceUsd * 100)) / 100;
 }
 
 export function getSubscriptionListMonthlyPriceUsd(
@@ -143,7 +166,7 @@ export function getSubscriptionMonthlyPriceUsd(
   plan: BerryonSubscriptionPlan,
   billingInterval: SubscriptionBillingInterval,
 ) {
-  return applyEarlyBirdDiscount(getSubscriptionListMonthlyPriceUsd(plan, billingInterval));
+  return applyEarlyBirdDiscountUsd(getSubscriptionListMonthlyPriceUsd(plan, billingInterval));
 }
 
 export function getSubscriptionListAnnualPriceUsd(plan: BerryonSubscriptionPlan) {
