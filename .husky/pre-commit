@@ -1,12 +1,16 @@
+run_pnpm() {
+  corepack pnpm@9.15.0 "$@"
+}
+
 # Run file line limit check
-pnpm check:lines
+run_pnpm check:lines
 
 # Guard CDN-facing images: must use <CdnImage> / loadCdnImage()
-pnpm check:cdn-image
+run_pnpm check:cdn-image
 
 # Guard shape meta: must sanitize before passing to tldraw
-pnpm check:shape-meta
+run_pnpm check:shape-meta
 
 # Type check API (catches schema/type errors before deploy)
-pnpm --filter @repo/shared exec tsc --noEmit
-pnpm --filter @repo/api exec tsc --noEmit
+run_pnpm --filter @repo/shared exec tsc --noEmit
+run_pnpm --filter @repo/api exec tsc --noEmit
