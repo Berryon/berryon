@@ -20,6 +20,7 @@ import {
   getSubscriptionListAnnualPriceUsd,
   getSubscriptionListMonthlyPriceUsd,
   getSubscriptionMonthlyPriceUsd,
+  isPaidPlanTier,
   isPlanTierAtLeast,
 } from "./plans";
 
@@ -77,11 +78,11 @@ describe("plan config", () => {
     expect(BERRYON_SUBSCRIPTION_PLANS.map((plan) => getSubscriptionDiscountPercent(plan))).toEqual([
       16, 22, 29, 25,
     ]);
-    expect(BERRYON_SUBSCRIPTION_PLANS.map((plan) => plan.lovartComparisonPlanKey)).toEqual([
-      "starter",
-      undefined,
-      "basic",
-      "pro",
+    expect(BERRYON_SUBSCRIPTION_PLANS.map((plan) => plan.lovartComparison)).toEqual([
+      { credits: 2000, planKey: "starter" },
+      null,
+      { credits: 3500, planKey: "basic" },
+      { credits: 11000, planKey: "pro" },
     ]);
     expect(GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR).toBe(8);
   });
@@ -123,6 +124,9 @@ describe("plan config", () => {
     expect(isPlanTierAtLeast("creator", "pro")).toBe(false);
     expect(isPlanTierAtLeast("starter", "pro")).toBe(false);
     expect(isPlanTierAtLeast("free", "starter")).toBe(false);
+    expect(isPaidPlanTier("creator")).toBe(true);
+    expect(isPaidPlanTier("free")).toBe(false);
+    expect(isPaidPlanTier("unknown")).toBe(false);
   });
 
   it("keeps plan entitlements aligned to the simple tier limits", () => {

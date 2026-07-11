@@ -1,7 +1,8 @@
 export const PLAN_TIERS = ["free", "starter", "creator", "pro", "studio"] as const;
+export const [, ...PAID_PLAN_TIERS] = PLAN_TIERS;
 
 export type PlanTier = (typeof PLAN_TIERS)[number];
-export type PaidPlanTier = Exclude<PlanTier, "free">;
+export type PaidPlanTier = (typeof PAID_PLAN_TIERS)[number];
 
 export const DEFAULT_PLAN_TIER: PlanTier = "free";
 
@@ -52,8 +53,10 @@ export type BerryonSubscriptionPlan = Readonly<{
   monthlyPriceUsd: number;
   annualMonthlyPriceUsd: number;
   monthlyCredits: number;
-  lovartComparisonCredits?: number;
-  lovartComparisonPlanKey?: "starter" | "basic" | "pro" | "ultimate";
+  lovartComparison: Readonly<{
+    credits: number;
+    planKey: "starter" | "basic" | "pro" | "ultimate";
+  }> | null;
   featured: boolean;
 }>;
 
@@ -64,8 +67,7 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 19,
     annualMonthlyPriceUsd: 16,
     monthlyCredits: 2000,
-    lovartComparisonCredits: 2000,
-    lovartComparisonPlanKey: "starter",
+    lovartComparison: { credits: 2000, planKey: "starter" },
     featured: false,
   },
   {
@@ -74,6 +76,7 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 45,
     annualMonthlyPriceUsd: 35,
     monthlyCredits: 6000,
+    lovartComparison: null,
     featured: false,
   },
   {
@@ -82,8 +85,7 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 69,
     annualMonthlyPriceUsd: 49,
     monthlyCredits: 10000,
-    lovartComparisonCredits: 3500,
-    lovartComparisonPlanKey: "basic",
+    lovartComparison: { credits: 3500, planKey: "basic" },
     featured: true,
   },
   {
@@ -92,8 +94,7 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 159,
     annualMonthlyPriceUsd: 119,
     monthlyCredits: 24000,
-    lovartComparisonCredits: 11000,
-    lovartComparisonPlanKey: "pro",
+    lovartComparison: { credits: 11000, planKey: "pro" },
     featured: false,
   },
 ] as const;
@@ -219,6 +220,10 @@ export function isPlanTierAtLeast(tier: PlanTier, requiredTier: PlanTier) {
 
 export function isPlanTier(value: string): value is PlanTier {
   return (PLAN_TIERS as readonly string[]).includes(value);
+}
+
+export function isPaidPlanTier(value: string): value is PaidPlanTier {
+  return (PAID_PLAN_TIERS as readonly string[]).includes(value);
 }
 
 export function isSubscriptionStatus(value: string): value is SubscriptionStatus {

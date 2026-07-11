@@ -197,6 +197,7 @@ export const common = {
     planLabels: {
       free: "Free",
       starter: "会员",
+      creator: "会员",
       pro: "会员",
       studio: "会员",
     },
@@ -208,6 +209,10 @@ export const common = {
       starter: {
         name: "Starter",
         tagline: "完整权限，额度较轻。",
+      },
+      creator: {
+        name: "Creator",
+        tagline: "为稳定创作提供更多空间。",
       },
       pro: {
         name: "Pro",
@@ -280,6 +285,7 @@ export const common = {
       freeOutputValue: "赠送算力",
       paidOnlyValue: "付费开放",
       notApplicableValue: "—",
+      noDirectComparison: "暂无直接公开对标档位",
       imageValue: "{{count}} 张图",
       videoValue: "{{count}} 秒视频",
       advantageValue: "多 {{count}} 张",

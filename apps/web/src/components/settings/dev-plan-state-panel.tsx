@@ -9,6 +9,7 @@ import {
   DAILY_GRANT_CREDITS,
   type DevPlanBalancePreset,
   type DevPlanScenario,
+  PLAN_TIERS,
   type PlanTier,
   type SubscriptionBillingInterval,
   type SubscriptionStatus,
@@ -19,7 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-const PLAN_OPTIONS = ["free", "starter", "pro", "studio"] as const satisfies readonly PlanTier[];
+const PLAN_OPTIONS = PLAN_TIERS;
 const SCENARIO_OPTIONS = ["active", "canceling", "past_due"] as const;
 const BALANCE_OPTIONS = ["empty", "half", "full"] as const;
 const BILLING_INTERVAL_OPTIONS = ["monthly", "annual"] as const;

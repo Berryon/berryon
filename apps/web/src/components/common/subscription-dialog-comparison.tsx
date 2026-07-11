@@ -152,16 +152,17 @@ export function PlanMatrix({
     {
       key: "sameTierAdvantage",
       group: "reference",
-      values: MATRIX_PLANS.map((plan) =>
-        isPaidMatrixPlan(plan)
-          ? t("subscription.planMatrix.advantageValue", {
-              count: formatCount(
-                comparisonCreditDelta(plan.monthlyCredits, plan.lovartComparisonCredits),
-                language,
-              ),
-            })
-          : t("subscription.planMatrix.notApplicableValue"),
-      ),
+      values: MATRIX_PLANS.map((plan) => {
+        if (!isPaidMatrixPlan(plan)) return t("subscription.planMatrix.notApplicableValue");
+        const lovartComparison = plan.lovartComparison;
+        if (!lovartComparison) return t("subscription.planMatrix.noDirectComparison");
+        return t("subscription.planMatrix.advantageValue", {
+          count: formatCount(
+            comparisonCreditDelta(plan.monthlyCredits, lovartComparison.credits),
+            language,
+          ),
+        });
+      }),
     },
   ] as const;
 

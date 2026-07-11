@@ -46,6 +46,8 @@ const envSchema = z.object({
   STRIPE_PRICE_ENTERPRISE: z.string().optional(),
   STRIPE_SUBSCRIPTION_PRICE_STARTER_MONTHLY: z.string().optional(),
   STRIPE_SUBSCRIPTION_PRICE_STARTER_ANNUAL: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_CREATOR_MONTHLY: z.string().optional(),
+  STRIPE_SUBSCRIPTION_PRICE_CREATOR_ANNUAL: z.string().optional(),
   STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY: z.string().optional(),
   STRIPE_SUBSCRIPTION_PRICE_PRO_ANNUAL: z.string().optional(),
   STRIPE_SUBSCRIPTION_PRICE_STUDIO_MONTHLY: z.string().optional(),

@@ -59,6 +59,7 @@ const SUBSCRIPTION_DISPLAY_PLANS: DisplaySubscriptionPlan[] = [
 const PLAN_CARD_CLASSES: Record<DisplaySubscriptionPlan["visual"], string> = {
   free: "border-white/10 bg-white/[0.018] opacity-60",
   starter: "border-white/10 bg-[#09090a] hover:border-white/20",
+  creator: "border-white/10 bg-[#09090a] hover:border-white/20",
   pro: "border-white/20 bg-[linear-gradient(155deg,rgba(113,82,255,0.18),rgba(9,9,12,0.98)_34%,rgba(5,5,6,0.99))] shadow-[0_24px_90px_rgba(88,80,220,0.12)]",
   studio: "border-white/10 bg-[#09090a] hover:border-white/20",
 };

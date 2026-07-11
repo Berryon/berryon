@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PLAN_TIERS, SUBSCRIPTION_BILLING_INTERVALS } from "../config/plans";
+import { PAID_PLAN_TIERS, SUBSCRIPTION_BILLING_INTERVALS } from "../config/plans";
 
 /**
  * Order status enum
@@ -17,9 +17,7 @@ export const createCheckoutSchema = z.object({
 
 export type CreateCheckout = z.infer<typeof createCheckoutSchema>;
 
-export const paidPlanTierSchema = z.enum(
-  PLAN_TIERS.filter((tier) => tier !== "free") as ["starter", "pro", "studio"],
-);
+export const paidPlanTierSchema = z.enum(PAID_PLAN_TIERS);
 
 export const subscriptionBillingIntervalSchema = z.enum(SUBSCRIPTION_BILLING_INTERVALS);
 

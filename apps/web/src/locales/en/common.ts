@@ -204,6 +204,7 @@ export const common = {
     planLabels: {
       free: "Free",
       starter: "Member",
+      creator: "Member",
       pro: "Member",
       studio: "Member",
     },
@@ -215,6 +216,10 @@ export const common = {
       starter: {
         name: "Starter",
         tagline: "Full access, lighter allowance.",
+      },
+      creator: {
+        name: "Creator",
+        tagline: "More room for regular production.",
       },
       pro: {
         name: "Pro",
@@ -287,6 +292,7 @@ export const common = {
       freeOutputValue: "Granted credits",
       paidOnlyValue: "Paid only",
       notApplicableValue: "—",
+      noDirectComparison: "No direct public tier",
       imageValue: "{{count}} images",
       videoValue: "{{count}}s video",
       advantageValue: "+{{count}} images",

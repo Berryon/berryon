@@ -1,4 +1,8 @@
-import type { PaidPlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
+import {
+  type SubscriptionBillingInterval,
+  type SubscriptionStatus,
+  isPaidPlanTier,
+} from "@repo/shared";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
@@ -75,10 +79,6 @@ function toSubscriptionStatus(status: Stripe.Subscription.Status): SubscriptionS
   }
 }
 
-function isPaidTier(value: string | undefined): value is PaidPlanTier {
-  return value === "starter" || value === "pro" || value === "studio";
-}
-
 function isBillingInterval(value: string | undefined): value is SubscriptionBillingInterval {
   return value === "monthly" || value === "annual";
 }
@@ -94,7 +94,7 @@ function getPlanFromSubscription(subscription: Stripe.Subscription) {
 
   const tier = subscription.metadata?.planTier;
   const interval = subscription.metadata?.billingInterval;
-  if (isPaidTier(tier) && isBillingInterval(interval)) {
+  if (tier && isPaidPlanTier(tier) && isBillingInterval(interval)) {
     return { tier, interval };
   }
 
@@ -212,7 +212,13 @@ export async function processSubscriptionCheckoutSession(
   const tier = session.metadata?.planTier;
   const interval = session.metadata?.billingInterval;
   const stripeSubscriptionId = getStripeId(session.subscription as Stripe.Subscription | string);
-  if (!userId || !isPaidTier(tier) || !isBillingInterval(interval) || !stripeSubscriptionId) {
+  if (
+    !userId ||
+    !tier ||
+    !isPaidPlanTier(tier) ||
+    !isBillingInterval(interval) ||
+    !stripeSubscriptionId
+  ) {
     return {
       status: "skipped",
       reason: "missing_subscription_metadata",

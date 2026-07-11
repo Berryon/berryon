@@ -11,7 +11,7 @@ import { applyEarlyBirdDiscountCents } from "./plans";
 //   Power:   10000 credits  / $99 = $0.00990/credit (+18% value)
 //
 // Cost basis: 133.33 credits per supplier USD (e.g. nano-banana-2 1K $0.08 -> 12 credits).
-// `bonusPercent` is the rounded list-price value gain against the Starter per-credit rate.
+// `bonusPercent` is the rounded reduction in list-price cost per credit versus Starter.
 export const CREDIT_PACKAGES = [
   {
     id: "starter",

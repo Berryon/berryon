@@ -30,6 +30,7 @@ const DEFAULT_NUMERIC_EXCHANGE_RATES = parseExchangeRates(DEFAULT_EXCHANGE_RATES
 const SUBSCRIPTION_PLAN_LABELS: Record<(typeof BERRYON_SUBSCRIPTION_PLANS)[number]["id"], string> =
   {
     starter: "Starter",
+    creator: "Creator",
     pro: "Pro",
     studio: "Studio",
   };

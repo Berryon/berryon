@@ -41,9 +41,20 @@ test("subscription dialog keeps GPT Image 2 at the shared 8-credit anchor", () =
   assert.match(combinedSource, /GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR/);
   assert.match(combinedSource, /monthlyCredits \/ GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR/);
   assert.match(comparisonSource, /comparisonCreditDelta/);
-  assert.match(comparisonSource, /lovartComparisonCredits/);
+  assert.match(comparisonSource, /lovartComparison\.credits/);
   assert.match(comparisonSource, /quoteImageCredits/);
   assert.match(comparisonSource, /quoteVideoCredits/);
+});
+
+test("Creator uses a paired Lovart comparison fallback without inventing a public tier", () => {
+  assert.match(planSource, /lovartComparison: null/);
+  assert.doesNotMatch(planSource, /lovartComparisonCredits|lovartComparisonPlanKey/);
+  assert.match(comparisonSource, /plan\.lovartComparison/);
+  assert.match(comparisonSource, /subscription\.planMatrix\.noDirectComparison/);
+  assert.match(enCommonSource, /No direct public tier/);
+  assert.match(zhCommonSource, /暂无直接公开对标档位/);
+  assert.match(enCommonSource, /creator: "Member"/);
+  assert.match(zhCommonSource, /creator: "会员"/);
 });
 
 test("subscription dialog renders plans from the shared catalog", () => {
@@ -64,6 +75,7 @@ test("subscription dialog includes Free without a recommended plan marker", () =
   assert.match(dialogSource, /function isFreePlan/);
   assert.match(dialogSource, /PLAN_CARD_CLASSES/);
   assert.match(dialogSource, /free: "border-white/);
+  assert.match(dialogSource, /creator: "border-white/);
   assert.match(dialogSource, /pro: "border-white/);
   assert.match(dialogSource, /studio: "border-white\/10 bg-\[#09090a\] hover:border-white\/20"/);
   assert.match(dialogSource, /plan\.visual === "pro"/);
@@ -95,9 +107,14 @@ test("subscription dialog supports annual billing from the shared catalog", () =
   assert.match(planSource, /monthlyPriceUsd: 159/);
   assert.match(planSource, /annualMonthlyPriceUsd: 119/);
   assert.match(planSource, /monthlyCredits: 2000/);
+  assert.match(planSource, /monthlyCredits: 6000/);
   assert.match(planSource, /monthlyCredits: 10000/);
   assert.match(planSource, /monthlyCredits: 24000/);
-  assert.match(planSource, /BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT = 20/);
+  assert.match(planSource, /BERRYON_EARLY_BIRD_DISCOUNT_PERCENT = 20/);
+  assert.match(
+    planSource,
+    /BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT = BERRYON_EARLY_BIRD_DISCOUNT_PERCENT/,
+  );
   assert.match(planSource, /getSubscriptionListMonthlyPriceUsd/);
   assert.match(planSource, /getSubscriptionAnnualPriceUsd/);
   assert.match(planSource, /getSubscriptionDiscountPercent/);
