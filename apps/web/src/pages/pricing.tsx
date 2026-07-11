@@ -15,6 +15,7 @@ import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { ArrowRight, Check, Coins, Lightning } from "@phosphor-icons/react";
 import {
+  BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
   BERRYON_SUBSCRIPTION_PLANS,
   CREDIT_PACKAGES,
   getPlanEntitlements,
@@ -183,9 +184,19 @@ export function PricingPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="flex-1">
-                    <div className="text-4xl font-semibold tracking-tight">
-                      {formatCheckoutPrice(pkg.price, pkg.currency, language)}
+                    <div className="flex min-h-14 flex-wrap items-end gap-2">
+                      <span className="text-4xl font-semibold tracking-tight">
+                        {formatCheckoutPrice(pkg.price, pkg.currency, language)}
+                      </span>
+                      <span className="pb-1 text-sm text-muted-foreground line-through">
+                        {formatCheckoutPrice(pkg.listPrice, pkg.currency, language)}
+                      </span>
                     </div>
+                    <span className="mt-3 inline-flex rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                      {t("public:pricingPage.badges.earlyBird", {
+                        percent: BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
+                      })}
+                    </span>
                     <ul className="mt-6 space-y-2 text-sm">
                       <PricingBullet>
                         {t("public:pricingPage.creditsLabel", {

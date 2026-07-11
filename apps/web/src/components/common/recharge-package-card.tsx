@@ -1,6 +1,6 @@
 import { formatCount, formatCurrency } from "@/i18n/format";
 import { cn } from "@/lib/utils";
-import type { CreditPackage } from "@repo/shared";
+import { BERRYON_EARLY_BIRD_DISCOUNT_PERCENT, type CreditPackage } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 
 const STD_CREDITS_PER_IMAGE = 8;
@@ -86,8 +86,18 @@ export function PackageCard({
       <div
         className={cn("mt-auto pt-6 border-t", featured ? "border-primary/25" : "border-border")}
       >
-        <span className="text-2xl font-bold tabular-nums tracking-tight">
-          {formatCurrency(pkg.price, pkg.currency, language)}
+        <div className="flex min-h-12 flex-wrap items-end gap-x-2 gap-y-1">
+          <span className="text-2xl font-bold tabular-nums tracking-tight">
+            {formatCurrency(pkg.price, pkg.currency, language)}
+          </span>
+          <span className="pb-0.5 text-xs tabular-nums text-muted-foreground line-through">
+            {formatCurrency(pkg.listPrice, pkg.currency, language)}
+          </span>
+        </div>
+        <span className="mt-2 inline-flex rounded-full border border-primary/30 bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">
+          {t("public:pricingPage.badges.earlyBird", {
+            percent: BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
+          })}
         </span>
         <button
           type="button"

@@ -42,6 +42,7 @@ export const publicMessages = {
     badges: {
       mostPopular: "最受欢迎",
       bonus: "额外赠送 {{percent}}%",
+      earlyBird: "内测早鸟价 · 省 {{percent}}%",
     },
     creditPackExtras: {
       neverExpires: "永久有效",

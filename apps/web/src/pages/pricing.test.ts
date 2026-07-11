@@ -22,6 +22,9 @@ test("pricing presents subscriptions and credit packs as separate tabbed purchas
   assert.match(pricingSource, /public:pricingPage\.subscriptionCta/);
   assert.match(pricingSource, /public:pricingPage\.creditSection\.cta/);
   assert.match(pricingSource, /formatPlanPrice\(monthlyPrice, language\)/);
+  assert.match(pricingSource, /pkg\.listPrice/);
+  assert.match(pricingSource, /pkg\.price/);
+  assert.match(pricingSource, /public:pricingPage\.badges\.earlyBird/);
   assert.match(pricingSource, /common:subscription\.planFeatures\.premiumModels/);
   assert.doesNotMatch(pricingSource, /disabled/);
   assert.doesNotMatch(pricingSource, /common:actions\.comingSoon/);

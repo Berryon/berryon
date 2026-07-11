@@ -44,6 +44,7 @@ export const publicMessages = {
     badges: {
       mostPopular: "Most Popular",
       bonus: "+{{percent}}% bonus",
+      earlyBird: "Beta early-bird · {{percent}}% off",
     },
     creditPackExtras: {
       neverExpires: "Never expires",

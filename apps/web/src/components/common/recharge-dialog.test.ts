@@ -34,6 +34,13 @@ test("recharge dialog launches credit checkout from package buttons", () => {
   assert.doesNotMatch(packageCardSource, /common:actions\.comingSoon/);
 });
 
+test("recharge package cards show list price and automatic beta price", () => {
+  assert.match(packageCardSource, /pkg\.listPrice/);
+  assert.match(packageCardSource, /pkg\.price/);
+  assert.match(packageCardSource, /pricingPage\.badges\.earlyBird/);
+  assert.match(packageCardSource, /line-through/);
+});
+
 test("recharge dialog sends signed-out users to login before checkout", () => {
   assert.match(dialogSource, /if \(!session\)/);
   assert.match(dialogSource, /navigate\(ROUTES\.LOGIN/);
