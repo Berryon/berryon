@@ -195,6 +195,7 @@ export class MockGeminiAIService implements IAIService {
 
   async decomposeImage(params: {
     imageUrl: string;
+    numLayers?: number;
     onProviderRequestId?: (requestId: string) => void;
   }) {
     const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;

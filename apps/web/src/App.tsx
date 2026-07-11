@@ -74,11 +74,14 @@ const MARKETING_CHANGELOG_URL = "https://berryon.art/changelog";
 const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
 const MARKETING_TERMS_URL = "https://berryon.art/terms";
-const isDevAgentPanelLabEnabled = import.meta.env.DEV || import.meta.env.MODE === "test";
-const AgentPanelLabPage = isDevAgentPanelLabEnabled
+const areDevLabsEnabled = import.meta.env.DEV || import.meta.env.MODE === "test";
+const AgentPanelLabPage = areDevLabsEnabled
   ? lazy(() =>
       import("./pages/dev/agent-panel-lab").then((m) => ({ default: m.AgentPanelLabPage })),
     )
+  : null;
+const DecomposeLabPage = areDevLabsEnabled
+  ? lazy(() => import("./pages/dev/decompose-lab").then((m) => ({ default: m.DecomposeLabPage })))
   : null;
 
 function ExternalRedirect({ to }: { to: string }) {
@@ -255,6 +258,16 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <AgentPanelLabPage />
+                    </Suspense>
+                  }
+                />
+              ) : null}
+              {DecomposeLabPage ? (
+                <Route
+                  path="/dev/decompose-lab"
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <DecomposeLabPage />
                     </Suspense>
                   }
                 />

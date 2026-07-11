@@ -11,9 +11,17 @@ import {
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Context, Next } from "hono";
+import { z } from "zod";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { env } from "../env";
+import {
+  DECOMPOSE_LAB_NUM_LAYERS,
+  DECOMPOSE_LAB_STRATEGIES,
+  type DecomposeLabNumLayers,
+  runDecomposeLabExperiment,
+} from "../lib/decompose-lab";
+import { ensureDecomposeLabSamples } from "../lib/decompose-lab-samples";
 import { formatLocalDate } from "../lib/local-date";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
@@ -66,6 +74,22 @@ function getEffectiveTier(input: DevPlanStateInput): PlanTier {
   if (input.tier === "free") return "free";
   return input.scenario === "past_due" ? "free" : input.tier;
 }
+
+const decomposeLabRequestSchema = z.object({
+  imageUrl: z.string().url(),
+  strategies: z
+    .array(z.enum(DECOMPOSE_LAB_STRATEGIES))
+    .min(1)
+    .max(DECOMPOSE_LAB_STRATEGIES.length)
+    .default([...DECOMPOSE_LAB_STRATEGIES]),
+  numLayers: z
+    .number()
+    .int()
+    .refine((value) => DECOMPOSE_LAB_NUM_LAYERS.includes(value as DecomposeLabNumLayers), {
+      message: "numLayers must be an integer from 2 to 8",
+    })
+    .default(4),
+});
 
 export async function applyDevPlanState(
   userId: string,
@@ -144,25 +168,58 @@ export async function applyDevPlanState(
   };
 }
 
-const devRoute = new Hono().post(
-  "/plan-state",
-  requireDevEnvironment,
-  requireAdmin,
-  zValidator("json", devPlanStateSchema),
-  async (c) => {
+const devRoute = new Hono()
+  .post(
+    "/plan-state",
+    requireDevEnvironment,
+    requireAdmin,
+    zValidator("json", devPlanStateSchema),
+    async (c) => {
+      const session = await getSessionOrMock(c);
+      if (!session) return errors.unauthorized(c);
+
+      try {
+        const result = await applyDevPlanState(session.user.id, c.req.valid("json"));
+        return ok(c, result);
+      } catch (error) {
+        if (error instanceof Error && error.message === "User not found") {
+          return errors.notFound(c, "User not found");
+        }
+        throw error;
+      }
+    },
+  )
+  .get("/decompose-lab/samples", requireDevEnvironment, requireAdmin, async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
     try {
-      const result = await applyDevPlanState(session.user.id, c.req.valid("json"));
-      return ok(c, result);
+      const samples = await ensureDecomposeLabSamples(c.var.r2Service);
+      return ok(c, { samples });
     } catch (error) {
-      if (error instanceof Error && error.message === "User not found") {
-        return errors.notFound(c, "User not found");
+      if (error instanceof Error && error.message === "R2 storage is not configured") {
+        return errors.serviceUnavailable(c, "R2 storage is not configured");
       }
       throw error;
     }
-  },
-);
+  })
+  .post(
+    "/decompose-lab/run",
+    requireDevEnvironment,
+    requireAdmin,
+    zValidator("json", decomposeLabRequestSchema),
+    async (c) => {
+      const session = await getSessionOrMock(c);
+      if (!session) return errors.unauthorized(c);
+
+      const data = c.req.valid("json");
+      const result = await runDecomposeLabExperiment({
+        ...data,
+        numLayers: data.numLayers as DecomposeLabNumLayers,
+        aiService: c.var.aiService,
+      });
+      return ok(c, result);
+    },
+  );
 
 export default devRoute;

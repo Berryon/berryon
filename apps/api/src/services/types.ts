@@ -34,6 +34,7 @@ export interface IAIService {
   estimateRemoveBackgroundCredits(): number;
   decomposeImage(params: {
     imageUrl: string;
+    numLayers?: number;
     onProviderRequestId?: (requestId: string) => void;
   }): Promise<{
     layers: Array<{

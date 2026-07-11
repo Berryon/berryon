@@ -70,7 +70,7 @@ export class ApimartAIService implements IAIService {
     throw new Error("Background removal is not supported by the APIMart provider");
   }
 
-  async decomposeImage(_params: { imageUrl: string }): Promise<never> {
+  async decomposeImage(_params: { imageUrl: string; numLayers?: number }): Promise<never> {
     throw new Error("Layer decomposition is not supported by the APIMart provider");
   }
 

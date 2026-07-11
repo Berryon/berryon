@@ -60,7 +60,11 @@ export class FalAIService implements IAIService {
     return expandFalImage(params);
   }
 
-  async decomposeImage(params: { imageUrl: string }): ReturnType<IAIService["decomposeImage"]> {
+  async decomposeImage(params: {
+    imageUrl: string;
+    numLayers?: number;
+    onProviderRequestId?: (requestId: string) => void;
+  }): ReturnType<IAIService["decomposeImage"]> {
     const { decomposeImageViaFal } = await import("../lib/decompose");
     return decomposeImageViaFal(params);
   }
