@@ -42,14 +42,12 @@ describe("checkout route", () => {
   const originalStripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const originalStarterPrice = process.env.STRIPE_PRICE_STARTER;
   const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
-  const originalEarlyBirdCoupon = process.env.STRIPE_EARLY_BIRD_COUPON_ID;
-  const originalLegacyEarlyBirdCoupon = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
+  const originalEarlyBirdCoupon = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
     process.env.STRIPE_PRICE_STARTER = undefined;
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = undefined;
-    process.env.STRIPE_EARLY_BIRD_COUPON_ID = undefined;
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = undefined;
     mocks.getSessionOrMock.mockResolvedValue(null);
     mocks.checkoutSessionsCreate.mockReset();
@@ -66,14 +64,9 @@ describe("checkout route", () => {
       process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = originalProMonthlyPrice;
     }
     if (originalEarlyBirdCoupon === undefined) {
-      process.env.STRIPE_EARLY_BIRD_COUPON_ID = undefined;
-    } else {
-      process.env.STRIPE_EARLY_BIRD_COUPON_ID = originalEarlyBirdCoupon;
-    }
-    if (originalLegacyEarlyBirdCoupon === undefined) {
       process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = undefined;
     } else {
-      process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = originalLegacyEarlyBirdCoupon;
+      process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = originalEarlyBirdCoupon;
     }
   });
 
@@ -127,8 +120,7 @@ describe("checkout route", () => {
 
   it("creates a Stripe subscription checkout session with a configured recurring price", async () => {
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
-    process.env.STRIPE_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
-    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_legacy_20";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({ id: "test-user-id" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
@@ -311,7 +303,7 @@ describe("checkout route", () => {
   });
 
   it("creates a Stripe payment checkout session for a credit pack", async () => {
-    process.env.STRIPE_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({ id: "test-user-id" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },
@@ -359,7 +351,7 @@ describe("checkout route", () => {
   });
 
   it("lets Stripe dynamically choose checkout payment methods from Dashboard settings", async () => {
-    process.env.STRIPE_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({ id: "test-user-dynamic-payment-methods" });
     mocks.getSessionOrMock.mockResolvedValue({
       session: { id: "test-session-id", userId: account.id },

@@ -41,10 +41,7 @@ function configuredStripeValue(value: string | undefined): string | undefined {
 }
 
 function getEarlyBirdCouponId(): string | undefined {
-  return (
-    configuredStripeValue(process.env.STRIPE_EARLY_BIRD_COUPON_ID) ??
-    configuredStripeValue(process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID)
-  );
+  return configuredStripeValue(process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID);
 }
 
 function hasManagedSubscription(input: {
