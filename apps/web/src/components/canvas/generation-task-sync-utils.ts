@@ -20,6 +20,17 @@ export interface GenerationTaskResolutionToast {
   message: string;
 }
 
+const GENERATION_TASK_POLL_INTERVAL_MS = 2_000;
+const GENERATION_TASK_MAX_RETRY_DELAY_MS = 30_000;
+
+export function getGenerationTaskPollDelayMs(consecutiveFailures: number): number {
+  const failureCount = Math.max(0, Math.floor(consecutiveFailures));
+  return Math.min(
+    GENERATION_TASK_MAX_RETRY_DELAY_MS,
+    GENERATION_TASK_POLL_INTERVAL_MS * 2 ** failureCount,
+  );
+}
+
 const isVideoTask = (task: GenerationTaskSummary): boolean =>
   task.type === "video_generate" || task.type === "video_edit";
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
+import * as generationTaskSyncUtils from "./generation-task-sync-utils";
 import {
   collectPendingGenerationBindings,
   getAgentMediaResultEventsForTask,
@@ -27,6 +28,19 @@ const TASK_PENDING = "b0000001-0000-4000-8000-000000000001";
 const TASK_SUCCEEDED = "b0000001-0000-4000-8000-000000000002";
 const TASK_BATCH = "c0000001-0000-4000-8000-000000000001";
 const TASK_SHORT = "c0000001-0000-4000-8000-000000000002";
+
+test("generation task polling returns capped retry delays instead of a terminal stop", () => {
+  const getPollDelay = (
+    generationTaskSyncUtils as typeof generationTaskSyncUtils & {
+      getGenerationTaskPollDelayMs?: (consecutiveFailures: number) => number;
+    }
+  ).getGenerationTaskPollDelayMs;
+
+  assert.equal(typeof getPollDelay, "function");
+  if (!getPollDelay) return;
+
+  assert.deepEqual([0, 1, 2, 3, 4, 20].map(getPollDelay), [2000, 4000, 8000, 16000, 30000, 30000]);
+});
 
 function createTask(
   id: string,

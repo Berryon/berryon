@@ -20,11 +20,10 @@ import { useShallow } from "zustand/react/shallow";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 import {
   collectPendingGenerationBindings,
+  getGenerationTaskPollDelayMs,
   getGenerationTaskResolutionToasts,
   getResultForBinding,
 } from "./generation-task-sync-utils";
-
-const MAX_POLL_FAILURES = 3;
 
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
@@ -51,6 +50,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
 
     consecutiveFailuresRef.current = 0;
     let isCancelled = false;
+    let timer: number | undefined;
 
     const poll = async () => {
       if (isCancelled) return;
@@ -60,23 +60,26 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       } catch (error) {
         consecutiveFailuresRef.current += 1;
         console.error(
-          `Failed to refresh generation tasks (${consecutiveFailuresRef.current}/${MAX_POLL_FAILURES})`,
+          `Failed to refresh generation tasks (${consecutiveFailuresRef.current} consecutive failures)`,
           error,
         );
-        if (consecutiveFailuresRef.current >= MAX_POLL_FAILURES) {
-          window.clearInterval(timer);
+      } finally {
+        if (!isCancelled) {
+          timer = window.setTimeout(
+            () => void poll(),
+            getGenerationTaskPollDelayMs(consecutiveFailuresRef.current),
+          );
         }
       }
     };
 
     void poll();
-    const timer = window.setInterval(() => {
-      void poll();
-    }, 2000);
 
     return () => {
       isCancelled = true;
-      window.clearInterval(timer);
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+      }
     };
   }, [activeTaskIds, refreshTasks]);
 
