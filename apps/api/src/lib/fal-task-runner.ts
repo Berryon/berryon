@@ -203,12 +203,16 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               onProviderRequestId: providerRequest.record,
             });
             providerRequest.record(result.providerRequestId);
+            const metadata = await sharp(result.imageData).metadata();
+            if (!metadata.width || !metadata.height) {
+              throw new Error("Upscale output dimensions could not be determined");
+            }
             return {
               images: [
                 {
                   imageData: result.imageData,
-                  width: 0,
-                  height: 0,
+                  width: metadata.width,
+                  height: metadata.height,
                   mimeType: result.mimeType,
                   durationMs: result.durationMs,
                 } satisfies GenerateImageResult,

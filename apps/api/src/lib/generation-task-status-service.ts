@@ -2,6 +2,7 @@ import { generationTaskStatusUpdateSchema } from "@repo/shared";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks } from "../db/schema";
+import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
 
 export async function getGenerationTaskStatusUpdates(input: {
   userId: string;
@@ -49,6 +50,7 @@ export async function getGenerationTaskStatusUpdates(input: {
   return tasks.map((task) =>
     generationTaskStatusUpdateSchema.parse({
       ...task,
+      results: normalizeGenerationTaskResults(task.results),
       queuePosition: null,
       etaSeconds: null,
       startedAt: task.startedAt?.toISOString() ?? null,

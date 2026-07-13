@@ -2,6 +2,7 @@ import { generationTaskSummarySchema } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { db } from "../db";
 import type { generationTasks } from "../db/schema";
+import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
 
 const QUEUE_ETA_SECONDS_BY_TYPE = {
   image_generate: 45,
@@ -36,7 +37,7 @@ export function toSummary(
     attemptCount: task.attemptCount,
     queuePosition: queueMetadata?.queuePosition ?? null,
     etaSeconds: queueMetadata?.etaSeconds ?? null,
-    results: task.results ?? null,
+    results: normalizeGenerationTaskResults(task.results),
     startedAt: task.startedAt?.toISOString() ?? null,
     finishedAt: task.finishedAt?.toISOString() ?? null,
     heartbeatAt: task.heartbeatAt?.toISOString() ?? null,

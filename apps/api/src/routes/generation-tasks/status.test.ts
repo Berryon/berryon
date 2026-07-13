@@ -234,4 +234,63 @@ describe("generation-tasks status route", () => {
       etaSeconds: null,
     });
   });
+
+  it("omits invalid legacy zero dimensions from completed task results", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-status-test-user-${randomUUID()}`;
+    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const testProject = await createTestProject(testUser.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "image_generate",
+      status: "succeeded",
+      priority: 0,
+      requestPayload: {
+        operation: "upscale",
+        payload: {
+          projectId: testProject.id,
+          imageData: "https://img.berryon.art/source.png",
+          upscaleFactor: "x2",
+        },
+      },
+      provider: "fal",
+      providerModel: "fal-ai/seedvr/upscale/image",
+      creditsReserved: 5,
+      creditsReservationStatus: "consumed",
+      attemptCount: 1,
+      results: [
+        {
+          mediaId: randomUUID(),
+          url: "https://img.berryon.art/upscaled.png",
+          mediaType: "image",
+          width: 0,
+          height: 0,
+        },
+      ],
+      finishedAt: new Date("2026-03-22T00:00:02.000Z"),
+      createdAt: new Date("2026-03-22T00:00:00.000Z"),
+      updatedAt: new Date("2026-03-22T00:00:02.000Z"),
+    });
+
+    const app = createTestApp();
+    for (const includePayload of [false, true]) {
+      const response = await app.request("/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskIds: [taskId], includePayload }),
+      });
+
+      expect(response.status).toBe(200);
+      const json: any = await response.json();
+      expect(json.data.tasks[0].results[0]).toEqual({
+        mediaId: expect.any(String),
+        url: "https://img.berryon.art/upscaled.png",
+        mediaType: "image",
+      });
+    }
+  });
 });
