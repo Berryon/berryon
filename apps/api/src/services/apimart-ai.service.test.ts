@@ -1,20 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../env", () => ({
-  env: {
-    APIMART_API_KEY: "test-key",
-    APIMART_BASE_URL: "https://api.apimart.ai",
-  },
-}));
-
+import { env } from "../env";
 import { ApimartImageGenerationAdapter } from "../lib/apimart-image-adapter";
 import { ApimartMidjourneyAdapter } from "../lib/apimart-midjourney-adapter";
 import { ApimartAIService } from "./apimart-ai.service";
 
 const EMPTY_RESULT = { images: [], totalDurationMs: 0 };
+const originalApiKey = env.APIMART_API_KEY;
 
 describe("ApimartAIService Midjourney routing", () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    env.APIMART_API_KEY = "test-key";
+  });
+
+  afterAll(() => {
+    env.APIMART_API_KEY = originalApiKey;
+  });
 
   it("routes Midjourney models through the dedicated adapter", async () => {
     const genericGenerate = vi
