@@ -43,6 +43,27 @@ export function getTaskOperation(task: GenerationTaskSummary): string | null {
   return typeof operation === "string" ? operation : null;
 }
 
+export function shouldIncludeTaskPayload(
+  tasks: ReadonlyMap<string, CanvasGenerationTask>,
+  taskIds: string[],
+  explicitlyRequested?: boolean,
+): boolean {
+  if (explicitlyRequested !== undefined) {
+    return explicitlyRequested;
+  }
+
+  return taskIds.some((taskId) => {
+    const task = tasks.get(taskId);
+    const payload = task?.requestPayload;
+    return Boolean(
+      payload &&
+        typeof payload === "object" &&
+        !Array.isArray(payload) &&
+        Object.keys(payload).length === 0,
+    );
+  });
+}
+
 export function mergeTask(
   existing: CanvasGenerationTask | undefined,
   task: GenerationTaskStoreUpdate,

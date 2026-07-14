@@ -18,6 +18,13 @@ const PLACEHOLDER_GAP = 24;
 let pendingPlaceholderCount = 0;
 let lastPlaceholderTimestamp = 0;
 
+export function getGenerationTaskPlaceholderIndexes(
+  action: GenerationTaskSubmittedAction,
+): number[] {
+  const outputCount = action.mediaType === "image" ? (action.outputCount ?? 1) : 1;
+  return Array.from({ length: outputCount }, (_, index) => index);
+}
+
 function getNextPlaceholderOffset(
   editor: Editor,
   aspectRatio: string,
@@ -53,26 +60,29 @@ export function executeGenerationTaskSubmitted(
 ): boolean {
   try {
     const mediaType = action.mediaType === "video" ? "video" : "image";
-    const position = getNextPlaceholderOffset(editor, action.aspectRatio || "1:1", mediaType);
+    for (const outputIndex of getGenerationTaskPlaceholderIndexes(action)) {
+      const position = getNextPlaceholderOffset(editor, action.aspectRatio || "1:1", mediaType);
 
-    // Create placeholder shape on canvas with the real DB taskId
-    createPlaceholderShape(editor, {
-      taskId: action.taskId,
-      aspectRatio: action.aspectRatio || "1:1",
-      modelId: "agent",
-      modelName: "Agent",
-      prompt: action.prompt,
-      imageSize: "1K",
-      mediaType,
-      name: action.name,
-      position,
-    });
+      createPlaceholderShape(editor, {
+        taskId: action.taskId,
+        outputIndex,
+        aspectRatio: action.aspectRatio || "1:1",
+        modelId: "agent",
+        modelName: "Agent",
+        prompt: action.prompt,
+        imageSize: "1K",
+        mediaType,
+        name: action.name,
+        position,
+      });
+    }
     requestCanvasSave();
 
     // Register task in the generation task store so GenerationTaskSync starts polling.
     // projectId comes from the SSE event payload (set by the backend).
     const now = new Date().toISOString();
-    useGenerationTaskStore.getState().upsertTasks([
+    const taskStore = useGenerationTaskStore.getState();
+    taskStore.upsertTasks([
       {
         id: action.taskId,
         projectId: action.projectId,
@@ -101,6 +111,9 @@ export function executeGenerationTaskSubmitted(
         updatedAt: now,
       },
     ]);
+    void taskStore
+      .refreshTasks([action.taskId], { includePayload: true })
+      .catch((error) => console.warn("[Agent] Failed to hydrate generation task:", error));
 
     return true;
   } catch (err) {

@@ -34,6 +34,15 @@ export const IMAGE_MODEL_DISPLAY = {
   "gpt-image-1.5": {
     descriptionKey: "modelDescriptions.image.gpt_image_1_5",
   },
+  "midjourney-v8.2": {
+    descriptionKey: "modelDescriptions.image.midjourney_v8_2",
+  },
+  "midjourney-v8.1": {
+    descriptionKey: "modelDescriptions.image.midjourney_v8_1",
+  },
+  "midjourney-v7": {
+    descriptionKey: "modelDescriptions.image.midjourney_v7",
+  },
 } satisfies Record<AIModel, ModelDisplay>;
 
 export const VIDEO_MODEL_DISPLAY = {

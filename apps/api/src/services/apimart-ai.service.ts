@@ -5,15 +5,21 @@ import {
   type VideoModel,
   type VideoResolution,
   findProviderForModel,
+  getImageModelConfig,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteVideoCredits,
+  resolveImageOutputCount,
 } from "@repo/shared";
 import { env } from "../env";
 import {
   ApimartImageGenerationAdapter,
   canApimartExecuteModel as canApimartExecuteImageModel,
 } from "../lib/apimart-image-adapter";
+import {
+  ApimartMidjourneyAdapter,
+  canApimartMidjourneyExecuteModel,
+} from "../lib/apimart-midjourney-adapter";
 import {
   ApimartVideoGenerationAdapter,
   canApimartExecuteVideoModel,
@@ -40,6 +46,7 @@ import type { IAIService } from "./types";
  */
 export class ApimartAIService implements IAIService {
   private adapter: ApimartImageGenerationAdapter | null = null;
+  private midjourneyAdapter: ApimartMidjourneyAdapter | null = null;
   private videoAdapter: ApimartVideoGenerationAdapter | null = null;
 
   async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
@@ -51,6 +58,9 @@ export class ApimartAIService implements IAIService {
   }
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
+    if (params.model && canApimartMidjourneyExecuteModel(params.model)) {
+      return this.getMidjourneyAdapter().generateImages(params);
+    }
     return this.getAdapter().generateImages(params);
   }
 
@@ -83,10 +93,15 @@ export class ApimartAIService implements IAIService {
   }
 
   estimateCredits(params: GenerateImageParams): number {
+    const modelId = (params.model || "nano-banana-2") as AIModel;
+    const outputCount = resolveImageOutputCount(
+      getImageModelConfig(modelId),
+      params.numberOfImages || 1,
+    );
     return quoteImageCredits({
-      modelId: (params.model || "nano-banana-2") as AIModel,
+      modelId,
       imageSize: (params.imageSize || "1K") as ImageSize,
-      numberOfImages: params.numberOfImages || 1,
+      numberOfImages: outputCount,
       quality: params.quality,
       aspectRatio: params.aspectRatio as AspectRatio | undefined,
       width: params.width,
@@ -122,7 +137,9 @@ export class ApimartAIService implements IAIService {
     if (!this.isConfigured()) return false;
     return (
       findProviderForModel(modelId) === "apimart" &&
-      (canApimartExecuteImageModel(modelId) || canApimartExecuteVideoModel(modelId))
+      (canApimartExecuteImageModel(modelId) ||
+        canApimartMidjourneyExecuteModel(modelId) ||
+        canApimartExecuteVideoModel(modelId))
     );
   }
 
@@ -137,6 +154,19 @@ export class ApimartAIService implements IAIService {
       });
     }
     return this.adapter;
+  }
+
+  private getMidjourneyAdapter(): ApimartMidjourneyAdapter {
+    if (!env.APIMART_API_KEY) {
+      throw new Error("APIMart is not configured. Please set APIMART_API_KEY.");
+    }
+    if (!this.midjourneyAdapter) {
+      this.midjourneyAdapter = new ApimartMidjourneyAdapter({
+        apiKey: env.APIMART_API_KEY,
+        baseUrl: env.APIMART_BASE_URL,
+      });
+    }
+    return this.midjourneyAdapter;
   }
 
   private getVideoAdapter(): ApimartVideoGenerationAdapter {

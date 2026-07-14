@@ -9,6 +9,7 @@ import {
   getImageModelConfig,
   imageQualitySchema,
   imageSizeSchema,
+  midjourneyOptionsSchema,
   upscaleFactorSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
@@ -61,6 +62,7 @@ const generateMarketingToolSchema = z.object({
   referenceImages: z.array(marketingToolImageUrlSchema).max(1).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
+  midjourneyOptions: midjourneyOptionsSchema.optional(),
 });
 
 type GenerateMarketingToolData = z.infer<typeof generateMarketingToolSchema>;
@@ -108,7 +110,7 @@ function normalizeImageRequest(
     );
   }
 
-  if (!modelConfig.supportsN && imageCount > 1) {
+  if (!modelConfig.supportsN && !modelConfig.fixedOutputCount && imageCount > 1) {
     throw new GenerationTaskSubmissionError(
       `Model ${modelConfig.name} does not support batch generation`,
       400,
@@ -160,6 +162,7 @@ function normalizeImageRequest(
     quality,
     width,
     height,
+    midjourneyOptions: data.midjourneyOptions,
   };
 }
 

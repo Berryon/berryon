@@ -6,6 +6,7 @@ export type PricingProfileId =
   | "image-flat"
   | "image-matrix"
   | "image-gpt2"
+  | "image-midjourney"
   | "video-fast"
   | "video-kling"
   | "video-veo"
@@ -130,6 +131,13 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   "image-flat": {
     id: "image-flat",
     baseCredits: creditsFromUsdCost(0.035),
+    roundingUnit: 2,
+  },
+  // APIMart Midjourney Imagine is billed per four-image task. Berryon models
+  // that as 2 credits per returned image so one fixed task costs 8 credits.
+  "image-midjourney": {
+    id: "image-midjourney",
+    baseCredits: 2,
     roundingUnit: 2,
   },
   // gpt-image-1.5: (quality, aspectRatio) historical per-image credit matrix.

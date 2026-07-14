@@ -15,11 +15,18 @@ import type {
   AspectRatio,
   ImageQuality,
   ImageSize,
+  MidjourneyOptions,
   VideoAspectRatio,
   VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
-import { validateGptImage2Dimensions } from "@repo/shared";
+import { resolveImageOutputCount, validateGptImage2Dimensions } from "@repo/shared";
+
+export const DEFAULT_MIDJOURNEY_OPTIONS: MidjourneyOptions = {
+  hd: false,
+  raw: false,
+  referenceStrength: 1,
+};
 
 /**
  * Shared generation params used by the home composer and the canvas action bar.
@@ -40,6 +47,7 @@ export interface GenerationParams {
   quality?: ImageQuality;
   width?: number;
   height?: number;
+  midjourneyOptions: MidjourneyOptions;
 }
 
 export interface PendingGenerationDraft {
@@ -71,6 +79,7 @@ export interface ImageParamsWish {
   quality?: ImageQuality;
   width?: number;
   height?: number;
+  midjourneyOptions?: MidjourneyOptions;
 }
 
 export interface VideoParamsWish {
@@ -123,6 +132,7 @@ export function clampImageParamsForModel(
   quality: ImageQuality | undefined;
   width: number | undefined;
   height: number | undefined;
+  midjourneyOptions: MidjourneyOptions;
 } {
   let aspectRatio: AspectRatio;
   if (model.supportsCustomDimensions && wish.aspectRatio) {
@@ -139,7 +149,8 @@ export function clampImageParamsForModel(
       : (model.supportedSizes[0] as ImageSize);
 
   const rawN = wish.numberOfImages ?? DEFAULT_NUMBER_OF_IMAGES;
-  const numberOfImages = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
+  const variableOutputCount = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
+  const numberOfImages = resolveImageOutputCount(model, variableOutputCount);
   const quality: ImageQuality | undefined = model.supportsQuality
     ? (wish.quality ?? "medium")
     : undefined;
@@ -152,7 +163,22 @@ export function clampImageParamsForModel(
     height = dimensions.height;
   }
 
-  return { aspectRatio, imageSize, numberOfImages, quality, width, height };
+  const midjourneyOptions = {
+    ...DEFAULT_MIDJOURNEY_OPTIONS,
+    ...wish.midjourneyOptions,
+    hd: Boolean(model.supportsHd && imageSize === "2K" && wish.midjourneyOptions?.hd),
+    raw: Boolean(model.supportsRaw && wish.midjourneyOptions?.raw),
+  };
+
+  return {
+    aspectRatio,
+    imageSize,
+    numberOfImages,
+    quality,
+    width,
+    height,
+    midjourneyOptions,
+  };
 }
 
 export function clampVideoParamsForModel(
@@ -281,7 +307,10 @@ export function createPendingGenerationDraft(
 ): PendingGenerationDraft {
   const draft: PendingGenerationDraft = {
     prompt: prompt.trim(),
-    params: { ...params },
+    params: {
+      ...params,
+      midjourneyOptions: { ...params.midjourneyOptions },
+    },
   };
 
   if (options.recipe) {

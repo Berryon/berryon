@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "@/stores/ai-store-constants";
+import { getImageModelConfig } from "@repo/shared";
 import {
   clampImageParamsForModel,
   clampVideoInputModeForModel,
@@ -28,6 +29,37 @@ test("createDefaultGenerationParams mirrors the canvas default image model const
     assert.equal(params.width, 1024);
     assert.equal(params.height, 1024);
   }
+});
+
+test("clampImageParamsForModel keeps Midjourney on its fixed four-output contract", () => {
+  const model = getImageModelConfig("midjourney-v8.2");
+  const clamped = clampImageParamsForModel(model, {
+    aspectRatio: "3:2",
+    imageSize: "2K",
+    numberOfImages: 1,
+    midjourneyOptions: { hd: true, raw: true, referenceStrength: 1.6 },
+  });
+
+  assert.equal(clamped.numberOfImages, 4);
+  assert.deepEqual(clamped.midjourneyOptions, {
+    hd: true,
+    raw: true,
+    referenceStrength: 1.6,
+  });
+});
+
+test("clampImageParamsForModel clears stale HD when the selected size is not HD", () => {
+  const model = getImageModelConfig("midjourney-v8.2");
+  const clamped = clampImageParamsForModel(model, {
+    imageSize: "1K",
+    midjourneyOptions: { hd: true, raw: true, referenceStrength: 1.6 },
+  });
+
+  assert.deepEqual(clamped.midjourneyOptions, {
+    hd: false,
+    raw: true,
+    referenceStrength: 1.6,
+  });
 });
 
 test("getGenerationSettingsSummary describes image custom dimensions and count", () => {
@@ -83,6 +115,21 @@ test("createPendingGenerationDraft trims prompt and snapshots params", () => {
   assert.equal(draft.prompt, "cinematic product launch");
   assert.notEqual(draft.params, params);
   assert.equal(draft.params.currentModel.id, params.currentModel.id);
+});
+
+test("createPendingGenerationDraft snapshots nested Midjourney options", () => {
+  const params = {
+    ...createDefaultGenerationParams(),
+    midjourneyOptions: { hd: true, raw: true, referenceStrength: 2 },
+  };
+  const draft = createPendingGenerationDraft("campaign", params);
+
+  params.midjourneyOptions.referenceStrength = 0.5;
+  assert.deepEqual(draft.params.midjourneyOptions, {
+    hd: true,
+    raw: true,
+    referenceStrength: 2,
+  });
 });
 
 test("createPendingGenerationDraft preserves optional creative recipe launch metadata", () => {

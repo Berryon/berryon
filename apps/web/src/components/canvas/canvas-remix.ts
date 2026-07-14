@@ -1,6 +1,6 @@
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { readGenerationBinding } from "@/lib/generation-binding";
-import type { GenerationParams } from "@/lib/generation-params";
+import { DEFAULT_MIDJOURNEY_OPTIONS, type GenerationParams } from "@/lib/generation-params";
 import { IMAGE_MODELS } from "@/stores/ai-store-constants";
 import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
 import type {
@@ -9,6 +9,7 @@ import type {
   GenerationTaskSummary,
   ImageQuality,
   ImageSize,
+  MidjourneyOptions,
 } from "@repo/shared";
 import {
   extractImageTaskPayload,
@@ -33,6 +34,7 @@ export interface CanvasRemixDraft {
   quality?: ImageQuality;
   width?: number;
   height?: number;
+  midjourneyOptions?: MidjourneyOptions;
 }
 
 export type CanvasRemixDraftResult =
@@ -91,7 +93,8 @@ function hasSupportedSettings(payload: {
   const model = getImageModelConfig(payload.model);
   if (!model.supportedSizes.includes(payload.imageSize)) return false;
   if (payload.numberOfImages > model.maxImages) return false;
-  if (!model.supportsN && payload.numberOfImages > 1) return false;
+  if (model.fixedOutputCount && payload.numberOfImages !== model.fixedOutputCount) return false;
+  if (!model.supportsN && !model.fixedOutputCount && payload.numberOfImages > 1) return false;
   if (model.supportsQuality && !payload.quality) return false;
 
   if (model.supportsCustomDimensions) {
@@ -149,6 +152,7 @@ export function buildCanvasRemixDraft(
       ...(payload.quality ? { quality: payload.quality } : {}),
       ...(payload.width ? { width: payload.width } : {}),
       ...(payload.height ? { height: payload.height } : {}),
+      ...(payload.midjourneyOptions ? { midjourneyOptions: { ...payload.midjourneyOptions } } : {}),
     },
   };
 }
@@ -240,6 +244,9 @@ export function createCanvasRemixParams(
     quality: draft.quality,
     width: draft.width,
     height: draft.height,
+    midjourneyOptions: {
+      ...(draft.midjourneyOptions ?? DEFAULT_MIDJOURNEY_OPTIONS),
+    },
   };
 }
 

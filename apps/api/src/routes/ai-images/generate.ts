@@ -9,6 +9,7 @@ import {
   type AspectRatio,
   generateImageSchema,
   getImageModelConfig,
+  resolveImageOutputCount,
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { Hono } from "hono";
@@ -70,7 +71,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   const { projectId, prompt, negativePrompt, aspectRatio, imageSize, model, numberOfImages } = data;
 
   const modelConfig = getImageModelConfig(model as AIModel);
-  const imageCount = numberOfImages || 1;
+  const imageCount = resolveImageOutputCount(modelConfig, numberOfImages || 1);
   let requestAspectRatio = aspectRatio;
   let requestWidth = data.width;
   let requestHeight = data.height;
@@ -99,7 +100,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     );
   }
 
-  if (!modelConfig.supportsN && imageCount > 1) {
+  if (!modelConfig.supportsN && !modelConfig.fixedOutputCount && imageCount > 1) {
     return errors.badRequest(c, `Model ${modelConfig.name} does not support batch generation`);
   }
 
@@ -166,6 +167,14 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
         quality,
         width: requestWidth,
         height: requestHeight,
+        midjourneyOptions:
+          modelConfig.supportsRaw || modelConfig.supportsHd || modelConfig.supportsReferenceStrength
+            ? {
+                hd: Boolean(modelConfig.supportsHd && data.midjourneyOptions?.hd),
+                raw: Boolean(modelConfig.supportsRaw && data.midjourneyOptions?.raw),
+                referenceStrength: data.midjourneyOptions?.referenceStrength ?? 1,
+              }
+            : undefined,
       },
       metadata: compiled.metadata,
     });

@@ -3,6 +3,7 @@ import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import {
   clampVideoInputModeForModel,
+  getGenerationSettingsSummary,
   getVideoInputReferenceLimit,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
@@ -15,6 +16,7 @@ import type {
   AspectRatio,
   ImageQuality,
   ImageSize,
+  MidjourneyOptions,
   VideoAspectRatio,
   VideoInputMode,
   VideoResolution,
@@ -88,6 +90,7 @@ export function FloatingActionBar({
     quality,
     width,
     height,
+    midjourneyOptions,
   } = params;
   const isVideo = mediaMode === "video";
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
@@ -102,6 +105,7 @@ export function FloatingActionBar({
         quality: prev.quality,
         width: prev.width,
         height: prev.height,
+        midjourneyOptions: prev.midjourneyOptions,
       });
       return { ...prev, currentModel: model, ...clamped };
     });
@@ -137,6 +141,9 @@ export function FloatingActionBar({
   }, []);
   const setQuality = useCallback((q: ImageQuality | undefined) => {
     setParams((prev) => ({ ...prev, quality: q }));
+  }, []);
+  const setMidjourneyOptions = useCallback((options: MidjourneyOptions) => {
+    setParams((prev) => ({ ...prev, midjourneyOptions: options }));
   }, []);
   const setDimensions = useCallback(
     (w: number | undefined, h: number | undefined) => {
@@ -366,33 +373,7 @@ export function FloatingActionBar({
     aspectRatio !== "auto" &&
     (!width || !height || validateGptImage2Dimensions(width, height) !== null);
 
-  let settingsSummary: string;
-  if (isVideo) {
-    const videoParts: string[] = [videoAspectRatio];
-    if (currentVideoModel.supportedDurations.length > 1) {
-      videoParts.push(`${videoDuration}s`);
-    }
-    if (currentVideoModel.supportedResolutions && videoResolution) {
-      videoParts.push(videoResolution);
-    }
-    settingsSummary = videoParts.join(" \u00B7 ");
-  } else if (currentModel.supportsCustomDimensions) {
-    settingsSummary =
-      aspectRatio === "auto" ? t("settings.auto") : `${width ?? 1024}\u00D7${height ?? 1024}`;
-    if (numberOfImages > 1) {
-      settingsSummary += ` x${numberOfImages}`;
-    }
-  } else {
-    const imageParts = [];
-    if (currentModel.supportedSizes.length > 1) {
-      imageParts.push(imageSize);
-    }
-    imageParts.push(aspectRatio);
-    settingsSummary = imageParts.join(" \u00B7 ");
-    if (numberOfImages > 1) {
-      settingsSummary += ` x${numberOfImages}`;
-    }
-  }
+  const settingsSummary = getGenerationSettingsSummary(params);
 
   return (
     <div
@@ -432,6 +413,8 @@ export function FloatingActionBar({
         setDimensions={setDimensions}
         setWidth={setWidth}
         setHeight={setHeight}
+        midjourneyOptions={midjourneyOptions}
+        setMidjourneyOptions={setMidjourneyOptions}
         dimsInvalid={dimsInvalid}
         videoAspectRatio={videoAspectRatio}
         setVideoAspectRatio={setVideoAspectRatio}

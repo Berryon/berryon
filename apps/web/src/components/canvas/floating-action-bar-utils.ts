@@ -252,6 +252,7 @@ function deriveImageParamsFromMeta(meta: ImageMeta): DerivedParams {
     quality: metaQuality,
     width: metaDimensions.width,
     height: metaDimensions.height,
+    midjourneyOptions: meta.midjourneyOptions,
   });
 
   return {

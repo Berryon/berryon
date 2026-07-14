@@ -1,4 +1,5 @@
 import { i18n } from "@/i18n";
+import type { MidjourneyOptions } from "@repo/shared";
 import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
 import { normalizeAspectRatio } from "../aspect-ratio";
 import { generateNameFromPrompt } from "../card-name-utils";
@@ -22,6 +23,7 @@ export interface PlaceholderOptions {
   quality?: string;
   requestedWidth?: number;
   requestedHeight?: number;
+  midjourneyOptions?: MidjourneyOptions;
   mediaType?: "image" | "video";
   source?: "draft" | "generating";
   name?: string;
@@ -43,6 +45,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
     quality,
     requestedWidth,
     requestedHeight,
+    midjourneyOptions,
     mediaType = "image",
     source = "generating",
     name,
@@ -127,6 +130,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
       quality,
       requestedWidth,
       requestedHeight,
+      midjourneyOptions,
       duration,
       resolution,
       sourceVideoUrl,

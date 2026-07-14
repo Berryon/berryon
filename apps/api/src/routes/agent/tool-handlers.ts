@@ -40,7 +40,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   const aspectRatio = String(tool.input.aspectRatio || "1:1");
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
-  const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio);
+  const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
 
   try {
     const task = await submitGenerationTask({
@@ -54,7 +54,6 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         prompt: compiled.prompt,
         imageSize,
         model,
-        numberOfImages,
         referenceImages: compiled.referenceImages,
         ...imageDefaults,
       },
@@ -73,6 +72,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         mediaType: "image",
         prompt: compiled.prompt,
         aspectRatio: imageDefaults.aspectRatio,
+        outputCount: imageDefaults.numberOfImages,
       }),
     });
 
@@ -197,7 +197,6 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         prompt: compiled.prompt,
         imageSize: imageSize as "1K",
         model,
-        numberOfImages: 1,
         referenceImages: compiled.referenceImages,
         ...imageDefaults,
       },
@@ -216,6 +215,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         mediaType: "image",
         prompt: compiled.prompt,
         aspectRatio: imageDefaults.aspectRatio,
+        outputCount: imageDefaults.numberOfImages,
         name,
       }),
     });

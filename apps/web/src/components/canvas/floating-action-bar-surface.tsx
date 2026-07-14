@@ -14,6 +14,7 @@ import type {
   AspectRatio,
   ImageQuality,
   ImageSize,
+  MidjourneyOptions,
   VideoAspectRatio,
   VideoInputMode,
   VideoResolution,
@@ -51,6 +52,8 @@ interface FloatingActionBarSurfaceProps {
   setDimensions: (w: number | undefined, h: number | undefined) => void;
   setWidth: (w: number) => void;
   setHeight: (h: number) => void;
+  midjourneyOptions: MidjourneyOptions;
+  setMidjourneyOptions: (options: MidjourneyOptions) => void;
   dimsInvalid: boolean;
   videoAspectRatio: VideoAspectRatio;
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
@@ -111,6 +114,8 @@ export function FloatingActionBarSurface({
   setDimensions,
   setWidth,
   setHeight,
+  midjourneyOptions,
+  setMidjourneyOptions,
   dimsInvalid,
   videoAspectRatio,
   setVideoAspectRatio,
@@ -293,6 +298,9 @@ export function FloatingActionBarSurface({
                     setDimensions,
                     setWidth,
                     setHeight,
+                    midjourneyOptions,
+                    setMidjourneyOptions,
+                    hasReferenceImages: refImages.length > 0,
                   }}
                   videoSettingsProps={{
                     currentVideoModel,

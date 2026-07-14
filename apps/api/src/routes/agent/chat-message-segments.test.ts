@@ -137,7 +137,6 @@ describe("Agent chat message segments", () => {
     const prompt = "Premium sunscreen bottle on a sunlit beach";
     mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
     mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt));
-
     const res = await createTestApp().request("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -176,6 +175,7 @@ describe("Agent chat message segments", () => {
       mediaType: "image",
       prompt,
       aspectRatio: "1:1",
+      outputCount: 1,
     });
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({

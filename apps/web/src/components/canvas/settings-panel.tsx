@@ -9,6 +9,7 @@ import type {
   ImageModelConfig,
   ImageQuality,
   ImageSize,
+  MidjourneyOptions,
   VideoAspectRatio,
   VideoModelConfig,
   VideoResolution,
@@ -17,6 +18,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 import { GptImageSizeInput } from "./gpt-image-size-input";
+import { MidjourneySettings } from "./midjourney-settings";
 import { VideoDurationSlider } from "./video-duration-slider";
 
 function PillGroup<T extends string | number>({
@@ -76,6 +78,9 @@ interface ImageSettingsProps {
   setDimensions?: (w: number | undefined, h: number | undefined) => void;
   setWidth: (w: number) => void;
   setHeight: (h: number) => void;
+  midjourneyOptions: MidjourneyOptions;
+  setMidjourneyOptions: (options: MidjourneyOptions) => void;
+  hasReferenceImages: boolean;
 }
 
 function ImageSettings({
@@ -94,12 +99,15 @@ function ImageSettings({
   setDimensions,
   setWidth,
   setHeight,
+  midjourneyOptions,
+  setMidjourneyOptions,
+  hasReferenceImages,
 }: ImageSettingsProps) {
   const { t } = useTranslation("canvas");
 
   const supportedSizes = currentModel.supportedSizes;
-  const showResolution = supportedSizes.length > 1;
-  const showImageCount = currentModel.maxImages > 1;
+  const showResolution = supportedSizes.length > 1 && !currentModel.supportsHd;
+  const showImageCount = currentModel.supportsN && currentModel.maxImages > 1;
   const showQuality = currentModel.supportsQuality === true;
   const qualityValue: ImageQuality = quality ?? "medium";
   const qualityOptions = ["low", "medium", "high"] as const;
@@ -209,6 +217,18 @@ function ImageSettings({
             onChange={setNumberOfImages}
           />
         </div>
+      )}
+
+      {(currentModel.supportsHd ||
+        currentModel.supportsRaw ||
+        currentModel.supportsReferenceStrength) && (
+        <MidjourneySettings
+          currentModel={currentModel}
+          options={midjourneyOptions}
+          setOptions={setMidjourneyOptions}
+          setImageSize={setImageSize}
+          hasReferenceImages={hasReferenceImages}
+        />
       )}
     </>
   );

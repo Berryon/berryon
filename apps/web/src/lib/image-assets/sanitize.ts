@@ -1,4 +1,4 @@
-import type { GenerationTaskMoodboardMetadata } from "@repo/shared";
+import type { GenerationTaskMoodboardMetadata, MidjourneyOptions } from "@repo/shared";
 import { type SerializableMetaValue, sanitizeSerializableMeta } from "../generation-binding";
 import type { GenerationBinding } from "../generation-binding";
 
@@ -46,6 +46,7 @@ export interface ImageMeta {
   // deriveInitialParams so re-opening a shape restores the sizing choice.
   requestedWidth?: number;
   requestedHeight?: number;
+  midjourneyOptions?: MidjourneyOptions;
   generatedAt?: number;
   // Database image ID (for berryon backend)
   imageId?: string;

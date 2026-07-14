@@ -36,6 +36,11 @@ export interface ImageModelConfig {
    * Used by gpt-image-2.
    */
   supportsCustomDimensions?: boolean;
+  /** Provider returns this many outputs regardless of the requested count. */
+  fixedOutputCount?: number;
+  supportsHd?: boolean;
+  supportsRaw?: boolean;
+  supportsReferenceStrength?: boolean;
 }
 
 export interface VideoModelConfig {
@@ -155,7 +160,83 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportedAspectRatios: ["1:1", "3:2", "2:3"],
     supportsQuality: true,
   },
+  "midjourney-v8.2": {
+    id: "midjourney-v8.2",
+    name: "Midjourney 8.2",
+    provider: "apimart",
+    maxImages: 4,
+    supportsN: false,
+    fixedOutputCount: 4,
+    supportedSizes: ["1K", "2K"],
+    supportedAspectRatios: [
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+      "21:9",
+    ],
+    supportsHd: true,
+    supportsRaw: true,
+    supportsReferenceStrength: true,
+  },
+  "midjourney-v8.1": {
+    id: "midjourney-v8.1",
+    name: "Midjourney 8.1",
+    provider: "apimart",
+    maxImages: 4,
+    supportsN: false,
+    fixedOutputCount: 4,
+    supportedSizes: ["1K", "2K"],
+    supportedAspectRatios: [
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+      "21:9",
+    ],
+    supportsHd: true,
+    supportsRaw: true,
+    supportsReferenceStrength: true,
+  },
+  "midjourney-v7": {
+    id: "midjourney-v7",
+    name: "Midjourney 7",
+    provider: "apimart",
+    maxImages: 4,
+    supportsN: false,
+    fixedOutputCount: 4,
+    supportedSizes: ["1K"],
+    supportedAspectRatios: [
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+      "21:9",
+    ],
+    supportsHd: false,
+    supportsRaw: true,
+    supportsReferenceStrength: true,
+  },
 };
+
+export function resolveImageOutputCount(model: ImageModelConfig, requestedCount: number): number {
+  return model.fixedOutputCount ?? requestedCount;
+}
 
 export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {

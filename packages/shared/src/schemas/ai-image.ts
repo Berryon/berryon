@@ -65,6 +65,7 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
  * - flux-2-pro: Image generation via APIMart (Flux 2 Pro)
  * - gpt-image-1.5: OpenAI GPT image generation via APIMart with quality tiers
  * - gpt-image-2: OpenAI GPT Image 2 via APIMart; custom W/H + quality tiers
+ * - midjourney-v8.2/v8.1/v7: Midjourney Imagine via APIMart
  */
 export const aiModelSchema = z.enum([
   "nano-banana-2",
@@ -74,9 +75,20 @@ export const aiModelSchema = z.enum([
   "flux-2-pro",
   "gpt-image-1.5",
   "gpt-image-2",
+  "midjourney-v8.2",
+  "midjourney-v8.1",
+  "midjourney-v7",
 ]);
 
 export type AIModel = z.infer<typeof aiModelSchema>;
+
+export const midjourneyOptionsSchema = z.object({
+  hd: z.boolean().default(false),
+  raw: z.boolean().default(false),
+  referenceStrength: z.number().min(0).max(3).default(1),
+});
+
+export type MidjourneyOptions = z.infer<typeof midjourneyOptionsSchema>;
 
 /**
  * Schema for generating an AI image
@@ -102,6 +114,7 @@ export const generateImageSchema = z.object({
   // the route enforces both values and runs validateGptImage2Dimensions.
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
+  midjourneyOptions: midjourneyOptionsSchema.optional(),
   moodboardId: z.string().uuid().optional(),
 });
 

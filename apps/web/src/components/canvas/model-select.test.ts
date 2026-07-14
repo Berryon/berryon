@@ -18,3 +18,11 @@ test("model select marks member-only models with an explanatory premium state", 
   assert.doesNotMatch(modelSelectSource, /\sdisabled=\{isLocked\}/);
   assert.doesNotMatch(modelSelectSource, /cursor-not-allowed/);
 });
+
+test("model select quotes fixed-output image models with their actual result count", () => {
+  assert.match(modelSelectSource, /resolveImageOutputCount/);
+  assert.match(
+    modelSelectSource,
+    /numberOfImages: resolveImageOutputCount\(model as ImageModelConfig, 1\)/,
+  );
+});

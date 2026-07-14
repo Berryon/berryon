@@ -96,6 +96,7 @@ export function useGenerationHandlers({
     quality,
     width,
     height,
+    midjourneyOptions,
   } = generationParams;
   const isVideo = mediaMode === "video";
 
@@ -109,11 +110,8 @@ export function useGenerationHandlers({
     const currentQuality = quality;
     const currentWidth = width;
     const currentHeight = height;
-    // For supportsCustomDimensions models (gpt-image-2), shape geometry
-    // follows the actual W/H the user picked, NOT the vestigial enum
-    // aspectRatio (which stays "1:1" regardless). `geomAspectRatio` drives
-    // placeholder sizing + stored shape meta; `currentAspectRatio` remains
-    // the schema-valid enum value sent to the backend.
+    // Custom-dimension geometry follows the requested W/H, while the schema-valid
+    // aspect ratio remains the value sent to the backend.
     const geomAspectRatio =
       currentModel.supportsCustomDimensions && currentWidth && currentHeight
         ? normalizeAspectRatio(`${currentWidth}:${currentHeight}`)
@@ -158,6 +156,7 @@ export function useGenerationHandlers({
         quality: currentQuality,
         width: currentWidth,
         height: currentHeight,
+        midjourneyOptions,
       });
 
       for (let i = 0; i < currentNumberOfImages; i++) {
@@ -194,6 +193,7 @@ export function useGenerationHandlers({
                 quality: currentQuality,
                 requestedWidth: currentWidth,
                 requestedHeight: currentHeight,
+                midjourneyOptions,
                 mediaType: "image",
                 name: generateNameFromPrompt(currentPrompt, t("actionBar.imageCardName")),
               },
@@ -217,6 +217,7 @@ export function useGenerationHandlers({
             quality: currentQuality,
             requestedWidth: currentWidth,
             requestedHeight: currentHeight,
+            midjourneyOptions,
             outputIndex: i,
             mediaType: "image",
             source: "generating",

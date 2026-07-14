@@ -4,6 +4,7 @@ import {
   type GenerationTaskResult,
   type GenerationTaskSummary,
   IMAGE_MODEL_REGISTRY,
+  type MidjourneyOptions,
   VIDEO_MODEL_REGISTRY,
   type VideoModel,
   extractImageTaskPayload,
@@ -27,6 +28,7 @@ interface TaskCanvasDetails {
   quality?: string;
   requestedWidth?: number;
   requestedHeight?: number;
+  midjourneyOptions?: MidjourneyOptions;
   duration?: number;
   resolution?: string;
   sourceVideoUrl?: string;
@@ -117,6 +119,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
       quality: payload.quality,
       requestedWidth: payload.width,
       requestedHeight: payload.height,
+      midjourneyOptions: payload.midjourneyOptions,
       outputCount: payload.numberOfImages ?? 1,
       moodboard: tagged.metadata?.moodboard,
     };
@@ -198,6 +201,7 @@ export function buildPlaceholderOptionsFromTask(
     ...(details.quality ? { quality: details.quality } : {}),
     ...(details.requestedWidth ? { requestedWidth: details.requestedWidth } : {}),
     ...(details.requestedHeight ? { requestedHeight: details.requestedHeight } : {}),
+    ...(details.midjourneyOptions ? { midjourneyOptions: details.midjourneyOptions } : {}),
     ...(details.duration ? { duration: details.duration } : {}),
     ...(details.resolution ? { resolution: details.resolution } : {}),
     ...(details.sourceVideoUrl ? { sourceVideoUrl: details.sourceVideoUrl } : {}),
@@ -227,6 +231,7 @@ export function buildCanvasMetaFromTaskResult(
     quality: details.quality,
     requestedWidth: details.requestedWidth,
     requestedHeight: details.requestedHeight,
+    midjourneyOptions: details.midjourneyOptions,
     duration: details.duration,
     resolution: details.resolution,
     sourceVideoUrl: details.sourceVideoUrl,

@@ -1,7 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { buildRequestPayload } from "./generation-task-pricing";
+import { buildRequestPayload, getCreditsToReserve } from "./generation-task-pricing";
 
 describe("generation task pricing payload helpers", () => {
+  it("reserves one fixed four-image Midjourney task even when the client requests one", async () => {
+    await expect(
+      getCreditsToReserve({
+        type: "image_generate",
+        request: {
+          prompt: "fashion campaign",
+          model: "midjourney-v8.2",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          numberOfImages: 1,
+        },
+      }),
+    ).resolves.toBe(8);
+  });
+
+  it("stores the provider output count for fixed-output Midjourney requests", () => {
+    expect(
+      buildRequestPayload({
+        type: "image_generate",
+        request: {
+          prompt: "fashion campaign",
+          model: "midjourney-v8.2",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          numberOfImages: 1,
+        },
+      }),
+    ).toMatchObject({
+      operation: "generate",
+      payload: {
+        numberOfImages: 4,
+      },
+    });
+  });
+
   it("preserves marketing metadata on fixed-operation task payloads", () => {
     expect(
       buildRequestPayload({

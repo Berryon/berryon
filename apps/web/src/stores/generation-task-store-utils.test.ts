@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import type { GenerationTaskStatusUpdate, GenerationTaskSummary } from "@repo/shared";
-import { type CanvasGenerationTask, mergeTask } from "./generation-task-store-utils";
+import {
+  type CanvasGenerationTask,
+  mergeTask,
+  shouldIncludeTaskPayload,
+} from "./generation-task-store-utils";
 
 function makeTask(overrides: Partial<GenerationTaskSummary> = {}): CanvasGenerationTask {
   const id = overrides.id ?? randomUUID();
@@ -84,4 +88,71 @@ test("mergeTask preserves full task fields when applying lightweight status upda
   assert.deepEqual(merged.shapeIds, existing.shapeIds);
   assert.equal(merged.queuePosition, existing.queuePosition);
   assert.equal(merged.results?.length, 1);
+});
+
+test("payload hydration is retried after failure and stops after a full task succeeds", () => {
+  const legacyTask = makeTask();
+  assert.equal(
+    shouldIncludeTaskPayload(new Map([[legacyTask.id, legacyTask]]), [legacyTask.id]),
+    false,
+  );
+
+  const videoTask = makeTask({
+    requestPayload: {
+      projectId: randomUUID(),
+      prompt: "Animate the product reveal",
+      model: "seedance-2.0",
+      aspectRatio: "16:9",
+      duration: 5,
+      referenceImages: ["data:image/png;base64,AAAA"],
+    },
+  });
+  assert.equal(
+    shouldIncludeTaskPayload(new Map([[videoTask.id, videoTask]]), [videoTask.id]),
+    false,
+  );
+
+  const videoEditTask = makeTask({
+    requestPayload: {
+      projectId: randomUUID(),
+      prompt: "Add the campaign logo",
+      videoUrl: "https://cdn.example.com/source.mp4",
+      inputDuration: 5,
+      inputWidth: 1280,
+      inputHeight: 720,
+      referenceImages: ["data:image/png;base64,AAAA"],
+      resolution: "720p",
+      model: "happy-horse",
+    },
+  });
+  assert.equal(
+    shouldIncludeTaskPayload(new Map([[videoEditTask.id, videoEditTask]]), [videoEditTask.id]),
+    false,
+  );
+
+  const synthetic = makeTask({ requestPayload: {} });
+  const tasks = new Map([[synthetic.id, synthetic]]);
+
+  assert.equal(shouldIncludeTaskPayload(tasks, [synthetic.id]), true);
+  assert.equal(shouldIncludeTaskPayload(tasks, [synthetic.id]), true);
+
+  const hydrated = mergeTask(synthetic, {
+    ...synthetic,
+    requestPayload: {
+      operation: "generate",
+      payload: {
+        projectId: synthetic.projectId,
+        prompt: "A quiet workspace",
+        model: "midjourney-v8.2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 4,
+      },
+    },
+  });
+  assert.ok(hydrated);
+  tasks.set(synthetic.id, hydrated);
+
+  assert.equal(shouldIncludeTaskPayload(tasks, [synthetic.id]), false);
+  assert.equal(shouldIncludeTaskPayload(tasks, [synthetic.id], false), false);
 });

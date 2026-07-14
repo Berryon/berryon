@@ -163,3 +163,42 @@ test("buildPlaceholderOptionsFromTask derives retry placeholders from generation
     requestedHeight: 1024,
   });
 });
+
+test("Midjourney controls survive retry placeholders and completed canvas metadata", () => {
+  const task = makeTask({
+    provider: "apimart",
+    providerModel: "midjourney-v8.2",
+    requestPayload: {
+      operation: "generate",
+      payload: {
+        projectId: PROJECT_ID,
+        prompt: "editorial portrait",
+        model: "midjourney-v8.2",
+        aspectRatio: "4:5",
+        imageSize: "2K",
+        numberOfImages: 4,
+        midjourneyOptions: { hd: true, raw: true, referenceStrength: 1.7 },
+      },
+    },
+  });
+
+  assert.deepEqual(buildPlaceholderOptionsFromTask(task, 2).midjourneyOptions, {
+    hd: true,
+    raw: true,
+    referenceStrength: 1.7,
+  });
+  const meta = buildCanvasMetaFromTaskResult(task, {
+    result: {
+      mediaId: MEDIA_ID,
+      mediaType: "image",
+      url: "https://example.com/midjourney.png",
+    },
+    outputIndex: 2,
+    name: "Editorial portrait",
+  });
+  assert.deepEqual(meta.midjourneyOptions, {
+    hd: true,
+    raw: true,
+    referenceStrength: 1.7,
+  });
+});

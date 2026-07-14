@@ -24,6 +24,7 @@ import {
   justFailed,
   justSucceeded,
   mergeTask,
+  shouldIncludeTaskPayload,
   toGenerationTaskErrorMessage as toErrorMessage,
 } from "./generation-task-store-utils";
 
@@ -432,13 +433,12 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     if (taskIds.length === 0) {
       return [];
     }
-
     try {
+      const includePayload = shouldIncludeTaskPayload(get().tasks, taskIds, options.includePayload);
       const response = await api.api["generation-tasks"].status.$post({
-        json: { taskIds, includePayload: options.includePayload ?? false },
+        json: { taskIds, includePayload },
       });
       const json = await response.json();
-
       if (!json.success) {
         throw new Error(json.error?.message || i18n.t("canvas:rail.tasks"));
       }

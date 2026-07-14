@@ -82,6 +82,7 @@ export function HomePromptPanel({
     quality,
     width,
     height,
+    midjourneyOptions,
   } = generationParams;
   const isVideo = mediaMode === "video";
 
@@ -95,6 +96,7 @@ export function HomePromptPanel({
           quality: prev.quality,
           width: prev.width,
           height: prev.height,
+          midjourneyOptions: prev.midjourneyOptions,
         });
         return { ...prev, currentModel: model, ...clamped };
       });
@@ -239,13 +241,13 @@ export function HomePromptPanel({
           </div>
 
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex flex-wrap items-center gap-2" ref={settingsRef}>
               <MediaModeSelect
                 mediaMode={mediaMode}
                 setMediaMode={(mode) => updateParam("mediaMode", mode)}
               />
 
-              <div className="relative" ref={settingsRef}>
+              <div>
                 <button
                   type="button"
                   onClick={() => setShowSettings(!showSettings)}
@@ -287,6 +289,11 @@ export function HomePromptPanel({
                         })),
                       setWidth: (nextWidth: number) => updateParam("width", nextWidth),
                       setHeight: (nextHeight: number) => updateParam("height", nextHeight),
+                      midjourneyOptions,
+                      setMidjourneyOptions: (options) => updateParam("midjourneyOptions", options),
+                      hasReferenceImages: referenceFiles.some(
+                        (reference) => reference.status === "ready",
+                      ),
                     }}
                     videoSettingsProps={{
                       currentVideoModel,

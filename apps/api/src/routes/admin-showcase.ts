@@ -137,7 +137,7 @@ const adminShowcaseRoute = new Hono()
       );
     }
 
-    if (!modelConfig.supportsN && imageCount > 1) {
+    if (!modelConfig.supportsN && !modelConfig.fixedOutputCount && imageCount > 1) {
       return errors.badRequest(c, `Model ${modelConfig.name} does not support batch generation`);
     }
 
@@ -186,6 +186,7 @@ const adminShowcaseRoute = new Hono()
           quality,
           width: requestWidth,
           height: requestHeight,
+          midjourneyOptions: data.midjourneyOptions,
         },
       });
 

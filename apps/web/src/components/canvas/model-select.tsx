@@ -19,6 +19,7 @@ import {
   canUseModelWithPlan,
   quoteImageCredits,
   quoteVideoCredits,
+  resolveImageOutputCount,
 } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
@@ -262,7 +263,7 @@ export function ModelSelect({
               : quoteImageCredits({
                   modelId: (model as ImageModelConfig).id,
                   imageSize: "1K",
-                  numberOfImages: 1,
+                  numberOfImages: resolveImageOutputCount(model as ImageModelConfig, 1),
                 }).finalCredits;
             const modelButton = (
               <button

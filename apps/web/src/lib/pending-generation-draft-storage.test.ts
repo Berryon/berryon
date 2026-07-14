@@ -61,6 +61,25 @@ test("pending generation draft storage keeps serializable reference image URLs",
   assert.deepEqual(restored?.referenceImages, referenceImages);
 });
 
+test("pending generation draft storage preserves Midjourney controls", () => {
+  const storage = new MemoryStorage();
+  const params = {
+    ...createDefaultGenerationParams(),
+    midjourneyOptions: { hd: true, raw: true, referenceStrength: 2.4 },
+  };
+
+  savePendingGenerationDraft(
+    "project-midjourney",
+    createPendingGenerationDraft("editorial campaign", params),
+    storage,
+  );
+
+  assert.deepEqual(
+    takePendingGenerationDraft("project-midjourney", storage)?.params.midjourneyOptions,
+    { hd: true, raw: true, referenceStrength: 2.4 },
+  );
+});
+
 test("pending generation drafts can be discarded before route restoration", () => {
   const storage = new MemoryStorage();
   const draft = createPendingGenerationDraft(

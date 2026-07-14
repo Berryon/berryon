@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import type { Editor } from "tldraw";
+import { getGenerationTaskPlaceholderIndexes } from "./image-actions";
 import { executeArrangeShapes } from "./shape-actions";
 
 const actionExecutorDir = resolve(import.meta.dirname);
@@ -12,6 +13,22 @@ test("generation task submission action requests a canvas save after creating a 
 
   assert.match(source, /import \{ requestCanvasSave \} from "@\/lib\/canvas-events"/);
   assert.match(source, /createPlaceholderShape\(editor,[\s\S]*requestCanvasSave\(\)/);
+  assert.match(source, /refreshTasks\(\[action\.taskId\], \{ includePayload: true \}\)/);
+});
+
+test("generation task submission creates one binding per provider output", () => {
+  assert.deepEqual(
+    getGenerationTaskPlaceholderIndexes({
+      _type: "generation_task_submitted",
+      taskId: "task-midjourney",
+      projectId: "project-1",
+      mediaType: "image",
+      prompt: "editorial portrait",
+      aspectRatio: "4:5",
+      outputCount: 4,
+    }),
+    [0, 1, 2, 3],
+  );
 });
 
 test("canvas mutation action modules request saves for persisted shape changes", () => {

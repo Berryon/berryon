@@ -20,12 +20,14 @@ import type {
   UpscaleImageTaskPayload,
 } from "@repo/shared";
 import {
+  getImageModelConfig,
   quoteExpandCredits,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteUpscaleCredits,
   quoteVideoCredits,
   quoteVideoEditCredits,
+  resolveImageOutputCount,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { getDefaultExpandModelId } from "./expand-model";
@@ -103,10 +105,14 @@ export async function probeImageDimensions(
 
 export async function getCreditsToReserve(input: SubmitGenerationRequest): Promise<number> {
   if (input.type === "image_generate") {
+    const outputCount = resolveImageOutputCount(
+      getImageModelConfig(input.request.model),
+      input.request.numberOfImages,
+    );
     return quoteImageCredits({
       modelId: input.request.model,
       imageSize: input.request.imageSize,
-      numberOfImages: input.request.numberOfImages,
+      numberOfImages: outputCount,
       quality: input.request.quality,
       aspectRatio: input.request.aspectRatio,
       width: input.request.width,
@@ -187,10 +193,17 @@ export function buildRequestPayload(
   input: SubmitGenerationRequest,
 ): TaggedImageTaskPayload | TaggedVideoGeneratePayload | GenerateVideo | EditVideo {
   if (input.type === "image_generate") {
+    const request = {
+      ...input.request,
+      numberOfImages: resolveImageOutputCount(
+        getImageModelConfig(input.request.model),
+        input.request.numberOfImages,
+      ),
+    };
     return {
       operation: "generate",
       ...(input.metadata ? { metadata: input.metadata } : {}),
-      payload: input.request,
+      payload: request,
     };
   }
   if (input.type === "image_upscale") {

@@ -121,6 +121,45 @@ describe("admin showcase routes", () => {
     });
   });
 
+  it("stores the fixed four-output contract for Midjourney showcase tasks", async () => {
+    const user = await createTestUser({
+      id: `admin-midjourney-${randomUUID()}`,
+      email: "admin@example.com",
+      credits: 1000,
+    });
+    const project = await createTestProject(user.id);
+    currentSession = { id: user.id, email: user.email };
+
+    const { app } = createTestApp();
+    const res = await app.request("/api/admin/showcase/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId: project.id,
+        prompt: "editorial campaign",
+        aspectRatio: "4:5",
+        imageSize: "1K",
+        model: "midjourney-v8.2",
+        numberOfImages: 4,
+        midjourneyOptions: { raw: true, referenceStrength: 1 },
+      }),
+    });
+
+    expect(res.status).toBe(201);
+    const json: any = await res.json();
+    const [storedTask] = await getDb()
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, json.data.task.id));
+    expect(storedTask.requestPayload).toMatchObject({
+      operation: "generate",
+      payload: {
+        numberOfImages: 4,
+        midjourneyOptions: { raw: true, referenceStrength: 1 },
+      },
+    });
+  });
+
   it("publishes a succeeded task to the internal showcase category without selectedAssets input", async () => {
     await seedExploreCategory({ slug: "ecommerce-product", sortOrder: 10 });
     const user = await createTestUser({
