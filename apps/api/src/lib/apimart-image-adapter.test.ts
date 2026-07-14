@@ -74,6 +74,30 @@ describe("APIMart image adapter", () => {
 
     expect(
       buildApimartImageGenerationBody({
+        model: "seedream-5-pro",
+        prompt: "replace the marked object",
+        aspectRatio: "4:3",
+        imageSize: "2K",
+        numberOfImages: 1,
+        referenceImages: [
+          "https://cdn.berryon.ai/original.png",
+          "https://cdn.berryon.ai/annotated-guide.png",
+        ],
+      }),
+    ).toEqual({
+      model: "doubao-seedream-5-0-pro",
+      prompt: "replace the marked object",
+      size: "4:3",
+      resolution: "2K",
+      n: 1,
+      image_urls: [
+        "https://cdn.berryon.ai/original.png",
+        "https://cdn.berryon.ai/annotated-guide.png",
+      ],
+    });
+
+    expect(
+      buildApimartImageGenerationBody({
         model: "flux-2-pro",
         prompt: "poster",
         aspectRatio: "3:2",

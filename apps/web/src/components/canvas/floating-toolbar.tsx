@@ -10,8 +10,8 @@ import {
   CropIcon,
   FloppyDisk,
   FrameCornersIcon,
-  PaintBrushIcon,
   SelectionForegroundIcon,
+  SelectionIcon,
   SpinnerGapIcon,
   StackSimpleIcon,
 } from "@phosphor-icons/react";
@@ -41,6 +41,7 @@ interface FloatingToolbarProps {
   onStartExpand?: (shapeId: TLShapeId) => void;
   remixStatus: CanvasRemixStatus;
   onActivateRemix: () => void;
+  onStartAnnotationEdit?: (shapeId: TLShapeId) => void;
 }
 
 export function FloatingToolbar({
@@ -48,10 +49,11 @@ export function FloatingToolbar({
   onStartExpand,
   remixStatus,
   onActivateRemix,
+  onStartAnnotationEdit,
 }: FloatingToolbarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, enterInpaintMode } = useAIStore();
+  const { editMode } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
   const submitBgRemoveTask = useGenerationTaskStore((s) => s.submitBgRemoveTask);
@@ -186,20 +188,22 @@ export function FloatingToolbar({
     return { url: downloadUrl, fileName };
   };
 
-  const handleInpaint = () => {
+  const handleAnnotationEdit = () => {
     const imageData = getSelectedAssetUrl();
-    if (!imageData || !selectedImageId) return;
+    if (!imageData || !selectedImageId || !projectId) return;
 
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating" || meta?.source === "decomposing") {
-      alert(t("floatingToolbar.inpaintUnavailableGenerating"));
+      toast.error(t("floatingToolbar.annotationEditUnavailableGenerating"));
       return;
     }
     if (meta?.source === "uploading") {
-      alert(t("floatingToolbar.inpaintUnavailableUploading"));
+      toast.error(t("floatingToolbar.annotationEditUnavailableUploading"));
       return;
     }
-    enterInpaintMode(selectedImageId, imageData);
+    const shape = getSelectedShape();
+    if (!shape || shape.type !== "image") return;
+    onStartAnnotationEdit?.(shape.id);
   };
 
   const handleRemoveBackground = async () => {
@@ -412,12 +416,12 @@ export function FloatingToolbar({
 
           <button
             type="button"
-            onClick={handleInpaint}
+            onClick={handleAnnotationEdit}
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            title={t("floatingToolbar.inpaint")}
+            title={t("floatingToolbar.annotationEdit")}
           >
-            <PaintBrushIcon className="h-4 w-4" />
-            <span>{t("floatingToolbar.inpaint")}</span>
+            <SelectionIcon className="h-4 w-4" />
+            <span>{t("floatingToolbar.annotationEdit")}</span>
           </button>
 
           <button

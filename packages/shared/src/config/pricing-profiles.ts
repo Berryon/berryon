@@ -4,6 +4,7 @@ export type PricingProfileId =
   | "image-basic"
   | "image-premium"
   | "image-flat"
+  | "image-seedream-pro"
   | "image-matrix"
   | "image-gpt2"
   | "image-midjourney"
@@ -132,6 +133,17 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-flat",
     baseCredits: creditsFromUsdCost(0.035),
     roundingUnit: 2,
+  },
+  // Seedream 5 Pro via APIMart: 1K=$0.036, 2K=$0.072 per output.
+  // Reference-image input is intentionally absorbed into this quote.
+  "image-seedream-pro": {
+    id: "image-seedream-pro",
+    baseCredits: creditsFromUsdCost(0.036),
+    roundingUnit: 2,
+    sizeCreditsMatrix: {
+      "1K": creditsFromUsdCost(0.036),
+      "2K": creditsFromUsdCost(0.072),
+    },
   },
   // APIMart Midjourney Imagine is billed per four-image task. Berryon models
   // that as 2 credits per returned image so one fixed task costs 8 credits.

@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { ImageAnnotation } from "./annotation-edit-types";
+import {
+  buildAnnotationGuideCommands,
+  renderAnnotationGuideFile,
+} from "./annotation-guide-renderer";
+
+const annotations: ImageAnnotation[] = [
+  {
+    id: "area-1",
+    kind: "area",
+    label: "Area 1",
+    color: "#8b5cf6",
+    colorName: "violet",
+    rect: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
+  },
+  {
+    id: "point-1",
+    kind: "point",
+    label: "Point 1",
+    color: "#06b6d4",
+    colorName: "cyan",
+    point: { x: 0.75, y: 0.5 },
+  },
+];
+
+test("builds guide commands in original image pixel coordinates", () => {
+  assert.deepEqual(buildAnnotationGuideCommands(annotations, 2000, 1000), [
+    {
+      kind: "area",
+      label: "Area 1",
+      color: "#8b5cf6",
+      x: 200,
+      y: 200,
+      w: 600,
+      h: 400,
+      lineWidth: 8,
+    },
+    {
+      kind: "point",
+      label: "Point 1",
+      color: "#06b6d4",
+      x: 1500,
+      y: 500,
+      radius: 18,
+      lineWidth: 8,
+    },
+  ]);
+});
+
+test("renders the untouched image before guide marks and returns an uploadable PNG file", async () => {
+  const operations: string[] = [];
+  const fakeImage = { naturalWidth: 1200, naturalHeight: 800 };
+  const fakeContext = {
+    strokeStyle: "",
+    fillStyle: "",
+    lineWidth: 0,
+    font: "",
+    textBaseline: "alphabetic" as CanvasTextBaseline,
+    drawImage: () => operations.push("draw-image"),
+    strokeRect: () => operations.push("stroke-area"),
+    fillRect: () => operations.push("fill-area"),
+    beginPath: () => operations.push("begin-point"),
+    arc: () => operations.push("arc-point"),
+    stroke: () => operations.push("stroke-point"),
+    fill: () => operations.push("fill-point"),
+    measureText: (text: string) => ({ width: text.length * 10 }),
+    fillText: (text: string) => operations.push(`label:${text}`),
+  };
+
+  const file = await renderAnnotationGuideFile(
+    { imageSrc: "https://cdn.berryon.ai/source.png", annotations },
+    {
+      loadImage: async () => fakeImage,
+      createCanvas: (width, height) => {
+        assert.equal(width, 1200);
+        assert.equal(height, 800);
+        return {
+          getContext: () => fakeContext,
+          toBlob: async () => new Blob(["png"], { type: "image/png" }),
+        };
+      },
+    },
+  );
+
+  assert.equal(file.name, "seedream-annotation-guide.png");
+  assert.equal(file.type, "image/png");
+  assert.equal(operations[0], "draw-image");
+  assert.ok(operations.includes("stroke-area"));
+  assert.ok(operations.includes("arc-point"));
+  assert.ok(operations.includes("label:Area 1"));
+  assert.ok(operations.includes("label:Point 1"));
+});

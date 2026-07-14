@@ -5,6 +5,7 @@ export const modelDescriptions = {
     nano_banana_pro: "Polished texture for hero visuals",
     seedream_4_5: "Detailed, strong for realistic scenes",
     seedream_5_lite: "Lower-cost exploration at volume",
+    seedream_5_pro: "Precise edits and high-quality final renders",
     flux_2_pro: "Strong style for concept art",
     gpt_image_1_5: "Reliable fallback for general generation",
     midjourney_v8_2: "Latest Midjourney model with HD output",

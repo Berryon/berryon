@@ -19,6 +19,7 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // Stable flat-rate image profile for lower-cost image models.
   "seedream-4.5": { profileId: "image-flat" },
   "seedream-5-lite": { profileId: "image-flat" },
+  "seedream-5-pro": { profileId: "image-seedream-pro" },
   "flux-2-pro": { profileId: "image-flat" },
   // GPT Image 1.5: see image-matrix profile.
   "gpt-image-1.5": { profileId: "image-matrix" },

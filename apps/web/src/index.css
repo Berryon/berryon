@@ -532,6 +532,35 @@
   flex-shrink: 0;
 }
 
+.annotation-reference {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08em 0.5em;
+  margin: 0 0.12em;
+  border: 1px solid color-mix(in srgb, var(--annotation-color) 58%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--annotation-color) 14%, transparent);
+  color: var(--annotation-color);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.annotation-reference.ProseMirror-selectednode {
+  outline: 2px solid var(--annotation-color);
+  outline-offset: 2px;
+}
+
+.annotation-prompt-editor .tiptap {
+  outline: none;
+}
+
+.annotation-prompt-editor .tiptap p {
+  margin: 0;
+}
+
 /* Prompt editor wrapper: reset Tiptap's default styles */
 .prompt-editor-wrapper .tiptap {
   outline: none;

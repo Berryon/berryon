@@ -1,5 +1,6 @@
 import { actionBar } from "./canvas-action-bar";
 import { agentEvents } from "./canvas-agent-events";
+import { annotationEdit } from "./canvas-annotation-edit";
 import { brandSetup } from "./canvas-brand-setup";
 import { chat } from "./canvas-chat";
 import { debugShape } from "./canvas-debug-shape";
@@ -292,6 +293,7 @@ export const canvas = {
     failed: "Crop failed",
     dragHandle: "Drag crop handle",
   },
+  annotationEdit,
   floatingToolbar,
   shapeStyleToolbar: {
     controls: {

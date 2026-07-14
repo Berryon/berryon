@@ -1,9 +1,11 @@
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { useCallback, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
+import { focusAnnotationShape } from "./annotation-edit-overlay-layout";
 import { FloatingActionBar } from "./floating-action-bar";
 import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
+import { ImageAnnotationEditOverlay } from "./image-annotation-edit-overlay";
 import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageExpandOverlay } from "./image-expand-overlay";
 import { useCanvasRemixSession } from "./use-canvas-remix-session";
@@ -22,6 +24,10 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     restoreBounds: { x: number; y: number; w: number; h: number };
   } | null>(null);
   const [expandMode, setExpandMode] = useState<{
+    shapeId: TLShapeId;
+    restoreBounds: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const [annotationEditMode, setAnnotationEditMode] = useState<{
     shapeId: TLShapeId;
     restoreBounds: { x: number; y: number; w: number; h: number };
   } | null>(null);
@@ -94,7 +100,32 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [editor, expandMode],
   );
 
-  const isEditingImage = cropMode || expandMode;
+  const startAnnotationEdit = useCallback(
+    (shapeId: TLShapeId) => {
+      const bounds = editor.getShapePageBounds(shapeId);
+      if (!bounds) return;
+      const viewport = editor.getViewportPageBounds();
+      setAnnotationEditMode({
+        shapeId,
+        restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
+      });
+      editor.select(shapeId);
+      focusAnnotationShape(editor, shapeId, 220);
+    },
+    [editor],
+  );
+
+  const closeAnnotationEdit = useCallback(
+    (options?: { restoreView?: boolean }) => {
+      if (options?.restoreView && annotationEditMode) {
+        editor.zoomToBounds(annotationEditMode.restoreBounds, { animation: { duration: 180 } });
+      }
+      setAnnotationEditMode(null);
+    },
+    [annotationEditMode, editor],
+  );
+
+  const isEditingImage = cropMode || expandMode || annotationEditMode;
 
   return (
     <>
@@ -104,6 +135,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           onStartExpand={startImageExpand}
           remixStatus={remixSession.status}
           onActivateRemix={remixSession.activate}
+          onStartAnnotationEdit={startAnnotationEdit}
         />
       )}
       {!isEditingImage && (
@@ -127,6 +159,13 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           projectId={projectId}
           shapeId={expandMode.shapeId}
           onClose={closeImageExpand}
+        />
+      ) : null}
+      {projectId && annotationEditMode ? (
+        <ImageAnnotationEditOverlay
+          projectId={projectId}
+          shapeId={annotationEditMode.shapeId}
+          onClose={closeAnnotationEdit}
         />
       ) : null}
     </>

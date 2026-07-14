@@ -5,6 +5,7 @@ export const modelDescriptions = {
     nano_banana_pro: "更稳质感，适合主视觉",
     seedream_4_5: "细节扎实，适合写实画面",
     seedream_5_lite: "低成本探索，适合批量出图",
+    seedream_5_pro: "精准编辑与高质量成稿",
     flux_2_pro: "风格表现强，适合概念图",
     gpt_image_1_5: "稳定备用，适合通用生成",
     midjourney_v8_2: "最新版本，支持高清输出",

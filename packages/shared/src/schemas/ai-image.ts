@@ -62,6 +62,7 @@ export type ImageQuality = z.infer<typeof imageQualitySchema>;
  * - nano-banana-pro: High quality image generation via APIMart
  * - seedream-4.5: Image generation via FAL
  * - seedream-5-lite: Image generation via APIMart (lite version)
+ * - seedream-5-pro: Quality-first image generation and editing via APIMart
  * - flux-2-pro: Image generation via APIMart (Flux 2 Pro)
  * - gpt-image-1.5: OpenAI GPT image generation via APIMart with quality tiers
  * - gpt-image-2: OpenAI GPT Image 2 via APIMart; custom W/H + quality tiers
@@ -72,6 +73,7 @@ export const aiModelSchema = z.enum([
   "nano-banana-pro",
   "seedream-4.5",
   "seedream-5-lite",
+  "seedream-5-pro",
   "flux-2-pro",
   "gpt-image-1.5",
   "gpt-image-2",

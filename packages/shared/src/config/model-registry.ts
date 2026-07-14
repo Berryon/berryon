@@ -136,6 +136,15 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportedSizes: ["2K", "3K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9", "21:9"],
   },
+  "seedream-5-pro": {
+    id: "seedream-5-pro",
+    name: "SeedDream 5 Pro",
+    provider: "apimart",
+    maxImages: 4,
+    supportsN: true,
+    supportedSizes: ["1K", "2K"],
+    supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9", "21:9"],
+  },
   "flux-2-pro": {
     id: "flux-2-pro",
     name: "Flux 2 Pro",
