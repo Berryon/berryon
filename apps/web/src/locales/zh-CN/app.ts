@@ -44,9 +44,10 @@ export const app = {
     community: "飞书社群",
   },
   announcement: {
-    dismiss: "关闭",
-    tagInfo: "通知",
-    tagSuccess: "新功能",
-    tagWarn: "维护",
+    dismiss: "关闭更新通知",
+    regionLabel: "Berryon 最新发布",
+    tagRelease: "上新",
+    latestMessage: "Midjourney 8.2、8.1、7 与 Seedream 5.0 Pro 已加入画布。",
+    viewRelease: "查看更新",
   },
 } as const;

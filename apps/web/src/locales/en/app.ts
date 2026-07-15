@@ -44,9 +44,10 @@ export const app = {
     community: "Discord",
   },
   announcement: {
-    dismiss: "Dismiss",
-    tagInfo: "Update",
-    tagSuccess: "New",
-    tagWarn: "Maintenance",
+    dismiss: "Dismiss update",
+    regionLabel: "Latest Berryon release",
+    tagRelease: "New",
+    latestMessage: "Midjourney 8.2, 8.1, and 7 plus Seedream 5.0 Pro are now on the canvas.",
+    viewRelease: "See what's new",
   },
 } as const;
