@@ -268,7 +268,13 @@ export function AppSidebar({
 
               if (isExternal) {
                 return (
-                  <a key={item.href} href={item.href} className={navClassName}>
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={navClassName}
+                  >
                     <item.icon className="h-4 w-4 flex-shrink-0" />
                     <span className="truncate">{item.title}</span>
                   </a>
@@ -294,7 +300,12 @@ export function AppSidebar({
               <Tooltip key={item.href}>
                 <TooltipTrigger asChild>
                   {isExternal ? (
-                    <a href={item.href} className={collapsedClassName}>
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={collapsedClassName}
+                    >
                       <item.icon className="h-4 w-4" />
                     </a>
                   ) : (

@@ -70,6 +70,8 @@ test("app sidebar links product updates to the marketing apex", () => {
   assert.match(sidebarSource, /MARKETING_CHANGELOG_URL = "https:\/\/berryon\.art\/changelog"/);
   assert.match(sidebarSource, /href: MARKETING_CHANGELOG_URL/);
   assert.match(sidebarSource, /external: true/);
+  assert.equal(sidebarSource.match(/target="_blank"/g)?.length, 2);
+  assert.equal(sidebarSource.match(/rel="noopener noreferrer"/g)?.length, 2);
   assert.doesNotMatch(sidebarSource, /useChangelogUnread/);
   assert.doesNotMatch(sidebarSource, /showNew/);
   assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
