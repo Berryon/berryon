@@ -1,5 +1,11 @@
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   CursorClickIcon,
   LockSimpleIcon,
   PlusIcon,
@@ -7,7 +13,6 @@ import {
   UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RefImage } from "./reference-image-stack";
 
@@ -35,19 +40,7 @@ export function ReferenceImageRow({
   hideAddWhenFull = false,
 }: ReferenceImageRowProps) {
   const { t } = useTranslation("canvas");
-  const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   const canAdd = maxRefs === undefined || refs.length < maxRefs;
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowMenu(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   if (refs.length === 0 && !empty) return null;
 
@@ -101,43 +94,39 @@ export function ReferenceImageRow({
       )}
 
       {canAdd ? (
-        <div className="relative shrink-0" ref={menuRef}>
-          <button
-            type="button"
-            onClick={() => setShowMenu(!showMenu)}
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
-            title={t("unifiedBar.addRef")}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
+              title={t("unifiedBar.addRef")}
+            >
+              <PlusIcon className="h-4 w-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            side="bottom"
+            sideOffset={8}
+            collisionPadding={16}
+            className="z-[300] w-44 rounded-[10px] bg-popover/75 p-1 backdrop-blur-md"
           >
-            <PlusIcon className="h-4 w-4" />
-          </button>
-
-          {showMenu && (
-            <div className="absolute left-0 top-full z-50 mt-2 w-44 rounded-[10px] border border-border/80 bg-popover/75 p-1 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => {
-                  onUpload();
-                  setShowMenu(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
-              >
-                <UploadSimpleIcon className="h-4 w-4" />
-                <span>{t("unifiedBar.uploadImage")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onPickFromCanvas();
-                  setShowMenu(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
-              >
-                <CursorClickIcon className="h-4 w-4" />
-                <span>{t("unifiedBar.pickFromCanvas")}</span>
-              </button>
-            </div>
-          )}
-        </div>
+            <DropdownMenuItem
+              onSelect={onUpload}
+              className="gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground hover:bg-accent/85 hover:text-foreground"
+            >
+              <UploadSimpleIcon className="h-4 w-4" />
+              <span>{t("unifiedBar.uploadImage")}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={onPickFromCanvas}
+              className="gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground hover:bg-accent/85 hover:text-foreground"
+            >
+              <CursorClickIcon className="h-4 w-4" />
+              <span>{t("unifiedBar.pickFromCanvas")}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : hideAddWhenFull ? null : (
         <button
           type="button"

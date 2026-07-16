@@ -383,7 +383,7 @@ export function FloatingActionBar({
         left: screenPosition.centerX,
         top,
         transform: "translateX(-50%)",
-        minWidth: 480,
+        minWidth: "min(480px, calc(100vw - 48px))",
         width: "min(620px, calc(100vw - 48px))",
       }}
       onWheel={(e) => {
