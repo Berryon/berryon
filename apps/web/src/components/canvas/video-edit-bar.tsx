@@ -17,6 +17,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
 import { PromptEditor } from "./prompt-editor";
 import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import { type RefImage, ReferenceImageRow } from "./reference-image-row";
@@ -212,7 +213,10 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
     <div
       className="pointer-events-auto fixed z-[50]"
       style={{
-        left: screenPosition.centerX,
+        left: getViewportBoundedFloatingBarCenterX(
+          screenPosition.centerX,
+          typeof window === "undefined" ? undefined : window.innerWidth,
+        ),
         top,
         transform: "translateX(-50%)",
         minWidth: "min(480px, calc(100vw - 48px))",

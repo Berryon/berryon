@@ -38,6 +38,7 @@ import {
   deriveInitialParams,
   getFloatingActionBarPlaceholder,
 } from "./floating-action-bar-utils";
+import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
 import type { CanvasRemixSession } from "./use-canvas-remix-session";
 import { useFloatingActionBarReferences } from "./use-floating-action-bar-references";
 import { VideoEditBar } from "./video-edit-bar";
@@ -380,7 +381,10 @@ export function FloatingActionBar({
       ref={barRef}
       className="pointer-events-auto fixed z-[50]"
       style={{
-        left: screenPosition.centerX,
+        left: getViewportBoundedFloatingBarCenterX(
+          screenPosition.centerX,
+          typeof window === "undefined" ? undefined : window.innerWidth,
+        ),
         top,
         transform: "translateX(-50%)",
         minWidth: "min(480px, calc(100vw - 48px))",
