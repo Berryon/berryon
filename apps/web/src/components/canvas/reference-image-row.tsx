@@ -52,52 +52,56 @@ export function ReferenceImageRow({
   if (refs.length === 0 && !empty) return null;
 
   return (
-    <div className="relative flex items-center gap-2.5 overflow-x-auto px-3.5 py-1.5">
-      {refs.map((ref) => {
-        const isUploading = ref.status === "uploading";
-        return (
-          <div key={ref.id} className="group relative h-10 w-10 flex-shrink-0">
-            <div className="h-full w-full overflow-hidden rounded-[7px] bg-accent">
-              <OptimizedCdnImage
-                src={ref.src}
-                preset="thumb"
-                alt=""
-                draggable={false}
-                className="h-full w-full object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-            {isUploading ? (
-              <span
-                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                title={t("unifiedBar.uploadingRef")}
-              >
-                <SpinnerGapIcon className="h-2.5 w-2.5 animate-spin" />
-              </span>
-            ) : ref.locked ? (
-              <span
-                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                title={t("unifiedBar.lockedRef")}
-              >
-                <LockSimpleIcon className="h-2.5 w-2.5" weight="fill" />
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onRemove(ref.id)}
-                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100"
-                title={t("unifiedBar.removeRef")}
-              >
-                <XIcon className="h-2.5 w-2.5" />
-              </button>
-            )}
-          </div>
-        );
-      })}
+    <div className="relative flex items-center gap-2.5 px-3.5 py-1.5">
+      {refs.length > 0 && (
+        <div className="-my-1 flex min-w-0 items-center gap-2.5 overflow-x-auto py-1">
+          {refs.map((ref) => {
+            const isUploading = ref.status === "uploading";
+            return (
+              <div key={ref.id} className="group relative h-10 w-10 flex-shrink-0">
+                <div className="h-full w-full overflow-hidden rounded-[7px] bg-accent">
+                  <OptimizedCdnImage
+                    src={ref.src}
+                    preset="thumb"
+                    alt=""
+                    draggable={false}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                {isUploading ? (
+                  <span
+                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                    title={t("unifiedBar.uploadingRef")}
+                  >
+                    <SpinnerGapIcon className="h-2.5 w-2.5 animate-spin" />
+                  </span>
+                ) : ref.locked ? (
+                  <span
+                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                    title={t("unifiedBar.lockedRef")}
+                  >
+                    <LockSimpleIcon className="h-2.5 w-2.5" weight="fill" />
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onRemove(ref.id)}
+                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                    title={t("unifiedBar.removeRef")}
+                  >
+                    <XIcon className="h-2.5 w-2.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {canAdd ? (
-        <div className="relative" ref={menuRef}>
+        <div className="relative shrink-0" ref={menuRef}>
           <button
             type="button"
             onClick={() => setShowMenu(!showMenu)}
