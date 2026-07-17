@@ -49,6 +49,12 @@ export const common = {
     description: "A new Berryon version is available. Reload the page to update.",
     reload: "Reload",
   },
+  impersonation: {
+    active: "Viewing {{email}} as an administrator",
+    exit: "Exit impersonation",
+    exiting: "Exiting...",
+    stopFailed: "Failed to restore your administrator session. Please try again.",
+  },
   feedback: {
     send: "Send Feedback",
     thanksTitle: "Thank you for your feedback!",

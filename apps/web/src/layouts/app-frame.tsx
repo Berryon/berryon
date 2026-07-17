@@ -1,6 +1,7 @@
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { cn } from "@/lib/utils";
 import { type ReactNode, useState } from "react";
 import { Outlet } from "react-router-dom";
@@ -9,23 +10,23 @@ interface AppFrameProps {
   children?: ReactNode;
 }
 
+const SHELL_TOP = "calc(var(--impersonation-height, 0px) + var(--announcement-height, 0px))";
+
 export function AppFrame({ children }: AppFrameProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
+      <ImpersonationBanner />
       <AnnouncementBar />
-      <div
-        className="relative flex min-h-screen"
-        style={{ paddingTop: "var(--announcement-height, 0px)" }}
-      >
+      <div className="relative flex min-h-screen" style={{ paddingTop: SHELL_TOP }}>
         <div
           className={cn(
             "hidden transition-[width] duration-200 lg:fixed lg:left-0 lg:block",
             isSidebarExpanded ? "lg:w-[272px]" : "lg:w-[80px]",
           )}
           style={{
-            top: "var(--announcement-height, 0px)",
+            top: SHELL_TOP,
             bottom: 0,
           }}
         >

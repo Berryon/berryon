@@ -1,3 +1,4 @@
+import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
@@ -27,8 +28,14 @@ export function CanvasLayout() {
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-background">
-      <Outlet />
+    <div className="relative h-screen w-screen overflow-hidden bg-background">
+      <ImpersonationBanner />
+      <div
+        className="absolute inset-x-0 bottom-0 overflow-hidden"
+        style={{ top: "var(--impersonation-height, 0px)" }}
+      >
+        <Outlet />
+      </div>
     </div>
   );
 }

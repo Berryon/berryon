@@ -49,6 +49,12 @@ export const common = {
     description: "Berryon 有新版本可用，请重新加载页面以更新。",
     reload: "重新加载",
   },
+  impersonation: {
+    active: "正以管理员身份查看 {{email}}",
+    exit: "退出代入",
+    exiting: "正在退出...",
+    stopFailed: "恢复管理员会话失败，请重试。",
+  },
   feedback: {
     send: "发送反馈",
     thanksTitle: "感谢你的反馈！",
