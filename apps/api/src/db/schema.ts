@@ -56,6 +56,10 @@ export const user = pgTable("user", {
   ).$type<SubscriptionBillingInterval>(),
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
+  role: text("role").default("user"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires", { mode: "date", withTimezone: true }),
   subscriptionCurrentPeriodStart: timestamp("subscription_current_period_start", {
     mode: "date",
     withTimezone: true,
@@ -84,6 +88,7 @@ export const session = pgTable("session", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+  impersonatedBy: text("impersonated_by"),
 });
 
 export const account = pgTable("account", {
