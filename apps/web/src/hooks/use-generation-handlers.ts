@@ -45,7 +45,7 @@ interface UseGenerationHandlersArgs {
   prompt: string;
   setPrompt: Dispatch<SetStateAction<string>>;
   manualRefImages: RefImage[];
-  videoRefImages?: RefImage[];
+  orderedRefImages?: RefImage[];
   generationParams: GenerationParams;
   activeMoodboardId?: string | null;
   remixDraft?: CanvasRemixDraft | null;
@@ -56,7 +56,7 @@ export function useGenerationHandlers({
   prompt,
   setPrompt,
   manualRefImages,
-  videoRefImages,
+  orderedRefImages,
   generationParams,
   activeMoodboardId,
   remixDraft,
@@ -120,10 +120,12 @@ export function useGenerationHandlers({
     setPrompt("");
 
     try {
-      const manualUrls = resolveCanvasManualReferenceUrls(manualRefImages, remixDraft);
+      const orderedUrls =
+        orderedRefImages && resolveCanvasManualReferenceUrls(orderedRefImages, remixDraft);
       const requestContext = getCanvasImageRequestContext({
         selection,
-        manualReferenceImages: manualUrls,
+        manualReferenceImages: resolveCanvasManualReferenceUrls(manualRefImages, remixDraft),
+        orderedReferenceImages: orderedUrls,
         activeMoodboardId,
         remixDraft,
       });
@@ -261,14 +263,14 @@ export function useGenerationHandlers({
 
     try {
       const referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
-      const selectedReferenceUrls = videoRefImages
+      const selectedReferenceUrls = orderedRefImages
         ? []
         : getSelectedImageUrls(selection).slice(0, referenceLimit);
-      const referenceRefs = videoRefImages
-        ? videoRefImages.slice(0, referenceLimit)
+      const referenceRefs = orderedRefImages
+        ? orderedRefImages.slice(0, referenceLimit)
         : manualRefImages.slice(0, Math.max(0, referenceLimit - selectedReferenceUrls.length));
-      const availableReferenceCount = videoRefImages
-        ? videoRefImages.length
+      const availableReferenceCount = orderedRefImages
+        ? orderedRefImages.length
         : getSelectedImageUrls(selection).length + manualRefImages.length;
 
       if (
@@ -487,7 +489,6 @@ export function useGenerationHandlers({
       });
     }
   };
-
   return {
     handleGenerate,
     handleInpaint,

@@ -63,6 +63,7 @@ interface CanvasRemixResolverDependencies {
 interface CanvasImageRequestContextInput {
   selection: SelectionState;
   manualReferenceImages: string[];
+  orderedReferenceImages?: string[];
   activeMoodboardId?: string | null;
   remixDraft?: CanvasRemixDraft | null;
 }
@@ -203,6 +204,7 @@ export async function resolveCanvasRemixDraft(
 export function getCanvasImageRequestContext({
   selection,
   manualReferenceImages,
+  orderedReferenceImages,
   activeMoodboardId,
   remixDraft,
 }: CanvasImageRequestContextInput): CanvasImageRequestContext {
@@ -215,7 +217,10 @@ export function getCanvasImageRequestContext({
   }
 
   return {
-    referenceImages: [...getSelectedImageUrls(selection), ...manualReferenceImages],
+    referenceImages: orderedReferenceImages ?? [
+      ...getSelectedImageUrls(selection),
+      ...manualReferenceImages,
+    ],
     negativePrompt: undefined,
     moodboardId: activeMoodboardId || undefined,
   };

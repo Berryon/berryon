@@ -285,7 +285,7 @@ export function FloatingActionBar({
     prompt,
     setPrompt,
     manualRefImages,
-    videoRefImages: orderedRefImages,
+    orderedRefImages,
     generationParams: params,
     activeMoodboardId,
     remixDraft: isRemixMode ? remixSession.draft : null,

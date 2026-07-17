@@ -318,6 +318,7 @@ test("getCanvasImageRequestContext uses only inherited inputs during Remix", () 
     getCanvasImageRequestContext({
       selection: makeSelection(),
       manualReferenceImages: ["https://img.berryon.art/references/manual.png"],
+      orderedReferenceImages: ["https://img.berryon.art/references/reordered.png"],
       activeMoodboardId: "00000000-0000-4000-8000-000000000004",
       remixDraft: draftResult.draft,
     }),
@@ -361,6 +362,23 @@ test("getCanvasImageRequestContext preserves selected references and Moodboard o
       referenceImages: [RESULT_URL, "https://img.berryon.art/references/manual.png"],
       negativePrompt: undefined,
       moodboardId: "00000000-0000-4000-8000-000000000004",
+    },
+  );
+});
+
+test("getCanvasImageRequestContext preserves an explicit reference order outside Remix", () => {
+  const manualReference = "https://img.berryon.art/references/manual.png";
+
+  assert.deepEqual(
+    getCanvasImageRequestContext({
+      selection: makeSelection(),
+      manualReferenceImages: [manualReference],
+      orderedReferenceImages: [manualReference, RESULT_URL],
+    }),
+    {
+      referenceImages: [manualReference, RESULT_URL],
+      negativePrompt: undefined,
+      moodboardId: undefined,
     },
   );
 });
