@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { captcha, oneTap } from "better-auth/plugins";
+import { admin, captcha, oneTap } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { Resend } from "resend";
+import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
 import {
@@ -103,6 +104,10 @@ function buildAuthPlugins() {
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
 
   return [
+    admin({
+      adminUserIds: authAdminUserIds,
+      impersonationSessionDuration: 30 * 60,
+    }),
     ...(googleClientId ? [oneTap({ clientId: googleClientId })] : []),
     ...(turnstileSecretKey
       ? [

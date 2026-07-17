@@ -59,3 +59,14 @@ describe("auth Google One Tap", () => {
     expect(oneTapPlugin).toBeDefined();
   });
 });
+
+describe("auth admin impersonation", () => {
+  it("registers the admin plugin with a 30-minute impersonation session", async () => {
+    const { auth } = await import("./auth");
+    const adminPlugin = auth.options.plugins?.find((plugin) => plugin.id === "admin");
+
+    expect(adminPlugin?.options).toMatchObject({
+      impersonationSessionDuration: 30 * 60,
+    });
+  });
+});

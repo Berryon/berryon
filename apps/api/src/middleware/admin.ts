@@ -10,7 +10,7 @@ import { errors } from "../lib/response";
 /**
  * Parse ADMIN_EMAILS env var into a Set of lowercase emails.
  */
-function getAdminEmails(): Set<string> {
+export function getAdminEmails(): Set<string> {
   const raw = process.env.ADMIN_EMAILS || "";
   if (!raw.trim()) return new Set();
   return new Set(

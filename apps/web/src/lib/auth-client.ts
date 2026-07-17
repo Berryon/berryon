@@ -1,4 +1,4 @@
-import { emailOTPClient, oneTapClient } from "better-auth/client/plugins";
+import { adminClient, emailOTPClient, oneTapClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { env } from "../env";
 
@@ -8,7 +8,7 @@ import { env } from "../env";
  */
 export const authClient = createAuthClient({
   baseURL: env.VITE_API_URL,
-  plugins: [emailOTPClient(), oneTapClient({ clientId: env.VITE_GOOGLE_CLIENT_ID })],
+  plugins: [adminClient(), emailOTPClient(), oneTapClient({ clientId: env.VITE_GOOGLE_CLIENT_ID })],
 });
 
 // Mock user data for development (matches backend mock-session.ts)

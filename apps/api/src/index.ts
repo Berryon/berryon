@@ -4,6 +4,7 @@ import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { auth } from "./auth";
+import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
@@ -186,7 +187,9 @@ export type AppType = typeof app;
 // Start server
 let server: ServerType | null = null;
 
-if (process.env.NODE_ENV !== "test") {
+async function startServer() {
+  await initializeAuthAdminUserIds();
+
   const publicUrl = process.env.PORTLESS_URL || `http://localhost:${env.PORT}`;
   appLogger.info(
     {
@@ -198,6 +201,13 @@ if (process.env.NODE_ENV !== "test") {
   server = serve({
     fetch: app.fetch,
     port: env.PORT,
+  });
+}
+
+if (process.env.NODE_ENV !== "test") {
+  void startServer().catch((error) => {
+    appLogger.fatal({ error }, "server startup failed");
+    process.exit(1);
   });
 }
 
