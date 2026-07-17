@@ -38,6 +38,19 @@ export const admin = {
     grantFailed: "发放算力失败",
     grantDefaultReason: "管理员发放",
     grantSuccess: "算力发放成功",
+    impersonation: {
+      action: "进入账户",
+      title: "进入这个用户账户？",
+      description: "你即将进入 {{name}}（{{email}}）的账户。",
+      warning: "这是一个可写会话，任何操作都会影响用户的真实账户；会话将在 30 分钟后过期。",
+      confirm: "确认进入",
+      cancel: "取消",
+      pending: "正在进入...",
+      failed: "无法进入这个账户",
+      targetNotFound: "这个用户账户已不存在",
+      selfTarget: "你已经登录了这个账户",
+      adminTarget: "不能进入另一个管理员账户",
+    },
   },
   feedback: {
     filters: {

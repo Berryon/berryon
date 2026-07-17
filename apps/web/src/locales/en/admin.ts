@@ -38,6 +38,20 @@ export const admin = {
     grantFailed: "Failed to grant credits",
     grantDefaultReason: "Admin grant",
     grantSuccess: "Credits granted successfully",
+    impersonation: {
+      action: "Enter account",
+      title: "Enter user account?",
+      description: "You are about to enter {{name}} ({{email}}).",
+      warning:
+        "This is a writable session. Any actions will affect the user's real account, and the session expires after 30 minutes.",
+      confirm: "Enter account",
+      cancel: "Cancel",
+      pending: "Entering...",
+      failed: "Failed to enter this account",
+      targetNotFound: "This user account no longer exists",
+      selfTarget: "You are already signed in to this account",
+      adminTarget: "You cannot enter another administrator account",
+    },
   },
   feedback: {
     filters: {

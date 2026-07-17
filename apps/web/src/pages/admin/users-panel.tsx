@@ -12,14 +12,31 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatCount, formatDate } from "@/i18n/format";
 import { api } from "@/lib/api";
-import { CaretLeft, CaretRight, Gift, MagnifyingGlass } from "@phosphor-icons/react";
+import { authClient, useSession } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/routes";
+import {
+  CaretLeft,
+  CaretRight,
+  Gift,
+  MagnifyingGlass,
+  SignIn,
+  Warning,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { getImpersonationErrorKey } from "./admin-impersonation-error";
+
+type ImpersonationTarget = {
+  id: string;
+  name: string;
+  email: string;
+};
 
 export function UsersPanel() {
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
   const { t, i18n } = useTranslation(["admin", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const [search, setSearch] = useState("");
@@ -29,6 +46,7 @@ export function UsersPanel() {
   const [grantReason, setGrantReason] = useState("");
   const [grantDialogOpen, setGrantDialogOpen] = useState(false);
   const [grantUserName, setGrantUserName] = useState("");
+  const [impersonationTarget, setImpersonationTarget] = useState<ImpersonationTarget | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "users", page, search],
@@ -63,6 +81,21 @@ export function UsersPanel() {
       setGrantReason("");
       setGrantUserName("");
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+
+  const impersonationMutation = useMutation({
+    mutationFn: async (target: ImpersonationTarget) => {
+      const result = await authClient.admin.impersonateUser({ userId: target.id });
+      if (result.error) {
+        throw new Error(t(getImpersonationErrorKey(result.error.code)));
+      }
+    },
+    onSuccess: () => {
+      window.location.assign(ROUTES.HOME);
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : t("admin:users.impersonation.failed"));
     },
   });
 
@@ -139,15 +172,33 @@ export function UsersPanel() {
                         {formatDate(u.createdAt, language)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1 text-xs"
-                          onClick={() => openGrantDialog(u.id, u.name || u.email)}
-                        >
-                          <Gift className="h-3.5 w-3.5" />
-                          {t("admin:users.grant")}
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={u.id === session?.user.id}
+                            onClick={() =>
+                              setImpersonationTarget({
+                                id: u.id,
+                                name: u.name || u.email,
+                                email: u.email,
+                              })
+                            }
+                          >
+                            <SignIn className="h-3.5 w-3.5" />
+                            {t("admin:users.impersonation.action")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            onClick={() => openGrantDialog(u.id, u.name || u.email)}
+                          >
+                            <Gift className="h-3.5 w-3.5" />
+                            {t("admin:users.grant")}
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -238,6 +289,51 @@ export function UsersPanel() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={impersonationTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !impersonationMutation.isPending) setImpersonationTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("admin:users.impersonation.title")}</DialogTitle>
+            <DialogDescription>
+              {t("admin:users.impersonation.description", {
+                name: impersonationTarget?.name,
+                email: impersonationTarget?.email,
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-foreground">
+            <Warning className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p>{t("admin:users.impersonation.warning")}</p>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={impersonationMutation.isPending}
+              onClick={() => setImpersonationTarget(null)}
+            >
+              {t("admin:users.impersonation.cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={!impersonationTarget || impersonationMutation.isPending}
+              onClick={() => {
+                if (impersonationTarget) impersonationMutation.mutate(impersonationTarget);
+              }}
+            >
+              <SignIn className="mr-1 h-4 w-4" />
+              {impersonationMutation.isPending
+                ? t("admin:users.impersonation.pending")
+                : t("admin:users.impersonation.confirm")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
