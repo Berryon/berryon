@@ -75,6 +75,7 @@ function PendingGenerationSubmitter({
     prompt,
     setPrompt,
     manualRefImages: uploadedReferences,
+    orderedRefImages: undefined,
     generationParams: draft.params,
   });
 

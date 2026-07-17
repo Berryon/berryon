@@ -45,7 +45,7 @@ interface UseGenerationHandlersArgs {
   prompt: string;
   setPrompt: Dispatch<SetStateAction<string>>;
   manualRefImages: RefImage[];
-  orderedRefImages?: RefImage[];
+  orderedRefImages: RefImage[] | undefined;
   generationParams: GenerationParams;
   activeMoodboardId?: string | null;
   remixDraft?: CanvasRemixDraft | null;
