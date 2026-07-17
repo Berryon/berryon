@@ -9,6 +9,7 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
+import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { ipRateLimit } from "./middleware/rate-limit";
 import { requestLogging } from "./middleware/request-logging";
 import { servicesMiddleware } from "./middleware/services";
@@ -127,6 +128,7 @@ baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
 
 // Mount Better Auth routes (doesn't need RPC type inference)
 // Using wildcard pattern per Better Auth docs: https://www.better-auth.com/docs/integrations/hono
+baseApp.use("/api/auth/admin/*", createAuthAdminGuard());
 baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
   return auth.handler(c.req.raw);
 });
