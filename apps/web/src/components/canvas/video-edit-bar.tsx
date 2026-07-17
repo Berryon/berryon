@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
 import { PromptEditor } from "./prompt-editor";
+import { reorderReferenceImages } from "./reference-image-order";
 import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import { type RefImage, ReferenceImageRow } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
@@ -82,6 +83,10 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
 
   const handleRemoveRef = useCallback((id: string) => {
     setRefImages((prev) => prev.filter((ref) => ref.id !== id));
+  }, []);
+
+  const handleReorderRefs = useCallback((activeId: string, overId: string) => {
+    setRefImages((prev) => reorderReferenceImages(prev, activeId, overId));
   }, []);
 
   const handleUploadRef = useCallback(() => {
@@ -257,6 +262,7 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
         <ReferenceImageRow
           refs={refImages}
           onRemove={handleRemoveRef}
+          onReorder={handleReorderRefs}
           onUpload={handleUploadRef}
           onPickFromCanvas={handlePickFromCanvas}
           maxRefs={5}

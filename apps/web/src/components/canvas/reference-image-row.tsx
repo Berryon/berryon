@@ -6,6 +6,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
   CursorClickIcon,
   LockSimpleIcon,
   PlusIcon,
@@ -21,6 +38,7 @@ export type { RefImage } from "./reference-image-stack";
 interface ReferenceImageRowProps {
   refs: RefImage[];
   onRemove: (id: string) => void;
+  onReorder: (activeId: string, overId: string) => void;
   onUpload: () => void;
   onPickFromCanvas: () => void;
   maxRefs?: number;
@@ -29,9 +47,84 @@ interface ReferenceImageRowProps {
   hideAddWhenFull?: boolean;
 }
 
+interface SortableReferenceImageProps {
+  reference: RefImage;
+  onRemove: (id: string) => void;
+  reorderLabel: string;
+  lockedLabel: string;
+  removeLabel: string;
+  uploadingLabel: string;
+}
+
+function SortableReferenceImage({
+  reference,
+  onRemove,
+  reorderLabel,
+  lockedLabel,
+  removeLabel,
+  uploadingLabel,
+}: SortableReferenceImageProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: reference.id,
+  });
+  const isUploading = reference.status === "uploading";
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`group relative h-10 w-10 flex-shrink-0 ${isDragging ? "z-10" : ""}`}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <div
+        {...attributes}
+        {...listeners}
+        aria-label={reorderLabel}
+        className={`h-full w-full cursor-grab overflow-hidden rounded-[7px] bg-accent outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring ${
+          isDragging ? "opacity-70" : ""
+        }`}
+      >
+        <OptimizedCdnImage
+          src={reference.src}
+          preset="thumb"
+          alt=""
+          draggable={false}
+          className="pointer-events-none h-full w-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      {isUploading ? (
+        <span
+          className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
+          title={uploadingLabel}
+        >
+          <SpinnerGapIcon className="h-2.5 w-2.5 animate-spin" />
+        </span>
+      ) : reference.locked ? (
+        <span
+          className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
+          title={lockedLabel}
+        >
+          <LockSimpleIcon className="h-2.5 w-2.5" weight="fill" />
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onRemove(reference.id)}
+          className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+          title={removeLabel}
+        >
+          <XIcon className="h-2.5 w-2.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ReferenceImageRow({
   refs,
   onRemove,
+  onReorder,
   onUpload,
   onPickFromCanvas,
   maxRefs,
@@ -40,7 +133,17 @@ export function ReferenceImageRow({
   hideAddWhenFull = false,
 }: ReferenceImageRowProps) {
   const { t } = useTranslation("canvas");
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const canAdd = maxRefs === undefined || refs.length < maxRefs;
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    onReorder(String(active.id), String(over.id));
+  };
 
   if (refs.length === 0 && !empty) return null;
 
@@ -48,48 +151,28 @@ export function ReferenceImageRow({
     <div className="relative flex items-center gap-2.5 px-3.5 py-1.5">
       {refs.length > 0 && (
         <div className="-my-1 flex min-w-0 items-center gap-2.5 overflow-x-auto py-1">
-          {refs.map((ref) => {
-            const isUploading = ref.status === "uploading";
-            return (
-              <div key={ref.id} className="group relative h-10 w-10 flex-shrink-0">
-                <div className="h-full w-full overflow-hidden rounded-[7px] bg-accent">
-                  <OptimizedCdnImage
-                    src={ref.src}
-                    preset="thumb"
-                    alt=""
-                    draggable={false}
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-                {isUploading ? (
-                  <span
-                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                    title={t("unifiedBar.uploadingRef")}
-                  >
-                    <SpinnerGapIcon className="h-2.5 w-2.5 animate-spin" />
-                  </span>
-                ) : ref.locked ? (
-                  <span
-                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                    title={t("unifiedBar.lockedRef")}
-                  >
-                    <LockSimpleIcon className="h-2.5 w-2.5" weight="fill" />
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onRemove(ref.id)}
-                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100"
-                    title={t("unifiedBar.removeRef")}
-                  >
-                    <XIcon className="h-2.5 w-2.5" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={refs.map((reference) => reference.id)}
+              strategy={horizontalListSortingStrategy}
+            >
+              {refs.map((reference, index) => (
+                <SortableReferenceImage
+                  key={reference.id}
+                  reference={reference}
+                  onRemove={onRemove}
+                  reorderLabel={t("unifiedBar.reorderRef", { n: index + 1 })}
+                  lockedLabel={t("unifiedBar.lockedRef")}
+                  removeLabel={t("unifiedBar.removeRef")}
+                  uploadingLabel={t("unifiedBar.uploadingRef")}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
         </div>
       )}
 

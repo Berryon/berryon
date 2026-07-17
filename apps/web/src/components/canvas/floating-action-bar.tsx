@@ -238,6 +238,7 @@ export function FloatingActionBar({
     handleUploadRef,
     handlePickFromCanvas,
     handleSwapStartEndFrames,
+    handleReorderRefs,
   } = useFloatingActionBarReferences({
     selection,
     projectId,
@@ -446,6 +447,7 @@ export function FloatingActionBar({
         refImages={visibleRefImages}
         maxReferenceImages={referenceLimit}
         onSwapStartEndFrames={handleSwapStartEndFrames}
+        onReorderRefs={handleReorderRefs}
         onRemoveRef={handleRemoveRef}
         onUploadRef={handleUploadRef}
         onPickFromCanvas={handlePickFromCanvas}

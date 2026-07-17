@@ -266,6 +266,7 @@ export const canvas = {
     lockedRef: "Selected (locked)",
     addRef: "Add reference",
     removeRef: "Remove",
+    reorderRef: "Drag to reorder reference {{n}}",
     uploadingRef: "Uploading reference",
     uploadImage: "Upload image",
     pickFromCanvas: "Pick from canvas",

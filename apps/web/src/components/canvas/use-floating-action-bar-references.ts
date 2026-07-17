@@ -3,7 +3,11 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { getNextReferenceImageOrder, orderReferenceImages } from "./reference-image-order";
+import {
+  getNextReferenceImageOrder,
+  orderReferenceImages,
+  reorderReferenceImages,
+} from "./reference-image-order";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
 
@@ -127,6 +131,15 @@ export function useFloatingActionBarReferences({
     });
   }, [refImages]);
 
+  const handleReorderRefs = useCallback(
+    (activeId: string, overId: string) => {
+      setRefImageOrderIds(
+        reorderReferenceImages(orderedRefImages, activeId, overId).map((ref) => ref.id),
+      );
+    },
+    [orderedRefImages],
+  );
+
   return {
     manualRefImages,
     orderedRefImages,
@@ -135,5 +148,6 @@ export function useFloatingActionBarReferences({
     handleUploadRef,
     handlePickFromCanvas,
     handleSwapStartEndFrames,
+    handleReorderRefs,
   };
 }

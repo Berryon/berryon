@@ -81,6 +81,7 @@ interface FloatingActionBarSurfaceProps {
   refImages: RefImage[];
   maxReferenceImages?: number;
   onSwapStartEndFrames: () => void;
+  onReorderRefs: (activeId: string, overId: string) => void;
   onRemoveRef: (id: string) => void;
   onUploadRef: (slotIndex?: number) => void;
   onPickFromCanvas: (slotIndex?: number) => void;
@@ -143,6 +144,7 @@ export function FloatingActionBarSurface({
   refImages,
   maxReferenceImages,
   onSwapStartEndFrames,
+  onReorderRefs,
   onRemoveRef,
   onUploadRef,
   onPickFromCanvas,
@@ -216,6 +218,7 @@ export function FloatingActionBarSurface({
             <ReferenceImageRow
               refs={refImages}
               onRemove={onRemoveRef}
+              onReorder={onReorderRefs}
               onUpload={() => onUploadRef()}
               onPickFromCanvas={() => onPickFromCanvas()}
               maxRefs={maxReferenceImages}

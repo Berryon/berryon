@@ -20,3 +20,19 @@ export function getNextReferenceImageOrder(
   else nextOrderIds.splice(slotIndex, 0, id);
   return nextOrderIds;
 }
+
+export function reorderReferenceImages<T extends { id: string }>(
+  refs: readonly T[],
+  activeId: string,
+  overId: string,
+): T[] {
+  const activeIndex = refs.findIndex((ref) => ref.id === activeId);
+  const overIndex = refs.findIndex((ref) => ref.id === overId);
+  if (activeIndex === -1 || overIndex === -1 || activeIndex === overIndex) return [...refs];
+
+  const reordered = [...refs];
+  const [activeRef] = reordered.splice(activeIndex, 1);
+  if (!activeRef) return [...refs];
+  reordered.splice(overIndex, 0, activeRef);
+  return reordered;
+}

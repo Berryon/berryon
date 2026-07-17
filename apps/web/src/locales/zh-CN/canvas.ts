@@ -264,6 +264,7 @@ export const canvas = {
     lockedRef: "已选中（锁定）",
     addRef: "添加参考图",
     removeRef: "移除",
+    reorderRef: "拖动调整参考图 {{n}} 的顺序",
     uploadingRef: "正在上传参考图",
     uploadImage: "上传图片",
     pickFromCanvas: "从画布选择",
