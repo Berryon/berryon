@@ -2,6 +2,143 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import * as ts from "typescript";
+
+type CallbackNode = ts.ArrowFunction | ts.FunctionDeclaration | ts.FunctionExpression;
+
+function unwrapExpression(expression: ts.Expression): ts.Expression {
+  if (
+    ts.isParenthesizedExpression(expression) ||
+    ts.isAsExpression(expression) ||
+    ts.isTypeAssertionExpression(expression) ||
+    ts.isSatisfiesExpression(expression) ||
+    ts.isNonNullExpression(expression)
+  ) {
+    return unwrapExpression(expression.expression);
+  }
+  return expression;
+}
+
+function getCallbackFromInitializer(initializer: ts.Expression): CallbackNode | undefined {
+  const expression = unwrapExpression(initializer);
+  if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)) {
+    return expression;
+  }
+  if (!ts.isCallExpression(expression)) return undefined;
+
+  const callee = unwrapExpression(expression.expression);
+  const isUseCallback =
+    (ts.isIdentifier(callee) && callee.text === "useCallback") ||
+    (ts.isPropertyAccessExpression(callee) && callee.name.text === "useCallback");
+  if (!isUseCallback) return undefined;
+
+  const callbackArgument = expression.arguments[0];
+  if (!callbackArgument || ts.isSpreadElement(callbackArgument)) return undefined;
+  const callbackExpression = unwrapExpression(callbackArgument);
+  return ts.isArrowFunction(callbackExpression) || ts.isFunctionExpression(callbackExpression)
+    ? callbackExpression
+    : undefined;
+}
+
+function findCallbackInStatements(
+  statements: ts.NodeArray<ts.Statement>,
+  callbackName: string,
+): CallbackNode | null | undefined {
+  for (const statement of statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name?.text === callbackName) {
+      return statement;
+    }
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== callbackName) continue;
+      if (!declaration.initializer) return null;
+      return getCallbackFromInitializer(declaration.initializer) ?? null;
+    }
+  }
+  return undefined;
+}
+
+function resolveNamedCallback(identifier: ts.Identifier): CallbackNode {
+  let scope: ts.Node | undefined = identifier.parent;
+  while (scope) {
+    if (ts.isBlock(scope) || ts.isSourceFile(scope)) {
+      const callback = findCallbackInStatements(scope.statements, identifier.text);
+      if (callback === null) {
+        assert.fail(`Unsupported onOpen callback declaration ${identifier.text}`);
+      }
+      if (callback) return callback;
+    }
+    scope = scope.parent;
+  }
+  assert.fail(`Unable to resolve onOpen callback ${identifier.text}`);
+}
+
+function callbackOpensSettingsTab(callback: CallbackNode, settingsTab: string): boolean {
+  let found = false;
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "openSettingsModal" &&
+      node.arguments.length === 1 &&
+      ts.isStringLiteralLike(node.arguments[0]) &&
+      node.arguments[0].text === settingsTab
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  if (callback.body) visit(callback.body);
+  return found;
+}
+
+function assertComponentOpensSettingsTab(
+  sourceFile: ts.SourceFile,
+  componentName: string,
+  settingsTab: "billing" | "referral",
+) {
+  const onOpenIdentifiers: ts.Identifier[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      if (ts.isIdentifier(node.tagName) && node.tagName.text === componentName) {
+        const onOpenAttribute = node.attributes.properties.find(
+          (property): property is ts.JsxAttribute =>
+            ts.isJsxAttribute(property) &&
+            ts.isIdentifier(property.name) &&
+            property.name.text === "onOpen",
+        );
+        assert.ok(onOpenAttribute, `${componentName} must receive onOpen`);
+        assert.ok(
+          onOpenAttribute.initializer && ts.isJsxExpression(onOpenAttribute.initializer),
+          `${componentName} onOpen must use a JSX expression`,
+        );
+        assert.ok(
+          onOpenAttribute.initializer.expression,
+          `${componentName} onOpen cannot be empty`,
+        );
+        const callbackExpression = unwrapExpression(onOpenAttribute.initializer.expression);
+        assert.ok(
+          ts.isIdentifier(callbackExpression),
+          `${componentName} onOpen must reference a named callback`,
+        );
+        onOpenIdentifiers.push(callbackExpression);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+
+  assert.ok(onOpenIdentifiers.length > 0, `AppSidebar must render ${componentName}`);
+  for (const identifier of onOpenIdentifiers) {
+    const callback = resolveNamedCallback(identifier);
+    assert.equal(
+      callbackOpensSettingsTab(callback, settingsTab),
+      true,
+      `${componentName} onOpen callback ${identifier.text} must open ${settingsTab}`,
+    );
+  }
+}
 
 test("app layout shell avoids backdrop blur classes", () => {
   const appRoot = resolve(import.meta.dirname, "..");
@@ -21,21 +158,22 @@ test("app layout shell avoids backdrop blur classes", () => {
   }
 });
 
-test("app sidebar exposes community entry inside the main workspace", () => {
+test("app sidebar account menu exposes the localized community entry", () => {
   const appRoot = resolve(import.meta.dirname, "..");
-  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
-  const communitySource = readFileSync(
-    resolve(appRoot, "components/layout/sidebar-community-link.tsx"),
+  const accountMenuSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-account-menu.tsx"),
     "utf8",
   );
 
-  assert.match(sidebarSource, /SidebarCommunityLink/);
-  assert.match(communitySource, /getCommunityLink/);
-  assert.match(communitySource, /sidebar\.community/);
-  assert.match(communitySource, /DiscordIcon/);
-  assert.match(communitySource, /FeishuIcon/);
-  assert.match(sidebarSource, /<FeedbackDialog[\s\S]*<SidebarCommunityLink \/>/);
-  assert.match(sidebarSource, /<FeedbackDialog[\s\S]*<SidebarCommunityLink collapsed \/>/);
+  assert.match(accountMenuSource, /getCommunityLink/);
+  assert.match(accountMenuSource, /t\("sidebar\.community"\)/);
+
+  const communityAnchor = accountMenuSource.match(
+    /<a\b(?=[^>]*href=\{communityLink\.href\})[^>]*>/,
+  );
+  assert.ok(communityAnchor, "communityLink.href must be rendered by an anchor");
+  assert.match(communityAnchor[0], /target="_blank"/);
+  assert.match(communityAnchor[0], /rel="noopener noreferrer"/);
 });
 
 test("app sidebar links assets to the full asset library page", () => {
@@ -77,28 +215,189 @@ test("app sidebar links product updates to the marketing apex", () => {
   assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
 });
 
-test("app sidebar keeps credits status separate from purchase actions", () => {
+test("app sidebar composes the unified commerce, invite, and account contract", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+  const commerceSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-commerce-card.tsx"),
+    "utf8",
+  );
+  const commerceMistSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-commerce-mist.tsx"),
+    "utf8",
+  );
+  const inviteSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-invite-cta.tsx"),
+    "utf8",
+  );
+  const accountMenuSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-account-menu.tsx"),
+    "utf8",
+  );
 
-  assert.match(sidebarSource, /openRechargeDialog/);
-  assert.match(sidebarSource, /openSubscriptionDialog/);
-  assert.match(sidebarSource, /sidebar\.buyCredits/);
-  assert.match(sidebarSource, /sidebar\.upgradeToPro/);
-  assert.match(sidebarSource, /sidebar\.creditsStatus/);
-  assert.match(sidebarSource, /sidebar\.currentAvailable/);
-  assert.match(sidebarSource, /sidebar\.periodAllowance/);
-  assert.match(sidebarSource, /const planActionLabel = t\("sidebar\.upgradeToPro"\);/);
-  assert.match(sidebarSource, /creditsAmountLabel/);
-  assert.match(sidebarSource, /subscriptionBalance \/ subscriptionMonthlyCredits/);
-  assert.match(sidebarSource, /hasActivePlan && subscriptionMonthlyCredits > 0/);
-  assert.match(sidebarSource, /onClick=\{handleOpenBilling\}[\s\S]*sidebar\.creditsStatus/);
-  assert.match(sidebarSource, /onClick=\{handleOpenRecharge\}/);
-  assert.match(sidebarSource, /onClick=\{handleOpenSubscription\}/);
-  assert.doesNotMatch(sidebarSource, /handlePlanAction/);
-  assert.doesNotMatch(sidebarSource, /sidebar\.managePlan/);
-  assert.doesNotMatch(sidebarSource, /planActionHint/);
-  assert.doesNotMatch(sidebarSource, /className="group w-full rounded-2xl/);
+  assert.match(sidebarSource, /<SidebarCommerceCard\b/);
+  assert.match(sidebarSource, /<SidebarCommerceCard\b[^>]*\bonOpen=/);
+  assert.match(sidebarSource, /<SidebarInviteCta\b/);
+  assert.match(sidebarSource, /<SidebarInviteCta\b[^>]*\bonOpen=/);
+  assert.match(sidebarSource, /<SidebarAccountMenu\b/);
+  const sidebarAst = ts.createSourceFile(
+    "app-sidebar.tsx",
+    sidebarSource,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  assertComponentOpensSettingsTab(sidebarAst, "SidebarCommerceCard", "billing");
+  assertComponentOpensSettingsTab(sidebarAst, "SidebarInviteCta", "referral");
+
+  const navOpeningTag = sidebarSource.match(/<nav\b[^>]*>/);
+  assert.ok(navOpeningTag, "AppSidebar must render a nav container");
+  assert.match(navOpeningTag[0], /\bmin-h-0\b/);
+  assert.match(navOpeningTag[0], /\boverflow-y-auto\b/);
+
+  assert.doesNotMatch(sidebarSource, /openRechargeDialog/);
+  assert.doesNotMatch(sidebarSource, /openSubscriptionDialog/);
+  assert.doesNotMatch(sidebarSource, /sidebar\.buyCredits/);
+  assert.doesNotMatch(sidebarSource, /sidebar\.upgradeToPro/);
+
+  const commerceButtons =
+    commerceSource.match(/<button\b(?=[^>]*onClick=\{onOpen\})[^>]*>[\s\S]*?<\/button>/g) ?? [];
+  assert.ok(commerceButtons.length > 0, "SidebarCommerceCard must bind onOpen to a real button");
+  assert.ok(
+    commerceButtons.some(
+      (buttonSource) =>
+        /<CrownSimple\b/.test(buttonSource) && /<SidebarCommerceMist\b/.test(buttonSource),
+    ),
+    "SidebarCommerceCard must render CrownSimple and SidebarCommerceMist inside its button",
+  );
+  assert.match(commerceMistSource, /<canvas\b(?=[^>]*aria-hidden(?:="true"|=\{true\}))[^>]*>/);
+
+  assert.match(inviteSource, /<button\b(?=[^>]*onClick=\{onOpen\})[^>]*>[\s\S]*?<\/button>/);
+  assert.match(accountMenuSource, /openSettingsModal/);
+  assert.match(accountMenuSource, /onOpenFeedback/);
+  assert.match(accountMenuSource, /getCommunityLink/);
+  assert.match(accountMenuSource, /DropdownMenuRadioGroup/);
+  assert.match(accountMenuSource, /isAdmin\s*&&[\s\S]*ROUTES\.ADMIN/);
+  assert.match(accountMenuSource, /MARKETING_PRIVACY_URL/);
+  assert.match(accountMenuSource, /MARKETING_TERMS_URL/);
+  assert.match(accountMenuSource, /onCollapse/);
+  assert.match(accountMenuSource, /onSignOut/);
+});
+
+test("app frame owns the stable controlled feedback dialog", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const frameSource = readFileSync(resolve(appRoot, "layouts/app-frame.tsx"), "utf8");
+  const headerSource = readFileSync(resolve(appRoot, "components/layout/app-header.tsx"), "utf8");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+  const accountMenuSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-account-menu.tsx"),
+    "utf8",
+  );
+  const feedbackSource = readFileSync(
+    resolve(appRoot, "components/common/feedback-dialog.tsx"),
+    "utf8",
+  );
+
+  assert.match(frameSource, /const \[isFeedbackOpen, setIsFeedbackOpen\] = useState\(false\)/);
+  assert.match(
+    frameSource,
+    /<FeedbackDialog open=\{isFeedbackOpen\} onOpenChange=\{setIsFeedbackOpen\} \/>/,
+  );
+  assert.match(frameSource, /<AppSidebar[\s\S]*onOpenFeedback=\{handleOpenFeedback\}/);
+  assert.match(frameSource, /<AppHeader onOpenFeedback=\{handleOpenFeedback\} \/>/);
+
+  assert.doesNotMatch(headerSource, /<FeedbackDialog\b/);
+  assert.doesNotMatch(sidebarSource, /<FeedbackDialog\b/);
+  assert.doesNotMatch(accountMenuSource, /<FeedbackDialog\b/);
+  assert.match(headerSource, /<AppSidebar[\s\S]*onOpenFeedback=\{onOpenFeedback\}/);
+  assert.match(headerSource, /onClick=\{onOpenFeedback\}/);
+  assert.match(sidebarSource, /<SidebarAccountMenu[\s\S]*onOpenFeedback=\{onOpenFeedback\}/);
+
+  assert.match(feedbackSource, /open\?: boolean/);
+  assert.match(feedbackSource, /onOpenChange\?: \(open: boolean\) => void/);
+  assert.match(feedbackSource, /const isControlled = open !== undefined/);
+  assert.match(
+    feedbackSource,
+    /<AlertDialog open=\{dialogOpen\} onOpenChange=\{handleDialogOpenChange\}>/,
+  );
+  assert.match(
+    feedbackSource,
+    /const successTimeoutRef = useRef<ReturnType<typeof setTimeout>>\(\)/,
+  );
+  assert.match(feedbackSource, /clearTimeout\(successTimeoutRef\.current\)/);
+  assert.match(feedbackSource, /useEffect\(\(\) => clearSuccessTimeout, \[clearSuccessTimeout\]\)/);
+  assert.match(feedbackSource, /onOpenAutoFocus=\{\(event\) => \{/);
+  assert.match(feedbackSource, /messageRef\.current\?\.focus\(\)/);
+});
+
+test("mobile sidebar coordinates focus handoff and has an accessible dialog name", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const headerSource = readFileSync(resolve(appRoot, "components/layout/app-header.tsx"), "utf8");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+  const accountMenuSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-account-menu.tsx"),
+    "utf8",
+  );
+
+  assert.match(headerSource, /const mobileMenuTriggerRef = useRef<HTMLButtonElement>\(null\)/);
+  assert.match(headerSource, /const sidebarFocusHandoffRef = useRef\(false\)/);
+  assert.match(
+    headerSource,
+    /const handleMobileSidebarRequestClose = \(\) => \{\s*setMobileMenuOpen\(false\);\s*\};/,
+  );
+  assert.match(
+    headerSource,
+    /const handleMobileSidebarModalHandoff = \(\) => \{\s*sidebarFocusHandoffRef\.current = true;\s*\};/,
+  );
+  assert.match(
+    headerSource,
+    /const handleMobileSheetCloseAutoFocus = \(event: Event\) => \{[\s\S]*if \(sidebarFocusHandoffRef\.current\)[\s\S]*event\.preventDefault\(\);[\s\S]*sidebarFocusHandoffRef\.current = false;[\s\S]*return;[\s\S]*event\.preventDefault\(\);[\s\S]*mobileMenuTriggerRef\.current\?\.focus\(\);[\s\S]*\};/,
+  );
+  assert.match(headerSource, /ref=\{mobileMenuTriggerRef\}/);
+  assert.match(
+    headerSource,
+    /navigationState\?\.restoreMobileMenuFocus[\s\S]*mobileMenuTriggerRef\.current\?\.focus\(\);[\s\S]*replace: true,[\s\S]*state: null/,
+  );
+  assert.match(headerSource, /onCloseAutoFocus=\{handleMobileSheetCloseAutoFocus\}/);
+  assert.match(headerSource, /onRequestClose=\{handleMobileSidebarRequestClose\}/);
+  assert.match(headerSource, /onBeforeModalAction=\{handleMobileSidebarModalHandoff\}/);
+  assert.match(
+    sidebarSource,
+    /const handleOpenBilling = \(\) => \{\s*onBeforeModalAction\?\.\(\);\s*onRequestClose\?\.\(\);\s*openSettingsModal\("billing"\);\s*\};/,
+  );
+  assert.match(
+    sidebarSource,
+    /const handleOpenReferral = \(\) => \{\s*onBeforeModalAction\?\.\(\);\s*onRequestClose\?\.\(\);\s*openSettingsModal\("referral"\);\s*\};/,
+  );
+  assert.match(
+    sidebarSource,
+    /const handleInternalNavigation = \(\) => \{\s*onRequestClose\?\.\(\);\s*\};/,
+  );
+  assert.match(
+    sidebarSource,
+    /const navigationState = mobile \? MOBILE_SIDEBAR_NAVIGATION_STATE : undefined/,
+  );
+  assert.match(sidebarSource, /to=\{item\.href\}\s*state=\{navigationState\}/);
+  assert.match(
+    accountMenuSource,
+    /const handleOpenSettings = \(\) => \{\s*onBeforeModalAction\?\.\(\);\s*onBeforeAction\?\.\(\);\s*openSettingsModal\("account"\);\s*\};/,
+  );
+  assert.match(
+    accountMenuSource,
+    /const handleOpenFeedback = \(\) => \{\s*onBeforeModalAction\?\.\(\);\s*onBeforeAction\?\.\(\);\s*onOpenFeedback\(\);\s*\};/,
+  );
+  assert.match(
+    accountMenuSource,
+    /const handleSignOut = \(\) => \{\s*onBeforeAction\?\.\(\);\s*void onSignOut\(\);\s*\};/,
+  );
+  assert.match(
+    headerSource,
+    /<SheetTitle className="sr-only">\{t\("app:sidebar\.mobileMenuTitle"\)\}<\/SheetTitle>/,
+  );
+  assert.match(
+    headerSource,
+    /<SheetDescription className="sr-only">[\s\S]*app:sidebar\.mobileMenuDescription[\s\S]*<\/SheetDescription>/,
+  );
 });
 
 function collectTsFiles(directory: string): string[] {

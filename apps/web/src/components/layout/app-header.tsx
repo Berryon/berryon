@@ -1,4 +1,3 @@
-import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { useSettingsModal } from "@/components/settings/settings-context";
@@ -12,7 +11,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
@@ -21,6 +26,7 @@ import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import {
+  ChatDots,
   CreditCard,
   FileText,
   GearSix,
@@ -31,18 +37,25 @@ import {
   SignOut,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
 const MARKETING_TERMS_URL = "https://berryon.art/terms";
 
-export function AppHeader() {
+interface AppHeaderProps {
+  onOpenFeedback: () => void;
+}
+
+export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
   const { data: session } = useSession();
+  const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const sidebarFocusHandoffRef = useRef(false);
   const { t, i18n } = useTranslation(["common", "app", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
@@ -76,6 +89,41 @@ export function AppHeader() {
     navigate(ROUTES.LOGIN);
   };
 
+  const handleMobileMenuOpenChange = (open: boolean) => {
+    if (open) sidebarFocusHandoffRef.current = false;
+    setMobileMenuOpen(open);
+  };
+
+  const handleMobileSidebarRequestClose = () => {
+    setMobileMenuOpen(false);
+  };
+
+  const handleMobileSidebarModalHandoff = () => {
+    sidebarFocusHandoffRef.current = true;
+  };
+
+  const handleMobileSheetCloseAutoFocus = (event: Event) => {
+    if (sidebarFocusHandoffRef.current) {
+      event.preventDefault();
+      sidebarFocusHandoffRef.current = false;
+      return;
+    }
+
+    event.preventDefault();
+    mobileMenuTriggerRef.current?.focus();
+  };
+
+  useEffect(() => {
+    const navigationState = location.state as { restoreMobileMenuFocus?: boolean } | null;
+    if (!navigationState?.restoreMobileMenuFocus) return;
+
+    mobileMenuTriggerRef.current?.focus();
+    navigate(`${location.pathname}${location.search}${location.hash}`, {
+      replace: true,
+      state: null,
+    });
+  }, [location.hash, location.pathname, location.search, location.state, navigate]);
+
   const userInitials =
     session?.user.name
       ?.split(" ")
@@ -88,9 +136,10 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-40 lg:hidden">
       <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-border/80 bg-card/95 px-3 py-2 shadow-[0_8px_20px_rgba(0,0,0,0.18)]">
-        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <Sheet open={mobileMenuOpen} onOpenChange={handleMobileMenuOpenChange}>
           <SheetTrigger asChild className="lg:hidden">
             <Button
+              ref={mobileMenuTriggerRef}
               variant="ghost"
               size="icon"
               className="h-10 w-10 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -99,8 +148,21 @@ export function AppHeader() {
               <span className="sr-only">{t("public:header.openMenu")}</span>
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-72 border-border/70 bg-background/95 p-4">
-            <AppSidebar mobile onRequestClose={() => setMobileMenuOpen(false)} />
+          <SheetContent
+            side="left"
+            onCloseAutoFocus={handleMobileSheetCloseAutoFocus}
+            className="w-72 border-border/70 bg-background/95 p-4 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5"
+          >
+            <SheetTitle className="sr-only">{t("app:sidebar.mobileMenuTitle")}</SheetTitle>
+            <SheetDescription className="sr-only">
+              {t("app:sidebar.mobileMenuDescription")}
+            </SheetDescription>
+            <AppSidebar
+              mobile
+              onOpenFeedback={onOpenFeedback}
+              onBeforeModalAction={handleMobileSidebarModalHandoff}
+              onRequestClose={handleMobileSidebarRequestClose}
+            />
           </SheetContent>
         </Sheet>
 
@@ -143,7 +205,16 @@ export function AppHeader() {
           </TooltipProvider>
 
           <LanguageSwitcher />
-          <FeedbackDialog />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onOpenFeedback}
+            aria-label={t("common:feedback.send")}
+            title={t("common:feedback.send")}
+            className="h-9 w-9"
+          >
+            <ChatDots aria-hidden={true} />
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

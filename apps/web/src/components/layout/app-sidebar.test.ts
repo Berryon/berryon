@@ -2,15 +2,40 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { app as enApp } from "../../locales/en/app";
+import { app as zhCnApp } from "../../locales/zh-CN/app";
 
 test("app sidebar shows the beta badge next to the Berryon logo in expanded mode", () => {
   const source = readFileSync(resolve(import.meta.dirname, "app-sidebar.tsx"), "utf8");
-  const enLocale = readFileSync(resolve(import.meta.dirname, "../../locales/en/app.ts"), "utf8");
-  const zhLocale = readFileSync(resolve(import.meta.dirname, "../../locales/zh-CN/app.ts"), "utf8");
 
   assert.match(source, /import \{ BetaBadge \} from "@\/components\/common\/beta-badge"/);
   assert.match(source, /<Logo size="lg" \/>/);
   assert.match(source, /<BetaBadge label=\{t\("sidebar\.betaLabel"\)\} className="shrink-0" \/>/);
-  assert.match(enLocale, /betaLabel: "Beta"/);
-  assert.match(zhLocale, /betaLabel: "Beta"/);
+  assert.equal(enApp.sidebar.betaLabel, "Beta");
+  assert.equal(zhCnApp.sidebar.betaLabel, "Beta");
+});
+
+test("app sidebar commerce labels have matching English and Chinese locale keys", () => {
+  const requiredKeys = [
+    "commerceCenter",
+    "openCommerceCenter",
+    "currentPlanLabel",
+    "availableCreditsLabel",
+    "planValue",
+    "inviteReward",
+    "more",
+    "mobileMenuTitle",
+    "mobileMenuDescription",
+  ];
+  const missingKeys: string[] = [];
+  for (const key of requiredKeys) {
+    if (!Object.prototype.hasOwnProperty.call(enApp.sidebar, key)) {
+      missingKeys.push(`en.app.sidebar.${key}`);
+    }
+    if (!Object.prototype.hasOwnProperty.call(zhCnApp.sidebar, key)) {
+      missingKeys.push(`zh-CN.app.sidebar.${key}`);
+    }
+  }
+
+  assert.deepEqual(missingKeys, []);
 });

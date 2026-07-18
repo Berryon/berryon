@@ -1,3 +1,4 @@
+import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -14,6 +15,10 @@ const SHELL_TOP = "calc(var(--impersonation-height, 0px) + var(--announcement-he
 
 export function AppFrame({ children }: AppFrameProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const handleOpenFeedback = () => {
+    setIsFeedbackOpen(true);
+  };
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
@@ -30,7 +35,11 @@ export function AppFrame({ children }: AppFrameProps) {
             bottom: 0,
           }}
         >
-          <AppSidebar expanded={isSidebarExpanded} onExpandedChange={setIsSidebarExpanded} />
+          <AppSidebar
+            expanded={isSidebarExpanded}
+            onExpandedChange={setIsSidebarExpanded}
+            onOpenFeedback={handleOpenFeedback}
+          />
         </div>
 
         <div
@@ -39,10 +48,11 @@ export function AppFrame({ children }: AppFrameProps) {
             isSidebarExpanded ? "lg:ml-[272px]" : "lg:ml-[80px]",
           )}
         >
-          <AppHeader />
+          <AppHeader onOpenFeedback={handleOpenFeedback} />
           <main className="flex-1 overflow-auto pt-3 lg:pt-0">{children ?? <Outlet />}</main>
         </div>
       </div>
+      <FeedbackDialog open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
     </div>
   );
 }
