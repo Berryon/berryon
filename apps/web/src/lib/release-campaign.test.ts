@@ -7,6 +7,7 @@ import {
   getReleaseCampaignStorage,
   markReleaseCampaignSeen,
   readSeenReleaseCampaignIds,
+  shouldDismissReleaseCampaignAfterStorageChange,
   shouldShowReleaseCampaign,
 } from "./release-campaign";
 
@@ -112,4 +113,36 @@ test("storage accessor catches a throwing localStorage property getter", () => {
   };
 
   assert.equal(getReleaseCampaignStorage(windowLike), null);
+});
+
+test("a matching cross-tab storage change dismisses a campaign that became seen", () => {
+  const storage = createMemoryStorage();
+
+  assert.equal(
+    shouldDismissReleaseCampaignAfterStorageChange(
+      RELEASE_CAMPAIGN_STORAGE_KEY,
+      storage,
+      ACTIVE_RELEASE_CAMPAIGN.id,
+    ),
+    false,
+  );
+
+  markReleaseCampaignSeen(storage, ACTIVE_RELEASE_CAMPAIGN.id);
+
+  assert.equal(
+    shouldDismissReleaseCampaignAfterStorageChange(
+      RELEASE_CAMPAIGN_STORAGE_KEY,
+      storage,
+      ACTIVE_RELEASE_CAMPAIGN.id,
+    ),
+    true,
+  );
+  assert.equal(
+    shouldDismissReleaseCampaignAfterStorageChange(
+      "unrelated-key",
+      storage,
+      ACTIVE_RELEASE_CAMPAIGN.id,
+    ),
+    false,
+  );
 });

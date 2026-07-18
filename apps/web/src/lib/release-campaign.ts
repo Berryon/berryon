@@ -53,3 +53,13 @@ export function shouldShowReleaseCampaign(
 ): boolean {
   return !readSeenReleaseCampaignIds(storage).includes(campaignId);
 }
+
+export function shouldDismissReleaseCampaignAfterStorageChange(
+  changedKey: string | null,
+  storage: Pick<Storage, "getItem">,
+  campaignId: string,
+): boolean {
+  return (
+    changedKey === RELEASE_CAMPAIGN_STORAGE_KEY && !shouldShowReleaseCampaign(storage, campaignId)
+  );
+}

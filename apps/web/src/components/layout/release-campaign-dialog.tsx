@@ -5,10 +5,11 @@ import {
   ACTIVE_RELEASE_CAMPAIGN,
   getReleaseCampaignStorage,
   markReleaseCampaignSeen,
+  shouldDismissReleaseCampaignAfterStorageChange,
   shouldShowReleaseCampaign,
 } from "@/lib/release-campaign";
 import { ArrowRightIcon, ArrowsClockwiseIcon, SparkleIcon, XIcon } from "@phosphor-icons/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -30,6 +31,25 @@ export function ReleaseCampaignDialog() {
       }
     }
     setIsOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      const storage = getReleaseCampaignStorage(window);
+      if (
+        storage &&
+        shouldDismissReleaseCampaignAfterStorageChange(
+          event.key,
+          storage,
+          ACTIVE_RELEASE_CAMPAIGN.id,
+        )
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   if (isPending || !session || !isOpen) return null;
