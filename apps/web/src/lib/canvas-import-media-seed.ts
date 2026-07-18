@@ -12,8 +12,18 @@ interface SettledCallbackRef {
 
 export function createCanvasImportSeedLifecycle(onSettledRef: SettledCallbackRef) {
   let importedMediaId: string | null = null;
+  let activeMediaId: string | null = null;
 
   return {
+    attach(mediaId: string) {
+      activeMediaId = mediaId;
+    },
+    detach(mediaId: string) {
+      if (activeMediaId === mediaId) activeMediaId = null;
+    },
+    isActive(mediaId: string) {
+      return activeMediaId === mediaId;
+    },
     begin(mediaId: string) {
       if (importedMediaId === mediaId) return false;
       importedMediaId = mediaId;

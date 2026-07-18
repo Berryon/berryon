@@ -52,31 +52,34 @@ export function CanvasImportMediaSeeder({
   const lifecycle = lifecycleRef.current;
 
   useEffect(() => {
-    if (!media?.r2Url || !lifecycle.begin(media.id)) return;
+    if (!media?.r2Url) return;
 
     const currentMedia = media;
-    let cancelled = false;
+    lifecycle.attach(currentMedia.id);
+    const shouldStartImport = lifecycle.begin(currentMedia.id);
 
-    void runCanvasImportSeed({
-      placeMedia: async () => {
-        const meta = toCanvasMeta(currentMedia);
-        if (currentMedia.mediaType === "video") {
-          await addVideoFromUrl(editor, currentMedia.r2Url, meta);
-        } else {
-          await addImageFromUrl(editor, currentMedia.r2Url, meta);
-        }
-      },
-      requestSave: requestCanvasSave,
-      onSettled: lifecycle.settle,
-      reportFailure: (error) => {
-        lifecycle.fail(currentMedia.id);
-        console.error("Failed to import media into canvas:", error);
-      },
-      isCancelled: () => cancelled,
-    });
+    if (shouldStartImport) {
+      void runCanvasImportSeed({
+        placeMedia: async () => {
+          const meta = toCanvasMeta(currentMedia);
+          if (currentMedia.mediaType === "video") {
+            await addVideoFromUrl(editor, currentMedia.r2Url, meta);
+          } else {
+            await addImageFromUrl(editor, currentMedia.r2Url, meta);
+          }
+        },
+        requestSave: requestCanvasSave,
+        onSettled: lifecycle.settle,
+        reportFailure: (error) => {
+          lifecycle.fail(currentMedia.id);
+          console.error("Failed to import media into canvas:", error);
+        },
+        isCancelled: () => !lifecycle.isActive(currentMedia.id),
+      });
+    }
 
     return () => {
-      cancelled = true;
+      lifecycle.detach(currentMedia.id);
     };
   }, [editor, lifecycle, media]);
 
