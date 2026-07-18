@@ -53,11 +53,22 @@ export const app = {
     feedback: "反馈",
     community: "飞书社群",
   },
-  announcement: {
-    dismiss: "关闭更新通知",
-    regionLabel: "Berryon 最新发布",
-    tagRelease: "上新",
-    latestMessage: "Midjourney 8.2、8.1、7 与 Seedream 5.0 Pro 已加入画布。",
-    viewRelease: "查看更新",
+  releaseCampaign: {
+    dismiss: "关闭发布公告",
+    eyebrow: "画布上新",
+    title: "延续灵感，Remix 与 Midjourney 已上线",
+    description: "Berryon 画布现已上线两种全新创作路径。",
+    features: {
+      remix: {
+        title: "Remix",
+        description: "从已有生成作品继续探索一组相关变体。",
+      },
+      midjourney: {
+        title: "Midjourney",
+        description: "无需离开画布，即可使用 Midjourney 模型生成。",
+      },
+    },
+    gotIt: "知道了",
+    viewShowcase: "看看如何使用",
   },
 } as const;

@@ -1,5 +1,4 @@
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
-import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
@@ -11,7 +10,7 @@ interface AppFrameProps {
   children?: ReactNode;
 }
 
-const SHELL_TOP = "calc(var(--impersonation-height, 0px) + var(--announcement-height, 0px))";
+const SHELL_TOP = "var(--impersonation-height, 0px)";
 
 export function AppFrame({ children }: AppFrameProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
@@ -23,7 +22,6 @@ export function AppFrame({ children }: AppFrameProps) {
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <ImpersonationBanner />
-      <AnnouncementBar />
       <div className="relative flex min-h-screen" style={{ paddingTop: SHELL_TOP }}>
         <div
           className={cn(

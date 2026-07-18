@@ -54,11 +54,22 @@ export const app = {
     feedback: "Feedback",
     community: "Discord",
   },
-  announcement: {
-    dismiss: "Dismiss update",
-    regionLabel: "Latest Berryon release",
-    tagRelease: "New",
-    latestMessage: "Midjourney 8.2, 8.1, and 7 plus Seedream 5.0 Pro are now on the canvas.",
-    viewRelease: "See what's new",
+  releaseCampaign: {
+    dismiss: "Dismiss launch announcement",
+    eyebrow: "New on the canvas",
+    title: "Remix ideas. Create with Midjourney.",
+    description: "Two new creative paths are ready in Berryon.",
+    features: {
+      remix: {
+        title: "Remix",
+        description: "Continue from a generated image and explore related variations.",
+      },
+      midjourney: {
+        title: "Midjourney",
+        description: "Generate with Midjourney models without leaving the canvas.",
+      },
+    },
+    gotIt: "Got it",
+    viewShowcase: "See how it works",
   },
 } as const;

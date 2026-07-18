@@ -1,0 +1,45 @@
+export const RELEASE_CAMPAIGN_STORAGE_KEY = "berryon.releaseCampaign.seenIds";
+export const MAX_SEEN_RELEASE_CAMPAIGNS = 20;
+
+export const ACTIVE_RELEASE_CAMPAIGN = {
+  id: "2026-07-remix-midjourney",
+  features: ["remix", "midjourney"],
+  showcaseHref: "/showcase/getting-started",
+} as const;
+
+export function readSeenReleaseCampaignIds(storage: Pick<Storage, "getItem">): string[] {
+  try {
+    const raw = storage.getItem(RELEASE_CAMPAIGN_STORAGE_KEY);
+    if (!raw) return [];
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter((value): value is string => typeof value === "string");
+  } catch {
+    return [];
+  }
+}
+
+export function markReleaseCampaignSeen(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  campaignId: string,
+): void {
+  try {
+    const seenIds = readSeenReleaseCampaignIds(storage).filter((id) => id !== campaignId);
+    seenIds.push(campaignId);
+    storage.setItem(
+      RELEASE_CAMPAIGN_STORAGE_KEY,
+      JSON.stringify(seenIds.slice(-MAX_SEEN_RELEASE_CAMPAIGNS)),
+    );
+  } catch {
+    // Storage can be unavailable in private browsing or restricted contexts.
+  }
+}
+
+export function shouldShowReleaseCampaign(
+  storage: Pick<Storage, "getItem">,
+  campaignId: string,
+): boolean {
+  return !readSeenReleaseCampaignIds(storage).includes(campaignId);
+}
