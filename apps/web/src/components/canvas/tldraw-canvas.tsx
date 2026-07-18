@@ -24,13 +24,13 @@ import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { CanvasContextMenu } from "./canvas-context-menu";
+import { CanvasEmptyState } from "./canvas-empty-state";
 import {
   CanvasImportMediaSeeder,
   type InitialCanvasImportMedia,
 } from "./canvas-import-media-seeder";
 import { CanvasInner, isValidSnapshot } from "./canvas-inner";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
-import { CanvasOnboardingGuide } from "./canvas-onboarding-guide";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
 import { CanvasStarterCaseSeeder } from "./canvas-starter-case-seeder";
 import { CanvasTopBar } from "./canvas-top-bar";
@@ -58,7 +58,6 @@ interface TldrawCanvasProps {
   onSave: (data: { document: unknown; session: unknown }) => Promise<void>;
   onRename?: (newName: string) => void;
   isSaving: boolean;
-  showOnboarding?: boolean;
   starterCaseId?: string | null;
   onStarterCaseSeeded?: () => void;
   initialImportMedia?: InitialCanvasImportMedia | null;
@@ -76,8 +75,9 @@ let canvasPropsStore: {
   onRename?: (newName: string) => void;
   isSaving: boolean;
   saveStatus: SaveStatus;
-  showOnboarding: boolean;
-  onDismissOnboarding: () => void;
+  emptyStateHydrated: boolean;
+  emptyStateSuppressed: boolean;
+  onInitialPendingDraftHandled: () => void;
   starterCaseId: string | null;
   canSeedStarterCase: boolean;
   onStarterCaseSeeded: () => void;
@@ -93,7 +93,7 @@ function InFrontOfTheCanvas() {
   return (
     <>
       {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
-      <AutoGenerateOnMount />
+      <AutoGenerateOnMount onInitialDraftHandled={props?.onInitialPendingDraftHandled} />
       <CanvasStarterCaseSeeder
         starterCaseId={props?.starterCaseId}
         canSeed={props?.canSeedStarterCase}
@@ -124,9 +124,9 @@ function InFrontOfTheCanvas() {
         saveStatus={props?.saveStatus ?? "idle"}
         brandBrief={props?.brandBrief ?? null}
       />
-      <CanvasOnboardingGuide
-        visible={props?.showOnboarding ?? false}
-        onClose={props?.onDismissOnboarding ?? (() => undefined)}
+      <CanvasEmptyState
+        hydrated={props?.emptyStateHydrated ?? false}
+        suppressed={props?.emptyStateSuppressed ?? true}
       />
     </>
   );
@@ -158,7 +158,6 @@ export function TldrawCanvas({
   onSave,
   onRename,
   isSaving,
-  showOnboarding = false,
   starterCaseId = null,
   onStarterCaseSeeded,
   initialImportMedia = null,
@@ -176,10 +175,12 @@ export function TldrawCanvas({
 
   const editorRef = useRef<Editor | null>(null);
   const hasInitialPendingGenerationDraftRef = useRef(hasPendingGenerationDraft(projectId));
+  const [hasInitialPendingGenerationDraft, setHasInitialPendingGenerationDraft] = useState(
+    hasInitialPendingGenerationDraftRef.current,
+  );
   const hasUnsavedChangesRef = useRef(false);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [isOnboardingVisible, setIsOnboardingVisible] = useState(showOnboarding);
 
   useLayoutEffect(() => {
     setGenerationTaskProjectId(projectId);
@@ -194,9 +195,9 @@ export function TldrawCanvas({
     }
   }, []);
 
-  useEffect(() => {
-    setIsOnboardingVisible(showOnboarding);
-  }, [showOnboarding]);
+  const handleInitialPendingDraftHandled = useCallback(() => {
+    setHasInitialPendingGenerationDraft(false);
+  }, []);
 
   const performSave = useCallback(
     async (showToast: boolean) => {
@@ -353,8 +354,10 @@ export function TldrawCanvas({
     onRename,
     isSaving,
     saveStatus,
-    showOnboarding: isOnboardingVisible,
-    onDismissOnboarding: () => setIsOnboardingVisible(false),
+    emptyStateHydrated: starterSeedReadyKey === starterSeedKey,
+    emptyStateSuppressed:
+      Boolean(starterCaseId) || Boolean(initialImportMedia) || hasInitialPendingGenerationDraft,
+    onInitialPendingDraftHandled: handleInitialPendingDraftHandled,
     starterCaseId,
     canSeedStarterCase: starterSeedReadyKey === starterSeedKey,
     onStarterCaseSeeded: onStarterCaseSeeded ?? (() => undefined),
