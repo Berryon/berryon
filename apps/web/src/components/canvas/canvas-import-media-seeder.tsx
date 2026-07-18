@@ -56,9 +56,9 @@ export function CanvasImportMediaSeeder({
 
     const currentMedia = media;
     lifecycle.attach(currentMedia.id);
-    const shouldStartImport = lifecycle.begin(currentMedia.id);
+    const attempt = lifecycle.begin(currentMedia.id);
 
-    if (shouldStartImport) {
+    if (attempt) {
       void runCanvasImportSeed({
         placeMedia: async () => {
           const meta = toCanvasMeta(currentMedia);
@@ -71,10 +71,12 @@ export function CanvasImportMediaSeeder({
         requestSave: requestCanvasSave,
         onSettled: lifecycle.settle,
         reportFailure: (error) => {
-          lifecycle.fail(currentMedia.id);
+          lifecycle.fail(currentMedia.id, attempt);
           console.error("Failed to import media into canvas:", error);
         },
-        isCancelled: () => !lifecycle.isActive(currentMedia.id),
+        onCancelled: () => lifecycle.cancel(currentMedia.id, attempt),
+        onSucceeded: () => lifecycle.complete(currentMedia.id, attempt),
+        isCancelled: () => !lifecycle.canCommit(currentMedia.id, attempt),
       });
     }
 
