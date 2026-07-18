@@ -9,6 +9,7 @@ interface PlanBadgeProps {
 
 export function PlanBadge({ tier, className, size = "sm" }: PlanBadgeProps) {
   const paid = tier !== "free";
+  const label = paid ? "pro" : "free";
   return (
     <span
       className={cn(
@@ -19,7 +20,7 @@ export function PlanBadge({ tier, className, size = "sm" }: PlanBadgeProps) {
       )}
     >
       {paid ? <span className="berryon-plan-badge__mark">✦</span> : null}
-      <span className="berryon-plan-badge__text">{tier}</span>
+      <span className="berryon-plan-badge__text">{label}</span>
     </span>
   );
 }

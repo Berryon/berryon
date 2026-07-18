@@ -17,15 +17,14 @@ test("pricing presents subscriptions and credit packs as separate tabbed purchas
   assert.match(pricingSource, /Tabs defaultValue="subscription"/);
   assert.match(pricingSource, /TabsTrigger value="subscription"/);
   assert.match(pricingSource, /TabsTrigger value="credits"/);
-  assert.match(pricingSource, /onClick=\{openSubscriptionDialog\}/);
+  assert.match(pricingSource, /<SubscriptionPlanChooser/);
+  assert.match(pricingSource, /selectedProPlanId=\{selectedProPlanId\}/);
+  assert.match(pricingSource, /openSubscriptionDialog\(\{ planId: plan\.id, billingInterval \}\)/);
   assert.match(pricingSource, /onClick=\{\(\) => openRechargeDialog\(\)\}/);
-  assert.match(pricingSource, /public:pricingPage\.subscriptionCta/);
   assert.match(pricingSource, /public:pricingPage\.creditSection\.cta/);
-  assert.match(pricingSource, /formatPlanPrice\(monthlyPrice, language\)/);
   assert.match(pricingSource, /pkg\.listPrice/);
   assert.match(pricingSource, /pkg\.price/);
   assert.match(pricingSource, /public:pricingPage\.badges\.earlyBird/);
-  assert.match(pricingSource, /common:subscription\.planFeatures\.premiumModels/);
   assert.doesNotMatch(pricingSource, /disabled/);
   assert.doesNotMatch(pricingSource, /common:actions\.comingSoon/);
   assert.doesNotMatch(pricingSource, /common:subscription\.features\.premiumModels/);

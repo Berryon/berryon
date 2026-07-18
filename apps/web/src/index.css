@@ -136,6 +136,69 @@
   animation: berryon-price-roll 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+.berryon-plan-capacity-slider {
+  height: 1.5rem;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+
+.berryon-plan-capacity-slider::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #e8cf79 0%,
+    #e8cf79 var(--berryon-slider-progress),
+    rgba(255, 255, 255, 0.12) var(--berryon-slider-progress),
+    rgba(255, 255, 255, 0.12) 100%
+  );
+}
+
+.berryon-plan-capacity-slider::-webkit-slider-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: -0.5rem;
+  appearance: none;
+  border: 0.25rem solid #09090a;
+  border-radius: 9999px;
+  background: #f4dfa0;
+  box-shadow: 0 0 0 1px rgba(232, 207, 121, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.berryon-plan-capacity-slider::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.berryon-plan-capacity-slider::-moz-range-progress {
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: #e8cf79;
+}
+
+.berryon-plan-capacity-slider::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0.25rem solid #09090a;
+  border-radius: 9999px;
+  background: #f4dfa0;
+  box-shadow: 0 0 0 1px rgba(232, 207, 121, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.berryon-plan-capacity-slider:focus-visible {
+  outline: none;
+}
+
+.berryon-plan-capacity-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px hsl(var(--ring)), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.berryon-plan-capacity-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px hsl(var(--ring)), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
 .berryon-plan-badge {
   position: relative;
   isolation: isolate;

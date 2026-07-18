@@ -149,6 +149,8 @@ export const common = {
     planPill: "{{count}} 算力",
     creditDiscount: "省 {{percent}}%",
     planCta: "订阅",
+    starterCta: "订阅 Starter",
+    proCta: "订阅 Pro · {{capacity}}",
     checkoutLoading: "正在打开结算...",
     checkoutFailed: "打开订阅结算失败",
     topUpCta: "先用充值包",
@@ -169,6 +171,26 @@ export const common = {
     badges: {
       popular: "最受欢迎",
       bestValue: "最划算",
+      lowCommitment: "轻量尝鲜",
+      custom: "定制",
+    },
+    publicPlans: {
+      starter: {
+        eyebrow: "Starter",
+        name: "Starter",
+        tagline: "用更低的月度门槛开始稳定创作。",
+      },
+      pro: {
+        eyebrow: "Pro",
+        name: "Pro",
+        tagline: "根据自己的生产节奏选择合适的月度容量。",
+      },
+    },
+    capacity: {
+      eyebrow: "月度容量",
+      selected: "每月 {{count}} 算力",
+      ariaLabel: "选择 Pro 月度算力容量",
+      ariaValue: "每月 {{count}} 算力",
     },
     sections: {
       plans: {
@@ -217,21 +239,22 @@ export const common = {
         tagline: "完整权限，额度较轻。",
       },
       creator: {
-        name: "Creator",
-        tagline: "为稳定创作提供更多空间。",
+        name: "Pro · 6K",
+        tagline: "Pro 权益，每月 6,000 算力。",
       },
       pro: {
-        name: "Pro",
-        tagline: "适合日常创作。",
+        name: "Pro · 10K",
+        tagline: "Pro 权益，每月 10,000 算力。",
       },
       studio: {
-        name: "Studio",
-        tagline: "最高月度产量。",
+        name: "Pro · 24K",
+        tagline: "Pro 权益，每月 24,000 算力。",
       },
     },
     planStats: {
       credits: "月度算力",
       gptImage2: "GPT Image 2",
+      activeTasks: "并行任务",
       storage: "工作区存储",
     },
     planFeatures: {
@@ -306,6 +329,8 @@ export const common = {
       eyebrow: "企业计划",
       title: "Enterprise",
       subtitle: "为团队定制算力、培训和支持。",
+      letsTalk: "直接聊聊",
+      customTerms: "定制账单与合作条款",
       cta: "联系我们",
       items: {
         customCredits: {
@@ -329,7 +354,7 @@ export const common = {
     member: {
       title: "付费档位包含什么",
       subtitle:
-        "Starter、Creator、Pro、Studio 都包含同一套高级模型权限。更高档位主要给更多月度算力、存储和生产空间。",
+        "Starter 和所有 Pro 容量都包含同一套高级模型权限。Pro 提供更优惠的算力单价，并可选择更多存储和生产空间。",
       items: {
         monthlyGrant: {
           label: "月度额度",
@@ -337,7 +362,7 @@ export const common = {
         },
         priority: {
           label: "会员队列",
-          body: "Starter、Creator、Pro、Studio 都使用付费会员队列。",
+          body: "Starter 和所有 Pro 容量都使用付费会员队列。",
         },
         launchAccess: {
           label: "高级图片和视频模型",
@@ -362,12 +387,12 @@ export const common = {
         modelAccess: {
           question: "付费档位开放的模型不同吗？",
           answer:
-            "不是。Starter、Creator、Pro、Studio 开放同一套高级模型，包括 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo 和 Seedance 2.0。Free 有算力时仍可使用标准模型。",
+            "不是。Starter 和所有 Pro 容量开放同一套高级模型，包括 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo 和 Seedance 2.0。Free 有算力时仍可使用标准模型。",
         },
         activeTasks: {
           question: "活跃任务数量限制指什么？",
           answer:
-            "排队中和运行中的生成都会算作活跃任务。Free、Starter、Creator、Pro、Studio 分别允许 {{free}}、{{starter}}、{{creator}}、{{pro}}、{{studio}} 个活跃任务。",
+            "排队中和运行中的生成都会算作活跃任务。Free 和 Starter 分别允许 {{free}}、{{starter}} 个任务；Pro 6K、Pro 10K、Pro 24K 分别允许 {{creator}}、{{pro}}、{{studio}} 个任务。",
         },
         topUps: {
           question: "当月算力不够怎么办？",
@@ -380,9 +405,9 @@ export const common = {
             "工作区存储会计算账号内保留的上传参考图和生成资产。删除不再使用的资产可以释放空间。",
         },
         planChanges: {
-          question: "之后可以改档或取消吗？",
+          question: "之后可以取消吗？",
           answer:
-            "可以。改档和取消会通过计费系统处理，站内权限会跟随 Stripe 返回的有效订阅状态更新。",
+            "可以。你可以在计费页面取消续费，并继续使用到当前付费周期结束。暂时还不支持自助切换容量。",
         },
       },
     },

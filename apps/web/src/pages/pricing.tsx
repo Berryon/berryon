@@ -1,3 +1,8 @@
+import { SubscriptionPlanChooser } from "@/components/common/subscription-plan-chooser";
+import {
+  DEFAULT_PRO_CAPACITY_PLAN_ID,
+  type ProCapacityPlanId,
+} from "@/components/common/subscription-plan-presentation";
 import { formatPlanPrice } from "@/components/common/subscription-price";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,18 +21,19 @@ import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { ArrowRight, Check, Coins, Lightning } from "@phosphor-icons/react";
 import {
   BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
-  BERRYON_SUBSCRIPTION_PLANS,
   CREDIT_PACKAGES,
-  getPlanEntitlements,
-  getSubscriptionListMonthlyPriceUsd,
-  getSubscriptionMonthlyPriceUsd,
+  type SubscriptionBillingInterval,
 } from "@repo/shared";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export function PricingPage() {
   const { t, i18n } = useTranslation(["common", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const [billingInterval, setBillingInterval] = useState<SubscriptionBillingInterval>("monthly");
+  const [selectedProPlanId, setSelectedProPlanId] = useState<ProCapacityPlanId>(
+    DEFAULT_PRO_CAPACITY_PLAN_ID,
+  );
 
   return (
     <div className="container mx-auto px-4 py-10 sm:px-6">
@@ -59,7 +65,7 @@ export function PricingPage() {
           </TabsList>
 
           <TabsContent value="subscription" className="mt-0">
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="mb-4">
               <div>
                 <h2 className="text-xl font-semibold tracking-tight">
                   {t("public:pricingPage.subscriptionSection.title")}
@@ -68,80 +74,14 @@ export function PricingPage() {
                   {t("public:pricingPage.subscriptionSection.description")}
                 </p>
               </div>
-              <Button onClick={openSubscriptionDialog} className="gap-2 sm:self-start">
-                {t("public:pricingPage.subscriptionCta")}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
             </div>
-            <div className="grid gap-4 lg:grid-cols-3">
-              {BERRYON_SUBSCRIPTION_PLANS.map((plan) => {
-                const monthlyPrice = getSubscriptionMonthlyPriceUsd(plan, "monthly");
-                const listMonthlyPrice = getSubscriptionListMonthlyPriceUsd(plan, "monthly");
-                const storageGb =
-                  getPlanEntitlements(plan.tier).workspaceStorageLimitBytes / 1024 ** 3;
-
-                return (
-                  <Card
-                    key={plan.id}
-                    className={cn(
-                      "flex h-full flex-col bg-card/60",
-                      plan.featured &&
-                        "border-primary/60 bg-[radial-gradient(circle_at_top,hsl(var(--primary)/0.08),hsl(var(--card))_46%)]",
-                    )}
-                  >
-                    <CardHeader>
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <CardTitle>{t(`common:subscription.plans.${plan.id}.name`)}</CardTitle>
-                          <CardDescription className="mt-2">
-                            {t(`common:subscription.plans.${plan.id}.tagline`)}
-                          </CardDescription>
-                        </div>
-                        {plan.featured ? (
-                          <span className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
-                            {t("common:subscription.badges.bestValue")}
-                          </span>
-                        ) : null}
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                      <div className="flex items-end gap-2">
-                        <span className="text-4xl font-semibold tracking-tight">
-                          {formatPlanPrice(monthlyPrice, language)}
-                        </span>
-                        <span className="pb-1 text-sm text-muted-foreground">
-                          {t("common:subscription.perMonth")}
-                        </span>
-                        <span className="pb-1 text-sm text-muted-foreground line-through">
-                          {formatPlanPrice(listMonthlyPrice, language)}
-                        </span>
-                      </div>
-                      <ul className="mt-6 space-y-2 text-sm">
-                        <PricingBullet>
-                          {t("public:pricingPage.subscriptionSection.monthlyCredits", {
-                            count: formatCount(plan.monthlyCredits, language),
-                          })}
-                        </PricingBullet>
-                        <PricingBullet>
-                          {t("public:pricingPage.subscriptionSection.storage", {
-                            count: formatCount(storageGb, language),
-                          })}
-                        </PricingBullet>
-                        <PricingBullet>
-                          {t("common:subscription.planFeatures.premiumModels")}
-                        </PricingBullet>
-                      </ul>
-                    </CardContent>
-                    <CardFooter>
-                      <Button onClick={openSubscriptionDialog} className="w-full gap-2">
-                        {t("public:pricingPage.subscriptionCta")}
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                );
-              })}
-            </div>
+            <SubscriptionPlanChooser
+              billingInterval={billingInterval}
+              selectedProPlanId={selectedProPlanId}
+              onBillingIntervalChange={setBillingInterval}
+              onProPlanChange={setSelectedProPlanId}
+              onPaidCta={(plan) => openSubscriptionDialog({ planId: plan.id, billingInterval })}
+            />
           </TabsContent>
 
           <TabsContent value="credits" className="mt-0">

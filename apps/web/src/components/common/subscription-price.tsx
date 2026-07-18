@@ -6,11 +6,14 @@ export type SubscriptionPriceLanguage = "zh-CN" | "en";
 const CREDIT_VALUE_BASE_PLAN =
   BERRYON_SUBSCRIPTION_PLANS.find((plan) => plan.id === "starter") ?? BERRYON_SUBSCRIPTION_PLANS[0];
 
-export function getCreditValueDiscountPercent(priceUsd: number, monthlyCredits: number) {
+export function getCreditValueDiscountPercent(
+  priceUsd: number,
+  monthlyCredits: number,
+  basePriceUsd = CREDIT_VALUE_BASE_PLAN.monthlyPriceUsd,
+) {
   if (monthlyCredits <= 0) return 0;
 
-  const baseCreditRate =
-    CREDIT_VALUE_BASE_PLAN.monthlyPriceUsd / CREDIT_VALUE_BASE_PLAN.monthlyCredits;
+  const baseCreditRate = basePriceUsd / CREDIT_VALUE_BASE_PLAN.monthlyCredits;
   const creditRate = priceUsd / monthlyCredits;
 
   return Math.max(0, Math.round((1 - creditRate / baseCreditRate) * 100));
@@ -33,13 +36,15 @@ export function formatPlanPrice(priceUsd: number, language: SubscriptionPriceLan
 export function PlanCreditPill({
   monthlyCredits,
   priceUsd,
+  basePriceUsd,
 }: {
   monthlyCredits: number;
   priceUsd: number | null;
+  basePriceUsd?: number;
 }) {
   const { t } = useTranslation("common");
   const discountPercent =
-    priceUsd === null ? 0 : getCreditValueDiscountPercent(priceUsd, monthlyCredits);
+    priceUsd === null ? 0 : getCreditValueDiscountPercent(priceUsd, monthlyCredits, basePriceUsd);
 
   if (priceUsd !== null && discountPercent <= 0) return null;
 

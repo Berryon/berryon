@@ -26,7 +26,7 @@ const MIN_REFRESH_FEEDBACK_MS = 650;
 const REFRESH_DONE_FEEDBACK_MS = 1400;
 
 export function BillingTab() {
-  const { t, i18n } = useTranslation(["public", "settings"]);
+  const { t, i18n } = useTranslation(["public", "settings", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const openRecharge = useRechargeStore((s) => s.open);
   const openSubscription = useSubscriptionStore((s) => s.open);
@@ -98,8 +98,9 @@ export function BillingTab() {
   const subscriptionStatus = userData?.plan?.subscriptionStatus ?? "inactive";
   const subscriptionNextRefreshAt = userData?.plan?.nextRefreshAt ?? null;
   const hasSubscriptionBillingAccount = planTier !== "free";
+  const exactPlanName = t(`common:subscription.plans.${planTier}.name`);
   const currentPlanLabel = hasSubscriptionBillingAccount
-    ? t("settings:billing.activePlan", { tier: planTier.toUpperCase() })
+    ? t("settings:billing.activePlan", { tier: exactPlanName })
     : t("settings:billing.payAsYouGo");
   const subscriptionStatusLabel = hasSubscriptionBillingAccount
     ? t(`settings:billing.subscriptionStatuses.${subscriptionStatus}`)

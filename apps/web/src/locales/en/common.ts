@@ -156,6 +156,8 @@ export const common = {
     planPill: "{{count}} credits",
     creditDiscount: "{{percent}}% off",
     planCta: "Subscribe",
+    starterCta: "Subscribe Starter",
+    proCta: "Subscribe Pro · {{capacity}}",
     checkoutLoading: "Opening checkout...",
     checkoutFailed: "Failed to open subscription checkout",
     topUpCta: "Use top-up today",
@@ -176,6 +178,26 @@ export const common = {
     badges: {
       popular: "Most popular",
       bestValue: "Best value",
+      lowCommitment: "Low commitment",
+      custom: "Custom",
+    },
+    publicPlans: {
+      starter: {
+        eyebrow: "Starter",
+        name: "Starter",
+        tagline: "A lower-commitment way to start creating every month.",
+      },
+      pro: {
+        eyebrow: "Pro",
+        name: "Pro",
+        tagline: "Choose the monthly capacity that fits your production rhythm.",
+      },
+    },
+    capacity: {
+      eyebrow: "Monthly capacity",
+      selected: "{{count}} credits per month",
+      ariaLabel: "Choose Pro monthly credit capacity",
+      ariaValue: "{{count}} credits per month",
     },
     sections: {
       plans: {
@@ -224,21 +246,22 @@ export const common = {
         tagline: "Full access, lighter allowance.",
       },
       creator: {
-        name: "Creator",
-        tagline: "More room for regular production.",
+        name: "Pro · 6K",
+        tagline: "Pro access with 6,000 monthly credits.",
       },
       pro: {
-        name: "Pro",
-        tagline: "Daily creation room.",
+        name: "Pro · 10K",
+        tagline: "Pro access with 10,000 monthly credits.",
       },
       studio: {
-        name: "Studio",
-        tagline: "Highest monthly volume.",
+        name: "Pro · 24K",
+        tagline: "Pro access with 24,000 monthly credits.",
       },
     },
     planStats: {
       credits: "Monthly credits",
       gptImage2: "GPT Image 2",
+      activeTasks: "Concurrent tasks",
       storage: "Workspace storage",
     },
     planFeatures: {
@@ -313,6 +336,8 @@ export const common = {
       eyebrow: "Enterprise",
       title: "Enterprise",
       subtitle: "Custom credits, onboarding, and support for teams.",
+      letsTalk: "Let's talk",
+      customTerms: "Custom billing and terms",
       cta: "Contact us",
       items: {
         customCredits: {
@@ -336,7 +361,7 @@ export const common = {
     member: {
       title: "Included with every paid plan",
       subtitle:
-        "Starter, Creator, Pro, and Studio include the same Premium model access. Higher tiers mainly give you more monthly credits, storage, and production room.",
+        "Starter and every Pro capacity include the same Premium model access. Pro adds better credit value and lets you choose more storage and production room.",
       items: {
         monthlyGrant: {
           label: "Monthly credits",
@@ -344,7 +369,7 @@ export const common = {
         },
         priority: {
           label: "Member queue",
-          body: "Starter, Creator, Pro, and Studio all use the paid member queue.",
+          body: "Starter and every Pro capacity use the paid member queue.",
         },
         launchAccess: {
           label: "Premium image and video models",
@@ -369,12 +394,12 @@ export const common = {
         modelAccess: {
           question: "Do paid plans unlock different models?",
           answer:
-            "No. Starter, Creator, Pro, and Studio unlock the same Premium model set: Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, and Seedance 2.0. Standard models stay available on Free when you have credits.",
+            "No. Starter and every Pro capacity unlock the same Premium model set: Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, and Seedance 2.0. Standard models stay available on Free when you have credits.",
         },
         activeTasks: {
           question: "What does the active task limit mean?",
           answer:
-            "Queued and running generations both count as active tasks. Free, Starter, Creator, Pro, and Studio allow {{free}}, {{starter}}, {{creator}}, {{pro}}, and {{studio}} active tasks respectively.",
+            "Queued and running generations both count as active tasks. Free and Starter allow {{free}} and {{starter}} tasks. Pro 6K, Pro 10K, and Pro 24K allow {{creator}}, {{pro}}, and {{studio}} tasks respectively.",
         },
         topUps: {
           question: "What if I run out of credits?",
@@ -387,9 +412,9 @@ export const common = {
             "Workspace storage covers uploaded references and generated assets kept in your account. Deleting unused assets frees storage for new work.",
         },
         planChanges: {
-          question: "Can I change or cancel later?",
+          question: "Can I cancel later?",
           answer:
-            "Yes. Plan changes and cancellation are handled through billing, and in-app access follows the active subscription state returned by Stripe.",
+            "Yes. You can cancel renewal from Billing and keep paid access through the current period. Self-serve capacity changes are not available yet.",
         },
       },
     },
