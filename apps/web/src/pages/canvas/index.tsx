@@ -165,6 +165,7 @@ export function CanvasPage() {
 
   return (
     <TldrawCanvas
+      key={project.id}
       projectId={project.id}
       projectName={project.name}
       canvasData={project.canvasData}
@@ -174,6 +175,7 @@ export function CanvasPage() {
       starterCaseId={starterCaseId}
       onStarterCaseSeeded={clearStarterCaseParam}
       initialImportMedia={initialImportMedia}
+      initialImportPending={Boolean(importMediaId)}
       onInitialImportMediaHandled={clearImportMediaParam}
       brandBrief={readyBrandBrief}
       brandContext={brandContext}

@@ -61,6 +61,7 @@ interface TldrawCanvasProps {
   starterCaseId?: string | null;
   onStarterCaseSeeded?: () => void;
   initialImportMedia?: InitialCanvasImportMedia | null;
+  initialImportPending?: boolean;
   onInitialImportMediaHandled?: () => void;
   brandBrief?: (BrandBrief & { status: "ready" }) | null;
   brandContext?: BrandContext | null;
@@ -161,6 +162,7 @@ export function TldrawCanvas({
   starterCaseId = null,
   onStarterCaseSeeded,
   initialImportMedia = null,
+  initialImportPending = false,
   onInitialImportMediaHandled,
   brandBrief = null,
   brandContext = null,
@@ -356,7 +358,10 @@ export function TldrawCanvas({
     saveStatus,
     emptyStateHydrated: starterSeedReadyKey === starterSeedKey,
     emptyStateSuppressed:
-      Boolean(starterCaseId) || Boolean(initialImportMedia) || hasInitialPendingGenerationDraft,
+      Boolean(starterCaseId) ||
+      Boolean(initialImportMedia) ||
+      Boolean(initialImportPending) ||
+      hasInitialPendingGenerationDraft,
     onInitialPendingDraftHandled: handleInitialPendingDraftHandled,
     starterCaseId,
     canSeedStarterCase: starterSeedReadyKey === starterSeedKey,
