@@ -1,4 +1,5 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { runCanvasImportSeed } from "@/lib/canvas-import-media-seed";
 import { type ImageMeta, addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { useEffect, useRef } from "react";
 import { useEditor } from "tldraw";
@@ -33,10 +34,10 @@ function toCanvasMeta(media: InitialCanvasImportMedia): Partial<ImageMeta> {
 
 export function CanvasImportMediaSeeder({
   media,
-  onImported,
+  onSettled,
 }: {
   media: InitialCanvasImportMedia | null;
-  onImported: () => void;
+  onSettled: () => void;
 }) {
   const editor = useEditor();
   const importedMediaIdRef = useRef<string | null>(null);
@@ -48,27 +49,27 @@ export function CanvasImportMediaSeeder({
     importedMediaIdRef.current = currentMedia.id;
     let cancelled = false;
 
-    async function importMedia() {
-      try {
+    void runCanvasImportSeed({
+      placeMedia: async () => {
         const meta = toCanvasMeta(currentMedia);
         if (currentMedia.mediaType === "video") {
           await addVideoFromUrl(editor, currentMedia.r2Url, meta);
         } else {
           await addImageFromUrl(editor, currentMedia.r2Url, meta);
         }
-        requestCanvasSave();
-        if (!cancelled) onImported();
-      } catch (error) {
-        importedMediaIdRef.current = null;
+      },
+      requestSave: requestCanvasSave,
+      onSettled,
+      reportFailure: (error) => {
         console.error("Failed to import media into canvas:", error);
-      }
-    }
+      },
+      isCancelled: () => cancelled,
+    });
 
-    void importMedia();
     return () => {
       cancelled = true;
     };
-  }, [editor, media, onImported]);
+  }, [editor, media, onSettled]);
 
   return null;
 }

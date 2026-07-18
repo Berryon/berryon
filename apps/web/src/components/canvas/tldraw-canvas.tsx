@@ -102,7 +102,7 @@ function InFrontOfTheCanvas() {
       />
       <CanvasImportMediaSeeder
         media={props?.initialImportMedia ?? null}
-        onImported={props?.onInitialImportMediaHandled ?? (() => undefined)}
+        onSettled={props?.onInitialImportMediaHandled ?? (() => undefined)}
       />
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
