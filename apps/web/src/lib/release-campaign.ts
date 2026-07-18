@@ -7,6 +7,16 @@ export const ACTIVE_RELEASE_CAMPAIGN = {
   showcaseHref: "/showcase/getting-started",
 } as const;
 
+export function getReleaseCampaignStorage(windowLike: {
+  readonly localStorage: Storage;
+}): Storage | null {
+  try {
+    return windowLike.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function readSeenReleaseCampaignIds(storage: Pick<Storage, "getItem">): string[] {
   try {
     const raw = storage.getItem(RELEASE_CAMPAIGN_STORAGE_KEY);

@@ -4,6 +4,7 @@ import {
   ACTIVE_RELEASE_CAMPAIGN,
   MAX_SEEN_RELEASE_CAMPAIGNS,
   RELEASE_CAMPAIGN_STORAGE_KEY,
+  getReleaseCampaignStorage,
   markReleaseCampaignSeen,
   readSeenReleaseCampaignIds,
   shouldShowReleaseCampaign,
@@ -101,4 +102,14 @@ test("storage read and write failures do not block the campaign", () => {
   assert.deepEqual(readSeenReleaseCampaignIds(readFailure), []);
   assert.equal(shouldShowReleaseCampaign(readFailure, ACTIVE_RELEASE_CAMPAIGN.id), true);
   assert.doesNotThrow(() => markReleaseCampaignSeen(writeFailure, ACTIVE_RELEASE_CAMPAIGN.id));
+});
+
+test("storage accessor catches a throwing localStorage property getter", () => {
+  const windowLike = {
+    get localStorage(): Storage {
+      throw new Error("storage property unavailable");
+    },
+  };
+
+  assert.equal(getReleaseCampaignStorage(windowLike), null);
 });

@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useSession } from "@/lib/auth-client";
 import {
   ACTIVE_RELEASE_CAMPAIGN,
+  getReleaseCampaignStorage,
   markReleaseCampaignSeen,
   shouldShowReleaseCampaign,
 } from "@/lib/release-campaign";
@@ -16,12 +17,17 @@ export function ReleaseCampaignDialog() {
   const { t } = useTranslation("app");
   const [isOpen, setIsOpen] = useState(() => {
     if (typeof window === "undefined") return false;
-    return shouldShowReleaseCampaign(window.localStorage, ACTIVE_RELEASE_CAMPAIGN.id);
+    const storage = getReleaseCampaignStorage(window);
+    if (!storage) return true;
+    return shouldShowReleaseCampaign(storage, ACTIVE_RELEASE_CAMPAIGN.id);
   });
 
   const dismiss = useCallback(() => {
     if (typeof window !== "undefined") {
-      markReleaseCampaignSeen(window.localStorage, ACTIVE_RELEASE_CAMPAIGN.id);
+      const storage = getReleaseCampaignStorage(window);
+      if (storage) {
+        markReleaseCampaignSeen(storage, ACTIVE_RELEASE_CAMPAIGN.id);
+      }
     }
     setIsOpen(false);
   }, []);
