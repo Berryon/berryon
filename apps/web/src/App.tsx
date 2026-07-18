@@ -44,6 +44,11 @@ const CanvasPage = lazy(() =>
 const CanvasNewPage = lazy(() =>
   import("./pages/canvas/new").then((m) => ({ default: m.CanvasNewPage })),
 );
+const ShowcaseGettingStartedPage = lazy(() =>
+  import("./pages/showcase/getting-started").then((m) => ({
+    default: m.ShowcaseGettingStartedPage,
+  })),
+);
 const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
 );
@@ -276,6 +281,14 @@ function App() {
 
               {/* Protected routes - Canvas (full screen) */}
               <Route element={<CanvasLayout />}>
+                <Route
+                  path={ROUTES.SHOWCASE_GETTING_STARTED}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <ShowcaseGettingStartedPage />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path={ROUTES.CANVAS_NEW}
                   element={

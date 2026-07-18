@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import test from "node:test";
 import { ROUTES, getNewCanvasRoute } from "./routes";
+
+const appSource = readFileSync(resolve(import.meta.dirname, "../App.tsx"), "utf8");
 
 test("session-aware home is the root route", () => {
   assert.equal(ROUTES.HOME, "/");
@@ -13,6 +17,12 @@ test("explore index route is owned by the app", () => {
 test("moodboards are a standalone app route", () => {
   assert.equal(ROUTES.MOODBOARDS, "/moodboards");
   assert.equal(ROUTES.MOODBOARD_DETAIL, "/moodboards/:id");
+});
+
+test("getting started showcase has a permanent protected canvas route", () => {
+  assert.equal(ROUTES.SHOWCASE_GETTING_STARTED, "/showcase/getting-started");
+  assert.match(appSource, /path=\{ROUTES\.SHOWCASE_GETTING_STARTED\}/);
+  assert.match(appSource, /<ShowcaseGettingStartedPage \/>/);
 });
 
 test("new canvas route can carry marketing import media without a project id", () => {
