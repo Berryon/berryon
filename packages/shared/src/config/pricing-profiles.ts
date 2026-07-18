@@ -4,6 +4,7 @@ export type PricingProfileId =
   | "image-basic"
   | "image-premium"
   | "image-flat"
+  | "image-seedream-lite"
   | "image-seedream-pro"
   | "image-matrix"
   | "image-gpt2"
@@ -126,12 +127,17 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "4K": creditsFromUsdCost(0.3),
     },
   },
-  // Flat-rate models: seedream-4.5 ($0.03), seedream-5-lite ($0.035),
-  // flux-2-pro ($0.03). The shared flat profile uses the higher $0.035
-  // anchor so they land in the same 6-credit band.
+  // Shared flat-rate profile for seedream-4.5 and flux-2-pro. Preserve their
+  // current 6-credit band independently from provider-specific repricing.
   "image-flat": {
     id: "image-flat",
     baseCredits: creditsFromUsdCost(0.035),
+    roundingUnit: 2,
+  },
+  // Seedream 5 Lite via APIMart: live 2K generation costs $0.028 per output.
+  "image-seedream-lite": {
+    id: "image-seedream-lite",
+    baseCredits: creditsFromUsdCost(0.028),
     roundingUnit: 2,
   },
   // Seedream 5 Pro via APIMart: 1K=$0.036, 2K=$0.072 per output.

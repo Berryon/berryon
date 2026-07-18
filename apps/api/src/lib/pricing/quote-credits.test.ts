@@ -79,14 +79,8 @@ describe("quote credits", () => {
     ).toBe(24); // 6 × 4
   });
 
-  it("seedream-5-lite (flat) = 6 credits", () => {
-    expect(
-      quoteImageCredits({
-        modelId: "seedream-5-lite",
-        imageSize: "2K",
-        numberOfImages: 1,
-      }).finalCredits,
-    ).toBe(6);
+  it("seedream-5-lite (flat) = 4 credits per image", () => {
+    expect(quoteImageCredits({ modelId: "seedream-5-lite", imageSize: "2K" }).finalCredits).toBe(4);
   });
 
   it("flux-2-pro (flat) = 6 credits regardless of size", () => {
