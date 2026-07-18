@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
+import { getCurrentPageShapeCount, shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
 import { ROUTES } from "@/lib/routes";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { ImageSquare, PlayCircle, Sparkle, UploadSimple } from "@phosphor-icons/react";
@@ -18,10 +18,10 @@ export function CanvasEmptyState({ hydrated, suppressed }: CanvasEmptyStateProps
   const editor = useEditor();
   const navigate = useNavigate();
   const { t } = useTranslation("canvas");
-  const [shapeCount, setShapeCount] = useState(() => editor.getCurrentPageShapes().length);
+  const [shapeCount, setShapeCount] = useState(() => getCurrentPageShapeCount(editor));
 
   const syncShapeCount = useCallback(() => {
-    setShapeCount(editor.getCurrentPageShapes().length);
+    setShapeCount(getCurrentPageShapeCount(editor));
   }, [editor]);
 
   useEffect(() => {

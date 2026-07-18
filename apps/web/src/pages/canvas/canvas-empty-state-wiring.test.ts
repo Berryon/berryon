@@ -13,8 +13,16 @@ test("CanvasPage remounts TldrawCanvas when the project id changes", () => {
   assert.match(canvasPageSource, /<TldrawCanvas\s+key=\{project\.id\}/);
 });
 
-test("an unresolved import intent suppresses the empty state before media resolves", () => {
-  assert.match(canvasPageSource, /initialImportPending=\{Boolean\(importMediaId\)\}/);
+test("only an enabled and currently pending remote import suppresses the empty state", () => {
+  assert.match(canvasPageSource, /isPending: isMarketingImportPending/);
+  assert.match(
+    canvasPageSource,
+    /const initialImportPending = shouldSuppressCanvasEmptyStateForImport\(\{/,
+  );
+  assert.match(canvasPageSource, /shouldLoadRemoteImport:\s*shouldLoadMarketingImportMedia/);
+  assert.match(canvasPageSource, /remoteImportPending:\s*isMarketingImportPending/);
+  assert.match(canvasPageSource, /initialImportPending=\{initialImportPending\}/);
+  assert.doesNotMatch(canvasPageSource, /initialImportPending=\{Boolean\(importMediaId\)\}/);
   assert.match(tldrawCanvasSource, /initialImportPending\?: boolean;/);
   assert.match(tldrawCanvasSource, /Boolean\(initialImportPending\)/);
 });

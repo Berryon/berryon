@@ -5,6 +5,7 @@ import { useBrandBrief } from "@/hooks/use-brand-brief";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { buildBrandContextForAgent, isReadyBrandBrief } from "@/lib/brand-brief";
+import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-state";
 import { ROUTES, getBrandSetupRoute } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
 import type { ApiResponse } from "@repo/shared";
@@ -63,7 +64,7 @@ export function CanvasPage() {
   }, [importMediaId, project]);
   const shouldLoadMarketingImportMedia =
     !!project && !!importMediaId && !!marketingTaskId && !projectImportMedia;
-  const { data: marketingImportMedia } = useQuery({
+  const { data: marketingImportMedia, isPending: isMarketingImportPending } = useQuery({
     queryKey: ["marketing-tool-import-media", marketingTaskId, importMediaId],
     queryFn: () => fetchMarketingImportMedia(marketingTaskId ?? "", importMediaId ?? ""),
     enabled: shouldLoadMarketingImportMedia,
@@ -71,6 +72,10 @@ export function CanvasPage() {
     staleTime: Number.POSITIVE_INFINITY,
   });
   const initialImportMedia = projectImportMedia ?? marketingImportMedia ?? null;
+  const initialImportPending = shouldSuppressCanvasEmptyStateForImport({
+    shouldLoadRemoteImport: shouldLoadMarketingImportMedia,
+    remoteImportPending: isMarketingImportPending,
+  });
   const shouldRedirectToBrandSetup =
     !!project && brandBriefData?.exists === true && !readyBrandBrief;
 
@@ -175,7 +180,7 @@ export function CanvasPage() {
       starterCaseId={starterCaseId}
       onStarterCaseSeeded={clearStarterCaseParam}
       initialImportMedia={initialImportMedia}
-      initialImportPending={Boolean(importMediaId)}
+      initialImportPending={initialImportPending}
       onInitialImportMediaHandled={clearImportMediaParam}
       brandBrief={readyBrandBrief}
       brandContext={brandContext}
