@@ -53,10 +53,6 @@ export type BerryonSubscriptionPlan = Readonly<{
   monthlyPriceUsd: number;
   annualMonthlyPriceUsd: number;
   monthlyCredits: number;
-  lovartComparison: Readonly<{
-    credits: number;
-    planKey: "starter" | "basic" | "pro" | "ultimate";
-  }> | null;
   featured: boolean;
 }>;
 
@@ -67,7 +63,6 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 19,
     annualMonthlyPriceUsd: 16,
     monthlyCredits: 2000,
-    lovartComparison: { credits: 2000, planKey: "starter" },
     featured: false,
   },
   {
@@ -76,7 +71,6 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 45,
     annualMonthlyPriceUsd: 35,
     monthlyCredits: 6000,
-    lovartComparison: null,
     featured: false,
   },
   {
@@ -85,7 +79,6 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 69,
     annualMonthlyPriceUsd: 49,
     monthlyCredits: 10000,
-    lovartComparison: { credits: 3500, planKey: "basic" },
     featured: true,
   },
   {
@@ -94,7 +87,6 @@ export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
     monthlyPriceUsd: 159,
     annualMonthlyPriceUsd: 119,
     monthlyCredits: 24000,
-    lovartComparison: { credits: 11000, planKey: "pro" },
     featured: false,
   },
 ] as const;

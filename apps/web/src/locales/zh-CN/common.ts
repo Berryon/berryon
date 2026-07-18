@@ -306,7 +306,6 @@ export const common = {
         nanoBananaPro: "Nano Banana Pro · 1K",
         seedance2: "Seedance 2.0",
         modelAccess: "模型权限",
-        sameTierAdvantage: "Lovart",
         bestFor: "适合场景",
       },
       creditValue: "{{count}} 算力",
@@ -314,10 +313,8 @@ export const common = {
       freeOutputValue: "赠送算力",
       paidOnlyValue: "付费开放",
       notApplicableValue: "—",
-      noDirectComparison: "暂无直接公开对标档位",
       imageValue: "{{count}} 张图",
       videoValue: "{{count}} 秒视频",
-      advantageValue: "多 {{count}} 张",
       modelAccessValues: {
         free: "标准模型权限",
         starter: "高级图片和视频模型",

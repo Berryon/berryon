@@ -313,7 +313,6 @@ export const common = {
         nanoBananaPro: "Nano Banana Pro · 1K",
         seedance2: "Seedance 2.0",
         modelAccess: "Model access",
-        sameTierAdvantage: "Lovart",
         bestFor: "Best for",
       },
       creditValue: "{{count}} credits",
@@ -321,10 +320,8 @@ export const common = {
       freeOutputValue: "Granted credits",
       paidOnlyValue: "Paid only",
       notApplicableValue: "—",
-      noDirectComparison: "No direct public tier",
       imageValue: "{{count}} images",
       videoValue: "{{count}}s video",
-      advantageValue: "+{{count}} images",
       modelAccessValues: {
         free: "Standard model access",
         starter: "Premium image and video models",
