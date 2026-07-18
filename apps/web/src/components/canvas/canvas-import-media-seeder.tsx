@@ -1,5 +1,8 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { runCanvasImportSeed } from "@/lib/canvas-import-media-seed";
+import {
+  createCanvasImportSeedLifecycle,
+  runCanvasImportSeed,
+} from "@/lib/canvas-import-media-seed";
 import { type ImageMeta, addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { useEffect, useRef } from "react";
 import { useEditor } from "tldraw";
@@ -40,13 +43,18 @@ export function CanvasImportMediaSeeder({
   onSettled: () => void;
 }) {
   const editor = useEditor();
-  const importedMediaIdRef = useRef<string | null>(null);
+  const onSettledRef = useRef(onSettled);
+  onSettledRef.current = onSettled;
+  const lifecycleRef = useRef<ReturnType<typeof createCanvasImportSeedLifecycle> | null>(null);
+  if (!lifecycleRef.current) {
+    lifecycleRef.current = createCanvasImportSeedLifecycle(onSettledRef);
+  }
+  const lifecycle = lifecycleRef.current;
 
   useEffect(() => {
-    if (!media?.r2Url || importedMediaIdRef.current === media.id) return;
+    if (!media?.r2Url || !lifecycle.begin(media.id)) return;
 
     const currentMedia = media;
-    importedMediaIdRef.current = currentMedia.id;
     let cancelled = false;
 
     void runCanvasImportSeed({
@@ -59,8 +67,9 @@ export function CanvasImportMediaSeeder({
         }
       },
       requestSave: requestCanvasSave,
-      onSettled,
+      onSettled: lifecycle.settle,
       reportFailure: (error) => {
+        lifecycle.fail(currentMedia.id);
         console.error("Failed to import media into canvas:", error);
       },
       isCancelled: () => cancelled,
@@ -69,7 +78,7 @@ export function CanvasImportMediaSeeder({
     return () => {
       cancelled = true;
     };
-  }, [editor, media, onSettled]);
+  }, [editor, lifecycle, media]);
 
   return null;
 }

@@ -6,6 +6,28 @@ interface CanvasImportSeedDependencies {
   isCancelled?: () => boolean;
 }
 
+interface SettledCallbackRef {
+  current: () => void;
+}
+
+export function createCanvasImportSeedLifecycle(onSettledRef: SettledCallbackRef) {
+  let importedMediaId: string | null = null;
+
+  return {
+    begin(mediaId: string) {
+      if (importedMediaId === mediaId) return false;
+      importedMediaId = mediaId;
+      return true;
+    },
+    fail(mediaId: string) {
+      if (importedMediaId === mediaId) importedMediaId = null;
+    },
+    settle() {
+      onSettledRef.current();
+    },
+  };
+}
+
 export async function runCanvasImportSeed({
   placeMedia,
   requestSave,
