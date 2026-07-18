@@ -1,26 +1,30 @@
 import {
   type SubscriptionBillingInterval,
   type SubscriptionStatus,
+  getPlanEntitlements,
   isPaidPlanTier,
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
-import { orders, user } from "../db/schema";
-import { addPermanentCredits, ensureSubscriptionAllowance } from "../lib/credits-service";
+import { user } from "../db/schema";
+import { ensureSubscriptionAllowance } from "../lib/credits-service";
+import type { CreditExecutor } from "../lib/credits-service";
+import {
+  type StripePaymentNotificationContext,
+  enqueueStripePaymentNotification,
+} from "../lib/payment-notifications/enqueue";
 import { getStripe } from "../lib/stripe";
-import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 import { getSubscriptionPlanByStripePriceId } from "../lib/stripe-subscription-prices";
+export {
+  processPaidCheckoutSession,
+  processSubscriptionCheckoutSession,
+} from "./stripe-checkout-processing";
 import {
   type StripeSubscriptionRetriever,
   getInvoiceSubscriptionReference,
   resolveInvoiceSubscription,
 } from "./stripe-invoice-subscriptions";
-
-type CheckoutProcessResult =
-  | { status: "created"; userId: string; credits: number; stripeSessionId: string }
-  | { status: "already_processed"; stripeSessionId: string }
-  | { status: "skipped"; reason: string; stripeSessionId: string };
 
 type SubscriptionProcessResult =
   | { status: "updated"; userId: string; stripeSubscriptionId: string }
@@ -30,6 +34,18 @@ type InvoiceProcessResult =
   | { status: "granted"; userId: string; stripeSubscriptionId: string }
   | { status: "updated"; userId: string; stripeSubscriptionId: string }
   | { status: "skipped"; reason: string; stripeSubscriptionId: string };
+
+export type StripeSubscriptionNotificationContext = StripePaymentNotificationContext & {
+  eventType:
+    | "customer.subscription.created"
+    | "customer.subscription.updated"
+    | "customer.subscription.deleted";
+  previousAttributes?: Partial<Stripe.Subscription>;
+};
+
+type StripeInvoiceNotificationContext = StripePaymentNotificationContext & {
+  invoice: Stripe.Invoice;
+};
 
 function getStripeId(value: string | { id: string } | null | undefined) {
   if (!value) return null;
@@ -101,160 +117,8 @@ function getPlanFromSubscription(subscription: Stripe.Subscription) {
   return undefined;
 }
 
-export async function processPaidCheckoutSession(
-  session: Stripe.Checkout.Session,
-): Promise<CheckoutProcessResult> {
-  // Only handle one-time payment checkouts (not subscriptions)
-  if (session.mode !== "payment") {
-    return { status: "skipped", reason: "not_payment_mode", stripeSessionId: session.id };
-  }
-
-  const userId = session.metadata?.userId;
-  const packageId = session.metadata?.packageId;
-  const creditsStr = session.metadata?.credits;
-
-  if (!userId || !packageId || !creditsStr) {
-    console.error("Missing required metadata in webhook:", session.metadata);
-    return { status: "skipped", reason: "missing_metadata", stripeSessionId: session.id };
-  }
-
-  const credits = Number.parseInt(creditsStr, 10);
-  if (Number.isNaN(credits)) {
-    return { status: "skipped", reason: "invalid_credits", stripeSessionId: session.id };
-  }
-
-  const stripeCustomerId = getCheckoutSessionCustomerId(session);
-
-  return db.transaction(async (tx) => {
-    if (stripeCustomerId) {
-      await tx
-        .update(user)
-        .set({ stripeCustomerId, updatedAt: new Date() })
-        .where(eq(user.id, userId));
-    }
-
-    // Idempotency check
-    const existingOrder = await tx.query.orders.findFirst({
-      where: eq(orders.stripeSessionId, session.id),
-    });
-    if (existingOrder) {
-      if (existingOrder.status !== "completed") {
-        await tx
-          .update(orders)
-          .set({
-            userId,
-            packageId,
-            amount: session.amount_total ?? existingOrder.amount,
-            currency: session.currency ?? existingOrder.currency,
-            credits,
-            status: "completed",
-            updatedAt: new Date(),
-          })
-          .where(eq(orders.stripeSessionId, session.id));
-
-        await addPermanentCredits(
-          userId,
-          credits,
-          "purchase",
-          {
-            packageId,
-            stripeSessionId: session.id,
-            amount: session.amount_total,
-            currency: session.currency,
-          },
-          tx,
-        );
-
-        console.log(`Pending order completed: ${credits} credits added to user ${userId}`);
-        return { status: "created", userId, credits, stripeSessionId: session.id };
-      }
-
-      console.log(`Order already processed for session ${session.id}`);
-      return { status: "already_processed", stripeSessionId: session.id };
-    }
-
-    await tx.insert(orders).values({
-      userId,
-      packageId,
-      amount: session.amount_total ?? 0,
-      currency: session.currency ?? "usd",
-      credits,
-      status: "completed",
-      stripeSessionId: session.id,
-    });
-
-    await addPermanentCredits(
-      userId,
-      credits,
-      "purchase",
-      {
-        packageId,
-        stripeSessionId: session.id,
-        amount: session.amount_total,
-        currency: session.currency,
-      },
-      tx,
-    );
-
-    console.log(`Order completed: ${credits} credits added to user ${userId}`);
-    return { status: "created", userId, credits, stripeSessionId: session.id };
-  });
-}
-
-export async function processSubscriptionCheckoutSession(
-  session: Stripe.Checkout.Session,
-): Promise<SubscriptionProcessResult> {
-  if (session.mode !== "subscription") {
-    return { status: "skipped", reason: "not_subscription_mode", stripeSubscriptionId: session.id };
-  }
-
-  const userId = session.metadata?.userId;
-  const tier = session.metadata?.planTier;
-  const interval = session.metadata?.billingInterval;
-  const stripeSubscriptionId = getStripeId(session.subscription as Stripe.Subscription | string);
-  if (
-    !userId ||
-    !tier ||
-    !isPaidPlanTier(tier) ||
-    !isBillingInterval(interval) ||
-    !stripeSubscriptionId
-  ) {
-    return {
-      status: "skipped",
-      reason: "missing_subscription_metadata",
-      stripeSubscriptionId: session.id,
-    };
-  }
-
-  const stripeCustomerId = getCheckoutSessionCustomerId(session);
-  await db.transaction(async (tx) => {
-    const [currentUser] = await tx
-      .select({ subscriptionStatus: user.subscriptionStatus })
-      .from(user)
-      .where(eq(user.id, userId))
-      .for("update");
-
-    if (!currentUser) return;
-
-    await tx
-      .update(user)
-      .set({
-        ...(stripeCustomerId ? { stripeCustomerId } : {}),
-        stripeSubscriptionId,
-        planTier: tier,
-        subscriptionStatus: isEntitledSubscriptionStatus(currentUser.subscriptionStatus)
-          ? currentUser.subscriptionStatus
-          : "inactive",
-        subscriptionBillingInterval: interval,
-        updatedAt: new Date(),
-      })
-      .where(eq(user.id, userId));
-  });
-
-  return { status: "updated", userId, stripeSubscriptionId };
-}
-
-export async function processStripeSubscription(
+async function syncStripeSubscription(
+  executor: CreditExecutor,
   subscription: Stripe.Subscription,
 ): Promise<SubscriptionProcessResult> {
   const stripeSubscriptionId = subscription.id;
@@ -273,58 +137,91 @@ export async function processStripeSubscription(
   const stripeCustomerId = getStripeId(subscription.customer);
   const { periodStart, periodEnd } = getSubscriptionPeriod(subscription);
 
-  await db.transaction(async (tx) => {
-    const [currentUser] = await tx
-      .select({
-        subscriptionCurrentPeriodStart: user.subscriptionCurrentPeriodStart,
-        subscriptionStatus: user.subscriptionStatus,
-      })
-      .from(user)
-      .where(eq(user.id, userId))
-      .for("update");
+  const [currentUser] = await executor
+    .select({
+      subscriptionCurrentPeriodStart: user.subscriptionCurrentPeriodStart,
+      subscriptionStatus: user.subscriptionStatus,
+    })
+    .from(user)
+    .where(eq(user.id, userId))
+    .for("update");
 
-    if (!currentUser) return;
+  if (!currentUser) {
+    return { status: "skipped", reason: "missing_user", stripeSubscriptionId };
+  }
 
-    const alreadyHasPaidPeriod = currentUser.subscriptionCurrentPeriodStart !== null;
-    const nextSubscriptionStatus =
-      remainsEntitled &&
-      !alreadyHasPaidPeriod &&
-      !isEntitledSubscriptionStatus(currentUser.subscriptionStatus)
-        ? "inactive"
-        : subscriptionStatus;
-    const keepsEntitlement = isEntitledSubscriptionStatus(nextSubscriptionStatus);
-    const shouldSyncPaidPeriod = Boolean(periodStart && periodEnd) && !keepsEntitlement;
+  const alreadyHasPaidPeriod = currentUser.subscriptionCurrentPeriodStart !== null;
+  const nextSubscriptionStatus =
+    remainsEntitled &&
+    !alreadyHasPaidPeriod &&
+    !isEntitledSubscriptionStatus(currentUser.subscriptionStatus)
+      ? "inactive"
+      : subscriptionStatus;
+  const keepsEntitlement = isEntitledSubscriptionStatus(nextSubscriptionStatus);
+  const shouldSyncPaidPeriod = Boolean(periodStart && periodEnd) && !keepsEntitlement;
 
-    await tx
-      .update(user)
-      .set({
-        ...(stripeCustomerId ? { stripeCustomerId } : {}),
-        stripeSubscriptionId,
-        planTier: plan.tier,
-        subscriptionStatus: nextSubscriptionStatus,
-        subscriptionBillingInterval: plan.interval,
-        ...(shouldSyncPaidPeriod
-          ? {
-              subscriptionCurrentPeriodStart: periodStart,
-              subscriptionCurrentPeriodEnd: periodEnd,
-            }
-          : {}),
-        subscriptionCancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
-        updatedAt: new Date(),
-      })
-      .where(eq(user.id, userId));
+  await executor
+    .update(user)
+    .set({
+      ...(stripeCustomerId ? { stripeCustomerId } : {}),
+      stripeSubscriptionId,
+      planTier: plan.tier,
+      subscriptionStatus: nextSubscriptionStatus,
+      subscriptionBillingInterval: plan.interval,
+      ...(shouldSyncPaidPeriod
+        ? {
+            subscriptionCurrentPeriodStart: periodStart,
+            subscriptionCurrentPeriodEnd: periodEnd,
+          }
+        : {}),
+      subscriptionCancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+      updatedAt: new Date(),
+    })
+    .where(eq(user.id, userId));
 
-    if (!keepsEntitlement) {
-      await ensureSubscriptionAllowance(tx, userId);
-    }
-  });
+  if (!keepsEntitlement) {
+    await ensureSubscriptionAllowance(executor, userId);
+  }
 
   return { status: "updated", userId, stripeSubscriptionId };
+}
+
+export async function processStripeSubscription(
+  subscription: Stripe.Subscription,
+  notificationContext?: StripeSubscriptionNotificationContext,
+): Promise<SubscriptionProcessResult> {
+  return db.transaction(async (tx) => {
+    const result = await syncStripeSubscription(tx, subscription);
+    if (result.status === "skipped" || !notificationContext) return result;
+
+    const plan = getPlanFromSubscription(subscription);
+    if (!plan) return result;
+
+    const wasCancellationScheduled =
+      notificationContext.eventType === "customer.subscription.updated" &&
+      notificationContext.previousAttributes?.cancel_at_period_end === false &&
+      subscription.cancel_at_period_end === true;
+    const subscriptionEnded = notificationContext.eventType === "customer.subscription.deleted";
+
+    if (wasCancellationScheduled || subscriptionEnded) {
+      await enqueueStripePaymentNotification(tx, result.userId, notificationContext, {
+        kind: wasCancellationScheduled
+          ? "subscription_cancellation_scheduled"
+          : "subscription_ended",
+        planTier: plan.tier,
+        billingInterval: plan.interval,
+        stripeSubscriptionId: subscription.id,
+      });
+    }
+
+    return result;
+  });
 }
 
 export async function processPaidSubscriptionInvoice(
   invoice: Stripe.Invoice,
   stripe: StripeSubscriptionRetriever = getStripe(),
+  notificationContext?: StripePaymentNotificationContext,
 ): Promise<InvoiceProcessResult> {
   if (invoice.status !== "paid") {
     return { status: "skipped", reason: "invoice_not_paid", stripeSubscriptionId: invoice.id };
@@ -335,32 +232,40 @@ export async function processPaidSubscriptionInvoice(
     return { status: "skipped", reason: "missing_subscription", stripeSubscriptionId: invoice.id };
   }
 
-  return processPaidSubscriptionEntitlement(subscription);
+  const sendsPaymentNotification =
+    invoice.billing_reason === "subscription_create" ||
+    invoice.billing_reason === "subscription_cycle";
+  return processPaidSubscriptionEntitlement(
+    subscription,
+    notificationContext && sendsPaymentNotification
+      ? { ...notificationContext, invoice }
+      : undefined,
+  );
 }
 
 export async function processPaidSubscriptionEntitlement(
   subscription: Stripe.Subscription,
+  notificationContext?: StripeInvoiceNotificationContext,
 ): Promise<InvoiceProcessResult> {
   const stripeSubscriptionId = subscription.id;
-  const subscriptionResult = await processStripeSubscription(subscription);
-  if (subscriptionResult.status === "skipped") return subscriptionResult;
-
   const plan = getPlanFromSubscription(subscription);
   if (!plan) {
     return { status: "skipped", reason: "unknown_subscription_price", stripeSubscriptionId };
   }
 
-  const subscriptionStatus = toSubscriptionStatus(subscription.status);
-  if (!isEntitledSubscriptionStatus(subscriptionStatus)) {
-    return { status: "updated", userId: subscriptionResult.userId, stripeSubscriptionId };
-  }
-
   const { periodStart, periodEnd } = getSubscriptionPeriod(subscription);
-  if (!periodStart || !periodEnd) {
-    return { status: "skipped", reason: "missing_period", stripeSubscriptionId };
-  }
+  const subscriptionStatus = toSubscriptionStatus(subscription.status);
 
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    const subscriptionResult = await syncStripeSubscription(tx, subscription);
+    if (subscriptionResult.status === "skipped") return subscriptionResult;
+    if (!isEntitledSubscriptionStatus(subscriptionStatus)) {
+      return { status: "updated", userId: subscriptionResult.userId, stripeSubscriptionId };
+    }
+    if (!periodStart || !periodEnd) {
+      return { status: "skipped", reason: "missing_period", stripeSubscriptionId };
+    }
+
     await tx
       .update(user)
       .set({
@@ -375,13 +280,32 @@ export async function processPaidSubscriptionEntitlement(
       .where(eq(user.id, subscriptionResult.userId));
 
     await ensureSubscriptionAllowance(tx, subscriptionResult.userId);
-  });
 
-  return { status: "granted", userId: subscriptionResult.userId, stripeSubscriptionId };
+    if (notificationContext) {
+      const notificationKind =
+        notificationContext.invoice.billing_reason === "subscription_create"
+          ? "subscription_started"
+          : "subscription_renewed";
+      await enqueueStripePaymentNotification(tx, subscriptionResult.userId, notificationContext, {
+        kind: notificationKind,
+        amount: notificationContext.invoice.amount_paid,
+        currency: notificationContext.invoice.currency,
+        planTier: plan.tier,
+        billingInterval: plan.interval,
+        credits: getPlanEntitlements(plan.tier).monthlyCredits,
+        stripeInvoiceId: notificationContext.invoice.id,
+        stripeSubscriptionId,
+      });
+    }
+
+    return { status: "granted", userId: subscriptionResult.userId, stripeSubscriptionId };
+  });
 }
 
 export async function processSubscriptionPaymentProblem(
   invoice: Stripe.Invoice,
+  stripe?: StripeSubscriptionRetriever,
+  notificationContext?: StripePaymentNotificationContext,
 ): Promise<InvoiceProcessResult> {
   const subscriptionReference = getInvoiceSubscriptionReference(invoice);
   const stripeSubscriptionId = getStripeId(subscriptionReference);
@@ -389,24 +313,62 @@ export async function processSubscriptionPaymentProblem(
     return { status: "skipped", reason: "missing_subscription", stripeSubscriptionId: invoice.id };
   }
 
-  const [subscriptionUser] = await db
+  let [subscriptionUser] = await db
     .select({ id: user.id })
     .from(user)
     .where(eq(user.stripeSubscriptionId, stripeSubscriptionId))
     .limit(1);
 
+  let retrievedSubscription: Stripe.Subscription | null = null;
+  if (!subscriptionUser) {
+    retrievedSubscription = await resolveInvoiceSubscription(invoice, stripe ?? getStripe());
+    const metadataUserId = retrievedSubscription?.metadata?.userId;
+    if (metadataUserId) {
+      [subscriptionUser] = await db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, metadataUserId))
+        .limit(1);
+    }
+  }
   if (!subscriptionUser) {
     return { status: "skipped", reason: "missing_user", stripeSubscriptionId };
   }
 
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    if (retrievedSubscription) {
+      const syncResult = await syncStripeSubscription(tx, retrievedSubscription);
+      if (syncResult.status === "skipped") return syncResult;
+    }
+
     await tx
       .update(user)
       .set({ subscriptionStatus: "past_due", updatedAt: new Date() })
       .where(eq(user.id, subscriptionUser.id));
 
     await ensureSubscriptionAllowance(tx, subscriptionUser.id);
-  });
 
-  return { status: "updated", userId: subscriptionUser.id, stripeSubscriptionId };
+    if (notificationContext) {
+      const [account] = await tx
+        .select({
+          planTier: user.planTier,
+          billingInterval: user.subscriptionBillingInterval,
+        })
+        .from(user)
+        .where(eq(user.id, subscriptionUser.id));
+      const paidPlanTier = account && isPaidPlanTier(account.planTier) ? account.planTier : null;
+      await enqueueStripePaymentNotification(tx, subscriptionUser.id, notificationContext, {
+        kind: "subscription_payment_failed",
+        amount: invoice.amount_due,
+        currency: invoice.currency,
+        planTier: paidPlanTier,
+        billingInterval: account?.billingInterval ?? null,
+        credits: paidPlanTier ? getPlanEntitlements(paidPlanTier).monthlyCredits : null,
+        stripeInvoiceId: invoice.id,
+        stripeSubscriptionId,
+      });
+    }
+
+    return { status: "updated", userId: subscriptionUser.id, stripeSubscriptionId };
+  });
 }

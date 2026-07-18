@@ -52,6 +52,29 @@ async function processReservedStripeWebhookEvent(
   }
 }
 
+function paymentNotificationContext(event: Stripe.Event) {
+  return {
+    stripeEventId: event.id,
+    livemode: event.livemode,
+    occurredAt: new Date(event.created * 1000),
+  };
+}
+
+function subscriptionNotificationContext(
+  event: Stripe.Event & {
+    type:
+      | "customer.subscription.created"
+      | "customer.subscription.updated"
+      | "customer.subscription.deleted";
+  },
+) {
+  return {
+    ...paymentNotificationContext(event),
+    eventType: event.type,
+    previousAttributes: event.data.previous_attributes as Partial<Stripe.Subscription> | undefined,
+  };
+}
+
 export async function processStripeWebhookEvent(
   event: Stripe.Event,
   stripe?: StripeSubscriptionRetriever,
@@ -59,23 +82,35 @@ export async function processStripeWebhookEvent(
   return processReservedStripeWebhookEvent(event, async () => {
     switch (event.type) {
       case "checkout.session.completed":
-        await processPaidCheckoutSession(event.data.object as Stripe.Checkout.Session);
+      case "checkout.session.async_payment_succeeded":
+        await processPaidCheckoutSession(
+          event.data.object as Stripe.Checkout.Session,
+          paymentNotificationContext(event),
+        );
         await processSubscriptionCheckoutSession(event.data.object as Stripe.Checkout.Session);
         break;
       case "invoice.paid":
         await processPaidSubscriptionInvoice(
           event.data.object as Stripe.Invoice,
           stripe ?? getStripe(),
+          paymentNotificationContext(event),
         );
         break;
       case "invoice.payment_failed":
       case "invoice.payment_action_required":
-        await processSubscriptionPaymentProblem(event.data.object as Stripe.Invoice);
+        await processSubscriptionPaymentProblem(
+          event.data.object as Stripe.Invoice,
+          stripe ?? getStripe(),
+          paymentNotificationContext(event),
+        );
         break;
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
-        await processStripeSubscription(event.data.object as Stripe.Subscription);
+        await processStripeSubscription(
+          event.data.object as Stripe.Subscription,
+          subscriptionNotificationContext(event),
+        );
         break;
       default:
         break;
@@ -86,7 +121,10 @@ export async function processStripeWebhookEvent(
 export async function processStripeCreditWebhookEvent(
   event: Stripe.Event,
 ): Promise<WebhookEventProcessResult> {
-  if (event.type !== "checkout.session.completed") {
+  if (
+    event.type !== "checkout.session.completed" &&
+    event.type !== "checkout.session.async_payment_succeeded"
+  ) {
     return { status: "ignored", reason: "unsupported_credit_event", stripeEventId: event.id };
   }
 
@@ -96,7 +134,7 @@ export async function processStripeCreditWebhookEvent(
   }
 
   return processReservedStripeWebhookEvent(event, async () => {
-    await processPaidCheckoutSession(session);
+    await processPaidCheckoutSession(session, paymentNotificationContext(event));
   });
 }
 
@@ -137,16 +175,24 @@ export async function processStripeSubscriptionWebhookEvent(
         await processPaidSubscriptionInvoice(
           event.data.object as Stripe.Invoice,
           stripe ?? getStripe(),
+          paymentNotificationContext(event),
         );
         break;
       case "invoice.payment_failed":
       case "invoice.payment_action_required":
-        await processSubscriptionPaymentProblem(event.data.object as Stripe.Invoice);
+        await processSubscriptionPaymentProblem(
+          event.data.object as Stripe.Invoice,
+          stripe ?? getStripe(),
+          paymentNotificationContext(event),
+        );
         break;
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
-        await processStripeSubscription(event.data.object as Stripe.Subscription);
+        await processStripeSubscription(
+          event.data.object as Stripe.Subscription,
+          subscriptionNotificationContext(event),
+        );
         break;
       default:
         break;

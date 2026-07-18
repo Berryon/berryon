@@ -26,6 +26,7 @@ import {
 export * from "./schema-assets";
 export * from "./schema-agent-runtime";
 export * from "./schema-moodboards";
+export * from "./schema-payment-notifications";
 export * from "./schema-reward-events";
 import { assetFolders, assets } from "./schema-assets";
 import { moodboards } from "./schema-moodboards";

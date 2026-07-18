@@ -26,6 +26,9 @@ const workerEnvSchema = z.object({
   GENERATION_TASK_STALE_AFTER_MS: z.string().optional(),
   GENERATION_TASK_HEARTBEAT_INTERVAL_MS: z.string().optional(),
   GENERATION_PROVIDER_CONCURRENCY: z.string().optional(),
+  // Optional private-group payment notifications. Both values are required to enable delivery.
+  FEISHU_PAYMENT_WEBHOOK_URL: z.string().optional(),
+  FEISHU_PAYMENT_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export type WorkerEnvVars = z.infer<typeof workerEnvSchema>;
@@ -34,8 +37,8 @@ export type WorkerEnvVars = z.infer<typeof workerEnvSchema>;
  * Validates and returns worker environment variables
  * Throws an error if validation fails
  */
-export function validateWorkerEnv(): WorkerEnvVars {
-  const result = workerEnvSchema.safeParse(process.env);
+export function validateWorkerEnv(source: NodeJS.ProcessEnv = process.env): WorkerEnvVars {
+  const result = workerEnvSchema.safeParse(source);
 
   if (!result.success) {
     console.error("❌ Invalid worker environment variables:");

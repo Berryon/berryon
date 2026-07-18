@@ -166,6 +166,7 @@ The core architectural pattern. No manual type definitions cross the API boundar
 | `ai_images` | All images + videos | `source` (ai/upload), `mediaType` (image/video), `r2Key`, `r2Url`, `creditsUsed`, `duration` |
 | `ai_usage_history` | AI API call audit log | `operation`, `model`, `provider`, `creditsCharged`, `durationMs`, `success` |
 | `credit_records` | Credit balance audit trail | `type`, `amount`, `balanceBefore`, `balanceAfter`, `metadata` (jsonb) |
+| `payment_notifications` | Transactional Feishu payment outbox | `dedupeKey`, `kind`, `payload`, `status`, `attemptCount` |
 | `feedback` | Bug reports / feature requests | `type`, `status`, `adminNotes` |
 | `referrals` | Referral events | `referrerId`, `referredId`, `creditsAwarded` |
 | `agent_messages` | Agent chat history | `projectId`, `userId`, `role` (user/assistant), `content` |
@@ -361,6 +362,14 @@ POST /api/checkout → Stripe Checkout (payment mode)
 ### Credit Mutations
 
 All credit changes go through `addCredits()` / `deductCredits()` in `lib/credits-service.ts`, which atomically updates `user.credits` and inserts a `credit_records` audit row.
+
+### Owner Payment Notifications
+
+Stripe webhook transactions also insert a deduplicated `payment_notifications` outbox row for
+owner-visible payment events. The standalone Worker claims these rows with `FOR UPDATE SKIP LOCKED`,
+sends a signed interactive card to a private Feishu custom-bot webhook, and records retries or final
+delivery. Feishu latency or outages therefore do not extend Stripe webhook response time. See
+`docs/operations/payment-feishu-notifications.md` for configuration and rollout gates.
 
 ## Key Middleware
 

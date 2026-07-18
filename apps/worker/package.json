@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "tsx --import ./src/bootstrap.ts src/index.ts"
+    "start": "tsx --import ./src/bootstrap.ts src/index.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "dotenv": "^16.4.7",
@@ -14,6 +15,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
   }
 }

@@ -2,6 +2,10 @@ import { closeDatabase, getDb } from "./db";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
 import type { ClaimedTaskExecutionPayload } from "./lib/generation-task-repository";
+import {
+  resolveFeishuPaymentNotificationConfig,
+  runPaymentNotificationLoop,
+} from "./lib/payment-notifications/worker";
 import { getDefaultAIService, getDefaultR2Service } from "./middleware/services";
 import { type TaskExecutionResult, executeTask } from "./worker/execute-task";
 import { runWorkerLoop } from "./worker/loop";
@@ -26,6 +30,8 @@ export interface WorkerEnv {
   GENERATION_TASK_STALE_AFTER_MS?: string;
   GENERATION_TASK_HEARTBEAT_INTERVAL_MS?: string;
   GENERATION_PROVIDER_CONCURRENCY?: string;
+  FEISHU_PAYMENT_WEBHOOK_URL?: string;
+  FEISHU_PAYMENT_WEBHOOK_SECRET?: string;
 }
 
 type NumberSettingKey =
@@ -119,7 +125,7 @@ export async function startWorker(env: WorkerEnv) {
     apimartConfigured: Boolean(env.APIMART_API_KEY),
   });
 
-  await runWorkerLoop({
+  const generationLoop = runWorkerLoop({
     repository,
     concurrency,
     pollIntervalMs,
@@ -133,6 +139,19 @@ export async function startWorker(env: WorkerEnv) {
         runTask,
       }),
   });
+  const notificationLoop = runPaymentNotificationLoop({
+    config: resolveFeishuPaymentNotificationConfig(env),
+    signal: controller.signal,
+  }).catch(async (error) => {
+    console.error("[PaymentNotificationWorker] Supervisor contained a fatal loop error", error);
+    await waitForAbort(controller.signal);
+  });
 
-  await closeDatabase();
+  try {
+    await Promise.all([generationLoop, notificationLoop]);
+  } finally {
+    controller.abort();
+    await Promise.allSettled([generationLoop, notificationLoop]);
+    await closeDatabase();
+  }
 }
