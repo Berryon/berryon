@@ -18,6 +18,7 @@ export const ROUTES = {
   MOODBOARD_DETAIL: "/moodboards/:id",
   CANVAS_NEW: "/canvas/new",
   CANVAS: "/canvas/:id",
+  SHOWCASE_GETTING_STARTED: "/showcase/getting-started",
   BRAND_SETUP: "/brand-setup/:projectId",
   ADMIN: "/admin",
 } as const;

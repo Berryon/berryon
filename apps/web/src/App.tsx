@@ -7,6 +7,7 @@ import { CheckoutReturnHandler } from "./components/common/checkout-return-handl
 import { DialogsProvider } from "./components/common/dialogs";
 import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
+import { ReleaseCampaignDialog } from "./components/layout/release-campaign-dialog";
 import { LoadingScreen } from "./components/loading-screen";
 import { SettingsProvider } from "./components/settings/settings-context";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
@@ -42,6 +43,11 @@ const CanvasPage = lazy(() =>
 );
 const CanvasNewPage = lazy(() =>
   import("./pages/canvas/new").then((m) => ({ default: m.CanvasNewPage })),
+);
+const ShowcaseGettingStartedPage = lazy(() =>
+  import("./pages/showcase/getting-started").then((m) => ({
+    default: m.ShowcaseGettingStartedPage,
+  })),
 );
 const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
@@ -276,6 +282,14 @@ function App() {
               {/* Protected routes - Canvas (full screen) */}
               <Route element={<CanvasLayout />}>
                 <Route
+                  path={ROUTES.SHOWCASE_GETTING_STARTED}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <ShowcaseGettingStartedPage />
+                    </Suspense>
+                  }
+                />
+                <Route
                   path={ROUTES.CANVAS_NEW}
                   element={
                     <Suspense fallback={<LoadingScreen />}>
@@ -304,6 +318,7 @@ function App() {
               {/* 404 */}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            <ReleaseCampaignDialog />
             {backgroundLocation ? (
               <Routes>
                 <Route

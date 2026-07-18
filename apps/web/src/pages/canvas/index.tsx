@@ -5,12 +5,12 @@ import { useBrandBrief } from "@/hooks/use-brand-brief";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { buildBrandContextForAgent, isReadyBrandBrief } from "@/lib/brand-brief";
-import { getProjectOnboardingStatus, setProjectOnboardingStatus } from "@/lib/project-onboarding";
+import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-state";
 import { ROUTES, getBrandSetupRoute } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
 import type { ApiResponse } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -39,14 +39,10 @@ export function CanvasPage() {
   const { data: project, isLoading, error } = useProject(id || "");
   const { data: brandBriefData } = useBrandBrief(id);
   const updateProject = useUpdateProject();
-  const onboardingFromQuery = searchParams.get("onboarding") === "1";
   const starterCaseId = searchParams.get("starterCase");
   const importMediaId = searchParams.get("importMedia");
   const marketingTaskId = searchParams.get("marketingTask");
   const rechargeSuccess = searchParams.get("recharge") === "success";
-  const [shouldShowOnboarding, setShouldShowOnboarding] = useState(
-    onboardingFromQuery || getProjectOnboardingStatus() === "in_progress",
-  );
   const readyBrandBrief =
     brandBriefData?.exists && isReadyBrandBrief(brandBriefData.brief) ? brandBriefData.brief : null;
   const brandContext = useMemo(() => buildBrandContextForAgent(readyBrandBrief), [readyBrandBrief]);
@@ -68,7 +64,7 @@ export function CanvasPage() {
   }, [importMediaId, project]);
   const shouldLoadMarketingImportMedia =
     !!project && !!importMediaId && !!marketingTaskId && !projectImportMedia;
-  const { data: marketingImportMedia } = useQuery({
+  const { data: marketingImportMedia, isPending: isMarketingImportPending } = useQuery({
     queryKey: ["marketing-tool-import-media", marketingTaskId, importMediaId],
     queryFn: () => fetchMarketingImportMedia(marketingTaskId ?? "", importMediaId ?? ""),
     enabled: shouldLoadMarketingImportMedia,
@@ -76,15 +72,12 @@ export function CanvasPage() {
     staleTime: Number.POSITIVE_INFINITY,
   });
   const initialImportMedia = projectImportMedia ?? marketingImportMedia ?? null;
+  const initialImportPending = shouldSuppressCanvasEmptyStateForImport({
+    shouldLoadRemoteImport: shouldLoadMarketingImportMedia,
+    remoteImportPending: isMarketingImportPending,
+  });
   const shouldRedirectToBrandSetup =
     !!project && brandBriefData?.exists === true && !readyBrandBrief;
-
-  useEffect(() => {
-    if (onboardingFromQuery) {
-      setProjectOnboardingStatus("in_progress");
-      setShouldShowOnboarding(true);
-    }
-  }, [onboardingFromQuery]);
 
   // Handle recharge success redirect from Stripe
   useEffect(() => {
@@ -95,13 +88,6 @@ export function CanvasPage() {
     next.delete("recharge");
     setSearchParams(next, { replace: true });
   }, [rechargeSuccess, searchParams, setSearchParams, queryClient, t]);
-
-  useEffect(() => {
-    if (!onboardingFromQuery) return;
-    const next = new URLSearchParams(searchParams);
-    next.delete("onboarding");
-    setSearchParams(next, { replace: true });
-  }, [onboardingFromQuery, searchParams, setSearchParams]);
 
   const clearStarterCaseParam = useCallback(() => {
     if (!starterCaseId) return;
@@ -184,16 +170,17 @@ export function CanvasPage() {
 
   return (
     <TldrawCanvas
+      key={project.id}
       projectId={project.id}
       projectName={project.name}
       canvasData={project.canvasData}
       onSave={handleSave}
       onRename={handleRename}
       isSaving={updateProject.isPending}
-      showOnboarding={shouldShowOnboarding}
       starterCaseId={starterCaseId}
       onStarterCaseSeeded={clearStarterCaseParam}
       initialImportMedia={initialImportMedia}
+      initialImportPending={initialImportPending}
       onInitialImportMediaHandled={clearImportMediaParam}
       brandBrief={readyBrandBrief}
       brandContext={brandContext}

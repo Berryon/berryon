@@ -18,7 +18,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * Prompt-only fallbacks are restored into the canvas generation input, not
  * the agent chat panel.
  */
-export function AutoGenerateOnMount() {
+export function AutoGenerateOnMount({
+  onInitialDraftHandled,
+}: {
+  onInitialDraftHandled?: () => void;
+}) {
   const { setCurrentPrompt, projectId } = useAIStore();
   const [draft, setDraft] = useState<PendingGenerationDraft | null>(null);
   const consumedProjectId = useRef<string | null>(null);
@@ -26,7 +30,10 @@ export function AutoGenerateOnMount() {
   useEffect(() => {
     if (!projectId || draft || consumedProjectId.current === projectId) return;
     const restoredDraft = takePendingGenerationDraft(projectId);
-    if (!restoredDraft) return;
+    if (!restoredDraft) {
+      onInitialDraftHandled?.();
+      return;
+    }
     consumedProjectId.current = projectId;
     logAutoGeneration("restored pending draft from sessionStorage", {
       projectId,
@@ -34,11 +41,12 @@ export function AutoGenerateOnMount() {
       referenceCount: restoredDraft.referenceImages?.length ?? 0,
     });
     setDraft(restoredDraft);
-  }, [draft, projectId]);
+  }, [draft, onInitialDraftHandled, projectId]);
 
   const handleDone = useCallback(() => {
     setDraft(null);
-  }, []);
+    onInitialDraftHandled?.();
+  }, [onInitialDraftHandled]);
 
   if (draft && projectId) {
     return (

@@ -39,6 +39,14 @@ test("home hides canvas starter cases while the entrypoint is paused", () => {
   assert.doesNotMatch(homeContentSource, /<CanvasStarterCasesSection/);
 });
 
+test("authenticated home renders the permanent Showcase entry below the prompt", () => {
+  assert.match(homeContentSource, /import \{ ShowcaseEntryCard \}/);
+  assert.match(
+    homeContentSource,
+    /<HomePromptPanel[\s\S]*?\/>\s*\{isAuthenticated \? <ShowcaseEntryCard \/> : null\}/,
+  );
+});
+
 test("signed-out marketing launch intent remains in the URL until login", () => {
   assert.match(homeContentSource, /if \(!isAuthenticated\) \{\s*return;\s*\}/);
   assert.match(

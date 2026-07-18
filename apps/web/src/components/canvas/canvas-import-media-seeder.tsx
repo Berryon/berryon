@@ -1,4 +1,8 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
+import {
+  createCanvasImportSeedLifecycle,
+  runCanvasImportSeed,
+} from "@/lib/canvas-import-media-seed";
 import { type ImageMeta, addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { useEffect, useRef } from "react";
 import { useEditor } from "tldraw";
@@ -33,42 +37,53 @@ function toCanvasMeta(media: InitialCanvasImportMedia): Partial<ImageMeta> {
 
 export function CanvasImportMediaSeeder({
   media,
-  onImported,
+  onSettled,
 }: {
   media: InitialCanvasImportMedia | null;
-  onImported: () => void;
+  onSettled: () => void;
 }) {
   const editor = useEditor();
-  const importedMediaIdRef = useRef<string | null>(null);
+  const onSettledRef = useRef(onSettled);
+  onSettledRef.current = onSettled;
+  const lifecycleRef = useRef<ReturnType<typeof createCanvasImportSeedLifecycle> | null>(null);
+  if (!lifecycleRef.current) {
+    lifecycleRef.current = createCanvasImportSeedLifecycle(onSettledRef);
+  }
+  const lifecycle = lifecycleRef.current;
 
   useEffect(() => {
-    if (!media?.r2Url || importedMediaIdRef.current === media.id) return;
+    if (!media?.r2Url) return;
 
     const currentMedia = media;
-    importedMediaIdRef.current = currentMedia.id;
-    let cancelled = false;
+    lifecycle.attach(currentMedia.id);
+    const attempt = lifecycle.begin(currentMedia.id);
 
-    async function importMedia() {
-      try {
-        const meta = toCanvasMeta(currentMedia);
-        if (currentMedia.mediaType === "video") {
-          await addVideoFromUrl(editor, currentMedia.r2Url, meta);
-        } else {
-          await addImageFromUrl(editor, currentMedia.r2Url, meta);
-        }
-        requestCanvasSave();
-        if (!cancelled) onImported();
-      } catch (error) {
-        importedMediaIdRef.current = null;
-        console.error("Failed to import media into canvas:", error);
-      }
+    if (attempt) {
+      void runCanvasImportSeed({
+        placeMedia: async () => {
+          const meta = toCanvasMeta(currentMedia);
+          if (currentMedia.mediaType === "video") {
+            await addVideoFromUrl(editor, currentMedia.r2Url, meta);
+          } else {
+            await addImageFromUrl(editor, currentMedia.r2Url, meta);
+          }
+        },
+        requestSave: requestCanvasSave,
+        onSettled: lifecycle.settle,
+        reportFailure: (error) => {
+          lifecycle.fail(currentMedia.id, attempt);
+          console.error("Failed to import media into canvas:", error);
+        },
+        onCancelled: () => lifecycle.cancel(currentMedia.id, attempt),
+        onSucceeded: () => lifecycle.complete(currentMedia.id, attempt),
+        isCancelled: () => !lifecycle.canCommit(currentMedia.id, attempt),
+      });
     }
 
-    void importMedia();
     return () => {
-      cancelled = true;
+      lifecycle.detach(currentMedia.id);
     };
-  }, [editor, media, onImported]);
+  }, [editor, lifecycle, media]);
 
   return null;
 }
