@@ -1,6 +1,6 @@
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { placeNextToShape } from "@/lib/canvas-placement";
+import { placeNextToShape, placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { type ImageMeta, createPlaceholderShape } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
@@ -225,22 +225,19 @@ export function FloatingToolbar({
 
     try {
       const task = await submitBgRemoveTask({ projectId, imageData });
+      const aspectRatio = `${shape.props.w}:${shape.props.h}`;
 
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
         outputIndex: 0,
-        aspectRatio: `${shape.props.w}:${shape.props.h}`,
+        aspectRatio,
         modelId: "bria-rmbg-2.0",
         modelName: "Remove Background",
         prompt: "Remove background",
         imageSize: "1K",
         mediaType: "image",
         source: "generating",
-        position: {
-          x: shape.x + shape.props.w + 20,
-          y: shape.y + shape.props.h / 2,
-          anchorLeft: true,
-        },
+        position: placePlaceholderNextToShape(editor, shape.id, aspectRatio),
       });
 
       bindTask(task, shapeId);

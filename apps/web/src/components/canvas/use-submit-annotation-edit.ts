@@ -1,4 +1,5 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCallback, useState } from "react";
@@ -63,11 +64,7 @@ export function useSubmitAnnotationEdit(editor: Editor) {
           imageSize: request.imageSize,
           mediaType: "image",
           source: "generating",
-          position: {
-            x: input.sourceShape.x + input.sourceShape.props.w + 20,
-            y: input.sourceShape.y + input.sourceShape.props.h / 2,
-            anchorLeft: true,
-          },
+          position: placePlaceholderNextToShape(editor, input.sourceShape.id, request.aspectRatio),
         });
         bindTask(task, shapeId);
         requestCanvasSave();

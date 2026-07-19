@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { TFunction } from "i18next";
@@ -45,10 +46,11 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
 
       const task = json.data.task;
       upsertTasks([task]);
+      const aspectRatio = `${geometry.targetWidth}:${geometry.targetHeight}`;
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
         outputIndex: 0,
-        aspectRatio: `${geometry.targetWidth}:${geometry.targetHeight}`,
+        aspectRatio,
         modelId: task.providerModel ?? EXPAND_MODEL_ID,
         modelName: getExpandModelName(task.providerModel),
         prompt: t("floatingToolbar.expand"),
@@ -57,11 +59,7 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
         source: "generating",
         requestedWidth: geometry.targetWidth,
         requestedHeight: geometry.targetHeight,
-        position: {
-          x: shape.x + shape.props.w + 20,
-          y: shape.y + shape.props.h / 2,
-          anchorLeft: true,
-        },
+        position: placePlaceholderNextToShape(editor, shape.id, aspectRatio),
       });
 
       bindTask(task, shapeId);

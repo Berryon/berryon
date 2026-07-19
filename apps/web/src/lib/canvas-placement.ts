@@ -1,5 +1,6 @@
 import type { Editor } from "tldraw";
 import { findNonOverlappingPosition } from "./canvas-position";
+import { getPlaceholderDimensions } from "./image-assets-helpers";
 
 /**
  * Compute a position for a new shape placed next to an anchor shape,
@@ -16,4 +17,24 @@ export function placeNextToShape(
   return findNonOverlappingPosition(editor, [anchorShapeId], size.width, size.height, {
     gap: options?.gap ?? 20,
   });
+}
+
+/**
+ * Convert a collision-safe top-left placement into the center-y coordinate
+ * expected by `createPlaceholderShape`.
+ */
+export function placePlaceholderNextToShape(
+  editor: Editor,
+  anchorShapeId: string,
+  aspectRatio: string,
+  options?: { gap?: number },
+): { x: number; y: number; anchorLeft: true } {
+  const size = getPlaceholderDimensions(aspectRatio);
+  const position = placeNextToShape(editor, anchorShapeId, size, options);
+
+  return {
+    x: position.x,
+    y: position.y + size.height / 2,
+    anchorLeft: true,
+  };
 }

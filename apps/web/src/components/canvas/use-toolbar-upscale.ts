@@ -1,4 +1,5 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -120,22 +121,19 @@ export function useToolbarUpscale({
 
       // Drop a placeholder bound to the task — the polling loop will replace
       // it when finalization produces the upscaled image.
+      const aspectRatio = `${shape.props.w}:${shape.props.h}`;
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
         outputIndex: 0,
         // Preserve the source image's aspect ratio for the placeholder.
-        aspectRatio: `${shape.props.w}:${shape.props.h}`,
+        aspectRatio,
         modelId: "fal-ai/seedvr/upscale/image",
         modelName: `SeedVR2 Upscale (${factor})`,
         prompt: `Upscale ${factor}`,
         imageSize: "1K",
         mediaType: "image",
         source: "generating",
-        position: {
-          x: shape.x + shape.props.w + 20,
-          y: shape.y + shape.props.h / 2,
-          anchorLeft: true,
-        },
+        position: placePlaceholderNextToShape(editor, shape.id, aspectRatio),
       });
 
       bindTask(task, shapeId);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { placeNextToShape } from "./canvas-placement";
+import { placeNextToShape, placePlaceholderNextToShape } from "./canvas-placement";
 
 function mockEditor(existing: Array<{ id: string; x: number; y: number; w: number; h: number }>) {
   return {
@@ -11,7 +11,7 @@ function mockEditor(existing: Array<{ id: string; x: number; y: number; w: numbe
       const s = existing.find((x) => x.id === id);
       return s ? { x: s.x, y: s.y, w: s.w, h: s.h } : undefined;
     },
-    getViewportPageBounds: () => ({ x: 0, y: 0, w: 4000, h: 4000 }),
+    getViewportPageBounds: () => ({ x: -2000, y: -2000, w: 6000, h: 6000 }),
   } as unknown as Parameters<typeof placeNextToShape>[0];
 }
 
@@ -39,5 +39,33 @@ describe("placeNextToShape", () => {
     const overlaps =
       pos.x < blockerRight && newRight > 300 && pos.y < blockerBottom && newBottom > 100;
     assert.equal(overlaps, false, `expected no overlap with blocker, pos=${JSON.stringify(pos)}`);
+  });
+
+  it("keeps a reframe placeholder clear when another result already occupies the right slot", () => {
+    const editor = mockEditor([
+      { id: "source", x: 848, y: -152, w: 320, h: 320 },
+      { id: "remove-background", x: 1188, y: -152, w: 320, h: 320 },
+    ]);
+
+    const position = placePlaceholderNextToShape(editor, "source", "3:2");
+    const frame = {
+      x: position.x,
+      y: position.y - 213 / 2,
+      width: 320,
+      height: 213,
+    };
+    const blocker = { x: 1188, y: -152, width: 320, height: 320 };
+    const overlaps =
+      frame.x < blocker.x + blocker.width &&
+      frame.x + frame.width > blocker.x &&
+      frame.y < blocker.y + blocker.height &&
+      frame.y + frame.height > blocker.y;
+
+    assert.equal(position.anchorLeft, true);
+    assert.equal(
+      overlaps,
+      false,
+      `expected no overlap with blocker, frame=${JSON.stringify(frame)}`,
+    );
   });
 });
