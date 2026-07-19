@@ -11,7 +11,6 @@ import {
 import { ArrowRightIcon, ArrowsClockwiseIcon, SparkleIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 
 export function ReleaseCampaignDialog() {
   const { data: session, isPending } = useSession();
@@ -143,10 +142,15 @@ export function ReleaseCampaignDialog() {
               {t("releaseCampaign.gotIt")}
             </Button>
             <Button asChild variant="secondary" className="sm:min-w-44">
-              <Link to={ACTIVE_RELEASE_CAMPAIGN.showcaseHref} onClick={dismiss}>
-                {t("releaseCampaign.viewShowcase")}
+              <a
+                href={ACTIVE_RELEASE_CAMPAIGN.guideHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={dismiss}
+              >
+                {t("releaseCampaign.viewGuide")}
                 <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              </a>
             </Button>
           </div>
         </div>

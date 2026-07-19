@@ -1,11 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { getCurrentPageShapeCount, shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
-import { ROUTES } from "@/lib/routes";
+import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { ImageSquare, PlayCircle, Sparkle, UploadSimple } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { useEditor } from "tldraw";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
@@ -16,7 +15,6 @@ interface CanvasEmptyStateProps {
 
 export function CanvasEmptyState({ hydrated, suppressed }: CanvasEmptyStateProps) {
   const editor = useEditor();
-  const navigate = useNavigate();
   const { t } = useTranslation("canvas");
   const [shapeCount, setShapeCount] = useState(() => getCurrentPageShapeCount(editor));
 
@@ -83,12 +81,14 @@ export function CanvasEmptyState({ hydrated, suppressed }: CanvasEmptyStateProps
             <span>{t("emptyState.actions.assets")}</span>
           </Button>
           <Button
+            asChild
             className="h-auto min-h-11 justify-start whitespace-normal px-3.5 py-3 text-left"
-            onClick={() => navigate(ROUTES.SHOWCASE_GETTING_STARTED)}
             variant="ghost"
           >
-            <PlayCircle aria-hidden="true" />
-            <span>{t("emptyState.actions.showcase")}</span>
+            <a href={getFeatureGuideUrl("empty_canvas")} target="_blank" rel="noopener noreferrer">
+              <PlayCircle aria-hidden="true" />
+              <span>{t("emptyState.actions.featureGuide")}</span>
+            </a>
           </Button>
         </div>
       </div>

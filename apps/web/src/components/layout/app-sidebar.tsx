@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
+import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
+  BookOpenText,
   FolderSimple,
   House,
   ImageSquare,
@@ -123,6 +125,12 @@ export function AppSidebar({
     { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: ImageSquare },
     { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
     { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
+    {
+      title: t("sidebar.featureGuide"),
+      href: getFeatureGuideUrl("sidebar"),
+      icon: BookOpenText,
+      external: true,
+    },
     {
       title: t("sidebar.changelog"),
       href: MARKETING_CHANGELOG_URL,

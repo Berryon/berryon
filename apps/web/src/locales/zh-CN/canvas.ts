@@ -43,7 +43,7 @@ export const canvas = {
       describe: "描述你想制作的内容",
       upload: "上传图片或视频",
       assets: "从资产库中选择",
-      showcase: "了解 Berryon 如何工作",
+      featureGuide: "查看功能指南",
     },
   },
   brandSetup,

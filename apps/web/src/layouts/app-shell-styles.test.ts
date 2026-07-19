@@ -215,6 +215,18 @@ test("app sidebar links product updates to the marketing apex", () => {
   assert.doesNotMatch(sidebarSource, />\s*NEW\s*</);
 });
 
+test("app sidebar keeps the feature guide beside the durable workspace navigation", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
+
+  assert.match(sidebarSource, /title: t\("sidebar\.featureGuide"\)/);
+  assert.match(sidebarSource, /href: getFeatureGuideUrl\("sidebar"\)/);
+  assert.match(
+    sidebarSource,
+    /sidebar\.moodboards[\s\S]*sidebar\.featureGuide[\s\S]*sidebar\.changelog/,
+  );
+});
+
 test("app sidebar composes the unified commerce, invite, and account contract", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");

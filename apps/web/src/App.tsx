@@ -9,9 +9,11 @@ import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
 import { ReleaseCampaignDialog } from "./components/layout/release-campaign-dialog";
 import { LoadingScreen } from "./components/loading-screen";
+import { ExternalReplaceRedirect } from "./components/routing/external-replace-redirect";
 import { SettingsProvider } from "./components/settings/settings-context";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { useCaptureInviteCode } from "./hooks/use-capture-invite-code";
+import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
 import { useRechargeStore } from "./stores/use-recharge-store";
@@ -43,11 +45,6 @@ const CanvasPage = lazy(() =>
 );
 const CanvasNewPage = lazy(() =>
   import("./pages/canvas/new").then((m) => ({ default: m.CanvasNewPage })),
-);
-const ShowcaseGettingStartedPage = lazy(() =>
-  import("./pages/showcase/getting-started").then((m) => ({
-    default: m.ShowcaseGettingStartedPage,
-  })),
 );
 const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
@@ -150,6 +147,10 @@ function App() {
               />
               <Route path="/privacy" element={<ExternalRedirect to={MARKETING_PRIVACY_URL} />} />
               <Route path="/terms" element={<ExternalRedirect to={MARKETING_TERMS_URL} />} />
+              <Route
+                path={ROUTES.SHOWCASE_GETTING_STARTED}
+                element={<ExternalReplaceRedirect to={getFeatureGuideUrl("legacy_route")} />}
+              />
 
               {/* OAuth popup callback — standalone, no layout */}
               <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
@@ -281,14 +282,6 @@ function App() {
 
               {/* Protected routes - Canvas (full screen) */}
               <Route element={<CanvasLayout />}>
-                <Route
-                  path={ROUTES.SHOWCASE_GETTING_STARTED}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <ShowcaseGettingStartedPage />
-                    </Suspense>
-                  }
-                />
                 <Route
                   path={ROUTES.CANVAS_NEW}
                   element={

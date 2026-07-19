@@ -16,6 +16,7 @@ export const app = {
     explore: "Explore",
     assets: "Assets",
     moodboards: "Moodboards",
+    featureGuide: "Feature Guide",
     changelog: "What's new",
     collapse: "Collapse",
     expand: "Expand",
@@ -70,6 +71,6 @@ export const app = {
       },
     },
     gotIt: "Got it",
-    viewShowcase: "See how it works",
+    viewGuide: "View feature guide",
   },
 } as const;

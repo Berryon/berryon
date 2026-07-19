@@ -43,7 +43,7 @@ export const canvas = {
       describe: "Describe what you want to make",
       upload: "Upload an image or video",
       assets: "Choose from Assets",
-      showcase: "See how Berryon works",
+      featureGuide: "View the feature guide",
     },
   },
   brandSetup,

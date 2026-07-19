@@ -39,7 +39,10 @@ function createMemoryStorage(initial: Record<string, string> = {}): Storage {
 test("active release campaign announces Remix and Midjourney", () => {
   assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-07-remix-midjourney");
   assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, ["remix", "midjourney"]);
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.showcaseHref, "/showcase/getting-started");
+  assert.equal(
+    ACTIVE_RELEASE_CAMPAIGN.guideHref,
+    "https://berryon.art/zh-CN/guides/canvas?guide_source=release_dialog",
+  );
 });
 
 test("unseen campaign is visible and becomes hidden after marking it seen", () => {

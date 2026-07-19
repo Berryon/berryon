@@ -15,7 +15,6 @@ const ALL_NAMESPACES = [
   "admin",
   "canvas",
   "assets",
-  "showcase",
 ] as const;
 
 const CORE_NAMESPACES = ["common", "public", "auth", "app"] as const;
@@ -38,7 +37,6 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     admin: () => import("../locales/en/admin").then((m) => m.admin),
     canvas: () => import("../locales/en/canvas").then((m) => m.canvas),
     assets: () => import("../locales/en/assets").then((m) => m.assets),
-    showcase: () => import("../locales/en/showcase").then((m) => m.showcase),
   },
   "zh-CN": {
     common: () => import("../locales/zh-CN/common").then((m) => m.common),
@@ -53,7 +51,6 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     admin: () => import("../locales/zh-CN/admin").then((m) => m.admin),
     canvas: () => import("../locales/zh-CN/canvas").then((m) => m.canvas),
     assets: () => import("../locales/zh-CN/assets").then((m) => m.assets),
-    showcase: () => import("../locales/zh-CN/showcase").then((m) => m.showcase),
   },
 };
 

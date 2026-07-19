@@ -21,7 +21,6 @@ import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
 import { RecentProjectsSection } from "./recent-projects-section";
-import { ShowcaseEntryCard } from "./showcase-entry-card";
 
 interface HomePageContentProps {
   isAuthenticated: boolean;
@@ -308,8 +307,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onReferenceFilesDrop={acceptReferenceFiles}
         onRemoveReferenceFile={removeReferenceFile}
       />
-      {isAuthenticated ? <ShowcaseEntryCard /> : null}
-
       <CreativeRecipesSection
         selectedRecipeId={selectedRecipe?.id ?? null}
         onSelectRecipe={handleSelectRecipe}

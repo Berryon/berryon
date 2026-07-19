@@ -19,10 +19,11 @@ test("moodboards are a standalone app route", () => {
   assert.equal(ROUTES.MOODBOARD_DETAIL, "/moodboards/:id");
 });
 
-test("getting started showcase has a permanent protected canvas route", () => {
+test("legacy getting started route redirects publicly to the feature guide", () => {
   assert.equal(ROUTES.SHOWCASE_GETTING_STARTED, "/showcase/getting-started");
   assert.match(appSource, /path=\{ROUTES\.SHOWCASE_GETTING_STARTED\}/);
-  assert.match(appSource, /<ShowcaseGettingStartedPage \/>/);
+  assert.match(appSource, /getFeatureGuideUrl\("legacy_route"\)/);
+  assert.doesNotMatch(appSource, /ShowcaseGettingStartedPage/);
 });
 
 test("new canvas route can carry marketing import media without a project id", () => {

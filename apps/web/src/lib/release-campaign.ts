@@ -1,10 +1,12 @@
+import { getFeatureGuideUrl } from "./feature-guide";
+
 export const RELEASE_CAMPAIGN_STORAGE_KEY = "berryon.releaseCampaign.seenIds";
 export const MAX_SEEN_RELEASE_CAMPAIGNS = 20;
 
 export const ACTIVE_RELEASE_CAMPAIGN = {
   id: "2026-07-remix-midjourney",
   features: ["remix", "midjourney"],
-  showcaseHref: "/showcase/getting-started",
+  guideHref: getFeatureGuideUrl("release_dialog"),
 } as const;
 
 export function getReleaseCampaignStorage(windowLike: {

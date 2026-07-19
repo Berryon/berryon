@@ -16,6 +16,7 @@ export const app = {
     explore: "探索",
     assets: "资产库",
     moodboards: "风格库",
+    featureGuide: "功能指南",
     changelog: "更新日志",
     collapse: "收起",
     expand: "展开",
@@ -69,6 +70,6 @@ export const app = {
       },
     },
     gotIt: "知道了",
-    viewShowcase: "看看如何使用",
+    viewGuide: "查看功能指南",
   },
 } as const;
