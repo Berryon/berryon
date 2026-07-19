@@ -4,7 +4,23 @@ export const chat = {
   sendMessage: "Send message",
   assistantName: "AI Assistant",
   betaLabel: "Beta",
-  emptyDescription: "Describe what you want and I'll help you create it",
+  emptyTitle: "Start with a real task",
+  emptyDescription: "Choose an example, or describe your own idea below.",
+  starterLabel: "Examples",
+  starterPrompts: {
+    campaign: {
+      title: "Create a campaign visual",
+      prompt: "Create a premium campaign visual for a new sparkling water brand.",
+    },
+    directions: {
+      title: "Explore visual directions",
+      prompt: "Give me three distinct visual directions for a social media launch campaign.",
+    },
+    plan: {
+      title: "Plan before creating",
+      prompt: "Ask me three questions, then help me plan a cohesive set of brand visuals.",
+    },
+  },
   selectedLabel: "Selected:",
   selectedContextLabel: "Context",
   clearSelectedContext: "Clear selected context",

@@ -38,12 +38,24 @@ export const canvas = {
   emptyState: {
     eyebrow: "Start anywhere",
     title: "What would you like to create?",
-    description: "Describe an idea, bring in your own media, or explore what Berryon can do.",
+    description: "Choose a starting point. You can change every detail once it is on the canvas.",
     actions: {
-      describe: "Describe what you want to make",
-      upload: "Upload an image or video",
-      assets: "Choose from Assets",
-      featureGuide: "View the feature guide",
+      image: {
+        title: "Generate an image",
+        description: "Add an image card and start with a prompt.",
+      },
+      video: {
+        title: "Generate a video",
+        description: "Add a video card and choose how it should move.",
+      },
+      agent: {
+        title: "Talk to Agent",
+        description: "Describe a task and let Agent work with the canvas.",
+      },
+      upload: {
+        title: "Upload media",
+        description: "Bring an image or video into this project.",
+      },
     },
   },
   brandSetup,

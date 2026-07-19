@@ -4,7 +4,23 @@ export const chat = {
   sendMessage: "发送消息",
   assistantName: "AI 助手",
   betaLabel: "Beta",
-  emptyDescription: "描述你想要的内容，我来帮你创作",
+  emptyTitle: "从一个真实任务开始",
+  emptyDescription: "选择一个例子，或在下方直接说出你的想法。",
+  starterLabel: "可以这样开始",
+  starterPrompts: {
+    campaign: {
+      title: "创建一张活动主视觉",
+      prompt: "为一个新上市的气泡水品牌创建一张有高级感的活动主视觉。",
+    },
+    directions: {
+      title: "探索不同视觉方向",
+      prompt: "为一次社交媒体新品发布提供 3 个差异明显的视觉方向。",
+    },
+    plan: {
+      title: "先梳理需求再创作",
+      prompt: "先问我 3 个问题，再帮我规划一组风格统一的品牌视觉。",
+    },
+  },
   selectedLabel: "已选中:",
   selectedContextLabel: "上下文",
   clearSelectedContext: "清除选中上下文",

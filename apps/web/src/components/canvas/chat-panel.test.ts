@@ -114,17 +114,22 @@ test("chat panel composer lets users remove individual selected canvas context c
   assert.match(zhLocale, /removeSelectedContextItem/);
 });
 
-test("chat panel content keeps the empty state focused without speculative ability prompts", () => {
+test("chat panel content offers focused starter scenarios", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
+  const composerSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
   const bubbleSource = readFileSync(
     resolve(import.meta.dirname, "agent-message-bubble.tsx"),
     "utf8",
   );
 
-  assert.match(source, /chat\.assistantName/);
-  assert.match(source, /chat\.betaLabel/);
+  assert.match(source, /chat\.emptyTitle/);
   assert.match(source, /chat\.emptyDescription/);
-  assert.doesNotMatch(source, /chat\.starterPrompt/);
+  assert.match(source, /chat\.starterPrompts/);
+  assert.match(source, /submitComposerSuggestion\(prompt\)/);
+  assert.match(composerSource, /handleSendMessage\(composerSubmission\.message\)/);
   assert.doesNotMatch(source, /AgentSkillPicker/);
   assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);
 });
@@ -274,13 +279,13 @@ test("chat panel hydrates Agent Runtime v2 events when a project is open", () =>
   assert.match(source, /useAgentEvents\(projectId \?\? undefined\)/);
 });
 
-test("chat panel empty state does not surface Product Skill or starter prompt chips", () => {
+test("chat panel empty state keeps Product Skills out of the starter scenarios", () => {
   const contentSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-content.tsx"),
     "utf8",
   );
 
-  assert.doesNotMatch(contentSource, /chat\.starterPrompt/);
+  assert.match(contentSource, /STARTER_PROMPTS/);
   assert.doesNotMatch(contentSource, /AgentSkillPicker/);
   assert.doesNotMatch(contentSource, /chat\.skills\./);
 });

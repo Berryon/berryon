@@ -1,6 +1,5 @@
-import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentStore } from "@/stores/use-agent-store";
-import { SpinnerGapIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +9,7 @@ import { MessageBubble } from "./agent-message-bubble";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
+const STARTER_PROMPTS = ["campaign", "directions", "plan"] as const;
 
 export function ChatPanelContent() {
   const chatHistory = useAgentStore((s) => s.chatHistory);
@@ -18,6 +18,8 @@ export function ChatPanelContent() {
     return s.agentEventsByRunId[s.activeRunId] ?? EMPTY_AGENT_EVENTS;
   });
   const isWorking = useAgentStore((s) => s.isWorking);
+  const editorRef = useAgentStore((s) => s.editorRef);
+  const submitComposerSuggestion = useAgentStore((s) => s.submitComposerSuggestion);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
@@ -30,14 +32,42 @@ export function ChatPanelContent() {
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground">
-        <AgentIcon className="h-10 w-10 text-muted-foreground" />
-        <div>
-          <div className="flex items-center justify-center gap-2">
-            <p className="text-sm font-medium text-foreground">{t("chat.assistantName")}</p>
-            <BetaBadge label={t("chat.betaLabel")} />
+      <div className="flex flex-1 overflow-y-auto px-4 py-6 text-muted-foreground">
+        <div className="m-auto w-full max-w-sm text-center">
+          <AgentIcon className="mx-auto h-10 w-10 text-muted-foreground" />
+          <div className="mt-3">
+            <p className="text-sm font-medium text-foreground">{t("chat.emptyTitle")}</p>
+            <p className="mt-1 text-xs">{t("chat.emptyDescription")}</p>
           </div>
-          <p className="mt-1 text-xs">{t("chat.emptyDescription")}</p>
+
+          <div className="mt-6 text-left">
+            <p className="px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              {t("chat.starterLabel")}
+            </p>
+            <div className="mt-2 space-y-2">
+              {STARTER_PROMPTS.map((promptKey) => {
+                const title = t(`chat.starterPrompts.${promptKey}.title`);
+                const prompt = t(`chat.starterPrompts.${promptKey}.prompt`);
+                return (
+                  <button
+                    type="button"
+                    key={promptKey}
+                    disabled={isWorking || !editorRef}
+                    onClick={() => submitComposerSuggestion(prompt)}
+                    className="group flex w-full items-start gap-3 rounded-xl border border-border/70 bg-background/45 px-3 py-3 text-left transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-foreground/20 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-medium text-foreground">{title}</span>
+                      <span className="mt-1 line-clamp-2 block text-[11px] leading-4 text-muted-foreground">
+                        {prompt}
+                      </span>
+                    </span>
+                    <ArrowRightIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     );

@@ -1,4 +1,5 @@
 import { i18n } from "@/i18n";
+import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   createPlaceholderShape,
   findNonOverlappingPosition,
@@ -54,6 +55,7 @@ export function createDraftMediaCard(
   });
 
   editor.select(shapeId as TLShapeId);
+  requestCanvasSave();
   return shapeId;
 }
 

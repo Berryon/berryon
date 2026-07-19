@@ -189,14 +189,6 @@ export function TldrawCanvas({
     setProjectId(projectId);
   }, [projectId, setGenerationTaskProjectId, setProjectId]);
 
-  // Open chat panel by default for new projects (no canvas data yet)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount only
-  useEffect(() => {
-    if (!canvasData && !hasInitialPendingGenerationDraftRef.current && !initialImportMedia) {
-      useAgentStore.getState().openPanel();
-    }
-  }, []);
-
   const handleInitialPendingDraftHandled = useCallback(() => {
     setHasInitialPendingGenerationDraft(false);
   }, []);

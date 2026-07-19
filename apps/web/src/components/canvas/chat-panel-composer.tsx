@@ -34,8 +34,10 @@ function getChatDraftStorageKey(projectId: string | null) {
 export function ChatPanelComposer() {
   const editorRef = useAgentStore((s) => s.editorRef);
   const composerDraft = useAgentStore((s) => s.composerDraft);
+  const composerSubmission = useAgentStore((s) => s.composerSubmission);
   const projectId = useAIStore((s) => s.projectId);
-  const { isWorking, interrupt, selectedShapeInfo, setComposerDraft } = useAgentStore();
+  const { consumeComposerSubmission, isWorking, interrupt, selectedShapeInfo, setComposerDraft } =
+    useAgentStore();
   const activeMoodboardId = useMoodboardStore((s) =>
     projectId ? (s.activeByProject[projectId] ?? null) : null,
   );
@@ -45,6 +47,7 @@ export function ChatPanelComposer() {
   const queryClient = useQueryClient();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
+  const processedComposerSubmissionIdRef = useRef<number | null>(null);
   const [referenceImages, setReferenceImages] = useState<RefImage[]>([]);
   const [mentionTrigger, setMentionTrigger] = useState<ComposerMentionTrigger | null>(null);
   const [activeMentionIndex, setActiveMentionIndex] = useState(0);
@@ -268,56 +271,72 @@ export function ChatPanelComposer() {
     window.localStorage.setItem(draftStorageKey, composerDraft);
   }, [composerDraft, draftStorageKey]);
 
-  const handleSend = useCallback(async () => {
-    const trimmed = composerDraft.trim();
-    if (!trimmed || isWorking || !projectId || !editorRef) return;
-    if (referenceImages.some((ref) => ref.status === "uploading")) {
-      toast.info(t("chat.referencesUploading"));
-      return;
-    }
-    if (referenceImages.some((ref) => ref.status === "failed")) {
-      toast.error(t("chat.referencesFailed"));
-      return;
-    }
+  const handleSendMessage = useCallback(
+    async (message: string) => {
+      const trimmed = message.trim();
+      if (!trimmed || isWorking || !projectId || !editorRef) return;
+      if (referenceImages.some((ref) => ref.status === "uploading")) {
+        toast.info(t("chat.referencesUploading"));
+        return;
+      }
+      if (referenceImages.some((ref) => ref.status === "failed")) {
+        toast.error(t("chat.referencesFailed"));
+        return;
+      }
 
-    let referenceImageUrls: string[] = [];
-    try {
-      referenceImageUrls = resolveReferenceImageUrls(referenceImages);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("chat.referencesFailed"));
-      return;
-    }
+      let referenceImageUrls: string[] = [];
+      try {
+        referenceImageUrls = resolveReferenceImageUrls(referenceImages);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("chat.referencesFailed"));
+        return;
+      }
 
-    setComposerDraft("");
-    setReferenceImages([]);
-    if (draftStorageKey) {
-      window.localStorage.removeItem(draftStorageKey);
-    }
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-    }
+      setComposerDraft("");
+      setReferenceImages([]);
+      if (draftStorageKey) {
+        window.localStorage.removeItem(draftStorageKey);
+      }
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
 
-    await sendAgentMessage({
-      editor: editorRef,
+      await sendAgentMessage({
+        editor: editorRef,
+        projectId,
+        message: trimmed,
+        moodboardId: activeMoodboardId,
+        referenceImages: referenceImageUrls,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+    },
+    [
+      draftStorageKey,
+      editorRef,
+      isWorking,
+      activeMoodboardId,
       projectId,
-      message: trimmed,
-      moodboardId: activeMoodboardId,
-      referenceImages: referenceImageUrls,
-    });
+      queryClient,
+      referenceImages,
+      setComposerDraft,
+      t,
+    ],
+  );
 
-    queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-  }, [
-    composerDraft,
-    draftStorageKey,
-    editorRef,
-    isWorking,
-    activeMoodboardId,
-    projectId,
-    queryClient,
-    referenceImages,
-    setComposerDraft,
-    t,
-  ]);
+  const handleSend = useCallback(() => {
+    void handleSendMessage(composerDraft);
+  }, [composerDraft, handleSendMessage]);
+
+  useEffect(() => {
+    if (!composerSubmission || processedComposerSubmissionIdRef.current === composerSubmission.id) {
+      return;
+    }
+
+    processedComposerSubmissionIdRef.current = composerSubmission.id;
+    consumeComposerSubmission(composerSubmission.id);
+    void handleSendMessage(composerSubmission.message);
+  }, [composerSubmission, consumeComposerSubmission, handleSendMessage]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {

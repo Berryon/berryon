@@ -38,12 +38,24 @@ export const canvas = {
   emptyState: {
     eyebrow: "从这里开始",
     title: "你想创作什么？",
-    description: "描述一个想法、导入自己的素材，或看看 Berryon 能做什么。",
+    description: "选择一个起点，放到画布后每个细节都可以继续调整。",
     actions: {
-      describe: "描述你想制作的内容",
-      upload: "上传图片或视频",
-      assets: "从资产库中选择",
-      featureGuide: "查看功能指南",
+      image: {
+        title: "生成图片",
+        description: "创建一张图片卡片，马上输入提示词。",
+      },
+      video: {
+        title: "生成视频",
+        description: "创建一张视频卡片，设置你想要的动态。",
+      },
+      agent: {
+        title: "和 Agent 对话",
+        description: "说出任务，让 Agent 直接操作这张画布。",
+      },
+      upload: {
+        title: "上传素材",
+        description: "把自己的图片或视频带进这个项目。",
+      },
     },
   },
   brandSetup,

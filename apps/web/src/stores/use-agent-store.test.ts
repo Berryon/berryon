@@ -21,6 +21,7 @@ function resetAgentStore(): void {
     agentEventsByRunId: {},
     chatHistory: [],
     composerDraft: "",
+    composerSubmission: null,
     selectedSkillId: null,
     lastExecutedActions: [],
     agentPanelWidth: AGENT_PANEL_DEFAULT_WIDTH,
@@ -145,6 +146,21 @@ test("useAgentStore tracks the selected Product Skill for the next chat turn", (
 
   useAgentStore.getState().setSelectedSkillId(null);
   assert.equal(useAgentStore.getState().selectedSkillId, null);
+});
+
+test("useAgentStore queues a composer suggestion for immediate submission", () => {
+  resetAgentStore();
+
+  const prompt = "Create a premium campaign visual.";
+  useAgentStore.getState().submitComposerSuggestion(prompt);
+
+  const queued = useAgentStore.getState().composerSubmission;
+  assert.equal(useAgentStore.getState().composerDraft, prompt);
+  assert.equal(queued?.message, prompt);
+
+  useAgentStore.getState().consumeComposerSubmission(queued?.id ?? -1);
+  assert.equal(useAgentStore.getState().composerSubmission, null);
+  assert.equal(useAgentStore.getState().composerDraft, prompt);
 });
 
 test("useAgentStore interrupt aborts the current request and leaves idle state", () => {
