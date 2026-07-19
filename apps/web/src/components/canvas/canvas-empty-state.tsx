@@ -65,9 +65,9 @@ export function CanvasEmptyState({ hydrated, suppressed }: CanvasEmptyStateProps
   if (isAgentOpen || !shouldShowCanvasEmptyState({ shapeCount, hydrated, suppressed })) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center px-6 py-24">
+    <div className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center overflow-y-auto px-6 py-6 sm:py-24">
       <div
-        className="pointer-events-auto w-full max-w-5xl overscroll-contain"
+        className="pointer-events-auto my-auto w-full max-w-5xl overscroll-contain"
         onWheel={(event) => {
           if (Math.abs(event.deltaX) > 0) {
             event.preventDefault();

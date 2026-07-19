@@ -22,3 +22,10 @@ test("draft media cards request persistence after creation", () => {
 
   assert.match(source, /editor\.select\(shapeId as TLShapeId\);\s+requestCanvasSave\(\);/);
 });
+
+test("empty canvas starters stay scrollable on short viewports", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "canvas-empty-state.tsx"), "utf8");
+
+  assert.match(source, /overflow-y-auto/);
+  assert.match(source, /my-auto/);
+});
