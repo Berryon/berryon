@@ -66,8 +66,16 @@ export const app = {
       },
       midjourney: {
         title: "Midjourney",
-        description: "无需离开画布，即可使用 Midjourney 模型生成。",
+        description: "在图片生成卡片中选择 Midjourney 8.2、8.1 或 7，支持文生图与图生图。",
       },
+    },
+    artwork: {
+      midjourneyV82Alt: "由 Midjourney 8.2 生成的红色雕塑感休闲椅",
+      midjourneyV81Alt: "由 Midjourney 8.1 生成的蓝色陶瓷台灯",
+      midjourneyV7Alt: "由 Midjourney 7 生成的绿色与红色透明座椅",
+      midjourneyV82Caption: "Midjourney 8.2 · 高清 · Raw",
+      midjourneyV81Caption: "8.1 · 标准",
+      midjourneyV7Caption: "7 · 图片引导 · Raw",
     },
     gotIt: "知道了",
     viewGuide: "查看功能指南",

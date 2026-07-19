@@ -67,8 +67,17 @@ export const app = {
       },
       midjourney: {
         title: "Midjourney",
-        description: "Generate with Midjourney models without leaving the canvas.",
+        description:
+          "Choose Midjourney 8.2, 8.1, or 7 in an image card for text-to-image or image-to-image generation.",
       },
+    },
+    artwork: {
+      midjourneyV82Alt: "Red sculptural lounge chair generated with Midjourney 8.2",
+      midjourneyV81Alt: "Blue ceramic table lamp generated with Midjourney 8.1",
+      midjourneyV7Alt: "Transparent green and red chair generated with Midjourney 7",
+      midjourneyV82Caption: "Midjourney 8.2 · HD · Raw",
+      midjourneyV81Caption: "8.1 · Standard",
+      midjourneyV7Caption: "7 · Image-guided · Raw",
     },
     gotIt: "Got it",
     viewGuide: "View feature guide",

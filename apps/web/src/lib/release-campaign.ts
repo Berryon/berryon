@@ -7,6 +7,11 @@ export const ACTIVE_RELEASE_CAMPAIGN = {
   id: "2026-07-remix-midjourney",
   features: ["remix", "midjourney"],
   guideHref: getFeatureGuideUrl("release_dialog"),
+  artwork: {
+    midjourneyV82: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-2.webp",
+    midjourneyV81: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-1.webp",
+    midjourneyV7: "/release-campaign/2026-07-remix-midjourney/midjourney-v7.webp",
+  },
 } as const;
 
 export function getReleaseCampaignStorage(windowLike: {

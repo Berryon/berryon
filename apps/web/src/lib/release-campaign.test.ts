@@ -43,6 +43,11 @@ test("active release campaign announces Remix and Midjourney", () => {
     ACTIVE_RELEASE_CAMPAIGN.guideHref,
     "https://berryon.art/zh-CN/guides/canvas?guide_source=release_dialog",
   );
+  assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.artwork, {
+    midjourneyV82: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-2.webp",
+    midjourneyV81: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-1.webp",
+    midjourneyV7: "/release-campaign/2026-07-remix-midjourney/midjourney-v7.webp",
+  });
 });
 
 test("unseen campaign is visible and becomes hidden after marking it seen", () => {

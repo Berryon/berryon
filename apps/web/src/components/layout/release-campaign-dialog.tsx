@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth-client";
@@ -63,30 +64,42 @@ export function ReleaseCampaignDialog() {
       <DialogContent
         hideCloseButton
         style={{ zIndex: 600 }}
-        className="max-h-[calc(100vh-2rem)] gap-0 overflow-y-auto border-border bg-background p-0 shadow-[0_32px_96px_hsl(var(--background)/0.72)] sm:max-w-2xl sm:rounded-[28px]"
+        className="max-h-[calc(100vh-2rem)] gap-0 overflow-y-auto border-border bg-background p-0 shadow-[0_32px_96px_hsl(var(--background)/0.72)] sm:max-w-3xl sm:rounded-[28px]"
       >
-        <div className="relative h-44 overflow-hidden border-border/70 border-b bg-muted">
-          <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(var(--foreground)/0.09)_1px,transparent_1px)] opacity-60 [background-size:28px_28px]"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-x-12 -top-44 h-80 rounded-full bg-[conic-gradient(from_210deg_at_50%_50%,hsl(var(--foreground)/0.16),transparent_24%,hsl(var(--muted-foreground)/0.14),transparent_58%,hsl(var(--foreground)/0.12))] blur-3xl"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_110%,hsl(var(--foreground)/0.15),transparent_48%)]"
-            aria-hidden="true"
-          />
-          <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-            <div className="relative flex h-24 w-44 items-center justify-center">
-              <div className="absolute left-4 flex h-20 w-20 -rotate-6 items-center justify-center rounded-[24px] border border-border/80 bg-background/70 shadow-xl backdrop-blur-md">
-                <ArrowsClockwiseIcon className="h-9 w-9 text-foreground" weight="thin" />
-              </div>
-              <div className="absolute right-4 flex h-20 w-20 rotate-6 items-center justify-center rounded-full border border-border/80 bg-card/75 shadow-xl backdrop-blur-md">
-                <SparkleIcon className="h-9 w-9 text-foreground" weight="thin" />
-              </div>
+        <div className="grid h-52 grid-cols-[1.45fr_0.8fr] gap-px overflow-hidden border-border/70 border-b bg-border sm:h-64">
+          <figure className="group relative min-h-0 min-w-0 overflow-hidden bg-muted">
+            <CdnImage
+              src={ACTIVE_RELEASE_CAMPAIGN.artwork.midjourneyV82}
+              alt={t("releaseCampaign.artwork.midjourneyV82Alt")}
+              className="h-full min-h-0 w-full object-cover object-[center_68%] transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/90 via-background/35 to-transparent px-4 pb-3 pt-10">
+              <figcaption className="font-mono text-[10px] text-foreground uppercase tracking-[0.14em]">
+                {t("releaseCampaign.artwork.midjourneyV82Caption")}
+              </figcaption>
             </div>
+          </figure>
+          <div className="grid h-full min-h-0 min-w-0 grid-rows-2 gap-px bg-border">
+            <figure className="group relative min-h-0 overflow-hidden bg-muted">
+              <CdnImage
+                src={ACTIVE_RELEASE_CAMPAIGN.artwork.midjourneyV81}
+                alt={t("releaseCampaign.artwork.midjourneyV81Alt")}
+                className="h-full min-h-0 w-full object-cover object-[center_58%] transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+              />
+              <figcaption className="absolute bottom-2 left-2 rounded-md bg-background/80 px-2 py-1 font-mono text-[9px] text-foreground uppercase tracking-[0.12em] backdrop-blur-md">
+                {t("releaseCampaign.artwork.midjourneyV81Caption")}
+              </figcaption>
+            </figure>
+            <figure className="group relative min-h-0 overflow-hidden bg-muted">
+              <CdnImage
+                src={ACTIVE_RELEASE_CAMPAIGN.artwork.midjourneyV7}
+                alt={t("releaseCampaign.artwork.midjourneyV7Alt")}
+                className="h-full min-h-0 w-full object-cover object-[center_58%] transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+              />
+              <figcaption className="absolute bottom-2 left-2 rounded-md bg-background/80 px-2 py-1 font-mono text-[9px] text-foreground uppercase tracking-[0.12em] backdrop-blur-md">
+                {t("releaseCampaign.artwork.midjourneyV7Caption")}
+              </figcaption>
+            </figure>
           </div>
         </div>
 
@@ -101,39 +114,43 @@ export function ReleaseCampaignDialog() {
           <XIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
 
-        <div className="relative px-6 pb-6 pt-7 sm:px-9 sm:pb-9 sm:pt-8">
+        <div className="relative px-6 pb-6 pt-6 sm:px-9 sm:pb-8 sm:pt-7">
           <div className="mb-3 font-mono text-[11px] text-muted-foreground uppercase tracking-[0.18em]">
             {t("releaseCampaign.eyebrow")}
           </div>
-          <DialogTitle className="max-w-xl text-balance font-semibold text-3xl leading-[1.08] tracking-[-0.035em] sm:text-4xl">
+          <DialogTitle className="max-w-2xl text-balance font-semibold text-3xl leading-[1.08] tracking-[-0.035em]">
             {t("releaseCampaign.title")}
           </DialogTitle>
           <DialogDescription className="mt-3 max-w-lg text-pretty text-base leading-6">
             {t("releaseCampaign.description")}
           </DialogDescription>
 
-          <div className="my-7 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]">
-              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-foreground">
+          <div className="my-6 grid gap-3 sm:grid-cols-2">
+            <div className="flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
                 <ArrowsClockwiseIcon className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h3 className="font-medium text-foreground text-sm">
-                {t("releaseCampaign.features.remix.title")}
-              </h3>
-              <p className="mt-1.5 text-muted-foreground text-sm leading-5">
-                {t("releaseCampaign.features.remix.description")}
-              </p>
+              <div>
+                <h3 className="font-medium text-foreground text-sm">
+                  {t("releaseCampaign.features.remix.title")}
+                </h3>
+                <p className="mt-1 text-muted-foreground text-sm leading-5">
+                  {t("releaseCampaign.features.remix.description")}
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]">
-              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-foreground">
+            <div className="flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
                 <SparkleIcon className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h3 className="font-medium text-foreground text-sm">
-                {t("releaseCampaign.features.midjourney.title")}
-              </h3>
-              <p className="mt-1.5 text-muted-foreground text-sm leading-5">
-                {t("releaseCampaign.features.midjourney.description")}
-              </p>
+              <div>
+                <h3 className="font-medium text-foreground text-sm">
+                  {t("releaseCampaign.features.midjourney.title")}
+                </h3>
+                <p className="mt-1 text-muted-foreground text-sm leading-5">
+                  {t("releaseCampaign.features.midjourney.description")}
+                </p>
+              </div>
             </div>
           </div>
 
