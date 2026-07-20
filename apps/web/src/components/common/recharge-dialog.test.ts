@@ -96,6 +96,10 @@ test("recharge dialog widens the shell without over-expanding text sections", ()
   assert.match(dialogSource, /max-w-2xl/);
 });
 
+test("recharge dialog stays above canvas-owned panels", () => {
+  assert.match(dialogSource, /style=\{\{ zIndex: 600 \}\}/);
+});
+
 test("recharge dialog payment method FAQ mentions Alipay language switching", () => {
   assert.match(enCommonSource, /paymentMethodsQ/);
   assert.match(enCommonSource, /Alipay/);

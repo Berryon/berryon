@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { AGENT_PANEL_TOP_BAR_GAP, useAgentStore } from "@/stores/use-agent-store";
-import { openRechargeDialog } from "@/stores/use-recharge-store";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -195,9 +195,9 @@ function CreditsBadge() {
 
   return (
     <SurfaceButton
-      onClick={() => openRechargeDialog()}
+      onClick={() => openSubscriptionDialog()}
       className="w-28 justify-center px-3"
-      title={t("topBar.buyCredits")}
+      title={t("topBar.openSubscription")}
     >
       <LightningIcon className="mr-1.5 h-4 w-4 text-primary" weight="fill" />
       <span className="tabular-nums">

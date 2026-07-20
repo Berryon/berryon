@@ -121,6 +121,7 @@ export function RechargeDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent
+        style={{ zIndex: 600 }}
         className={cn(
           "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl lg:max-w-5xl",
           // Subtle ambient glow at the top of the dialog

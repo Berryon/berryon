@@ -101,6 +101,10 @@ test("checkout keeps the existing tier and interval contract", () => {
   assert.match(dialogSource, /preferredBillingInterval/);
 });
 
+test("subscription dialog stays above canvas-owned panels", () => {
+  assert.match(dialogSource, /style=\{\{ zIndex: 600 \}\}/);
+});
+
 test("all paid account badges collapse to the public PRO identity", () => {
   assert.match(planBadgeSource, /const paid = tier !== "free"/);
   assert.match(planBadgeSource, /const label = paid \? "pro" : "free"/);

@@ -83,6 +83,7 @@ export function SubscriptionDialog() {
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent
         className="max-h-[94vh] w-[calc(100vw-1rem)] max-w-[1240px] overflow-hidden border-white/10 bg-[#050506] p-0 text-foreground shadow-[0_44px_140px_rgba(0,0,0,0.76)] sm:w-[min(98vw,1240px)] sm:max-w-[1240px]"
+        style={{ zIndex: 600 }}
         srTitle={t("subscription.title")}
         srDescription={t("subscription.subtitle")}
       >

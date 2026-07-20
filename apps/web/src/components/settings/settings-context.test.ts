@@ -12,10 +12,11 @@ const canvasTopBarSource = readFileSync(
   "utf8",
 );
 
-test("canvas top bar opens recharge from the credits badge while subscription is inactive", () => {
-  assert.match(canvasTopBarSource, /import \{ openRechargeDialog \}/);
-  assert.match(canvasTopBarSource, /onClick=\{\(\) => openRechargeDialog\(\)\}/);
-  assert.doesNotMatch(canvasTopBarSource, /openSubscriptionDialog/);
+test("canvas top bar opens subscription plans from the primary credits badge", () => {
+  assert.match(canvasTopBarSource, /import \{ openSubscriptionDialog \}/);
+  assert.match(canvasTopBarSource, /onClick=\{\(\) => openSubscriptionDialog\(\)\}/);
+  assert.match(canvasTopBarSource, /topBar\.openSubscription/);
+  assert.doesNotMatch(canvasTopBarSource, /openRechargeDialog/);
   assert.doesNotMatch(canvasTopBarSource, /useSettingsModal/);
 });
 
