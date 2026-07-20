@@ -194,17 +194,16 @@ function CreditsBadge() {
   });
 
   return (
-    <button
-      type="button"
+    <SurfaceButton
       onClick={() => openRechargeDialog()}
-      className="pointer-events-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-popover/75 px-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-accent/85"
+      className="w-28 justify-center px-3"
       title={t("topBar.buyCredits")}
     >
-      <LightningIcon className="h-3.5 w-3.5 text-primary" weight="fill" />
-      <span className="text-xs font-medium">
+      <LightningIcon className="mr-1.5 h-4 w-4 text-primary" weight="fill" />
+      <span className="tabular-nums">
         {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
       </span>
-    </button>
+    </SurfaceButton>
   );
 }
 
@@ -267,7 +266,10 @@ export function CanvasTopBar({
             ) : null}
           </div>
           <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-            <SurfaceButton onClick={() => setIsPublishOpen(true)}>
+            <SurfaceButton
+              className="w-28 justify-center px-3"
+              onClick={() => setIsPublishOpen(true)}
+            >
               <ShareNetworkIcon className="mr-1.5 h-4 w-4" />
               {t("publish.button")}
             </SurfaceButton>
