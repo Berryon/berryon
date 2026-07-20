@@ -1,4 +1,4 @@
-import { SidebarCommerceWatercolor } from "@/components/layout/sidebar-commerce-watercolor";
+import { SidebarCommerceBeams } from "@/components/layout/sidebar-commerce-beams";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount } from "@/i18n/format";
 import { ArrowRight, CrownSimple } from "@phosphor-icons/react";
@@ -43,7 +43,7 @@ export function SidebarCommerceCard({
               type="button"
               onClick={onOpen}
               aria-label={openLabel}
-              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-[rgba(151,142,175,0.3)] bg-[radial-gradient(circle_at_20%_18%,rgba(85,214,189,0.19),transparent_44%),radial-gradient(circle_at_86%_76%,rgba(163,107,211,0.22),transparent_48%),linear-gradient(150deg,rgba(24,29,34,0.96),rgba(8,9,12,0.98)_68%,rgba(18,14,23,0.96))] shadow-[inset_0_1px_rgba(255,255,255,0.08)] transition-[border-color,background-color] duration-200 hover:border-[rgba(180,160,216,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-[rgba(119,158,184,0.28)] bg-[radial-gradient(circle_at_20%_18%,rgba(63,157,181,0.2),transparent_44%),radial-gradient(circle_at_86%_76%,rgba(87,80,174,0.2),transparent_48%),linear-gradient(150deg,rgba(18,25,32,0.97),rgba(6,8,12,0.99)_68%,rgba(13,13,23,0.98))] shadow-[inset_0_1px_rgba(255,255,255,0.08)] transition-[border-color,background-color] duration-200 hover:border-[rgba(144,188,214,0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[rgba(194,240,224,0.16)] bg-[linear-gradient(145deg,rgba(91,172,157,0.09),rgba(244,220,145,0.045)),rgba(4,5,7,0.44)] shadow-[inset_0_1px_rgba(255,255,255,0.085)]">
                 <CrownSimple
@@ -82,16 +82,16 @@ export function SidebarCommerceCard({
       onClick={onOpen}
       aria-label={openLabel}
       data-sidebar-commerce-card
-      className="group relative isolate w-full overflow-hidden rounded-[14px] border border-[rgba(151,142,175,0.34)] bg-[linear-gradient(145deg,#111820,#090b10_58%,#15101a)] px-3 py-3 text-left shadow-[inset_0_1px_rgba(255,255,255,0.09),inset_0_-24px_54px_rgba(0,0,0,0.3),0_12px_28px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-px hover:border-[rgba(180,160,216,0.52)] hover:shadow-[inset_0_1px_rgba(255,255,255,0.12),inset_0_-24px_54px_rgba(0,0,0,0.27),0_16px_34px_rgba(0,0,0,0.36)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2"
+      className="group relative isolate w-full overflow-hidden rounded-[14px] border border-[rgba(119,158,184,0.3)] bg-[#080a0f] px-3 py-3 text-left shadow-[inset_0_1px_rgba(255,255,255,0.085),inset_0_-24px_54px_rgba(0,0,0,0.34),0_12px_28px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-px hover:border-[rgba(144,188,214,0.5)] hover:shadow-[inset_0_1px_rgba(255,255,255,0.11),inset_0_-24px_54px_rgba(0,0,0,0.29),0_16px_34px_rgba(0,0,0,0.36)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2"
     >
-      <SidebarCommerceWatercolor />
+      <SidebarCommerceBeams />
       <span
         aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-[2] bg-[linear-gradient(145deg,rgba(255,255,255,0.06),transparent_30%,rgba(255,255,255,0.01)_70%),radial-gradient(ellipse_88%_72%_at_50%_108%,rgba(0,0,0,0.42),transparent_72%)]"
+        className="pointer-events-none absolute inset-0 z-[2] bg-[linear-gradient(145deg,rgba(255,255,255,0.055),transparent_28%,rgba(255,255,255,0.008)_68%),radial-gradient(ellipse_92%_78%_at_50%_110%,rgba(0,0,0,0.48),transparent_72%)]"
       />
       <span
         aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-[3] rounded-[inherit] p-px opacity-60 transition-opacity duration-200 [-webkit-mask-composite:xor] [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [background:linear-gradient(118deg,rgba(255,255,255,0.14),rgba(94,225,209,0.25),rgba(174,108,244,0.34),rgba(255,255,255,0.055))] [mask-composite:exclude] [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] group-hover:opacity-90"
+        className="pointer-events-none absolute inset-0 z-[3] rounded-[inherit] p-px opacity-60 transition-opacity duration-200 [-webkit-mask-composite:xor] [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [background:linear-gradient(118deg,rgba(255,255,255,0.14),rgba(83,188,215,0.28),rgba(113,105,218,0.3),rgba(255,255,255,0.055))] [mask-composite:exclude] [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] group-hover:opacity-90"
       />
 
       <span className="relative z-[4] block">
@@ -124,7 +124,7 @@ export function SidebarCommerceCard({
               {t("sidebar.commerceCenter")}
             </span>
           </span>
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[rgba(108,218,204,0.2)] bg-[linear-gradient(145deg,rgba(35,98,90,0.32),rgba(78,47,113,0.31))] text-foreground transition-[transform,border-color] duration-200 group-hover:translate-x-0.5 group-hover:border-[rgba(130,232,218,0.37)] group-focus-visible:translate-x-0.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[rgba(104,185,208,0.22)] bg-[linear-gradient(145deg,rgba(27,80,94,0.4),rgba(48,45,92,0.34))] text-foreground transition-[transform,border-color] duration-200 group-hover:translate-x-0.5 group-hover:border-[rgba(132,207,228,0.38)] group-focus-visible:translate-x-0.5">
             <ArrowRight size={15} aria-hidden={true} />
           </span>
         </span>
