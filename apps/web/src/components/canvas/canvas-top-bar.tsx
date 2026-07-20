@@ -159,7 +159,7 @@ function EditableProjectName({
         onChange={(e) => setEditValue(e.target.value)}
         onBlur={handleSubmit}
         onKeyDown={handleKeyDown}
-        className="h-8 w-32 rounded-md border border-border bg-background px-2 text-sm font-medium text-foreground outline-none focus:ring-1 focus:ring-ring"
+        className="h-8 w-32 min-w-0 bg-background/0 px-4 text-sm font-medium text-foreground outline-none selection:bg-primary/30 selection:text-foreground"
         maxLength={50}
       />
     );
@@ -254,7 +254,7 @@ export function CanvasTopBar({
               <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
               {t("topBar.back")}
             </SurfaceButton>
-            <div className="flex max-w-[300px] min-w-0 items-center gap-2 overflow-hidden rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md">
+            <div className="flex max-w-[300px] min-w-0 items-center gap-2 overflow-hidden rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/30">
               <EditableProjectName name={projectName} onRename={onRename} />
               <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
             </div>

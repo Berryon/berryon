@@ -87,6 +87,9 @@ test("canvas top bar caps the project name save capsule width", () => {
 
   assert.match(topBarSource, /max-w-\[300px\]/);
   assert.match(topBarSource, /overflow-hidden rounded-full/);
+  assert.match(topBarSource, /focus-within:border-ring\/80/);
+  assert.match(topBarSource, /bg-background\/0 px-4/);
+  assert.doesNotMatch(topBarSource, /h-8 w-32 rounded-md border/);
   assert.match(topBarSource, /className="block min-w-0 flex-1 truncate/);
 });
 
