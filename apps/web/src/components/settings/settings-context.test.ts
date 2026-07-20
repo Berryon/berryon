@@ -11,6 +11,10 @@ const canvasTopBarSource = readFileSync(
   resolve(import.meta.dirname, "../canvas/canvas-top-bar.tsx"),
   "utf8",
 );
+const settingsModalSource = readFileSync(
+  resolve(import.meta.dirname, "./settings-modal.tsx"),
+  "utf8",
+);
 
 test("canvas top bar opens the billing settings tab from the credits badge", () => {
   assert.match(canvasTopBarSource, /import \{ openSettingsModal \}/);
@@ -34,4 +38,8 @@ test("settings context consumes billing tab return URLs", () => {
   assert.match(settingsContextSource, /params\.get\("tab"\) !== "billing"/);
   assert.match(settingsContextSource, /openSettingsModal\("billing"\)/);
   assert.match(settingsContextSource, /params\.delete\("tab"\)/);
+});
+
+test("settings modal stays above canvas-owned panels", () => {
+  assert.match(settingsModalSource, /style=\{\{ zIndex: 600 \}\}/);
 });
