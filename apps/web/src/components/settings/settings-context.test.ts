@@ -15,6 +15,20 @@ const settingsModalSource = readFileSync(
   resolve(import.meta.dirname, "./settings-modal.tsx"),
   "utf8",
 );
+const rechargeDialogSource = readFileSync(
+  resolve(import.meta.dirname, "../common/recharge-dialog.tsx"),
+  "utf8",
+);
+const subscriptionDialogSource = readFileSync(
+  resolve(import.meta.dirname, "../common/subscription-dialog.tsx"),
+  "utf8",
+);
+
+function readDialogZIndex(source: string): number {
+  const match = source.match(/style=\{\{ zIndex: (\d+) \}\}/);
+  assert.ok(match, "dialog must declare an inline z-index");
+  return Number(match[1]);
+}
 
 test("canvas top bar opens the billing settings tab from the credits badge", () => {
   assert.match(canvasTopBarSource, /import \{ openSettingsModal \}/);
@@ -40,6 +54,10 @@ test("settings context consumes billing tab return URLs", () => {
   assert.match(settingsContextSource, /params\.delete\("tab"\)/);
 });
 
-test("settings modal stays above canvas-owned panels", () => {
-  assert.match(settingsModalSource, /style=\{\{ zIndex: 600 \}\}/);
+test("settings modal stays above canvas-owned panels and below purchase dialogs", () => {
+  const settingsZIndex = readDialogZIndex(settingsModalSource);
+
+  assert.ok(settingsZIndex > 500);
+  assert.ok(settingsZIndex < readDialogZIndex(rechargeDialogSource));
+  assert.ok(settingsZIndex < readDialogZIndex(subscriptionDialogSource));
 });

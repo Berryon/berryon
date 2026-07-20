@@ -42,7 +42,7 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
       <DialogContent
         hideCloseButton
         className="max-w-4xl gap-0 overflow-hidden p-0"
-        style={{ zIndex: 600 }}
+        style={{ zIndex: 550 }}
       >
         <DialogTitle className="sr-only">{t("page.title")}</DialogTitle>
         <DialogDescription className="sr-only">{t("page.description")}</DialogDescription>
