@@ -43,7 +43,7 @@ export function SidebarCommerceCard({
               type="button"
               onClick={onOpen}
               aria-label={openLabel}
-              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-[rgba(119,158,184,0.28)] bg-[radial-gradient(circle_at_20%_18%,rgba(63,157,181,0.2),transparent_44%),radial-gradient(circle_at_86%_76%,rgba(87,80,174,0.2),transparent_48%),linear-gradient(150deg,rgba(18,25,32,0.97),rgba(6,8,12,0.99)_68%,rgba(13,13,23,0.98))] shadow-[inset_0_1px_rgba(255,255,255,0.08)] transition-[border-color,background-color] duration-200 hover:border-[rgba(144,188,214,0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-[rgba(119,158,184,0.28)] bg-[radial-gradient(circle_at_20%_18%,rgba(63,169,195,0.22),transparent_44%),radial-gradient(circle_at_86%_76%,rgba(50,105,175,0.2),transparent_48%),linear-gradient(150deg,rgba(18,25,32,0.97),rgba(6,8,12,0.99)_68%,rgba(8,14,23,0.98))] shadow-[inset_0_1px_rgba(255,255,255,0.08)] transition-[border-color,background-color] duration-200 hover:border-[rgba(144,188,214,0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[rgba(194,240,224,0.16)] bg-[linear-gradient(145deg,rgba(91,172,157,0.09),rgba(244,220,145,0.045)),rgba(4,5,7,0.44)] shadow-[inset_0_1px_rgba(255,255,255,0.085)]">
                 <CrownSimple
@@ -91,7 +91,7 @@ export function SidebarCommerceCard({
       />
       <span
         aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-[3] rounded-[inherit] p-px opacity-60 transition-opacity duration-200 [-webkit-mask-composite:xor] [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [background:linear-gradient(118deg,rgba(255,255,255,0.14),rgba(83,188,215,0.28),rgba(113,105,218,0.3),rgba(255,255,255,0.055))] [mask-composite:exclude] [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] group-hover:opacity-90"
+        className="pointer-events-none absolute inset-0 z-[3] rounded-[inherit] p-px opacity-60 transition-opacity duration-200 [-webkit-mask-composite:xor] [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [background:linear-gradient(118deg,rgba(255,255,255,0.14),rgba(83,188,215,0.28),rgba(69,132,207,0.3),rgba(255,255,255,0.055))] [mask-composite:exclude] [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] group-hover:opacity-90"
       />
 
       <span className="relative z-[4] block">
@@ -124,7 +124,7 @@ export function SidebarCommerceCard({
               {t("sidebar.commerceCenter")}
             </span>
           </span>
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[rgba(104,185,208,0.22)] bg-[linear-gradient(145deg,rgba(27,80,94,0.4),rgba(48,45,92,0.34))] text-foreground transition-[transform,border-color] duration-200 group-hover:translate-x-0.5 group-hover:border-[rgba(132,207,228,0.38)] group-focus-visible:translate-x-0.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[rgba(104,185,208,0.22)] bg-[linear-gradient(145deg,rgba(27,80,94,0.4),rgba(29,61,105,0.36))] text-foreground transition-[transform,border-color] duration-200 group-hover:translate-x-0.5 group-hover:border-[rgba(132,207,228,0.38)] group-focus-visible:translate-x-0.5">
             <ArrowRight size={15} aria-hidden={true} />
           </span>
         </span>

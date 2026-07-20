@@ -5,6 +5,8 @@ const CANVAS_HEIGHT = 180;
 const BEAM_COUNT = 16;
 const FRAME_INTERVAL_MS = 48;
 const STATIC_FRAME_SECONDS = 8.4;
+const BEAM_HUE_START = 190;
+const BEAM_HUE_RANGE = 34;
 
 interface Beam {
   x: number;
@@ -42,8 +44,8 @@ function createBeam(index: number, random: () => number): Beam {
     length: CANVAS_HEIGHT * (2.15 + random() * 0.65),
     angle: -39 + random() * 11,
     speed: 0.12 + random() * 0.18,
-    opacity: 0.075 + random() * 0.105,
-    hue: 190 + (index / (BEAM_COUNT - 1)) * 66 + (random() - 0.5) * 9,
+    opacity: 0.1 + random() * 0.13,
+    hue: BEAM_HUE_START + random() * BEAM_HUE_RANGE,
     pulse: random() * Math.PI * 2,
     pulseSpeed: 0.42 + random() * 0.48,
   };
@@ -57,8 +59,8 @@ function resetBeam(beam: Beam, index: number, random: () => number) {
   beam.y = CANVAS_HEIGHT + 36 + random() * 80;
   beam.width = 30 + random() * 52;
   beam.speed = 0.1 + random() * 0.18;
-  beam.opacity = 0.08 + random() * 0.1;
-  beam.hue = 190 + (index / (BEAM_COUNT - 1)) * 66 + (random() - 0.5) * 8;
+  beam.opacity = 0.12 + random() * 0.1;
+  beam.hue = BEAM_HUE_START + (index / (BEAM_COUNT - 1)) * BEAM_HUE_RANGE;
 }
 
 function drawBeam(context: CanvasRenderingContext2D, beam: Beam, elapsedSeconds: number) {
@@ -70,12 +72,12 @@ function drawBeam(context: CanvasRenderingContext2D, beam: Beam, elapsedSeconds:
     beam.opacity * (0.84 + Math.sin(beam.pulse + elapsedSeconds * beam.pulseSpeed) * 0.16);
   const gradient = context.createLinearGradient(0, 0, 0, beam.length);
 
-  gradient.addColorStop(0, `hsla(${beam.hue}, 82%, 66%, 0)`);
-  gradient.addColorStop(0.12, `hsla(${beam.hue}, 82%, 66%, ${pulsingOpacity * 0.45})`);
-  gradient.addColorStop(0.4, `hsla(${beam.hue}, 82%, 66%, ${pulsingOpacity})`);
-  gradient.addColorStop(0.68, `hsla(${beam.hue}, 82%, 66%, ${pulsingOpacity * 0.84})`);
-  gradient.addColorStop(0.9, `hsla(${beam.hue}, 82%, 66%, ${pulsingOpacity * 0.3})`);
-  gradient.addColorStop(1, `hsla(${beam.hue}, 82%, 66%, 0)`);
+  gradient.addColorStop(0, `hsla(${beam.hue}, 85%, 65%, 0)`);
+  gradient.addColorStop(0.1, `hsla(${beam.hue}, 85%, 65%, ${pulsingOpacity * 0.5})`);
+  gradient.addColorStop(0.4, `hsla(${beam.hue}, 85%, 65%, ${pulsingOpacity})`);
+  gradient.addColorStop(0.6, `hsla(${beam.hue}, 85%, 65%, ${pulsingOpacity})`);
+  gradient.addColorStop(0.9, `hsla(${beam.hue}, 85%, 65%, ${pulsingOpacity * 0.5})`);
+  gradient.addColorStop(1, `hsla(${beam.hue}, 85%, 65%, 0)`);
 
   context.fillStyle = gradient;
   context.fillRect(-beam.width / 2, 0, beam.width, beam.length);
@@ -201,7 +203,7 @@ export function SidebarCommerceBeams() {
       />
       <span
         aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_16%_8%,rgba(69,169,188,0.14),transparent_42%),radial-gradient(circle_at_88%_86%,rgba(103,93,190,0.13),transparent_46%),linear-gradient(145deg,rgba(6,9,13,0.06),rgba(3,4,8,0.42))]"
+        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_16%_8%,rgba(69,181,208,0.13),transparent_42%),radial-gradient(circle_at_88%_86%,rgba(57,119,194,0.12),transparent_46%),linear-gradient(145deg,rgba(6,9,13,0.06),rgba(3,4,8,0.42))]"
       />
     </>
   );

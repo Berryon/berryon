@@ -284,6 +284,8 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
   );
   assert.match(commerceBeamsSource, /<canvas\b(?=[^>]*aria-hidden(?:="true"|=\{true\}))[^>]*>/);
   assert.match(commerceBeamsSource, /prefers-reduced-motion: reduce/);
+  assert.match(commerceBeamsSource, /const BEAM_HUE_START = 190/);
+  assert.match(commerceBeamsSource, /const BEAM_HUE_RANGE = 34/);
 
   assert.match(inviteSource, /<button\b(?=[^>]*onClick=\{onOpen\})[^>]*>[\s\S]*?<\/button>/);
   assert.match(accountMenuSource, /openSettingsModal/);
