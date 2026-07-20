@@ -1,10 +1,10 @@
+import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { AGENT_PANEL_TOP_BAR_GAP, useAgentStore } from "@/stores/use-agent-store";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -195,9 +195,9 @@ function CreditsBadge() {
 
   return (
     <SurfaceButton
-      onClick={() => openSubscriptionDialog()}
+      onClick={() => openSettingsModal("billing")}
       className="w-28 justify-center px-3"
-      title={t("topBar.openSubscription")}
+      title={t("topBar.openBilling")}
     >
       <LightningIcon className="mr-1.5 h-4 w-4 text-primary" weight="fill" />
       <span className="tabular-nums">

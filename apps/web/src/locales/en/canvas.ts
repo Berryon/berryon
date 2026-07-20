@@ -20,6 +20,7 @@ export const canvas = {
     saving: "Saving",
     saved: "Saved",
     manualSave: "Save",
+    openBilling: "Open billing",
     openSubscription: "Open subscription plans",
     buyCredits: "Buy credits",
     script: "Script",

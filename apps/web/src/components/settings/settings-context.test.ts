@@ -12,11 +12,12 @@ const canvasTopBarSource = readFileSync(
   "utf8",
 );
 
-test("canvas top bar opens subscription plans from the primary credits badge", () => {
-  assert.match(canvasTopBarSource, /import \{ openSubscriptionDialog \}/);
-  assert.match(canvasTopBarSource, /onClick=\{\(\) => openSubscriptionDialog\(\)\}/);
-  assert.match(canvasTopBarSource, /topBar\.openSubscription/);
+test("canvas top bar opens the billing settings tab from the credits badge", () => {
+  assert.match(canvasTopBarSource, /import \{ openSettingsModal \}/);
+  assert.match(canvasTopBarSource, /onClick=\{\(\) => openSettingsModal\("billing"\)\}/);
+  assert.match(canvasTopBarSource, /topBar\.openBilling/);
   assert.doesNotMatch(canvasTopBarSource, /openRechargeDialog/);
+  assert.doesNotMatch(canvasTopBarSource, /openSubscriptionDialog/);
   assert.doesNotMatch(canvasTopBarSource, /useSettingsModal/);
 });
 

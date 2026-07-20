@@ -20,6 +20,7 @@ export const canvas = {
     saving: "保存中",
     saved: "已保存",
     manualSave: "手动保存",
+    openBilling: "打开计费",
     openSubscription: "打开订阅方案",
     buyCredits: "购买算力",
     script: "脚本",
