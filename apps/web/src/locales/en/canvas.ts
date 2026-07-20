@@ -117,6 +117,17 @@ export const canvas = {
     zoomOut: "Zoom out",
     zoomIn: "Zoom in",
   },
+  backgroundTheme: {
+    trigger: "Canvas theme",
+    title: "Canvas theme",
+    description: "Change the background without changing your work.",
+    options: {
+      obsidian: "Obsidian",
+      graphite: "Graphite",
+      midnight: "Midnight",
+      plum: "Plum",
+    },
+  },
   rail: {
     addCard: "Add cards",
     assets: "Assets",

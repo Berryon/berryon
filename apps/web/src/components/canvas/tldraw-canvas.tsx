@@ -18,11 +18,19 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { BrandBrief, BrandContext } from "@repo/shared";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
+import { useCanvasBackgroundTheme } from "./canvas-background-themes";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { CanvasEmptyState } from "./canvas-empty-state";
 import {
@@ -365,10 +373,20 @@ export function TldrawCanvas({
   };
 
   const [containerElement, setContainerElement] = useState<HTMLDivElement | null>(null);
+  const { theme: canvasBackgroundTheme } = useCanvasBackgroundTheme();
   usePreventBrowserZoom(containerElement);
 
+  const canvasBackgroundStyle = {
+    "--canvas-background": canvasBackgroundTheme.background,
+    "--canvas-dot": canvasBackgroundTheme.dot,
+  } as CSSProperties;
+
   return (
-    <div ref={setContainerElement} className="berryon-workflow-canvas relative h-full w-full">
+    <div
+      ref={setContainerElement}
+      className="berryon-workflow-canvas relative h-full w-full"
+      style={canvasBackgroundStyle}
+    >
       <Tldraw
         shapeUtils={customShapeUtils}
         tools={customTools}

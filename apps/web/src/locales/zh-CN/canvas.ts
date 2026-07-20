@@ -117,6 +117,17 @@ export const canvas = {
     zoomOut: "缩小",
     zoomIn: "放大",
   },
+  backgroundTheme: {
+    trigger: "画布主题",
+    title: "画布主题",
+    description: "只改变背景，不影响画布内容。",
+    options: {
+      obsidian: "曜石黑",
+      graphite: "石墨灰",
+      midnight: "深海蓝",
+      plum: "暮紫",
+    },
+  },
   rail: {
     addCard: "添加卡片",
     assets: "资产",

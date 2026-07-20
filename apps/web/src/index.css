@@ -526,10 +526,15 @@
 }
 
 .berryon-workflow-canvas {
-  background-color: #0e0e11;
-  background-image: radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.08) 1px, transparent 0);
+  background-color: var(--canvas-background, #0e0e11);
+  background-image: radial-gradient(
+    circle at 2px 2px,
+    var(--canvas-dot, rgba(232, 235, 242, 0.15)) 1px,
+    transparent 0
+  );
   background-size: 36px 36px;
   background-position: -2px -2px;
+  transition: background-color 180ms ease;
 }
 
 .berryon-workflow-canvas .tl-background {

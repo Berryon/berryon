@@ -1,7 +1,15 @@
-import { CursorIcon, HandIcon, MapTrifoldIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  CursorIcon,
+  HandIcon,
+  MapTrifoldIcon,
+  MinusIcon,
+  PaletteIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DefaultMinimap, PORTRAIT_BREAKPOINT, useBreakpoint, useEditor, useValue } from "tldraw";
+import { CANVAS_BACKGROUND_THEMES, useCanvasBackgroundTheme } from "./canvas-background-themes";
 
 const ZOOM_STEP = 1.08;
 const MIN_ZOOM = 0.1;
@@ -10,7 +18,7 @@ const ZOOM_PRESETS = [25, 50, 75, 100, 150, 200];
 
 const MINIMAP_STORAGE_KEY = "berryon:minimap-open";
 
-type OpenPanel = "minimap" | "zoom" | null;
+type OpenPanel = "minimap" | "theme" | "zoom" | null;
 
 function getInitialMinimapState(): OpenPanel {
   try {
@@ -63,6 +71,7 @@ export function CanvasNavigationPanel() {
   const { t } = useTranslation("canvas");
   const currentTool = useValue("currentTool", () => editor.getCurrentToolId(), [editor]);
   const zoom = useValue("zoom", () => editor.getZoomLevel(), [editor]);
+  const { themeId, setThemeId } = useCanvasBackgroundTheme();
   const [openPanel, setOpenPanel] = useState<OpenPanel>(getInitialMinimapState);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -181,6 +190,54 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
+      {openPanel === "theme" ? (
+        <div className="absolute bottom-[calc(100%+8px)] left-0 w-[264px] rounded-[14px] border border-border/80 bg-popover/90 p-2.5 shadow-[0_16px_38px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          <div className="px-1 pb-2">
+            <p className="text-[12px] font-medium text-foreground">{t("backgroundTheme.title")}</p>
+            <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+              {t("backgroundTheme.description")}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {CANVAS_BACKGROUND_THEMES.map((theme) => {
+              const active = theme.id === themeId;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setThemeId(theme.id)}
+                  className={[
+                    "rounded-[10px] border p-1.5 text-left transition-[border-color,background-color]",
+                    active
+                      ? "border-foreground/35 bg-accent/80"
+                      : "border-border/70 bg-background/45 hover:border-foreground/20 hover:bg-accent/55",
+                  ].join(" ")}
+                >
+                  <span
+                    className="block h-11 rounded-[7px] border border-white/[0.06]"
+                    style={{
+                      backgroundColor: theme.background,
+                      backgroundImage: `radial-gradient(circle at 2px 2px, ${theme.dot} 1px, transparent 0)`,
+                      backgroundPosition: "-2px -2px",
+                      backgroundSize: "18px 18px",
+                    }}
+                  />
+                  <span
+                    className={[
+                      "mt-1.5 block px-0.5 text-[11px]",
+                      active ? "text-foreground" : "text-muted-foreground",
+                    ].join(" ")}
+                  >
+                    {t(`backgroundTheme.options.${theme.id}`)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-1.5">
         <NavButton
           title={openPanel === "minimap" ? t("nav.closeMap") : t("nav.openMap")}
@@ -194,6 +251,13 @@ export function CanvasNavigationPanel() {
           }}
         >
           <MapTrifoldIcon size={18} weight="regular" />
+        </NavButton>
+        <NavButton
+          title={t("backgroundTheme.trigger")}
+          active={openPanel === "theme"}
+          onClick={() => setOpenPanel((value) => (value === "theme" ? null : "theme"))}
+        >
+          <PaletteIcon size={18} weight="regular" />
         </NavButton>
         <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
         <NavButton title={t("nav.zoomOut")} onClick={() => stepZoom("out")}>
