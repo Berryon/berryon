@@ -19,10 +19,21 @@ export function ChatPanelContent() {
   });
   const isWorking = useAgentStore((s) => s.isWorking);
   const editorRef = useAgentStore((s) => s.editorRef);
-  const submitComposerSuggestion = useAgentStore((s) => s.submitComposerSuggestion);
+  const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
+
+  const handleStarterPrompt = (prompt: string) => {
+    setComposerDraft(prompt);
+    window.requestAnimationFrame(() => {
+      const composer = document.querySelector<HTMLTextAreaElement>("[data-agent-composer-input]");
+      if (!composer) return;
+
+      composer.focus();
+      composer.setSelectionRange(prompt.length, prompt.length);
+    });
+  };
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -53,7 +64,7 @@ export function ChatPanelContent() {
                     type="button"
                     key={promptKey}
                     disabled={isWorking || !editorRef}
-                    onClick={() => submitComposerSuggestion(prompt)}
+                    onClick={() => handleStarterPrompt(prompt)}
                     className="group flex w-full items-start gap-3 rounded-xl border border-border/70 bg-background/45 px-3 py-3 text-left transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-foreground/20 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                   >
                     <span className="min-w-0 flex-1">

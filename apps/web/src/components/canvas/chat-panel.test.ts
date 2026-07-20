@@ -128,8 +128,11 @@ test("chat panel content offers focused starter scenarios", () => {
   assert.match(source, /chat\.emptyTitle/);
   assert.match(source, /chat\.emptyDescription/);
   assert.match(source, /chat\.starterPrompts/);
-  assert.match(source, /submitComposerSuggestion\(prompt\)/);
-  assert.match(composerSource, /handleSendMessage\(composerSubmission\.message\)/);
+  assert.match(source, /setComposerDraft\(prompt\)/);
+  assert.match(source, /composer\.focus\(\)/);
+  assert.match(source, /composer\.setSelectionRange\(prompt\.length, prompt\.length\)/);
+  assert.match(composerSource, /data-agent-composer-input/);
+  assert.doesNotMatch(composerSource, /composerSubmission/);
   assert.doesNotMatch(source, /AgentSkillPicker/);
   assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);
 });

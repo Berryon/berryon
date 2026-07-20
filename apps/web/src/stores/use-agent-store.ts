@@ -33,11 +33,6 @@ export interface ChatMessage {
   timestamp: number;
 }
 
-export interface ComposerSubmission {
-  id: number;
-  message: string;
-}
-
 /** Enriched selection item with optional thumbnail for visual preview in composer */
 export interface SelectedShapeItem {
   id: string;
@@ -66,7 +61,6 @@ interface AgentState {
   // Chat
   chatHistory: ChatMessage[];
   composerDraft: string;
-  composerSubmission: ComposerSubmission | null;
   selectedSkillId: string | null;
 
   // Agent Runtime v2 event surface
@@ -102,8 +96,6 @@ interface AgentState {
   closePanel: () => void;
   setAgentPanelWidth: (width: number) => void;
   setComposerDraft: (draft: string) => void;
-  submitComposerSuggestion: (message: string) => void;
-  consumeComposerSubmission: (id: number) => void;
   setSelectedSkillId: (skillId: string | null) => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
   appendToLastAssistant: (chunk: string) => void;
@@ -131,8 +123,6 @@ interface AgentState {
 function generateId(): string {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
-
-let nextComposerSubmissionId = 0;
 
 function getViewportWidth(): number | undefined {
   if (typeof window === "undefined") return undefined;
@@ -186,7 +176,6 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   agentPanelWidth: readPersistedAgentPanelWidth(),
   chatHistory: [],
   composerDraft: "",
-  composerSubmission: null,
   selectedSkillId: null,
   activeRunId: null,
   agentEventsByRunId: {},
@@ -230,17 +219,6 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set({ agentPanelWidth: nextWidth });
   },
   setComposerDraft: (draft) => set({ composerDraft: draft }),
-  submitComposerSuggestion: (message) => {
-    nextComposerSubmissionId += 1;
-    set({
-      composerDraft: message,
-      composerSubmission: { id: nextComposerSubmissionId, message },
-    });
-  },
-  consumeComposerSubmission: (id) =>
-    set((state) => ({
-      composerSubmission: state.composerSubmission?.id === id ? null : state.composerSubmission,
-    })),
   setSelectedSkillId: (skillId) => set({ selectedSkillId: skillId }),
 
   addMessage: (role, content) => {
@@ -295,7 +273,6 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set({
       chatHistory: [],
       composerDraft: "",
-      composerSubmission: null,
       selectedSkillId: null,
       activeRunId: null,
       agentEventsByRunId: {},

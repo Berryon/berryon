@@ -34,10 +34,8 @@ function getChatDraftStorageKey(projectId: string | null) {
 export function ChatPanelComposer() {
   const editorRef = useAgentStore((s) => s.editorRef);
   const composerDraft = useAgentStore((s) => s.composerDraft);
-  const composerSubmission = useAgentStore((s) => s.composerSubmission);
   const projectId = useAIStore((s) => s.projectId);
-  const { consumeComposerSubmission, isWorking, interrupt, selectedShapeInfo, setComposerDraft } =
-    useAgentStore();
+  const { isWorking, interrupt, selectedShapeInfo, setComposerDraft } = useAgentStore();
   const activeMoodboardId = useMoodboardStore((s) =>
     projectId ? (s.activeByProject[projectId] ?? null) : null,
   );
@@ -47,7 +45,6 @@ export function ChatPanelComposer() {
   const queryClient = useQueryClient();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
-  const processedComposerSubmissionIdRef = useRef<number | null>(null);
   const [referenceImages, setReferenceImages] = useState<RefImage[]>([]);
   const [mentionTrigger, setMentionTrigger] = useState<ComposerMentionTrigger | null>(null);
   const [activeMentionIndex, setActiveMentionIndex] = useState(0);
@@ -328,16 +325,6 @@ export function ChatPanelComposer() {
     void handleSendMessage(composerDraft);
   }, [composerDraft, handleSendMessage]);
 
-  useEffect(() => {
-    if (!composerSubmission || processedComposerSubmissionIdRef.current === composerSubmission.id) {
-      return;
-    }
-
-    processedComposerSubmissionIdRef.current = composerSubmission.id;
-    consumeComposerSubmission(composerSubmission.id);
-    void handleSendMessage(composerSubmission.message);
-  }, [composerSubmission, consumeComposerSubmission, handleSendMessage]);
-
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (showMentionMenu && mentionOptionCount > 0) {
@@ -412,6 +399,7 @@ export function ChatPanelComposer() {
           ) : null}
           <textarea
             ref={textareaRef}
+            data-agent-composer-input
             value={composerDraft}
             onChange={handleInput}
             onKeyDown={handleKeyDown}
