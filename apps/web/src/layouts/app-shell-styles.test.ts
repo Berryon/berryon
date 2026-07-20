@@ -234,8 +234,8 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
     resolve(appRoot, "components/layout/sidebar-commerce-card.tsx"),
     "utf8",
   );
-  const commerceMistSource = readFileSync(
-    resolve(appRoot, "components/layout/sidebar-commerce-mist.tsx"),
+  const commerceWatercolorSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-commerce-watercolor.tsx"),
     "utf8",
   );
   const inviteSource = readFileSync(
@@ -278,11 +278,14 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
   assert.ok(
     commerceButtons.some(
       (buttonSource) =>
-        /<CrownSimple\b/.test(buttonSource) && /<SidebarCommerceMist\b/.test(buttonSource),
+        /<CrownSimple\b/.test(buttonSource) && /<SidebarCommerceWatercolor\b/.test(buttonSource),
     ),
-    "SidebarCommerceCard must render CrownSimple and SidebarCommerceMist inside its button",
+    "SidebarCommerceCard must render CrownSimple and SidebarCommerceWatercolor inside its button",
   );
-  assert.match(commerceMistSource, /<canvas\b(?=[^>]*aria-hidden(?:="true"|=\{true\}))[^>]*>/);
+  assert.match(
+    commerceWatercolorSource,
+    /<canvas\b(?=[^>]*aria-hidden(?:="true"|=\{true\}))[^>]*>/,
+  );
 
   assert.match(inviteSource, /<button\b(?=[^>]*onClick=\{onOpen\})[^>]*>[\s\S]*?<\/button>/);
   assert.match(accountMenuSource, /openSettingsModal/);

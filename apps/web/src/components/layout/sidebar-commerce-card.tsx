@@ -1,4 +1,4 @@
-import { SidebarCommerceMist } from "@/components/layout/sidebar-commerce-mist";
+import { SidebarCommerceWatercolor } from "@/components/layout/sidebar-commerce-watercolor";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount } from "@/i18n/format";
 import { ArrowRight, CrownSimple } from "@phosphor-icons/react";
@@ -43,7 +43,7 @@ export function SidebarCommerceCard({
               type="button"
               onClick={onOpen}
               aria-label={openLabel}
-              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-[rgba(151,142,175,0.3)] bg-[linear-gradient(150deg,rgba(29,30,34,0.92),rgba(8,9,12,0.98)_68%,rgba(18,17,22,0.94))] shadow-[inset_0_1px_rgba(255,255,255,0.08)] transition-[border-color,background-color] duration-200 hover:border-[rgba(180,160,216,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-[rgba(151,142,175,0.3)] bg-[radial-gradient(circle_at_20%_18%,rgba(85,214,189,0.19),transparent_44%),radial-gradient(circle_at_86%_76%,rgba(163,107,211,0.22),transparent_48%),linear-gradient(150deg,rgba(24,29,34,0.96),rgba(8,9,12,0.98)_68%,rgba(18,14,23,0.96))] shadow-[inset_0_1px_rgba(255,255,255,0.08)] transition-[border-color,background-color] duration-200 hover:border-[rgba(180,160,216,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[rgba(194,240,224,0.16)] bg-[linear-gradient(145deg,rgba(91,172,157,0.09),rgba(244,220,145,0.045)),rgba(4,5,7,0.44)] shadow-[inset_0_1px_rgba(255,255,255,0.085)]">
                 <CrownSimple
@@ -82,16 +82,12 @@ export function SidebarCommerceCard({
       onClick={onOpen}
       aria-label={openLabel}
       data-sidebar-commerce-card
-      className="group relative isolate w-full overflow-hidden rounded-[14px] border border-[rgba(151,142,175,0.34)] bg-[linear-gradient(150deg,#1d1e22,#08090c_64%,#121116)] px-3 py-3 text-left shadow-[inset_0_1px_rgba(255,255,255,0.085),inset_0_-24px_54px_rgba(0,0,0,0.33),0_12px_28px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow] duration-200 hover:border-[rgba(180,160,216,0.5)] hover:shadow-[inset_0_1px_rgba(255,255,255,0.11),inset_0_-24px_54px_rgba(0,0,0,0.29),0_14px_32px_rgba(0,0,0,0.34)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2"
+      className="group relative isolate w-full overflow-hidden rounded-[14px] border border-[rgba(151,142,175,0.34)] bg-[linear-gradient(145deg,#111820,#090b10_58%,#15101a)] px-3 py-3 text-left shadow-[inset_0_1px_rgba(255,255,255,0.09),inset_0_-24px_54px_rgba(0,0,0,0.3),0_12px_28px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-px hover:border-[rgba(180,160,216,0.52)] hover:shadow-[inset_0_1px_rgba(255,255,255,0.12),inset_0_-24px_54px_rgba(0,0,0,0.27),0_16px_34px_rgba(0,0,0,0.36)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2"
     >
-      <SidebarCommerceMist />
+      <SidebarCommerceWatercolor />
       <span
         aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(145deg,rgba(255,255,255,0.042),transparent_34%,rgba(255,255,255,0.008)_72%),radial-gradient(ellipse_85%_65%_at_50%_112%,rgba(0,0,0,0.32),transparent_70%)]"
-      />
-      <span
-        aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-[2] opacity-[0.045] [background-image:repeating-linear-gradient(90deg,transparent_0_35px,rgba(101,221,207,0.78)_36px),repeating-linear-gradient(0deg,transparent_0_35px,rgba(175,126,231,0.7)_36px)] [background-size:36px_36px] [mask-image:linear-gradient(126deg,transparent_4%,#000_49%,transparent_96%)]"
+        className="pointer-events-none absolute inset-0 z-[2] bg-[linear-gradient(145deg,rgba(255,255,255,0.06),transparent_30%,rgba(255,255,255,0.01)_70%),radial-gradient(ellipse_88%_72%_at_50%_108%,rgba(0,0,0,0.42),transparent_72%)]"
       />
       <span
         aria-hidden={true}
@@ -134,7 +130,7 @@ export function SidebarCommerceCard({
         </span>
 
         <span className="mt-3 grid grid-cols-2 gap-2 [@media(max-height:520px)]:mt-1.5">
-          <span className="flex min-h-[54px] min-w-0 flex-col justify-center rounded-lg border border-white/[0.075] bg-black/25 px-2.5 py-2 [@media(max-height:520px)]:min-h-10 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5">
+          <span className="flex min-h-[54px] min-w-0 flex-col justify-center rounded-lg border border-white/[0.08] bg-black/35 px-2.5 py-2 shadow-[inset_0_1px_rgba(255,255,255,0.035)] backdrop-blur-[2px] [@media(max-height:520px)]:min-h-10 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5">
             <span className="text-[10px] leading-4 text-white/50">
               {t("sidebar.currentPlanLabel")}
             </span>
@@ -142,7 +138,7 @@ export function SidebarCommerceCard({
               {planLabel}
             </span>
           </span>
-          <span className="flex min-h-[54px] min-w-0 flex-col justify-center rounded-lg border border-white/[0.075] bg-black/25 px-2.5 py-2 [@media(max-height:520px)]:min-h-10 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5">
+          <span className="flex min-h-[54px] min-w-0 flex-col justify-center rounded-lg border border-white/[0.08] bg-black/35 px-2.5 py-2 shadow-[inset_0_1px_rgba(255,255,255,0.035)] backdrop-blur-[2px] [@media(max-height:520px)]:min-h-10 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5">
             <span className="text-[10px] leading-4 text-white/50">
               {t("sidebar.availableCreditsLabel")}
             </span>
