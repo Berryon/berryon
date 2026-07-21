@@ -21,7 +21,7 @@ describe("sanitizeAgentConversationValue", () => {
         authorization: "[REDACTED]",
         input_tokens: 9,
       },
-      inline: "prefix [REDACTED_DATA_URL] suffix",
+      inline: "prefix [REDACTED_DATA_URL]",
     });
     expect(JSON.stringify(result)).not.toMatch(
       /lower-header-secret|upper-header-secret|nested-secret|url-secret|data-secret/,
@@ -35,7 +35,7 @@ describe("sanitizeAgentConversationValue", () => {
     ).toBe("http:// bad [REDACTED_DATA_URL]");
   });
 
-  it("redacts sensitive query values in embedded URLs without swallowing prose punctuation", () => {
+  it("redacts sensitive query values at deterministic query boundaries", () => {
     expect(
       sanitizeAgentConversationValue(
         "provider failed fetching (https://cdn.example.com/a.png?token=plain-secret&size=large).",
@@ -58,7 +58,7 @@ describe("sanitizeAgentConversationValue", () => {
       sanitizeAgentConversationValue(
         "https://first.example/a?token=first-secret,https://second.example/b?mode=safe",
       ),
-    ).toBe("https://first.example/a?token=[REDACTED],https://second.example/b?mode=safe");
+    ).toBe("https://first.example/a?token=[REDACTED] https://second.example/b?mode=safe");
     expect(
       sanitizeAgentConversationValue(
         "https://first.example/a?mode=safe;https://second.example/b?signature=second-secret",
@@ -74,12 +74,12 @@ describe("sanitizeAgentConversationValue", () => {
     ).toBe("provider failed https://[::1?token=[REDACTED]&size=large before retry");
   });
 
-  it("keeps punctuation surrounding an embedded data URL", () => {
+  it("discards punctuation and prose following an embedded data URL", () => {
     expect(
       sanitizeAgentConversationValue(
         "provider failed (data:image/png;base64,embedded-data-secret).",
       ),
-    ).toBe("provider failed ([REDACTED_DATA_URL]).");
+    ).toBe("provider failed ([REDACTED_DATA_URL]");
   });
 
   it("redacts sensitive pairs across nested and pipe-separated URL boundaries", () => {
@@ -87,7 +87,7 @@ describe("sanitizeAgentConversationValue", () => {
       sanitizeAgentConversationValue(
         "(https://a.example/?mode=safe),(https://b.example/?token=nested-secret)",
       ),
-    ).toBe("(https://a.example/?mode=safe),(https://b.example/?token=[REDACTED])");
+    ).toBe("(https://a.example/?mode=safe),(https://b.example/?token=[REDACTED]");
     expect(
       sanitizeAgentConversationValue(
         "https://a.example/?mode=safe|https://b.example/?token=pipe-secret",
@@ -95,17 +95,17 @@ describe("sanitizeAgentConversationValue", () => {
     ).toBe("https://a.example/?mode=safe|https://b.example/?token=[REDACTED]");
   });
 
-  it("preserves closing punctuation before a following safe URL", () => {
+  it("normalizes the boundary before a following safe URL", () => {
     expect(
       sanitizeAgentConversationValue(
         "(https://a.example/?token=first-secret),https://b.example/?mode=safe",
       ),
-    ).toBe("(https://a.example/?token=[REDACTED]),https://b.example/?mode=safe");
+    ).toBe("(https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
     expect(
       sanitizeAgentConversationValue(
         "https://a.example/?token=first-secret^https://b.example/?mode=safe",
       ),
-    ).toBe("https://a.example/?token=[REDACTED]^https://b.example/?mode=safe");
+    ).toBe("https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
   });
 
   it("decodes malformed query keys before applying the sensitive-key policy", () => {
@@ -116,9 +116,9 @@ describe("sanitizeAgentConversationValue", () => {
     ).toBe("provider failed https://[::1?%74oken=[REDACTED] before retry");
   });
 
-  it("preserves nested punctuation around an embedded data URL", () => {
+  it("discards nested punctuation following an embedded data URL", () => {
     expect(sanitizeAgentConversationValue("[(data:image/png;base64,nested-secret)].")).toBe(
-      "[([REDACTED_DATA_URL])].",
+      "[([REDACTED_DATA_URL]",
     );
   });
 
@@ -133,18 +133,43 @@ describe("sanitizeAgentConversationValue", () => {
       "https://a.example/?token=secret|https://b.example/?mode=safe",
     );
 
-    expect(sanitized).toBe("https://a.example/?token=[REDACTED]|https://b.example/?mode=safe");
+    expect(sanitized).toBe("https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
     expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
   });
 
-  it.each(["-", "_", ".", "/", "+"])(
-    "preserves a following URL after the %s separator",
+  it.each(["-", "_", ".", "/", "+", "|", ",", ";"])(
+    "normalizes the %s separator before a following URL",
     (separator) => {
       expect(
         sanitizeAgentConversationValue(
           `https://a.example/?token=secret${separator}https://b.example/?mode=safe`,
         ),
-      ).toBe(`https://a.example/?token=[REDACTED]${separator}https://b.example/?mode=safe`);
+      ).toBe("https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
     },
   );
+
+  it.each(["....", ";:!", "[REDACTED]evil"])(
+    "redacts the complete sensitive value %s without trusting its contents",
+    (queryValue) => {
+      expect(sanitizeAgentConversationValue(`https://a.example/?token=${queryValue}`)).toBe(
+        "https://a.example/?token=[REDACTED]",
+      );
+    },
+  );
+
+  it("fails closed for multiline data URL payloads", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "provider data:text/plain;base64,first-line\nsecond-line-secret\nafter-payload",
+      ),
+    ).toBe("provider [REDACTED_DATA_URL]");
+  });
+
+  it("redacts long delimiter-only values in linear time", () => {
+    const input = `https://a.example/?token=${")".repeat(30_000)}`;
+    const startedAt = Date.now();
+
+    expect(sanitizeAgentConversationValue(input)).toBe("https://a.example/?token=[REDACTED]");
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+  });
 });
