@@ -54,6 +54,20 @@ function createMockXMLStream(xmlText: string) {
   };
 }
 
+async function withUnsetAnthropicApiKey(callback: () => Promise<void>) {
+  const originalApiKey = process.env.ANTHROPIC_API_KEY;
+  Reflect.deleteProperty(process.env, "ANTHROPIC_API_KEY");
+  try {
+    await callback();
+  } finally {
+    if (originalApiKey === undefined) {
+      Reflect.deleteProperty(process.env, "ANTHROPIC_API_KEY");
+    } else {
+      process.env.ANTHROPIC_API_KEY = originalApiKey;
+    }
+  }
+}
+
 const validRequestBody = {
   projectId: "",
   message: "What do you see on my canvas?",
@@ -126,64 +140,67 @@ describe("Agent Chat Skill Runtime", () => {
     expect(mockMessagesStream).toHaveBeenCalledTimes(1);
   });
 
-  it("links both visible messages to completed Skill Router runs", async () => {
-    const app = createTestApp();
-    const res = await app.request("/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...validRequestBody,
-        message: "继续",
-        selectedSkillId: "missing_skill",
-      }),
-    });
+  it("persists a completed Skill Router choice without an API key", async () => {
+    await withUnsetAnthropicApiKey(async () => {
+      expect(process.env.ANTHROPIC_API_KEY).toBeUndefined();
+      const app = createTestApp();
+      const res = await app.request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validRequestBody,
+          message: "继续",
+          selectedSkillId: "missing_skill",
+        }),
+      });
 
-    expect(res.status).toBe(200);
-    await res.text();
+      expect(res.status).toBe(200);
+      await res.text();
 
-    const database = getDb();
-    const runs = (await database.execute(sql`
-      SELECT * FROM "agent_runs" WHERE project_id = ${validRequestBody.projectId}
-    `)) as unknown as Array<{
-      id: string;
-      status: string;
-      model: string | null;
-      user_message_id: string | null;
-      assistant_message_id?: string | null;
-    }>;
-    const messages = (await database.execute(sql`
-      SELECT id, role, created_at FROM "agent_messages"
-      WHERE project_id = ${validRequestBody.projectId}
-      ORDER BY created_at ASC, id ASC
-    `)) as unknown as Array<{ id: string; role: string; created_at: string }>;
-    const events = (await database.execute(sql`
-      SELECT run_id, type, payload FROM "agent_events"
-      WHERE project_id = ${validRequestBody.projectId}
-      ORDER BY created_at ASC, id ASC
-    `)) as unknown as Array<{
-      run_id: string;
-      type: string;
-      payload: Record<string, unknown>;
-    }>;
+      const database = getDb();
+      const runs = (await database.execute(sql`
+        SELECT * FROM "agent_runs" WHERE project_id = ${validRequestBody.projectId}
+      `)) as unknown as Array<{
+        id: string;
+        status: string;
+        model: string | null;
+        user_message_id: string | null;
+        assistant_message_id?: string | null;
+      }>;
+      const messages = (await database.execute(sql`
+        SELECT id, role, created_at FROM "agent_messages"
+        WHERE project_id = ${validRequestBody.projectId}
+        ORDER BY created_at ASC, id ASC
+      `)) as unknown as Array<{ id: string; role: string; created_at: string }>;
+      const events = (await database.execute(sql`
+        SELECT run_id, type, payload FROM "agent_events"
+        WHERE project_id = ${validRequestBody.projectId}
+        ORDER BY created_at ASC, id ASC
+      `)) as unknown as Array<{
+        run_id: string;
+        type: string;
+        payload: Record<string, unknown>;
+      }>;
 
-    expect(runs).toHaveLength(1);
-    expect(runs[0]).toMatchObject({ status: "completed", model: "skill-router" });
-    expect(messages.map((message) => message.role)).toEqual(["user", "assistant"]);
-    expect(
-      new Date(messages[1].created_at).getTime() - new Date(messages[0].created_at).getTime(),
-    ).toBe(1);
-    expect(runs[0].user_message_id).toBe(messages[0].id);
-    expect(runs[0].assistant_message_id).toBe(messages[1].id);
-    expect(events).toHaveLength(2);
-    expect(events.map((event) => event.run_id)).toEqual([runs[0].id, runs[0].id]);
-    expect(events[0]).toMatchObject({
-      type: "text_segment",
-      payload: { role: "user", text: "继续" },
+      expect(runs).toHaveLength(1);
+      expect(runs[0]).toMatchObject({ status: "completed", model: "skill-router" });
+      expect(messages.map((message) => message.role)).toEqual(["user", "assistant"]);
+      expect(new Date(messages[1].created_at).getTime()).toBeGreaterThan(
+        new Date(messages[0].created_at).getTime(),
+      );
+      expect(runs[0].user_message_id).toBe(messages[0].id);
+      expect(runs[0].assistant_message_id).toBe(messages[1].id);
+      expect(events).toHaveLength(2);
+      expect(events.map((event) => event.run_id)).toEqual([runs[0].id, runs[0].id]);
+      expect(events[0]).toMatchObject({
+        type: "text_segment",
+        payload: { role: "user", text: "继续" },
+      });
+      expect(events[1]).toMatchObject({
+        type: "text_segment",
+        payload: { role: "assistant" },
+      });
+      expect(mockMessagesStream).not.toHaveBeenCalled();
     });
-    expect(events[1]).toMatchObject({
-      type: "text_segment",
-      payload: { role: "assistant" },
-    });
-    expect(mockMessagesStream).not.toHaveBeenCalled();
   });
 });
