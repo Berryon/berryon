@@ -1,0 +1,307 @@
+import { CdnImage } from "@/components/common/cdn-image";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import {
+  ArrowsOutCardinal,
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
+  PencilSimple,
+} from "@phosphor-icons/react";
+import type { EditTextLabDimensions, NormalizedPoint, OcrRegion } from "@repo/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+export type EditTextLabInspectorMode =
+  | "source"
+  | "protected"
+  | "blink"
+  | "difference"
+  | "mask"
+  | "raw";
+
+type InspectorArtifacts = {
+  differenceUrl?: string | null;
+  maskUrl?: string | null;
+  protectedUrl?: string | null;
+  rawUrl?: string | null;
+};
+
+type Point = { x: number; y: number };
+
+function polygonStyle(polygon: readonly NormalizedPoint[]) {
+  return `${polygon.map((point) => `${point.x * 100}% ${point.y * 100}%`).join(", ")}`;
+}
+
+function rectanglePolygon(start: Point, end: Point): NormalizedPoint[] | null {
+  const left = Math.min(start.x, end.x);
+  const top = Math.min(start.y, end.y);
+  const right = Math.max(start.x, end.x);
+  const bottom = Math.max(start.y, end.y);
+  if (right - left < 0.006 || bottom - top < 0.006) return null;
+  return [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom },
+  ];
+}
+
+function getImageForMode(
+  mode: EditTextLabInspectorMode,
+  sourceUrl: string,
+  artifacts: InspectorArtifacts,
+  blinkOn: boolean,
+) {
+  if (mode === "source" || (mode === "blink" && !blinkOn)) return sourceUrl;
+  if (mode === "protected" || mode === "blink") return artifacts.protectedUrl ?? sourceUrl;
+  if (mode === "difference") return artifacts.differenceUrl ?? sourceUrl;
+  if (mode === "mask") return artifacts.maskUrl ?? sourceUrl;
+  return artifacts.rawUrl ?? sourceUrl;
+}
+
+function getViewportCursor(drawing: boolean, zoom: number): string {
+  if (drawing) return "cursor-crosshair";
+  return zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-default";
+}
+
+export function EditTextLabInspector({
+  sourceUrl,
+  dimensions,
+  regions,
+  selectedRegionId,
+  artifacts,
+  drawing,
+  onSelectRegion,
+  onDrawRegion,
+}: {
+  sourceUrl: string;
+  dimensions: EditTextLabDimensions;
+  regions: readonly OcrRegion[];
+  selectedRegionId: string | null;
+  artifacts: InspectorArtifacts;
+  drawing: boolean;
+  onSelectRegion: (regionId: string) => void;
+  onDrawRegion: (polygon: NormalizedPoint[]) => void;
+}) {
+  const { t } = useTranslation("editTextLab");
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<EditTextLabInspectorMode>("source");
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
+  const [dragStart, setDragStart] = useState<Point | null>(null);
+  const [dragCurrent, setDragCurrent] = useState<Point | null>(null);
+  const [panStart, setPanStart] = useState<Point | null>(null);
+  const [blinkOn, setBlinkOn] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "blink") return;
+    const timer = window.setInterval(() => setBlinkOn((current) => !current), 650);
+    return () => window.clearInterval(timer);
+  }, [mode]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDragStart(null);
+        setDragCurrent(null);
+        setPanStart(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const pendingPolygon = useMemo(
+    () => (dragStart && dragCurrent ? rectanglePolygon(dragStart, dragCurrent) : null),
+    [dragCurrent, dragStart],
+  );
+  const imageUrl = getImageForMode(mode, sourceUrl, artifacts, blinkOn);
+  const modes: EditTextLabInspectorMode[] = [
+    "source",
+    "protected",
+    "blink",
+    "difference",
+    "mask",
+    "raw",
+  ];
+
+  const pointFromEvent = (event: React.PointerEvent<HTMLDivElement>): Point | null => {
+    const element = viewportRef.current;
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    const rawX = event.clientX - rect.left;
+    const rawY = event.clientY - rect.top;
+    const x = ((rawX - pan.x - centerX) / zoom + centerX) / rect.width;
+    const y = ((rawY - pan.y - centerY) / zoom + centerY) / rect.height;
+    return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+  };
+
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  return (
+    <section aria-label={t("accessibility.imageInspector")} className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1" role="tablist">
+          {modes.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              role="tab"
+              aria-selected={mode === candidate}
+              onClick={() => setMode(candidate)}
+              className={cn(
+                "h-8 rounded-md px-2.5 text-xs transition-colors",
+                mode === candidate
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              {t(`modes.${candidate}`)}
+            </button>
+          ))}
+        </div>
+        <TooltipProvider delayDuration={250}>
+          <div className="flex items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-md"
+                  onClick={() => setZoom((value) => Math.max(1, value - 0.25))}
+                >
+                  <MagnifyingGlassMinus />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("tooltips.zoomOut")}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-md"
+                  onClick={() => setZoom((value) => Math.min(3, value + 0.25))}
+                >
+                  <MagnifyingGlassPlus />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("tooltips.zoomIn")}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-md"
+                  onClick={resetView}
+                >
+                  <ArrowsOutCardinal />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("tooltips.resetZoom")}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Button
+                    variant={drawing ? "secondary" : "ghost"}
+                    size="icon"
+                    className="h-8 w-8 rounded-md"
+                    disabled
+                  >
+                    <PencilSimple />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{t("tooltips.drawRegion")}</TooltipContent>
+            </Tooltip>
+          </div>
+        </TooltipProvider>
+      </div>
+
+      <div
+        ref={viewportRef}
+        className={cn(
+          "relative w-full touch-none overflow-hidden rounded-md border border-border bg-muted/30",
+          getViewportCursor(drawing, zoom),
+        )}
+        style={{ aspectRatio: `${dimensions.width} / ${dimensions.height}` }}
+        onPointerDown={(event) => {
+          const point = pointFromEvent(event);
+          if (!point) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          if (drawing) {
+            setDragStart(point);
+            setDragCurrent(point);
+          } else if (zoom > 1) {
+            setPanStart({ x: event.clientX - pan.x, y: event.clientY - pan.y });
+          }
+        }}
+        onPointerMove={(event) => {
+          if (drawing && dragStart) setDragCurrent(pointFromEvent(event));
+          if (panStart) setPan({ x: event.clientX - panStart.x, y: event.clientY - panStart.y });
+        }}
+        onPointerUp={(event) => {
+          if (drawing && dragStart) {
+            const polygon = rectanglePolygon(dragStart, pointFromEvent(event) ?? dragStart);
+            if (polygon) onDrawRegion(polygon);
+          }
+          setDragStart(null);
+          setDragCurrent(null);
+          setPanStart(null);
+        }}
+      >
+        <div
+          className="absolute inset-0 origin-center"
+          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+        >
+          <CdnImage
+            src={imageUrl}
+            alt={t(mode === "mask" ? "accessibility.maskImage" : "accessibility.resultImage")}
+            className="h-full w-full select-none object-contain"
+            draggable={false}
+          />
+          {mode !== "mask" && mode !== "difference" ? (
+            <div className="absolute inset-0">
+              {regions.map((region) => (
+                <button
+                  key={region.id}
+                  type="button"
+                  aria-label={
+                    region.id === selectedRegionId
+                      ? t("accessibility.selectedOverlay")
+                      : region.text
+                  }
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelectRegion(region.id);
+                  }}
+                  className={cn(
+                    "absolute border text-left transition-colors",
+                    region.id === selectedRegionId
+                      ? "border-primary bg-primary/20 ring-2 ring-primary/70"
+                      : "border-amber-400/80 bg-amber-300/10 hover:bg-amber-300/20",
+                  )}
+                  style={{ inset: 0, clipPath: `polygon(${polygonStyle(region.polygon)})` }}
+                />
+              ))}
+              {pendingPolygon ? (
+                <div
+                  className="absolute inset-0 border-2 border-dashed border-primary bg-primary/15"
+                  style={{ clipPath: `polygon(${polygonStyle(pendingPolygon)})` }}
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}

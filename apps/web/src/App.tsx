@@ -86,6 +86,9 @@ const AgentPanelLabPage = areDevLabsEnabled
 const DecomposeLabPage = areDevLabsEnabled
   ? lazy(() => import("./pages/dev/decompose-lab").then((m) => ({ default: m.DecomposeLabPage })))
   : null;
+const EditTextLabPage = areDevLabsEnabled
+  ? lazy(() => import("./pages/dev/edit-text-lab").then((m) => ({ default: m.EditTextLabPage })))
+  : null;
 
 function ExternalRedirect({ to }: { to: string }) {
   useEffect(() => {
@@ -275,6 +278,16 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <DecomposeLabPage />
+                    </Suspense>
+                  }
+                />
+              ) : null}
+              {EditTextLabPage ? (
+                <Route
+                  path="/dev/edit-text-lab"
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <EditTextLabPage />
                     </Suspense>
                   }
                 />
