@@ -180,6 +180,17 @@ chatRoute.post("/", async (c) => {
       })
       .returning({ id: agentMessages.id });
 
+    const choiceMessage = buildProductSkillChoiceMessage(skillRoute);
+    const [assistantMessage] = await db
+      .insert(agentMessages)
+      .values({
+        projectId: body.projectId,
+        userId: session.user.id,
+        role: "assistant",
+        content: [{ type: "text", content: choiceMessage }],
+      })
+      .returning({ id: agentMessages.id });
+
     const [agentRun] = await db
       .insert(agentRuns)
       .values({
@@ -187,6 +198,7 @@ chatRoute.post("/", async (c) => {
         userId: session.user.id,
         status: "completed",
         userMessageId: userMessage.id,
+        assistantMessageId: assistantMessage.id,
         selectedSkillId: null,
         model: "skill-router",
       })
@@ -195,13 +207,6 @@ chatRoute.post("/", async (c) => {
     await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
       role: "user",
       text: body.message,
-    });
-    const choiceMessage = buildProductSkillChoiceMessage(skillRoute);
-    await db.insert(agentMessages).values({
-      projectId: body.projectId,
-      userId: session.user.id,
-      role: "assistant",
-      content: [{ type: "text", content: choiceMessage }],
     });
     await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
       role: "assistant",

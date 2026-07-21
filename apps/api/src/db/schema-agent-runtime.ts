@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { agentMessages } from "./schema-agent-messages";
 import { projects, user } from "./schema";
 
 export const agentRuns = pgTable(
@@ -23,7 +24,12 @@ export const agentRuns = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     status: text("status").notNull().default("running"),
-    userMessageId: uuid("user_message_id"),
+    userMessageId: uuid("user_message_id").references(() => agentMessages.id, {
+      onDelete: "set null",
+    }),
+    assistantMessageId: uuid("assistant_message_id").references(() => agentMessages.id, {
+      onDelete: "set null",
+    }),
     selectedSkillId: text("selected_skill_id"),
     model: text("model"),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
@@ -32,6 +38,7 @@ export const agentRuns = pgTable(
   (table) => [
     index("agent_runs_project_created_idx").on(table.projectId, table.createdAt),
     index("agent_runs_user_created_idx").on(table.userId, table.createdAt),
+    index("agent_runs_created_id_idx").on(table.createdAt, table.id),
   ],
 );
 
@@ -88,6 +95,16 @@ export const agentRunsRelations = relations(agentRuns, ({ one, many }) => ({
   user: one(user, {
     fields: [agentRuns.userId],
     references: [user.id],
+  }),
+  userMessage: one(agentMessages, {
+    fields: [agentRuns.userMessageId],
+    references: [agentMessages.id],
+    relationName: "agentRunUserMessage",
+  }),
+  assistantMessage: one(agentMessages, {
+    fields: [agentRuns.assistantMessageId],
+    references: [agentMessages.id],
+    relationName: "agentRunAssistantMessage",
   }),
   events: many(agentEvents),
   steps: many(agentSteps),

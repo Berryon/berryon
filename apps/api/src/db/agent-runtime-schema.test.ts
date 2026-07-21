@@ -1,5 +1,5 @@
 import type { AgentEvent } from "@repo/shared";
-import { getTableName } from "drizzle-orm";
+import { getTableColumns, getTableName } from "drizzle-orm";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { agentEvents, agentRuns, agentSteps } from "./schema";
 
@@ -8,6 +8,13 @@ describe("agent runtime schema contract", () => {
     expect(getTableName(agentRuns)).toBe("agent_runs");
     expect(getTableName(agentEvents)).toBe("agent_events");
     expect(getTableName(agentSteps)).toBe("agent_steps");
+  });
+
+  it("exposes a nullable assistant message link on agent runs", () => {
+    const columns = getTableColumns(agentRuns);
+
+    expect(Object.keys(columns)).toContain("assistantMessageId");
+    expect(Reflect.get(columns, "assistantMessageId")?.notNull).toBe(false);
   });
 
   it("keeps run, event, and step row shapes aligned with Agent Runtime v2", () => {
@@ -23,6 +30,7 @@ describe("agent runtime schema contract", () => {
       userId: string;
       status?: string;
       userMessageId?: string | null;
+      assistantMessageId?: string | null;
       selectedSkillId?: string | null;
       model?: string | null;
     }>();
@@ -32,6 +40,7 @@ describe("agent runtime schema contract", () => {
       userId: string;
       status: string;
       userMessageId: string | null;
+      assistantMessageId: string | null;
       selectedSkillId: string | null;
       model: string | null;
       createdAt: Date;

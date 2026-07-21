@@ -53,16 +53,15 @@ messagesRoute.delete("/", async (c) => {
 
   const result = await db.transaction(async (tx) => {
     await tx.delete(projectAgentMemories).where(eq(projectAgentMemories.projectId, projectId));
+    const deletedRuns = await tx
+      .delete(agentRuns)
+      .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, session.user.id)))
+      .returning({ id: agentRuns.id });
 
     const deletedMessages = await tx
       .delete(agentMessages)
       .where(and(eq(agentMessages.projectId, projectId), eq(agentMessages.userId, session.user.id)))
       .returning({ id: agentMessages.id });
-
-    const deletedRuns = await tx
-      .delete(agentRuns)
-      .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, session.user.id)))
-      .returning({ id: agentRuns.id });
 
     return {
       deleted: deletedMessages.length,

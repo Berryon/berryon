@@ -21,6 +21,7 @@ const CLEANUP_TABLES = [
   "explore_categories",
   "generation_tasks",
   "project_agent_memories",
+  "agent_runs",
   "agent_messages",
   "referrals",
   "feedback",

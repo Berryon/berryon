@@ -219,7 +219,7 @@ describe("Agent chat runtime events", () => {
 
     const database = getDb();
     const runs = (await database.execute(sql`
-      SELECT id, status, model, user_message_id
+      SELECT *
       FROM "agent_runs"
       WHERE project_id = ${projectId} AND user_id = 'test-user-id'
     `)) as unknown as Array<{
@@ -227,11 +227,25 @@ describe("Agent chat runtime events", () => {
       status: string;
       model: string | null;
       user_message_id: string | null;
+      assistant_message_id?: string | null;
     }>;
     expect(runs).toHaveLength(1);
     expect(runs[0].status).toBe("completed");
     expect(runs[0].model).toBeTruthy();
-    expect(runs[0].user_message_id).toBeTruthy();
+
+    const persistedMessages = (await database.execute(sql`
+      SELECT id, role
+      FROM "agent_messages"
+      WHERE project_id = ${projectId} AND user_id = 'test-user-id'
+      ORDER BY created_at ASC, id ASC
+    `)) as unknown as Array<{ id: string; role: string }>;
+    expect(persistedMessages).toHaveLength(2);
+    expect(runs[0].user_message_id).toBe(
+      persistedMessages.find((message) => message.role === "user")?.id,
+    );
+    expect(runs[0].assistant_message_id).toBe(
+      persistedMessages.find((message) => message.role === "assistant")?.id,
+    );
 
     const events = (await database.execute(sql`
       SELECT type, payload
@@ -334,12 +348,17 @@ describe("Agent chat runtime events", () => {
 
     const database = getDb();
     const runs = (await database.execute(sql`
-      SELECT id, status
+      SELECT id, status, assistant_message_id
       FROM "agent_runs"
       WHERE project_id = ${projectId} AND user_id = 'test-user-id'
-    `)) as unknown as Array<{ id: string; status: string }>;
+    `)) as unknown as Array<{
+      id: string;
+      status: string;
+      assistant_message_id: string | null;
+    }>;
     expect(runs).toHaveLength(1);
     expect(runs[0].status).toBe("failed");
+    expect(runs[0].assistant_message_id).toBeNull();
 
     const events = (await database.execute(sql`
       SELECT type, payload

@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../../db";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -122,5 +124,43 @@ describe("Agent Chat Skill Runtime", () => {
     expect(text).not.toContain("请选择一个具体能力");
     expect(text).toContain("I can see your canvas!");
     expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+  });
+
+  it("links both visible messages to completed Skill Router runs", async () => {
+    const app = createTestApp();
+    const res = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validRequestBody,
+        message: "继续",
+        selectedSkillId: "missing_skill",
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    await res.text();
+
+    const database = getDb();
+    const runs = (await database.execute(sql`
+      SELECT * FROM "agent_runs" WHERE project_id = ${validRequestBody.projectId}
+    `)) as unknown as Array<{
+      status: string;
+      model: string | null;
+      user_message_id: string | null;
+      assistant_message_id?: string | null;
+    }>;
+    const messages = (await database.execute(sql`
+      SELECT id, role FROM "agent_messages"
+      WHERE project_id = ${validRequestBody.projectId}
+      ORDER BY created_at ASC, id ASC
+    `)) as unknown as Array<{ id: string; role: string }>;
+
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ status: "completed", model: "skill-router" });
+    expect(messages.map((message) => message.role)).toEqual(["user", "assistant"]);
+    expect(runs[0].user_message_id).toBe(messages[0].id);
+    expect(runs[0].assistant_message_id).toBe(messages[1].id);
+    expect(mockMessagesStream).not.toHaveBeenCalled();
   });
 });

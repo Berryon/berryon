@@ -55,7 +55,6 @@ interface RunAgentRuntimeParams {
   moodboardContext?: EmitActionContext["moodboardContext"];
   contextBudget?: ContextBudgetTelemetry;
 }
-
 export async function writeAgentEvent<TType extends AgentEvent["type"]>(
   runId: string,
   projectId: string,
@@ -405,19 +404,24 @@ export async function runAgentRuntime({
       });
     }
 
+    let assistantMessageId: string | null = null;
     if (assistantSegments.length > 0) {
-      await db.insert(agentMessages).values({
-        projectId,
-        userId,
-        role: "assistant",
-        content: brandKitSnapshot ? [...assistantSegments, brandKitSnapshot] : assistantSegments,
-      });
+      const [assistantMessage] = await db
+        .insert(agentMessages)
+        .values({
+          projectId,
+          userId,
+          role: "assistant",
+          content: brandKitSnapshot ? [...assistantSegments, brandKitSnapshot] : assistantSegments,
+        })
+        .returning({ id: agentMessages.id });
+      assistantMessageId = assistantMessage.id;
     }
-
     await db
       .update(agentRuns)
       .set({
         status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
+        assistantMessageId,
         updatedAt: new Date(),
       })
       .where(eq(agentRuns.id, runId));
