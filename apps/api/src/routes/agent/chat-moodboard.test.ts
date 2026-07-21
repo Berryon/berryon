@@ -1,5 +1,8 @@
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../../db";
+import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { seedTestMoodboard } from "../../test/moodboard-fixtures";
@@ -175,5 +178,39 @@ describe("Agent Chat moodboard context", () => {
 
     expect(res.status).toBe(404);
     expect(mockMessagesStream).not.toHaveBeenCalled();
+
+    const database = getDb();
+    const [messages, runs, events] = await Promise.all([
+      database
+        .select()
+        .from(agentMessages)
+        .where(
+          and(
+            eq(agentMessages.projectId, validRequestBody.projectId),
+            eq(agentMessages.userId, testUser.id),
+          ),
+        ),
+      database
+        .select()
+        .from(agentRuns)
+        .where(
+          and(
+            eq(agentRuns.projectId, validRequestBody.projectId),
+            eq(agentRuns.userId, testUser.id),
+          ),
+        ),
+      database
+        .select()
+        .from(agentEvents)
+        .where(
+          and(
+            eq(agentEvents.projectId, validRequestBody.projectId),
+            eq(agentEvents.userId, testUser.id),
+          ),
+        ),
+    ]);
+    expect(messages).toHaveLength(0);
+    expect(runs).toHaveLength(0);
+    expect(events).toHaveLength(0);
   });
 });

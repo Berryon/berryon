@@ -19,7 +19,7 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { db } from "../../db";
-import { agentMessages, agentRuns, agentSteps } from "../../db/schema";
+import { agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
 import { createLLMProvider } from "../../lib/llm-provider";
@@ -30,7 +30,8 @@ import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../.
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { writeSessionLog } from "./agent-logger";
-import { runAgentRuntime, writeAgentEvent } from "./agent-runtime";
+import { startAgentRun } from "./agent-run-persistence";
+import { runAgentRuntime } from "./agent-runtime";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
 import { loadRecentAgentMessageHistory } from "./message-history";
@@ -171,58 +172,26 @@ chatRoute.post("/", async (c) => {
     const startedAt = new Date().toISOString();
     const startMs = performance.now();
     const choiceMessage = buildProductSkillChoiceMessage(skillRoute);
-    const userMessageCreatedAt = new Date();
-    const { userMessage, agentRun } = await db.transaction(async (tx) => {
-      const [userMessage] = await tx
-        .insert(agentMessages)
-        .values({
-          projectId: body.projectId,
-          userId: session.user.id,
-          role: "user",
-          content: body.persistedContent,
-          createdAt: userMessageCreatedAt,
-        })
-        .returning({ id: agentMessages.id });
-      const [assistantMessage] = await tx
-        .insert(agentMessages)
-        .values({
-          projectId: body.projectId,
-          userId: session.user.id,
-          role: "assistant",
-          content: [{ type: "text", content: choiceMessage }],
-          createdAt: new Date(userMessageCreatedAt.getTime() + 1),
-        })
-        .returning({ id: agentMessages.id });
-      const [agentRun] = await tx
-        .insert(agentRuns)
-        .values({
-          projectId: body.projectId,
-          userId: session.user.id,
-          status: "completed",
-          userMessageId: userMessage.id,
-          assistantMessageId: assistantMessage.id,
-          selectedSkillId: null,
-          model: "skill-router",
-        })
-        .returning({ id: agentRuns.id });
-
-      return { userMessage, agentRun };
-    });
-
-    await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
-      role: "user",
-      text: body.message,
-    });
-    await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
-      role: "assistant",
-      text: choiceMessage,
+    const { runId, userMessageId } = await startAgentRun({
+      projectId: body.projectId,
+      userId: session.user.id,
+      model: "skill-router",
+      selectedSkillId: null,
+      userMessage: {
+        text: body.message,
+        content: body.persistedContent,
+      },
+      assistantCompletion: {
+        text: choiceMessage,
+        content: [{ type: "text", content: choiceMessage }],
+      },
     });
     writeSessionLog({
       sessionId: body.projectId,
       projectId: body.projectId,
       userId: session.user.id,
-      runId: agentRun.id,
-      userMessageId: userMessage.id,
+      runId,
+      userMessageId,
       startedAt,
       finishedAt: new Date().toISOString(),
       userMessage: body.message,
@@ -287,17 +256,6 @@ chatRoute.post("/", async (c) => {
     return errors.internal(c, "Failed to load Brand Kit");
   }
   const brandContext = brandApplication?.context ?? null;
-
-  const [userMessage] = await db
-    .insert(agentMessages)
-    .values({
-      projectId: body.projectId,
-      userId: session.user.id,
-      role: "user",
-      content: body.persistedContent,
-    })
-    .returning({ id: agentMessages.id });
-
   const moodboardContext = body.moodboardId
     ? await loadMoodboardContext(session.user.id, body.moodboardId)
     : null;
@@ -336,25 +294,17 @@ chatRoute.post("/", async (c) => {
     dynamicContext.block,
     ...(skillSystemBlock ? [skillSystemBlock] : []),
   ];
-
-  const [agentRun] = await db
-    .insert(agentRuns)
-    .values({
-      projectId: body.projectId,
-      userId: session.user.id,
-      status: "running",
-      userMessageId: userMessage.id,
-      selectedSkillId: skillRoute.skill?.id ?? null,
-      model: modelName,
-    })
-    .returning({ id: agentRuns.id });
-
-  await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
-    role: "user",
-    text: body.message,
-  });
-
   const agentTools = buildAgentTools();
+  const { runId, userMessageId } = await startAgentRun({
+    projectId: body.projectId,
+    userId: session.user.id,
+    model: modelName,
+    selectedSkillId: skillRoute.skill?.id ?? null,
+    userMessage: {
+      text: body.message,
+      content: body.persistedContent,
+    },
+  });
 
   return streamSSE(c, (stream) =>
     runAgentRuntime({
@@ -364,8 +314,8 @@ chatRoute.post("/", async (c) => {
       systemBlocks,
       initialMessages: messages.map((message) => ({ ...message })),
       tools: agentTools,
-      runId: agentRun.id,
-      userMessageId: userMessage.id,
+      runId,
+      userMessageId,
       projectId: body.projectId,
       userId: session.user.id,
       userMessage: body.message,
