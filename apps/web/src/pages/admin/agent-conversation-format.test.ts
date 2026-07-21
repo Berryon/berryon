@@ -1,0 +1,273 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type {
+  AdminAgentConversationDetail,
+  AdminAgentConversationEvent,
+  AdminAgentConversationMessage,
+  AdminAgentConversationStep,
+} from "@repo/shared";
+
+const modulePath = "./agent-conversation-format";
+
+type FormatModule = {
+  buildConversationTranscript: (detail: AdminAgentConversationDetail) => Array<{
+    id: string;
+    role: "user" | "assistant";
+    source: "linked_message" | "event_fallback";
+    content: AdminAgentConversationMessage["content"];
+  }>;
+  buildConversationTimeline: (
+    events: AdminAgentConversationEvent[],
+    steps: AdminAgentConversationStep[],
+  ) => Array<{ kind: "event" | "step"; id: string; createdAt: string }>;
+  getPromptPreview: (
+    content: AdminAgentConversationMessage["content"] | null | undefined,
+    maxLength?: number,
+  ) => string | null;
+  serializeSanitizedAgentConversationDetail: (detail: AdminAgentConversationDetail) => {
+    content: string;
+    filename: string;
+  };
+};
+
+async function loadFormatModule(): Promise<FormatModule | null> {
+  return import(modulePath).catch(() => null) as Promise<FormatModule | null>;
+}
+
+const RUN_ID = "11111111-1111-4111-8111-111111111111";
+const USER_MESSAGE_ID = "22222222-2222-4222-8222-222222222222";
+const ASSISTANT_MESSAGE_ID = "33333333-3333-4333-8333-333333333333";
+
+function message(
+  id: string,
+  role: "user" | "assistant",
+  text: string,
+  createdAt: string,
+): AdminAgentConversationMessage {
+  return { id, role, createdAt, content: [{ type: "text", content: text }] };
+}
+
+function textEvent(
+  id: string,
+  text: string,
+  createdAt: string,
+  role?: "user" | "assistant" | "system",
+): AdminAgentConversationEvent {
+  return {
+    id,
+    runId: RUN_ID,
+    type: "text_segment",
+    payload: { text, ...(role ? { role } : {}) },
+    createdAt,
+  };
+}
+
+function step(id: string, createdAt: string, turnIndex: number): AdminAgentConversationStep {
+  return {
+    id,
+    runId: RUN_ID,
+    turnIndex,
+    provider: "anthropic",
+    model: "claude-test",
+    requestHash: null,
+    responseContent: { type: "message" },
+    stopReason: "end_turn",
+    usage: { input_tokens: 4, output_tokens: 2 },
+    createdAt,
+  };
+}
+
+function detail(
+  overrides: Partial<AdminAgentConversationDetail> = {},
+): AdminAgentConversationDetail {
+  return {
+    run: {
+      id: RUN_ID,
+      status: "completed",
+      model: "claude-test",
+      selectedSkillId: null,
+      createdAt: "2026-07-21T01:00:00.000Z",
+      updatedAt: "2026-07-21T01:00:02.000Z",
+      durationMs: 2000,
+      user: { id: "user-1", name: "Private Name", email: "private@example.com" },
+      project: {
+        id: "44444444-4444-4444-8444-444444444444",
+        name: "Private Project",
+        deletedAt: null,
+      },
+      userMessagePreview: "Create a quiet poster",
+      assistantMessagePreview: "Done",
+      turnCount: 1,
+      toolNames: [],
+      tokenUsage: {
+        inputTokens: 4,
+        outputTokens: 2,
+        cacheCreationInputTokens: 0,
+        cacheReadInputTokens: 0,
+      },
+      hasError: false,
+      errorMessage: null,
+    },
+    userMessage: message(
+      USER_MESSAGE_ID,
+      "user",
+      "Create a quiet poster",
+      "2026-07-21T01:00:00.000Z",
+    ),
+    assistantMessage: message(
+      ASSISTANT_MESSAGE_ID,
+      "assistant",
+      "Done",
+      "2026-07-21T01:00:02.000Z",
+    ),
+    events: [],
+    steps: [],
+    ...overrides,
+  };
+}
+
+test("linked messages form the transcript without duplicating assistant events", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const transcript = format.buildConversationTranscript(
+    detail({
+      events: [
+        textEvent(
+          "55555555-5555-4555-8555-555555555555",
+          "streamed duplicate",
+          "2026-07-21T01:00:01.000Z",
+          "assistant",
+        ),
+      ],
+    }),
+  );
+
+  assert.deepEqual(
+    transcript.map((entry) => ({ role: entry.role, source: entry.source, content: entry.content })),
+    [
+      {
+        role: "user",
+        source: "linked_message",
+        content: [{ type: "text", content: "Create a quiet poster" }],
+      },
+      {
+        role: "assistant",
+        source: "linked_message",
+        content: [{ type: "text", content: "Done" }],
+      },
+    ],
+  );
+});
+
+test("historical transcript falls back only to explicitly assistant text events", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const transcript = format.buildConversationTranscript(
+    detail({
+      assistantMessage: null,
+      events: [
+        textEvent(
+          "66666666-6666-4666-8666-666666666661",
+          "first",
+          "2026-07-21T01:00:01.000Z",
+          "assistant",
+        ),
+        textEvent(
+          "66666666-6666-4666-8666-666666666662",
+          "must not be guessed",
+          "2026-07-21T01:00:01.100Z",
+        ),
+        textEvent(
+          "66666666-6666-4666-8666-666666666663",
+          "user echo",
+          "2026-07-21T01:00:01.200Z",
+          "user",
+        ),
+        textEvent(
+          "66666666-6666-4666-8666-666666666664",
+          "second",
+          "2026-07-21T01:00:01.300Z",
+          "assistant",
+        ),
+      ],
+    }),
+  );
+
+  assert.equal(transcript.length, 2);
+  assert.equal(transcript[1]?.source, "event_fallback");
+  assert.deepEqual(transcript[1]?.content, [
+    { type: "text", content: "first" },
+    { type: "text", content: "second" },
+  ]);
+});
+
+test("timeline merge is stable, chronological, and preserves every record", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const sameTime = "2026-07-21T01:00:01.000Z";
+  const events = [
+    textEvent("77777777-7777-4777-8777-777777777771", "one", sameTime, "assistant"),
+    textEvent("77777777-7777-4777-8777-777777777772", "two", sameTime, "assistant"),
+    textEvent(
+      "77777777-7777-4777-8777-777777777773",
+      "later",
+      "2026-07-21T01:00:03.000Z",
+      "assistant",
+    ),
+  ];
+  const steps = [
+    step("88888888-8888-4888-8888-888888888881", sameTime, 0),
+    step("88888888-8888-4888-8888-888888888882", "2026-07-21T01:00:02.000Z", 1),
+  ];
+
+  const timeline = format.buildConversationTimeline(events, steps);
+
+  assert.deepEqual(
+    timeline.map(({ kind, id }) => `${kind}:${id}`),
+    [
+      `event:${events[0]?.id}`,
+      `event:${events[1]?.id}`,
+      `step:${steps[0]?.id}`,
+      `step:${steps[1]?.id}`,
+      `event:${events[2]?.id}`,
+    ],
+  );
+  assert.equal(timeline.length, events.length + steps.length);
+});
+
+test("prompt preview extracts text, collapses whitespace, and truncates", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const preview = format.getPromptPreview(
+    [
+      { type: "references", items: [{ id: "ref-1", source: "attached", label: "Secret" }] },
+      { type: "text", content: "  Make\n\tthis   poster " },
+      { type: "text", content: " feel calm and precise  " },
+    ],
+    28,
+  );
+
+  assert.equal(preview, "Make this poster feel calm…");
+  assert.equal(
+    format.getPromptPreview([
+      { type: "action", action: { type: "x", label: "x", status: "success" } },
+    ]),
+    null,
+  );
+});
+
+test("sanitized JSON serialization is pretty, newline-terminated, and uses a PII-free filename", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const serialized = format.serializeSanitizedAgentConversationDetail(detail());
+
+  assert.equal(serialized.content, `${JSON.stringify(detail(), null, 2)}\n`);
+  assert.equal(serialized.filename, `berryon-agent-run-${RUN_ID}.json`);
+  assert.equal(serialized.content.endsWith("\n"), true);
+  assert.doesNotMatch(serialized.filename, /Private|example\.com/i);
+});

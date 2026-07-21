@@ -4,10 +4,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { captureException } from "@/lib/sentry";
-import { Bug, Calculator, Chat, ShieldCheck, Users } from "@phosphor-icons/react";
+import { Bug, Calculator, Chat, Robot, ShieldCheck, Users } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
+import { AgentConversationsPanel } from "./agent-conversations-panel";
 import { FeedbackPanel } from "./feedback-panel";
 import { PricingPanel } from "./pricing-panel";
 import { UsersPanel } from "./users-panel";
@@ -75,7 +76,7 @@ export function AdminPage() {
       </div>
 
       <Tabs defaultValue="users">
-        <TabsList>
+        <TabsList className="h-auto max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="users" className="gap-2">
             <Users className="h-4 w-4" />
             {t("page.tabs.users")}
@@ -87,6 +88,10 @@ export function AdminPage() {
           <TabsTrigger value="pricing" className="gap-2">
             <Calculator className="h-4 w-4" />
             {t("page.tabs.pricing")}
+          </TabsTrigger>
+          <TabsTrigger value="agent-conversations" className="gap-2">
+            <Robot className="h-4 w-4" />
+            {t("page.tabs.agentConversations")}
           </TabsTrigger>
         </TabsList>
 
@@ -100,6 +105,10 @@ export function AdminPage() {
 
         <TabsContent value="pricing" className="mt-6">
           <PricingPanel />
+        </TabsContent>
+
+        <TabsContent value="agent-conversations" className="mt-6">
+          <AgentConversationsPanel />
         </TabsContent>
       </Tabs>
     </AppContentShell>
