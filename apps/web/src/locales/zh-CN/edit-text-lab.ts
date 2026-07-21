@@ -78,6 +78,7 @@ export const editTextLab = {
     preparing: "准备样本中",
     recognizing: "识别中",
     running: "编辑中",
+    batchProgress: "第 {{current}} / {{total}} 个样本：{{phase}}",
     succeeded: "成功",
     failed: "失败",
     skipped: "已跳过",

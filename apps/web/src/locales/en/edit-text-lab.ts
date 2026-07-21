@@ -78,6 +78,7 @@ export const editTextLab = {
     preparing: "Preparing samples",
     recognizing: "Recognizing",
     running: "Running edit",
+    batchProgress: "Sample {{current}} of {{total}}: {{phase}}",
     succeeded: "Succeeded",
     failed: "Failed",
     skipped: "Skipped",

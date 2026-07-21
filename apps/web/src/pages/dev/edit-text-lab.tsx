@@ -27,9 +27,11 @@ import {
 import type { EditTextLabSampleId, EditTextLabState } from "./edit-text-lab-types";
 import {
   type EditTextLabSampleWorkbench,
+  claimAutomaticRecognition,
   createManualEditTextRegion,
   isEditTextLabRunReady,
   makeEditTextLabWorkbench,
+  runEditTextLabBatch,
 } from "./edit-text-lab-ui";
 
 function getRunErrorKey(error: unknown): string {
@@ -56,7 +58,13 @@ export function EditTextLabPage() {
     return storage ? loadEditTextLabState(storage) : createEmptyEditTextLabState();
   });
   const stateRef = useRef(state);
+  const automaticRecognitionAttempts = useRef(new Set<EditTextLabSampleId>());
   const [busy, setBusy] = useState<"prepare" | "recognize" | "run" | "all" | null>(null);
+  const [batchProgress, setBatchProgress] = useState<{
+    current: number;
+    total: number;
+    phase: "recognize" | "run";
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const saveState = useCallback((next: EditTextLabState) => {
@@ -78,6 +86,7 @@ export function EditTextLabPage() {
     setError(null);
     try {
       const next = await prepareEditTextLab();
+      automaticRecognitionAttempts.current.clear();
       setPrepared(next);
       setSelectedSampleId((current) => current ?? next.samples[0]?.sampleId ?? null);
       setWorkbenches((current) =>
@@ -145,6 +154,9 @@ export function EditTextLabPage() {
 
   useEffect(() => {
     if (!selectedSample || workbench?.recognition || busy) return;
+    if (!claimAutomaticRecognition(automaticRecognitionAttempts.current, selectedSample.sampleId)) {
+      return;
+    }
     setBusy("recognize");
     setError(null);
     void recognizeSample(selectedSample)
@@ -215,13 +227,15 @@ export function EditTextLabPage() {
     setBusy("all");
     setError(null);
     try {
-      for (const sample of samples) {
+      const failures = await runEditTextLabBatch(samples, async (sample, index) => {
         setSelectedSampleId(sample.sampleId);
+        claimAutomaticRecognition(automaticRecognitionAttempts.current, sample.sampleId);
+        setBatchProgress({ current: index + 1, total: samples.length, phase: "recognize" });
         const recognition = await recognizeSample(sample);
         const match = findGroundTruthMatch(sample.expectedRegion, recognition.regions);
         if (!match) {
           appendAndSave(createSkippedAttempt(sample.sampleId));
-          continue;
+          return;
         }
         updateWorkbench(sample.sampleId, (current) => ({
           ...current,
@@ -229,6 +243,7 @@ export function EditTextLabPage() {
           sourceText: sample.defaultSourceText,
           replacementText: sample.defaultReplacementText,
         }));
+        setBatchProgress({ current: index + 1, total: samples.length, phase: "run" });
         const run = await runEditTextLab({
           sampleId: sample.sampleId,
           recognitionId: recognition.recognitionId,
@@ -238,10 +253,10 @@ export function EditTextLabPage() {
           polygon: match.region.polygon,
         });
         appendAndSave(createRunAttempt(run));
-      }
-    } catch (reason) {
-      setError(getRunErrorKey(reason));
+      });
+      if (failures[0]) setError(getRunErrorKey(failures[0]));
     } finally {
+      setBatchProgress(null);
       setBusy(null);
     }
   }, [appendAndSave, busy, recognizeSample, samples, updateWorkbench]);
@@ -322,6 +337,19 @@ export function EditTextLabPage() {
           </div>
         ) : null}
 
+        {batchProgress ? (
+          <div className="flex gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
+            <SpinnerGap className="mt-0.5 shrink-0 animate-spin" />
+            {t("status.batchProgress", {
+              current: batchProgress.current,
+              total: batchProgress.total,
+              phase: t(
+                batchProgress.phase === "recognize" ? "status.recognizing" : "status.running",
+              ),
+            })}
+          </div>
+        ) : null}
+
         <Tabs
           value={selectedSampleId ?? ""}
           onValueChange={(value) => setSelectedSampleId(value as EditTextLabSampleId)}
@@ -399,7 +427,7 @@ export function EditTextLabPage() {
                 replacementText={workbench.replacementText}
                 drawing={workbench.drawing}
                 recognition={workbench.recognition}
-                recognizing={busy === "recognize" || busy === "all"}
+                recognizing={busy === "recognize" || batchProgress?.phase === "recognize"}
                 disabled={!!busy}
                 onSelectRegion={(region) =>
                   updateWorkbench(selectedSample.sampleId, (current) => ({

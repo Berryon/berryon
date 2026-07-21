@@ -4,7 +4,12 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { createRunAttempt } from "./edit-text-lab-state";
 import { region, run } from "./edit-text-lab-test-utils";
-import { canHumanPassEditTextAttempt, isEditTextLabRunReady } from "./edit-text-lab-ui";
+import {
+  canHumanPassEditTextAttempt,
+  claimAutomaticRecognition,
+  isEditTextLabRunReady,
+  runEditTextLabBatch,
+} from "./edit-text-lab-ui";
 
 const page = () => readFileSync(resolve(import.meta.dirname, "edit-text-lab.tsx"), "utf8");
 
@@ -95,4 +100,26 @@ test("human pass remains available only for protected successful attempts", () =
   };
   if (changedRun.verification) changedRun.verification.automaticPass = false;
   assert.equal(canHumanPassEditTextAttempt(createRunAttempt(changedRun)), false);
+});
+
+test("automatic recognition is claimed once per sample until prepare resets it", () => {
+  const attempts = new Set<"wellness-packaging">();
+
+  assert.equal(claimAutomaticRecognition(attempts, "wellness-packaging"), true);
+  assert.equal(claimAutomaticRecognition(attempts, "wellness-packaging"), false);
+  attempts.clear();
+  assert.equal(claimAutomaticRecognition(attempts, "wellness-packaging"), true);
+});
+
+test("batch execution keeps running after one sample throws", async () => {
+  const visited: string[] = [];
+  const failure = new Error("first sample failed");
+
+  const failures = await runEditTextLabBatch(["first", "second", "third"], async (sample) => {
+    visited.push(sample);
+    if (sample === "first") throw failure;
+  });
+
+  assert.deepEqual(visited, ["first", "second", "third"]);
+  assert.deepEqual(failures, [failure]);
 });

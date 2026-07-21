@@ -16,6 +16,30 @@ export type EditTextLabSampleWorkbench = {
   drawing: boolean;
 };
 
+export function claimAutomaticRecognition(
+  attemptedSampleIds: Set<EditTextLabSample["sampleId"]>,
+  sampleId: EditTextLabSample["sampleId"],
+): boolean {
+  if (attemptedSampleIds.has(sampleId)) return false;
+  attemptedSampleIds.add(sampleId);
+  return true;
+}
+
+export async function runEditTextLabBatch<T>(
+  items: readonly T[],
+  runItem: (item: T, index: number) => Promise<void>,
+): Promise<unknown[]> {
+  const failures: unknown[] = [];
+  for (const [index, item] of items.entries()) {
+    try {
+      await runItem(item, index);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  return failures;
+}
+
 export function createManualEditTextRegion(polygon: NormalizedPoint[], index: number): OcrRegion {
   const xs = polygon.map((point) => point.x);
   const ys = polygon.map((point) => point.y);
