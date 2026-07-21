@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH,
   adminAgentConversationDetailInputSchema,
   adminAgentConversationDetailSchema,
   adminAgentConversationListInputSchema,
@@ -103,6 +104,24 @@ describe("admin Agent conversation inputs", () => {
 });
 
 describe("admin Agent conversation response contracts", () => {
+  it("exports the Admin list preview length limit", () => {
+    expect(ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH).toBe(500);
+  });
+
+  it.each(["userMessagePreview", "errorMessage"] as const)(
+    "rejects an over-limit %s in list summaries",
+    (field) => {
+      const overLimitPreview = "x".repeat(501);
+
+      expect(
+        adminAgentConversationListResponseSchema.safeParse({
+          runs: [{ ...summary, [field]: overLimitPreview }],
+          pagination: { page: 1, limit: 20, total: 1 },
+        }).success,
+      ).toBe(false);
+    },
+  );
+
   it("accepts a provider-neutral paginated Run summary", () => {
     const parsed = adminAgentConversationListResponseSchema.parse({
       runs: [summary],

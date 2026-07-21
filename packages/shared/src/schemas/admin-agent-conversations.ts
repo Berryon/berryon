@@ -12,6 +12,8 @@ const requiredUnknownSchema: z.ZodType<unknown> = z
   .unknown()
   .refine((value) => value !== undefined, "Required");
 
+export const ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH = 500;
+
 export const adminAgentConversationStatusSchema = agentRunStatusSchema;
 
 export const adminAgentConversationListInputSchema = z
@@ -63,14 +65,14 @@ export const adminAgentConversationSummarySchema = z.object({
     name: z.string(),
     deletedAt: isoDateTimeSchema.nullable(),
   }),
-  userMessagePreview: z.string().nullable(),
+  userMessagePreview: z.string().max(ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH).nullable(),
   turnCount: z.number().int().nonnegative(),
   toolNames: z
     .array(z.string().min(1))
     .refine((names) => new Set(names).size === names.length, "Tool names must be unique"),
   tokenUsage: adminAgentConversationTokenUsageSchema,
   hasError: z.boolean(),
-  errorMessage: z.string().nullable(),
+  errorMessage: z.string().max(ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH).nullable(),
 });
 
 export const adminAgentConversationListResponseSchema = z.object({

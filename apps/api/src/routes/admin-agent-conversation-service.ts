@@ -1,4 +1,5 @@
 import {
+  ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH,
   type AdminAgentConversationDetail,
   type AdminAgentConversationEvent,
   type AdminAgentConversationListInput,
@@ -120,6 +121,13 @@ function toRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
+function truncateListPreview(value: string | null): string | null {
+  if (value === null || value.length <= ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH) {
+    return value;
+  }
+  return `${value.slice(0, ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH - 1)}…`;
+}
+
 function textPreview(content: unknown): string | null {
   if (!Array.isArray(content)) return null;
   const text = content
@@ -130,7 +138,7 @@ function textPreview(content: unknown): string | null {
     .filter((value): value is string => Boolean(value))
     .join("\n")
     .trim();
-  return text || null;
+  return truncateListPreview(text || null);
 }
 
 const usageKeys = {
@@ -190,7 +198,7 @@ function buildSummary(
       if (!toolNames.includes(event.toolName)) toolNames.push(event.toolName);
     }
     if (event.type === "error" && errorMessage === null && event.errorMessage) {
-      errorMessage = event.errorMessage;
+      errorMessage = truncateListPreview(event.errorMessage);
     }
   }
 
@@ -215,7 +223,12 @@ function buildSummary(
     hasError: row.status === "failed" || events.some((event) => event.type === "error"),
     errorMessage,
   };
-  return sanitizeAgentConversationValue(summary) as AdminAgentConversationSummary;
+  const sanitizedSummary = sanitizeAgentConversationValue(summary) as AdminAgentConversationSummary;
+  return {
+    ...sanitizedSummary,
+    userMessagePreview: truncateListPreview(sanitizedSummary.userMessagePreview),
+    errorMessage: truncateListPreview(sanitizedSummary.errorMessage),
+  };
 }
 
 function summaryEventFromStored(event: StoredSummaryEvent): SummaryEvent {
