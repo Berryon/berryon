@@ -13,11 +13,16 @@ export interface EmitActionContext {
   aiService: IAIService;
   userId: string;
   projectId: string;
-  extraMessageTexts: string[];
+  toolResultTexts: ToolResultText[];
   generationOverrides?: GenerationOverrides;
   referenceImages?: string[];
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;
+}
+
+export interface ToolResultText {
+  toolCallId: string;
+  text: string;
 }
 
 export type SSEStream = {

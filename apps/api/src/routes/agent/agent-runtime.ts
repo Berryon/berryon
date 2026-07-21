@@ -253,7 +253,7 @@ export async function runAgentRuntime({
       aiService,
       userId,
       projectId,
-      extraMessageTexts: [],
+      toolResultTexts: [],
       generationOverrides,
       referenceImages,
       brandContext,
@@ -395,7 +395,7 @@ export async function runAgentRuntime({
         (tool) => ({
           type: "tool_result" as const,
           tool_use_id: tool.toolUseId,
-          content: buildToolResult(tool, turnResult.extraTexts),
+          content: buildToolResult(tool, turnResult.toolResultTexts),
         }),
       );
       currentMessages.push({

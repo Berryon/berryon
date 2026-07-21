@@ -6,11 +6,15 @@ export interface ToolUseAction {
 
 /**
  * Build a tool_result content string for the next turn.
- * Generation tools push "[tool_name] taskId=..." into extraTexts; match by prefix.
+ * Feedback is correlated by tool call id so repeated calls to the same tool cannot share results.
  */
-export function buildToolResult(tool: ToolUseAction, extraTexts: string[]): string {
-  const prefix = `[${tool.name}]`;
-  const relevantTexts = extraTexts.filter((t) => t.startsWith(prefix));
+export function buildToolResult(
+  tool: ToolUseAction,
+  resultTexts: Array<{ toolCallId: string; text: string }>,
+): string {
+  const relevantTexts = resultTexts
+    .filter((result) => result.toolCallId === tool.toolUseId)
+    .map((result) => result.text);
 
   if (relevantTexts.length > 0) {
     return relevantTexts.join("\n");

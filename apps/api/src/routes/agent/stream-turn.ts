@@ -14,7 +14,7 @@ import type {
   ToolConfirmationRequest,
   ToolExecutionStatus,
 } from "./emit-action";
-import { emitToolAction } from "./emit-action";
+import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import { createPlainTextStreamer, stripMessageEnvelopeTags } from "./plain-text-streamer";
 import {
   type AgentProtocolViolation,
@@ -40,7 +40,7 @@ export type SSEStream = {
 export interface TurnResult {
   shouldContinue: boolean;
   messageTexts: string[];
-  extraTexts: string[];
+  toolResultTexts: Array<{ toolCallId: string; text: string }>;
   /** Collected text from text blocks (contains XML) */
   rawText: string;
   /** Tool use blocks that need tool_result in next turn */
@@ -84,8 +84,8 @@ export async function streamAndEmitTurn(
   tools: Anthropic.Tool[],
   abortSignal?: AbortSignal,
 ): Promise<TurnResult> {
-  const extraMessageTexts: string[] = [];
-  const turnCtx: EmitActionContext = { ...ctx, extraMessageTexts };
+  const toolResultTexts: Array<{ toolCallId: string; text: string }> = [];
+  const turnCtx: EmitActionContext = { ...ctx, toolResultTexts };
 
   // Collect text, tool_use, and thinking blocks from the stream
   let fullText = "";
@@ -378,7 +378,14 @@ export async function streamAndEmitTurn(
   const toolStatuses: ToolExecutionStatus[] = [];
   const confirmationRequests: ToolConfirmationRequest[] = [];
   for (const tool of protocolViolation ? [] : toolUseBlocks) {
-    const confirmationRequest = buildToolConfirmationRequest(tool, {
+    const preparedResult = await prepareToolAction(tool, turnCtx);
+    if (!preparedResult.success) {
+      toolStatuses.push(preparedResult.status);
+      continue;
+    }
+    const prepared = preparedResult.action;
+    tool.input = prepared.tool.input;
+    const confirmationRequest = buildToolConfirmationRequest(prepared.tool, {
       generationOverrides: turnCtx.generationOverrides,
     });
     if (confirmationRequest) {
@@ -393,12 +400,13 @@ export async function streamAndEmitTurn(
         costsCredits: definition?.costsCredits,
         requiresConfirmation: true,
       });
-      turnCtx.extraMessageTexts.push(
-        `[${tool.name}] Waiting for user confirmation (${confirmationRequest.confirmationId}).`,
-      );
+      turnCtx.toolResultTexts.push({
+        toolCallId: tool.toolUseId,
+        text: `[${tool.name}] Waiting for user confirmation (${confirmationRequest.confirmationId}).`,
+      });
       continue;
     }
-    toolStatuses.push(await emitToolAction(tool, stream, turnCtx));
+    toolStatuses.push(await emitPreparedToolAction(prepared, stream, turnCtx));
   }
 
   const hasSubmittedAsyncGenerationTask = toolStatuses.some(
@@ -458,7 +466,7 @@ export async function streamAndEmitTurn(
   return {
     shouldContinue,
     messageTexts,
-    extraTexts: extraMessageTexts,
+    toolResultTexts,
     rawText: fullText,
     toolUseBlocks,
     toolStatuses,

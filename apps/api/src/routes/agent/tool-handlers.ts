@@ -76,9 +76,10 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       }),
     });
 
-    ctx.extraMessageTexts.push(
-      `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
-    );
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
+    });
     return {
       status: "pending",
       taskId: task.id,
@@ -95,7 +96,10 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     await emitActionStatus(stream, "generate_image", "图片生成失败", "error", {
       error: errorMessage,
     });
-    ctx.extraMessageTexts.push(`[generate_image] Error: ${errorMessage}`);
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[generate_image] Error: ${errorMessage}`,
+    });
     return { status: "error", error: errorMessage };
   }
 };
@@ -147,9 +151,10 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       }),
     });
 
-    ctx.extraMessageTexts.push(
-      `[generate_video] taskId=${task.id} — Generation task submitted for video.`,
-    );
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[generate_video] taskId=${task.id} — Generation task submitted for video.`,
+    });
     return {
       status: "pending",
       taskId: task.id,
@@ -166,7 +171,10 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
     await emitActionStatus(stream, "generate_video", "视频生成失败", "error", {
       error: errorMessage,
     });
-    ctx.extraMessageTexts.push(`[generate_video] Error: ${errorMessage}`);
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[generate_video] Error: ${errorMessage}`,
+    });
     return { status: "error", error: errorMessage };
   }
 };
@@ -220,9 +228,10 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
       }),
     });
 
-    ctx.extraMessageTexts.push(
-      `[create_character] taskId=${task.id} — Generation task submitted for character "${name}".`,
-    );
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[create_character] taskId=${task.id} — Generation task submitted for character "${name}".`,
+    });
     return {
       status: "pending",
       taskId: task.id,
@@ -243,7 +252,10 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
     await emitActionStatus(stream, "create_character", "角色创建失败", "error", {
       error: errorMessage,
     });
-    ctx.extraMessageTexts.push(`[create_character] Error: ${errorMessage}`);
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[create_character] Error: ${errorMessage}`,
+    });
     return { status: "error", error: errorMessage };
   }
 };
@@ -261,7 +273,10 @@ export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) =>
     `创建脚本「${tool.input.title || "未命名"}」`,
     "success",
   );
-  ctx.extraMessageTexts.push(`Created script "${tool.input.title || "untitled"}"`);
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `Created script "${tool.input.title || "untitled"}"`,
+  });
   return { status: "success" };
 };
 
@@ -273,7 +288,10 @@ export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) =>
     content: tool.input.content != null ? String(tool.input.content) : undefined,
   });
   await emitActionStatus(stream, "update_script", "更新脚本", "success");
-  ctx.extraMessageTexts.push(`Updated script (shape: ${tool.input.shapeId})`);
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `Updated script (shape: ${tool.input.shapeId})`,
+  });
   return { status: "success" };
 };
 
@@ -285,9 +303,10 @@ export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
     y: Number(tool.input.y ?? 0),
   });
   await emitActionStatus(stream, "move_shape", "移动元素", "success");
-  ctx.extraMessageTexts.push(
-    `Moved shape ${tool.input.shapeId} to (${tool.input.x}, ${tool.input.y})`,
-  );
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `Moved shape ${tool.input.shapeId} to (${tool.input.x}, ${tool.input.y})`,
+  });
   return { status: "success" };
 };
 
@@ -297,7 +316,10 @@ export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => 
     shapeId: String(tool.input.shapeId || ""),
   });
   await emitActionStatus(stream, "delete_shape", "删除元素", "success");
-  ctx.extraMessageTexts.push(`Deleted shape ${tool.input.shapeId}`);
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `Deleted shape ${tool.input.shapeId}`,
+  });
   return { status: "success" };
 };
 
@@ -307,9 +329,10 @@ export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => 
     shapeIds: (tool.input.shapeIds as string[]) || [],
   });
   await emitActionStatus(stream, "select_shape", "选中元素", "success");
-  ctx.extraMessageTexts.push(
-    `Selected shapes: ${((tool.input.shapeIds as string[]) || []).join(", ")}`,
-  );
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `Selected shapes: ${((tool.input.shapeIds as string[]) || []).join(", ")}`,
+  });
   return { status: "success" };
 };
 
@@ -326,9 +349,10 @@ export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) =
     `排列 ${((tool.input.positions as unknown[]) || []).length} 个元素`,
     "success",
   );
-  ctx.extraMessageTexts.push(
-    `Arranged ${((tool.input.positions as unknown[]) || []).length} shapes in ${tool.input.layout} layout`,
-  );
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `Arranged ${((tool.input.positions as unknown[]) || []).length} shapes in ${tool.input.layout} layout`,
+  });
   return { status: "success" };
 };
 

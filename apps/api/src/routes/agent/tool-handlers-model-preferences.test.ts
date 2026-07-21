@@ -14,7 +14,7 @@ const baseContext = {
   projectId: "project-1",
   aiService: {},
   referenceImages: [],
-  extraMessageTexts: [],
+  toolResultTexts: [],
 };
 
 describe("generation tool model preferences", () => {
