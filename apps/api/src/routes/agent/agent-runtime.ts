@@ -27,11 +27,9 @@ type AgentEventPayload<TType extends AgentEvent["type"]> = Extract<
   AgentEvent,
   { type: TType }
 >["payload"];
-
 type AgentRuntimeStream = SSEStream & {
   onAbort: (callback: () => void) => void;
 };
-
 interface RunAgentRuntimeParams {
   stream: AgentRuntimeStream;
   client: Anthropic;
@@ -64,7 +62,6 @@ export async function writeAgentEvent<TType extends AgentEvent["type"]>(
 ) {
   await db.insert(agentEvents).values({ runId, projectId, userId, type, payload });
 }
-
 async function writeAgentTextEvents(
   runId: string,
   projectId: string,
@@ -84,7 +81,6 @@ async function writeAgentTextEvents(
     })),
   );
 }
-
 async function writeAgentToolCallEvents(
   runId: string,
   projectId: string,
@@ -428,7 +424,11 @@ export async function runAgentRuntime({
         .where(eq(agentRuns.id, runId));
     });
 
-    await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
+    try {
+      await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
+    } catch (err) {
+      runtimeLogger.warn({ err, ...logCtx }, "terminal SSE failed after run finalization");
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     sessionError = message;
