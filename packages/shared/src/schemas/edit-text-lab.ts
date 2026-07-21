@@ -4,7 +4,14 @@ const nonEmptyStringSchema = z.string().min(1);
 const artifactUrlSchema = z.string().url().nullable();
 const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/);
 
-export const editTextLabSampleIdSchema = nonEmptyStringSchema;
+export const EDIT_TEXT_LAB_SAMPLE_IDS = [
+  "wellness-packaging",
+  "summer-concert-poster",
+  "commerce-price",
+  "cafe-menu",
+] as const;
+
+export const editTextLabSampleIdSchema = z.enum(EDIT_TEXT_LAB_SAMPLE_IDS);
 
 export const normalizedCoordinateSchema = z.number().min(0).max(1);
 
@@ -15,14 +22,30 @@ export const normalizedPointSchema = z
   })
   .strict();
 
-export const normalizedPolygonSchema = z.array(normalizedPointSchema).min(3).max(4);
+export const normalizedPolygonSchema = z
+  .array(normalizedPointSchema)
+  .min(3)
+  .max(4)
+  .superRefine((points, context) => {
+    const twiceSignedArea = points.reduce((area, point, index) => {
+      const nextPoint = points[(index + 1) % points.length];
+      return area + point.x * nextPoint.y - nextPoint.x * point.y;
+    }, 0);
+
+    if (Math.abs(twiceSignedArea) <= Number.EPSILON * points.length) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Polygon must have a non-zero area",
+      });
+    }
+  });
 
 export const normalizedBoundingBoxSchema = z
   .object({
     x: normalizedCoordinateSchema,
     y: normalizedCoordinateSchema,
-    width: normalizedCoordinateSchema,
-    height: normalizedCoordinateSchema,
+    width: z.number().positive().max(1),
+    height: z.number().positive().max(1),
   })
   .strict()
   .superRefine((bbox, context) => {
@@ -49,11 +72,32 @@ export const editTextLabDimensionsSchema = z
   })
   .strict()
   .superRefine((dimensions, context) => {
+    if (dimensions.width % 16 !== 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Image width must be a multiple of 16",
+        path: ["width"],
+      });
+    }
+    if (dimensions.height % 16 !== 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Image height must be a multiple of 16",
+        path: ["height"],
+      });
+    }
     if (Math.max(dimensions.width / dimensions.height, dimensions.height / dimensions.width) > 3) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Image aspect ratio must not exceed 3:1",
         path: ["width"],
+      });
+    }
+    const pixelCount = dimensions.width * dimensions.height;
+    if (pixelCount < 655_360 || pixelCount > 8_294_400) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Image pixel count must be between 655360 and 8294400",
       });
     }
   });
@@ -119,9 +163,21 @@ export const editTextLabPrepareRequestSchema = z.object({}).strict();
 
 export const editTextLabPrepareResponseSchema = z
   .object({
-    samples: z.array(editTextLabSampleSchema).min(1),
+    samples: z.array(editTextLabSampleSchema).length(EDIT_TEXT_LAB_SAMPLE_IDS.length),
   })
-  .strict();
+  .strict()
+  .superRefine((response, context) => {
+    const returnedIds = new Set(response.samples.map((sample) => sample.sampleId));
+    for (const sampleId of EDIT_TEXT_LAB_SAMPLE_IDS) {
+      if (!returnedIds.has(sampleId)) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Missing built-in sample: ${sampleId}`,
+          path: ["samples"],
+        });
+      }
+    }
+  });
 
 export type EditTextLabPrepareRequest = z.infer<typeof editTextLabPrepareRequestSchema>;
 export type EditTextLabPrepareResponse = z.infer<typeof editTextLabPrepareResponseSchema>;
@@ -241,24 +297,25 @@ export const editTextLabPixelMetricsSchema = z
 
 export type EditTextLabPixelMetrics = z.infer<typeof editTextLabPixelMetricsSchema>;
 
-const verificationBaseSchema = z.object({
-  postEditText: z.string().nullable(),
-  normalizedTextMatch: z.boolean().nullable(),
-  oldTextDetected: z.boolean().nullable(),
-  automaticPass: z.boolean(),
-});
-
-export const editTextLabVerificationSuccessSchema = verificationBaseSchema
-  .extend({
+export const editTextLabVerificationSuccessSchema = z
+  .object({
     status: z.literal("succeeded"),
     errorCode: z.null(),
+    postEditText: z.string(),
+    normalizedTextMatch: z.boolean(),
+    oldTextDetected: z.boolean(),
+    automaticPass: z.boolean(),
   })
   .strict();
 
-export const editTextLabVerificationFailureSchema = verificationBaseSchema
-  .extend({
+export const editTextLabVerificationFailureSchema = z
+  .object({
     status: z.literal("failed"),
     errorCode: z.literal("OCR_VERIFICATION_FAILED"),
+    postEditText: z.null(),
+    normalizedTextMatch: z.null(),
+    oldTextDetected: z.null(),
+    automaticPass: z.literal(false),
   })
   .strict();
 
@@ -301,6 +358,8 @@ const runBaseSchema = z
     dimensions: editTextLabDimensionsSchema,
     sourceText: nonEmptyStringSchema,
     replacementText: nonEmptyStringSchema,
+    expectedReplacementText: nonEmptyStringSchema,
+    groundTruthRegionIou: z.number().min(0).max(1).nullable(),
     polygon: normalizedPolygonSchema,
     recognition: editTextLabRecognizeResponseSchema,
     providerRequestIds: editTextLabProviderRequestIdsSchema,
@@ -311,7 +370,6 @@ const runBaseSchema = z
 export const editTextLabRunSuccessSchema = runBaseSchema.extend({
   status: z.literal("succeeded"),
   errorCode: z.null(),
-  errorStage: z.null(),
   artifacts: editTextLabCompleteArtifactsSchema,
   pixelMetrics: editTextLabPixelMetricsSchema,
   verification: editTextLabVerificationSchema,
@@ -323,20 +381,26 @@ export const editTextLabRunFailureSchema = runBaseSchema.extend({
   errorStage: editTextLabRunStageSchema,
   artifacts: editTextLabPartialArtifactsSchema,
   pixelMetrics: editTextLabPixelMetricsSchema.nullable(),
-  verification: z.null(),
+  verification: editTextLabVerificationSchema.nullable(),
 });
 
 export const editTextLabRunResponseSchema = z
   .discriminatedUnion("status", [editTextLabRunSuccessSchema, editTextLabRunFailureSchema])
   .superRefine((run, context) => {
-    if (run.status === "succeeded" && run.verification.status === "failed") {
-      if (run.verification.automaticPass) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "A verification failure cannot receive an automatic pass",
-          path: ["verification", "automaticPass"],
-        });
-      }
+    const verification = run.verification;
+    const shouldAutomaticallyPass =
+      run.status === "succeeded" &&
+      verification?.status === "succeeded" &&
+      verification.normalizedTextMatch &&
+      !verification.oldTextDetected &&
+      run.pixelMetrics?.outsideMaskChangedPixelCount === 0;
+
+    if (verification && verification.automaticPass !== shouldAutomaticallyPass) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Automatic pass must match verification and pixel evidence",
+        path: ["verification", "automaticPass"],
+      });
     }
     if (run.sourceText === run.replacementText) {
       context.addIssue({
