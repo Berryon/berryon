@@ -52,9 +52,10 @@ function normalizeQueryKey(key: string): string {
 }
 
 function sanitizeSensitiveQueryValues(value: string): string {
-  const queryPair = /[?&]([^=&#\s"'<>`]+)=/g;
+  const queryPair = /[?&]([^=?&#\s"'<>`]+)=/g;
   let sanitized = "";
   let cursor = 0;
+  let nextFragment = value.indexOf("#");
 
   while (cursor < value.length) {
     queryPair.lastIndex = cursor;
@@ -67,16 +68,12 @@ function sanitizeSensitiveQueryValues(value: string): string {
     if (!sensitiveQueryKeys.has(normalizeQueryKey(pair[1]))) continue;
 
     sanitized += redactedQueryValue;
-    const boundaryOffset = value.slice(valueStart).search(/[&#]/);
-    const valueEnd = boundaryOffset === -1 ? value.length : valueStart + boundaryOffset;
-    const queryValue = value.slice(valueStart, valueEnd);
-    const followingUrl = /https?:\/\//i.exec(queryValue);
-    if (followingUrl && followingUrl.index > 0) {
-      sanitized += " ";
-      cursor = valueStart + followingUrl.index;
-    } else {
-      cursor = valueEnd;
+    const nextPair = value.indexOf("&", valueStart);
+    if (nextFragment !== -1 && nextFragment < valueStart) {
+      nextFragment = value.indexOf("#", valueStart);
     }
+    const pairBoundary = nextPair === -1 ? value.length : nextPair;
+    cursor = nextFragment === -1 ? pairBoundary : Math.min(pairBoundary, nextFragment);
   }
 
   return sanitized + value.slice(cursor);

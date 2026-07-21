@@ -58,7 +58,7 @@ describe("sanitizeAgentConversationValue", () => {
       sanitizeAgentConversationValue(
         "https://first.example/a?token=first-secret,https://second.example/b?mode=safe",
       ),
-    ).toBe("https://first.example/a?token=[REDACTED] https://second.example/b?mode=safe");
+    ).toBe("https://first.example/a?token=[REDACTED]");
     expect(
       sanitizeAgentConversationValue(
         "https://first.example/a?mode=safe;https://second.example/b?signature=second-secret",
@@ -95,17 +95,17 @@ describe("sanitizeAgentConversationValue", () => {
     ).toBe("https://a.example/?mode=safe|https://b.example/?token=[REDACTED]");
   });
 
-  it("normalizes the boundary before a following safe URL", () => {
+  it("discards a following URL inside a sensitive value", () => {
     expect(
       sanitizeAgentConversationValue(
         "(https://a.example/?token=first-secret),https://b.example/?mode=safe",
       ),
-    ).toBe("(https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
+    ).toBe("(https://a.example/?token=[REDACTED]");
     expect(
       sanitizeAgentConversationValue(
         "https://a.example/?token=first-secret^https://b.example/?mode=safe",
       ),
-    ).toBe("https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
+    ).toBe("https://a.example/?token=[REDACTED]");
   });
 
   it("decodes malformed query keys before applying the sensitive-key policy", () => {
@@ -133,20 +133,37 @@ describe("sanitizeAgentConversationValue", () => {
       "https://a.example/?token=secret|https://b.example/?mode=safe",
     );
 
-    expect(sanitized).toBe("https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
+    expect(sanitized).toBe("https://a.example/?token=[REDACTED]");
     expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
   });
 
   it.each(["-", "_", ".", "/", "+", "|", ",", ";"])(
-    "normalizes the %s separator before a following URL",
+    "discards a following URL after the %s separator",
     (separator) => {
       expect(
         sanitizeAgentConversationValue(
           `https://a.example/?token=secret${separator}https://b.example/?mode=safe`,
         ),
-      ).toBe("https://a.example/?token=[REDACTED] https://b.example/?mode=safe");
+      ).toBe("https://a.example/?token=[REDACTED]");
     },
   );
+
+  it.each([
+    ["ordinary prefix", "prefixhttps://secret.example/path"],
+    ["fake marker", "[REDACTED]https://secret.example/path"],
+  ])("does not preserve URLs inside %s sensitive values", (_label, queryValue) => {
+    const sanitized = sanitizeAgentConversationValue(`https://a.example/?password=${queryValue}`);
+
+    expect(sanitized).toBe("https://a.example/?password=[REDACTED]");
+    expect(sanitized).not.toContain("secret.example");
+    expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
+  });
+
+  it("treats a question mark as the start of a new query key", () => {
+    expect(
+      sanitizeAgentConversationValue("https://a.example/?ignored?password=nested-secret"),
+    ).toBe("https://a.example/?ignored?password=[REDACTED]");
+  });
 
   it.each(["....", ";:!", "[REDACTED]evil"])(
     "redacts the complete sensitive value %s without trusting its contents",
@@ -201,6 +218,27 @@ describe("sanitizeAgentConversationValue", () => {
     const startedAt = Date.now();
 
     expect(sanitizeAgentConversationValue(input)).toBe("https://a.example/?token=[REDACTED]");
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+  });
+
+  it("scans one hundred thousand question marks in linear time", () => {
+    const prefix = "?".repeat(100_000);
+    const startedAt = Date.now();
+
+    expect(sanitizeAgentConversationValue(`${prefix}password=secret`)).toBe(
+      `${prefix}password=[REDACTED]`,
+    );
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+  });
+
+  it("redacts many sensitive pairs without rescanning remainders", () => {
+    const pairs = Array.from({ length: 10_000 }, (_, index) => `password=secret-${index}`);
+    const expectedPairs = Array.from({ length: 10_000 }, () => "password=[REDACTED]");
+    const startedAt = Date.now();
+
+    expect(sanitizeAgentConversationValue(`https://a.example/?${pairs.join("&")}`)).toBe(
+      `https://a.example/?${expectedPairs.join("&")}`,
+    );
     expect(Date.now() - startedAt).toBeLessThan(1_000);
   });
 });
