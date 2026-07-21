@@ -312,6 +312,7 @@ function mapMessage(
 const sensitiveKeys = new Set([
   "authorization",
   "proxyauthorization",
+  "xapikey",
   "cookie",
   "setcookie",
   "apikey",
@@ -348,10 +349,11 @@ function normalizeKey(key: string): string {
 
 function sanitizeString(value: string): string {
   if (/^data:/i.test(value.trim())) return "[REDACTED_DATA_URL]";
-  if (!/^https?:\/\//i.test(value)) return value;
+  const sanitizedValue = value.replace(/\bdata:[^\s"'<>]+/gi, "[REDACTED_DATA_URL]");
+  if (!/^https?:\/\//i.test(sanitizedValue)) return sanitizedValue;
   try {
-    const url = new URL(value);
-    let redacted = false;
+    const url = new URL(sanitizedValue);
+    let redacted = sanitizedValue !== value;
     for (const key of [...url.searchParams.keys()]) {
       if (sensitiveQueryKeys.has(normalizeKey(key))) {
         url.searchParams.set(key, "[REDACTED]");

@@ -378,6 +378,9 @@ describe("POST /api/admin/agent-conversations/detail", () => {
         toolCallId: "call-1",
         toolName: "generate_image",
         input: {
+          "x-api-key": "lower-header-secret",
+          "X-API-Key": "upper-header-secret",
+          note: "before data:image/png;base64,embedded-data-secret after",
           apiKey: "event-api-secret",
           authToken: "auth-token-secret",
           apiSecret: "api-secret-value",
@@ -430,11 +433,12 @@ describe("POST /api/admin/agent-conversations/detail", () => {
     expect(detail.steps[0]?.usage).toMatchObject({ input_tokens: 11, output_tokens: 7 });
     const serialized = JSON.stringify(raw);
     expect(serialized).not.toMatch(
-      /event-api-secret|auth-token-secret|api-secret-value|secret-key-value|azure-sig-secret|Bearer event-secret|step-secret|access-secret|session-secret|very-secret|url-secret/,
+      /lower-header-secret|upper-header-secret|embedded-data-secret|event-api-secret|auth-token-secret|api-secret-value|secret-key-value|azure-sig-secret|Bearer event-secret|step-secret|access-secret|session-secret|very-secret|url-secret/,
     );
+    expect(serialized.match(/"x-api-key":"\[REDACTED\]"/gi)).toHaveLength(2);
     expect(serialized).toContain("input_tokens");
     expect(serialized).toContain("output_tokens");
-    expect(serialized).toContain("[REDACTED_DATA_URL]");
+    expect(serialized).toContain("before [REDACTED_DATA_URL] after");
     const signedUrl = raw.userMessage?.content[1];
     expect(signedUrl?.type).toBe("references");
     if (signedUrl?.type !== "references") throw new Error("Expected reference content");
