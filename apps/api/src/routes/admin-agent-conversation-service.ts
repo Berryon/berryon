@@ -362,7 +362,7 @@ function sanitizeString(value: string): string {
     }
     return redacted ? url.toString() : value;
   } catch {
-    return value;
+    return sanitizedValue;
   }
 }
 
