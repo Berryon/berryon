@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AGENT_RUN_STATUSES,
   MAX_AGENT_COMPOSER_REFERENCES,
   agentComposerContentSchema,
   agentConfirmationDecisionSchema,
   agentConfirmationRequestEventSchema,
   agentMediaResultEventSchema,
   agentMessageSegmentSchema,
+  agentRunStatusSchema,
   agentToolStatusEventSchema,
 } from "./agent";
 
@@ -15,6 +17,20 @@ const baseEvent = {
   runId: "run-1",
   createdAt: "2026-05-29T10:00:00.000Z",
 };
+
+describe("agent run status schema", () => {
+  it("preserves the exact persisted Agent Run status values", () => {
+    expect(AGENT_RUN_STATUSES).toEqual([
+      "running",
+      "completed",
+      "failed",
+      "cancelled",
+      "waiting_for_confirmation",
+    ]);
+    expect(agentRunStatusSchema.options).toEqual(AGENT_RUN_STATUSES);
+    expect(agentRunStatusSchema.safeParse("queued").success).toBe(false);
+  });
+});
 
 describe("agent event schemas", () => {
   it("validates ordered composer content with a request-wide reference limit", () => {

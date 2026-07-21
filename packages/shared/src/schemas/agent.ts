@@ -2,6 +2,16 @@ import { z } from "zod";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
 import { generationTaskResultSchema, generationTaskStatusSchema } from "./generation-task";
 
+export const AGENT_RUN_STATUSES = [
+  "running",
+  "completed",
+  "failed",
+  "cancelled",
+  "waiting_for_confirmation",
+] as const;
+
+export const agentRunStatusSchema = z.enum(AGENT_RUN_STATUSES);
+
 // --- Individual action schemas (LLM-outputtable) ---
 
 export const messageActionSchema = z.object({
@@ -446,3 +456,4 @@ export type AgentConfirmationDecision = z.infer<typeof agentConfirmationDecision
 export type AgentErrorEvent = z.infer<typeof agentErrorEventSchema>;
 export type AgentSuggestionEvent = z.infer<typeof agentSuggestionEventSchema>;
 export type AgentEvent = z.infer<typeof agentEventSchema>;
+export type AgentRunStatus = z.infer<typeof agentRunStatusSchema>;

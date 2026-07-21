@@ -20,29 +20,25 @@ import {
 import { formatCount, formatDateTime } from "@/i18n/format";
 import { api, unwrap } from "@/lib/api";
 import { CaretLeft, CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
-import type {
-  AdminAgentConversationListInput,
-  AdminAgentConversationStatus,
-  AdminAgentConversationSummary,
+import {
+  AGENT_RUN_STATUSES,
+  type AdminAgentConversationListInput,
+  type AdminAgentConversationSummary,
+  type AgentRunStatus,
 } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getAgentRunStatusVariant } from "./agent-conversation-format";
 import { AgentRunDetailSheet } from "./agent-run-detail-sheet";
 
 const PAGE_SIZE = 20;
 const ALL_STATUSES = "all";
-const STATUS_OPTIONS: AdminAgentConversationStatus[] = [
-  "running",
-  "completed",
-  "failed",
-  "cancelled",
-  "waiting_for_confirmation",
-];
+const STATUS_OPTIONS = AGENT_RUN_STATUSES;
 
 type Filters = {
   search: string;
-  status: typeof ALL_STATUSES | AdminAgentConversationStatus;
+  status: typeof ALL_STATUSES | AgentRunStatus;
   model: string;
   from: string;
   to: string;
@@ -70,12 +66,6 @@ function buildListInput(page: number, filters: Filters): AdminAgentConversationL
     ...(filters.from ? { from: toIsoDateTime(filters.from) } : {}),
     ...(filters.to ? { to: toIsoDateTime(filters.to) } : {}),
   };
-}
-
-function statusVariant(status: AdminAgentConversationStatus) {
-  if (status === "failed") return "destructive" as const;
-  if (status === "running" || status === "waiting_for_confirmation") return "secondary" as const;
-  return "outline" as const;
 }
 
 function tokenTotal(run: AdminAgentConversationSummary): number {
@@ -205,7 +195,7 @@ function AgentConversationTableBody({
         {run.model ?? t("agentConversations.unknown")}
       </TableCell>
       <TableCell>
-        <Badge variant={statusVariant(run.status)} className="whitespace-nowrap">
+        <Badge variant={getAgentRunStatusVariant(run.status)} className="whitespace-nowrap">
           {t(`agentConversations.status.${run.status}`)}
         </Badge>
       </TableCell>

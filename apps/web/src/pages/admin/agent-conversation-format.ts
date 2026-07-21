@@ -3,7 +3,16 @@ import type {
   AdminAgentConversationEvent,
   AdminAgentConversationMessage,
   AdminAgentConversationStep,
+  AgentRunStatus,
 } from "@repo/shared";
+
+export function getAgentRunStatusVariant(status: AgentRunStatus) {
+  if (status === "failed") return "destructive" as const;
+  if (status === "running" || status === "waiting_for_confirmation") {
+    return "secondary" as const;
+  }
+  return "outline" as const;
+}
 
 export type AgentConversationTranscriptEntry = {
   id: string;

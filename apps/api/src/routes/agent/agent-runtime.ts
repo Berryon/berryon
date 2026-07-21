@@ -1,6 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
-import type { AgentEvent, AgentMessageBrandKitSegment, AgentMessageSegment } from "@repo/shared";
+import type {
+  AgentEvent,
+  AgentMessageBrandKitSegment,
+  AgentMessageSegment,
+  AgentRunStatus,
+} from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
@@ -226,7 +231,7 @@ export async function runAgentRuntime({
   const allMessageTexts: string[] = [];
   const assistantSegments: AgentMessageSegment[] = [];
   let sessionError: string | undefined;
-  let finalRunStatus: "completed" | "waiting_for_confirmation" = "completed";
+  let finalRunStatus: AgentRunStatus = "completed";
   let protocolRetryUsed = false;
 
   const clientAbort = new AbortController();
@@ -444,7 +449,7 @@ export async function runAgentRuntime({
     await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
   } finally {
     const totalDurationMs = performance.now() - sessionStart;
-    let status: "completed" | "failed" | "cancelled" | "waiting_for_confirmation";
+    let status: AgentRunStatus;
     if (clientAbort.signal.aborted) {
       status = "cancelled";
     } else if (sessionError) {

@@ -5,6 +5,7 @@ import type {
   AdminAgentConversationEvent,
   AdminAgentConversationMessage,
   AdminAgentConversationStep,
+  AgentRunStatus,
 } from "@repo/shared";
 
 const modulePath = "./agent-conversation-format";
@@ -24,6 +25,7 @@ type FormatModule = {
     content: AdminAgentConversationMessage["content"] | null | undefined,
     maxLength?: number,
   ) => string | null;
+  getAgentRunStatusVariant: (status: AgentRunStatus) => "destructive" | "secondary" | "outline";
   serializeSanitizedAgentConversationDetail: (detail: AdminAgentConversationDetail) => {
     content: string;
     filename: string;
@@ -125,6 +127,30 @@ function detail(
     ...overrides,
   };
 }
+
+test("Agent Run status variants preserve failure and in-progress emphasis", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const statuses: AgentRunStatus[] = [
+    "running",
+    "completed",
+    "failed",
+    "cancelled",
+    "waiting_for_confirmation",
+  ];
+
+  assert.deepEqual(
+    statuses.map((status) => [status, format.getAgentRunStatusVariant(status)]),
+    [
+      ["running", "secondary"],
+      ["completed", "outline"],
+      ["failed", "destructive"],
+      ["cancelled", "outline"],
+      ["waiting_for_confirmation", "secondary"],
+    ],
+  );
+});
 
 test("linked messages form the transcript without duplicating assistant events", async () => {
   const format = await loadFormatModule();

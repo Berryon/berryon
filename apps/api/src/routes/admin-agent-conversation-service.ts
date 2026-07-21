@@ -7,7 +7,7 @@ import {
   type AdminAgentConversationStep,
   type AdminAgentConversationSummary,
   type AdminAgentConversationTokenUsage,
-  adminAgentConversationStatusSchema,
+  agentRunStatusSchema,
 } from "@repo/shared";
 import {
   type SQL,
@@ -196,7 +196,7 @@ function buildSummary(
 
   const summary: AdminAgentConversationSummary = {
     id: row.id,
-    status: adminAgentConversationStatusSchema.parse(row.status),
+    status: agentRunStatusSchema.parse(row.status),
     model: row.model,
     selectedSkillId: row.selectedSkillId,
     createdAt: row.createdAt.toISOString(),

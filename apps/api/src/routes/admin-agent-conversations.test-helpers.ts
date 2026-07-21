@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AgentMessageSegment } from "@repo/shared";
+import type { AgentMessageSegment, AgentRunStatus } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { getDb } from "../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps, projects } from "../db/schema";
@@ -44,7 +44,7 @@ export async function seedAgentRun(input: {
   id?: string;
   projectId: string;
   userId: string;
-  status?: string;
+  status?: AgentRunStatus;
   userMessageId?: string | null;
   assistantMessageId?: string | null;
   selectedSkillId?: string | null;

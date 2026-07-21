@@ -1,4 +1,4 @@
-import type { AgentEvent } from "@repo/shared";
+import type { AgentEvent, AgentRunStatus } from "@repo/shared";
 import { relations } from "drizzle-orm";
 import {
   index,
@@ -23,7 +23,7 @@ export const agentRuns = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    status: text("status").notNull().default("running"),
+    status: text("status").$type<AgentRunStatus>().notNull().default("running"),
     userMessageId: uuid("user_message_id").references(() => agentMessages.id, {
       onDelete: "set null",
     }),

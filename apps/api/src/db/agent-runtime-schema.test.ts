@@ -1,4 +1,4 @@
-import type { AgentEvent } from "@repo/shared";
+import type { AgentEvent, AgentRunStatus } from "@repo/shared";
 import { eq, getTableColumns, getTableName } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, expectTypeOf, it } from "vitest";
@@ -91,10 +91,13 @@ describe("agent runtime schema contract", () => {
     type AgentStepInsert = typeof agentSteps.$inferInsert;
     type AgentStepSelect = typeof agentSteps.$inferSelect;
 
+    expectTypeOf<AgentRunInsert["status"]>().toEqualTypeOf<AgentRunStatus | undefined>();
+    expectTypeOf<AgentRunSelect["status"]>().toEqualTypeOf<AgentRunStatus>();
+
     expectTypeOf<AgentRunInsert>().toMatchTypeOf<{
       projectId: string;
       userId: string;
-      status?: string;
+      status?: AgentRunStatus;
       userMessageId?: string | null;
       assistantMessageId?: string | null;
       selectedSkillId?: string | null;
@@ -104,7 +107,7 @@ describe("agent runtime schema contract", () => {
       id: string;
       projectId: string;
       userId: string;
-      status: string;
+      status: AgentRunStatus;
       userMessageId: string | null;
       assistantMessageId: string | null;
       selectedSkillId: string | null;

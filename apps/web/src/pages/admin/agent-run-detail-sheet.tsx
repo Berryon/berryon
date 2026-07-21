@@ -11,11 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCount, formatDateTime } from "@/i18n/format";
 import { api, unwrap } from "@/lib/api";
 import { Copy, DownloadSimple } from "@phosphor-icons/react";
-import type {
-  AdminAgentConversationDetail,
-  AdminAgentConversationMessage,
-  AdminAgentConversationStatus,
-} from "@repo/shared";
+import type { AdminAgentConversationDetail, AdminAgentConversationMessage } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,6 +21,7 @@ import {
   type AgentConversationTranscriptEntry,
   buildConversationTimeline,
   buildConversationTranscript,
+  getAgentRunStatusVariant,
   getPromptPreview,
   serializeSanitizedAgentConversationDetail,
 } from "./agent-conversation-format";
@@ -35,12 +32,6 @@ type AgentRunDetailSheetProps = {
   runId: string | null;
   onOpenChange: (open: boolean) => void;
 };
-
-function statusVariant(status: AdminAgentConversationStatus) {
-  if (status === "failed") return "destructive" as const;
-  if (status === "running" || status === "waiting_for_confirmation") return "secondary" as const;
-  return "outline" as const;
-}
 
 function ReadonlyJson({ value, className = "" }: { value: unknown; className?: string }) {
   return (
@@ -236,7 +227,7 @@ function RunSummary({
   return (
     <div className="space-y-3 border-b border-border px-5 pb-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={statusVariant(detail.run.status)}>
+        <Badge variant={getAgentRunStatusVariant(detail.run.status)}>
           {t(`agentConversations.status.${detail.run.status}`)}
         </Badge>
         <span className="font-mono text-xs text-muted-foreground">

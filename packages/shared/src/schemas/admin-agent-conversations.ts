@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { agentEventSchema, agentMessageSegmentSchema } from "./agent";
+import {
+  type AgentRunStatus,
+  agentEventSchema,
+  agentMessageSegmentSchema,
+  agentRunStatusSchema,
+} from "./agent";
 
 const isoDateTimeSchema = z.string().datetime({ offset: true });
 const trimmedRequiredStringSchema = z.string().trim().min(1);
@@ -7,20 +12,14 @@ const requiredUnknownSchema: z.ZodType<unknown> = z
   .unknown()
   .refine((value) => value !== undefined, "Required");
 
-export const adminAgentConversationStatusSchema = z.enum([
-  "running",
-  "completed",
-  "failed",
-  "cancelled",
-  "waiting_for_confirmation",
-]);
+export const adminAgentConversationStatusSchema = agentRunStatusSchema;
 
 export const adminAgentConversationListInputSchema = z
   .object({
     page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(100).default(20),
     search: trimmedRequiredStringSchema.optional(),
-    status: z.string().trim().pipe(adminAgentConversationStatusSchema).optional(),
+    status: z.string().trim().pipe(agentRunStatusSchema).optional(),
     model: trimmedRequiredStringSchema.optional(),
     from: z.string().trim().pipe(isoDateTimeSchema).optional(),
     to: z.string().trim().pipe(isoDateTimeSchema).optional(),
@@ -48,7 +47,7 @@ export const adminAgentConversationTokenUsageSchema = z.object({
 
 export const adminAgentConversationSummarySchema = z.object({
   id: z.string().uuid(),
-  status: adminAgentConversationStatusSchema,
+  status: agentRunStatusSchema,
   model: z.string().nullable(),
   selectedSkillId: z.string().nullable(),
   createdAt: isoDateTimeSchema,
@@ -120,7 +119,7 @@ export const adminAgentConversationDetailSchema = z.object({
   steps: z.array(adminAgentConversationStepSchema),
 });
 
-export type AdminAgentConversationStatus = z.infer<typeof adminAgentConversationStatusSchema>;
+export type AdminAgentConversationStatus = AgentRunStatus;
 export type AdminAgentConversationListInput = z.infer<typeof adminAgentConversationListInputSchema>;
 export type AdminAgentConversationDetailInput = z.infer<
   typeof adminAgentConversationDetailInputSchema

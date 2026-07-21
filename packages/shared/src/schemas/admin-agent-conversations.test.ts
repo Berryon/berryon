@@ -6,6 +6,7 @@ import {
   adminAgentConversationListResponseSchema,
   adminAgentConversationStatusSchema,
 } from "./admin-agent-conversations";
+import { agentRunStatusSchema } from "./agent";
 
 const runId = "11111111-1111-4111-8111-111111111111";
 const projectId = "22222222-2222-4222-8222-222222222222";
@@ -45,6 +46,10 @@ const summary = {
 } as const;
 
 describe("admin Agent conversation inputs", () => {
+  it("reuses the canonical Agent Run status schema", () => {
+    expect(adminAgentConversationStatusSchema).toBe(agentRunStatusSchema);
+  });
+
   it("defaults list pagination and trims optional filters", () => {
     expect(
       adminAgentConversationListInputSchema.parse({
