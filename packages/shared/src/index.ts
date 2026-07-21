@@ -64,6 +64,7 @@ export * from "./schemas/agent-display-fixtures";
 export * from "./schemas/agent-context";
 export * from "./schemas/agent-skills";
 export * from "./schemas/agent-tools";
+export * from "./schemas/admin-agent-conversations";
 
 // Brand Brief schemas
 export * from "./schemas/brand-brief";

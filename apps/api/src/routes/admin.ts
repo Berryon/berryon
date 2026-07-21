@@ -14,6 +14,7 @@ import { addPermanentCredits } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { isAdminEmail, requireAdmin } from "../middleware/admin";
+import adminAgentConversationsRoute from "./admin-agent-conversations";
 
 // ── Exported service functions (for testing) ────────────────────────────
 
@@ -255,6 +256,7 @@ const adminRoute = new Hono()
         throw error;
       }
     },
-  );
+  )
+  .route("/agent-conversations", adminAgentConversationsRoute);
 
 export default adminRoute;
