@@ -10,9 +10,6 @@ import type {
   EditTextLabRunSuccess,
   EditTextLabSample,
   EditTextLabVerification,
-  NormalizedBoundingBox,
-  NormalizedPoint,
-  OcrRegion,
 } from "@repo/shared";
 import type { IR2Service } from "../../services/types";
 import type { UploadOptions, UploadResult } from "../r2";
@@ -24,8 +21,16 @@ import {
 } from "./mask";
 import { type EditTextLabImageResult, editTextLabImage } from "./model";
 import { type EditTextLabOcrResult, recognizeEditTextLabImage } from "./ocr";
+import { inspectEditTextLabProviderOutput } from "./provider-output";
 import { EditTextLabRecognitionStore } from "./recognition-store";
 import { ensureEditTextLabSamples, loadTrustedEditTextLabSource } from "./samples";
+import {
+  aggregateVerificationText,
+  normalizeText,
+  polygonGroundTruthIou,
+  roundPolygonAtApiBoundary,
+  sameSampleIdentity,
+} from "./workflow-helpers";
 
 type ArtifactUploader = (options: UploadOptions) => Promise<UploadResult>;
 
@@ -38,6 +43,7 @@ type TrustedSource = {
 export type EditTextLabWorkflowDependencies = {
   clock?: () => number;
   createRecognitionId?: () => string;
+  createRunId?: () => string;
   recognitionStore?: EditTextLabRecognitionStore;
   prepareSamples?: (
     r2Service?: Pick<IR2Service, "headObject" | "isConfigured" | "upload">,
@@ -76,52 +82,6 @@ export class EditTextLabIdentityError extends Error {
   }
 }
 
-function normalizeText(value: string): string {
-  return value.normalize("NFC").replace(/\s+/gu, " ").trim();
-}
-
-function roundPolygonAtApiBoundary(polygon: readonly NormalizedPoint[]): NormalizedPoint[] {
-  return polygon.map((point) => ({
-    x: Math.round(point.x * 1_000_000) / 1_000_000,
-    y: Math.round(point.y * 1_000_000) / 1_000_000,
-  }));
-}
-
-function bboxFromPolygon(polygon: readonly NormalizedPoint[]): NormalizedBoundingBox {
-  const xs = polygon.map((point) => point.x);
-  const ys = polygon.map((point) => point.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
-
-function boundingBoxIou(left: NormalizedBoundingBox, right: NormalizedBoundingBox): number {
-  const overlapWidth = Math.max(
-    0,
-    Math.min(left.x + left.width, right.x + right.width) - Math.max(left.x, right.x),
-  );
-  const overlapHeight = Math.max(
-    0,
-    Math.min(left.y + left.height, right.y + right.height) - Math.max(left.y, right.y),
-  );
-  const overlap = overlapWidth * overlapHeight;
-  const total = left.width * left.height + right.width * right.height - overlap;
-  return total === 0 ? 0 : overlap / total;
-}
-
-function sameSampleIdentity(
-  snapshot: EditTextLabRecognitionSnapshot,
-  sample: EditTextLabSample,
-): boolean {
-  return (
-    snapshot.sampleId === sample.sampleId &&
-    snapshot.sourceUrl === sample.sourceUrl &&
-    snapshot.sourceSha256 === sample.sourceSha256 &&
-    snapshot.dimensions.width === sample.dimensions.width &&
-    snapshot.dimensions.height === sample.dimensions.height
-  );
-}
-
 function artifactKey(sampleId: EditTextLabSample["sampleId"], runId: string, name: string): string {
   return `dev/edit-text-lab/v1/runs/${sampleId}/${runId}/${name}.png`;
 }
@@ -130,50 +90,9 @@ function emptyArtifacts(): EditTextLabPartialArtifacts {
   return { maskUrl: null, maskSha256: null, rawUrl: null, protectedUrl: null, differenceUrl: null };
 }
 
-async function includesMaskCoverage(
-  region: OcrRegion,
-  mask: Awaited<ReturnType<typeof createEditTextLabMask>>,
-): Promise<boolean> {
-  const { bbox } = region;
-  const { width, height } = mask.dimensions;
-  const left = Math.max(0, Math.floor(bbox.x * width));
-  const top = Math.max(0, Math.floor(bbox.y * height));
-  const right = Math.min(width, Math.ceil((bbox.x + bbox.width) * width));
-  const bottom = Math.min(height, Math.ceil((bbox.y + bbox.height) * height));
-  const area = Math.max(0, right - left) * Math.max(0, bottom - top);
-  if (area === 0) return false;
-  let editable = 0;
-  for (let y = top; y < bottom; y += 1) {
-    for (let x = left; x < right; x += 1) {
-      if (mask.pixels[y * width + x] >= 128) editable += 1;
-    }
-  }
-  return editable / area >= 0.5;
-}
-
-async function aggregateVerificationText(
-  regions: OcrRegion[],
-  mask: Awaited<ReturnType<typeof createEditTextLabMask>>,
-): Promise<string> {
-  const included: OcrRegion[] = [];
-  for (const region of regions) {
-    if (await includesMaskCoverage(region, mask)) included.push(region);
-  }
-  return normalizeText(
-    included
-      .sort(
-        (left, right) =>
-          left.bbox.y - right.bbox.y ||
-          left.bbox.x - right.bbox.x ||
-          left.providerIndex - right.providerIndex,
-      )
-      .map((region) => region.text)
-      .join(" "),
-  );
-}
-
 export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDependencies = {}) {
   const clock = dependencies.clock ?? Date.now;
+  const createRunId = dependencies.createRunId ?? randomUUID;
   const recognitionStore =
     dependencies.recognitionStore ?? new EditTextLabRecognitionStore({ clock });
   const prepareSamples = async (
@@ -187,7 +106,6 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
   const recognize = dependencies.recognize ?? recognizeEditTextLabImage;
   const edit = dependencies.edit ?? editTextLabImage;
   const composite = dependencies.composite ?? compositeEditTextLabImage;
-  let runSequence = 0;
 
   async function findSample(
     sampleId: EditTextLabSample["sampleId"],
@@ -210,11 +128,12 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
     runId: string,
     name: "mask" | "raw" | "protected" | "difference",
     data: Buffer,
+    contentType = "image/png",
   ): Promise<string> {
     const result = await upload({
       key: artifactKey(sampleId, runId, name),
       data,
-      contentType: "image/png",
+      contentType,
       metadata: { purpose: "edit-text-lab-artifact", sampleid: sampleId },
     });
     return result.url;
@@ -283,7 +202,7 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
     const polygon = roundPolygonAtApiBoundary(request.polygon);
 
     const startedAt = clock();
-    const runId = `${startedAt}-${++runSequence}`;
+    const runId = `${startedAt}-${createRunId()}`;
     const artifacts = emptyArtifacts();
     const base = {
       sampleId: sample.sampleId,
@@ -294,7 +213,7 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
       sourceText: request.sourceText,
       replacementText: request.replacementText,
       expectedReplacementText: sample.defaultReplacementText,
-      groundTruthRegionIou: boundingBoxIou(bboxFromPolygon(polygon), sample.expectedRegion.bbox),
+      groundTruthRegionIou: polygonGroundTruthIou(polygon, sample.expectedRegion.bbox),
       polygon,
       recognition,
       providerRequestIds: {
@@ -366,6 +285,7 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
       return fail("EDIT_FAILED", "edit");
     }
 
+    const outputInspection = await inspectEditTextLabProviderOutput(editResult.imageData);
     try {
       artifacts.rawUrl = await uploadArtifact(
         upload,
@@ -373,9 +293,19 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
         runId,
         "raw",
         editResult.imageData,
+        outputInspection.contentType,
       );
     } catch {
       return fail("ARTIFACT_UPLOAD_FAILED", "artifact-upload");
+    }
+    if (!outputInspection.isValidPng || !outputInspection.dimensions) {
+      return fail("EDIT_FAILED", "output-validation");
+    }
+    if (
+      outputInspection.dimensions.width !== sample.dimensions.width ||
+      outputInspection.dimensions.height !== sample.dimensions.height
+    ) {
+      return fail("OUTPUT_SIZE_MISMATCH", "output-validation");
     }
 
     let compositeResult: EditTextLabCompositeResult;
@@ -485,4 +415,4 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
   };
 }
 
-export { aggregateVerificationText, normalizeText };
+export { aggregateVerificationText, normalizeText } from "./workflow-helpers";

@@ -27,6 +27,12 @@ async function image(width = 1024, height = 1024, color = "#223344") {
     .toBuffer();
 }
 
+async function jpegImage(width = 1024, height = 1024) {
+  return sharp({ create: { width, height, channels: 3, background: "#223344" } })
+    .jpeg()
+    .toBuffer();
+}
+
 function sample(): EditTextLabSample {
   return {
     sampleId: "wellness-packaging",
@@ -60,15 +66,18 @@ async function createHarness(
     failEdit?: boolean;
     failVerification?: boolean;
     failUploadAt?: number;
+    createRunId?: () => string;
   } = {},
 ) {
   const source = await image();
   const calls: string[] = [];
   const uploadCalls: UploadOptions[] = [];
   let uploads = 0;
+  let generatedRunIds = 0;
   const workflow = createEditTextLabWorkflow({
     clock: () => 1_700_000_000_000,
     createRecognitionId: () => "recognition-1",
+    createRunId: options.createRunId ?? (() => `run-${++generatedRunIds}`),
     prepareSamples: async () => [sample()],
     loadSource: async () => ({ bytes: source, sourceSha256: "a".repeat(64), dimensions }),
     upload: async (uploadOptions) => {
@@ -155,7 +164,9 @@ describe("Edit Text Lab workflow", () => {
       },
       pixelMetrics: { outsideMaskChangedPixelCount: 0 },
     });
-    expect(run.artifacts.maskUrl).toContain("/runs/wellness-packaging/1700000000000-1/mask.png");
+    expect(run.artifacts.maskUrl).toContain(
+      "/runs/wellness-packaging/1700000000000-run-1/mask.png",
+    );
     const uploadedMask = uploadCalls.find((upload) => upload.key.endsWith("/mask.png"));
     expect(uploadedMask).toBeDefined();
     const maskBytes = uploadedMask!.data;
@@ -164,6 +175,9 @@ describe("Edit Text Lab workflow", () => {
     expect(maskMetadata).toMatchObject({ channels: 1, hasAlpha: false });
     expect(new Set(maskPixels)).toEqual(new Set([0, 255]));
     expect(run.artifacts.maskSha256).toBe(createHash("sha256").update(maskBytes).digest("hex"));
+    expect(uploadCalls.find((upload) => upload.key.endsWith("/raw.png"))?.contentType).toBe(
+      "image/png",
+    );
   });
 
   it("treats edit and output-size failures as HTTP-union-ready records with retained artifacts", async () => {
@@ -184,6 +198,43 @@ describe("Edit Text Lab workflow", () => {
       errorCode: "OUTPUT_SIZE_MISMATCH",
       errorStage: "output-validation",
       artifacts: { maskUrl: expect.any(String), rawUrl: expect.any(String), protectedUrl: null },
+    });
+    const rawUpload = mismatch.uploadCalls.find((upload) => upload.key.endsWith("/raw.png"));
+    expect(rawUpload).toMatchObject({ contentType: "image/png", data: wrongOutput });
+  });
+
+  it("retains malformed provider bytes before rejecting output validation", async () => {
+    const malformed = Buffer.from("not an image");
+    const { workflow, uploadCalls } = await createHarness({ output: malformed });
+    const run = await recognizedRun(workflow);
+
+    const rawUpload = uploadCalls.find((upload) => upload.key.endsWith("/raw.png"));
+    expect(rawUpload).toMatchObject({
+      data: malformed,
+      contentType: "application/octet-stream",
+    });
+    expect(rawUpload?.key).toContain("/1700000000000-run-1/raw.png");
+    expect(run).toMatchObject({
+      status: "failed",
+      errorCode: "EDIT_FAILED",
+      errorStage: "output-validation",
+      artifacts: { maskUrl: expect.any(String), rawUrl: expect.any(String), protectedUrl: null },
+    });
+    expect(editTextLabRunResponseSchema.parse(run)).toEqual(run);
+  });
+
+  it("retains detectable non-PNG provider bytes with their actual content type", async () => {
+    const jpeg = await jpegImage();
+    const { workflow, uploadCalls } = await createHarness({ output: jpeg });
+    const run = await recognizedRun(workflow);
+
+    const rawUpload = uploadCalls.find((upload) => upload.key.endsWith("/raw.png"));
+    expect(rawUpload).toMatchObject({ data: jpeg, contentType: "image/jpeg" });
+    expect(run).toMatchObject({
+      status: "failed",
+      errorCode: "EDIT_FAILED",
+      errorStage: "output-validation",
+      artifacts: { rawUrl: expect.any(String), protectedUrl: null },
     });
   });
 
@@ -305,6 +356,22 @@ describe("Edit Text Lab workflow", () => {
     await recognizedRun(workflow);
     await recognizedRun(workflow);
     expect(calls.filter((call) => call === "mask")).toHaveLength(2);
+  });
+
+  it("uses injected globally unique IDs across workflow instances at the same clock", async () => {
+    const first = await createHarness({ createRunId: () => "run-a" });
+    const second = await createHarness({ createRunId: () => "run-b" });
+
+    await recognizedRun(first.workflow);
+    await recognizedRun(second.workflow);
+    const firstMaskKey = first.uploadCalls.find((upload) => upload.key.endsWith("/mask.png"))?.key;
+    const secondMaskKey = second.uploadCalls.find((upload) =>
+      upload.key.endsWith("/mask.png"),
+    )?.key;
+
+    expect(firstMaskKey).toContain("/1700000000000-run-a/mask.png");
+    expect(secondMaskKey).toContain("/1700000000000-run-b/mask.png");
+    expect(firstMaskKey).not.toBe(secondMaskKey);
   });
 
   it("rounds run evidence at the API boundary and rejects a deliberately corrupted composite", async () => {
