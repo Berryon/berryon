@@ -28,7 +28,7 @@ import type { UpscaleImageParams, UpscaleImageResult } from "./imagen-upscale";
 export { expandFalImage } from "./fal-expand-image";
 
 let falInitialized = false;
-function ensureFalInitialized(): void {
+export function ensureFalInitialized(): void {
   if (falInitialized) return;
   if (!env.FAL_KEY) {
     throw new Error("fal.ai not configured. Please set FAL_KEY environment variable.");
