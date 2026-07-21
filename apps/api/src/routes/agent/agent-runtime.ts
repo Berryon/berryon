@@ -27,9 +27,7 @@ type AgentEventPayload<TType extends AgentEvent["type"]> = Extract<
   AgentEvent,
   { type: TType }
 >["payload"];
-type AgentRuntimeStream = SSEStream & {
-  onAbort: (callback: () => void) => void;
-};
+type AgentRuntimeStream = SSEStream & { onAbort: (callback: () => void) => void };
 interface RunAgentRuntimeParams {
   stream: AgentRuntimeStream;
   client: Anthropic;
@@ -414,14 +412,16 @@ export async function runAgentRuntime({
           .returning({ id: agentMessages.id });
         assistantMessageId = assistantMessage.id;
       }
-      await tx
+      const [finalizedRun] = await tx
         .update(agentRuns)
         .set({
           status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
           assistantMessageId,
           updatedAt: new Date(),
         })
-        .where(eq(agentRuns.id, runId));
+        .where(eq(agentRuns.id, runId))
+        .returning({ id: agentRuns.id });
+      if (!finalizedRun) throw new Error(`Agent run ${runId} disappeared before finalization`);
     });
 
     try {

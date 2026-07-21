@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { db } from "../../db";
+import { db, getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -108,5 +108,67 @@ describe("agent runtime finalization", () => {
     expect(assistantMessages).toHaveLength(1);
     expect(events.map((event) => event.type)).toEqual(["text_segment"]);
     expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("error");
+  });
+
+  it("rolls back the assistant message when the run disappears before finalization", async () => {
+    const [userMessage] = await db
+      .insert(agentMessages)
+      .values({
+        projectId,
+        userId: "test-user-id",
+        role: "user",
+        content: [{ type: "text", content: "Finish after history is cleared" }],
+      })
+      .returning({ id: agentMessages.id });
+    const [run] = await db
+      .insert(agentRuns)
+      .values({
+        projectId,
+        userId: "test-user-id",
+        userMessageId: userMessage.id,
+        model: "claude-sonnet-4-6",
+      })
+      .returning({ id: agentRuns.id });
+    const client = {
+      messages: { stream: vi.fn(() => createTextResponseStream()) },
+    } as unknown as Anthropic;
+    const { aiService } = createMockServices();
+    const database = getDb();
+    const originalTransaction = database.transaction.bind(database);
+    const transactionSpy = vi
+      .spyOn(database, "transaction")
+      .mockImplementationOnce(async (transaction, config) => {
+        await db.delete(agentRuns).where(eq(agentRuns.id, run.id));
+        await db.delete(agentMessages).where(eq(agentMessages.id, userMessage.id));
+        return originalTransaction(transaction, config);
+      });
+
+    try {
+      await runAgentRuntime({
+        stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn() },
+        client,
+        modelName: "claude-sonnet-4-6",
+        systemBlocks: [],
+        initialMessages: [{ role: "user", content: "Finish after history is cleared" }],
+        tools: [],
+        runId: run.id,
+        userMessageId: userMessage.id,
+        projectId,
+        userId: "test-user-id",
+        userMessage: "Finish after history is cleared",
+        aiService,
+      });
+    } catch {
+      // The missing run can also prevent the best-effort error event from being recorded.
+    } finally {
+      transactionSpy.mockRestore();
+    }
+
+    const assistantMessages = await db
+      .select({ id: agentMessages.id })
+      .from(agentMessages)
+      .where(eq(agentMessages.role, "assistant"));
+
+    expect(assistantMessages).toHaveLength(0);
   });
 });
