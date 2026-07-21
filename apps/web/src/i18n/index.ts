@@ -15,6 +15,7 @@ const ALL_NAMESPACES = [
   "admin",
   "canvas",
   "assets",
+  "editTextLab",
 ] as const;
 
 const CORE_NAMESPACES = ["common", "public", "auth", "app"] as const;
@@ -37,6 +38,7 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     admin: () => import("../locales/en/admin").then((m) => m.admin),
     canvas: () => import("../locales/en/canvas").then((m) => m.canvas),
     assets: () => import("../locales/en/assets").then((m) => m.assets),
+    editTextLab: () => import("../locales/en/edit-text-lab").then((m) => m.editTextLab),
   },
   "zh-CN": {
     common: () => import("../locales/zh-CN/common").then((m) => m.common),
@@ -51,6 +53,7 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     admin: () => import("../locales/zh-CN/admin").then((m) => m.admin),
     canvas: () => import("../locales/zh-CN/canvas").then((m) => m.canvas),
     assets: () => import("../locales/zh-CN/assets").then((m) => m.assets),
+    editTextLab: () => import("../locales/zh-CN/edit-text-lab").then((m) => m.editTextLab),
   },
 };
 

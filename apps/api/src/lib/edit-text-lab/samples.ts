@@ -67,8 +67,8 @@ const cafeRegion = polygon(0.22, 0.18, 0.57, 0.24);
 export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
   {
     sampleId: "wellness-packaging",
-    titleKey: "editTextLab.samples.wellness-packaging.title",
-    scenarioKey: "editTextLab.samples.wellness-packaging.scenario",
+    titleKey: "editTextLab:samples.wellness-packaging.title",
+    scenarioKey: "editTextLab:samples.wellness-packaging.scenario",
     sourceAssetPath: "apps/api/fixtures/edit-text-lab/v1/images/wellness-packaging.png",
     sourceAssetUrl: fixture("wellness-packaging"),
     promptAssetPath: promptPath("wellness-packaging"),
@@ -87,8 +87,8 @@ export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
   },
   {
     sampleId: "summer-concert-poster",
-    titleKey: "editTextLab.samples.summer-concert-poster.title",
-    scenarioKey: "editTextLab.samples.summer-concert-poster.scenario",
+    titleKey: "editTextLab:samples.summer-concert-poster.title",
+    scenarioKey: "editTextLab:samples.summer-concert-poster.scenario",
     sourceAssetPath: "apps/api/fixtures/edit-text-lab/v1/images/summer-concert-poster.png",
     sourceAssetUrl: fixture("summer-concert-poster"),
     promptAssetPath: promptPath("summer-concert-poster"),
@@ -107,8 +107,8 @@ export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
   },
   {
     sampleId: "commerce-price",
-    titleKey: "editTextLab.samples.commerce-price.title",
-    scenarioKey: "editTextLab.samples.commerce-price.scenario",
+    titleKey: "editTextLab:samples.commerce-price.title",
+    scenarioKey: "editTextLab:samples.commerce-price.scenario",
     sourceAssetPath: "apps/api/fixtures/edit-text-lab/v1/images/commerce-price.png",
     sourceAssetUrl: fixture("commerce-price"),
     promptAssetPath: promptPath("commerce-price"),
@@ -127,8 +127,8 @@ export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
   },
   {
     sampleId: "cafe-menu",
-    titleKey: "editTextLab.samples.cafe-menu.title",
-    scenarioKey: "editTextLab.samples.cafe-menu.scenario",
+    titleKey: "editTextLab:samples.cafe-menu.title",
+    scenarioKey: "editTextLab:samples.cafe-menu.scenario",
     sourceAssetPath: "apps/api/fixtures/edit-text-lab/v1/images/cafe-menu.png",
     sourceAssetUrl: fixture("cafe-menu"),
     promptAssetPath: promptPath("cafe-menu"),

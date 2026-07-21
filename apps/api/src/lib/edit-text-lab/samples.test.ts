@@ -114,6 +114,8 @@ describe("Edit Text Lab samples", () => {
       expect(entry.sourceAssetUrl).not.toMatch(/^https?:/);
       const expected = EXPECTED_FIXTURES[entry.sampleId];
       expect(entry).toMatchObject({
+        titleKey: `editTextLab:samples.${entry.sampleId}.title`,
+        scenarioKey: `editTextLab:samples.${entry.sampleId}.scenario`,
         defaultSourceText: expected.sourceText,
         defaultReplacementText: expected.replacementText,
         expectedRegion: expected.region,
