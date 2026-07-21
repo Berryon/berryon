@@ -54,4 +54,33 @@ describe("sanitizeAgentConversationValue", () => {
       '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=%5BREDACTED%5D&size=large","retry":"http://api.example.com/run?mode=fast&api_key=%5BREDACTED%5D"}',
     );
   });
+
+  it("sanitizes comma- and semicolon-separated URLs independently in either order", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "https://first.example/a?token=first-secret,https://second.example/b?mode=safe",
+      ),
+    ).toBe("https://first.example/a?token=%5BREDACTED%5D,https://second.example/b?mode=safe");
+    expect(
+      sanitizeAgentConversationValue(
+        "https://first.example/a?mode=safe;https://second.example/b?signature=second-secret",
+      ),
+    ).toBe("https://first.example/a?mode=safe;https://second.example/b?signature=%5BREDACTED%5D");
+  });
+
+  it("fails closed for sensitive query-like values in malformed embedded URLs", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "provider failed https://[::1?token=malformed-secret&size=large before retry",
+      ),
+    ).toBe("provider failed https://[::1?token=[REDACTED]&size=large before retry");
+  });
+
+  it("keeps punctuation surrounding an embedded data URL", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "provider failed (data:image/png;base64,embedded-data-secret).",
+      ),
+    ).toBe("provider failed ([REDACTED_DATA_URL]).");
+  });
 });

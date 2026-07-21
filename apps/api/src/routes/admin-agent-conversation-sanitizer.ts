@@ -53,7 +53,11 @@ function sanitizeHttpUrl(value: string): string {
     }
     return redacted ? url.toString() : value;
   } catch {
-    return value;
+    return value.replace(
+      /([?&])([^=&#\s]+)=([^&#\s]*)/g,
+      (match, separator: string, key: string) =>
+        sensitiveQueryKeys.has(normalizeKey(key)) ? `${separator}${key}=[REDACTED]` : match,
+    );
   }
 }
 
@@ -84,12 +88,23 @@ function splitTrailingUrlBoundary(value: string): [url: string, boundary: string
   return [value.slice(0, urlEnd), value.slice(urlEnd)];
 }
 
+function sanitizeHttpUrlSequence(value: string): string {
+  const [sequence, boundary] = splitTrailingUrlBoundary(value);
+  const sanitizedSequence = sequence
+    .split(/([,;](?=https?:\/\/))/i)
+    .map((part) => (part === "," || part === ";" ? part : sanitizeHttpUrl(part)))
+    .join("");
+  return `${sanitizedSequence}${boundary}`;
+}
+
 function sanitizeString(value: string): string {
   if (/^data:/i.test(value.trim())) return "[REDACTED_DATA_URL]";
-  const sanitizedValue = value.replace(/\bdata:[^\s"'<>]+/gi, "[REDACTED_DATA_URL]");
+  const sanitizedValue = value.replace(/\bdata:[^\s"'<>`]+/gi, (candidate) => {
+    const [, boundary] = splitTrailingUrlBoundary(candidate);
+    return `[REDACTED_DATA_URL]${boundary}`;
+  });
   return sanitizedValue.replace(/\bhttps?:\/\/[^\s"'<>`]+/gi, (candidate) => {
-    const [url, boundary] = splitTrailingUrlBoundary(candidate);
-    return `${sanitizeHttpUrl(url)}${boundary}`;
+    return sanitizeHttpUrlSequence(candidate);
   });
 }
 
