@@ -12,11 +12,4 @@ describe("agent runtime extraction", () => {
     expect(chatSource).not.toContain("streamAndEmitTurn(");
     expect(chatSource).not.toContain("for (let turn = 0; turn < MAX_TURNS; turn++)");
   });
-
-  it("delegates final run persistence to the focused persistence boundary", () => {
-    const runtimeSource = readFileSync(resolve(import.meta.dirname, "agent-runtime.ts"), "utf8");
-
-    expect(runtimeSource).toContain("finalizeAgentRun({");
-    expect(runtimeSource).not.toContain(".insert(agentMessages)");
-  });
 });

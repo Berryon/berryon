@@ -328,21 +328,25 @@ LLM responses use two complementary mechanisms:
 
 Both can coexist in a single response (`tool_choice: "auto"`).
 
-### Multi-Turn SSE Loop
+### Agent Request Lifecycle
 
-1. Frontend POSTs `{ projectId, message, canvasContext }` to `/api/agent/chat`
-2. Backend loads chat history, persists user message
-3. Builds system prompt as `TextBlockParam[]`:
-   - **Static block** (role, actions, rules) — marked `cache_control: { type: "ephemeral" }` for Anthropic prompt caching
-   - **Dynamic block** (canvas shapes, character cards, selections) — per-request
-4. Calls Anthropic Claude via `@anthropic-ai/sdk` with `tools` + `tool_choice: "auto"`
-5. Loop up to 20 turns:
+1. Authenticate, rate-limit, and validate the request; verify project access and optional moodboard
+   ownership; then resolve tools and confirm the applicable provider is ready. All preflight failures
+   happen before persistence, so they leave no orphan messages, Runs, or events.
+2. Load prior conversation history and recent diagnostics, then build the prompt and provider
+   inputs. The current user message is appended once after that history; it is not read back from
+   storage and included twice.
+3. Atomically create the Run, its linked user message, and the initial user event. A synchronous
+   skill-routing answer may also complete inside this same persistence boundary.
+4. Run up to 20 model turns and execute tools:
    - Stream response: collect text blocks (XML) + tool_use blocks
    - Parse XML with `parseXMLActions()`, convert tool_use to action objects
    - Emit SSE events: `message_delta`, `action`, `generate_image_start/result/error`
    - Server-side execution for tool_use actions (generate_image, etc.)
    - If `<done value="false" />` or `stop_reason: "tool_use"`, continue next turn
-6. Persist combined assistant text, send `done` event
+5. Atomically finalize an existing Run together with its linked assistant message, or atomically
+   mark an existing Run failed together with its error event. If the Run was deleted while work was
+   in flight, finalization stops quietly without recreating records or emitting a new error.
 
 ### SSE Event Types
 
