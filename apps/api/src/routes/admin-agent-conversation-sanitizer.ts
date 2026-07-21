@@ -83,7 +83,7 @@ function sanitizeSensitiveQueryValues(value: string): string {
 }
 
 function sanitizeString(value: string): string {
-  const dataUrl = /\bdata:[^,\s"'<>`]*,/i.exec(value);
+  const dataUrl = /\bdata:/i.exec(value);
   const sanitizedValue = dataUrl ? `${value.slice(0, dataUrl.index)}[REDACTED_DATA_URL]` : value;
   return sanitizeSensitiveQueryValues(sanitizedValue);
 }

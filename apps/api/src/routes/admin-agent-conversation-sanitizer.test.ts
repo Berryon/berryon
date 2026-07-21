@@ -178,6 +178,24 @@ describe("sanitizeAgentConversationValue", () => {
     ).toBe("provider [REDACTED_DATA_URL]");
   });
 
+  it("fails closed for data URLs with quoted MIME parameters", () => {
+    const sanitized = sanitizeAgentConversationValue(
+      'provider data:text/plain;charset="utf-8",quoted-header-secret trailing prose',
+    );
+
+    expect(sanitized).toBe("provider [REDACTED_DATA_URL]");
+    expect(sanitized).not.toContain("secret");
+    expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
+  });
+
+  it("fails closed for any plain data marker", () => {
+    const sanitized = sanitizeAgentConversationValue("provider DATA: unstructured-secret");
+
+    expect(sanitized).toBe("provider [REDACTED_DATA_URL]");
+    expect(sanitized).not.toContain("secret");
+    expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
+  });
+
   it("redacts long delimiter-only values in linear time", () => {
     const input = `https://a.example/?token=${")".repeat(30_000)}`;
     const startedAt = Date.now();
