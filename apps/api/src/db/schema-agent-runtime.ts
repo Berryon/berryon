@@ -39,6 +39,8 @@ export const agentRuns = pgTable(
     index("agent_runs_project_created_idx").on(table.projectId, table.createdAt),
     index("agent_runs_user_created_idx").on(table.userId, table.createdAt),
     index("agent_runs_created_id_idx").on(table.createdAt, table.id),
+    index("agent_runs_user_message_id_idx").on(table.userMessageId),
+    index("agent_runs_assistant_message_id_idx").on(table.assistantMessageId),
   ],
 );
 

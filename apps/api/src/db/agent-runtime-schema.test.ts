@@ -1,7 +1,10 @@
 import type { AgentEvent } from "@repo/shared";
-import { getTableColumns, getTableName } from "drizzle-orm";
+import { eq, getTableColumns, getTableName } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { agentEvents, agentRuns, agentSteps } from "./schema";
+import { db } from "../db";
+import { createTestProject, createTestUser } from "../test/setup";
+import { agentEvents, agentMessages, agentRuns, agentSteps } from "./schema";
 
 describe("agent runtime schema contract", () => {
   it("exposes agent runtime tables from the shared database schema", () => {
@@ -15,6 +18,69 @@ describe("agent runtime schema contract", () => {
 
     expect(Object.keys(columns)).toContain("assistantMessageId");
     expect(Reflect.get(columns, "assistantMessageId")?.notNull).toBe(false);
+  });
+
+  it("defines stable conversation and message-link indexes", () => {
+    const indexNames = [
+      ...getTableConfig(agentRuns).indexes,
+      ...getTableConfig(agentMessages).indexes,
+    ].map((tableIndex) => tableIndex.config.name);
+
+    expect(indexNames).toEqual(
+      expect.arrayContaining([
+        "agent_runs_created_id_idx",
+        "agent_runs_user_message_id_idx",
+        "agent_runs_assistant_message_id_idx",
+        "agent_messages_project_created_id_idx",
+      ]),
+    );
+  });
+
+  it("retains a run and clears its links when linked messages are deleted", async () => {
+    const user = await createTestUser();
+    const project = await createTestProject(user.id);
+    const [userMessage, assistantMessage] = await db
+      .insert(agentMessages)
+      .values([
+        { projectId: project.id, userId: user.id, role: "user", content: [] },
+        { projectId: project.id, userId: user.id, role: "assistant", content: [] },
+      ])
+      .returning({ id: agentMessages.id });
+    const [run] = await db
+      .insert(agentRuns)
+      .values({
+        projectId: project.id,
+        userId: user.id,
+        userMessageId: userMessage.id,
+        assistantMessageId: assistantMessage.id,
+      })
+      .returning({ id: agentRuns.id });
+
+    await db.delete(agentMessages).where(eq(agentMessages.id, assistantMessage.id));
+    const [afterAssistantDelete] = await db
+      .select({
+        id: agentRuns.id,
+        userMessageId: agentRuns.userMessageId,
+        assistantMessageId: agentRuns.assistantMessageId,
+      })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, run.id));
+    expect(afterAssistantDelete).toEqual({
+      id: run.id,
+      userMessageId: userMessage.id,
+      assistantMessageId: null,
+    });
+
+    await db.delete(agentMessages).where(eq(agentMessages.id, userMessage.id));
+    const [afterBothDeletes] = await db
+      .select({
+        id: agentRuns.id,
+        userMessageId: agentRuns.userMessageId,
+        assistantMessageId: agentRuns.assistantMessageId,
+      })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, run.id));
+    expect(afterBothDeletes).toEqual({ id: run.id, userMessageId: null, assistantMessageId: null });
   });
 
   it("keeps run, event, and step row shapes aligned with Agent Runtime v2", () => {

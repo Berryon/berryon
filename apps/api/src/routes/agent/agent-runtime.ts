@@ -404,27 +404,29 @@ export async function runAgentRuntime({
       });
     }
 
-    let assistantMessageId: string | null = null;
-    if (assistantSegments.length > 0) {
-      const [assistantMessage] = await db
-        .insert(agentMessages)
-        .values({
-          projectId,
-          userId,
-          role: "assistant",
-          content: brandKitSnapshot ? [...assistantSegments, brandKitSnapshot] : assistantSegments,
+    await db.transaction(async (tx) => {
+      let assistantMessageId: string | null = null;
+      if (assistantSegments.length > 0) {
+        const [assistantMessage] = await tx
+          .insert(agentMessages)
+          .values({
+            projectId,
+            userId,
+            role: "assistant",
+            content: brandKitSnapshot ? [...assistantSegments, brandKitSnapshot] : assistantSegments,
+          })
+          .returning({ id: agentMessages.id });
+        assistantMessageId = assistantMessage.id;
+      }
+      await tx
+        .update(agentRuns)
+        .set({
+          status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
+          assistantMessageId,
+          updatedAt: new Date(),
         })
-        .returning({ id: agentMessages.id });
-      assistantMessageId = assistantMessage.id;
-    }
-    await db
-      .update(agentRuns)
-      .set({
-        status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
-        assistantMessageId,
-        updatedAt: new Date(),
-      })
-      .where(eq(agentRuns.id, runId));
+        .where(eq(agentRuns.id, runId));
+    });
 
     await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
   } catch (err) {

@@ -12,4 +12,16 @@ describe("agent runtime extraction", () => {
     expect(chatSource).not.toContain("streamAndEmitTurn(");
     expect(chatSource).not.toContain("for (let turn = 0; turn < MAX_TURNS; turn++)");
   });
+
+  it("keeps each final run and visible-message persistence unit transactional", () => {
+    const runtimeSource = readFileSync(resolve(import.meta.dirname, "agent-runtime.ts"), "utf8");
+    const chatSource = readFileSync(resolve(import.meta.dirname, "chat.ts"), "utf8");
+
+    expect(runtimeSource).toMatch(
+      /await db\.transaction\(async \(tx\) => \{[\s\S]*?tx\s*\.insert\(agentMessages\)[\s\S]*?tx\s*\.update\(agentRuns\)/,
+    );
+    expect(chatSource).toMatch(
+      /await db\.transaction\(async \(tx\) => \{[\s\S]*?tx\s*\.insert\(agentMessages\)[\s\S]*?tx\s*\.insert\(agentMessages\)[\s\S]*?tx\s*\.insert\(agentRuns\)/,
+    );
+  });
 });

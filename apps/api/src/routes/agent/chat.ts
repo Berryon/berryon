@@ -170,39 +170,44 @@ chatRoute.post("/", async (c) => {
   if (skillRoute.kind === "needs_choice") {
     const startedAt = new Date().toISOString();
     const startMs = performance.now();
-    const [userMessage] = await db
-      .insert(agentMessages)
-      .values({
-        projectId: body.projectId,
-        userId: session.user.id,
-        role: "user",
-        content: body.persistedContent,
-      })
-      .returning({ id: agentMessages.id });
-
     const choiceMessage = buildProductSkillChoiceMessage(skillRoute);
-    const [assistantMessage] = await db
-      .insert(agentMessages)
-      .values({
-        projectId: body.projectId,
-        userId: session.user.id,
-        role: "assistant",
-        content: [{ type: "text", content: choiceMessage }],
-      })
-      .returning({ id: agentMessages.id });
+    const userMessageCreatedAt = new Date();
+    const { userMessage, agentRun } = await db.transaction(async (tx) => {
+      const [userMessage] = await tx
+        .insert(agentMessages)
+        .values({
+          projectId: body.projectId,
+          userId: session.user.id,
+          role: "user",
+          content: body.persistedContent,
+          createdAt: userMessageCreatedAt,
+        })
+        .returning({ id: agentMessages.id });
+      const [assistantMessage] = await tx
+        .insert(agentMessages)
+        .values({
+          projectId: body.projectId,
+          userId: session.user.id,
+          role: "assistant",
+          content: [{ type: "text", content: choiceMessage }],
+          createdAt: new Date(userMessageCreatedAt.getTime() + 1),
+        })
+        .returning({ id: agentMessages.id });
+      const [agentRun] = await tx
+        .insert(agentRuns)
+        .values({
+          projectId: body.projectId,
+          userId: session.user.id,
+          status: "completed",
+          userMessageId: userMessage.id,
+          assistantMessageId: assistantMessage.id,
+          selectedSkillId: null,
+          model: "skill-router",
+        })
+        .returning({ id: agentRuns.id });
 
-    const [agentRun] = await db
-      .insert(agentRuns)
-      .values({
-        projectId: body.projectId,
-        userId: session.user.id,
-        status: "completed",
-        userMessageId: userMessage.id,
-        assistantMessageId: assistantMessage.id,
-        selectedSkillId: null,
-        model: "skill-router",
-      })
-      .returning({ id: agentRuns.id });
+      return { userMessage, agentRun };
+    });
 
     await writeAgentEvent(agentRun.id, body.projectId, session.user.id, "text_segment", {
       role: "user",
