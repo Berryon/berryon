@@ -11,6 +11,7 @@ import {
   createEmptyEditTextLabState,
   createRunAttempt,
   createSkippedAttempt,
+  deserializeEditTextLabState,
   findGroundTruthMatch,
   getSummaryAttempt,
   loadEditTextLabState,
@@ -54,9 +55,12 @@ const region = (overrides: Partial<OcrRegion> = {}): OcrRegion => ({
   ...overrides,
 });
 
-const run = (status: "succeeded" | "failed" = "succeeded"): EditTextLabRunResponse =>
+const run = (
+  status: "succeeded" | "failed" = "succeeded",
+  sampleId: EditTextLabSample["sampleId"] = sample.sampleId,
+): EditTextLabRunResponse =>
   ({
-    sampleId: sample.sampleId,
+    sampleId,
     recognitionId: "recognition-1",
     sourceUrl: "https://cdn.example/source.png",
     sourceSha256: "a".repeat(64),
@@ -69,7 +73,7 @@ const run = (status: "succeeded" | "failed" = "succeeded"): EditTextLabRunRespon
     recognition: {
       recognitionId: "recognition-1",
       status: "succeeded",
-      sampleId: sample.sampleId,
+      sampleId,
       sourceUrl: "https://cdn.example/source.png",
       sourceSha256: "a".repeat(64),
       dimensions: { width: 1024, height: 1024 },
@@ -127,8 +131,10 @@ const run = (status: "succeeded" | "failed" = "succeeded"): EditTextLabRunRespon
         : null,
   }) as EditTextLabRunResponse;
 
-const review = (attemptId: string): EditTextLabReview => ({
-  attemptId,
+const review = (
+  attemptId: string,
+  overrides: Partial<EditTextLabReview> = {},
+): EditTextLabReview => ({
   replacementCorrect: true,
   oldTextRemoved: true,
   styleRating: 4,
@@ -136,6 +142,8 @@ const review = (attemptId: string): EditTextLabReview => ({
   unrelatedUnchanged: true,
   decision: "pass",
   notes: "Looks consistent.",
+  ...overrides,
+  attemptId,
 });
 
 class MemoryStorage {
@@ -163,15 +171,43 @@ function resolveLocaleKey(resources: Record<string, unknown>, key: string): unkn
   }, resources);
 }
 
+function translateLocale(
+  resources: Record<string, unknown>,
+  key: string,
+  options: Record<string, string | number> = {},
+): string {
+  const template = resolveLocaleKey(resources, key);
+  if (typeof template !== "string") throw new Error(`missing locale key: ${key}`);
+  return template.replace(/\{\{(\w+)\}\}/g, (_match: string, name: string) =>
+    String(options[name]),
+  );
+}
+
+const reportExportKeys = [
+  ...EDIT_TEXT_LAB_SAMPLE_IDS.flatMap((id) =>
+    ["title", "scenario"].map((key) => `editTextLab:samples.${id}.${key}`),
+  ),
+  ..."title schemaVersion noAttempt attemptId timestamp none notAvailable durationValue pixelCountValue percentageValue"
+    .split(" ")
+    .map((key) => `editTextLab:report.${key}`),
+  ...["status", "error", "iou"].map((key) => `editTextLab:summary.${key}`),
+  ..."ocrLatency editLatency totalLatency changedPixels changedPercentage exactTextMatch oldTextDetected automaticPass"
+    .split(" ")
+    .map((key) => `editTextLab:metrics.${key}`),
+  ..."replacementCorrect oldTextRemoved styleRating layoutRating unrelatedUnchanged decision notes rating yes no pass fail"
+    .split(" ")
+    .map((key) => `editTextLab:review.${key}`),
+  ...["succeeded", "failed", "skipped"].map((key) => `editTextLab:status.${key}`),
+  ..."OCR_REVIEW_REQUIRED INVALID_REGION EDIT_FAILED OUTPUT_SIZE_MISMATCH PIXEL_GUARD_FAILED ARTIFACT_UPLOAD_FAILED OCR_VERIFICATION_FAILED"
+    .split(" ")
+    .map((key) => `editTextLab:errors.${key}`),
+];
+
 describe("Edit Text Lab state", () => {
   test("uses namespace-qualified sample keys that resolve in both locales", () => {
-    for (const sampleId of EDIT_TEXT_LAB_SAMPLE_IDS) {
-      const titleKey = `editTextLab:samples.${sampleId}.title`;
-      const scenarioKey = `editTextLab:samples.${sampleId}.scenario`;
-      assert.equal(typeof resolveLocaleKey(enEditTextLab, titleKey), "string");
-      assert.equal(typeof resolveLocaleKey(enEditTextLab, scenarioKey), "string");
-      assert.equal(typeof resolveLocaleKey(zhEditTextLab, titleKey), "string");
-      assert.equal(typeof resolveLocaleKey(zhEditTextLab, scenarioKey), "string");
+    for (const key of reportExportKeys) {
+      assert.equal(typeof resolveLocaleKey(enEditTextLab, key), "string", key);
+      assert.equal(typeof resolveLocaleKey(zhEditTextLab, key), "string", key);
     }
   });
 
@@ -259,7 +295,7 @@ describe("Edit Text Lab state", () => {
     });
     const second = createRunAttempt(run("failed"), {
       attemptId: "attempt-2",
-      timestamp: "2026-07-21T02:00:00.000Z",
+      timestamp: first.timestamp,
     });
     const withFirst = appendAttempt(initial, first);
     const withSecond = appendAttempt(withFirst, second);
@@ -271,9 +307,9 @@ describe("Edit Text Lab state", () => {
     );
     assert.deepEqual(withFirst.attempts[0], first);
     assert.throws(() => appendAttempt(withSecond, { ...first }), /unique/i);
-    assert.throws(
-      () => appendAttempt(withSecond, { ...second, attemptId: "attempt-3" }),
-      /timestamp/i,
+    assert.equal(
+      deserializeEditTextLabState(serializeEditTextLabJson(withSecond)).attempts.length,
+      2,
     );
   });
 
@@ -307,8 +343,10 @@ describe("Edit Text Lab state", () => {
     assert.equal(getSummaryAttempt(state, sample.sampleId)?.attemptId, "success");
     state = selectSummaryAttempt(state, sample.sampleId, skipped.attemptId);
     assert.equal(getSummaryAttempt(state, sample.sampleId)?.attemptId, skipped.attemptId);
-    state = selectSummaryAttempt(state, sample.sampleId, "missing");
-    assert.equal(getSummaryAttempt(state, sample.sampleId)?.attemptId, "success");
+    assert.throws(() => selectSummaryAttempt(state, sample.sampleId, "missing"), /attempt/i);
+    const other = createSkippedAttempt("commerce-price", "2026-07-21T05:00:00.000Z", "review");
+    state = appendAttempt(state, other);
+    assert.throws(() => selectSummaryAttempt(state, sample.sampleId, other.attemptId), /sample/i);
   });
 
   test("binds human review to an existing attempt without changing the attempt", () => {
@@ -340,20 +378,56 @@ describe("Edit Text Lab state", () => {
     assert.equal(storage.getItem("berryon:dev:edit-text-lab:v0"), "keep");
   });
 
-  test("exports every attempt and uses selected summary attempts in deterministic reports", () => {
+  test("rejects persisted run attempts whose local and run statuses disagree", () => {
+    const attempt = createRunAttempt(run(), {
+      attemptId: "status-mismatch",
+      timestamp: "2026-07-21T05:30:00.000Z",
+    });
+    const raw = JSON.stringify({
+      ...createEmptyEditTextLabState(),
+      attempts: [{ ...attempt, status: "failed" }],
+    });
+
+    assert.deepEqual(deserializeEditTextLabState(raw), createEmptyEditTextLabState());
+  });
+
+  test("drops dangling and cross-sample selections while preserving valid session data", () => {
+    const first = createRunAttempt(run(), {
+      attemptId: "valid-selection",
+      timestamp: "2026-07-21T05:40:00.000Z",
+    });
+    const second = createSkippedAttempt("commerce-price", "2026-07-21T05:41:00.000Z", "review");
+    const stored = {
+      ...appendAttempt(appendAttempt(createEmptyEditTextLabState(), first), second),
+      reviews: { [first.attemptId]: review(first.attemptId) },
+      selections: {
+        [sample.sampleId]: first.attemptId,
+        "summer-concert-poster": "missing",
+        "cafe-menu": second.attemptId,
+      },
+    };
+
+    const restored = deserializeEditTextLabState(JSON.stringify(stored));
+    assert.equal(restored.attempts.length, 2);
+    assert.deepEqual(restored.reviews, stored.reviews);
+    assert.deepEqual(restored.selections, { [sample.sampleId]: first.attemptId });
+  });
+
+  test("exports every attempt and fully localizes selected summary reports", () => {
     const first = createRunAttempt(run(), {
       attemptId: "attempt-a",
       timestamp: "2026-07-21T06:00:00.000Z",
     });
-    const second = createRunAttempt(run("failed"), {
+    const second = createRunAttempt(run("failed", "summer-concert-poster"), {
       attemptId: "attempt-b",
       timestamp: "2026-07-21T07:00:00.000Z",
     });
+    const third = createSkippedAttempt("commerce-price", "2026-07-21T08:00:00.000Z", "review");
     let state: EditTextLabState = appendAttempt(
-      appendAttempt(createEmptyEditTextLabState(), first),
-      second,
+      appendAttempt(appendAttempt(createEmptyEditTextLabState(), first), second),
+      third,
     );
-    state = recordReview(state, review(first.attemptId));
+    state = recordReview(state, review(first.attemptId, { oldTextRemoved: false }));
     state = selectSummaryAttempt(state, sample.sampleId, first.attemptId);
 
     const json = JSON.parse(serializeEditTextLabJson(state)) as {
@@ -361,18 +435,56 @@ describe("Edit Text Lab state", () => {
       attempts: unknown[];
       selections: unknown;
     };
-    const markdown = serializeEditTextLabMarkdown(state, (key) => key);
+    const english = serializeEditTextLabMarkdown(state, (key, options) =>
+      translateLocale(enEditTextLab, key, options),
+    );
+    const chinese = serializeEditTextLabMarkdown(state, (key, options) =>
+      translateLocale(zhEditTextLab, key, options),
+    );
 
     assert.equal(json.version, 1);
-    assert.equal(json.attempts.length, 2);
+    assert.equal(json.attempts.length, 3);
     assert.deepEqual(json.selections, { [sample.sampleId]: first.attemptId });
-    assert.match(markdown, /attempt-a/);
-    assert.doesNotMatch(markdown, /attempt-b/);
-    assert.match(markdown, /succeeded/);
-    assert.match(markdown, /IoU: 0\.900/);
-    assert.match(markdown, /Style: 4\/5/);
-    assert.match(markdown, /Layout: 5\/5/);
-    assert.match(markdown, /Total latency: 380 ms/);
-    assert.match(markdown, /Decision: pass/);
+    assert.match(english, /Edit Text Lab report/);
+    assert.match(english, /Ground-truth IoU: 0\.900/);
+    assert.match(chinese, /编辑文字实验室报告/);
+    assert.match(chinese, /状态: 成功/);
+    assert.match(chinese, /错误: 编辑请求失败。/);
+    assert.match(chinese, /OCR 延迟: 120 毫秒/);
+    assert.match(chinese, /变化像素: 0 个像素/);
+    assert.match(chinese, /替换文字精确匹配: 是/);
+    assert.match(chinese, /检测到旧文字: 否/);
+    assert.match(chinese, /旧文字已完全移除: 否/);
+    assert.match(chinese, /字体与风格一致性: 4 \/ 5/);
+    assert.match(chinese, /总体判断: 通过/);
+    assert.match(chinese, /状态: 已跳过/);
+    assert.match(chinese, /错误: 没有 OCR 候选同时满足精确文字和区域阈值。/);
+    assert.match(chinese, /状态: 尚无运行/);
+    assert.match(chinese, /不适用/);
+    assert.doesNotMatch(chinese, /Edit Text Lab Report|Schema version|Status:|Total latency/);
+  });
+
+  test("exports a localized verification error for a completed run", () => {
+    const verificationFailure = {
+      ...run(),
+      verification: {
+        status: "failed",
+        errorCode: "OCR_VERIFICATION_FAILED",
+        postEditText: null,
+        normalizedTextMatch: null,
+        oldTextDetected: null,
+        automaticPass: false,
+      },
+    } as EditTextLabRunResponse;
+    const state = appendAttempt(
+      createEmptyEditTextLabState(),
+      createRunAttempt(verificationFailure),
+    );
+    const markdown = serializeEditTextLabMarkdown(state, (key, options) =>
+      translateLocale(zhEditTextLab, key, options),
+    );
+
+    assert.match(markdown, /错误: 编辑后的 OCR 无法验证替换结果。/);
+    assert.match(markdown, /自动通过: 否/);
   });
 });

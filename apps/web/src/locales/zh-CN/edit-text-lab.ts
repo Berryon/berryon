@@ -133,6 +133,7 @@ export const editTextLab = {
     changedPercentage: "变化比例",
     exactTextMatch: "替换文字精确匹配",
     oldTextDetected: "检测到旧文字",
+    automaticPass: "自动通过",
     maskSha: "遮罩 SHA-256",
   },
   accessibility: {
@@ -169,7 +170,13 @@ export const editTextLab = {
     markdownReady: "Markdown 报告已准备好",
     exportFailed: "无法创建报告。",
     schemaVersion: "Schema 版本",
+    noAttempt: "尚无运行",
     timestamp: "时间戳",
     attemptId: "运行 ID",
+    none: "无",
+    notAvailable: "不适用",
+    durationValue: "{{value}} 毫秒",
+    pixelCountValue: "{{value}} 个像素",
+    percentageValue: "{{value}}%",
   },
 } as const;

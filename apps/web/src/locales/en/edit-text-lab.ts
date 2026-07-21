@@ -133,6 +133,7 @@ export const editTextLab = {
     changedPercentage: "Changed percentage",
     exactTextMatch: "Exact replacement text match",
     oldTextDetected: "Old text detected",
+    automaticPass: "Automatic pass",
     maskSha: "Mask SHA-256",
   },
   accessibility: {
@@ -169,7 +170,13 @@ export const editTextLab = {
     markdownReady: "Markdown report ready",
     exportFailed: "Could not create the report.",
     schemaVersion: "Schema version",
+    noAttempt: "No attempt",
     timestamp: "Timestamp",
     attemptId: "Attempt ID",
+    none: "None",
+    notAvailable: "N/A",
+    durationValue: "{{value}} ms",
+    pixelCountValue: "{{value}} pixels",
+    percentageValue: "{{value}}%",
   },
 } as const;

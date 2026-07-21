@@ -127,9 +127,6 @@ export function appendAttempt(
   if (state.attempts.some((existing) => existing.attemptId === attempt.attemptId)) {
     throw new Error(`Attempt IDs must be unique: ${attempt.attemptId}`);
   }
-  if (state.attempts.some((existing) => existing.timestamp === attempt.timestamp)) {
-    throw new Error(`Attempt timestamps must be unique: ${attempt.timestamp}`);
-  }
   return { ...state, attempts: [...state.attempts, attempt] };
 }
 
@@ -160,8 +157,16 @@ export function selectSummaryAttempt(
   attemptId: string | null,
 ): EditTextLabState {
   const selections = { ...state.selections };
-  if (attemptId === null) delete selections[sampleId];
-  else selections[sampleId] = attemptId;
+  if (attemptId === null) {
+    delete selections[sampleId];
+  } else {
+    const attempt = state.attempts.find((candidate) => candidate.attemptId === attemptId);
+    if (!attempt) throw new Error(`Cannot select unknown attempt: ${attemptId}`);
+    if (attempt.sampleId !== sampleId) {
+      throw new Error(`Cannot select an attempt from another sample: ${attemptId}`);
+    }
+    selections[sampleId] = attemptId;
+  }
   return { ...state, selections };
 }
 
@@ -199,24 +204,22 @@ function isAttempt(value: unknown): value is EditTextLabAttempt {
   ) {
     return false;
   }
-  if (attempt.kind === "run" && attempt.status === "skipped") return false;
-  if (attempt.kind === "batch-skip" && (attempt.status !== "skipped" || attempt.run !== null))
-    return false;
-  if (
-    attempt.kind === "run" &&
-    (!attempt.run || !editTextLabRunResponseSchema.safeParse(attempt.run).success)
-  ) {
-    return false;
+  if (attempt.kind === "run") {
+    const parsedRun = editTextLabRunResponseSchema.safeParse(attempt.run);
+    return (
+      attempt.status !== "skipped" &&
+      attempt.skip === null &&
+      parsedRun.success &&
+      parsedRun.data.sampleId === attempt.sampleId &&
+      parsedRun.data.status === attempt.status
+    );
   }
-  if (attempt.kind === "run" && attempt.run && attempt.run.sampleId !== attempt.sampleId)
-    return false;
-  return attempt.kind === "batch-skip"
-    ? Boolean(
-        attempt.skip &&
-          attempt.skip.errorCode === "OCR_REVIEW_REQUIRED" &&
-          typeof attempt.skip.reason === "string",
-      )
-    : attempt.skip === null;
+  return Boolean(
+    attempt.status === "skipped" &&
+      attempt.run === null &&
+      attempt.skip?.errorCode === "OCR_REVIEW_REQUIRED" &&
+      typeof attempt.skip.reason === "string",
+  );
 }
 
 function isReview(value: unknown): value is EditTextLabReview {
@@ -247,10 +250,8 @@ export function deserializeEditTextLabState(raw: string | null): EditTextLabStat
     if (value.attempts.some((attempt) => !isAttempt(attempt))) return createEmptyEditTextLabState();
     const attempts = value.attempts as EditTextLabAttempt[];
     const attemptIds = new Set(attempts.map((attempt) => attempt.attemptId));
-    const timestamps = new Set(attempts.map((attempt) => attempt.timestamp));
     if (
       attemptIds.size !== attempts.length ||
-      timestamps.size !== attempts.length ||
       !value.reviews ||
       typeof value.reviews !== "object" ||
       Array.isArray(value.reviews)
@@ -272,20 +273,18 @@ export function deserializeEditTextLabState(raw: string | null): EditTextLabStat
       Array.isArray(value.selections)
     )
       return createEmptyEditTextLabState();
-    const selections = value.selections as Partial<Record<EditTextLabSampleId, unknown>>;
-    if (
-      Object.entries(selections).some(
-        ([sampleId, attemptId]) =>
-          !editTextLabSampleIdSchema.safeParse(sampleId).success || typeof attemptId !== "string",
-      )
-    ) {
-      return createEmptyEditTextLabState();
+    const selections: EditTextLabState["selections"] = {};
+    for (const [sampleId, attemptId] of Object.entries(value.selections)) {
+      const parsedSampleId = editTextLabSampleIdSchema.safeParse(sampleId);
+      if (!parsedSampleId.success || typeof attemptId !== "string") continue;
+      const attempt = attempts.find((candidate) => candidate.attemptId === attemptId);
+      if (attempt?.sampleId === parsedSampleId.data) selections[parsedSampleId.data] = attemptId;
     }
     return {
       version: EDIT_TEXT_LAB_STATE_VERSION,
       attempts,
       reviews: reviews as Record<string, EditTextLabReview>,
-      selections: selections as Partial<Record<EditTextLabSampleId, string>>,
+      selections,
     };
   } catch {
     return createEmptyEditTextLabState();
@@ -321,42 +320,122 @@ export function clearEditTextLabSession(storage: Pick<EditTextLabStorage, "remov
   }
 }
 
-function reportStatus(attempt: EditTextLabAttempt): string {
-  return attempt.status;
+type ReportTranslateOptions = Record<string, string | number>;
+type ReportTranslate = (key: string, options?: ReportTranslateOptions) => string;
+
+function reportText(
+  translate: ReportTranslate,
+  path: string,
+  options?: ReportTranslateOptions,
+): string {
+  return translate(`editTextLab:${path}`, options);
+}
+
+function reportLine(label: string, value: string): string {
+  return `- ${label}: ${value}`;
+}
+
+function reportBoolean(value: boolean | null | undefined, translate: ReportTranslate): string {
+  if (value === null || value === undefined) return reportText(translate, "report.notAvailable");
+  return reportText(translate, `review.${value ? "yes" : "no"}`);
+}
+
+function reportDuration(value: number | null | undefined, translate: ReportTranslate): string {
+  return value === null || value === undefined
+    ? reportText(translate, "report.notAvailable")
+    : reportText(translate, "report.durationValue", { value });
 }
 
 function reportMetrics(
   attempt: EditTextLabAttempt,
   review: EditTextLabReview | undefined,
+  translate: ReportTranslate,
 ): string[] {
-  if (!attempt.run)
-    return ["- Status: skipped", `- Error: ${attempt.skip?.errorCode ?? "unknown"}`];
   const run = attempt.run;
-  const metrics = [
-    `- Status: ${reportStatus(attempt)}`,
-    `- Error: ${run.errorCode ?? "none"}`,
-    `- IoU: ${run.groundTruthRegionIou === null ? "n/a" : run.groundTruthRegionIou.toFixed(3)}`,
-    `- OCR latency: ${run.timings.ocrMs === null ? "n/a" : `${run.timings.ocrMs} ms`}`,
-    `- Edit latency: ${run.timings.editMs === null ? "n/a" : `${run.timings.editMs} ms`}`,
-    `- Total latency: ${run.timings.totalMs} ms`,
+  const verification = run?.verification;
+  const notAvailable = reportText(translate, "report.notAvailable");
+  const errorCode = run?.errorCode ?? run?.verification?.errorCode ?? attempt.skip?.errorCode;
+  const error = errorCode
+    ? reportText(translate, `errors.${errorCode}`)
+    : reportText(translate, "report.none");
+  const changedPixels = run?.pixelMetrics
+    ? reportText(translate, "report.pixelCountValue", {
+        value: run.pixelMetrics.outsideMaskChangedPixelCount,
+      })
+    : notAvailable;
+  const changedPercentage = run?.pixelMetrics
+    ? reportText(translate, "report.percentageValue", {
+        value: run.pixelMetrics.outsideMaskChangedPercentage,
+      })
+    : notAvailable;
+  return [
+    reportLine(
+      reportText(translate, "summary.status"),
+      reportText(translate, `status.${attempt.status}`),
+    ),
+    reportLine(reportText(translate, "summary.error"), error),
+    reportLine(
+      reportText(translate, "summary.iou"),
+      run?.groundTruthRegionIou === null || run?.groundTruthRegionIou === undefined
+        ? notAvailable
+        : run.groundTruthRegionIou.toFixed(3),
+    ),
+    reportLine(
+      reportText(translate, "metrics.ocrLatency"),
+      reportDuration(run?.timings.ocrMs, translate),
+    ),
+    reportLine(
+      reportText(translate, "metrics.editLatency"),
+      reportDuration(run?.timings.editMs, translate),
+    ),
+    reportLine(
+      reportText(translate, "metrics.totalLatency"),
+      reportDuration(run?.timings.totalMs, translate),
+    ),
+    reportLine(reportText(translate, "metrics.changedPixels"), changedPixels),
+    reportLine(reportText(translate, "metrics.changedPercentage"), changedPercentage),
+    reportLine(
+      reportText(translate, "metrics.exactTextMatch"),
+      reportBoolean(verification?.normalizedTextMatch, translate),
+    ),
+    reportLine(
+      reportText(translate, "metrics.oldTextDetected"),
+      reportBoolean(verification?.oldTextDetected, translate),
+    ),
+    reportLine(
+      reportText(translate, "metrics.automaticPass"),
+      reportBoolean(verification?.automaticPass, translate),
+    ),
+    reportLine(
+      reportText(translate, "review.replacementCorrect"),
+      review ? reportBoolean(review.replacementCorrect, translate) : notAvailable,
+    ),
+    reportLine(
+      reportText(translate, "review.oldTextRemoved"),
+      review ? reportBoolean(review.oldTextRemoved, translate) : notAvailable,
+    ),
+    reportLine(
+      reportText(translate, "review.styleRating"),
+      review
+        ? reportText(translate, "review.rating", { rating: review.styleRating })
+        : notAvailable,
+    ),
+    reportLine(
+      reportText(translate, "review.layoutRating"),
+      review
+        ? reportText(translate, "review.rating", { rating: review.layoutRating })
+        : notAvailable,
+    ),
+    reportLine(
+      reportText(translate, "review.unrelatedUnchanged"),
+      review ? reportBoolean(review.unrelatedUnchanged, translate) : notAvailable,
+    ),
+    reportLine(
+      reportText(translate, "review.decision"),
+      review ? reportText(translate, `review.${review.decision}`) : notAvailable,
+    ),
+    reportLine(reportText(translate, "review.notes"), review?.notes?.trim() || notAvailable),
   ];
-  if (run.pixelMetrics) {
-    metrics.push(
-      `- Outside-mask changes: ${run.pixelMetrics.outsideMaskChangedPixelCount} pixels (${run.pixelMetrics.outsideMaskChangedPercentage}%)`,
-    );
-  }
-  if (review) {
-    metrics.push(
-      `- Replacement correct: ${review.replacementCorrect ? "yes" : "no"}`,
-      `- Old text removed: ${review.oldTextRemoved ? "yes" : "no"}`,
-      `- Style: ${review.styleRating}/5`,
-      `- Layout: ${review.layoutRating}/5`,
-      `- Unrelated unchanged: ${review.unrelatedUnchanged ? "yes" : "no"}`,
-      `- Decision: ${review.decision}`,
-    );
-    if (review.notes) metrics.push(`- Notes: ${review.notes}`);
-  }
-  return metrics;
 }
 
 export function serializeEditTextLabJson(state: EditTextLabState): string {
@@ -376,23 +455,33 @@ export function serializeEditTextLabJson(state: EditTextLabState): string {
 
 export function serializeEditTextLabMarkdown(
   state: EditTextLabState,
-  translate: (key: string) => string = (key) => key,
+  translate: ReportTranslate,
 ): string {
   const lines = [
-    "# Edit Text Lab Report",
+    `# ${reportText(translate, "report.title")}`,
     "",
-    `Schema version: ${EDIT_TEXT_LAB_STATE_VERSION}`,
+    `${reportText(translate, "report.schemaVersion")}: ${EDIT_TEXT_LAB_STATE_VERSION}`,
     "",
   ];
   for (const sampleId of EDIT_TEXT_LAB_SAMPLE_IDS) {
     const attempt = getSummaryAttempt(state, sampleId);
     lines.push(`## ${translate(`editTextLab:samples.${sampleId}.title`)}`, "");
     if (!attempt) {
-      lines.push("- Status: no attempt", "");
+      lines.push(
+        reportLine(
+          reportText(translate, "summary.status"),
+          reportText(translate, "report.noAttempt"),
+        ),
+        "",
+      );
       continue;
     }
-    lines.push(`- Attempt: ${attempt.attemptId}`, `- Timestamp: ${attempt.timestamp}`);
-    lines.push(...reportMetrics(attempt, state.reviews[attempt.attemptId]), "");
+    lines.push(
+      reportLine(reportText(translate, "report.attemptId"), attempt.attemptId),
+      reportLine(reportText(translate, "report.timestamp"), attempt.timestamp),
+      ...reportMetrics(attempt, state.reviews[attempt.attemptId], translate),
+      "",
+    );
   }
   return lines.join("\n");
 }
