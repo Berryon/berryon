@@ -47,7 +47,8 @@ const openingDelimiterByClosing = {
   "]": "[",
   "}": "{",
 } as const;
-const queryValueCharacterPattern = /[\p{L}\p{N}%+/_=.-]/u;
+const queryValueContentPattern = /[\p{L}\p{N}%]/u;
+const redactedQueryValue = "[REDACTED]";
 
 function countCharacter(value: string, character: string): number {
   return [...value].filter((candidate) => candidate === character).length;
@@ -88,7 +89,7 @@ function splitQueryValueBoundary(value: string): [content: string, boundary: str
   const followingUrl = /https?:\/\//i.exec(value);
   if (followingUrl && followingUrl.index > 0) {
     let boundaryStart = followingUrl.index;
-    while (boundaryStart > 0 && !queryValueCharacterPattern.test(value[boundaryStart - 1])) {
+    while (boundaryStart > 0 && !queryValueContentPattern.test(value[boundaryStart - 1])) {
       boundaryStart -= 1;
     }
     if (boundaryStart < followingUrl.index) {
@@ -98,13 +99,25 @@ function splitQueryValueBoundary(value: string): [content: string, boundary: str
   return splitTrailingBoundary(value);
 }
 
+function isAlreadyRedactedQueryValue(value: string): boolean {
+  if (!value.startsWith(redactedQueryValue)) return false;
+  const suffix = value.slice(redactedQueryValue.length);
+  if (!suffix) return true;
+  const followingUrl = /https?:\/\//i.exec(suffix);
+  if (!followingUrl || followingUrl.index === 0) return false;
+  return [...suffix.slice(0, followingUrl.index)].every(
+    (character) => !queryValueContentPattern.test(character),
+  );
+}
+
 function sanitizeSensitiveQueryValues(value: string): string {
   return value.replace(
     /([?&])([^=&#\s"'<>`]+)=([^\s"'<>`&?#]*)/g,
     (match, separator: string, key: string, queryValue: string) => {
       if (!sensitiveQueryKeys.has(normalizeQueryKey(key))) return match;
+      if (isAlreadyRedactedQueryValue(queryValue)) return match;
       const [, boundary] = splitQueryValueBoundary(queryValue);
-      return `${separator}${key}=[REDACTED]${boundary}`;
+      return `${separator}${key}=${redactedQueryValue}${boundary}`;
     },
   );
 }

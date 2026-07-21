@@ -127,4 +127,24 @@ describe("sanitizeAgentConversationValue", () => {
 
     expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
   });
+
+  it("is idempotent when a redacted value precedes another URL", () => {
+    const sanitized = sanitizeAgentConversationValue(
+      "https://a.example/?token=secret|https://b.example/?mode=safe",
+    );
+
+    expect(sanitized).toBe("https://a.example/?token=[REDACTED]|https://b.example/?mode=safe");
+    expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
+  });
+
+  it.each(["-", "_", ".", "/", "+"])(
+    "preserves a following URL after the %s separator",
+    (separator) => {
+      expect(
+        sanitizeAgentConversationValue(
+          `https://a.example/?token=secret${separator}https://b.example/?mode=safe`,
+        ),
+      ).toBe(`https://a.example/?token=[REDACTED]${separator}https://b.example/?mode=safe`);
+    },
+  );
 });
