@@ -34,4 +34,24 @@ describe("sanitizeAgentConversationValue", () => {
       sanitizeAgentConversationValue("http:// bad data:image/png;base64,malformed-data-secret"),
     ).toBe("http:// bad [REDACTED_DATA_URL]");
   });
+
+  it("redacts sensitive query values in embedded URLs without swallowing prose punctuation", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "provider failed fetching (https://cdn.example.com/a.png?token=plain-secret&size=large).",
+      ),
+    ).toBe(
+      "provider failed fetching (https://cdn.example.com/a.png?token=%5BREDACTED%5D&size=large).",
+    );
+  });
+
+  it("redacts multiple embedded URLs without corrupting JSON-like delimiters", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=first-secret&size=large","retry":"http://api.example.com/run?mode=fast&api_key=second-secret"}',
+      ),
+    ).toBe(
+      '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=%5BREDACTED%5D&size=large","retry":"http://api.example.com/run?mode=fast&api_key=%5BREDACTED%5D"}',
+    );
+  });
 });
