@@ -40,9 +40,7 @@ describe("sanitizeAgentConversationValue", () => {
       sanitizeAgentConversationValue(
         "provider failed fetching (https://cdn.example.com/a.png?token=plain-secret&size=large).",
       ),
-    ).toBe(
-      "provider failed fetching (https://cdn.example.com/a.png?token=%5BREDACTED%5D&size=large).",
-    );
+    ).toBe("provider failed fetching (https://cdn.example.com/a.png?token=[REDACTED]&size=large).");
   });
 
   it("redacts multiple embedded URLs without corrupting JSON-like delimiters", () => {
@@ -51,7 +49,7 @@ describe("sanitizeAgentConversationValue", () => {
         '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=first-secret&size=large","retry":"http://api.example.com/run?mode=fast&api_key=second-secret"}',
       ),
     ).toBe(
-      '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=%5BREDACTED%5D&size=large","retry":"http://api.example.com/run?mode=fast&api_key=%5BREDACTED%5D"}',
+      '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=[REDACTED]&size=large","retry":"http://api.example.com/run?mode=fast&api_key=[REDACTED]"}',
     );
   });
 
@@ -60,12 +58,12 @@ describe("sanitizeAgentConversationValue", () => {
       sanitizeAgentConversationValue(
         "https://first.example/a?token=first-secret,https://second.example/b?mode=safe",
       ),
-    ).toBe("https://first.example/a?token=%5BREDACTED%5D,https://second.example/b?mode=safe");
+    ).toBe("https://first.example/a?token=[REDACTED],https://second.example/b?mode=safe");
     expect(
       sanitizeAgentConversationValue(
         "https://first.example/a?mode=safe;https://second.example/b?signature=second-secret",
       ),
-    ).toBe("https://first.example/a?mode=safe;https://second.example/b?signature=%5BREDACTED%5D");
+    ).toBe("https://first.example/a?mode=safe;https://second.example/b?signature=[REDACTED]");
   });
 
   it("fails closed for sensitive query-like values in malformed embedded URLs", () => {
@@ -82,5 +80,51 @@ describe("sanitizeAgentConversationValue", () => {
         "provider failed (data:image/png;base64,embedded-data-secret).",
       ),
     ).toBe("provider failed ([REDACTED_DATA_URL]).");
+  });
+
+  it("redacts sensitive pairs across nested and pipe-separated URL boundaries", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "(https://a.example/?mode=safe),(https://b.example/?token=nested-secret)",
+      ),
+    ).toBe("(https://a.example/?mode=safe),(https://b.example/?token=[REDACTED])");
+    expect(
+      sanitizeAgentConversationValue(
+        "https://a.example/?mode=safe|https://b.example/?token=pipe-secret",
+      ),
+    ).toBe("https://a.example/?mode=safe|https://b.example/?token=[REDACTED]");
+  });
+
+  it("preserves closing punctuation before a following safe URL", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "(https://a.example/?token=first-secret),https://b.example/?mode=safe",
+      ),
+    ).toBe("(https://a.example/?token=[REDACTED]),https://b.example/?mode=safe");
+    expect(
+      sanitizeAgentConversationValue(
+        "https://a.example/?token=first-secret^https://b.example/?mode=safe",
+      ),
+    ).toBe("https://a.example/?token=[REDACTED]^https://b.example/?mode=safe");
+  });
+
+  it("decodes malformed query keys before applying the sensitive-key policy", () => {
+    expect(
+      sanitizeAgentConversationValue(
+        "provider failed https://[::1?%74oken=encoded-secret before retry",
+      ),
+    ).toBe("provider failed https://[::1?%74oken=[REDACTED] before retry");
+  });
+
+  it("preserves nested punctuation around an embedded data URL", () => {
+    expect(sanitizeAgentConversationValue("[(data:image/png;base64,nested-secret)].")).toBe(
+      "[([REDACTED_DATA_URL])].",
+    );
+  });
+
+  it("is idempotent after redacting a sensitive query value", () => {
+    const sanitized = sanitizeAgentConversationValue("https://a.example/?token=secret");
+
+    expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
   });
 });

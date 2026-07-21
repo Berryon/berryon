@@ -41,71 +41,80 @@ function normalizeKey(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function sanitizeHttpUrl(value: string): string {
-  try {
-    const url = new URL(value);
-    let redacted = false;
-    for (const key of [...url.searchParams.keys()]) {
-      if (sensitiveQueryKeys.has(normalizeKey(key))) {
-        url.searchParams.set(key, "[REDACTED]");
-        redacted = true;
-      }
-    }
-    return redacted ? url.toString() : value;
-  } catch {
-    return value.replace(
-      /([?&])([^=&#\s]+)=([^&#\s]*)/g,
-      (match, separator: string, key: string) =>
-        sensitiveQueryKeys.has(normalizeKey(key)) ? `${separator}${key}=[REDACTED]` : match,
-    );
-  }
-}
-
-const trailingUrlPunctuation = new Set(".,;:!?。，；：！？");
-const trailingUrlDelimiters = [
-  ["(", ")"],
-  ["[", "]"],
-  ["{", "}"],
-] as const;
+const trailingPunctuation = new Set(".,;:!?。，；：！？");
+const openingDelimiterByClosing = {
+  ")": "(",
+  "]": "[",
+  "}": "{",
+} as const;
+const queryValueCharacterPattern = /[\p{L}\p{N}%+/_=.-]/u;
 
 function countCharacter(value: string, character: string): number {
   return [...value].filter((candidate) => candidate === character).length;
 }
 
-function splitTrailingUrlBoundary(value: string): [url: string, boundary: string] {
-  let urlEnd = value.length;
-  while (urlEnd > 0 && trailingUrlPunctuation.has(value[urlEnd - 1])) urlEnd -= 1;
-
-  for (const [opening, closing] of trailingUrlDelimiters) {
-    while (
-      value[urlEnd - 1] === closing &&
-      countCharacter(value.slice(0, urlEnd), closing) >
-        countCharacter(value.slice(0, urlEnd), opening)
-    ) {
-      urlEnd -= 1;
+function splitTrailingBoundary(value: string): [content: string, boundary: string] {
+  let contentEnd = value.length;
+  while (contentEnd > 0) {
+    const lastCharacter = value[contentEnd - 1];
+    if (trailingPunctuation.has(lastCharacter)) {
+      contentEnd -= 1;
+      continue;
     }
+    const openingDelimiter =
+      openingDelimiterByClosing[lastCharacter as keyof typeof openingDelimiterByClosing];
+    if (
+      openingDelimiter &&
+      countCharacter(value.slice(0, contentEnd), lastCharacter) >
+        countCharacter(value.slice(0, contentEnd), openingDelimiter)
+    ) {
+      contentEnd -= 1;
+      continue;
+    }
+    break;
   }
-  return [value.slice(0, urlEnd), value.slice(urlEnd)];
+  return [value.slice(0, contentEnd), value.slice(contentEnd)];
 }
 
-function sanitizeHttpUrlSequence(value: string): string {
-  const [sequence, boundary] = splitTrailingUrlBoundary(value);
-  const sanitizedSequence = sequence
-    .split(/([,;](?=https?:\/\/))/i)
-    .map((part) => (part === "," || part === ";" ? part : sanitizeHttpUrl(part)))
-    .join("");
-  return `${sanitizedSequence}${boundary}`;
+function normalizeQueryKey(key: string): string {
+  try {
+    return normalizeKey(decodeURIComponent(key.replace(/\+/g, " ")));
+  } catch {
+    return normalizeKey(key);
+  }
+}
+
+function splitQueryValueBoundary(value: string): [content: string, boundary: string] {
+  const followingUrl = /https?:\/\//i.exec(value);
+  if (followingUrl && followingUrl.index > 0) {
+    let boundaryStart = followingUrl.index;
+    while (boundaryStart > 0 && !queryValueCharacterPattern.test(value[boundaryStart - 1])) {
+      boundaryStart -= 1;
+    }
+    if (boundaryStart < followingUrl.index) {
+      return [value.slice(0, boundaryStart), value.slice(boundaryStart)];
+    }
+  }
+  return splitTrailingBoundary(value);
+}
+
+function sanitizeSensitiveQueryValues(value: string): string {
+  return value.replace(
+    /([?&])([^=&#\s"'<>`]+)=([^\s"'<>`&?#]*)/g,
+    (match, separator: string, key: string, queryValue: string) => {
+      if (!sensitiveQueryKeys.has(normalizeQueryKey(key))) return match;
+      const [, boundary] = splitQueryValueBoundary(queryValue);
+      return `${separator}${key}=[REDACTED]${boundary}`;
+    },
+  );
 }
 
 function sanitizeString(value: string): string {
-  if (/^data:/i.test(value.trim())) return "[REDACTED_DATA_URL]";
   const sanitizedValue = value.replace(/\bdata:[^\s"'<>`]+/gi, (candidate) => {
-    const [, boundary] = splitTrailingUrlBoundary(candidate);
+    const [, boundary] = splitTrailingBoundary(candidate);
     return `[REDACTED_DATA_URL]${boundary}`;
   });
-  return sanitizedValue.replace(/\bhttps?:\/\/[^\s"'<>`]+/gi, (candidate) => {
-    return sanitizeHttpUrlSequence(candidate);
-  });
+  return sanitizeSensitiveQueryValues(sanitizedValue);
 }
 
 export function sanitizeAgentConversationValue(value: unknown): unknown {
