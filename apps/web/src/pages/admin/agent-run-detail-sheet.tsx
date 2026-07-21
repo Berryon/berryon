@@ -356,7 +356,7 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
         <RunSummary detail={detail} language={language} />
         <Tabs defaultValue="conversation" className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-border px-5 py-3">
-            <TabsList>
+            <TabsList className="h-auto max-w-full justify-start overflow-x-auto">
               <TabsTrigger value="conversation">
                 {t("agentConversations.detail.tabs.conversation")}
               </TabsTrigger>
