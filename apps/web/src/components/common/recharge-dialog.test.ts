@@ -19,6 +19,7 @@ const zhCommonSource = readFileSync(
 
 test("recharge dialog places payment methods first in FAQ", () => {
   assert.match(dialogSource, /const FAQ_KEYS = \[\s*"paymentMethods",/);
+  assert.match(dialogSource, /"membershipBenefits"/);
 });
 
 test("recharge dialog does not fetch private user data while signed out", () => {
@@ -39,6 +40,8 @@ test("recharge package cards show list price and automatic beta price", () => {
   assert.match(packageCardSource, /pkg\.price/);
   assert.match(packageCardSource, /pricingPage\.badges\.earlyBird/);
   assert.match(packageCardSource, /line-through/);
+  assert.match(packageCardSource, /pricePerHundredCredits/);
+  assert.match(packageCardSource, /packageHelpers\.unitPrice/);
 });
 
 test("recharge dialog sends signed-out users to login before checkout", () => {
@@ -46,52 +49,27 @@ test("recharge dialog sends signed-out users to login before checkout", () => {
   assert.match(dialogSource, /navigate\(ROUTES\.LOGIN/);
 });
 
-test("recharge dialog includes model lineup and Stripe trust proof", () => {
-  assert.match(dialogSource, /RECHARGE_MODEL_FAMILIES/);
-  assert.match(dialogSource, /RechargeModelMarquee/);
+test("recharge dialog keeps Stripe trust proof without implying that packs unlock models", () => {
   assert.match(dialogSource, /StripeWordmark/);
   assert.match(dialogSource, /LockKeyIcon/);
+  assert.match(dialogSource, /creditScopeLabel/);
+  assert.match(dialogSource, /creditScopeText/);
+  assert.doesNotMatch(dialogSource, /RECHARGE_MODEL_FAMILIES|RechargeModelMarquee/);
 });
 
-test("recharge dialog trust strip shows model families instead of providers", () => {
-  assert.match(dialogSource, /getModelDisplayName\("gpt-image-2"\)/);
-  for (const modelName of [
-    "Nano Banana 2",
-    "FLUX 2 Pro",
-    "SeedDream 5 Lite",
-    "Kling 3.0 Pro",
-    "SeedDance 1.5 Pro",
-    "Seedance 2.0",
-  ]) {
-    assert.match(dialogSource, new RegExp(modelName));
-  }
-
-  assert.doesNotMatch(dialogSource, /@lobehub\/icons/);
-  assert.doesNotMatch(dialogSource, /provider:/);
-  assert.doesNotMatch(dialogSource, /apimart/i);
-  assert.doesNotMatch(dialogSource, /"fal"/);
-  assert.doesNotMatch(dialogSource, /name: "Fal"/);
-  assert.doesNotMatch(dialogSource, /name: "Google"/);
+test("recharge dialog gives subscription the primary action before quiet credit packs", () => {
+  const recommendationIndex = dialogSource.indexOf("<SubscriptionRecommendation");
+  const packagesIndex = dialogSource.indexOf("CREDIT_PACKAGES.map");
+  assert.ok(recommendationIndex >= 0 && recommendationIndex < packagesIndex);
+  assert.match(dialogSource, /bg-primary px-4/);
+  assert.match(dialogSource, /recharge\.packagesTitle/);
+  assert.doesNotMatch(packageCardSource, /BonusStamp|recommendedTag|text-5xl|text-4xl/);
+  assert.match(packageCardSource, /border-border\/60 bg-muted\/20/);
 });
 
-test("recharge dialog model marquee does not duplicate model family names", () => {
-  assert.doesNotMatch(dialogSource, /RECHARGE_MODEL_FAMILIES\.flatMap/);
-  assert.doesNotMatch(dialogSource, /marqueeKey: `\$\{model\.id\}-first`/);
-  assert.doesNotMatch(dialogSource, /marqueeKey: `\$\{model\.id\}-second`/);
-});
-
-test("recharge dialog model marquee auto-pans without overlay gradients", () => {
-  assert.match(dialogSource, /requestAnimationFrame/);
-  assert.match(dialogSource, /scrollLeft/);
-  assert.match(dialogSource, /maskImage/);
-  assert.doesNotMatch(dialogSource, /absolute inset-y-0 left-0/);
-  assert.doesNotMatch(dialogSource, /absolute inset-y-0 right-0/);
-});
-
-test("recharge dialog widens the shell without over-expanding text sections", () => {
+test("recharge dialog keeps a restrained desktop shell", () => {
   assert.match(dialogSource, /sm:max-w-4xl/);
-  assert.match(dialogSource, /lg:max-w-5xl/);
-  assert.match(dialogSource, /max-w-md/);
+  assert.match(dialogSource, /max-w-lg/);
   assert.match(dialogSource, /sm:grid-cols-\[minmax\(0,1fr\)_280px\]/);
   assert.match(dialogSource, /max-w-2xl/);
 });
@@ -107,4 +85,15 @@ test("recharge dialog payment method FAQ mentions Alipay language switching", ()
   assert.match(zhCommonSource, /paymentMethodsQ/);
   assert.match(zhCommonSource, /支付宝/);
   assert.match(zhCommonSource, /中文/);
+});
+
+test("recharge FAQ states that only subscriptions include membership benefits", () => {
+  assert.match(enCommonSource, /membershipBenefitsQ/);
+  assert.match(enCommonSource, /higher storage/);
+  assert.match(enCommonSource, /member models/);
+  assert.match(enCommonSource, /increased concurrency/);
+  assert.match(zhCommonSource, /membershipBenefitsQ/);
+  assert.match(zhCommonSource, /更高的存储容量/);
+  assert.match(zhCommonSource, /特定会员模型/);
+  assert.match(zhCommonSource, /提高并行任务数/);
 });

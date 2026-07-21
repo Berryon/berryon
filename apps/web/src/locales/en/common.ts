@@ -83,12 +83,12 @@ export const common = {
     terms: "Terms",
   },
   recharge: {
-    title: "Top up your canvas",
+    title: "Add permanent credits",
     titleInsufficient: "Insufficient Credits",
-    eyebrow: "Top up · USD",
-    subtitle:
-      "Credits never expire and are charged only when you generate. Secure checkout via Stripe.",
-    subtitleInsufficient: "You don't have enough credits for this operation. Top up to continue.",
+    eyebrow: "Credit top-up · USD",
+    subtitle: "Add credits as needed. Credit packs increase balance only, not plan benefits.",
+    subtitleInsufficient:
+      "If you create regularly, a subscription is usually a better fit. Use a credit pack for a temporary top-up.",
     balanceLabel: "Balance",
     balanceUnit: "credits",
     currentBalance: "Current balance: {{count}} credits",
@@ -102,19 +102,25 @@ export const common = {
     faqExpandHint: "Click to expand",
     rechargeSuccess: "Credits added successfully!",
     paymentSuccess: "Payment succeeded. Credits usually arrive within a few seconds.",
-    trustModelsLabel: "Model families included",
-    trustModelsText: "Use one credit balance across supported image and video model families.",
+    creditScopeLabel: "For models already unlocked",
+    creditScopeText:
+      "Purchased credits work with image and video models unlocked by your current plan. They do not unlock additional models.",
     securePaymentLabel: "Secure checkout",
     securePaymentText: "Stripe processes your payment details over an encrypted checkout session.",
+    subscriptionTitle: "For regular creation, start with a subscription",
     subscriptionPrompt:
-      "Creating regularly or need Premium model access? A subscription is usually better value.",
-    subscriptionCta: "View subscription plans",
+      "Subscriptions include monthly credits, more storage, member model access, and higher concurrency. Credit packs are for extra balance when needed.",
+    subscriptionCta: "Subscribe",
+    packagesTitle: "One-time credit packs",
+    packagesDescription:
+      "Best used when your subscription credits run low and you do not need higher plan benefits.",
     packageHelpers: {
-      starterTagline: "First taste",
-      standardTagline: "Daily work · Featured",
-      powerTagline: "Heavy lifting",
+      starterTagline: "Small top-up",
+      standardTagline: "Everyday top-up",
+      powerTagline: "Large top-up",
       // {{lo}}-{{hi}} are the image count derived from (premium 16 cr/image, standard 8 cr/image)
       imageRange: "credits · ≈ {{hi}}–{{lo}} images (standard / premium)",
+      unitPrice: "{{price}} per 100 credits",
     },
     faq: {
       paymentMethodsQ: "Which payment methods are supported?",
@@ -133,7 +139,10 @@ export const common = {
         "Once Stripe confirms payment, credits usually arrive within a few seconds. If they are not visible yet, refresh your balance in the billing panel.",
       tierDiffQ: "What's different between tiers besides the credit amount?",
       tierDiffA:
-        "Nothing else. All tiers share the same features and models. Standard / Power simply give you more credits at a lower per-credit rate.",
+        "Credit packs differ only in credit quantity and unit price. They do not change membership benefits.",
+      membershipBenefitsQ: "Do credit packs include benefits beyond credits?",
+      membershipBenefitsA:
+        "No. Credit packs only add permanent credits. A subscription is required for higher storage, specific member models, and increased concurrency.",
       imageCostQ: "How many credits does image generation cost?",
       imageCostA:
         "GPT Image 2 medium starts around 8 credits. Standard 1K images are around 12 credits, premium models start around 20 credits, and high-quality large images can reach 56 credits.",
@@ -160,9 +169,10 @@ export const common = {
     proCta: "Subscribe Pro · {{capacity}}",
     checkoutLoading: "Opening checkout...",
     checkoutFailed: "Failed to open subscription checkout",
-    topUpCta: "Use top-up today",
+    topUpCta: "Buy credits",
     disabledCheckoutCta: "Subscription checkout",
-    footerNote: "Monthly credits refresh each billing period. Top-up credits remain available.",
+    footerNote:
+      "Credit packs only add permanent credits; they do not add storage, member models, or concurrency benefits.",
     billing: {
       monthly: "Monthly",
       annual: "Annual",
@@ -206,9 +216,9 @@ export const common = {
         subtitle: "Same access, different monthly volume.",
       },
       planMatrix: {
-        eyebrow: "Output guide",
-        title: "What each plan covers",
-        subtitle: "Approximate output on the models people check first.",
+        eyebrow: "Plan comparison",
+        title: "How Free, Starter, and Pro differ",
+        subtitle: "Compare price, core benefits, and approximate output in one place.",
       },
       member: {
         eyebrow: "Included",
@@ -306,8 +316,10 @@ export const common = {
       },
       rows: {
         monthlyPrice: "Price",
+        unitPrice: "Per 100 credits",
         monthlyCredits: "Credits",
         workspaceStorage: "Storage",
+        activeTasks: "Concurrent tasks",
         standardImageOutput: "GPT Image 2",
         nanoBanana2: "Nano Banana 2",
         nanoBananaPro: "Nano Banana Pro · 1K",
@@ -322,10 +334,11 @@ export const common = {
       notApplicableValue: "—",
       imageValue: "{{count}} images",
       videoValue: "{{count}}s video",
+      activeTasksValue: "{{count}} tasks",
       modelAccessValues: {
         free: "Standard model access",
-        starter: "Premium image and video models",
-        pro: "Premium image and video models",
+        starter: "Member image and video models",
+        pro: "Member image and video models",
         studio: "Premium image and video models",
       },
     },

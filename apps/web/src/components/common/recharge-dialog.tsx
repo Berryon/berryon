@@ -14,8 +14,6 @@ import {
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import { getModelDisplayName } from "@/lib/model-display";
-import { getModelIcon } from "@/lib/model-icons";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
@@ -23,7 +21,7 @@ import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { LockKeyIcon } from "@phosphor-icons/react";
 import { CREDIT_PACKAGES, type CreditPackage } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -36,23 +34,11 @@ const FAQ_KEYS = [
   "failure",
   "delivery",
   "tierDiff",
+  "membershipBenefits",
   "imageCost",
   "videoCost",
   "editCost",
 ] as const;
-
-const RECHARGE_MODEL_FAMILIES = [
-  { id: "gpt-image-2", name: getModelDisplayName("gpt-image-2") },
-  { id: "nano-banana-2", name: "Nano Banana 2" },
-  { id: "flux-2-pro", name: "FLUX 2 Pro" },
-  { id: "seedream-5-lite", name: "SeedDream 5 Lite" },
-  { id: "kling-v3-pro", name: "Kling 3.0 Pro" },
-  { id: "seedance-v1.5-pro", name: "SeedDance 1.5 Pro" },
-  { id: "seedance-2.0", name: "Seedance 2.0" },
-] as const;
-
-const MODEL_MARQUEE_SPEED_PX_PER_SECOND = 18;
-const MODEL_MARQUEE_EDGE_PAUSE_MS = 900;
 
 export function RechargeDialog() {
   const { isOpen, reason, close } = useRechargeStore();
@@ -123,23 +109,23 @@ export function RechargeDialog() {
       <DialogContent
         style={{ zIndex: 600 }}
         className={cn(
-          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl lg:max-w-5xl",
+          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl",
           // Subtle ambient glow at the top of the dialog
           "[background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.04),transparent_70%),hsl(var(--card))]",
         )}
       >
-        <DialogHeader className="space-y-0 px-7 pt-9 pb-7 sm:px-8">
+        <DialogHeader className="space-y-0 px-7 pt-7 pb-5 sm:px-8">
           <div className="flex items-start justify-between gap-6">
             <div>
               <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                 {t("common:recharge.eyebrow")}
               </p>
-              <DialogTitle className="mt-3 font-serif text-4xl font-normal leading-[0.95] tracking-tight sm:text-5xl">
+              <DialogTitle className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                 {isInsufficient
                   ? t("common:recharge.titleInsufficient")
                   : t("common:recharge.title")}
               </DialogTitle>
-              <DialogDescription className="mt-4 max-w-md text-sm text-muted-foreground">
+              <DialogDescription className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
                 {isInsufficient
                   ? t("common:recharge.subtitleInsufficient")
                   : t("common:recharge.subtitle")}
@@ -161,18 +147,31 @@ export function RechargeDialog() {
           </div>
         </DialogHeader>
 
-        <div className="grid gap-4 px-7 pt-3 sm:grid-cols-3 sm:px-8">
-          {CREDIT_PACKAGES.map((pkg, idx) => (
-            <PackageCard
-              key={pkg.id}
-              pkg={pkg}
-              index={idx + 1}
-              language={language}
-              checkoutPackageId={checkoutPackageId}
-              onPurchase={handlePurchasePackage}
-            />
-          ))}
-        </div>
+        <SubscriptionRecommendation onClick={handleOpenSubscription} />
+
+        <section className="px-7 pt-6 sm:px-8">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground/85">
+                {t("common:recharge.packagesTitle")}
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("common:recharge.packagesDescription")}
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {CREDIT_PACKAGES.map((pkg) => (
+              <PackageCard
+                key={pkg.id}
+                pkg={pkg}
+                language={language}
+                checkoutPackageId={checkoutPackageId}
+                onPurchase={handlePurchasePackage}
+              />
+            ))}
+          </div>
+        </section>
 
         <RechargeTrustStrip />
 
@@ -204,21 +203,30 @@ export function RechargeDialog() {
             </Accordion>
           </div>
         </section>
-
-        <footer className="mx-7 mb-7 flex flex-col gap-3 rounded-xl border border-border bg-muted/20 px-5 py-4 sm:mx-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t("common:recharge.subscriptionPrompt")}
-          </p>
-          <button
-            type="button"
-            onClick={handleOpenSubscription}
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            {t("common:recharge.subscriptionCta")}
-          </button>
-        </footer>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SubscriptionRecommendation({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation("common");
+
+  return (
+    <aside className="mx-7 flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/[0.045] px-5 py-4 sm:mx-8 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-sm font-semibold text-foreground">{t("recharge.subscriptionTitle")}</p>
+        <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
+          {t("recharge.subscriptionPrompt")}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onClick}
+        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {t("recharge.subscriptionCta")}
+      </button>
+    </aside>
   );
 }
 
@@ -230,12 +238,11 @@ function RechargeTrustStrip() {
       <div className="grid gap-0 sm:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 border-b border-border px-5 py-4 sm:border-r sm:border-b-0">
           <p className="text-[11px] font-medium text-foreground">
-            {t("common:recharge.trustModelsLabel")}
+            {t("common:recharge.creditScopeLabel")}
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            {t("common:recharge.trustModelsText")}
+            {t("common:recharge.creditScopeText")}
           </p>
-          <RechargeModelMarquee />
         </div>
 
         <div className="flex items-center gap-3 px-5 py-4">
@@ -256,91 +263,6 @@ function RechargeTrustStrip() {
         </div>
       </div>
     </section>
-  );
-}
-
-function RechargeModelMarquee() {
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const [isOverflowing, setIsOverflowing] = useState(false);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-
-    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let animationFrame = 0;
-    let direction = 1;
-    let lastTime = performance.now();
-    let pauseUntil = lastTime + MODEL_MARQUEE_EDGE_PAUSE_MS;
-
-    const updateOverflow = () => {
-      setIsOverflowing(viewport.scrollWidth - viewport.clientWidth > 1);
-    };
-
-    const tick = (time: number) => {
-      const maxScroll = viewport.scrollWidth - viewport.clientWidth;
-
-      if (maxScroll > 1 && !reducedMotionQuery.matches && time >= pauseUntil) {
-        const delta = ((time - lastTime) / 1000) * MODEL_MARQUEE_SPEED_PX_PER_SECOND * direction;
-        viewport.scrollLeft = Math.max(0, Math.min(maxScroll, viewport.scrollLeft + delta));
-
-        if (viewport.scrollLeft >= maxScroll - 0.5) {
-          direction = -1;
-          pauseUntil = time + MODEL_MARQUEE_EDGE_PAUSE_MS;
-        } else if (viewport.scrollLeft <= 0.5) {
-          direction = 1;
-          pauseUntil = time + MODEL_MARQUEE_EDGE_PAUSE_MS;
-        }
-      }
-
-      lastTime = time;
-      animationFrame = requestAnimationFrame(tick);
-    };
-
-    updateOverflow();
-    const resizeObserver = new ResizeObserver(updateOverflow);
-    resizeObserver.observe(viewport);
-    if (viewport.firstElementChild) resizeObserver.observe(viewport.firstElementChild);
-    animationFrame = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(animationFrame);
-      resizeObserver.disconnect();
-    };
-  }, []);
-
-  const edgeMaskStyle = isOverflowing
-    ? {
-        maskImage:
-          "linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent)",
-        WebkitMaskImage:
-          "linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent)",
-      }
-    : undefined;
-
-  return (
-    <div
-      ref={viewportRef}
-      style={edgeMaskStyle}
-      className="relative mt-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      aria-label={RECHARGE_MODEL_FAMILIES.map((model) => model.name).join(", ")}
-    >
-      <div className="flex w-max gap-2 pr-8">
-        {RECHARGE_MODEL_FAMILIES.map(({ id, name }) => {
-          const { Color: Icon } = getModelIcon(id);
-
-          return (
-            <div
-              key={id}
-              className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-3 text-muted-foreground"
-            >
-              <Icon size={17} className="shrink-0" />
-              <span className="text-[11px] font-medium">{name}</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 

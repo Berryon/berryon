@@ -8,7 +8,9 @@ function source(path: string) {
 }
 
 const dialogSource = source("./subscription-dialog.tsx");
+const comparisonSource = source("./subscription-dialog-comparison.tsx");
 const chooserSource = source("./subscription-plan-chooser.tsx");
+const supportingSource = source("./subscription-plan-supporting.tsx");
 const presentationSource = source("./subscription-plan-presentation.ts");
 const faqSource = source("./subscription-faq.tsx");
 const priceSource = source("./subscription-price.tsx");
@@ -42,11 +44,38 @@ test("plan chooser renders two purchasable families plus Enterprise", () => {
   assert.match(chooserSource, /<ProPlanCard/);
   assert.match(chooserSource, /<EnterpriseContactCard/);
   assert.match(chooserSource, /lg:grid-cols-3/);
-  assert.match(chooserSource, /mailto:hello@berryon\.art/);
+  assert.match(supportingSource, /mailto:hello@berryon\.art/);
   assert.match(chooserSource, /subscription\.badges\.lowCommitment/);
   assert.match(chooserSource, /subscription\.badges\.bestValue/);
-  assert.match(chooserSource, /subscription\.badges\.custom/);
-  assert.doesNotMatch(dialogSource, /PlanMatrix|subscription-dialog-comparison/);
+  assert.match(supportingSource, /subscription\.badges\.custom/);
+  assert.match(dialogSource, /<PlanMatrix/);
+  assert.match(dialogSource, /subscription-dialog-comparison/);
+});
+
+test("subscription comparison table is retained without Lovart competitor copy", () => {
+  assert.match(comparisonSource, /monthlyPrice/);
+  assert.match(comparisonSource, /unitPrice/);
+  assert.match(comparisonSource, /monthlyCredits/);
+  assert.match(comparisonSource, /workspaceStorage/);
+  assert.match(comparisonSource, /activeTasks/);
+  assert.match(comparisonSource, /modelAccess/);
+  assert.match(comparisonSource, /standardImageOutput/);
+  assert.match(comparisonSource, /nanoBananaPro/);
+  assert.match(comparisonSource, /seedance2/);
+  assert.doesNotMatch(comparisonSource, /Lovart|lovart|sameTierAdvantage|comparisonCreditDelta/);
+  assert.doesNotMatch(enCommonSource, /Lovart|sameTierAdvantage|noDirectComparison|advantageValue/);
+  assert.doesNotMatch(zhCommonSource, /Lovart|sameTierAdvantage|noDirectComparison|advantageValue/);
+});
+
+test("subscription plans use distinct Free, Starter, and Pro visual tones", () => {
+  assert.match(comparisonSource, /type MatrixTone = "free" \| "starter" \| "pro"/);
+  assert.match(comparisonSource, /plan\.id === "starter" \? "starter" : "pro"/);
+  assert.match(comparisonSource, /MATRIX_TONE_STYLES/);
+  assert.match(comparisonSource, /#a9d8ff/);
+  assert.match(comparisonSource, /#f2dc98/);
+  assert.match(chooserSource, /#8ecbff/);
+  assert.match(chooserSource, /#e8cf79/);
+  assert.match(comparisonSource, /getSubscriptionMonthlyPriceUsd[^;]*plan\.monthlyCredits/s);
 });
 
 test("Pro capacity is an accessible three-node slider backed by fixed plan IDs", () => {
@@ -105,9 +134,14 @@ test("subscription dialog stays above canvas-owned panels", () => {
   assert.match(dialogSource, /style=\{\{ zIndex: 600 \}\}/);
 });
 
-test("all paid account badges collapse to the public PRO identity", () => {
-  assert.match(planBadgeSource, /const paid = tier !== "free"/);
-  assert.match(planBadgeSource, /const label = paid \? "pro" : "free"/);
+test("account badges distinguish Free, Starter, and Pro identities", () => {
+  assert.match(
+    planBadgeSource,
+    /tier === "free" \? "free" : tier === "starter" \? "starter" : "pro"/,
+  );
+  assert.match(cssSource, /\.berryon-plan-badge--free/);
+  assert.match(cssSource, /\.berryon-plan-badge--starter/);
+  assert.match(cssSource, /\.berryon-plan-badge--pro/);
   assert.match(billingTabSource, /common:subscription\.plans\.\$\{planTier\}\.name/);
   assert.match(billingTabSource, /activePlan[^\n]*tier: exactPlanName/);
 });

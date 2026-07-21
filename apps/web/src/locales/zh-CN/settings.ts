@@ -12,7 +12,7 @@ export const settings = {
     },
     tabDescriptions: {
       account: "个人资料、身份信息与关键账户操作。",
-      billing: "算力余额、充值与订单记录。",
+      billing: "订阅、算力余额与购买记录。",
       usage: "查看使用节奏与消耗趋势。",
       storage: "查看工作区存储容量。",
       referral: "邀请协作者，扩展你的工作区网络。",
@@ -54,7 +54,7 @@ export const settings = {
     proUpsellTitle: "订阅是优先推荐的主方案",
     proUpsellDescription:
       "会员方案提供每月算力、优先使用条件和高级生成模型资格。算力包仍可作为额外余额补充。",
-    upgradeToPro: "升级计划",
+    upgradeToPro: "去订阅",
     membershipComingSoon: "升级计划",
     payAsYouGo: "按量付费",
     defaultMode: "默认模式",
@@ -68,7 +68,7 @@ export const settings = {
     billingPortalFailed: "打开计费门户失败",
     orderHistory: "购买记录",
     loadingOrders: "订单加载中...",
-    emptyOrders: "还没有订单，先购买算力开始使用吧。",
+    emptyOrders: "还没有购买记录。",
     orderCredits: "{{count}} 算力",
     orderStatuses: {
       completed: "已完成",

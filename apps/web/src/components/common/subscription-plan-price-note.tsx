@@ -27,7 +27,7 @@ export function PlanPriceNote({
       className={`relative flex min-h-[88px] flex-col justify-center gap-1.5 overflow-hidden rounded-xl border px-3 py-2 text-xs ${
         highlighted
           ? "border-white/25 bg-[linear-gradient(135deg,rgba(255,255,255,0.14),rgba(255,255,255,0.055))] text-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
-          : "border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.025))] text-foreground/55"
+          : "border-[#8ecbff]/15 bg-[linear-gradient(135deg,rgba(142,203,255,0.08),rgba(255,255,255,0.02))] text-[#b8ddff]/75"
       }`}
     >
       <div className="pointer-events-none absolute inset-x-3 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.58),transparent)]" />
@@ -36,7 +36,7 @@ export function PlanPriceNote({
           className={`inline-flex min-w-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
             highlighted
               ? "border-white/25 bg-white text-black"
-              : "border-white/15 bg-white/[0.08] text-white/70"
+              : "border-[#8ecbff]/20 bg-[#8ecbff]/10 text-[#b8ddff]"
           }`}
         >
           <Sparkle className="h-3 w-3 shrink-0" weight="fill" aria-hidden />
@@ -44,7 +44,7 @@ export function PlanPriceNote({
         </span>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-            highlighted ? "bg-white/12 text-white" : "bg-white text-black"
+            highlighted ? "bg-white/12 text-white" : "bg-[#8ecbff] text-[#07131d]"
           }`}
         >
           {t("subscription.billing.earlyBirdDiscount", {

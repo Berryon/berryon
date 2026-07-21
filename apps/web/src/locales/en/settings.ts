@@ -12,7 +12,7 @@ export const settings = {
     },
     tabDescriptions: {
       account: "Profile, identity, and security-critical actions.",
-      billing: "Credits, top-ups, and order history.",
+      billing: "Subscriptions, credit balance, and purchase history.",
       usage: "Track consumption patterns and spend rhythm.",
       storage: "Review workspace storage capacity.",
       referral: "Invite collaborators and grow your workspace network.",
@@ -55,7 +55,7 @@ export const settings = {
     proUpsellTitle: "Subscription is the primary plan",
     proUpsellDescription:
       "Use a member plan for monthly credits, priority terms, and premium generation model eligibility. Credit packs remain available when you need extra balance.",
-    upgradeToPro: "Upgrade plan",
+    upgradeToPro: "Subscribe",
     membershipComingSoon: "Upgrade plan",
     payAsYouGo: "Pay as you go",
     defaultMode: "Default",
@@ -69,7 +69,7 @@ export const settings = {
     billingPortalFailed: "Failed to open billing portal",
     orderHistory: "Purchase History",
     loadingOrders: "Loading orders...",
-    emptyOrders: "No orders yet. Purchase credits to get started!",
+    emptyOrders: "No purchase history yet.",
     orderCredits: "{{count}} Credits",
     orderStatuses: {
       completed: "Completed",

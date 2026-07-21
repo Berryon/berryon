@@ -14,7 +14,6 @@ import {
   CheckCircle,
   Clock,
   Lightning,
-  Plus,
   XCircle,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -99,9 +98,7 @@ export function BillingTab() {
   const subscriptionNextRefreshAt = userData?.plan?.nextRefreshAt ?? null;
   const hasSubscriptionBillingAccount = planTier !== "free";
   const exactPlanName = t(`common:subscription.plans.${planTier}.name`);
-  const currentPlanLabel = hasSubscriptionBillingAccount
-    ? t("settings:billing.activePlan", { tier: exactPlanName })
-    : t("settings:billing.payAsYouGo");
+  const currentPlanLabel = t("settings:billing.activePlan", { tier: exactPlanName });
   const subscriptionStatusLabel = hasSubscriptionBillingAccount
     ? t(`settings:billing.subscriptionStatuses.${subscriptionStatus}`)
     : t("settings:billing.defaultMode");
@@ -207,7 +204,7 @@ export function BillingTab() {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2">
             <TooltipProvider delayDuration={200}>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -237,19 +234,26 @@ export function BillingTab() {
                 <TooltipContent>{t("settings:billing.refreshBalance")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <Button onClick={() => openRecharge()} size="default" className="gap-2">
-              <Plus className="h-4 w-4" weight="bold" />
-              {t("settings:billing.buyCredits")}
-            </Button>
-            <Button
-              onClick={() => openSubscription()}
-              size="default"
-              variant="outline"
-              className="gap-2"
-            >
-              <Lightning className="h-4 w-4" weight="fill" />
-              {t("settings:billing.upgradeToPro")}
-            </Button>
+            <div className="flex flex-col items-end gap-1">
+              <Button
+                type="button"
+                onClick={() => openSubscription()}
+                size="default"
+                className="gap-2"
+              >
+                <Lightning className="h-4 w-4" weight="fill" />
+                {t("settings:billing.upgradeToPro")}
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={() => openRecharge()}
+                className="h-8 px-1 text-xs text-blue-400 underline decoration-blue-400/55 underline-offset-4 hover:text-blue-300"
+              >
+                {t("settings:billing.buyCredits")}
+              </Button>
+            </div>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -295,7 +299,7 @@ export function BillingTab() {
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
               {t("settings:billing.dailyTitle")}
             </div>
-            <div className="text-sm font-medium tabular-nums">
+            <div className="text-sm font-medium text-foreground/70 tabular-nums">
               {isLoadingUser
                 ? "—"
                 : t("settings:billing.dailyOutOf", {
@@ -314,10 +318,10 @@ export function BillingTab() {
           </div>
 
           <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs uppercase tracking-wider text-[#e8cf79]/70">
               {t("settings:billing.subscriptionTitle")}
             </div>
-            <div className="text-sm font-medium tabular-nums">
+            <div className="text-sm font-semibold text-[#f2dc98] tabular-nums">
               {isLoadingUser ? "—" : formatCount(subscriptionBalance, language)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -330,10 +334,10 @@ export function BillingTab() {
           </div>
 
           <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs uppercase tracking-wider text-blue-300/70">
               {t("settings:billing.permanentTitle")}
             </div>
-            <div className="text-sm font-medium tabular-nums">
+            <div className="text-sm font-medium text-blue-200 tabular-nums">
               {isLoadingUser ? "—" : formatCount(permanentBalance, language)}
             </div>
             <p className="text-xs text-muted-foreground">{t("settings:billing.permanentHint")}</p>

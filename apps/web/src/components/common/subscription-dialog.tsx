@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { PlanMatrix } from "./subscription-dialog-comparison";
 import { SubscriptionFaq } from "./subscription-faq";
 import { SubscriptionPlanChooser } from "./subscription-plan-chooser";
 import {
@@ -24,7 +25,8 @@ export function SubscriptionDialog() {
   const { data: session } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
+  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const [billingInterval, setBillingInterval] =
     useState<SubscriptionBillingInterval>(preferredBillingInterval);
   const [selectedProPlanId, setSelectedProPlanId] = useState<ProCapacityPlanId>(
@@ -105,6 +107,14 @@ export function SubscriptionDialog() {
                 checkoutPlanId={checkoutPlanId}
               />
             </section>
+            <section className="space-y-4">
+              <SectionHeading
+                eyebrow={t("subscription.sections.planMatrix.eyebrow")}
+                title={t("subscription.sections.planMatrix.title")}
+                subtitle={t("subscription.sections.planMatrix.subtitle")}
+              />
+              <PlanMatrix language={language} billingInterval={billingInterval} />
+            </section>
             <SubscriptionFaq />
           </div>
 
@@ -115,7 +125,7 @@ export function SubscriptionDialog() {
             <button
               type="button"
               onClick={handleOpenRecharge}
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-9 items-center justify-center px-1 text-sm font-medium text-blue-400 underline decoration-blue-400/55 underline-offset-4 transition-colors hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("subscription.topUpCta")}
             </button>
@@ -123,5 +133,27 @@ export function SubscriptionDialog() {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SectionHeading({
+  eyebrow,
+  title,
+  subtitle,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+          {eyebrow}
+        </div>
+        <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">{title}</h2>
+      </div>
+      <p className="max-w-xl text-sm leading-6 text-foreground/60">{subtitle}</p>
+    </div>
   );
 }

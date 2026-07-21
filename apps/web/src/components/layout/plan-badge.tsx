@@ -8,19 +8,18 @@ interface PlanBadgeProps {
 }
 
 export function PlanBadge({ tier, className, size = "sm" }: PlanBadgeProps) {
-  const paid = tier !== "free";
-  const label = paid ? "pro" : "free";
+  const variant = tier === "free" ? "free" : tier === "starter" ? "starter" : "pro";
   return (
     <span
       className={cn(
         "berryon-plan-badge",
-        paid ? "berryon-plan-badge--paid" : "berryon-plan-badge--free",
+        `berryon-plan-badge--${variant}`,
         size === "md" ? "berryon-plan-badge--md" : "berryon-plan-badge--sm",
         className,
       )}
     >
-      {paid ? <span className="berryon-plan-badge__mark">✦</span> : null}
-      <span className="berryon-plan-badge__text">{label}</span>
+      {variant === "pro" ? <span className="berryon-plan-badge__mark">✦</span> : null}
+      <span className="berryon-plan-badge__text">{variant}</span>
     </span>
   );
 }
