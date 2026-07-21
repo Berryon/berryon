@@ -26,11 +26,12 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps, projects, user } from "../db/schema";
+import { sanitizeAgentConversationValue } from "./admin-agent-conversation-sanitizer";
 
 const userMessage = alias(agentMessages, "admin_agent_user_message");
 const assistantMessage = alias(agentMessages, "admin_agent_assistant_message");
 
-const runSelection = {
+const listRunSelection = {
   id: agentRuns.id,
   status: agentRuns.status,
   model: agentRuns.model,
@@ -43,9 +44,13 @@ const runSelection = {
   projectId: projects.id,
   projectName: projects.name,
   projectDeletedAt: projects.deletedAt,
+  userMessageContent: userMessage.content,
+};
+
+const detailRunSelection = {
+  ...listRunSelection,
   userMessageId: userMessage.id,
   userMessageRole: userMessage.role,
-  userMessageContent: userMessage.content,
   userMessageCreatedAt: userMessage.createdAt,
   assistantMessageId: assistantMessage.id,
   assistantMessageRole: assistantMessage.role,
@@ -53,35 +58,42 @@ const runSelection = {
   assistantMessageCreatedAt: assistantMessage.createdAt,
 };
 
-type RunRow = Awaited<ReturnType<typeof selectRunRows>>[number];
+type RunRow = Awaited<ReturnType<typeof selectListRunRows>>[number];
 type SummaryStep = { runId: string; usage: Record<string, unknown> | null };
 type SummaryEvent = {
-  id: string;
   runId: string;
   type: string;
-  createdAt: Date;
   toolName: string | null;
   errorMessage: string | null;
-  textRole: string | null;
-  text: string | null;
 };
 type StoredAgentEvent = typeof agentEvents.$inferSelect;
-type StoredSummaryEvent = Pick<StoredAgentEvent, "id" | "runId" | "type" | "payload" | "createdAt">;
+type StoredSummaryEvent = Pick<StoredAgentEvent, "runId" | "type" | "payload">;
 
-const summaryEventTypes: StoredAgentEvent["type"][] = ["tool_call", "error", "text_segment"];
+const summaryEventTypes: StoredAgentEvent["type"][] = ["tool_call", "error"];
 
-function selectRunRows(where: SQL | undefined, limit: number, offset: number) {
+function selectListRunRows(where: SQL | undefined, limit: number, offset: number) {
   return db
-    .select(runSelection)
+    .select(listRunSelection)
+    .from(agentRuns)
+    .innerJoin(user, eq(agentRuns.userId, user.id))
+    .innerJoin(projects, eq(agentRuns.projectId, projects.id))
+    .leftJoin(userMessage, eq(agentRuns.userMessageId, userMessage.id))
+    .where(where)
+    .orderBy(desc(agentRuns.createdAt), desc(agentRuns.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+function selectDetailRunRows(runId: string) {
+  return db
+    .select(detailRunSelection)
     .from(agentRuns)
     .innerJoin(user, eq(agentRuns.userId, user.id))
     .innerJoin(projects, eq(agentRuns.projectId, projects.id))
     .leftJoin(userMessage, eq(agentRuns.userMessageId, userMessage.id))
     .leftJoin(assistantMessage, eq(agentRuns.assistantMessageId, assistantMessage.id))
-    .where(where)
-    .orderBy(desc(agentRuns.createdAt), desc(agentRuns.id))
-    .limit(limit)
-    .offset(offset);
+    .where(eq(agentRuns.id, runId))
+    .limit(1);
 }
 
 function buildFilters(input: AdminAgentConversationListInput): SQL[] {
@@ -116,18 +128,6 @@ function textPreview(content: unknown): string | null {
       return record?.type === "text" && typeof record.content === "string" ? record.content : null;
     })
     .filter((value): value is string => Boolean(value))
-    .join("\n")
-    .trim();
-  return text || null;
-}
-
-function eventTextPreview(events: SummaryEvent[], role: "user" | "assistant"): string | null {
-  const text = events
-    .filter(
-      (event): event is SummaryEvent & { text: string } =>
-        event.type === "text_segment" && event.textRole === role && typeof event.text === "string",
-    )
-    .map((event) => event.text)
     .join("\n")
     .trim();
   return text || null;
@@ -209,8 +209,6 @@ function buildSummary(
       deletedAt: row.projectDeletedAt?.toISOString() ?? null,
     },
     userMessagePreview: textPreview(row.userMessageContent),
-    assistantMessagePreview:
-      textPreview(row.assistantMessageContent) ?? eventTextPreview(events, "assistant"),
     turnCount: steps.length,
     toolNames,
     tokenUsage: aggregateUsage(steps),
@@ -223,14 +221,10 @@ function buildSummary(
 function summaryEventFromStored(event: StoredSummaryEvent): SummaryEvent {
   const payload = toRecord(event.payload);
   return {
-    id: event.id,
     runId: event.runId,
     type: event.type,
-    createdAt: event.createdAt,
     toolName: typeof payload?.toolName === "string" ? payload.toolName : null,
     errorMessage: typeof payload?.message === "string" ? payload.message : null,
-    textRole: typeof payload?.role === "string" ? payload.role : null,
-    text: typeof payload?.text === "string" ? payload.text : null,
   };
 }
 
@@ -250,7 +244,7 @@ export async function listAdminAgentConversations(
   const where = and(...buildFilters(input));
   const offset = (input.page - 1) * input.limit;
   const [rows, [{ value: total }]] = await Promise.all([
-    selectRunRows(where, input.limit, offset),
+    selectListRunRows(where, input.limit, offset),
     db
       .select({ value: count() })
       .from(agentRuns)
@@ -270,14 +264,10 @@ export async function listAdminAgentConversations(
       .where(inArray(agentSteps.runId, runIds)),
     db
       .select({
-        id: agentEvents.id,
         runId: agentEvents.runId,
         type: agentEvents.type,
-        createdAt: agentEvents.createdAt,
         toolName: sql<string | null>`${agentEvents.payload} ->> 'toolName'`,
         errorMessage: sql<string | null>`${agentEvents.payload} ->> 'message'`,
-        textRole: sql<string | null>`${agentEvents.payload} ->> 'role'`,
-        text: sql<string | null>`${agentEvents.payload} ->> 'text'`,
       })
       .from(agentEvents)
       .where(and(inArray(agentEvents.runId, runIds), inArray(agentEvents.type, summaryEventTypes)))
@@ -309,82 +299,10 @@ function mapMessage(
   };
 }
 
-const sensitiveKeys = new Set([
-  "authorization",
-  "proxyauthorization",
-  "xapikey",
-  "cookie",
-  "setcookie",
-  "apikey",
-  "apisecret",
-  "authtoken",
-  "token",
-  "accesstoken",
-  "refreshtoken",
-  "sessiontoken",
-  "idtoken",
-  "password",
-  "secret",
-  "clientsecret",
-  "credential",
-  "privatekey",
-  "secretkey",
-]);
-const sensitiveQueryKeys = new Set([
-  ...sensitiveKeys,
-  "signature",
-  "sig",
-  "securitytoken",
-  "xamzsignature",
-  "xamzcredential",
-  "xamzsecuritytoken",
-  "xgoogsignature",
-  "xgoogcredential",
-  "xgoogsecuritytoken",
-]);
-
-function normalizeKey(key: string): string {
-  return key.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-function sanitizeString(value: string): string {
-  if (/^data:/i.test(value.trim())) return "[REDACTED_DATA_URL]";
-  const sanitizedValue = value.replace(/\bdata:[^\s"'<>]+/gi, "[REDACTED_DATA_URL]");
-  if (!/^https?:\/\//i.test(sanitizedValue)) return sanitizedValue;
-  try {
-    const url = new URL(sanitizedValue);
-    let redacted = sanitizedValue !== value;
-    for (const key of [...url.searchParams.keys()]) {
-      if (sensitiveQueryKeys.has(normalizeKey(key))) {
-        url.searchParams.set(key, "[REDACTED]");
-        redacted = true;
-      }
-    }
-    return redacted ? url.toString() : value;
-  } catch {
-    return sanitizedValue;
-  }
-}
-
-export function sanitizeAgentConversationValue(value: unknown): unknown {
-  if (typeof value === "string") return sanitizeString(value);
-  if (Array.isArray(value)) return value.map(sanitizeAgentConversationValue);
-  const record = toRecord(value);
-  if (!record) return value;
-  return Object.fromEntries(
-    Object.entries(record).map(([key, nestedValue]) => [
-      key,
-      sensitiveKeys.has(normalizeKey(key))
-        ? "[REDACTED]"
-        : sanitizeAgentConversationValue(nestedValue),
-    ]),
-  );
-}
-
 export async function getAdminAgentConversationDetail(
   runId: string,
 ): Promise<AdminAgentConversationDetail | null> {
-  const rows = await selectRunRows(eq(agentRuns.id, runId), 1, 0);
+  const rows = await selectDetailRunRows(runId);
   const row = rows[0];
   if (!row) return null;
 

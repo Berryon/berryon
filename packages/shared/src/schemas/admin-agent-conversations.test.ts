@@ -32,7 +32,6 @@ const summary = {
     deletedAt: null,
   },
   userMessagePreview: "Create a launch concept",
-  assistantMessagePreview: "Here is a direction.",
   turnCount: 1,
   toolNames: ["generate_image"],
   tokenUsage: {
@@ -112,6 +111,15 @@ describe("admin Agent conversation response contracts", () => {
 
     expect(parsed.runs[0]).toEqual(summary);
     expect(parsed.pagination).toEqual({ page: 1, limit: 20, total: 1 });
+  });
+
+  it("keeps assistant content out of list summaries", () => {
+    const parsed = adminAgentConversationListResponseSchema.parse({
+      runs: [{ ...summary, assistantMessagePreview: "Detail-only answer" }],
+      pagination: { page: 1, limit: 20, total: 1 },
+    });
+
+    expect(parsed.runs[0]).not.toHaveProperty("assistantMessagePreview");
   });
 
   it("accepts linked messages plus ordered event and provider-step detail", () => {

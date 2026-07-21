@@ -95,7 +95,7 @@ describe("admin Agent conversation authorization", () => {
 });
 
 describe("POST /api/admin/agent-conversations/list", () => {
-  it("lists Runs across users with linked previews and page-only aggregates", async () => {
+  it("lists Runs across users with user previews and page-only diagnostic aggregates", async () => {
     setAdmin();
     const first = await seedConversationOwner({
       id: "owner-ada",
@@ -121,7 +121,7 @@ describe("POST /api/admin/agent-conversations/list", () => {
       projectId: first.project.id,
       userId: first.owner.id,
       role: "assistant",
-      content: [{ type: "text", content: "Here is a direction." }],
+      content: [{ type: "text", content: "assistant-message-list-secret" }],
     });
     const firstRun = await seedAgentRun({
       projectId: first.project.id,
@@ -174,6 +174,13 @@ describe("POST /api/admin/agent-conversations/list", () => {
       type: "error",
       payload: { message: "data:text/plain;base64,list-error-secret" },
     });
+    await seedAgentEvent({
+      runId: firstRun.id,
+      projectId: first.project.id,
+      userId: first.owner.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "assistant-event-list-secret" },
+    });
 
     const legacyUserMessage = await seedAgentMessage({
       projectId: second.project.id,
@@ -205,13 +212,21 @@ describe("POST /api/admin/agent-conversations/list", () => {
     await softDeleteProject(second.project.id, deletedAt);
 
     const info = vi.spyOn(appLogger, "info");
-    const data = adminAgentConversationListResponseSchema.parse(await list());
+    const rawList = await list();
+
+    for (const run of rawList.runs) {
+      expect(run).not.toHaveProperty("assistantMessagePreview");
+    }
+    expect(JSON.stringify(rawList)).not.toMatch(
+      /assistant-message-list-secret|assistant-event-list-secret|legacy\.png|list-error-secret|list-url-secret/,
+    );
+
+    const data = adminAgentConversationListResponseSchema.parse(rawList);
 
     expect(data.runs.map((run) => run.user.id)).toEqual([first.owner.id, second.owner.id]);
     expect(data.runs[0]).toMatchObject({
       id: firstRun.id,
       userMessagePreview: "Create a launch concept",
-      assistantMessagePreview: "Here is a direction.",
       turnCount: 2,
       toolNames: ["generate_image", "search_assets"],
       tokenUsage: {
@@ -225,12 +240,10 @@ describe("POST /api/admin/agent-conversations/list", () => {
     });
     expect(data.runs[1]).toMatchObject({
       id: legacyRun.id,
-      assistantMessagePreview: expect.stringContaining("size=small"),
       hasError: true,
       errorMessage: null,
       project: { deletedAt: deletedAt.toISOString() },
     });
-    expect(JSON.stringify(data)).not.toMatch(/list-error-secret|list-url-secret/);
     expect(info).not.toHaveBeenCalled();
   });
 
@@ -318,36 +331,23 @@ describe("POST /api/admin/agent-conversations/detail", () => {
       email: "detail@example.com",
       projectName: "Trace project",
     });
-    await seedAgentMessage({
-      projectId: project.id,
-      userId: owner.id,
-      role: "assistant",
-      content: [{ type: "text", content: "Distracting nearby message" }],
-    });
     const userMessage = await seedAgentMessage({
       projectId: project.id,
       userId: owner.id,
       role: "user",
-      content: [
-        { type: "text", content: "Exact linked prompt" },
-        {
-          type: "references",
-          items: [
-            {
-              id: "signed",
-              source: "attached",
-              url: "https://cdn.example.com/a.png?size=large&X-Amz-Signature=url-secret",
-            },
-            { id: "inline", source: "attached", url: "data:image/png;base64,very-secret" },
-          ],
-        },
-      ],
+      content: [{ type: "text", content: "Exact linked prompt" }],
     });
     const assistantMessage = await seedAgentMessage({
       projectId: project.id,
       userId: owner.id,
       role: "assistant",
-      content: [{ type: "text", content: "Exact linked answer" }],
+      content: [
+        { type: "text", content: "Exact linked answer" },
+        {
+          type: "text",
+          content: "https://cdn.example.com/a.png?size=large&token=assistant-url-secret",
+        },
+      ],
     });
     const run = await seedAgentRun({
       projectId: project.id,
@@ -369,6 +369,15 @@ describe("POST /api/admin/agent-conversations/detail", () => {
       createdAt: eventTime,
     });
     await seedAgentEvent({
+      id: "00000000-0000-4000-8000-000000000703",
+      runId: run.id,
+      projectId: project.id,
+      userId: owner.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "Sanitized detail answer" },
+      createdAt: new Date(eventTime.getTime() + 1),
+    });
+    await seedAgentEvent({
       id: "00000000-0000-4000-8000-000000000701",
       runId: run.id,
       projectId: project.id,
@@ -377,17 +386,7 @@ describe("POST /api/admin/agent-conversations/detail", () => {
       payload: {
         toolCallId: "call-1",
         toolName: "generate_image",
-        input: {
-          "x-api-key": "lower-header-secret",
-          "X-API-Key": "upper-header-secret",
-          note: "http:// bad data:image/png;base64,malformed-data-secret",
-          apiKey: "event-api-secret",
-          authToken: "auth-token-secret",
-          apiSecret: "api-secret-value",
-          secretKey: "secret-key-value",
-          signedUrl: "https://blob.example.com/item?sv=1&sig=azure-sig-secret",
-          nested: { authorization: "Bearer event-secret", input_tokens: 9 },
-        },
+        input: { apiKey: "event-api-secret" },
       },
       createdAt: eventTime,
     });
@@ -403,13 +402,8 @@ describe("POST /api/admin/agent-conversations/detail", () => {
       id: "00000000-0000-4000-8000-000000000801",
       runId: run.id,
       turnIndex: 0,
-      responseContent: {
-        providerField: "keep-me",
-        normalUrl: "https://example.com",
-        secret: "step-secret",
-        nested: { accessToken: "access-secret" },
-      },
-      usage: { input_tokens: 11, output_tokens: 7, sessionToken: "session-secret" },
+      responseContent: { providerField: "keep-me", secret: "step-secret" },
+      usage: { input_tokens: 11, output_tokens: 7 },
       createdAt: new Date("2026-07-21T05:00:02.000Z"),
     });
 
@@ -421,28 +415,25 @@ describe("POST /api/admin/agent-conversations/detail", () => {
 
     expect(detail.userMessage?.id).toBe(userMessage.id);
     expect(detail.assistantMessage?.id).toBe(assistantMessage.id);
+    expect(detail.assistantMessage?.content[0]).toEqual({
+      type: "text",
+      content: "Exact linked answer",
+    });
     expect(detail.events.map((event) => event.id)).toEqual([
       "00000000-0000-4000-8000-000000000701",
       "00000000-0000-4000-8000-000000000702",
+      "00000000-0000-4000-8000-000000000703",
     ]);
-    expect(detail.steps.map((step) => step.turnIndex)).toEqual([0, 1]);
-    expect(detail.steps[0]?.responseContent).toMatchObject({
-      providerField: "keep-me",
-      normalUrl: "https://example.com",
+    expect(detail.events[2]).toMatchObject({
+      type: "text_segment",
+      payload: { role: "assistant", text: "Sanitized detail answer" },
     });
+    expect(detail.steps.map((step) => step.turnIndex)).toEqual([0, 1]);
+    expect(detail.steps[0]?.responseContent).toMatchObject({ providerField: "keep-me" });
     expect(detail.steps[0]?.usage).toMatchObject({ input_tokens: 11, output_tokens: 7 });
     const serialized = JSON.stringify(raw);
-    expect(serialized).not.toMatch(
-      /lower-header-secret|upper-header-secret|malformed-data-secret|event-api-secret|auth-token-secret|api-secret-value|secret-key-value|azure-sig-secret|Bearer event-secret|step-secret|access-secret|session-secret|very-secret|url-secret/,
-    );
-    expect(serialized.match(/"x-api-key":"\[REDACTED\]"/gi)).toHaveLength(2);
-    expect(serialized).toContain("input_tokens");
-    expect(serialized).toContain("output_tokens");
-    expect(serialized).toContain("http:// bad [REDACTED_DATA_URL]");
-    const signedUrl = raw.userMessage?.content[1];
-    expect(signedUrl?.type).toBe("references");
-    if (signedUrl?.type !== "references") throw new Error("Expected reference content");
-    expect(signedUrl.items[0]?.url).toContain("size=large");
+    expect(serialized).not.toMatch(/assistant-url-secret|event-api-secret|step-secret/);
+    expect(serialized).toContain("size=large");
     expect(info).toHaveBeenCalledOnce();
     expect(info).toHaveBeenCalledWith(
       { actorUserId: "actor-admin", runId: run.id, targetUserId: owner.id },
@@ -451,7 +442,7 @@ describe("POST /api/admin/agent-conversations/detail", () => {
     expect(JSON.stringify(info.mock.calls)).not.toMatch(/prompt|content|email|token/i);
   });
 
-  it("keeps historical assistant links null while exposing event fallback for the preview", async () => {
+  it("keeps historical assistant links null while exposing event fallback only in detail", async () => {
     setAdmin();
     const { owner, project } = await seedConversationOwner({
       name: "Historical",
@@ -471,11 +462,17 @@ describe("POST /api/admin/agent-conversations/detail", () => {
       payload: { role: "assistant", text: "Legacy answer" },
     });
 
-    expect((await list({ search: run.id })).runs[0]?.assistantMessagePreview).toBe("Legacy answer");
+    const listRun = (await list({ search: run.id })).runs[0];
+    expect(listRun).not.toHaveProperty("assistantMessagePreview");
+    expect(JSON.stringify(listRun)).not.toContain("Legacy answer");
     const response = await post("/api/admin/agent-conversations/detail", { runId: run.id });
     const detail = await readData<AdminAgentConversationDetail>(response);
     expect(detail.assistantMessage).toBeNull();
     expect(detail.events).toHaveLength(1);
+    expect(detail.events[0]).toMatchObject({
+      type: "text_segment",
+      payload: { role: "assistant", text: "Legacy answer" },
+    });
   });
 
   it("returns 404 without an audit record when the Run does not exist", async () => {

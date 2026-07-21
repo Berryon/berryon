@@ -98,7 +98,6 @@ function detail(
         deletedAt: null,
       },
       userMessagePreview: "Create a quiet poster",
-      assistantMessagePreview: "Done",
       turnCount: 1,
       toolNames: [],
       tokenUsage: {

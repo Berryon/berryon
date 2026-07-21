@@ -64,7 +64,6 @@ export const adminAgentConversationSummarySchema = z.object({
     deletedAt: isoDateTimeSchema.nullable(),
   }),
   userMessagePreview: z.string().nullable(),
-  assistantMessagePreview: z.string().nullable(),
   turnCount: z.number().int().nonnegative(),
   toolNames: z
     .array(z.string().min(1))
