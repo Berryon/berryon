@@ -9,6 +9,7 @@ import type {
 } from "@repo/shared";
 import { db } from "../../db";
 import { agentEvents, agentSteps } from "../../db/schema";
+import type { AgentModelToolSpec } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
@@ -43,7 +44,7 @@ interface RunAgentRuntimeParams {
     role: "user" | "assistant";
     content: string | Anthropic.ContentBlockParam[];
   }>;
-  tools: Anthropic.Tool[];
+  tools: AgentModelToolSpec[];
   runId: string;
   userMessageId?: string;
   projectId: string;

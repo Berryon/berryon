@@ -7,6 +7,8 @@
 import { createHash } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
+import { toAnthropicTools } from "../../lib/agent-model/anthropic-tools";
+import type { AgentModelToolSpec } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
 import type {
@@ -81,7 +83,7 @@ export async function streamAndEmitTurn(
   }>,
   stream: SSEStream,
   ctx: EmitActionContext,
-  tools: Anthropic.Tool[],
+  tools: AgentModelToolSpec[],
   abortSignal?: AbortSignal,
 ): Promise<TurnResult> {
   const toolResultTexts: Array<{ toolCallId: string; text: string }> = [];
@@ -126,7 +128,7 @@ export async function streamAndEmitTurn(
     max_tokens: MAX_TOKENS,
     system: systemBlocks,
     messages: turnMessages as Anthropic.MessageParam[],
-    tools,
+    tools: toAnthropicTools(tools),
     tool_choice: toolChoice,
   };
   const requestHash = hashProviderRequest(providerRequest);

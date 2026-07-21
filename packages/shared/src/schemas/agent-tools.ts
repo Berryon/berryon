@@ -15,24 +15,6 @@ export const agentToolRenderHintSchema = z
   })
   .strict();
 
-export const agentToolJsonSchemaObjectSchema = z
-  .object({
-    type: z.literal("object"),
-    properties: z.record(z.unknown()).optional(),
-    required: z.array(z.string()).optional(),
-    additionalProperties: z.boolean().optional(),
-  })
-  .passthrough();
-
-export const agentToolAnthropicSchema = z
-  .object({
-    name: z.string().min(1),
-    description: z.string().min(1),
-    strict: z.boolean().optional(),
-    input_schema: agentToolJsonSchemaObjectSchema,
-  })
-  .strict();
-
 export const agentToolMetadataSchema = z
   .object({
     name: z.string().min(1),
@@ -47,9 +29,8 @@ export const agentToolMetadataSchema = z
 
 export const agentToolDefinitionSchema = agentToolMetadataSchema
   .extend({
+    description: z.string().min(1),
     inputSchema: zodSchemaLikeSchema,
-    resultSchema: zodSchemaLikeSchema,
-    anthropicTool: agentToolAnthropicSchema,
   })
   .strict();
 

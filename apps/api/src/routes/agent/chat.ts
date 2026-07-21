@@ -295,7 +295,7 @@ chatRoute.post("/", async (c) => {
     dynamicContext.block,
     ...(skillSystemBlock ? [skillSystemBlock] : []),
   ];
-  const agentTools = buildAgentTools();
+  const agentTools = await buildAgentTools();
   const { runId, userMessageId } = await startAgentRun({
     projectId: body.projectId,
     userId: session.user.id,

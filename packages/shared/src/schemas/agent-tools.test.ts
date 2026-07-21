@@ -7,27 +7,12 @@ import {
   agentToolRenderHintSchema,
 } from "./agent-tools";
 
-const anthropicTool = {
-  name: "generate_image",
-  description: "Generate an AI image and place it on the canvas.",
-  strict: true,
-  input_schema: {
-    type: "object",
-    properties: {
-      prompt: { type: "string" },
-    },
-    required: ["prompt"],
-    additionalProperties: false,
-  },
-};
-
 describe("agent tool schemas", () => {
-  it("accepts a runtime tool definition with execution and render metadata", () => {
+  it("accepts a provider-neutral runtime tool definition", () => {
     const parsed = agentToolDefinitionSchema.parse({
       name: "generate_image",
+      description: "Generate an AI image and place it on the canvas.",
       inputSchema: z.object({ prompt: z.string() }),
-      resultSchema: z.object({ taskId: z.string() }),
-      anthropicTool,
       execution: "server",
       mutatesCanvas: true,
       costsCredits: true,
@@ -41,7 +26,10 @@ describe("agent tool schemas", () => {
     });
 
     expect(parsed.name).toBe("generate_image");
+    expect(parsed.description).toContain("Generate an AI image");
     expect(parsed.renderHint.resultCard).toBe("media");
+    expect(parsed).not.toHaveProperty("anthropicTool");
+    expect(parsed).not.toHaveProperty("resultSchema");
   });
 
   it("keeps UI-facing tool metadata serializable", () => {
@@ -60,7 +48,7 @@ describe("agent tool schemas", () => {
     });
 
     expect(parsed).not.toHaveProperty("inputSchema");
-    expect(parsed).not.toHaveProperty("resultSchema");
+    expect(parsed).not.toHaveProperty("description");
     expect(parsed.renderHint.labelKey).toBe("canvas.agent.tools.moveShape");
   });
 
