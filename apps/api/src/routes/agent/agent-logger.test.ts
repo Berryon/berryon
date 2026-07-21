@@ -13,7 +13,22 @@ describe("agent logger", () => {
       expect(shouldWriteSessionLog("development")).toBe(true);
     });
 
-    it.each(["production", "test", undefined, "staging", "dev", ""])(
+    it("disables local session logs when NODE_ENV is absent", () => {
+      const previousNodeEnv = process.env.NODE_ENV;
+      Reflect.deleteProperty(process.env, "NODE_ENV");
+
+      try {
+        expect(shouldWriteSessionLog()).toBe(false);
+      } finally {
+        if (previousNodeEnv === undefined) {
+          Reflect.deleteProperty(process.env, "NODE_ENV");
+        } else {
+          process.env.NODE_ENV = previousNodeEnv;
+        }
+      }
+    });
+
+    it.each(["production", "test", "staging", "dev", ""])(
       "disables local session logs when NODE_ENV is %s",
       (nodeEnv) => {
         expect(shouldWriteSessionLog(nodeEnv)).toBe(false);
