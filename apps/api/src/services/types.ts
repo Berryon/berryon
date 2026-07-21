@@ -16,7 +16,12 @@ import type {
   RemoveBackgroundResult,
 } from "../lib/gemini-ai";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
-import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
+import type {
+  PresignedUploadResult,
+  R2HeadObjectResult,
+  UploadOptions,
+  UploadResult,
+} from "../lib/r2";
 
 /**
  * AI Service Interface (provider-agnostic)
@@ -72,7 +77,7 @@ export interface IR2Service {
     expiresIn?: number,
     contentLength?: number,
   ): Promise<PresignedUploadResult>;
-  headObject(key: string): Promise<{ size: number } | null>;
+  headObject(key: string): Promise<R2HeadObjectResult | null>;
   copyObject(sourceKey: string, destinationKey: string): Promise<string>;
   generateAssetKey(userId: string, ext: string): string;
   isConfigured(): boolean;

@@ -5,6 +5,7 @@
 
 import {
   type PresignedUploadResult,
+  type R2HeadObjectResult,
   type UploadOptions,
   type UploadResult,
   copyR2Object,
@@ -53,7 +54,7 @@ export class R2Service implements IR2Service {
     return generateUploadUrl(key, contentType, expiresIn, contentLength);
   }
 
-  async headObject(key: string): Promise<{ size: number } | null> {
+  async headObject(key: string): Promise<R2HeadObjectResult | null> {
     return headR2Object(key);
   }
 

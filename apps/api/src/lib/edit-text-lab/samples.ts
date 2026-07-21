@@ -45,15 +45,19 @@ const polygon = (
   y: number,
   width: number,
   height: number,
-): { polygon: NormalizedPolygon; bbox: NormalizedBoundingBox } => ({
-  polygon: [
-    { x, y },
-    { x: x + width, y },
-    { x: x + width, y: y + height },
-    { x, y: y + height },
-  ],
-  bbox: { x, y, width, height },
-});
+): { polygon: NormalizedPolygon; bbox: NormalizedBoundingBox } => {
+  const right = Math.round((x + width) * 1_000_000) / 1_000_000;
+  const bottom = Math.round((y + height) * 1_000_000) / 1_000_000;
+  return {
+    polygon: [
+      { x, y },
+      { x: right, y },
+      { x: right, y: bottom },
+      { x, y: bottom },
+    ],
+    bbox: { x, y, width, height },
+  };
+};
 
 const wellnessRegion = polygon(0.51, 0.29, 0.22, 0.13);
 const posterRegion = polygon(0.09, 0.2, 0.82, 0.17);
@@ -76,7 +80,7 @@ export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
     provenance: {
       kind: "berryon-generated",
       model: "gpt-image-2",
-      generatedAt: "2026-07-17",
+      generatedAt: "2026-07-21",
       promptAssetPath: promptPath("wellness-packaging"),
       usage: "internal-eval",
     },
@@ -96,7 +100,7 @@ export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
     provenance: {
       kind: "berryon-generated",
       model: "gpt-image-2",
-      generatedAt: "2026-07-17",
+      generatedAt: "2026-07-21",
       promptAssetPath: promptPath("summer-concert-poster"),
       usage: "internal-eval",
     },
@@ -116,7 +120,7 @@ export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
     provenance: {
       kind: "berryon-generated",
       model: "gpt-image-2",
-      generatedAt: "2026-07-17",
+      generatedAt: "2026-07-21",
       promptAssetPath: promptPath("commerce-price"),
       usage: "internal-eval",
     },
@@ -136,7 +140,7 @@ export const EDIT_TEXT_LAB_SAMPLE_MANIFEST: readonly SampleManifestEntry[] = [
     provenance: {
       kind: "berryon-generated",
       model: "gpt-image-2",
-      generatedAt: "2026-07-17",
+      generatedAt: "2026-07-21",
       promptAssetPath: promptPath("cafe-menu"),
       usage: "internal-eval",
     },
@@ -154,7 +158,13 @@ function cdnUrlForKey(key: string): string {
   return `https://${domain}/${key}`;
 }
 
-async function readTrustedFixture(entry: SampleManifestEntry): Promise<Buffer> {
+type TrustedFixture = {
+  bytes: Buffer;
+  sourceSha256: string;
+  dimensions: EditTextLabDimensions;
+};
+
+async function readTrustedFixture(entry: SampleManifestEntry): Promise<TrustedFixture> {
   const bytes = await readFile(new URL(entry.sourceAssetUrl));
   const metadata = await sharp(bytes).metadata();
   const dimensions = editTextLabDimensionsSchema.parse({
@@ -172,7 +182,20 @@ async function readTrustedFixture(entry: SampleManifestEntry): Promise<Buffer> {
   if (sourceSha256 !== entry.sourceSha256) {
     throw new Error(`Fixture SHA-256 does not match manifest: ${entry.sampleId}`);
   }
-  return bytes;
+  return { bytes, sourceSha256, dimensions };
+}
+
+function existingFixtureMatches(
+  existing: Awaited<ReturnType<IR2Service["headObject"]>>,
+  fixture: TrustedFixture,
+): boolean {
+  return Boolean(
+    existing &&
+      existing.size === fixture.bytes.length &&
+      existing.metadata?.sha256 === fixture.sourceSha256 &&
+      existing.metadata.width === String(fixture.dimensions.width) &&
+      existing.metadata.height === String(fixture.dimensions.height),
+  );
 }
 
 export async function ensureEditTextLabSamples(
@@ -184,21 +207,23 @@ export async function ensureEditTextLabSamples(
 
   return Promise.all(
     EDIT_TEXT_LAB_SAMPLE_MANIFEST.map(async (entry) => {
-      const sourceBytes = await readTrustedFixture(entry);
+      const fixture = await readTrustedFixture(entry);
       const key = sampleKey(entry.sampleId);
       const existing = await r2Service.headObject(key);
-      const sourceUrl = existing
+      const sourceUrl = existingFixtureMatches(existing, fixture)
         ? cdnUrlForKey(key)
         : (
             await r2Service.upload({
               key,
-              data: sourceBytes,
+              data: fixture.bytes,
               contentType: "image/png",
               metadata: {
                 purpose: "edit-text-lab-sample",
-                sampleId: entry.sampleId,
+                sampleid: entry.sampleId,
                 version: SAMPLE_VERSION,
-                sourceSha256: entry.sourceSha256,
+                sha256: fixture.sourceSha256,
+                width: String(fixture.dimensions.width),
+                height: String(fixture.dimensions.height),
               },
             })
           ).url;
@@ -210,8 +235,8 @@ export async function ensureEditTextLabSamples(
         sourceAssetPath: entry.sourceAssetPath,
         promptAssetPath: entry.promptAssetPath,
         sourceUrl,
-        sourceSha256: entry.sourceSha256,
-        dimensions: entry.dimensions,
+        sourceSha256: fixture.sourceSha256,
+        dimensions: fixture.dimensions,
         defaultSourceText: entry.defaultSourceText,
         defaultReplacementText: entry.defaultReplacementText,
         expectedRegion: entry.expectedRegion,

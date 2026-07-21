@@ -72,6 +72,7 @@ function normalizeBox(
   box: FlorenceQuadBox,
   dimensions: EditTextLabDimensions,
   index: number,
+  text: string,
 ): OcrRegion {
   const x = sourceCoordinate(box.x, dimensions.width, "x");
   const y = sourceCoordinate(box.y, dimensions.height, "y");
@@ -86,10 +87,6 @@ function normalizeBox(
   if (y + height > dimensions.height + BOUNDARY_EPSILON) {
     throw new Error(`Florence OCR box ${index} exceeds the vertical bounds`);
   }
-  if (typeof box.label !== "string") {
-    throw new Error(`Florence OCR box ${index} label must be a string`);
-  }
-
   const right = Math.min(dimensions.width, x + width);
   const bottom = Math.min(dimensions.height, y + height);
   const normalizedX = roundCoordinate(x / dimensions.width);
@@ -110,7 +107,7 @@ function normalizeBox(
   return {
     id: `ocr-${index}`,
     providerIndex: index,
-    text: box.label.normalize("NFC"),
+    text,
     confidence: null,
     polygon: [
       { x: normalizedX, y: normalizedY },
@@ -145,6 +142,13 @@ function getQuadBoxes(data: unknown): FlorenceQuadBox[] {
   return quadBoxes as FlorenceQuadBox[];
 }
 
+function normalizeLabel(label: unknown, index: number): string {
+  if (typeof label !== "string") {
+    throw new Error(`Florence OCR box ${index} label must be a string`);
+  }
+  return label.normalize("NFC");
+}
+
 export async function recognizeEditTextLabImage(
   imageUrl: string,
   dimensions: EditTextLabDimensions,
@@ -157,9 +161,12 @@ export async function recognizeEditTextLabImage(
   }
   const startedAt = clock();
   const response = await subscribe(FLORENCE_OCR_ENDPOINT, { input: { image_url: imageUrl } });
-  const regions = getQuadBoxes(response.data).map((box, index) =>
-    normalizeBox(box, dimensions, index),
-  );
+  const regions: OcrRegion[] = [];
+  for (const [index, box] of getQuadBoxes(response.data).entries()) {
+    const text = normalizeLabel(box.label, index);
+    if (text.trim().length === 0) continue;
+    regions.push(normalizeBox(box, dimensions, index, text));
+  }
 
   return {
     regions,

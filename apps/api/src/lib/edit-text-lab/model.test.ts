@@ -92,4 +92,36 @@ describe("Edit Text Lab GPT Image 2 adapter", () => {
       ),
     ).rejects.toThrow();
   });
+
+  it("rejects a failed output download without decoding its body", async () => {
+    let arrayBufferCalled = false;
+
+    await expect(
+      editTextLabImage(
+        {
+          sourceUrl: "https://img.example/source.png",
+          maskUrl: "https://img.example/mask.png",
+          width: 1024,
+          height: 1024,
+          sourceText: "old",
+          replacementText: "new",
+        },
+        {
+          subscribe: async () => ({
+            requestId: "download-failed",
+            data: { images: [{ url: "https://fal.example/failed.png" }] },
+          }),
+          download: async () => ({
+            ok: false,
+            status: 502,
+            arrayBuffer: async () => {
+              arrayBufferCalled = true;
+              return new ArrayBuffer(0);
+            },
+          }),
+        },
+      ),
+    ).rejects.toThrow("GPT Image 2 output download failed: HTTP 502");
+    expect(arrayBufferCalled).toBe(false);
+  });
 });

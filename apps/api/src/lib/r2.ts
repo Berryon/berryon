@@ -84,6 +84,11 @@ export interface UploadResult {
   size: number;
 }
 
+export interface R2HeadObjectResult {
+  size: number;
+  metadata?: Record<string, string>;
+}
+
 /**
  * Upload a file to R2 storage
  */
@@ -200,14 +205,17 @@ export async function generateUploadUrl(
 /**
  * HEAD an R2 object. Returns null if the object does not exist.
  */
-export async function headR2Object(key: string): Promise<{ size: number } | null> {
+export async function headR2Object(key: string): Promise<R2HeadObjectResult | null> {
   if (!isR2Configured()) return null;
   const client = getR2Client();
   const config = getR2Config();
   try {
     const command = new HeadObjectCommand({ Bucket: config.bucketName, Key: key });
     const result = await client.send(command);
-    return { size: Number(result.ContentLength ?? 0) };
+    return {
+      size: Number(result.ContentLength ?? 0),
+      ...(result.Metadata ? { metadata: result.Metadata } : {}),
+    };
   } catch (err: unknown) {
     // Primary: typed SDK error for HeadObject on a missing key.
     if (err instanceof NotFound) return null;

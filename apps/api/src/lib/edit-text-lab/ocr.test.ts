@@ -119,4 +119,56 @@ describe("Edit Text Lab Florence OCR adapter", () => {
     expect(result.regions.map((region) => region.id)).toEqual(["ocr-0", "ocr-1"]);
     expect(result.regions[0].bbox).toEqual({ x: 0, y: 0, width: 1, height: 0.1 });
   });
+
+  it("filters whitespace-only labels while preserving original provider indices", async () => {
+    const result = await recognizeEditTextLabImage(
+      "https://img.example/source.png",
+      { width: 100, height: 100 },
+      {
+        subscribe: async () => ({
+          requestId: "filtered",
+          data: {
+            results: {
+              quad_boxes: [
+                { x: 0, y: 0, w: 10, h: 10, label: " \n\t " },
+                { x: 20, y: 20, w: 10, h: 10, label: "Cafe\u0301" },
+              ],
+            },
+          },
+        }),
+      },
+    );
+
+    expect(result.regions).toHaveLength(1);
+    expect(result.regions[0]).toMatchObject({
+      id: "ocr-1",
+      providerIndex: 1,
+      text: "Café",
+    });
+  });
+
+  it("returns an empty successful result when every provider label is whitespace", async () => {
+    const result = await recognizeEditTextLabImage(
+      "https://img.example/source.png",
+      { width: 100, height: 100 },
+      {
+        subscribe: async () => ({
+          requestId: "manual-fallback",
+          data: {
+            results: {
+              quad_boxes: [
+                { x: 0, y: 0, w: 10, h: 10, label: " " },
+                { x: 20, y: 20, w: 10, h: 10, label: "\n" },
+              ],
+            },
+          },
+        }),
+      },
+    );
+
+    expect(result).toMatchObject({
+      regions: [],
+      providerRequestId: "manual-fallback",
+    });
+  });
 });
