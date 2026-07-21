@@ -1,4 +1,5 @@
-import type { AgentMessageSegment } from "@repo/shared";
+import type { AgentMessageSegment, AgentRunTerminalStatus } from "@repo/shared";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 
@@ -15,6 +16,18 @@ interface StartAgentRunInput {
   userMessage: PersistedMessageInput;
   assistantCompletion?: PersistedMessageInput;
 }
+
+interface FinalizeAgentRunInput {
+  runId: string;
+  projectId: string;
+  userId: string;
+  status: AgentRunTerminalStatus;
+  assistantSegments: AgentMessageSegment[];
+}
+
+export type FinalizeAgentRunResult =
+  | { status: "finalized"; assistantMessageId: string | null }
+  | { status: "deleted" };
 
 export async function startAgentRun(input: StartAgentRunInput) {
   const userMessageCreatedAt = new Date();
@@ -84,5 +97,46 @@ export async function startAgentRun(input: StartAgentRunInput) {
     ]);
 
     return { runId: agentRun.id, userMessageId: userMessage.id };
+  });
+}
+
+export async function finalizeAgentRun(
+  input: FinalizeAgentRunInput,
+): Promise<FinalizeAgentRunResult> {
+  return db.transaction(async (tx) => {
+    const runScope = and(
+      eq(agentRuns.id, input.runId),
+      eq(agentRuns.projectId, input.projectId),
+      eq(agentRuns.userId, input.userId),
+    );
+    const [existingRun] = await tx
+      .update(agentRuns)
+      .set({
+        status: input.status,
+        assistantMessageId: null,
+        updatedAt: new Date(),
+      })
+      .where(runScope)
+      .returning({ id: agentRuns.id });
+
+    if (!existingRun) return { status: "deleted" };
+
+    let assistantMessageId: string | null = null;
+    if (input.assistantSegments.length > 0) {
+      const [assistantMessage] = await tx
+        .insert(agentMessages)
+        .values({
+          projectId: input.projectId,
+          userId: input.userId,
+          role: "assistant",
+          content: input.assistantSegments,
+        })
+        .returning({ id: agentMessages.id });
+      assistantMessageId = assistantMessage.id;
+
+      await tx.update(agentRuns).set({ assistantMessageId }).where(runScope);
+    }
+
+    return { status: "finalized", assistantMessageId };
   });
 }

@@ -3,19 +3,23 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
-import { startAgentRun } from "./agent-run-persistence";
+import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 
 const FORCED_FAILURE_MODEL = "test-force-agent-run-start-failure";
+const FINALIZATION_FAILURE = "forced agent run finalization failure";
 
-async function installRunFailureTrigger() {
-  await removeRunFailureTrigger();
+async function installPersistenceFailureTriggers() {
+  await removePersistenceFailureTriggers();
   const database = getDb();
   await database.execute(sql`
-    CREATE OR REPLACE FUNCTION test_fail_agent_run_start()
+    CREATE OR REPLACE FUNCTION test_fail_agent_run_persistence()
     RETURNS trigger AS $$
     BEGIN
-      IF NEW.model = 'test-force-agent-run-start-failure' THEN
+      IF TG_OP = 'INSERT' AND NEW.model = 'test-force-agent-run-start-failure' THEN
         RAISE EXCEPTION 'forced agent run start failure';
+      END IF;
+      IF TG_OP = 'UPDATE' AND NEW.assistant_message_id IS NOT NULL THEN
+        RAISE EXCEPTION 'forced agent run finalization failure';
       END IF;
       RETURN NEW;
     END;
@@ -24,11 +28,18 @@ async function installRunFailureTrigger() {
   await database.execute(sql`
     CREATE TRIGGER test_fail_agent_run_start_trigger
     BEFORE INSERT ON "agent_runs"
-    FOR EACH ROW EXECUTE FUNCTION test_fail_agent_run_start()
+    FOR EACH ROW EXECUTE FUNCTION test_fail_agent_run_persistence()
+  `);
+  await database.execute(sql`
+    CREATE TRIGGER test_fail_agent_run_finalization_trigger
+    BEFORE UPDATE OF "assistant_message_id" ON "agent_runs"
+    FOR EACH ROW
+    WHEN (NEW."assistant_message_id" IS NOT NULL)
+    EXECUTE FUNCTION test_fail_agent_run_persistence()
   `);
 }
 
-async function removeRunFailureTrigger() {
+async function removePersistenceFailureTriggers() {
   const database = getDb();
   const [state] = (await database.execute(sql`
     SELECT
@@ -36,17 +47,29 @@ async function removeRunFailureTrigger() {
         SELECT 1 FROM pg_trigger
         WHERE tgname = 'test_fail_agent_run_start_trigger'
           AND tgrelid = 'agent_runs'::regclass
-      ) AS has_trigger,
-      to_regprocedure('test_fail_agent_run_start()') IS NOT NULL AS has_function
-  `)) as unknown as Array<{ has_trigger: boolean; has_function: boolean }>;
+      ) AS has_start_trigger,
+      EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'test_fail_agent_run_finalization_trigger'
+          AND tgrelid = 'agent_runs'::regclass
+      ) AS has_finalization_trigger,
+      to_regprocedure('test_fail_agent_run_persistence()') IS NOT NULL AS has_function
+  `)) as unknown as Array<{
+    has_start_trigger: boolean;
+    has_finalization_trigger: boolean;
+    has_function: boolean;
+  }>;
 
-  if (state.has_trigger) {
-    await database.execute(sql`
-      DROP TRIGGER test_fail_agent_run_start_trigger ON "agent_runs"
-    `);
+  if (state.has_start_trigger) {
+    await database.execute(sql`DROP TRIGGER test_fail_agent_run_start_trigger ON "agent_runs"`);
+  }
+  if (state.has_finalization_trigger) {
+    await database.execute(
+      sql`DROP TRIGGER test_fail_agent_run_finalization_trigger ON "agent_runs"`,
+    );
   }
   if (state.has_function) {
-    await database.execute(sql`DROP FUNCTION test_fail_agent_run_start()`);
+    await database.execute(sql`DROP FUNCTION test_fail_agent_run_persistence()`);
   }
 }
 
@@ -60,11 +83,11 @@ describe("startAgentRun", () => {
     const project = await createTestProject(user.id);
     userId = user.id;
     projectId = project.id;
-    await installRunFailureTrigger();
+    await installPersistenceFailureTriggers();
   });
 
   afterEach(async () => {
-    await removeRunFailureTrigger();
+    await removePersistenceFailureTriggers();
   });
 
   it("rolls back the user message when run creation fails", async () => {
@@ -100,5 +123,56 @@ describe("startAgentRun", () => {
       runCount: runs.length,
       eventCount: events.length,
     }).toEqual({ messageCount: 0, runCount: 0, eventCount: 0 });
+  });
+});
+
+describe("finalizeAgentRun", () => {
+  let projectId = "";
+  let userId = "";
+  let runId = "";
+
+  beforeEach(async () => {
+    await cleanupDatabase();
+    const user = await createTestUser();
+    const project = await createTestProject(user.id);
+    userId = user.id;
+    projectId = project.id;
+    const [run] = await getDb()
+      .insert(agentRuns)
+      .values({ projectId, userId, model: "test-model" })
+      .returning({ id: agentRuns.id });
+    runId = run.id;
+    await installPersistenceFailureTriggers();
+  });
+
+  afterEach(async () => {
+    await removePersistenceFailureTriggers();
+  });
+
+  it("propagates database failures and rolls back the assistant message", async () => {
+    await expect(
+      finalizeAgentRun({
+        runId,
+        projectId,
+        userId,
+        status: "completed",
+        assistantSegments: [{ type: "text", content: "Keep this atomic" }],
+      }),
+    ).rejects.toThrow(FINALIZATION_FAILURE);
+
+    const database = getDb();
+    const [run, assistantMessages] = await Promise.all([
+      database
+        .select({ status: agentRuns.status, assistantMessageId: agentRuns.assistantMessageId })
+        .from(agentRuns)
+        .where(eq(agentRuns.id, runId)),
+      database
+        .select({ id: agentMessages.id })
+        .from(agentMessages)
+        .where(and(eq(agentMessages.projectId, projectId), eq(agentMessages.role, "assistant"))),
+    ]);
+
+    expect(run).toEqual([{ status: "running", assistantMessageId: null }]);
+    expect(assistantMessages).toHaveLength(0);
   });
 });

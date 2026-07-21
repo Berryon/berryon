@@ -13,11 +13,10 @@ describe("agent runtime extraction", () => {
     expect(chatSource).not.toContain("for (let turn = 0; turn < MAX_TURNS; turn++)");
   });
 
-  it("keeps final run and visible assistant-message persistence transactional", () => {
+  it("delegates final run persistence to the focused persistence boundary", () => {
     const runtimeSource = readFileSync(resolve(import.meta.dirname, "agent-runtime.ts"), "utf8");
 
-    expect(runtimeSource).toMatch(
-      /await db\.transaction\(async \(tx\) => \{[\s\S]*?tx\s*\.insert\(agentMessages\)[\s\S]*?tx\s*\.update\(agentRuns\)/,
-    );
+    expect(runtimeSource).toContain("finalizeAgentRun({");
+    expect(runtimeSource).not.toContain(".insert(agentMessages)");
   });
 });

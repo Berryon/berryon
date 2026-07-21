@@ -9,9 +9,10 @@ import type {
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
-import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
+import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
 import { appLogger } from "../../lib/logger";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
+import { finalizeAgentRun } from "./agent-run-persistence";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 import { type ContextBudgetTelemetry, buildStepUsage } from "./context-budget";
 import type {
@@ -404,31 +405,19 @@ export async function runAgentRuntime({
       });
     }
 
-    await db.transaction(async (tx) => {
-      let assistantMessageId: string | null = null;
-      if (assistantSegments.length > 0) {
-        const [assistantMessage] = await tx
-          .insert(agentMessages)
-          .values({
-            projectId,
-            userId,
-            role: "assistant",
-            content: brandKitSnapshot ? [...assistantSegments, brandKitSnapshot] : assistantSegments,
-          })
-          .returning({ id: agentMessages.id });
-        assistantMessageId = assistantMessage.id;
-      }
-      const [finalizedRun] = await tx
-        .update(agentRuns)
-        .set({
-          status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
-          assistantMessageId,
-          updatedAt: new Date(),
-        })
-        .where(eq(agentRuns.id, runId))
-        .returning({ id: agentRuns.id });
-      if (!finalizedRun) throw new Error(`Agent run ${runId} disappeared before finalization`);
+    const finalization = await finalizeAgentRun({
+      runId,
+      projectId,
+      userId,
+      status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
+      assistantSegments: brandKitSnapshot
+        ? [...assistantSegments, brandKitSnapshot]
+        : assistantSegments,
     });
+    if (finalization.status === "deleted") {
+      runtimeLogger.info(logCtx, "agent run deleted before finalization");
+      return;
+    }
 
     try {
       await stream.writeSSE({ event: "done", data: JSON.stringify({}) });

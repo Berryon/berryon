@@ -133,6 +133,7 @@ describe("agent runtime finalization", () => {
       messages: { stream: vi.fn(() => createTextResponseStream()) },
     } as unknown as Anthropic;
     const { aiService } = createMockServices();
+    const writeSSE = vi.fn();
     const database = getDb();
     const originalTransaction = database.transaction.bind(database);
     const transactionSpy = vi
@@ -144,31 +145,38 @@ describe("agent runtime finalization", () => {
       });
 
     try {
-      await runAgentRuntime({
-        stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn() },
-        client,
-        modelName: "claude-sonnet-4-6",
-        systemBlocks: [],
-        initialMessages: [{ role: "user", content: "Finish after history is cleared" }],
-        tools: [],
-        runId: run.id,
-        userMessageId: userMessage.id,
-        projectId,
-        userId: "test-user-id",
-        userMessage: "Finish after history is cleared",
-        aiService,
-      });
-    } catch {
-      // The missing run can also prevent the best-effort error event from being recorded.
+      await expect(
+        runAgentRuntime({
+          stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+          client,
+          modelName: "claude-sonnet-4-6",
+          systemBlocks: [],
+          initialMessages: [{ role: "user", content: "Finish after history is cleared" }],
+          tools: [],
+          runId: run.id,
+          userMessageId: userMessage.id,
+          projectId,
+          userId: "test-user-id",
+          userMessage: "Finish after history is cleared",
+          aiService,
+        }),
+      ).resolves.toBeUndefined();
     } finally {
       transactionSpy.mockRestore();
     }
 
-    const assistantMessages = await db
-      .select({ id: agentMessages.id })
-      .from(agentMessages)
-      .where(eq(agentMessages.role, "assistant"));
+    const [persistedRuns, assistantMessages, events] = await Promise.all([
+      db.select({ id: agentRuns.id }).from(agentRuns).where(eq(agentRuns.id, run.id)),
+      db
+        .select({ id: agentMessages.id })
+        .from(agentMessages)
+        .where(eq(agentMessages.role, "assistant")),
+      db.select({ type: agentEvents.type }).from(agentEvents).where(eq(agentEvents.runId, run.id)),
+    ]);
 
+    expect(persistedRuns).toHaveLength(0);
     expect(assistantMessages).toHaveLength(0);
+    expect(events).toHaveLength(0);
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("error");
   });
 });
