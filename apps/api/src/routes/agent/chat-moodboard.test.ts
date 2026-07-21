@@ -213,4 +213,61 @@ describe("Agent Chat moodboard context", () => {
     expect(runs).toHaveLength(0);
     expect(events).toHaveLength(0);
   });
+
+  it("authorizes moodboards before returning a Skill Router choice", async () => {
+    const otherUser = await createTestUser({ id: "other-skill-moodboard-user" });
+    const moodboard = await seedTestMoodboard(otherUser.id);
+
+    const app = createTestApp();
+    const res = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validRequestBody,
+        message: "继续",
+        selectedSkillId: "missing_skill",
+        moodboardId: moodboard.id,
+      }),
+    });
+    await res.text();
+
+    const database = getDb();
+    const [messages, runs, events] = await Promise.all([
+      database
+        .select()
+        .from(agentMessages)
+        .where(
+          and(
+            eq(agentMessages.projectId, validRequestBody.projectId),
+            eq(agentMessages.userId, testUser.id),
+          ),
+        ),
+      database
+        .select()
+        .from(agentRuns)
+        .where(
+          and(
+            eq(agentRuns.projectId, validRequestBody.projectId),
+            eq(agentRuns.userId, testUser.id),
+          ),
+        ),
+      database
+        .select()
+        .from(agentEvents)
+        .where(
+          and(
+            eq(agentEvents.projectId, validRequestBody.projectId),
+            eq(agentEvents.userId, testUser.id),
+          ),
+        ),
+    ]);
+
+    expect(mockMessagesStream).not.toHaveBeenCalled();
+    expect({
+      status: res.status,
+      messageCount: messages.length,
+      runCount: runs.length,
+      eventCount: events.length,
+    }).toEqual({ status: 404, messageCount: 0, runCount: 0, eventCount: 0 });
+  });
 });

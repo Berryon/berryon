@@ -164,6 +164,13 @@ chatRoute.post("/", async (c) => {
   const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
   if (error) return error;
 
+  const moodboardContext = body.moodboardId
+    ? await loadMoodboardContext(session.user.id, body.moodboardId)
+    : null;
+  if (body.moodboardId && !moodboardContext) {
+    return errors.notFound(c, "Moodboard not found");
+  }
+
   const skillRoute = routeProductSkill({
     message: body.message,
     selectedSkillId: body.selectedSkillId,
@@ -256,12 +263,6 @@ chatRoute.post("/", async (c) => {
     return errors.internal(c, "Failed to load Brand Kit");
   }
   const brandContext = brandApplication?.context ?? null;
-  const moodboardContext = body.moodboardId
-    ? await loadMoodboardContext(session.user.id, body.moodboardId)
-    : null;
-  if (body.moodboardId && !moodboardContext) {
-    return errors.notFound(c, "Moodboard not found");
-  }
   const [recentSteps, taskSummaries] = await Promise.all([
     loadRecentAgentStepSummaries(body.projectId, session.user.id),
     loadRecentGenerationTaskSummaries(body.projectId, session.user.id),
