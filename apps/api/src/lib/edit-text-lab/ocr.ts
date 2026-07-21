@@ -146,7 +146,7 @@ function normalizeLabel(label: unknown, index: number): string {
   if (typeof label !== "string") {
     throw new Error(`Florence OCR box ${index} label must be a string`);
   }
-  return label.normalize("NFC");
+  return label.normalize("NFC").replace(/^(?:<\/s>)+/u, "");
 }
 
 export async function recognizeEditTextLabImage(

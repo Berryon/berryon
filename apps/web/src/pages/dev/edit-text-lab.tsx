@@ -352,7 +352,7 @@ export function EditTextLabPage() {
 
         {selectedSample && workbench ? (
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.8fr)]">
-            <section className="rounded-md border border-border bg-card p-4">
+            <section className="min-w-0 rounded-md border border-border bg-card p-4">
               <EditTextLabInspector
                 sourceUrl={selectedSample.sourceUrl}
                 dimensions={selectedSample.dimensions}
@@ -391,7 +391,7 @@ export function EditTextLabPage() {
                 }
               />
             </section>
-            <aside className="space-y-4">
+            <aside className="min-w-0 space-y-4">
               <EditTextLabRegions
                 regions={workbench.regions}
                 selectedRegionId={workbench.selectedRegionId}

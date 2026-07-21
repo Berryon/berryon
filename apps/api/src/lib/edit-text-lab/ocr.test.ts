@@ -147,6 +147,25 @@ describe("Edit Text Lab Florence OCR adapter", () => {
     });
   });
 
+  it("removes Florence sequence sentinels from the start of labels", async () => {
+    const result = await recognizeEditTextLabImage(
+      "https://img.example/source.png",
+      { width: 100, height: 100 },
+      {
+        subscribe: async () => ({
+          requestId: "sentinel",
+          data: {
+            results: {
+              quad_boxes: [{ x: 10, y: 10, w: 30, h: 20, label: "</s>CALM" }],
+            },
+          },
+        }),
+      },
+    );
+
+    expect(result.regions[0].text).toBe("CALM");
+  });
+
   it("returns an empty successful result when every provider label is whitespace", async () => {
     const result = await recognizeEditTextLabImage(
       "https://img.example/source.png",

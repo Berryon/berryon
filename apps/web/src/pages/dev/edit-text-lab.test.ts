@@ -30,6 +30,8 @@ test("Edit Text Lab workbench uses the shared API, state, and storage boundaries
   assert.match(source, /runAllDefaults/);
   assert.match(source, /isEditTextLabRunReady/);
   assert.match(source, /CdnImage/);
+  assert.match(source, /<section className="min-w-0/);
+  assert.match(source, /<aside className="min-w-0/);
   assert.doesNotMatch(source, /components\/canvas|from "tldraw"/);
 });
 
@@ -53,6 +55,10 @@ test("Edit Text Lab exposes inspection, manual-region, and report surfaces", () 
   assert.match(inspector, /Escape/);
   assert.match(inspector, /mix-blend-screen/);
   assert.match(inspector, /isModeAvailable/);
+  assert.match(inspector, /mode === "source"/);
+  assert.match(inspector, /if \(drawing\) setMode\("source"\)/);
+  assert.match(inspector, /aria-label=\{t\("accessibility\.zoomIn"\)\}/);
+  assert.match(inspector, /aria-label=\{t\("accessibility\.drawRegion"\)\}/);
   assert.match(regions, /useManualRegion/);
   assert.match(regions, /onRemoveRegion/);
   assert.match(report, /serializeEditTextLabJson/);

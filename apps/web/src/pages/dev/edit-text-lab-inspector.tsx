@@ -30,10 +30,6 @@ type InspectorArtifacts = {
 
 type Point = { x: number; y: number };
 
-function polygonStyle(polygon: readonly NormalizedPoint[]) {
-  return `${polygon.map((point) => `${point.x * 100}% ${point.y * 100}%`).join(", ")}`;
-}
-
 function rectanglePolygon(start: Point, end: Point): NormalizedPoint[] | null {
   const left = Math.min(start.x, end.x);
   const top = Math.min(start.y, end.y);
@@ -46,6 +42,21 @@ function rectanglePolygon(start: Point, end: Point): NormalizedPoint[] | null {
     { x: right, y: bottom },
     { x: left, y: bottom },
   ];
+}
+
+function polygonBoxStyle(polygon: readonly NormalizedPoint[]) {
+  const xs = polygon.map((point) => point.x);
+  const ys = polygon.map((point) => point.y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  const right = Math.max(...xs);
+  const bottom = Math.max(...ys);
+  return {
+    left: `${left * 100}%`,
+    top: `${top * 100}%`,
+    width: `${(right - left) * 100}%`,
+    height: `${(bottom - top) * 100}%`,
+  };
 }
 
 function getImageForMode(
@@ -132,6 +143,10 @@ export function EditTextLabInspector({
   }, [artifacts, mode]);
 
   useEffect(() => {
+    if (drawing) setMode("source");
+  }, [drawing]);
+
+  useEffect(() => {
     if (artifacts.protectedUrl && artifacts.protectedUrl !== previousProtectedUrl.current) {
       setMode("protected");
     }
@@ -192,6 +207,8 @@ export function EditTextLabInspector({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  type="button"
+                  aria-label={t("accessibility.zoomOut")}
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 rounded-md"
@@ -205,6 +222,8 @@ export function EditTextLabInspector({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  type="button"
+                  aria-label={t("accessibility.zoomIn")}
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 rounded-md"
@@ -218,6 +237,8 @@ export function EditTextLabInspector({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  type="button"
+                  aria-label={t("accessibility.resetZoom")}
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 rounded-md"
@@ -232,6 +253,8 @@ export function EditTextLabInspector({
               <TooltipTrigger asChild>
                 <span>
                   <Button
+                    type="button"
+                    aria-label={t("accessibility.drawRegion")}
                     variant={drawing ? "secondary" : "ghost"}
                     size="icon"
                     className="h-8 w-8 rounded-md"
@@ -313,7 +336,7 @@ export function EditTextLabInspector({
               draggable={false}
             />
           ) : null}
-          {mode !== "difference" ? (
+          {mode === "source" ? (
             <div className="absolute inset-0">
               {regions.map((region) => (
                 <button
@@ -329,18 +352,18 @@ export function EditTextLabInspector({
                     onSelectRegion(region.id);
                   }}
                   className={cn(
-                    "absolute border text-left transition-colors",
+                    "absolute border-2 text-left shadow-sm transition-colors",
                     region.id === selectedRegionId
-                      ? "border-primary bg-primary/20 ring-2 ring-primary/70"
-                      : "border-amber-400/80 bg-amber-300/10 hover:bg-amber-300/20",
+                      ? "border-primary bg-primary/20 ring-1 ring-background"
+                      : "border-amber-400/90 bg-amber-300/10 hover:bg-amber-300/20",
                   )}
-                  style={{ inset: 0, clipPath: `polygon(${polygonStyle(region.polygon)})` }}
+                  style={polygonBoxStyle(region.polygon)}
                 />
               ))}
               {pendingPolygon ? (
                 <div
-                  className="absolute inset-0 border-2 border-dashed border-primary bg-primary/15"
-                  style={{ clipPath: `polygon(${polygonStyle(pendingPolygon)})` }}
+                  className="absolute border-2 border-dashed border-primary bg-primary/15"
+                  style={polygonBoxStyle(pendingPolygon)}
                 />
               ) : null}
             </div>
