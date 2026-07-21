@@ -28,6 +28,7 @@ export * from "./schemas/edit-video";
 
 // Decompose image schemas
 export * from "./schemas/decompose-image";
+export * from "./schemas/edit-text-lab";
 
 // Pricing config
 export * from "./config/pricing";
