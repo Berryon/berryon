@@ -89,7 +89,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
         userId: input.userId,
         type: "text_segment",
         payload: { role: "user", text: input.userMessage.text },
-        createdAt: userMessageCreatedAt,
+        ...(input.assistantCompletion ? { createdAt: userMessageCreatedAt } : {}),
       },
       ...(input.assistantCompletion
         ? [
