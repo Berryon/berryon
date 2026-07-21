@@ -291,7 +291,7 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
   assert.match(accountMenuSource, /onOpenFeedback/);
   assert.match(accountMenuSource, /getCommunityLink/);
   assert.match(accountMenuSource, /DropdownMenuRadioGroup/);
-  assert.match(accountMenuSource, /isAdmin\s*&&[\s\S]*ROUTES\.ADMIN/);
+  assert.doesNotMatch(accountMenuSource, /\bisAdmin\b|ROUTES\.ADMIN/);
   assert.match(accountMenuSource, /MARKETING_PRIVACY_URL/);
   assert.match(accountMenuSource, /MARKETING_TERMS_URL/);
   assert.match(accountMenuSource, /onCollapse/);
@@ -314,6 +314,23 @@ test("sidebar commerce beams render a static frame without an idle animation loo
     commerceBeamsSource,
     /renderBeams\(context, beams, STATIC_FRAME_SECONDS, 0, random\)/,
     "decorative sidebar beams must retain their deterministic static artwork",
+  );
+});
+
+test("mobile header account menu does not duplicate primary admin navigation", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const headerSource = readFileSync(resolve(appRoot, "components/layout/app-header.tsx"), "utf8");
+  const forbiddenAdminOwnership = (
+    [
+      ["ROUTES.ADMIN", /ROUTES\.ADMIN/],
+      ["admin check query", /queryKey:\s*\["admin", "check"\]/],
+    ] as const
+  ).flatMap(([label, pattern]) => (pattern.test(headerSource) ? [label] : []));
+
+  assert.deepEqual(
+    forbiddenAdminOwnership,
+    [],
+    "AppHeader must leave admin authorization and navigation to AppSidebar",
   );
 });
 

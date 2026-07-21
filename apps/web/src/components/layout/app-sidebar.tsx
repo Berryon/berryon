@@ -21,6 +21,7 @@ import {
   Megaphone,
   Palette,
   Plus,
+  ShieldCheck,
   Sidebar,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
@@ -127,6 +128,9 @@ export function AppSidebar({
     { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: ImageSquare },
     { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
     { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
+    ...(adminData?.isAdmin
+      ? [{ title: t("header.admin"), href: ROUTES.ADMIN, icon: ShieldCheck }]
+      : []),
     {
       title: t("sidebar.featureGuide"),
       href: getFeatureGuideUrl("sidebar"),
@@ -334,7 +338,6 @@ export function AppSidebar({
             userName={session?.user.name}
             userEmail={session?.user.email}
             planTier={badgeTier}
-            isAdmin={adminData?.isAdmin}
             onBeforeAction={mobile ? onRequestClose : undefined}
             onBeforeModalAction={mobile ? onBeforeModalAction : undefined}
             onCollapse={handleCollapse}

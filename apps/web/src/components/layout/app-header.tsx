@@ -33,13 +33,12 @@ import {
   Lightning,
   List,
   LockKey,
-  ShieldCheck,
   SignOut,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AppSidebar } from "./app-sidebar";
 
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
@@ -72,17 +71,6 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
   });
 
   const { openSettingsModal } = useSettingsModal();
-
-  const { data: adminData } = useQuery({
-    queryKey: ["admin", "check"],
-    queryFn: async () => {
-      const res = await api.api.admin.check.$get();
-      const json = await res.json();
-      if (!json.success) return { isAdmin: false };
-      return json.data;
-    },
-    retry: false,
-  });
 
   const handleSignOut = async () => {
     await authClient.signOut();
@@ -277,14 +265,6 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
                 <CreditCard className="mr-2 h-4 w-4" />
                 {t("app:header.billing")}
               </DropdownMenuItem>
-              {adminData?.isAdmin && (
-                <DropdownMenuItem asChild>
-                  <Link to={ROUTES.ADMIN}>
-                    <ShieldCheck className="mr-2 h-4 w-4" />
-                    {t("app:header.admin")}
-                  </Link>
-                </DropdownMenuItem>
-              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <a href={MARKETING_PRIVACY_URL}>

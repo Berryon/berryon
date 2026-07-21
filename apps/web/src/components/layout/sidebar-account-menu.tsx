@@ -14,7 +14,6 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
 import { getCommunityLink } from "@/lib/community-link";
-import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   ChatDots,
@@ -22,14 +21,12 @@ import {
   FileText,
   GearSix,
   LockKey,
-  ShieldCheck,
   SidebarSimple,
   SignOut,
   UsersThree,
 } from "@phosphor-icons/react";
 import type { PlanTier } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
 const MARKETING_TERMS_URL = "https://berryon.art/terms";
@@ -41,7 +38,6 @@ interface SidebarAccountMenuProps {
   userName?: string | null;
   userEmail?: string | null;
   planTier: PlanTier;
-  isAdmin?: boolean;
   onBeforeAction?: () => void;
   onBeforeModalAction?: () => void;
   onCollapse: () => void;
@@ -56,7 +52,6 @@ export function SidebarAccountMenu({
   userName,
   userEmail,
   planTier,
-  isAdmin,
   onBeforeAction,
   onBeforeModalAction,
   onCollapse,
@@ -194,15 +189,6 @@ export function SidebarAccountMenu({
               {t("sidebar.community")}
             </a>
           </DropdownMenuItem>
-          {isAdmin && (
-            <DropdownMenuItem asChild>
-              <Link to={ROUTES.ADMIN} onClick={onBeforeAction}>
-                <ShieldCheck aria-hidden={true} />
-                {t("header.admin")}
-              </Link>
-            </DropdownMenuItem>
-          )}
-
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="px-3 pb-1 pt-2 text-xs font-normal text-muted-foreground">
             {t("common:languageSwitcher.label")}
