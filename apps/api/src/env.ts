@@ -73,6 +73,8 @@ const envSchema = z.object({
   REPLICATE_API_TOKEN: z.string().optional(),
   // Anthropic API key for AI Agent chat (direct or proxy)
   ANTHROPIC_API_KEY: z.string().optional(),
+  // Actual model vendor when the transport uses the Anthropic Messages protocol
+  AGENT_MODEL_PROVIDER: z.string().optional(),
   // Anthropic API base URL (e.g. for proxies like minimaxi)
   ANTHROPIC_BASE_URL: z.string().url().optional(),
   // Claude model name for AI Agent chat
