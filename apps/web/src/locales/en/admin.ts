@@ -142,12 +142,12 @@ export const admin = {
       generationTask: "Generation task",
       mediaUrlNotLoaded: " · media URL not loaded",
       noMessages: "No linked conversation messages are retained",
-      noTimeline: "No stored events or provider steps",
+      noTimeline: "No stored events or model steps",
       kinds: {
         event: "Event",
         step: "Step",
       },
-      step: "Provider step {{turn}}",
+      step: "Model step {{turn}}",
       rawDescription:
         "This Admin view hides sensitive fields in trace data retained in PostgreSQL. It is not a complete model request and cannot replay the run.",
       copyJson: "Copy JSON",
