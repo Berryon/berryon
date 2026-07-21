@@ -285,7 +285,7 @@ export function AgentConversationsPanel() {
   return (
     <div className="space-y-4">
       <form
-        className="grid gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(14rem,2fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)_auto]"
+        className="grid gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(14rem,2fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)_auto]"
         onSubmit={applyFilters}
       >
         <div className="space-y-1.5">
