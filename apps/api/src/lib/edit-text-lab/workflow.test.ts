@@ -1,7 +1,10 @@
-import type { EditTextLabSample } from "@repo/shared";
+import { createHash } from "node:crypto";
+
+import { type EditTextLabSample, editTextLabRunResponseSchema } from "@repo/shared";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
+import type { UploadOptions } from "../r2";
 import { compositeEditTextLabImage, createEditTextLabMask } from "./mask";
 import {
   EditTextLabIdentityError,
@@ -61,13 +64,16 @@ async function createHarness(
 ) {
   const source = await image();
   const calls: string[] = [];
+  const uploadCalls: UploadOptions[] = [];
   let uploads = 0;
   const workflow = createEditTextLabWorkflow({
     clock: () => 1_700_000_000_000,
     createRecognitionId: () => "recognition-1",
     prepareSamples: async () => [sample()],
     loadSource: async () => ({ bytes: source, sourceSha256: "a".repeat(64), dimensions }),
-    upload: async ({ key }) => {
+    upload: async (uploadOptions) => {
+      uploadCalls.push(uploadOptions);
+      const { key } = uploadOptions;
       uploads += 1;
       calls.push(key.endsWith("mask.png") ? "mask" : key.split("/").at(-1)!.replace(".png", ""));
       if (uploads === options.failUploadAt) throw new Error("R2 unavailable");
@@ -105,7 +111,7 @@ async function createHarness(
       };
     },
   });
-  return { workflow, calls };
+  return { workflow, calls, uploadCalls };
 }
 
 async function recognizedRun(workflow: ReturnType<typeof createEditTextLabWorkflow>) {
@@ -122,7 +128,7 @@ async function recognizedRun(workflow: ReturnType<typeof createEditTextLabWorkfl
 
 describe("Edit Text Lab workflow", () => {
   it("uses only a trusted prepared sample and orders artifacts before model and verification calls", async () => {
-    const { workflow, calls } = await createHarness();
+    const { workflow, calls, uploadCalls } = await createHarness();
     const run = await recognizedRun(workflow);
 
     expect(calls).toEqual([
@@ -150,6 +156,14 @@ describe("Edit Text Lab workflow", () => {
       pixelMetrics: { outsideMaskChangedPixelCount: 0 },
     });
     expect(run.artifacts.maskUrl).toContain("/runs/wellness-packaging/1700000000000-1/mask.png");
+    const uploadedMask = uploadCalls.find((upload) => upload.key.endsWith("/mask.png"));
+    expect(uploadedMask).toBeDefined();
+    const maskBytes = uploadedMask!.data;
+    const maskMetadata = await sharp(maskBytes).metadata();
+    const maskPixels = await sharp(maskBytes).raw().toBuffer();
+    expect(maskMetadata).toMatchObject({ channels: 1, hasAlpha: false });
+    expect(new Set(maskPixels)).toEqual(new Set([0, 255]));
+    expect(run.artifacts.maskSha256).toBe(createHash("sha256").update(maskBytes).digest("hex"));
   });
 
   it("treats edit and output-size failures as HTTP-union-ready records with retained artifacts", async () => {
@@ -182,6 +196,31 @@ describe("Edit Text Lab workflow", () => {
       errorStage: "artifact-upload",
       artifacts: { maskUrl: expect.any(String), rawUrl: expect.any(String), protectedUrl: null },
     });
+  });
+
+  it("forces retained verification automaticPass false when difference upload fails", async () => {
+    const { workflow } = await createHarness({ failUploadAt: 4 });
+    const run = await recognizedRun(workflow);
+
+    expect(run).toMatchObject({
+      status: "failed",
+      errorCode: "ARTIFACT_UPLOAD_FAILED",
+      errorStage: "artifact-upload",
+      artifacts: {
+        maskUrl: expect.any(String),
+        rawUrl: expect.any(String),
+        protectedUrl: expect.any(String),
+        differenceUrl: null,
+      },
+      verification: {
+        status: "succeeded",
+        postEditText: "NEW",
+        normalizedTextMatch: true,
+        oldTextDetected: false,
+        automaticPass: false,
+      },
+    });
+    expect(editTextLabRunResponseSchema.parse(run)).toEqual(run);
   });
 
   it("keeps protected output when verification OCR fails and never assigns an automatic pass", async () => {

@@ -323,7 +323,10 @@ export function createEditTextLabWorkflow(dependencies: EditTextLabWorkflowDepen
       errorStage,
       artifacts,
       pixelMetrics,
-      verification,
+      verification:
+        verification?.status === "succeeded"
+          ? { ...verification, automaticPass: false }
+          : verification,
       timings: { ...base.timings, totalMs: Math.max(0, Math.round(clock() - startedAt)) },
     });
 

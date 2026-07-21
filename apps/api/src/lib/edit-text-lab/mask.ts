@@ -5,6 +5,7 @@ import sharp from "sharp";
 
 const COORDINATE_PRECISION = 1_000_000;
 const MASK_THRESHOLD = 128;
+const DIFFERENCE_AMPLIFICATION = 8;
 
 export type EditTextLabMask = {
   png: Buffer;
@@ -32,6 +33,10 @@ export class EditTextLabOutputSizeError extends Error {
     super("Provider output dimensions must exactly match the source image");
     this.name = "EditTextLabOutputSizeError";
   }
+}
+
+export function thresholdMaskValue(value: number): 0 | 255 {
+  return value < MASK_THRESHOLD ? 0 : 255;
 }
 
 function roundCoordinate(value: number): number {
@@ -106,12 +111,12 @@ export async function createEditTextLabMask({
   const regionHeight = Math.max(...ys) - Math.min(...ys);
   if (regionHeight <= 0) throw new Error("Edit Text Lab region must have non-zero source height");
   const paddingPixels = Math.min(48, Math.max(6, Math.round(regionHeight * 0.15)));
-  const thresholded = await sharp(svgMask(points, dimensions, paddingPixels))
+  const rasterized = await sharp(svgMask(points, dimensions, paddingPixels))
     .removeAlpha()
     .toColourspace("b-w")
-    .threshold(MASK_THRESHOLD, { grayscale: true })
     .raw()
     .toBuffer();
+  const thresholded = rasterized.map(thresholdMaskValue);
   const png = await sharp(thresholded, {
     raw: { width: dimensions.width, height: dimensions.height, channels: 1 },
   })
@@ -208,9 +213,10 @@ export async function compositeEditTextLabImage({
         Math.abs(providerRgba[offset + 2] - sourceRgba[offset + 2]),
         Math.abs(providerRgba[offset + 3] - sourceRgba[offset + 3]),
       );
-      differenceRgba[offset] = magnitude;
-      differenceRgba[offset + 1] = magnitude;
-      differenceRgba[offset + 2] = magnitude;
+      const amplifiedMagnitude = Math.min(255, magnitude * DIFFERENCE_AMPLIFICATION);
+      differenceRgba[offset] = amplifiedMagnitude;
+      differenceRgba[offset + 1] = amplifiedMagnitude;
+      differenceRgba[offset + 2] = amplifiedMagnitude;
       differenceRgba[offset + 3] = 255;
     }
   }

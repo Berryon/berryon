@@ -7,6 +7,7 @@ import {
   assertEditTextLabPixelGuard,
   compositeEditTextLabImage,
   createEditTextLabMask,
+  thresholdMaskValue,
 } from "./mask";
 
 async function solidPng(width: number, height: number, rgba: [number, number, number, number]) {
@@ -23,6 +24,11 @@ async function solidPng(width: number, height: number, rgba: [number, number, nu
 }
 
 describe("Edit Text Lab exact masks", () => {
+  it("treats an exact value of 128 as editable at the binary threshold boundary", () => {
+    expect(thresholdMaskValue(127)).toBe(0);
+    expect(thresholdMaskValue(128)).toBe(255);
+  });
+
   it("rounds normalized coordinates, applies bounded padding, and emits a binary one-channel PNG", async () => {
     const mask = await createEditTextLabMask({
       dimensions: { width: 100, height: 80 },
@@ -114,6 +120,25 @@ describe("Edit Text Lab exact masks", () => {
       }
     }
     expect(difference.some((value) => value > 0)).toBe(true);
+  });
+
+  it("amplifies low-contrast differences inside the mask", async () => {
+    const source = await solidPng(64, 64, [100, 100, 100, 255]);
+    const provider = await solidPng(64, 64, [101, 101, 101, 255]);
+    const mask = await createEditTextLabMask({
+      dimensions: { width: 64, height: 64 },
+      polygon: [
+        { x: 0.4, y: 0.4 },
+        { x: 0.6, y: 0.4 },
+        { x: 0.6, y: 0.6 },
+        { x: 0.4, y: 0.6 },
+      ],
+    });
+    const result = await compositeEditTextLabImage({ source, provider, mask });
+    const difference = await sharp(result.differencePng).ensureAlpha().raw().toBuffer();
+    const editablePixel = mask.pixels.findIndex((value) => value === 255);
+
+    expect(difference[editablePixel * 4]).toBeGreaterThan(1);
   });
 
   it("rejects provider dimension mismatch and detects deliberate outside-mask corruption", async () => {

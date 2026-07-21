@@ -17,6 +17,10 @@ import { requireAdmin } from "../../middleware/admin";
 
 type EditTextLabWorkflow = ReturnType<typeof createEditTextLabWorkflow>;
 
+function isR2Unavailable(error: unknown): error is Error {
+  return error instanceof Error && error.message === "R2 storage is not configured";
+}
+
 export function createEditTextLabRoute({
   requireDevEnvironment,
   workflow = createEditTextLabWorkflow(),
@@ -36,7 +40,7 @@ export function createEditTextLabRoute({
         try {
           return ok(c, { samples: await workflow.prepare(c.var.r2Service) });
         } catch (error) {
-          if (error instanceof Error && error.message === "R2 storage is not configured") {
+          if (isR2Unavailable(error)) {
             return errors.serviceUnavailable(c, error.message);
           }
           throw error;
@@ -54,6 +58,7 @@ export function createEditTextLabRoute({
         try {
           return ok(c, await workflow.recognize(c.req.valid("json").sampleId, c.var.r2Service));
         } catch (error) {
+          if (isR2Unavailable(error)) return errors.serviceUnavailable(c, error.message);
           if (error instanceof EditTextLabIdentityError && error.reason === "unknown-sample") {
             return errors.notFound(c, "Edit Text Lab sample not found");
           }
@@ -72,6 +77,7 @@ export function createEditTextLabRoute({
         try {
           return ok(c, await workflow.run(c.req.valid("json"), c.var.r2Service));
         } catch (error) {
+          if (isR2Unavailable(error)) return errors.serviceUnavailable(c, error.message);
           if (error instanceof EditTextLabIdentityError) {
             if (error.reason === "unknown-sample") {
               return errors.notFound(c, "Edit Text Lab sample not found");
