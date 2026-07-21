@@ -58,6 +58,7 @@ function textEvent(
   return {
     id,
     runId: RUN_ID,
+    sequence: Number(id.at(-1)) || 1,
     type: "text_segment",
     payload: { text, ...(role ? { role } : {}) },
     createdAt,
@@ -108,6 +109,7 @@ function detail(
       },
       hasError: false,
       errorMessage: null,
+      review: null,
     },
     userMessage: message(
       USER_MESSAGE_ID,
@@ -121,6 +123,7 @@ function detail(
       "Done",
       "2026-07-21T01:00:02.000Z",
     ),
+    generationTasks: [],
     events: [],
     steps: [],
     ...overrides,

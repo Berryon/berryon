@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentModelAdapter } from "./types";
 
 const createAnthropicMessagesAdapterMock = vi.hoisted(() =>
@@ -22,7 +22,7 @@ vi.mock("./anthropic-adapter", () => ({
   createAnthropicMessagesAdapter: createAnthropicMessagesAdapterMock,
 }));
 
-import { createAgentModelAdapter } from "./factory";
+import { createAgentModelAdapter, formatAgentModelBaseURLForLogs } from "./factory";
 
 const BASE_ENV = {
   ANTHROPIC_API_KEY: "test-key",
@@ -32,6 +32,10 @@ const BASE_ENV = {
 describe("createAgentModelAdapter", () => {
   beforeEach(() => {
     createAnthropicMessagesAdapterMock.mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("creates the Anthropic Messages transport with the configured model", () => {
@@ -53,18 +57,22 @@ describe("createAgentModelAdapter", () => {
     expect(provider).toBe("anthropic");
   });
 
-  it.each(["https://api.anthropic.com", "https://api.anthropic.com/v1/"])(
-    "recognizes the official Anthropic endpoint %s",
-    (baseURL) => {
-      const adapter = createAgentModelAdapter({ ...BASE_ENV, ANTHROPIC_BASE_URL: baseURL });
+  it.each([
+    ["https://api.anthropic.com", "https://api.anthropic.com"],
+    ["https://api.anthropic.com/", "https://api.anthropic.com"],
+    ["https://api.anthropic.com/v1", "https://api.anthropic.com"],
+    ["https://api.anthropic.com/v1/", "https://api.anthropic.com"],
+  ])("recognizes and normalizes the official Anthropic endpoint %s", (baseURL, expectedBaseURL) => {
+    const adapter = createAgentModelAdapter({ ...BASE_ENV, ANTHROPIC_BASE_URL: baseURL });
 
-      expect(adapter.identity.provider).toBe("anthropic");
-      expect(createAnthropicMessagesAdapterMock.mock.calls[0][0].client.baseURL).toBe(baseURL);
-    },
-  );
+    expect(adapter.identity.provider).toBe("anthropic");
+    expect(createAnthropicMessagesAdapterMock.mock.calls[0][0].client.baseURL).toBe(
+      expectedBaseURL,
+    );
+  });
 
   it("uses an honest generic identity for an Anthropic-compatible endpoint", () => {
-    const baseURL = "https://api.minimax.example/anthropic";
+    const baseURL = "https://api.minimax.example/anthropic///";
 
     const adapter = createAgentModelAdapter({ ...BASE_ENV, ANTHROPIC_BASE_URL: baseURL });
 
@@ -73,7 +81,25 @@ describe("createAgentModelAdapter", () => {
       protocol: "anthropic-messages",
       model: "claude-test",
     });
-    expect(createAnthropicMessagesAdapterMock.mock.calls[0][0].client.baseURL).toBe(baseURL);
+    expect(createAnthropicMessagesAdapterMock.mock.calls[0][0].client.baseURL).toBe(
+      "https://api.minimax.example/anthropic",
+    );
+  });
+
+  it("does not let ambient SDK transport variables override explicit factory defaults", () => {
+    vi.stubEnv("ANTHROPIC_BASE_URL", "https://ambient-proxy.example/v1");
+    vi.stubEnv("ANTHROPIC_AUTH_TOKEN", "ambient-auth-token");
+
+    const adapter = createAgentModelAdapter(BASE_ENV);
+
+    const { client } = createAnthropicMessagesAdapterMock.mock.calls[0][0];
+    expect(client.baseURL).toBe("https://api.anthropic.com");
+    expect(client.authToken).toBeNull();
+    expect(adapter.identity).toEqual({
+      provider: "anthropic",
+      protocol: "anthropic-messages",
+      model: "claude-test",
+    });
   });
 
   it("lets an explicit provider override endpoint inference", () => {
@@ -104,5 +130,14 @@ describe("createAgentModelAdapter", () => {
       createAgentModelAdapter({ ANTHROPIC_API_KEY: undefined, ANTHROPIC_MODEL: "claude-test" }),
     ).toThrow("[Agent Model] ANTHROPIC_API_KEY is required");
     expect(createAnthropicMessagesAdapterMock).not.toHaveBeenCalled();
+  });
+
+  it("removes credentials, query parameters, and fragments from logged endpoints", () => {
+    expect(
+      formatAgentModelBaseURLForLogs(
+        "https://agent-user:agent-password@proxy.example/anthropic/?token=secret#fragment",
+      ),
+    ).toBe("https://proxy.example/anthropic");
+    expect(formatAgentModelBaseURLForLogs(undefined)).toBe("https://api.anthropic.com");
   });
 });

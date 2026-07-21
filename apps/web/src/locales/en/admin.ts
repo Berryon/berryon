@@ -76,6 +76,8 @@ export const admin = {
       searchPlaceholder: "Run ID, user, email, or project",
       status: "Status",
       allStatuses: "All statuses",
+      review: "Review",
+      allReviews: "All reviews",
       model: "Model",
       modelPlaceholder: "Model contains...",
       from: "Started after",
@@ -94,6 +96,7 @@ export const admin = {
       tools: "Tools",
       tokens: "Tokens",
       duration: "Duration",
+      review: "Review",
       actions: "Actions",
     },
     status: {
@@ -102,6 +105,10 @@ export const admin = {
       failed: "Failed",
       cancelled: "Cancelled",
       waiting_for_confirmation: "Waiting for confirmation",
+    },
+    reviewStatus: {
+      reviewed: "Reviewed",
+      unreviewed: "Unreviewed",
     },
     loading: "Loading Agent runs...",
     empty: "No Agent runs match these filters",
@@ -128,9 +135,36 @@ export const admin = {
       started: "Started",
       tokens: "Tokens",
       tabs: {
+        review: "Review",
         conversation: "Conversation",
-        timeline: "Timeline",
+        timeline: "Process",
         rawJson: "Raw JSON",
+      },
+      review: {
+        title: "Human evaluation",
+        resultEvidence: "Result to review",
+        resultEvidenceDescription:
+          "This is the persisted assistant output. Generated media is loaded from the linked task when available.",
+        judgmentNotice:
+          "Automatic checks and stored traces are evidence, not the final judgment. Review the result and the process yourself, then record your scores here.",
+        resultQuality: "Result quality",
+        resultQualityDescription: "How well the final result fulfills the user's actual request.",
+        visualRichness: "Visual richness",
+        visualRichnessDescription:
+          "How complete, varied, and visually considered the output feels.",
+        processClarity: "Process / interaction clarity",
+        processClarityDescription:
+          "How understandable, responsive, and useful the intermediate interaction is.",
+        notes: "Review notes (optional)",
+        notesPlaceholder: "What worked, what failed, and what should improve next?",
+        notReviewed: "Not reviewed yet",
+        lastReviewed: "Last reviewed {{date}}",
+        incomplete: "Choose all three scores before saving",
+        save: "Save evaluation",
+        update: "Update evaluation",
+        saving: "Saving...",
+        saveSuccess: "Evaluation saved",
+        saveFailed: "Could not save this evaluation",
       },
       roles: {
         user: "User",

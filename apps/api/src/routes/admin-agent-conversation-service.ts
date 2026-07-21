@@ -5,6 +5,7 @@ import {
   type AdminAgentConversationListInput,
   type AdminAgentConversationListResponse,
   type AdminAgentConversationMessage,
+  type AdminAgentConversationReview,
   type AdminAgentConversationStep,
   type AdminAgentConversationSummary,
   type AdminAgentConversationTokenUsage,
@@ -20,13 +21,24 @@ import {
   gte,
   ilike,
   inArray,
+  isNotNull,
+  isNull,
   lte,
   or,
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db";
-import { agentEvents, agentMessages, agentRuns, agentSteps, projects, user } from "../db/schema";
+import {
+  agentEvents,
+  agentMessages,
+  agentRunReviews,
+  agentRuns,
+  agentSteps,
+  projects,
+  user,
+} from "../db/schema";
+import { loadAdminAgentGenerationEvidence } from "./admin-agent-conversation-generation-evidence";
 import { sanitizeAgentConversationValue } from "./admin-agent-conversation-sanitizer";
 
 const userMessage = alias(agentMessages, "admin_agent_user_message");
@@ -46,6 +58,14 @@ const listRunSelection = {
   projectName: projects.name,
   projectDeletedAt: projects.deletedAt,
   userMessageContent: userMessage.content,
+  reviewRunId: agentRunReviews.runId,
+  reviewReviewerUserId: agentRunReviews.reviewerUserId,
+  reviewResultScore: agentRunReviews.resultScore,
+  reviewVisualRichnessScore: agentRunReviews.visualRichnessScore,
+  reviewProcessScore: agentRunReviews.processScore,
+  reviewNotes: agentRunReviews.notes,
+  reviewCreatedAt: agentRunReviews.createdAt,
+  reviewUpdatedAt: agentRunReviews.updatedAt,
 };
 
 const detailRunSelection = {
@@ -79,6 +99,7 @@ function selectListRunRows(where: SQL | undefined, limit: number, offset: number
     .innerJoin(user, eq(agentRuns.userId, user.id))
     .innerJoin(projects, eq(agentRuns.projectId, projects.id))
     .leftJoin(userMessage, eq(agentRuns.userMessageId, userMessage.id))
+    .leftJoin(agentRunReviews, eq(agentRunReviews.runId, agentRuns.id))
     .where(where)
     .orderBy(desc(agentRuns.createdAt), desc(agentRuns.id))
     .limit(limit)
@@ -93,6 +114,7 @@ function selectDetailRunRows(runId: string) {
     .innerJoin(projects, eq(agentRuns.projectId, projects.id))
     .leftJoin(userMessage, eq(agentRuns.userMessageId, userMessage.id))
     .leftJoin(assistantMessage, eq(agentRuns.assistantMessageId, assistantMessage.id))
+    .leftJoin(agentRunReviews, eq(agentRunReviews.runId, agentRuns.id))
     .where(eq(agentRuns.id, runId))
     .limit(1);
 }
@@ -111,6 +133,8 @@ function buildFilters(input: AdminAgentConversationListInput): SQL[] {
   }
   if (input.status) filters.push(eq(agentRuns.status, input.status));
   if (input.model) filters.push(ilike(agentRuns.model, `%${input.model}%`));
+  if (input.reviewStatus === "reviewed") filters.push(isNotNull(agentRunReviews.runId));
+  if (input.reviewStatus === "unreviewed") filters.push(isNull(agentRunReviews.runId));
   if (input.from) filters.push(gte(agentRuns.createdAt, new Date(input.from)));
   if (input.to) filters.push(lte(agentRuns.createdAt, new Date(input.to)));
   return filters;
@@ -147,6 +171,7 @@ const usageKeys = {
   cacheCreationInputTokens: [
     "cache_creation_input_tokens",
     "cacheCreationInputTokens",
+    "cacheWriteInputTokens",
     "cache_creation_tokens",
     "cacheCreationTokens",
   ],
@@ -222,12 +247,37 @@ function buildSummary(
     tokenUsage: aggregateUsage(steps),
     hasError: row.status === "failed" || events.some((event) => event.type === "error"),
     errorMessage,
+    review: mapReview(row),
   };
   const sanitizedSummary = sanitizeAgentConversationValue(summary) as AdminAgentConversationSummary;
   return {
     ...sanitizedSummary,
     userMessagePreview: truncateListPreview(sanitizedSummary.userMessagePreview),
     errorMessage: truncateListPreview(sanitizedSummary.errorMessage),
+  };
+}
+
+function mapReview(row: RunRow): AdminAgentConversationReview | null {
+  if (
+    !row.reviewRunId ||
+    !row.reviewReviewerUserId ||
+    row.reviewResultScore === null ||
+    row.reviewVisualRichnessScore === null ||
+    row.reviewProcessScore === null ||
+    !row.reviewCreatedAt ||
+    !row.reviewUpdatedAt
+  ) {
+    return null;
+  }
+  return {
+    runId: row.reviewRunId,
+    reviewerUserId: row.reviewReviewerUserId,
+    resultScore: row.reviewResultScore,
+    visualRichnessScore: row.reviewVisualRichnessScore,
+    processScore: row.reviewProcessScore,
+    notes: row.reviewNotes,
+    createdAt: row.reviewCreatedAt.toISOString(),
+    updatedAt: row.reviewUpdatedAt.toISOString(),
   };
 }
 
@@ -263,6 +313,7 @@ export async function listAdminAgentConversations(
       .from(agentRuns)
       .innerJoin(user, eq(agentRuns.userId, user.id))
       .innerJoin(projects, eq(agentRuns.projectId, projects.id))
+      .leftJoin(agentRunReviews, eq(agentRunReviews.runId, agentRuns.id))
       .where(where),
   ]);
   const runIds = rows.map((row) => row.id);
@@ -284,7 +335,7 @@ export async function listAdminAgentConversations(
       })
       .from(agentEvents)
       .where(and(inArray(agentEvents.runId, runIds), inArray(agentEvents.type, summaryEventTypes)))
-      .orderBy(asc(agentEvents.createdAt), asc(agentEvents.id)),
+      .orderBy(asc(agentEvents.sequence)),
   ]);
   const stepsByRun = groupByRun(steps);
   const eventsByRun = groupByRun(events);
@@ -326,11 +377,12 @@ export async function getAdminAgentConversationDetail(
         runId: agentEvents.runId,
         type: agentEvents.type,
         payload: agentEvents.payload,
+        sequence: agentEvents.sequence,
         createdAt: agentEvents.createdAt,
       })
       .from(agentEvents)
       .where(eq(agentEvents.runId, runId))
-      .orderBy(asc(agentEvents.createdAt), asc(agentEvents.id)),
+      .orderBy(asc(agentEvents.sequence)),
     db
       .select()
       .from(agentSteps)
@@ -344,6 +396,18 @@ export async function getAdminAgentConversationDetail(
   const steps = stepRows.map(
     (step) => ({ ...step, createdAt: step.createdAt.toISOString() }) as AdminAgentConversationStep,
   );
+  const assistant = mapMessage(
+    row.assistantMessageId,
+    row.assistantMessageRole,
+    row.assistantMessageContent,
+    row.assistantMessageCreatedAt,
+  );
+  const generationEvidence = await loadAdminAgentGenerationEvidence({
+    message: assistant,
+    events,
+    projectId: row.projectId,
+    userId: row.userId,
+  });
   const detail: AdminAgentConversationDetail = {
     run: buildSummary(row, stepRows, eventRows.map(summaryEventFromStored)),
     userMessage: mapMessage(
@@ -352,12 +416,8 @@ export async function getAdminAgentConversationDetail(
       row.userMessageContent,
       row.userMessageCreatedAt,
     ),
-    assistantMessage: mapMessage(
-      row.assistantMessageId,
-      row.assistantMessageRole,
-      row.assistantMessageContent,
-      row.assistantMessageCreatedAt,
-    ),
+    assistantMessage: generationEvidence.assistantMessage,
+    generationTasks: generationEvidence.generationTasks,
     events,
     steps,
   };

@@ -2,13 +2,7 @@ import { zodSchema } from "ai";
 import type { AgentModelTool, AgentModelToolInputSchema } from "../../lib/agent-model/types";
 import { agentToolDefinitions } from "./tool-definitions";
 
-interface BuildAgentToolsOptions {
-  imageModelPreference?: string;
-  videoModelPreference?: string;
-}
-
-export async function buildAgentTools(options?: BuildAgentToolsOptions): Promise<AgentModelTool[]> {
-  void options;
+export async function buildAgentTools(): Promise<AgentModelTool[]> {
   return Promise.all(
     agentToolDefinitions.map(async (tool) => ({
       name: tool.name,

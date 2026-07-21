@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +20,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
-  type AgentConversationTimelineItem,
   type AgentConversationTranscriptEntry,
   buildConversationTimeline,
   buildConversationTranscript,
@@ -27,6 +27,8 @@ import {
   getPromptPreview,
   serializeSanitizedAgentConversationDetail,
 } from "./agent-conversation-format";
+import { AgentRunEvalReview } from "./agent-run-eval-review";
+import { AgentRunProcessView } from "./agent-run-process-view";
 
 type Language = "en" | "zh-CN";
 
@@ -104,14 +106,34 @@ function MessageSegmentView({
           {segment.prompt ? <p className="whitespace-pre-wrap text-sm">{segment.prompt}</p> : null}
           {segment.error ? <p className="text-sm text-destructive">{segment.error}</p> : null}
           {segment.results && segment.results.length > 0 ? (
-            <ul className="space-y-1 text-xs text-muted-foreground">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {segment.results.map((result) => (
-                <li key={result.mediaId} className="font-mono">
-                  {result.mediaType} · {result.mediaId}
-                  {result.width !== undefined && result.height !== undefined
-                    ? ` · ${result.width}×${result.height}`
-                    : ""}
-                  {t("agentConversations.detail.mediaUrlNotLoaded")}
+                <li
+                  key={result.mediaId}
+                  className="overflow-hidden rounded-lg border bg-background"
+                >
+                  {result.mediaType === "image" ? (
+                    <CdnImage
+                      src={result.url}
+                      alt={segment.prompt ?? segment.name ?? ""}
+                      className="aspect-square w-full bg-muted object-contain"
+                    />
+                  ) : (
+                    // biome-ignore lint/a11y/useMediaCaption: generated videos do not include caption tracks.
+                    <video
+                      src={result.url}
+                      controls
+                      crossOrigin="anonymous"
+                      preload="metadata"
+                      className="aspect-video w-full bg-muted object-contain"
+                    />
+                  )}
+                  <p className="break-all border-t px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                    {result.mediaType} · {result.mediaId}
+                    {result.width !== undefined && result.height !== undefined
+                      ? ` · ${result.width}×${result.height}`
+                      : ""}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -173,48 +195,18 @@ function TranscriptView({
   );
 }
 
-function TimelineView({
-  items,
-  language,
+function GenerationEvidence({
+  segments,
 }: {
-  items: AgentConversationTimelineItem[];
-  language: Language;
+  segments: AdminAgentConversationDetail["generationTasks"];
 }) {
-  const { t } = useTranslation("admin");
-  if (items.length === 0) {
-    return (
-      <p className="py-10 text-center text-sm text-muted-foreground">
-        {t("agentConversations.detail.noTimeline")}
-      </p>
-    );
-  }
-
+  if (segments.length === 0) return null;
   return (
-    <ol className="space-y-3">
-      {items.map((item) => {
-        const recordLabel =
-          item.kind === "event"
-            ? item.record.type
-            : t("agentConversations.detail.step", { turn: item.record.turnIndex + 1 });
-        return (
-          <li
-            key={`${item.kind}:${item.id}`}
-            className="rounded-xl border border-border bg-card p-4"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline">{t(`agentConversations.detail.kinds.${item.kind}`)}</Badge>
-                <span className="font-mono text-xs font-medium">{recordLabel}</span>
-              </div>
-              <time className="text-xs text-muted-foreground">
-                {formatDateTime(item.createdAt, language)}
-              </time>
-            </div>
-            <ReadonlyJson value={item.record} />
-          </li>
-        );
-      })}
-    </ol>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {segments.map((segment) => (
+        <MessageSegmentView key={segment.taskId} segment={segment} />
+      ))}
+    </div>
   );
 }
 
@@ -293,6 +285,7 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
   });
 
   const transcript = detail ? buildConversationTranscript(detail) : [];
+  const assistantTranscript = transcript.filter((entry) => entry.role === "assistant");
   const timeline = detail ? buildConversationTimeline(detail.events, detail.steps) : [];
   const serialized = detail ? serializeSanitizedAgentConversationDetail(detail) : null;
 
@@ -349,9 +342,10 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
     sheetBody = (
       <>
         <RunSummary detail={detail} language={language} />
-        <Tabs defaultValue="conversation" className="flex min-h-0 flex-1 flex-col">
+        <Tabs defaultValue="review" className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-border px-5 py-3">
             <TabsList className="h-auto max-w-full justify-start overflow-x-auto">
+              <TabsTrigger value="review">{t("agentConversations.detail.tabs.review")}</TabsTrigger>
               <TabsTrigger value="conversation">
                 {t("agentConversations.detail.tabs.conversation")}
               </TabsTrigger>
@@ -361,11 +355,34 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
               <TabsTrigger value="raw">{t("agentConversations.detail.tabs.rawJson")}</TabsTrigger>
             </TabsList>
           </div>
+          <TabsContent value="review" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
+            <div className="mx-auto max-w-4xl space-y-6">
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold">
+                    {t("agentConversations.detail.review.resultEvidence")}
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {t("agentConversations.detail.review.resultEvidenceDescription")}
+                  </p>
+                </div>
+                <TranscriptView entries={assistantTranscript} language={language} />
+                <GenerationEvidence segments={detail.generationTasks} />
+              </section>
+              <AgentRunEvalReview
+                key={detail.run.id}
+                runId={detail.run.id}
+                review={detail.run.review}
+                userId={userId}
+                language={language}
+              />
+            </div>
+          </TabsContent>
           <TabsContent value="conversation" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
             <TranscriptView entries={transcript} language={language} />
           </TabsContent>
           <TabsContent value="timeline" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
-            <TimelineView items={timeline} language={language} />
+            <AgentRunProcessView items={timeline} language={language} />
           </TabsContent>
           <TabsContent value="raw" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

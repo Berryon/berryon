@@ -30,7 +30,7 @@ const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -136,7 +136,6 @@ describe("agent chat server-side brand context", () => {
     await createTestUser({ id: "test-user-id", credits: 1000 });
     const project = await createTestProject("test-user-id");
     projectId = project.id;
-    process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockSubmitGenerationTask.mockReset();
     mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context" });
     mockMessagesStream.mockReset();

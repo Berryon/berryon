@@ -1,7 +1,8 @@
 # Berryon Architecture
 
 > **⚠️ Deprecated provider: Google Vertex AI.** Vertex is currently disabled in all environments
-> (no credentials provisioned). fal.ai is the sole active AI provider. Any mention of Vertex,
+> (no credentials provisioned). fal.ai is the sole active media-generation provider. Agent chat
+> uses the model-adapter boundary described below. Any mention of Vertex,
 > Imagen, or Veo below describes legacy code paths that remain in the tree but are not wired
 > up end-to-end and should not be targeted by new work.
 
@@ -26,9 +27,9 @@
 │ fal          │   Vertex: deprecated, off    │
 └─────────────┘                               │
                                               │
-┌─────────────┐   Direct API         ◄───────┘
-│ Anthropic    │   (agent chat SSE)
-│ Claude       │
+┌─────────────┐   Model protocol     ◄───────┘
+│ Agent model  │   (adapter + SSE)
+│ providers    │
 └─────────────┘
 
 ┌─────────────┐               ┌─────────────┐
@@ -171,7 +172,7 @@ The core architectural pattern. No manual type definitions cross the API boundar
 | `referrals` | Referral events | `referrerId`, `referredId`, `creditsAwarded` |
 | `agent_messages` | Agent chat history | `projectId`, `userId`, `role` (user/assistant), `content` |
 | `agent_runs` | One Agent request execution envelope | `status`, `model`, `userMessageId`, `assistantMessageId` |
-| `agent_events` | Chronological observable Agent events | `runId`, `type`, `payload`, `createdAt` |
+| `agent_events` | Chronological observable Agent events | `runId`, `sequence`, `type`, `payload`, `createdAt` |
 | `agent_steps` | Per-model-turn diagnostics | `runId`, `turnIndex`, `stopReason`, `usage`, `responseContent` |
 
 **Relations:** User has-many of everything. Project has-many (aiImages, agentMessages). All cascade on user delete. Projects use soft-delete (`deletedAt`).
@@ -294,9 +295,12 @@ and other blob artifacts; it is not the primary JSON trace store.
 - `agent_messages` is the user-visible conversation history.
 - `agent_runs` is the execution envelope for one user request and links the exact visible user and
   assistant messages through `userMessageId` and `assistantMessageId`.
-- `agent_events` is the chronological observable record of product and tool execution.
+- `agent_events` is the sequenced, timestamped, tool-call-correlated record of completed model
+  turns and tool execution.
 - `agent_steps` stores diagnostics for each model turn, including stop reason, usage, and retained
   response content.
+- `agent_run_reviews` stores one current admin-authored Eval judgment per Run: result quality,
+  visual richness, process clarity, and optional notes.
 
 The Admin list deliberately reads a compact projection: the linked user prompt plus Run status,
 model, timing, tool, token, and error summaries. Full messages, events, and steps are loaded only
@@ -308,45 +312,77 @@ Admin responses sanitize this retained data at read time. Sensitive keys and sig
 are redacted, and embedded data URLs are removed even from malformed URL-like text. The stored rows
 are not described as pre-sanitized or as a complete, replayable model request.
 
+Turn steps and their events are persisted atomically after a model turn reaches a canonical
+completion. A database-assigned event sequence preserves insertion order without fabricating event
+timestamps; exact within-turn arrays remain in the canonical step snapshot and tool events
+correlate by `toolCallId`.
+If a provider or transport fails before completion, partial text already sent over SSE can remain
+absent from PostgreSQL; Admin is a durable debugging view, not a byte-for-byte network replay.
+
+Agent Run detail hydrates persisted generation-task segments from the matching task row, scoped to
+the same project and user. Older Runs can resolve the same evidence from a persisted tool task ID,
+so an admin can inspect final image/video results rather than only the original queued state. Human
+review scores never mutate the Run trace and are not produced by an LLM judge.
+
 Clearing a conversation deletes its Runs first, cascading their events and steps, and then deletes
 the visible messages in the same transaction. If an in-flight runtime finds that its Run was
 deleted during finalization, it treats deletion as a quiet terminal outcome and does not recreate
 the conversation or record a new failure.
 
-### XML + Tool Use Hybrid Response Format
+### Model Boundary and Response Contract
 
-LLM responses use two complementary mechanisms:
+The Agent runtime consumes a deliberately small provider-neutral contract. It accepts system text
+with an optional cache hint, text history, tools, complete tool calls, tool results, canonical
+finish reasons, normalized usage, request hashes, timing, and abort signals. Provider-native
+assistant content, reasoning/signatures, wire events, and message history remain private inside a
+stateful adapter session.
 
-**XML tags (text output)** for lightweight, frontend-executed actions:
-- `<message>`, `<create_script>`, `<update_script>`, `<move_shape>`, `<delete_shape>`, `<select_shape>`, `<arrange_shapes>`, `<create_character_card>`, `<update_character_card>`, `<done>`
-- Parsed by regex-based `parseXMLActions()` in `xml-parser.ts`
-- Truncation-resilient: completed tags remain valid even if later content is cut off
+| Layer | Responsibility |
+|-------|----------------|
+| `lib/agent-model/anthropic-adapter.ts` | Anthropic Messages wire format and private native history |
+| `routes/agent/stream-turn-parser.ts` | Berryon's `<message>` text envelope |
+| `routes/agent/stream-turn.ts` | Tool validation, confirmation, execution, and SSE |
+| `routes/agent/agent-runtime.ts` | Multi-turn loop, termination, and persistence coordination |
 
-**Anthropic tool_use** (`strict: true`) for server-executed, credit-consuming actions:
-- `generate_image`, `generate_video`, `create_character_card_with_image`, `parse_script`
-- Defined in `tools.ts`, schema-validated by the API
+Visible text uses `<message>` tags. Every canvas or generation action uses a provider-neutral tool
+definition derived from its runtime Zod input schema. The Anthropic adapter projects that definition
+to strict `tool_use`; another protocol implements only a new adapter and factory branch. The runtime,
+SSE, canvas handlers, and Eval runner do not translate whole Anthropic/OpenAI message histories.
 
-Both can coexist in a single response (`tool_choice: "auto"`).
+Tools are validated with Zod before confirmation or dispatch. Invalid and unknown calls never reach
+a handler, and tool feedback is correlated by tool-call ID.
 
 ### Agent Request Lifecycle
 
 1. Authenticate, rate-limit, and validate the request; verify project access and optional moodboard
    ownership; then resolve tools and confirm the applicable provider is ready. All preflight failures
    happen before persistence, so they leave no orphan messages, Runs, or events.
-2. Load prior conversation history and recent diagnostics, then build the prompt and provider
-   inputs. The current user message is appended once after that history; it is not read back from
-   storage and included twice.
+2. Load prior conversation history and recent diagnostics, then build one neutral model request.
+   Production and the lightweight Eval runner share the prompt builders, Zod-derived tools, request
+   policy, adapter factory, and session contract. The current user message is appended once.
 3. Atomically create the Run, its linked user message, and the initial user event. A synchronous
    skill-routing answer may also complete inside this same persistence boundary.
-4. Run up to 20 model turns and execute tools:
-   - Stream response: collect text blocks (XML) + tool_use blocks
-   - Parse XML with `parseXMLActions()`, convert tool_use to action objects
+4. Run up to 20 model turns through one stateful adapter session and execute tools:
+   - Stream neutral text deltas and collect complete canonical tool calls
+   - Parse the `<message>` envelope without reading provider wire events
+   - Validate every tool input before confirmation or execution
    - Emit SSE events: `message_delta`, `action`, `generate_image_start/result/error`
-   - Server-side execution for tool_use actions (generate_image, etc.)
-   - If `<done value="false" />` or `stop_reason: "tool_use"`, continue next turn
+   - Send exact-ID canonical tool results back to the same session when the finish reason is
+     `tool_calls`
 5. Atomically finalize an existing Run together with its linked assistant message, or atomically
    mark an existing Run failed together with its error event. If the Run was deleted while work was
    in flight, finalization stops quietly without recreating records or emitting a new error.
+
+`agent_steps.stopReason` stores the canonical reason (`stop`, `tool_calls`, `max_tokens`, or
+`other`). Provider-native finish reasons are optional diagnostics in `responseContent`. Usage is
+stored with normalized keys. Provider identity is three separate values: actual vendor, protocol,
+and model.
+
+The current lightweight Eval is run with `pnpm agent:eval`; it checks message-envelope behavior,
+exact tool selection, and production Zod input validity without executing DB, SSE, canvas, or paid
+generation side effects. It does not score semantic answer relevance or prove multi-turn execution.
+`pnpm agent:eval:typecheck` keeps its CLI path inside the TypeScript verification boundary. The
+evidence levels and safety gates are defined in [Agent Eval Scope](agent-eval.md).
 
 ### SSE Event Types
 

@@ -1,5 +1,5 @@
-import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
 import type { AgentSkillMetadata } from "@repo/shared";
+import type { AgentSystemBlock } from "../../lib/agent-model/types";
 import {
   type ProductSkillDefinition,
   getProductSkillDefinition,
@@ -71,13 +71,12 @@ export function routeProductSkill({
 
 export function buildProductSkillSystemBlock(
   routeResult: ProductSkillRouteResult,
-): TextBlockParam | null {
+): AgentSystemBlock | null {
   if (routeResult.kind !== "explicit" && routeResult.kind !== "inferred") return null;
   if (!routeResult.skill) return null;
 
   const skill = routeResult.skill;
   return {
-    type: "text",
     text: [
       "## Product Skill",
       `- id: ${skill.id}`,

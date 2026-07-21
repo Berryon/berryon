@@ -126,12 +126,23 @@ export async function finalizeAgentRun(
         updatedAt: new Date(),
       })
       .where(runScope)
-      .returning({ id: agentRuns.id });
+      .returning({ id: agentRuns.id, userMessageId: agentRuns.userMessageId });
 
     if (!existingRun) return { status: "deleted" };
 
     let assistantMessageId: string | null = null;
     if (input.assistantSegments.length > 0) {
+      let assistantMessageCreatedAt = new Date();
+      if (existingRun.userMessageId) {
+        const [userMessage] = await tx
+          .select({ createdAt: agentMessages.createdAt })
+          .from(agentMessages)
+          .where(eq(agentMessages.id, existingRun.userMessageId));
+        if (userMessage && assistantMessageCreatedAt <= userMessage.createdAt) {
+          assistantMessageCreatedAt = new Date(userMessage.createdAt.getTime() + 1);
+        }
+      }
+
       const [assistantMessage] = await tx
         .insert(agentMessages)
         .values({
@@ -139,6 +150,7 @@ export async function finalizeAgentRun(
           userId: input.userId,
           role: "assistant",
           content: input.assistantSegments,
+          createdAt: assistantMessageCreatedAt,
         })
         .returning({ id: agentMessages.id });
       assistantMessageId = assistantMessage.id;

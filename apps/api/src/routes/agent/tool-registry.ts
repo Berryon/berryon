@@ -58,11 +58,3 @@ export function getAgentToolMetadata(
 export function getAgentToolDefinition(name: string): AgentRuntimeToolDefinition | undefined {
   return agentToolRegistry.find((tool) => tool.name === name);
 }
-
-export function shouldDisableParallelToolUse(
-  tools: readonly { name: string }[],
-  registry: readonly AgentToolDefinition[] = agentToolDefinitions,
-): boolean {
-  const registryByName = new Map(registry.map((tool) => [tool.name, tool]));
-  return tools.some((tool) => registryByName.get(tool.name)?.parallelSafe !== true);
-}

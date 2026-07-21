@@ -20,7 +20,7 @@ const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -127,7 +127,6 @@ describe("Agent chat message segments", () => {
     await cleanupDatabase();
     const testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
     testProject = await createTestProject(testUser.id);
-    process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockSubmitGenerationTask.mockReset();
   });
@@ -214,7 +213,7 @@ describe("Agent chat message segments", () => {
     const eventRows = (await database.execute(sql`
       SELECT type, payload FROM "agent_events"
       WHERE project_id = ${testProject.id}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
     expect(eventRows.map((event) => event.type)).toEqual([
       "text_segment",

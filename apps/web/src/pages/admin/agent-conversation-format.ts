@@ -83,13 +83,13 @@ export function buildConversationTimeline(
   steps: AdminAgentConversationStep[],
 ): AgentConversationTimelineItem[] {
   const records = [
-    ...events.map((record, order) => ({
+    ...events.map((record) => ({
       item: { kind: "event" as const, id: record.id, createdAt: record.createdAt, record },
-      order,
+      order: record.sequence,
     })),
     ...steps.map((record, index) => ({
       item: { kind: "step" as const, id: record.id, createdAt: record.createdAt, record },
-      order: events.length + index,
+      order: (events.at(-1)?.sequence ?? 0) + index + 1,
     })),
   ];
 

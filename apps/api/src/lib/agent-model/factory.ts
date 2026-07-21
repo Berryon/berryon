@@ -18,13 +18,29 @@ export function createAgentModelAdapter(env: AgentModelFactoryEnv): AgentModelAd
   }
 
   const provider = resolveProvider(env.AGENT_MODEL_PROVIDER, env.ANTHROPIC_BASE_URL);
+  const baseURL = normalizeBaseURL(env.ANTHROPIC_BASE_URL);
   const client = new Anthropic({
     apiKey: env.ANTHROPIC_API_KEY,
-    ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}),
+    authToken: null,
+    baseURL,
     timeout: MODEL_REQUEST_TIMEOUT_MS,
   });
 
   return createAnthropicMessagesAdapter({ client, model: env.ANTHROPIC_MODEL, provider });
+}
+
+export function formatAgentModelBaseURLForLogs(configuredBaseURL: string | undefined): string {
+  try {
+    const url = new URL(normalizeBaseURL(configuredBaseURL));
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    const path = url.pathname.replace(/\/+$/, "");
+    return `${url.origin}${path}`;
+  } catch {
+    return "(invalid endpoint)";
+  }
 }
 
 function resolveProvider(
@@ -42,4 +58,20 @@ function resolveProvider(
   } catch {
     return "anthropic-compatible";
   }
+}
+
+function normalizeBaseURL(configuredBaseURL: string | undefined): string {
+  if (!configuredBaseURL) return DEFAULT_ANTHROPIC_ORIGIN;
+
+  const withoutTrailingSlashes = configuredBaseURL.replace(/\/+$/, "");
+  try {
+    const url = new URL(withoutTrailingSlashes);
+    if (url.origin === DEFAULT_ANTHROPIC_ORIGIN && ["/", "/v1"].includes(url.pathname)) {
+      return DEFAULT_ANTHROPIC_ORIGIN;
+    }
+  } catch {
+    // The environment schema validates URLs before production calls this factory.
+  }
+
+  return withoutTrailingSlashes;
 }

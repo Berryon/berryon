@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { env } from "../../env";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -31,7 +32,7 @@ const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -60,7 +61,7 @@ describe("Agent Chat Route", () => {
     testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
     testProject = await createTestProject(testUser.id);
     validRequestBody.projectId = testProject.id;
-    process.env.ANTHROPIC_API_KEY = "test-api-key";
+    env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementation(() =>
       createMockXMLStream("<message>I can see your canvas!</message>"),
@@ -135,7 +136,7 @@ describe("Agent Chat Route", () => {
     });
 
     it("should return 503 when ANTHROPIC_API_KEY is not set", async () => {
-      process.env.ANTHROPIC_API_KEY = "";
+      env.ANTHROPIC_API_KEY = "";
 
       const app = createTestApp();
       const res = await app.request("/chat", {
@@ -459,7 +460,7 @@ describe("Agent Chat Route", () => {
       const rows = (await database.execute(sql`
         SELECT role, content FROM "agent_messages"
         WHERE project_id = ${testProject.id}
-        ORDER BY created_at ASC
+        ORDER BY created_at ASC, id ASC
       `)) as unknown as Array<{
         role: string;
         content: Array<{ type: string; content?: string; items?: unknown[] }>;

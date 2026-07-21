@@ -149,7 +149,7 @@ describe("POST /api/admin/agent-conversations/list", () => {
       usage: {
         inputTokens: 5,
         outputTokens: 6,
-        cacheCreationInputTokens: 7,
+        cacheWriteInputTokens: 7,
         cacheReadInputTokens: 8,
       },
     });
@@ -360,6 +360,19 @@ describe("POST /api/admin/agent-conversations/detail", () => {
     });
     const eventTime = new Date("2026-07-21T05:00:01.000Z");
     await seedAgentEvent({
+      id: "00000000-0000-4000-8000-000000000701",
+      runId: run.id,
+      projectId: project.id,
+      userId: owner.id,
+      type: "tool_call",
+      payload: {
+        toolCallId: "call-1",
+        toolName: "generate_image",
+        input: { apiKey: "event-api-secret" },
+      },
+      createdAt: eventTime,
+    });
+    await seedAgentEvent({
       id: "00000000-0000-4000-8000-000000000702",
       runId: run.id,
       projectId: project.id,
@@ -376,19 +389,6 @@ describe("POST /api/admin/agent-conversations/detail", () => {
       type: "text_segment",
       payload: { role: "assistant", text: "Sanitized detail answer" },
       createdAt: new Date(eventTime.getTime() + 1),
-    });
-    await seedAgentEvent({
-      id: "00000000-0000-4000-8000-000000000701",
-      runId: run.id,
-      projectId: project.id,
-      userId: owner.id,
-      type: "tool_call",
-      payload: {
-        toolCallId: "call-1",
-        toolName: "generate_image",
-        input: { apiKey: "event-api-secret" },
-      },
-      createdAt: eventTime,
     });
     await seedAgentStep({
       id: "00000000-0000-4000-8000-000000000802",

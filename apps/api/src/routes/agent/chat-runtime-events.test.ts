@@ -24,7 +24,7 @@ const mockMessagesStream = vi.fn();
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -193,7 +193,6 @@ describe("Agent chat runtime events", () => {
     await createTestUser({ id: "test-user-id", credits: 1000 });
     const project = await createTestProject("test-user-id");
     projectId = project.id;
-    process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementation(() => createMockStream());
   });
@@ -251,7 +250,7 @@ describe("Agent chat runtime events", () => {
       SELECT type, payload
       FROM "agent_events"
       WHERE run_id = ${runs[0].id}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
     expect(events.map((event) => event.type)).toEqual([
       "text_segment",
@@ -301,20 +300,26 @@ describe("Agent chat runtime events", () => {
       turn_index: 0,
       provider: "anthropic",
       model: runs[0].model,
-      stop_reason: "end_turn",
+      stop_reason: "stop",
     });
     expect(steps[0].response_content).toMatchObject({
       rawText: "<message>Runtime ready.</message>",
-      messageContent: [
-        { type: "text", text: "<message>Runtime ready.</message>" },
+      finishReason: "stop",
+      providerFinishReason: "end_turn",
+      modelIdentity: {
+        provider: "anthropic",
+        protocol: "anthropic-messages",
+        model: runs[0].model,
+      },
+      toolUseBlocks: [
         {
-          type: "tool_use",
-          id: "toolu_01",
+          toolUseId: "toolu_01",
           name: "select_shape",
           input: { shapeIds: ["shape:1"] },
         },
       ],
     });
+    expect(steps[0].response_content).not.toHaveProperty("messageContent");
   });
 
   it("marks the run failed and persists an error event when streaming fails", async () => {
@@ -364,7 +369,7 @@ describe("Agent chat runtime events", () => {
       SELECT type, payload
       FROM "agent_events"
       WHERE run_id = ${runs[0].id}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
     expect(events.map((event) => event.type)).toEqual(["text_segment", "error"]);
     expect(events[1].payload).toMatchObject({
@@ -409,7 +414,7 @@ describe("Agent chat runtime events", () => {
       SELECT type, payload
       FROM "agent_events"
       WHERE run_id = ${runs[0].id}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
 
     expect(events.map((event) => event.type)).not.toContain("confirmation_request");
@@ -460,7 +465,7 @@ describe("Agent chat runtime events", () => {
       SELECT type, payload
       FROM "agent_events"
       WHERE project_id = ${projectId} AND user_id = 'test-user-id'
-      ORDER BY created_at ASC, id ASC
+      ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
     const toolStatus = events.find((event) => event.type === "tool_status");
 

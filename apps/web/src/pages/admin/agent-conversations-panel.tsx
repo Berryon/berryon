@@ -25,6 +25,7 @@ import { CaretLeft, CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import {
   AGENT_RUN_STATUSES,
   type AdminAgentConversationListInput,
+  type AdminAgentConversationReviewStatus,
   type AdminAgentConversationSummary,
   type AgentRunStatus,
 } from "@repo/shared";
@@ -36,11 +37,13 @@ import { AgentRunDetailSheet } from "./agent-run-detail-sheet";
 
 const PAGE_SIZE = 20;
 const ALL_STATUSES = "all";
+const ALL_REVIEWS = "all";
 const STATUS_OPTIONS = AGENT_RUN_STATUSES;
 
 type Filters = {
   search: string;
   status: typeof ALL_STATUSES | AgentRunStatus;
+  reviewStatus: typeof ALL_REVIEWS | AdminAgentConversationReviewStatus;
   model: string;
   from: string;
   to: string;
@@ -49,6 +52,7 @@ type Filters = {
 const EMPTY_FILTERS: Filters = {
   search: "",
   status: ALL_STATUSES,
+  reviewStatus: ALL_REVIEWS,
   model: "",
   from: "",
   to: "",
@@ -64,6 +68,7 @@ function buildListInput(page: number, filters: Filters): AdminAgentConversationL
     limit: PAGE_SIZE,
     ...(filters.search.trim() ? { search: filters.search.trim() } : {}),
     ...(filters.status !== ALL_STATUSES ? { status: filters.status } : {}),
+    ...(filters.reviewStatus !== ALL_REVIEWS ? { reviewStatus: filters.reviewStatus } : {}),
     ...(filters.model.trim() ? { model: filters.model.trim() } : {}),
     ...(filters.from ? { from: toIsoDateTime(filters.from) } : {}),
     ...(filters.to ? { to: toIsoDateTime(filters.to) } : {}),
@@ -123,7 +128,7 @@ function AgentConversationTableBody({
   if (isLoading) {
     return (
       <TableRow>
-        <TableCell colSpan={11} className="h-32 text-center text-muted-foreground">
+        <TableCell colSpan={12} className="h-32 text-center text-muted-foreground">
           {t("agentConversations.loading")}
         </TableCell>
       </TableRow>
@@ -133,7 +138,7 @@ function AgentConversationTableBody({
   if (isError) {
     return (
       <TableRow>
-        <TableCell colSpan={11} className="h-32 text-center">
+        <TableCell colSpan={12} className="h-32 text-center">
           <div className="space-y-3">
             <p className="text-sm text-destructive">{t("agentConversations.fetchFailed")}</p>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
@@ -148,7 +153,7 @@ function AgentConversationTableBody({
   if (!runs || runs.length === 0) {
     return (
       <TableRow>
-        <TableCell colSpan={11} className="h-32 text-center text-muted-foreground">
+        <TableCell colSpan={12} className="h-32 text-center text-muted-foreground">
           {t("agentConversations.empty")}
         </TableCell>
       </TableRow>
@@ -216,6 +221,15 @@ function AgentConversationTableBody({
       <TableCell className="whitespace-nowrap text-right font-mono text-xs">
         {formatDuration(run.durationMs, language)}
       </TableCell>
+      <TableCell>
+        <Badge variant={run.review ? "secondary" : "outline"} className="whitespace-nowrap">
+          {t(
+            run.review
+              ? "agentConversations.reviewStatus.reviewed"
+              : "agentConversations.reviewStatus.unreviewed",
+          )}
+        </Badge>
+      </TableCell>
       <TableCell className="text-right">
         <Button
           type="button"
@@ -271,7 +285,7 @@ export function AgentConversationsPanel() {
   return (
     <div className="space-y-4">
       <form
-        className="grid gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(14rem,2fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)_auto]"
+        className="grid gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(14rem,2fr)_repeat(3,minmax(9rem,1fr))_repeat(2,minmax(11rem,1fr))_auto]"
         onSubmit={applyFilters}
       >
         <div className="space-y-1.5">
@@ -290,6 +304,33 @@ export function AgentConversationsPanel() {
               className="h-9 rounded-md bg-background pl-9"
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label id="agent-run-review-label" className="text-xs text-muted-foreground">
+            {t("agentConversations.filters.review")}
+          </Label>
+          <Select
+            value={draftFilters.reviewStatus}
+            onValueChange={(reviewStatus: Filters["reviewStatus"]) =>
+              setDraftFilters((current) => ({ ...current, reviewStatus }))
+            }
+          >
+            <SelectTrigger aria-labelledby="agent-run-review-label" className="bg-background">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_REVIEWS}>
+                {t("agentConversations.filters.allReviews")}
+              </SelectItem>
+              <SelectItem value="unreviewed">
+                {t("agentConversations.reviewStatus.unreviewed")}
+              </SelectItem>
+              <SelectItem value="reviewed">
+                {t("agentConversations.reviewStatus.reviewed")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-1.5">
@@ -376,7 +417,7 @@ export function AgentConversationsPanel() {
 
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="overflow-x-auto">
-          <Table className="min-w-[1180px]">
+          <Table className="min-w-[1280px]">
             <TableHeader className="bg-muted/50">
               <TableRow>
                 <TableHead>{t("agentConversations.table.started")}</TableHead>
@@ -391,6 +432,7 @@ export function AgentConversationsPanel() {
                 <TableHead className="text-right">
                   {t("agentConversations.table.duration")}
                 </TableHead>
+                <TableHead>{t("agentConversations.table.review")}</TableHead>
                 <TableHead className="text-right">
                   {t("agentConversations.table.actions")}
                 </TableHead>

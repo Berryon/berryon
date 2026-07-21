@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { env } from "../../env";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -22,7 +23,7 @@ const mockMessagesStream = vi.fn();
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -55,16 +56,12 @@ function createMockXMLStream(xmlText: string) {
 }
 
 async function withEmptyAnthropicApiKey(callback: () => Promise<void>) {
-  const originalApiKey = process.env.ANTHROPIC_API_KEY;
-  process.env.ANTHROPIC_API_KEY = "";
+  const originalApiKey = env.ANTHROPIC_API_KEY;
+  env.ANTHROPIC_API_KEY = "";
   try {
     await callback();
   } finally {
-    if (originalApiKey === undefined) {
-      Reflect.deleteProperty(process.env, "ANTHROPIC_API_KEY");
-    } else {
-      process.env.ANTHROPIC_API_KEY = originalApiKey;
-    }
+    env.ANTHROPIC_API_KEY = originalApiKey;
   }
 }
 
@@ -84,7 +81,7 @@ describe("Agent Chat Skill Runtime", () => {
     const user = await createTestUser({ id: "test-user-id", credits: 1000 });
     const project = await createTestProject(user.id);
     validRequestBody.projectId = project.id;
-    process.env.ANTHROPIC_API_KEY = "test-api-key";
+    env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementation(() =>
       createMockXMLStream("<message>I can see your canvas!</message>"),
@@ -141,9 +138,9 @@ describe("Agent Chat Skill Runtime", () => {
   });
 
   it("persists a completed Skill Router choice without an API key", async () => {
-    expect(process.env.ANTHROPIC_API_KEY).toBe("test-api-key");
+    expect(env.ANTHROPIC_API_KEY).toBe("test-api-key");
     await withEmptyAnthropicApiKey(async () => {
-      expect(process.env.ANTHROPIC_API_KEY).toBe("");
+      expect(env.ANTHROPIC_API_KEY).toBe("");
       const app = createTestApp();
       const res = await app.request("/chat", {
         method: "POST",
@@ -176,7 +173,7 @@ describe("Agent Chat Skill Runtime", () => {
       const events = (await database.execute(sql`
         SELECT run_id, type, payload FROM "agent_events"
         WHERE project_id = ${validRequestBody.projectId}
-        ORDER BY created_at ASC, id ASC
+        ORDER BY sequence ASC
       `)) as unknown as Array<{
         run_id: string;
         type: string;
@@ -203,6 +200,6 @@ describe("Agent Chat Skill Runtime", () => {
       });
       expect(mockMessagesStream).not.toHaveBeenCalled();
     });
-    expect(process.env.ANTHROPIC_API_KEY).toBe("test-api-key");
+    expect(env.ANTHROPIC_API_KEY).toBe("test-api-key");
   });
 });

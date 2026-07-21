@@ -72,26 +72,55 @@ function createMockXMLStream(xmlText: string) {
   return createMockStreamWithTools(xmlText, [], "end_turn");
 }
 
-function createMockStreamWithFinalMessage(
-  xmlText: string,
-  tools: Array<{ id: string; name: string; input: Record<string, unknown> }>,
-  finalContent: unknown[],
+type MockContentBlock =
+  | { type: "text"; text: string }
+  | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> };
+
+function createMockStreamWithContent(
+  content: MockContentBlock[],
   stopReason = "tool_use",
   usage: Record<string, number> = { input_tokens: 10, output_tokens: 20 },
 ) {
   return {
-    ...createMockStreamWithTools(xmlText, tools, stopReason),
-    finalMessage: vi.fn().mockResolvedValue({
-      id: "msg-final",
-      type: "message",
-      role: "assistant",
-      model: "claude-sonnet-4-6",
-      content: finalContent,
-      stop_reason: stopReason,
-      stop_sequence: null,
-      usage,
-      container: null,
-    }),
+    [Symbol.asyncIterator]: async function* () {
+      yield { type: "message_start" as const, message: { usage } };
+      for (let index = 0; index < content.length; index++) {
+        const block = content[index];
+        if (block.type === "text") {
+          yield {
+            type: "content_block_start" as const,
+            index,
+            content_block: { type: "text" as const, text: "" },
+          };
+          yield {
+            type: "content_block_delta" as const,
+            index,
+            delta: { type: "text_delta" as const, text: block.text },
+          };
+        } else {
+          yield {
+            type: "content_block_start" as const,
+            index,
+            content_block: {
+              type: "tool_use" as const,
+              id: block.id,
+              name: block.name,
+              input: {},
+            },
+          };
+          yield {
+            type: "content_block_delta" as const,
+            index,
+            delta: {
+              type: "input_json_delta" as const,
+              partial_json: JSON.stringify(block.input),
+            },
+          };
+        }
+        yield { type: "content_block_stop" as const, index };
+      }
+      yield { type: "message_delta" as const, delta: { stop_reason: stopReason } };
+    },
   };
 }
 
@@ -99,7 +128,7 @@ const mockMessagesStream = vi.fn();
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -132,7 +161,6 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
     testProject = await createTestProject(testUser.id);
     validRequestBody.projectId = testProject.id;
-    process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementation(() => createMockXMLStream("<message>Hello</message>"));
   });
@@ -287,8 +315,8 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     expect(mockMessagesStream).toHaveBeenCalledTimes(2);
   });
 
-  it("should pass full final message content to the next assistant turn", async () => {
-    const finalContent = [
+  it("should reconstruct full provider content for the next assistant turn", async () => {
+    const finalContent: MockContentBlock[] = [
       { type: "text", text: "<message>Canonical final content.</message>" },
       {
         type: "tool_use",
@@ -301,24 +329,17 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     mockMessagesStream.mockImplementation((...args: unknown[]) => {
       callCount++;
       if (callCount === 1) {
-        return createMockStreamWithFinalMessage(
-          "<message>Streamed partial content.</message>",
-          [
-            {
-              id: "toolu_01",
-              name: "move_shape",
-              input: { shapeId: "shape:1", x: 100, y: 200 },
-            },
-          ],
-          finalContent,
-        );
+        return createMockStreamWithContent(finalContent);
       }
 
       const callArgs = args[0] as {
         messages: Array<{ role: string; content: string | unknown[] }>;
       };
       const assistantMessage = callArgs.messages.find((message) => message.role === "assistant");
-      expect(assistantMessage?.content).toEqual(finalContent);
+      expect(assistantMessage?.content).toEqual([
+        expect.objectContaining(finalContent[0]),
+        finalContent[1],
+      ]);
       return createMockXMLStream("<message>Done!</message>");
     });
 
@@ -336,7 +357,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
   });
 
   it("should continue multiple tool results with matching ids and persist step metadata", async () => {
-    const firstTurnContent = [
+    const firstTurnContent: MockContentBlock[] = [
       { type: "text", text: "<message>Updating the canvas.</message>" },
       {
         type: "tool_use",
@@ -351,34 +372,19 @@ describe("Agent Chat - Multi-Turn Loop", () => {
         input: { shapeIds: ["shape:1"] },
       },
     ];
-    const secondTurnContent = [{ type: "text", text: "<message>Done!</message>" }];
+    const secondTurnContent: MockContentBlock[] = [
+      { type: "text", text: "<message>Done!</message>" },
+    ];
     let callCount = 0;
     mockMessagesStream.mockImplementation((...args: unknown[]) => {
       callCount++;
       if (callCount === 1) {
-        return createMockStreamWithFinalMessage(
-          "<message>Updating the canvas.</message>",
-          [
-            {
-              id: "toolu_move",
-              name: "move_shape",
-              input: { shapeId: "shape:1", x: 100, y: 200 },
-            },
-            {
-              id: "toolu_select",
-              name: "select_shape",
-              input: { shapeIds: ["shape:1"] },
-            },
-          ],
-          firstTurnContent,
-          "tool_use",
-          {
-            input_tokens: 111,
-            output_tokens: 222,
-            cache_creation_input_tokens: 7,
-            cache_read_input_tokens: 13,
-          },
-        );
+        return createMockStreamWithContent(firstTurnContent, "tool_use", {
+          input_tokens: 111,
+          output_tokens: 222,
+          cache_creation_input_tokens: 7,
+          cache_read_input_tokens: 13,
+        });
       }
 
       const callArgs = args[0] as {
@@ -390,13 +396,10 @@ describe("Agent Chat - Multi-Turn Loop", () => {
         expect.objectContaining({ type: "tool_result", tool_use_id: "toolu_move" }),
         expect.objectContaining({ type: "tool_result", tool_use_id: "toolu_select" }),
       ]);
-      return createMockStreamWithFinalMessage(
-        "<message>Done!</message>",
-        [],
-        secondTurnContent,
-        "end_turn",
-        { input_tokens: 333, output_tokens: 444 },
-      );
+      return createMockStreamWithContent(secondTurnContent, "end_turn", {
+        input_tokens: 333,
+        output_tokens: 444,
+      });
     });
 
     const app = createTestApp();
@@ -429,15 +432,15 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     }>;
     expect(steps).toHaveLength(2);
     expect(steps.map((step) => step.turn_index)).toEqual([0, 1]);
-    expect(steps.map((step) => step.stop_reason)).toEqual(["tool_use", "end_turn"]);
+    expect(steps.map((step) => step.stop_reason)).toEqual(["tool_calls", "stop"]);
     expect(steps[0].usage).toMatchObject({
-      input_tokens: 111,
-      output_tokens: 222,
-      cache_creation_input_tokens: 7,
-      cache_read_input_tokens: 13,
-      estimated_context_tokens: expect.any(Number),
+      inputTokens: 111,
+      outputTokens: 222,
+      cacheWriteInputTokens: 7,
+      cacheReadInputTokens: 13,
+      estimatedContextTokens: expect.any(Number),
     });
-    expect(steps[1].usage).toMatchObject({ input_tokens: 333, output_tokens: 444 });
+    expect(steps[1].usage).toMatchObject({ inputTokens: 333, outputTokens: 444 });
     for (const step of steps) {
       expect(step.model).toBeTruthy();
       expect(step.request_hash).toMatch(/^[a-f0-9]{64}$/);

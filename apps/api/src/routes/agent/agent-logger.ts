@@ -248,7 +248,7 @@ export function createTurnLog(
   if (!partial.hasMessageTag && partial.toolUseBlocks.length > 0) {
     anomalies.push("TOOL_USE_WITHOUT_MESSAGE");
   }
-  if (partial.stopReason === "tool_use" && partial.toolUseBlocks.length === 0) {
+  if (partial.stopReason === "tool_calls" && partial.toolUseBlocks.length === 0) {
     anomalies.push("TOOL_USE_STOP_BUT_NO_TOOLS");
   }
   if (partial.ttfcMs !== null && partial.ttfcMs > 5000) {

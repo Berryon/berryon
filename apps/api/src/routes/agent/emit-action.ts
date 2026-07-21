@@ -6,7 +6,7 @@ import type {
   ToolExecutionStatus,
 } from "./tool-execution";
 import { type AgentRuntimeToolDefinition, getAgentToolDefinition } from "./tool-registry";
-import type { ToolUseAction } from "./tool-result";
+import type { ToolUseAction, UntrustedToolUseCall } from "./tool-result";
 
 export type {
   EmitActionContext,
@@ -32,7 +32,7 @@ export type PrepareToolActionResult =
   | { success: false; status: ToolExecutionStatus };
 
 export async function emitToolAction(
-  tool: ToolUseAction,
+  tool: UntrustedToolUseCall,
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<ToolExecutionStatus> {
@@ -42,8 +42,9 @@ export async function emitToolAction(
 }
 
 export async function prepareToolAction(
-  tool: ToolUseAction,
+  tool: UntrustedToolUseCall,
   ctx: EmitActionContext,
+  allowedToolNames?: ReadonlySet<string>,
 ): Promise<PrepareToolActionResult> {
   const definition = getAgentToolDefinition(tool.name);
   const baseStatus: ToolStatusBase = {
@@ -54,6 +55,16 @@ export async function prepareToolAction(
     costsCredits: definition?.costsCredits,
     requiresConfirmation: definition?.requiresConfirmation,
   };
+
+  if (allowedToolNames && !allowedToolNames.has(tool.name)) {
+    const error = `Tool not available for this session: ${tool.name}`;
+    actionLogger.warn({ toolName: tool.name, toolCallId: tool.toolUseId }, error);
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[${tool.name}] Error: ${error}`,
+    });
+    return { success: false, status: { ...baseStatus, status: "error", error } };
+  }
 
   if (!definition?.handler) {
     const error = `Unknown tool: ${tool.name}`;
@@ -85,7 +96,7 @@ export async function prepareToolAction(
   return {
     success: true,
     action: {
-      tool: { ...tool, input: parsedInput.data },
+      tool: { ...tool, input: parsedInput.data } as ToolUseAction,
       definition: definition as AgentRuntimeToolDefinition & { handler: AgentToolHandler },
       baseStatus,
     },

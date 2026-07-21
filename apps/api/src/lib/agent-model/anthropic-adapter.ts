@@ -13,14 +13,14 @@ import type {
   AgentModelUsage,
 } from "./types";
 
-interface AnthropicMessageStream extends AsyncIterable<Anthropic.MessageStreamEvent> {
-  abort: () => void;
-  finalMessage?: () => Promise<Anthropic.Message>;
-}
+interface AnthropicMessageStream extends AsyncIterable<Anthropic.MessageStreamEvent> {}
 
 export interface AnthropicMessagesClient {
   messages: {
-    stream: (request: Anthropic.MessageStreamParams) => AnthropicMessageStream;
+    create: (
+      request: Anthropic.MessageCreateParamsStreaming,
+      options?: { signal?: AbortSignal },
+    ) => PromiseLike<AnthropicMessageStream>;
   };
 }
 
@@ -156,8 +156,8 @@ async function executeTurn(
   signal: AbortSignal | undefined,
   emitText: (text: string) => void,
 ): Promise<AgentModelCompletion> {
-  appendToolResults(state.messages, toolResults);
-  const providerRequest = buildProviderRequest(model, state.request, state.messages);
+  const turnMessages = withToolResults(state.messages, toolResults);
+  const providerRequest = buildProviderRequest(model, state.request, turnMessages);
   const requestHash = hashProviderRequest(providerRequest);
   const startedAt = performance.now();
   let firstChunkAt: number | null = null;
@@ -165,21 +165,24 @@ async function executeTurn(
   const streamUsage: StreamUsageSnapshot = {};
   let hasStreamUsage = false;
   let providerFinishReason: string | undefined;
-  const messageStream = client.messages.stream(providerRequest);
-  const abortHandler = () => messageStream.abort();
+  const providerAbortController = new AbortController();
+  const abortHandler = () => providerAbortController.abort();
 
   if (signal?.aborted) {
-    messageStream.abort();
+    providerAbortController.abort();
   } else {
     signal?.addEventListener("abort", abortHandler, { once: true });
   }
 
   try {
-    if (!signal?.aborted) {
-      try {
+    try {
+      const messageStream = await client.messages.create(providerRequest, {
+        signal: providerAbortController.signal,
+      });
+      if (!providerAbortController.signal.aborted) {
         for await (const event of messageStream) {
           if (firstChunkAt === null) firstChunkAt = performance.now();
-          if (signal?.aborted) break;
+          if (providerAbortController.signal.aborted) break;
           if (event.type === "message_start") {
             hasStreamUsage = mergeUsage(streamUsage, event.message.usage) || hasStreamUsage;
           } else if (event.type === "message_delta") {
@@ -193,39 +196,37 @@ async function executeTurn(
             if (event.delta.type === "text_delta") emitText(event.delta.text);
           }
         }
-      } catch (error) {
-        if (!signal?.aborted) throw error;
       }
+    } catch (error) {
+      if (!providerAbortController.signal.aborted) throw error;
     }
   } finally {
     signal?.removeEventListener("abort", abortHandler);
   }
 
-  const aborted = signal?.aborted === true;
-  const finalMessage =
-    !aborted && messageStream.finalMessage ? await messageStream.finalMessage() : null;
-  const fallbackContent = buildFallbackContent(blocks);
-  const assistantContent = finalMessage?.content ?? fallbackContent;
-  providerFinishReason = finalMessage?.stop_reason ?? providerFinishReason;
+  const aborted = providerAbortController.signal.aborted;
+  if (aborted) throw createAbortError();
+  const assistantContent = buildFallbackContent(blocks);
 
-  if (!aborted && assistantContent.length > 0) {
-    state.messages.push({
-      role: "assistant",
-      content: assistantContent as unknown as Anthropic.ContentBlockParam[],
-    });
+  state.messages = turnMessages;
+  if (assistantContent.length > 0) {
+    state.messages = [
+      ...state.messages,
+      {
+        role: "assistant",
+        content: assistantContent as unknown as Anthropic.ContentBlockParam[],
+      },
+    ];
   }
 
-  const usage = finalMessage?.usage
-    ? normalizeUsage(finalMessage.usage)
-    : hasStreamUsage
-      ? normalizeUsage(streamUsage)
-      : null;
+  const usage = hasStreamUsage ? normalizeUsage(streamUsage) : null;
   const finishedAt = performance.now();
+  const toolCalls = extractToolCalls(assistantContent);
 
   return {
-    finishReason: normalizeFinishReason(providerFinishReason),
+    finishReason: normalizeFinishReason(providerFinishReason, toolCalls.length > 0),
     ...(providerFinishReason ? { providerFinishReason } : {}),
-    toolCalls: extractToolCalls(assistantContent),
+    toolCalls,
     usage,
     requestHash,
     timing: {
@@ -239,8 +240,9 @@ function buildProviderRequest(
   model: string,
   request: AgentModelSessionRequest,
   messages: Anthropic.MessageParam[],
-): Anthropic.MessageStreamParams {
+): Anthropic.MessageCreateParamsStreaming {
   return {
+    stream: true,
     model,
     max_tokens: request.maxOutputTokens,
     system: request.system.map((block) => ({
@@ -256,20 +258,23 @@ function buildProviderRequest(
   };
 }
 
-function appendToolResults(
+function withToolResults(
   messages: Anthropic.MessageParam[],
   toolResults: AgentModelToolResult[] | undefined,
-) {
-  if (!toolResults || toolResults.length === 0) return;
-  messages.push({
-    role: "user",
-    content: toolResults.map((result) => ({
-      type: "tool_result",
-      tool_use_id: result.toolCallId,
-      content: result.content,
-      is_error: result.isError,
-    })),
-  });
+): Anthropic.MessageParam[] {
+  if (!toolResults || toolResults.length === 0) return messages.slice();
+  return [
+    ...messages,
+    {
+      role: "user",
+      content: toolResults.map((result) => ({
+        type: "tool_result",
+        tool_use_id: result.toolCallId,
+        content: result.content,
+        is_error: result.isError,
+      })),
+    },
+  ];
 }
 
 function createStreamBlock(block: Anthropic.ContentBlock): StreamBlock | null {
@@ -346,7 +351,8 @@ function extractToolCalls(content: Anthropic.ContentBlock[]): AgentModelToolCall
     .map((block) => ({ toolCallId: block.id, name: block.name, input: block.input }));
 }
 
-function mergeUsage(target: StreamUsageSnapshot, source: StreamUsageSnapshot): boolean {
+function mergeUsage(target: StreamUsageSnapshot, source: StreamUsageSnapshot | undefined): boolean {
+  if (!source) return false;
   let changed = false;
   for (const key of [
     "input_tokens",
@@ -376,11 +382,21 @@ function normalizeUsage(source: StreamUsageSnapshot): AgentModelUsage {
   };
 }
 
-function normalizeFinishReason(reason: string | undefined): AgentModelFinishReason {
+function normalizeFinishReason(
+  reason: string | undefined,
+  hasToolCalls: boolean,
+): AgentModelFinishReason {
   if (reason === "end_turn" || reason === "stop_sequence") return "stop";
   if (reason === "tool_use") return "tool_calls";
   if (reason === "max_tokens") return "max_tokens";
+  if (!reason && hasToolCalls) return "tool_calls";
   return "other";
+}
+
+function createAbortError(): Error {
+  const error = new Error("Agent model turn aborted");
+  error.name = "AbortError";
+  return error;
 }
 
 function hashProviderRequest(request: unknown): string {

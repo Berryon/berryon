@@ -4,13 +4,48 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { db } from "../db";
 import { createTestProject, createTestUser } from "../test/setup";
-import { agentEvents, agentMessages, agentRuns, agentSteps } from "./schema";
+import { agentEvents, agentMessages, agentRunReviews, agentRuns, agentSteps } from "./schema";
 
 describe("agent runtime schema contract", () => {
   it("exposes agent runtime tables from the shared database schema", () => {
     expect(getTableName(agentRuns)).toBe("agent_runs");
     expect(getTableName(agentEvents)).toBe("agent_events");
     expect(getTableName(agentSteps)).toBe("agent_steps");
+    expect(getTableName(agentRunReviews)).toBe("agent_run_reviews");
+  });
+
+  it("stores one bounded human review per Run", () => {
+    const columns = getTableColumns(agentRunReviews);
+    const checks = getTableConfig(agentRunReviews).checks.map((tableCheck) => tableCheck.name);
+
+    expect(columns.runId.primary).toBe(true);
+    expect(columns.reviewerUserId.notNull).toBe(true);
+    expect(checks).toEqual(
+      expect.arrayContaining([
+        "agent_run_reviews_result_score_check",
+        "agent_run_reviews_visual_richness_score_check",
+        "agent_run_reviews_process_score_check",
+      ]),
+    );
+  });
+
+  it("rejects review scores outside 1-5 at the database boundary", async () => {
+    const reviewer = await createTestUser();
+    const project = await createTestProject(reviewer.id);
+    const [run] = await db
+      .insert(agentRuns)
+      .values({ projectId: project.id, userId: reviewer.id })
+      .returning({ id: agentRuns.id });
+
+    await expect(
+      db.insert(agentRunReviews).values({
+        runId: run.id,
+        reviewerUserId: reviewer.id,
+        resultScore: 0,
+        visualRichnessScore: 3,
+        processScore: 3,
+      }),
+    ).rejects.toThrow();
   });
 
   it("exposes a nullable assistant message link on agent runs", () => {
@@ -33,6 +68,39 @@ describe("agent runtime schema contract", () => {
         "agent_runs_assistant_message_id_idx",
         "agent_messages_project_created_id_idx",
       ]),
+    );
+  });
+
+  it("assigns a durable insertion sequence to Agent events", async () => {
+    const owner = await createTestUser();
+    const project = await createTestProject(owner.id);
+    const [run] = await db
+      .insert(agentRuns)
+      .values({ projectId: project.id, userId: owner.id })
+      .returning({ id: agentRuns.id });
+    const events = await db
+      .insert(agentEvents)
+      .values([
+        {
+          runId: run.id,
+          projectId: project.id,
+          userId: owner.id,
+          type: "text_segment",
+          payload: { role: "assistant", text: "First" },
+        },
+        {
+          runId: run.id,
+          projectId: project.id,
+          userId: owner.id,
+          type: "text_segment",
+          payload: { role: "assistant", text: "Second" },
+        },
+      ])
+      .returning({ sequence: agentEvents.sequence });
+
+    expect(events[1].sequence).toBe(events[0].sequence + 1);
+    expect(getTableConfig(agentEvents).indexes.map((index) => index.config.name)).toContain(
+      "agent_events_sequence_unique",
     );
   });
 
@@ -130,6 +198,7 @@ describe("agent runtime schema contract", () => {
       userId: string;
       type: AgentEvent["type"];
       payload: AgentEvent["payload"];
+      sequence: number;
       createdAt: Date;
     }>();
 

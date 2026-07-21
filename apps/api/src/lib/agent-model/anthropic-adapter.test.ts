@@ -1,13 +1,10 @@
 import { createHash } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createAnthropicMessagesAdapter } from "./anthropic-adapter";
 import type { AgentModelSessionRequest, AgentModelTurn } from "./types";
 
-interface FakeStream extends AsyncIterable<Anthropic.MessageStreamEvent> {
-  abort: () => void;
-  finalMessage?: () => Promise<Anthropic.Message>;
-}
+interface FakeStream extends AsyncIterable<Anthropic.MessageStreamEvent> {}
 
 const BASE_REQUEST: AgentModelSessionRequest = {
   system: [
@@ -54,6 +51,7 @@ describe("createAnthropicMessagesAdapter", () => {
     });
     expect(requests).toHaveLength(1);
     expect(requests[0]).toEqual({
+      stream: true,
       model: "claude-test",
       max_tokens: 4096,
       system: [
@@ -109,7 +107,7 @@ describe("createAnthropicMessagesAdapter", () => {
       }),
       messageStop(),
     ]);
-    const followupStream = createFakeStream([], finalMessage("end_turn", []));
+    const followupStream = createFakeStream([messageDelta("end_turn", {})]);
     const { client, requests } = createFakeClient([stream, followupStream]);
     const adapter = createAnthropicMessagesAdapter({ client, model: "claude-test" });
     const session = adapter.createSession(BASE_REQUEST);
@@ -164,8 +162,17 @@ describe("createAnthropicMessagesAdapter", () => {
       { type: "text", text: "I will move it", citations: null },
       toolUse("call_move", "move_shape", { shapeId: "shape:1" }),
     ] as Anthropic.ContentBlock[];
-    const firstStream = createFakeStream([], finalMessage("tool_use", nativeContent));
-    const secondStream = createFakeStream([], finalMessage("end_turn", []));
+    const firstStream = createFakeStream([
+      messageStart({
+        input_tokens: 21,
+        cache_read_input_tokens: 5,
+        cache_creation_input_tokens: 3,
+      }),
+      ...nativeContent.map((block, index) => contentStart(index, block)),
+      messageDelta("tool_use", { output_tokens: 13 }),
+      messageStop(),
+    ]);
+    const secondStream = createFakeStream([messageDelta("end_turn", {})]);
     const { client, requests } = createFakeClient([firstStream, secondStream]);
     const adapter = createAnthropicMessagesAdapter({ client, model: "claude-test" });
     const session = adapter.createSession(BASE_REQUEST);
@@ -218,7 +225,7 @@ describe("createAnthropicMessagesAdapter", () => {
     ["pause_turn", "other"],
     ["refusal", "other"],
   ] as const)("normalizes %s to %s", async (providerReason, finishReason) => {
-    const stream = createFakeStream([], finalMessage(providerReason, []));
+    const stream = createFakeStream([messageDelta(providerReason, {})]);
     const { client } = createFakeClient([stream]);
     const adapter = createAnthropicMessagesAdapter({ client, model: "claude-test" });
 
@@ -228,96 +235,145 @@ describe("createAnthropicMessagesAdapter", () => {
     expect(completion.providerFinishReason).toBe(providerReason);
   });
 
-  it("aborts the native stream when the caller signal aborts", async () => {
+  it("accepts Anthropic-compatible message deltas that omit usage", async () => {
+    const stream = createFakeStream([
+      {
+        type: "message_delta",
+        delta: { stop_reason: "end_turn", stop_sequence: null },
+      } as Anthropic.MessageStreamEvent,
+    ]);
+    const { client } = createFakeClient([stream]);
+    const adapter = createAnthropicMessagesAdapter({ client, model: "compatible-model" });
+
+    const completion = await adapter.createSession(BASE_REQUEST).streamTurn({}).final();
+
+    expect(completion.finishReason).toBe("stop");
+    expect(completion.usage).toBeNull();
+  });
+
+  it("reconstructs assistant content directly from raw stream events", async () => {
+    const stream = createFakeStream([
+      contentStart(0, toolUse("call_streamed", "move_shape")),
+      contentDelta(0, {
+        type: "input_json_delta",
+        partial_json: '{"shapeId":"shape:1"}',
+      }),
+      contentStop(0),
+      messageDelta("tool_use", {}),
+    ]);
+    const { client } = createFakeClient([stream]);
+    const adapter = createAnthropicMessagesAdapter({ client, model: "compatible-model" });
+
+    const completion = await adapter.createSession(BASE_REQUEST).streamTurn({}).final();
+
+    expect(completion.toolCalls).toEqual([
+      { toolCallId: "call_streamed", name: "move_shape", input: { shapeId: "shape:1" } },
+    ]);
+  });
+
+  it("infers tool_calls when a compatible endpoint omits its stop reason", async () => {
+    const stream = createFakeStream([
+      contentStart(0, toolUse("call_no_reason", "delete_shape")),
+      contentDelta(0, {
+        type: "input_json_delta",
+        partial_json: '{"shapeId":"shape:2"}',
+      }),
+      contentStop(0),
+    ]);
+    const { client } = createFakeClient([stream]);
+    const adapter = createAnthropicMessagesAdapter({ client, model: "compatible-model" });
+
+    const completion = await adapter.createSession(BASE_REQUEST).streamTurn({}).final();
+
+    expect(completion.finishReason).toBe("tool_calls");
+    expect(completion.providerFinishReason).toBeUndefined();
+  });
+
+  it("unlocks the session after a provider failure", async () => {
+    const recoveredStream = createFakeStream([messageDelta("end_turn", {})]);
+    const { client } = createFakeClient([new Error("provider failed"), recoveredStream]);
+    const session = createAnthropicMessagesAdapter({ client, model: "claude-test" }).createSession(
+      BASE_REQUEST,
+    );
+
+    await expect(session.streamTurn({}).final()).rejects.toThrow("provider failed");
+    await expect(session.streamTurn({}).final()).resolves.toMatchObject({ finishReason: "stop" });
+  });
+
+  it("drops partial tool calls and assistant history when the caller aborts", async () => {
+    let markToolBlockProcessed: (() => void) | undefined;
+    const toolBlockProcessed = new Promise<void>((resolve) => {
+      markToolBlockProcessed = resolve;
+    });
     let releaseStream: (() => void) | undefined;
     const released = new Promise<void>((resolve) => {
       releaseStream = resolve;
     });
-    const abort = vi.fn(() => releaseStream?.());
     const stream: FakeStream = {
-      abort,
-      [Symbol.asyncIterator]() {
-        return {
-          async next() {
-            await released;
-            return { done: true as const, value: undefined };
-          },
-        };
+      async *[Symbol.asyncIterator]() {
+        yield contentStart(0, toolUse("call_partial", "delete_shape"));
+        yield contentDelta(0, {
+          type: "input_json_delta",
+          partial_json: '{"shapeId":"shape:danger"}',
+        });
+        yield contentStop(0);
+        markToolBlockProcessed?.();
+        await released;
       },
     };
-    const { client } = createFakeClient([stream]);
+    const secondStream = createFakeStream([messageDelta("end_turn", {})]);
+    const { client, requests, signals } = createFakeClient([stream, secondStream]);
     const adapter = createAnthropicMessagesAdapter({ client, model: "claude-test" });
     const controller = new AbortController();
+    const session = adapter.createSession(BASE_REQUEST);
 
-    const turn = adapter.createSession(BASE_REQUEST).streamTurn({ signal: controller.signal });
+    const turn = session.streamTurn({ signal: controller.signal });
+    expect(() => session.streamTurn({})).toThrow(/concurrent turns/);
+    await toolBlockProcessed;
     controller.abort();
-    const completion = await turn.final();
+    releaseStream?.();
 
-    expect(abort).toHaveBeenCalledOnce();
-    expect(completion.finishReason).toBe("other");
-    expect(completion.toolCalls).toEqual([]);
+    expect(signals[0].aborted).toBe(true);
+    await expect(turn.final()).rejects.toMatchObject({ name: "AbortError" });
+
+    await session.streamTurn({}).final();
+    expect(requests[1].messages).toEqual([{ role: "user", content: "Arrange these shapes" }]);
   });
 });
 
-function createFakeClient(streams: FakeStream[]) {
-  const requests: Anthropic.MessageStreamParams[] = [];
+function createFakeClient(streams: Array<FakeStream | Error>) {
+  const requests: Anthropic.MessageCreateParamsStreaming[] = [];
+  const signals: AbortSignal[] = [];
   const client = {
     messages: {
-      stream(request: Anthropic.MessageStreamParams) {
+      async create(
+        request: Anthropic.MessageCreateParamsStreaming,
+        options?: { signal?: AbortSignal },
+      ) {
         requests.push(request);
-        const stream = streams.shift();
-        if (!stream) throw new Error("No fake stream queued");
-        return stream;
+        if (options?.signal) signals.push(options.signal);
+        const next = streams.shift();
+        if (!next) throw new Error("No fake stream queued");
+        if (next instanceof Error) throw next;
+        return next;
       },
     },
   };
-  return { client, requests };
+  return { client, requests, signals };
 }
 
-function createFakeStream(
-  events: Anthropic.MessageStreamEvent[],
-  final?: Anthropic.Message,
-): FakeStream {
-  const stream: FakeStream = {
-    abort: vi.fn(),
+function createFakeStream(events: Anthropic.MessageStreamEvent[]): FakeStream {
+  return {
     async *[Symbol.asyncIterator]() {
       for (const event of events) yield event;
     },
   };
-  if (final) stream.finalMessage = vi.fn(async () => final);
-  return stream;
 }
 
 async function consumeTurn(turn: AgentModelTurn) {
   const deltas: Array<{ type: "text_delta"; text: string }> = [];
   for await (const delta of turn) deltas.push(delta);
   return { deltas, completion: await turn.final() };
-}
-
-function finalMessage(
-  stopReason: Anthropic.StopReason,
-  content: Anthropic.ContentBlock[],
-): Anthropic.Message {
-  return {
-    id: "msg_test",
-    type: "message",
-    role: "assistant",
-    model: "claude-test",
-    content,
-    stop_reason: stopReason,
-    stop_sequence: null,
-    container: null,
-    usage: {
-      input_tokens: 21,
-      output_tokens: 13,
-      cache_read_input_tokens: 5,
-      cache_creation_input_tokens: 3,
-      cache_creation: null,
-      inference_geo: null,
-      server_tool_use: null,
-      service_tier: null,
-    },
-  };
 }
 
 function messageStart(usage: Record<string, number>): Anthropic.MessageStreamEvent {

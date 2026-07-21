@@ -34,6 +34,8 @@
     "apimart:smoke-live": "tsx scripts/smoke-apimart-live.ts",
     "brand-kit:lab": "tsx --import ./src/bootstrap.ts scripts/brand-kit-parser-lab.ts",
     "marketing:generate-assets": "tsx scripts/generate-marketing-assets.ts",
+    "agent:eval": "tsx scripts/test-agent-flow.ts",
+    "agent:eval:typecheck": "tsc -p tsconfig.agent-eval.json",
     "stripe:reconcile": "tsx --import ./src/bootstrap.ts scripts/reconcile-stripe-checkout.ts"
   },
   "dependencies": {

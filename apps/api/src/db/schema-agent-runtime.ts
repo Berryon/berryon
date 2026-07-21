@@ -1,6 +1,8 @@
 import type { AgentEvent, AgentRunStatus } from "@repo/shared";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
+  bigserial,
+  check,
   index,
   integer,
   jsonb,
@@ -59,9 +61,11 @@ export const agentEvents = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     type: text("type").$type<AgentEvent["type"]>().notNull(),
     payload: jsonb("payload").$type<AgentEvent["payload"]>().notNull(),
+    sequence: bigserial("sequence", { mode: "number" }).notNull(),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    uniqueIndex("agent_events_sequence_unique").on(table.sequence),
     index("agent_events_run_created_idx").on(table.runId, table.createdAt),
     index("agent_events_project_created_idx").on(table.projectId, table.createdAt),
   ],
@@ -89,6 +93,32 @@ export const agentSteps = pgTable(
   ],
 );
 
+export const agentRunReviews = pgTable(
+  "agent_run_reviews",
+  {
+    runId: uuid("run_id")
+      .primaryKey()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    reviewerUserId: text("reviewer_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    resultScore: integer("result_score").notNull(),
+    visualRichnessScore: integer("visual_richness_score").notNull(),
+    processScore: integer("process_score").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("agent_run_reviews_result_score_check", sql`${table.resultScore} BETWEEN 1 AND 5`),
+    check(
+      "agent_run_reviews_visual_richness_score_check",
+      sql`${table.visualRichnessScore} BETWEEN 1 AND 5`,
+    ),
+    check("agent_run_reviews_process_score_check", sql`${table.processScore} BETWEEN 1 AND 5`),
+  ],
+);
+
 export const agentRunsRelations = relations(agentRuns, ({ one, many }) => ({
   project: one(projects, {
     fields: [agentRuns.projectId],
@@ -110,6 +140,7 @@ export const agentRunsRelations = relations(agentRuns, ({ one, many }) => ({
   }),
   events: many(agentEvents),
   steps: many(agentSteps),
+  review: one(agentRunReviews),
 }));
 
 export const agentEventsRelations = relations(agentEvents, ({ one }) => ({
@@ -131,5 +162,16 @@ export const agentStepsRelations = relations(agentSteps, ({ one }) => ({
   run: one(agentRuns, {
     fields: [agentSteps.runId],
     references: [agentRuns.id],
+  }),
+}));
+
+export const agentRunReviewsRelations = relations(agentRunReviews, ({ one }) => ({
+  run: one(agentRuns, {
+    fields: [agentRunReviews.runId],
+    references: [agentRuns.id],
+  }),
+  reviewer: one(user, {
+    fields: [agentRunReviews.reviewerUserId],
+    references: [user.id],
   }),
 }));

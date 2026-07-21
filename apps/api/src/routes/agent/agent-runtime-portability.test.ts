@@ -1,0 +1,253 @@
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "../../db";
+import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
+import type {
+  AgentModelAdapter,
+  AgentModelCompletion,
+  AgentModelSessionRequest,
+  AgentModelToolResult,
+} from "../../lib/agent-model/types";
+import { createMockServices } from "../../test/mocks";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { startAgentRun } from "./agent-run-persistence";
+import { runAgentRuntime } from "./agent-runtime";
+
+describe("agent runtime model portability", () => {
+  let projectId = "";
+
+  beforeEach(async () => {
+    await cleanupDatabase();
+    const user = await createTestUser({ id: "test-user-id", credits: 1000 });
+    projectId = (await createTestProject(user.id)).id;
+  });
+
+  it("completes a tool-result continuation through a non-Anthropic session", async () => {
+    const turnInputs: Array<{ toolResults?: AgentModelToolResult[] }> = [];
+    const adapter = createPortableAdapter(turnInputs);
+    const request: AgentModelSessionRequest = {
+      system: [{ text: "Portable system" }],
+      initialMessages: [{ role: "user", content: "Move the shape, then report back" }],
+      tools: [
+        {
+          name: "move_shape",
+          description: "Move a shape",
+          inputSchema: { type: "object" },
+        },
+      ],
+      maxOutputTokens: 8192,
+      disableParallelToolCalls: false,
+    };
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId: "test-user-id",
+      model: adapter.identity.model,
+      selectedSkillId: null,
+      userMessage: {
+        text: "Move the shape, then report back",
+        content: [{ type: "text", content: "Move the shape, then report back" }],
+      },
+    });
+    const writeSSE = vi.fn();
+    const { aiService } = createMockServices();
+
+    await runAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+      adapter,
+      request,
+      runId,
+      userMessageId,
+      projectId,
+      userId: "test-user-id",
+      userMessage: "Move the shape, then report back",
+      aiService,
+    });
+
+    expect(turnInputs).toEqual([
+      {},
+      {
+        toolResults: [
+          {
+            toolCallId: "portable-call-1",
+            content: "Moved shape shape:1 to (10, 20)",
+            isError: false,
+          },
+        ],
+      },
+    ]);
+    const steps = await db
+      .select({
+        provider: agentSteps.provider,
+        stopReason: agentSteps.stopReason,
+        usage: agentSteps.usage,
+      })
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, runId));
+    expect(steps).toEqual([
+      {
+        provider: "fake-openai",
+        stopReason: "tool_calls",
+        usage: { inputTokens: 10, outputTokens: 5 },
+      },
+      { provider: "fake-openai", stopReason: "stop", usage: { inputTokens: 10 } },
+    ]);
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    expect(run.status).toBe("completed");
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).toContain("done");
+  });
+
+  it("cancels after a dispatched tool, persists its trace, and starts no later tool", async () => {
+    const adapter = createAbortDuringDispatchAdapter();
+    const request: AgentModelSessionRequest = {
+      system: [],
+      initialMessages: [{ role: "user", content: "Move both shapes" }],
+      tools: [
+        {
+          name: "move_shape",
+          description: "Move a shape",
+          inputSchema: { type: "object" },
+        },
+      ],
+      maxOutputTokens: 8192,
+      disableParallelToolCalls: true,
+    };
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId: "test-user-id",
+      model: adapter.identity.model,
+      selectedSkillId: null,
+      userMessage: {
+        text: "Move both shapes",
+        content: [{ type: "text", content: "Move both shapes" }],
+      },
+    });
+    let abortListener = () => {};
+    const stream = {
+      aborted: false,
+      onAbort: vi.fn((listener: () => void) => {
+        abortListener = listener;
+      }),
+      writeSSE: vi.fn(async (event: { event: string }) => {
+        if (event.event === "action") abortListener();
+      }),
+    };
+    const { aiService } = createMockServices();
+
+    await runAgentRuntime({
+      stream,
+      adapter,
+      request,
+      runId,
+      userMessageId,
+      projectId,
+      userId: "test-user-id",
+      userMessage: "Move both shapes",
+      aiService,
+    });
+
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    const [step] = await db
+      .select({ responseContent: agentSteps.responseContent })
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, runId));
+    const events = await db
+      .select({ type: agentEvents.type, payload: agentEvents.payload })
+      .from(agentEvents)
+      .where(eq(agentEvents.runId, runId));
+
+    expect(run.status).toBe("cancelled");
+    expect(step.responseContent).toMatchObject({
+      abortedAfterDispatch: true,
+      toolUseBlocks: [expect.objectContaining({ toolUseId: "portable-call-first" })],
+    });
+    expect(
+      events.filter((event) => event.type === "tool_call").map((event) => event.payload),
+    ).toEqual([expect.objectContaining({ toolCallId: "portable-call-first" })]);
+    expect(stream.writeSSE.mock.calls.filter(([event]) => event.event === "action")).toHaveLength(
+      1,
+    );
+  });
+});
+
+function createPortableAdapter(
+  inputs: Array<{ toolResults?: AgentModelToolResult[] }>,
+): AgentModelAdapter {
+  let turnIndex = 0;
+  return {
+    identity: { provider: "fake-openai", protocol: "fake-responses", model: "portable-model" },
+    createSession: () => ({
+      streamTurn(input) {
+        inputs.push(input.toolResults ? { toolResults: input.toolResults } : {});
+        const currentTurn = turnIndex++;
+        return {
+          final: async () => completionForTurn(currentTurn),
+          [Symbol.asyncIterator]: async function* () {
+            yield {
+              type: "text_delta" as const,
+              text:
+                currentTurn === 0
+                  ? "<message>Moving the shape.</message>"
+                  : "<message>Done.</message>",
+            };
+          },
+        };
+      },
+    }),
+  };
+}
+
+function completionForTurn(turnIndex: number): AgentModelCompletion {
+  return {
+    finishReason: turnIndex === 0 ? "tool_calls" : "stop",
+    toolCalls:
+      turnIndex === 0
+        ? [
+            {
+              toolCallId: "portable-call-1",
+              name: "move_shape",
+              input: { shapeId: "shape:1", x: 10, y: 20 },
+            },
+          ]
+        : [],
+    usage: turnIndex === 0 ? { inputTokens: 10, outputTokens: 5 } : { inputTokens: 10 },
+    requestHash: String(turnIndex).repeat(64),
+    timing: { firstChunkMs: 1, totalMs: 2 },
+  };
+}
+
+function createAbortDuringDispatchAdapter(): AgentModelAdapter {
+  return {
+    identity: { provider: "fake-openai", protocol: "fake-responses", model: "portable-model" },
+    createSession: () => ({
+      streamTurn: () => ({
+        final: async () => ({
+          finishReason: "tool_calls",
+          toolCalls: [
+            {
+              toolCallId: "portable-call-first",
+              name: "move_shape",
+              input: { shapeId: "shape:1", x: 10, y: 20 },
+            },
+            {
+              toolCallId: "portable-call-second",
+              name: "move_shape",
+              input: { shapeId: "shape:2", x: 30, y: 40 },
+            },
+          ],
+          usage: null,
+          requestHash: "d".repeat(64),
+          timing: { firstChunkMs: 1, totalMs: 2 },
+        }),
+        [Symbol.asyncIterator]: async function* () {
+          yield { type: "text_delta" as const, text: "<message>Moving both shapes.</message>" };
+        },
+      }),
+    }),
+  };
+}

@@ -85,6 +85,24 @@ describe("emitToolAction input validation", () => {
     expect(context.toolResultTexts).toEqual([]);
   });
 
+  it("rejects primitive model input before it can reach a handler", async () => {
+    const handler = vi.fn<AgentToolHandler>();
+    moveShape.handler = handler;
+
+    const result = await emitToolAction(
+      { toolUseId: "tool-primitive", name: "move_shape", input: "shape:secret" },
+      stream,
+      context,
+    );
+
+    expect(handler).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      toolCallId: "tool-primitive",
+      status: "error",
+    });
+    expect(result.error).not.toContain("shape:secret");
+  });
+
   it("keeps unknown tools on the safe error path", async () => {
     const result = await emitToolAction(
       { toolUseId: "tool-unknown", name: "publish_everything", input: {} },

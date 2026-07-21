@@ -77,7 +77,7 @@ eventsRoute.get("/", async (c) => {
           eq(agentEvents.userId, session.user.id),
         ),
       )
-      .orderBy(asc(agentEvents.createdAt), asc(agentEvents.id));
+      .orderBy(asc(agentEvents.sequence));
 
     return ok(c, { events: mapEvents(rows) });
   }
@@ -97,7 +97,7 @@ eventsRoute.get("/", async (c) => {
     .select()
     .from(agentEvents)
     .where(and(eq(agentEvents.runId, run.id), eq(agentEvents.userId, session.user.id)))
-    .orderBy(asc(agentEvents.createdAt), asc(agentEvents.id));
+    .orderBy(asc(agentEvents.sequence));
 
   return ok(c, { events: mapEvents(rows) });
 });

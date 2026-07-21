@@ -19,6 +19,8 @@
     "check:domain-artifacts": "npx tsx scripts/check-domain-artifacts.ts",
     "check:domain-cutover": "npx tsx scripts/check-domain-cutover.ts",
     "check:shape-meta": "npx tsx scripts/check-shape-meta.ts",
+    "agent:eval": "pnpm --filter @repo/api agent:eval",
+    "agent:eval:typecheck": "pnpm --filter @repo/api agent:eval:typecheck",
     "env:backup": "tsx scripts/env-1password.ts backup",
     "env:restore": "tsx scripts/env-1password.ts restore",
     "docker:up": "docker compose -p berryon -f docker-compose.yml up -d db",

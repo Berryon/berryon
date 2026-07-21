@@ -1,52 +1,61 @@
-import type Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
+import type {
+  AgentModelAdapter,
+  AgentModelCompletion,
+  AgentModelSessionRequest,
+} from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { runAgentRuntime } from "./agent-runtime";
 
-function createFinalMessage() {
+function createCompletion(): AgentModelCompletion {
   return {
-    id: "msg-finalization",
-    type: "message",
-    role: "assistant",
-    model: "claude-sonnet-4-6",
-    content: [{ type: "text", text: "<message>Finalized.</message>" }],
-    stop_reason: "end_turn",
-    stop_sequence: null,
-    usage: { input_tokens: 4, output_tokens: 5 },
-    container: null,
+    finishReason: "stop",
+    providerFinishReason: "end_turn",
+    toolCalls: [],
+    usage: { inputTokens: 4, outputTokens: 5 },
+    requestHash: "a".repeat(64),
+    timing: { firstChunkMs: 1, totalMs: 2 },
   };
 }
 
-function createTextResponseStream() {
+function createTextAdapter(beforeFinal?: () => Promise<void>): AgentModelAdapter {
   return {
-    abort: vi.fn(),
-    finalMessage: vi.fn().mockResolvedValue(createFinalMessage()),
-    [Symbol.asyncIterator]: async function* () {
-      yield {
-        type: "content_block_delta" as const,
-        index: 0,
-        delta: { type: "text_delta" as const, text: "<message>Finalized.</message>" },
-      };
-      yield { type: "message_delta" as const, delta: { stop_reason: "end_turn" } };
-    },
-  };
-}
-
-function createRunDeletingResponseStream(runId: string, userMessageId: string) {
-  return {
-    ...createTextResponseStream(),
-    finalMessage: vi.fn(async () => {
-      await db.transaction(async (tx) => {
-        await tx.delete(agentRuns).where(eq(agentRuns.id, runId));
-        await tx.delete(agentMessages).where(eq(agentMessages.id, userMessageId));
-      });
-      return createFinalMessage();
+    identity: { provider: "test", protocol: "test", model: "test-model" },
+    createSession: () => ({
+      streamTurn: () => ({
+        final: vi.fn(async () => {
+          await beforeFinal?.();
+          return createCompletion();
+        }),
+        [Symbol.asyncIterator]: async function* () {
+          yield { type: "text_delta" as const, text: "<message>Finalized.</message>" };
+        },
+      }),
     }),
   };
+}
+
+function createRequest(message: string): AgentModelSessionRequest {
+  return {
+    system: [],
+    initialMessages: [{ role: "user", content: message }],
+    tools: [],
+    maxOutputTokens: 8192,
+    disableParallelToolCalls: false,
+  };
+}
+
+function createRunDeletingAdapter(runId: string, userMessageId: string): AgentModelAdapter {
+  return createTextAdapter(async () => {
+    await db.transaction(async (tx) => {
+      await tx.delete(agentRuns).where(eq(agentRuns.id, runId));
+      await tx.delete(agentMessages).where(eq(agentMessages.id, userMessageId));
+    });
+  });
 }
 
 describe("agent runtime finalization", () => {
@@ -77,9 +86,6 @@ describe("agent runtime finalization", () => {
         model: "claude-sonnet-4-6",
       })
       .returning({ id: agentRuns.id });
-    const client = {
-      messages: { stream: vi.fn(() => createTextResponseStream()) },
-    } as unknown as Anthropic;
     const writeSSE = vi.fn(async (event: { event: string; data: string }) => {
       if (event.event === "done") throw new Error("terminal transport closed");
     });
@@ -87,11 +93,8 @@ describe("agent runtime finalization", () => {
 
     await runAgentRuntime({
       stream: { aborted: false, onAbort: vi.fn(), writeSSE },
-      client,
-      modelName: "claude-sonnet-4-6",
-      systemBlocks: [],
-      initialMessages: [{ role: "user", content: "Finish the response" }],
-      tools: [],
+      adapter: createTextAdapter(),
+      request: createRequest("Finish the response"),
       runId: run.id,
       userMessageId: userMessage.id,
       projectId,
@@ -146,9 +149,6 @@ describe("agent runtime finalization", () => {
         model: "claude-sonnet-4-6",
       })
       .returning({ id: agentRuns.id });
-    const client = {
-      messages: { stream: vi.fn(() => createTextResponseStream()) },
-    } as unknown as Anthropic;
     const { aiService } = createMockServices();
     const writeSSE = vi.fn();
     const database = getDb();
@@ -165,11 +165,8 @@ describe("agent runtime finalization", () => {
       await expect(
         runAgentRuntime({
           stream: { aborted: false, onAbort: vi.fn(), writeSSE },
-          client,
-          modelName: "claude-sonnet-4-6",
-          systemBlocks: [],
-          initialMessages: [{ role: "user", content: "Finish after history is cleared" }],
-          tools: [],
+          adapter: createTextAdapter(),
+          request: createRequest("Finish after history is cleared"),
           runId: run.id,
           userMessageId: userMessage.id,
           projectId,
@@ -216,20 +213,14 @@ describe("agent runtime finalization", () => {
         model: "claude-sonnet-4-6",
       })
       .returning({ id: agentRuns.id });
-    const client = {
-      messages: { stream: vi.fn(() => createRunDeletingResponseStream(run.id, userMessage.id)) },
-    } as unknown as Anthropic;
     const { aiService } = createMockServices();
     const writeSSE = vi.fn();
 
     await expect(
       runAgentRuntime({
         stream: { aborted: false, onAbort: vi.fn(), writeSSE },
-        client,
-        modelName: "claude-sonnet-4-6",
-        systemBlocks: [],
-        initialMessages: [{ role: "user", content: "Clear history before persistence" }],
-        tools: [],
+        adapter: createRunDeletingAdapter(run.id, userMessage.id),
+        request: createRequest("Clear history before persistence"),
         runId: run.id,
         userMessageId: userMessage.id,
         projectId,

@@ -1,0 +1,214 @@
+import { describe, expect, it, vi } from "vitest";
+import type { AgentModelSession } from "../../lib/agent-model/types";
+import { createMockServices } from "../../test/mocks";
+import { streamAndEmitTurn } from "./stream-turn";
+
+const identity = { provider: "fake-openai", protocol: "fake-responses", model: "test-model" };
+
+describe("streamAndEmitTurn provider boundary", () => {
+  it("executes a canonical tool call without knowing the provider protocol", async () => {
+    const writeSSE = vi.fn();
+    const result = await streamAndEmitTurn({
+      session: createSession({
+        finishReason: "tool_calls",
+        toolCalls: [
+          {
+            toolCallId: "call-move",
+            name: "move_shape",
+            input: { shapeId: "shape:1", x: 10, y: 20 },
+          },
+        ],
+      }),
+      identity,
+      stream: { aborted: false, writeSSE },
+      ctx: createContext(),
+      telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 1 },
+      allowedToolNames: new Set(["move_shape"]),
+    });
+
+    expect(result.shouldContinue).toBe(true);
+    expect(result.toolStatuses).toEqual([
+      expect.objectContaining({
+        toolCallId: "call-move",
+        toolName: "move_shape",
+        status: "success",
+      }),
+    ]);
+    expect(result.toolResultTexts).toEqual([
+      { toolCallId: "call-move", text: "Moved shape shape:1 to (10, 20)" },
+    ]);
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).toContain("action");
+  });
+
+  it("does not execute partial tool calls after abort", async () => {
+    const controller = new AbortController();
+    const writeSSE = vi.fn();
+    const session = createSession(
+      {
+        finishReason: "tool_calls",
+        toolCalls: [
+          {
+            toolCallId: "call-delete",
+            name: "delete_shape",
+            input: { shapeId: "shape:danger" },
+          },
+        ],
+      },
+      () => controller.abort(),
+    );
+
+    await expect(
+      streamAndEmitTurn({
+        session,
+        identity,
+        stream: { aborted: false, writeSSE },
+        ctx: createContext(),
+        telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 1 },
+        allowedToolNames: new Set(["delete_shape"]),
+        abortSignal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
+  });
+
+  it("does not execute a completed tool call when abort happens during text finalization", async () => {
+    const controller = new AbortController();
+    const writeSSE = vi.fn(async (event: { event: string }) => {
+      if (event.event === "text_segment_start") controller.abort();
+    });
+
+    await expect(
+      streamAndEmitTurn({
+        session: createSession(
+          {
+            finishReason: "tool_calls",
+            toolCalls: [
+              {
+                toolCallId: "call-move-after-final",
+                name: "move_shape",
+                input: { shapeId: "shape:1", x: 30, y: 40 },
+              },
+            ],
+          },
+          undefined,
+          "Working without a message envelope.",
+        ),
+        identity,
+        stream: { aborted: false, writeSSE },
+        ctx: createContext(),
+        telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 1 },
+        allowedToolNames: new Set(["move_shape"]),
+        abortSignal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
+  });
+
+  it("rejects a registered tool that was not offered to this model session", async () => {
+    const writeSSE = vi.fn();
+    const result = await streamAndEmitTurn({
+      session: createSession({
+        finishReason: "tool_calls",
+        toolCalls: [
+          {
+            toolCallId: "call-not-offered",
+            name: "move_shape",
+            input: { shapeId: "shape:1", x: 10, y: 20 },
+          },
+        ],
+      }),
+      identity,
+      stream: { aborted: false, writeSSE },
+      ctx: createContext(),
+      telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 0 },
+      allowedToolNames: new Set(),
+    });
+
+    expect(result.toolStatuses).toEqual([
+      expect.objectContaining({
+        toolCallId: "call-not-offered",
+        status: "error",
+        error: "Tool not available for this session: move_shape",
+      }),
+    ]);
+    expect(result.toolResultTexts).toEqual([
+      {
+        toolCallId: "call-not-offered",
+        text: "[move_shape] Error: Tool not available for this session: move_shape",
+      },
+    ]);
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
+  });
+
+  it("records a completed handler and starts no later tool after abort during dispatch", async () => {
+    const controller = new AbortController();
+    const writeSSE = vi.fn(async (event: { event: string }) => {
+      if (event.event === "action") controller.abort();
+    });
+    const result = await streamAndEmitTurn({
+      session: createSession({
+        finishReason: "tool_calls",
+        toolCalls: [
+          {
+            toolCallId: "call-first",
+            name: "move_shape",
+            input: { shapeId: "shape:1", x: 10, y: 20 },
+          },
+          {
+            toolCallId: "call-second",
+            name: "move_shape",
+            input: { shapeId: "shape:2", x: 30, y: 40 },
+          },
+        ],
+      }),
+      identity,
+      stream: { aborted: false, writeSSE },
+      ctx: createContext(),
+      telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 1 },
+      allowedToolNames: new Set(["move_shape"]),
+      abortSignal: controller.signal,
+    });
+
+    expect(result.abortedAfterDispatch).toBe(true);
+    expect(result.toolStatuses).toEqual([
+      expect.objectContaining({ toolCallId: "call-first", status: "success" }),
+    ]);
+    expect(writeSSE.mock.calls.filter(([event]) => event.event === "action")).toHaveLength(1);
+  });
+});
+
+function createSession(
+  completion: {
+    finishReason: "stop" | "tool_calls" | "max_tokens" | "other";
+    toolCalls: Array<{ toolCallId: string; name: string; input: unknown }>;
+  },
+  beforeFinal?: () => void,
+  streamText = "<message>Working.</message>",
+): AgentModelSession {
+  return {
+    streamTurn: () => ({
+      final: async () => {
+        beforeFinal?.();
+        return {
+          ...completion,
+          usage: null,
+          requestHash: "c".repeat(64),
+          timing: { firstChunkMs: null, totalMs: 1 },
+        };
+      },
+      [Symbol.asyncIterator]: async function* () {
+        yield { type: "text_delta" as const, text: streamText };
+      },
+    }),
+  };
+}
+
+function createContext() {
+  const { aiService } = createMockServices();
+  return {
+    aiService,
+    userId: "user-1",
+    projectId: "project-1",
+    toolResultTexts: [],
+  };
+}

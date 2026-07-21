@@ -202,4 +202,43 @@ describe("finalizeAgentRun", () => {
     expect(run.status).toBe("completed");
     expect(run.assistantMessageId).not.toBeNull();
   });
+
+  it("persists the assistant message after its linked user message despite clock skew", async () => {
+    const userCreatedAt = new Date(Date.now() + 60_000);
+    const [userMessage] = await getDb()
+      .insert(agentMessages)
+      .values({
+        projectId,
+        userId,
+        role: "user",
+        content: [{ type: "text", content: "Future-dated user message" }],
+        createdAt: userCreatedAt,
+      })
+      .returning({ id: agentMessages.id });
+    const [orderedRun] = await getDb()
+      .insert(agentRuns)
+      .values({
+        projectId,
+        userId,
+        model: "clock-skew-test-model",
+        userMessageId: userMessage.id,
+      })
+      .returning({ id: agentRuns.id });
+
+    const result = await finalizeAgentRun({
+      runId: orderedRun.id,
+      projectId,
+      userId,
+      status: "completed",
+      assistantSegments: [{ type: "text", content: "Ordered assistant message" }],
+    });
+    expect(result.status).toBe("finalized");
+
+    const [assistantMessage] = await getDb()
+      .select({ createdAt: agentMessages.createdAt })
+      .from(agentMessages)
+      .where(eq(agentMessages.id, result.status === "finalized" ? result.assistantMessageId! : ""));
+
+    expect(assistantMessage.createdAt.getTime()).toBeGreaterThan(userCreatedAt.getTime());
+  });
 });

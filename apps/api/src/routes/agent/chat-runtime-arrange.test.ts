@@ -24,7 +24,7 @@ const mockMessagesStream = vi.fn();
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -134,7 +134,6 @@ describe("Agent chat arrange runtime events", () => {
     await createTestUser({ id: "test-user-id", credits: 1000 });
     const project = await createTestProject("test-user-id");
     projectId = project.id;
-    process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();
     mockMessagesStream
       .mockImplementationOnce(() => createMockArrangeStream())
@@ -178,7 +177,7 @@ describe("Agent chat arrange runtime events", () => {
       SELECT type, payload
       FROM "agent_events"
       WHERE run_id = ${runs[0].id}
-      ORDER BY created_at ASC, id ASC
+      ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
 
     expect(events.map((event) => event.type)).not.toContain("confirmation_request");

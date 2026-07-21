@@ -5,6 +5,7 @@ import {
   adminAgentConversationDetailSchema,
   adminAgentConversationListInputSchema,
   adminAgentConversationListResponseSchema,
+  adminAgentConversationReviewUpsertInputSchema,
   adminAgentConversationStatusSchema,
 } from "./admin-agent-conversations";
 import { agentRunStatusSchema } from "./agent";
@@ -43,6 +44,7 @@ const summary = {
   },
   hasError: false,
   errorMessage: null,
+  review: null,
 } as const;
 
 describe("admin Agent conversation inputs", () => {
@@ -56,6 +58,7 @@ describe("admin Agent conversation inputs", () => {
         search: "  Ada  ",
         status: " completed ",
         model: "  sonnet  ",
+        reviewStatus: "reviewed",
         from: " 2026-07-01T00:00:00.000Z ",
         to: " 2026-07-31T23:59:59.000Z ",
       }),
@@ -65,6 +68,7 @@ describe("admin Agent conversation inputs", () => {
       search: "Ada",
       status: "completed",
       model: "sonnet",
+      reviewStatus: "reviewed",
       from: "2026-07-01T00:00:00.000Z",
       to: "2026-07-31T23:59:59.000Z",
     });
@@ -100,6 +104,29 @@ describe("admin Agent conversation inputs", () => {
     expect(adminAgentConversationDetailInputSchema.safeParse({ runId: "not-a-uuid" }).success).toBe(
       false,
     );
+  });
+
+  it("accepts only 1-5 integer human review scores", () => {
+    const review = {
+      runId,
+      resultScore: 5,
+      visualRichnessScore: 4,
+      processScore: 3,
+      notes: "  Strong result, but the middle step was hard to follow.  ",
+    };
+
+    expect(adminAgentConversationReviewUpsertInputSchema.parse(review)).toEqual({
+      ...review,
+      notes: "Strong result, but the middle step was hard to follow.",
+    });
+    expect(
+      adminAgentConversationReviewUpsertInputSchema.safeParse({ ...review, resultScore: 0 })
+        .success,
+    ).toBe(false);
+    expect(
+      adminAgentConversationReviewUpsertInputSchema.safeParse({ ...review, processScore: 5.5 })
+        .success,
+    ).toBe(false);
   });
 });
 
@@ -156,10 +183,12 @@ describe("admin Agent conversation response contracts", () => {
         content: [{ type: "text", content: "Here is a direction." }],
         createdAt: "2026-07-21T01:00:02.000Z",
       },
+      generationTasks: [],
       events: [
         {
           id: "55555555-5555-4555-8555-555555555555",
           runId,
+          sequence: 1,
           type: "tool_call",
           payload: {
             toolCallId: "tool-1",

@@ -1,6 +1,10 @@
-export interface ToolUseAction {
+export interface UntrustedToolUseCall {
   toolUseId: string;
   name: string;
+  input: unknown;
+}
+
+export interface ToolUseAction extends UntrustedToolUseCall {
   input: Record<string, unknown>;
 }
 
