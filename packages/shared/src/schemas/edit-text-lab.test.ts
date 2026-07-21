@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   editTextLabDimensionsSchema,
+  editTextLabPixelMetricsSchema,
   editTextLabPrepareRequestSchema,
   editTextLabPrepareResponseSchema,
   editTextLabRecognizeRequestSchema,
@@ -314,6 +315,75 @@ describe("Edit Text Lab verification and run contracts", () => {
       editTextLabRunResponseSchema.safeParse({ ...succeededRun, groundTruthRegionIou: 1.01 })
         .success,
     ).toBe(false);
+  });
+
+  it("allows evaluator replacement text to differ from fixture ground truth", () => {
+    const parsed = editTextLabRunResponseSchema.parse({
+      ...succeededRun,
+      replacementText: "CUSTOM SERUM",
+      verification: {
+        ...successfulVerification,
+        postEditText: "CUSTOM SERUM",
+      },
+    });
+
+    expect(parsed.replacementText).toBe("CUSTOM SERUM");
+    expect(parsed.expectedReplacementText).toBe("GLOW SERUM");
+  });
+
+  it("requires run identity to match the embedded recognition snapshot", () => {
+    const mismatches = [
+      { field: "sampleId", value: "cafe-menu" },
+      { field: "recognitionId", value: "recognition-002" },
+      { field: "sourceUrl", value: "https://cdn.berryon.art/other-source.png" },
+      { field: "sourceSha256", value: "c".repeat(64) },
+      { field: "dimensions", value: { width: 1024, height: 1536 } },
+    ] as const;
+
+    for (const mismatch of mismatches) {
+      expect(
+        editTextLabRunResponseSchema.safeParse({
+          ...succeededRun,
+          [mismatch.field]: mismatch.value,
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      editTextLabRunResponseSchema.safeParse({
+        ...failedRun,
+        recognitionId: "recognition-002",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("requires changed pixel count and percentage to agree on zero", () => {
+    expect(
+      editTextLabPixelMetricsSchema.parse({
+        outsideMaskChangedPixelCount: 0,
+        outsideMaskChangedPercentage: 0,
+      }),
+    ).toEqual(succeededRun.pixelMetrics);
+    expect(
+      editTextLabPixelMetricsSchema.safeParse({
+        outsideMaskChangedPixelCount: 3,
+        outsideMaskChangedPercentage: 0.01,
+      }).success,
+    ).toBe(true);
+
+    const inconsistentMetrics = [
+      { outsideMaskChangedPixelCount: 0, outsideMaskChangedPercentage: 0.01 },
+      { outsideMaskChangedPixelCount: 1, outsideMaskChangedPercentage: 0 },
+    ];
+    for (const pixelMetrics of inconsistentMetrics) {
+      expect(editTextLabPixelMetricsSchema.safeParse(pixelMetrics).success).toBe(false);
+      expect(
+        editTextLabRunResponseSchema.safeParse({
+          ...succeededRun,
+          pixelMetrics,
+          verification: { ...successfulVerification, automaticPass: true },
+        }).success,
+      ).toBe(false);
+    }
   });
 
   it("derives automaticPass from verification and outside-mask evidence", () => {

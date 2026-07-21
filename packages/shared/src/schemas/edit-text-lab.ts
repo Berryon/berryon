@@ -293,7 +293,18 @@ export const editTextLabPixelMetricsSchema = z
     outsideMaskChangedPixelCount: z.number().int().nonnegative(),
     outsideMaskChangedPercentage: z.number().min(0).max(100),
   })
-  .strict();
+  .strict()
+  .superRefine((metrics, context) => {
+    const countIsZero = metrics.outsideMaskChangedPixelCount === 0;
+    const percentageIsZero = metrics.outsideMaskChangedPercentage === 0;
+    if (countIsZero !== percentageIsZero) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Changed pixel count and percentage must agree on zero",
+        path: ["outsideMaskChangedPercentage"],
+      });
+    }
+  });
 
 export type EditTextLabPixelMetrics = z.infer<typeof editTextLabPixelMetricsSchema>;
 
@@ -387,6 +398,28 @@ export const editTextLabRunFailureSchema = runBaseSchema.extend({
 export const editTextLabRunResponseSchema = z
   .discriminatedUnion("status", [editTextLabRunSuccessSchema, editTextLabRunFailureSchema])
   .superRefine((run, context) => {
+    const recognitionEvidence = [
+      { matches: run.sampleId === run.recognition.sampleId, path: "sampleId" },
+      { matches: run.recognitionId === run.recognition.recognitionId, path: "recognitionId" },
+      { matches: run.sourceUrl === run.recognition.sourceUrl, path: "sourceUrl" },
+      { matches: run.sourceSha256 === run.recognition.sourceSha256, path: "sourceSha256" },
+      {
+        matches:
+          run.dimensions.width === run.recognition.dimensions.width &&
+          run.dimensions.height === run.recognition.dimensions.height,
+        path: "dimensions",
+      },
+    ];
+    for (const evidence of recognitionEvidence) {
+      if (!evidence.matches) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Run evidence must match the embedded recognition snapshot",
+          path: [evidence.path],
+        });
+      }
+    }
+
     const verification = run.verification;
     const shouldAutomaticallyPass =
       run.status === "succeeded" &&
