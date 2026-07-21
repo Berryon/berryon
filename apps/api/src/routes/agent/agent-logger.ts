@@ -146,6 +146,10 @@ export function getSessionLogFilePath(projectId: string): string {
   return join(dir, "session.jsonl");
 }
 
+export function shouldWriteSessionLog(nodeEnv = process.env.NODE_ENV): boolean {
+  return nodeEnv === "development";
+}
+
 function createBaseEvent(log: AgentRunSessionLog, timestamp: string): AgentSessionEventBase {
   return {
     version: SESSION_LOG_VERSION,
@@ -219,8 +223,7 @@ export function buildSessionLogEvents(
 }
 
 export function writeSessionLog(log: AgentRunSessionLog): void {
-  // Skip file I/O during unit tests — test runner uses its own logger
-  if (process.env.NODE_ENV === "test") return;
+  if (!shouldWriteSessionLog()) return;
 
   try {
     const filePath = getSessionLogFilePath(log.projectId);

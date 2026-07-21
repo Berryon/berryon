@@ -1,8 +1,26 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildSessionLogEvents, createTurnLog, getSessionLogFilePath } from "./agent-logger";
+import {
+  buildSessionLogEvents,
+  createTurnLog,
+  getSessionLogFilePath,
+  shouldWriteSessionLog,
+} from "./agent-logger";
 
 describe("agent logger", () => {
+  describe("shouldWriteSessionLog", () => {
+    it("enables local session logs in explicit development environments", () => {
+      expect(shouldWriteSessionLog("development")).toBe(true);
+    });
+
+    it.each(["production", "test", undefined, "staging", "dev", ""])(
+      "disables local session logs when NODE_ENV is %s",
+      (nodeEnv) => {
+        expect(shouldWriteSessionLog(nodeEnv)).toBe(false);
+      },
+    );
+  });
+
   it("flags tool-only provider turns that omit message text", () => {
     const log = createTurnLog("session-1", 0, {
       model: "MiniMax-M2.7",
