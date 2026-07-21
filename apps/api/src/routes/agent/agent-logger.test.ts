@@ -1,6 +1,9 @@
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import type { AgentRunTerminalStatus } from "@repo/shared";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
+  type AgentRunSessionLog,
+  type AgentSessionLogEvent,
   buildSessionLogEvents,
   createTurnLog,
   getSessionLogFilePath,
@@ -8,6 +11,13 @@ import {
 } from "./agent-logger";
 
 describe("agent logger", () => {
+  it("keeps finished session and event statuses terminal", () => {
+    type RunFinishedEvent = Extract<AgentSessionLogEvent, { type: "agent_run_finished" }>;
+
+    expectTypeOf<AgentRunSessionLog["status"]>().toEqualTypeOf<AgentRunTerminalStatus>();
+    expectTypeOf<RunFinishedEvent["status"]>().toEqualTypeOf<AgentRunTerminalStatus>();
+  });
+
   describe("shouldWriteSessionLog", () => {
     it("enables local session logs in explicit development environments", () => {
       expect(shouldWriteSessionLog("development")).toBe(true);

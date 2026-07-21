@@ -5,6 +5,7 @@ import type {
   AgentMessageBrandKitSegment,
   AgentMessageSegment,
   AgentRunStatus,
+  AgentRunTerminalStatus,
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -231,9 +232,9 @@ export async function runAgentRuntime({
   const allMessageTexts: string[] = [];
   const assistantSegments: AgentMessageSegment[] = [];
   let sessionError: string | undefined;
-  let finalRunStatus: AgentRunStatus = "completed";
+  let finalRunStatus: Extract<AgentRunStatus, "completed" | "waiting_for_confirmation"> =
+    "completed";
   let protocolRetryUsed = false;
-
   const clientAbort = new AbortController();
   stream.onAbort(() => {
     runtimeLogger.info(logCtx, "sse stream aborted by client");
@@ -449,7 +450,7 @@ export async function runAgentRuntime({
     await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
   } finally {
     const totalDurationMs = performance.now() - sessionStart;
-    let status: AgentRunStatus;
+    let status: AgentRunTerminalStatus;
     if (clientAbort.signal.aborted) {
       status = "cancelled";
     } else if (sessionError) {

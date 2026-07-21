@@ -457,3 +457,4 @@ export type AgentErrorEvent = z.infer<typeof agentErrorEventSchema>;
 export type AgentSuggestionEvent = z.infer<typeof agentSuggestionEventSchema>;
 export type AgentEvent = z.infer<typeof agentEventSchema>;
 export type AgentRunStatus = z.infer<typeof agentRunStatusSchema>;
+export type AgentRunTerminalStatus = Exclude<AgentRunStatus, "running">;

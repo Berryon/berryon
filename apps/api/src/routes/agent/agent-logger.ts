@@ -6,7 +6,7 @@
 
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentRunStatus } from "@repo/shared";
+import type { AgentRunTerminalStatus } from "@repo/shared";
 import { appLogger } from "../../lib/logger";
 
 const LOG_ROOT = join(process.cwd(), "logs", "agent");
@@ -61,7 +61,7 @@ interface AgentRunSessionLog {
   finishedAt: string;
   userMessage: string;
   model: string;
-  status: AgentRunStatus;
+  status: AgentRunTerminalStatus;
   totalTurns: number;
   totalDurationMs: number;
   finalMessageTexts: string[];
@@ -116,7 +116,7 @@ interface AgentSessionAssistantMessageEvent extends AgentSessionRunEventBase {
 
 interface AgentSessionRunFinishedEvent extends AgentSessionRunEventBase {
   type: "agent_run_finished";
-  status: AgentRunStatus;
+  status: AgentRunTerminalStatus;
   totalTurns: number;
   totalDurationMs: number;
   finalMessageTextCount: number;

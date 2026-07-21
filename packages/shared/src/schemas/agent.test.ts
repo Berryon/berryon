@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
   AGENT_RUN_STATUSES,
   MAX_AGENT_COMPOSER_REFERENCES,
+  type AgentRunStatus,
+  type AgentRunTerminalStatus,
   agentComposerContentSchema,
   agentConfirmationDecisionSchema,
   agentConfirmationRequestEventSchema,
@@ -19,6 +21,10 @@ const baseEvent = {
 };
 
 describe("agent run status schema", () => {
+  it("excludes running from terminal Agent Run statuses", () => {
+    expectTypeOf<AgentRunTerminalStatus>().toEqualTypeOf<Exclude<AgentRunStatus, "running">>();
+  });
+
   it("preserves the exact persisted Agent Run status values", () => {
     expect(AGENT_RUN_STATUSES).toEqual([
       "running",
