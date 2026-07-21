@@ -2,25 +2,29 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, getDb } from "../../db";
-import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
+import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { runAgentRuntime } from "./agent-runtime";
 
+function createFinalMessage() {
+  return {
+    id: "msg-finalization",
+    type: "message",
+    role: "assistant",
+    model: "claude-sonnet-4-6",
+    content: [{ type: "text", text: "<message>Finalized.</message>" }],
+    stop_reason: "end_turn",
+    stop_sequence: null,
+    usage: { input_tokens: 4, output_tokens: 5 },
+    container: null,
+  };
+}
+
 function createTextResponseStream() {
   return {
     abort: vi.fn(),
-    finalMessage: vi.fn().mockResolvedValue({
-      id: "msg-finalization",
-      type: "message",
-      role: "assistant",
-      model: "claude-sonnet-4-6",
-      content: [{ type: "text", text: "<message>Finalized.</message>" }],
-      stop_reason: "end_turn",
-      stop_sequence: null,
-      usage: { input_tokens: 4, output_tokens: 5 },
-      container: null,
-    }),
+    finalMessage: vi.fn().mockResolvedValue(createFinalMessage()),
     [Symbol.asyncIterator]: async function* () {
       yield {
         type: "content_block_delta" as const,
@@ -29,6 +33,19 @@ function createTextResponseStream() {
       };
       yield { type: "message_delta" as const, delta: { stop_reason: "end_turn" } };
     },
+  };
+}
+
+function createRunDeletingResponseStream(runId: string, userMessageId: string) {
+  return {
+    ...createTextResponseStream(),
+    finalMessage: vi.fn(async () => {
+      await db.transaction(async (tx) => {
+        await tx.delete(agentRuns).where(eq(agentRuns.id, runId));
+        await tx.delete(agentMessages).where(eq(agentMessages.id, userMessageId));
+      });
+      return createFinalMessage();
+    }),
   };
 }
 
@@ -177,6 +194,65 @@ describe("agent runtime finalization", () => {
     expect(persistedRuns).toHaveLength(0);
     expect(assistantMessages).toHaveLength(0);
     expect(events).toHaveLength(0);
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("error");
+  });
+
+  it("stops quietly when the run disappears before turn persistence", async () => {
+    const [userMessage] = await db
+      .insert(agentMessages)
+      .values({
+        projectId,
+        userId: "test-user-id",
+        role: "user",
+        content: [{ type: "text", content: "Clear history before persistence" }],
+      })
+      .returning({ id: agentMessages.id });
+    const [run] = await db
+      .insert(agentRuns)
+      .values({
+        projectId,
+        userId: "test-user-id",
+        userMessageId: userMessage.id,
+        model: "claude-sonnet-4-6",
+      })
+      .returning({ id: agentRuns.id });
+    const client = {
+      messages: { stream: vi.fn(() => createRunDeletingResponseStream(run.id, userMessage.id)) },
+    } as unknown as Anthropic;
+    const { aiService } = createMockServices();
+    const writeSSE = vi.fn();
+
+    await expect(
+      runAgentRuntime({
+        stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+        client,
+        modelName: "claude-sonnet-4-6",
+        systemBlocks: [],
+        initialMessages: [{ role: "user", content: "Clear history before persistence" }],
+        tools: [],
+        runId: run.id,
+        userMessageId: userMessage.id,
+        projectId,
+        userId: "test-user-id",
+        userMessage: "Clear history before persistence",
+        aiService,
+      }),
+    ).resolves.toBeUndefined();
+
+    const [persistedRuns, assistantMessages, events, steps] = await Promise.all([
+      db.select({ id: agentRuns.id }).from(agentRuns).where(eq(agentRuns.id, run.id)),
+      db
+        .select({ id: agentMessages.id })
+        .from(agentMessages)
+        .where(eq(agentMessages.role, "assistant")),
+      db.select({ id: agentEvents.id }).from(agentEvents).where(eq(agentEvents.runId, run.id)),
+      db.select({ id: agentSteps.id }).from(agentSteps).where(eq(agentSteps.runId, run.id)),
+    ]);
+
+    expect(persistedRuns).toHaveLength(0);
+    expect(assistantMessages).toHaveLength(0);
+    expect(events).toHaveLength(0);
+    expect(steps).toHaveLength(0);
     expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("error");
   });
 });

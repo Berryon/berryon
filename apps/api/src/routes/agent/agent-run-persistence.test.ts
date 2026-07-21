@@ -6,6 +6,7 @@ import { cleanupDatabase, createTestProject, createTestUser } from "../../test/s
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 
 const FORCED_FAILURE_MODEL = "test-force-agent-run-start-failure";
+const FINALIZATION_FAILURE_MODEL = "test-force-agent-run-finalization-failure";
 const FINALIZATION_FAILURE = "forced agent run finalization failure";
 
 async function installPersistenceFailureTriggers() {
@@ -18,7 +19,9 @@ async function installPersistenceFailureTriggers() {
       IF TG_OP = 'INSERT' AND NEW.model = 'test-force-agent-run-start-failure' THEN
         RAISE EXCEPTION 'forced agent run start failure';
       END IF;
-      IF TG_OP = 'UPDATE' AND NEW.assistant_message_id IS NOT NULL THEN
+      IF TG_OP = 'UPDATE'
+        AND NEW.model = 'test-force-agent-run-finalization-failure'
+        AND NEW.assistant_message_id IS NOT NULL THEN
         RAISE EXCEPTION 'forced agent run finalization failure';
       END IF;
       RETURN NEW;
@@ -139,7 +142,7 @@ describe("finalizeAgentRun", () => {
     projectId = project.id;
     const [run] = await getDb()
       .insert(agentRuns)
-      .values({ projectId, userId, model: "test-model" })
+      .values({ projectId, userId, model: FINALIZATION_FAILURE_MODEL })
       .returning({ id: agentRuns.id });
     runId = run.id;
     await installPersistenceFailureTriggers();
@@ -174,5 +177,29 @@ describe("finalizeAgentRun", () => {
 
     expect(run).toEqual([{ status: "running", assistantMessageId: null }]);
     expect(assistantMessages).toHaveLength(0);
+  });
+
+  it("keeps the failure trigger isolated from unrelated runs", async () => {
+    const [unrelatedRun] = await getDb()
+      .insert(agentRuns)
+      .values({ projectId, userId, model: "unrelated-model" })
+      .returning({ id: agentRuns.id });
+
+    await expect(
+      finalizeAgentRun({
+        runId: unrelatedRun.id,
+        projectId,
+        userId,
+        status: "completed",
+        assistantSegments: [{ type: "text", content: "Finalize normally" }],
+      }),
+    ).resolves.toMatchObject({ status: "finalized" });
+
+    const [run] = await getDb()
+      .select({ status: agentRuns.status, assistantMessageId: agentRuns.assistantMessageId })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, unrelatedRun.id));
+    expect(run.status).toBe("completed");
+    expect(run.assistantMessageId).not.toBeNull();
   });
 });

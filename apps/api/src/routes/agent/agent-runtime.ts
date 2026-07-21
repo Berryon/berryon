@@ -7,12 +7,11 @@ import type {
   AgentRunStatus,
   AgentRunTerminalStatus,
 } from "@repo/shared";
-import { eq } from "drizzle-orm";
 import { db } from "../../db";
-import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
+import { agentEvents, agentSteps } from "../../db/schema";
 import { appLogger } from "../../lib/logger";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
-import { finalizeAgentRun } from "./agent-run-persistence";
+import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 import { type ContextBudgetTelemetry, buildStepUsage } from "./context-budget";
 import type {
@@ -426,16 +425,14 @@ export async function runAgentRuntime({
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
+    const failure = await failAgentRun({ runId, projectId, userId, message });
+    if (failure.status === "deleted") {
+      runtimeLogger.info(logCtx, "agent run deleted while persisting runtime state");
+      return;
+    }
+
     sessionError = message;
     runtimeLogger.error({ err, ...logCtx }, "agent stream error");
-    await writeAgentEvent(runId, projectId, userId, "error", {
-      message,
-      retryable: true,
-    });
-    await db
-      .update(agentRuns)
-      .set({ status: "failed", updatedAt: new Date() })
-      .where(eq(agentRuns.id, runId));
     await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
   } finally {
     const totalDurationMs = performance.now() - sessionStart;

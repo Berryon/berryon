@@ -25,9 +25,18 @@ interface FinalizeAgentRunInput {
   assistantSegments: AgentMessageSegment[];
 }
 
+interface FailAgentRunInput {
+  runId: string;
+  projectId: string;
+  userId: string;
+  message: string;
+}
+
 export type FinalizeAgentRunResult =
   | { status: "finalized"; assistantMessageId: string | null }
   | { status: "deleted" };
+
+export type FailAgentRunResult = { status: "failed" } | { status: "deleted" };
 
 export async function startAgentRun(input: StartAgentRunInput) {
   const userMessageCreatedAt = new Date();
@@ -138,5 +147,33 @@ export async function finalizeAgentRun(
     }
 
     return { status: "finalized", assistantMessageId };
+  });
+}
+
+export async function failAgentRun(input: FailAgentRunInput): Promise<FailAgentRunResult> {
+  return db.transaction(async (tx) => {
+    const [existingRun] = await tx
+      .update(agentRuns)
+      .set({ status: "failed", updatedAt: new Date() })
+      .where(
+        and(
+          eq(agentRuns.id, input.runId),
+          eq(agentRuns.projectId, input.projectId),
+          eq(agentRuns.userId, input.userId),
+        ),
+      )
+      .returning({ id: agentRuns.id });
+
+    if (!existingRun) return { status: "deleted" };
+
+    await tx.insert(agentEvents).values({
+      runId: input.runId,
+      projectId: input.projectId,
+      userId: input.userId,
+      type: "error",
+      payload: { message: input.message, retryable: true },
+    });
+
+    return { status: "failed" };
   });
 }
