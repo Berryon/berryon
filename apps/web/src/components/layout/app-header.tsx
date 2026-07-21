@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount } from "@/i18n/format";
+import { clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
@@ -35,7 +36,7 @@ import {
   LockKey,
   SignOut,
 } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -50,6 +51,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
   const { data: session } = useSession();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -73,6 +75,7 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
   const { openSettingsModal } = useSettingsModal();
 
   const handleSignOut = async () => {
+    clearAdminQueryCache(queryClient);
     await authClient.signOut();
     navigate(ROUTES.LOGIN);
   };

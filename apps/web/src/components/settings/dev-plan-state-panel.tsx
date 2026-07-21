@@ -2,7 +2,9 @@ import { PlanBadge } from "@/components/layout/plan-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/i18n/format";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { CheckCircle, Flask, Lightning, WarningCircle } from "@phosphor-icons/react";
 import {
@@ -74,6 +76,8 @@ export function DevPlanStatePanel({
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const userId = session?.user.id;
   const isDevEnvironment = import.meta.env.DEV || import.meta.env.MODE === "test";
   const [tier, setTier] = useState<PlanTier>(userData?.plan.tier ?? "free");
   const [scenario, setScenario] = useState<DevPlanScenario>(getScenarioFromUser(userData));
@@ -83,8 +87,8 @@ export function DevPlanStatePanel({
   );
 
   const { data: adminCheck, isLoading: isLoadingAdmin } = useQuery({
-    queryKey: ["admin", "check"],
-    enabled: isDevEnvironment,
+    queryKey: adminQueryKeys.check(userId),
+    enabled: isDevEnvironment && Boolean(userId),
     retry: false,
     queryFn: async () => {
       const res = await api.api.admin.check.$get();

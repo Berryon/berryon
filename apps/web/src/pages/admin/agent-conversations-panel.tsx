@@ -18,7 +18,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCount, formatDateTime } from "@/i18n/format";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api, unwrap } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { CaretLeft, CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import {
   AGENT_RUN_STATUSES,
@@ -231,31 +233,25 @@ function AgentConversationTableBody({
 }
 
 export function AgentConversationsPanel() {
+  const { data: session } = useSession();
+  const userId = session?.user.id;
   const { t, i18n } = useTranslation("admin");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const [draftFilters, setDraftFilters] = useState<Filters>(EMPTY_FILTERS);
   const [activeFilters, setActiveFilters] = useState<Filters>(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const listInput = buildListInput(page, activeFilters);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: [
-      "admin",
-      "agent-conversations",
-      "list",
-      page,
-      activeFilters.search,
-      activeFilters.status,
-      activeFilters.model,
-      activeFilters.from,
-      activeFilters.to,
-    ],
+    queryKey: adminQueryKeys.agentConversationList(userId, listInput),
     queryFn: () =>
       unwrap(
         api.api.admin["agent-conversations"].list.$post({
-          json: buildListInput(page, activeFilters),
+          json: listInput,
         }),
       ),
+    enabled: Boolean(userId),
   });
 
   const totalPages = Math.max(1, Math.ceil((data?.pagination.total ?? 0) / PAGE_SIZE));

@@ -9,7 +9,9 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCount, formatDateTime } from "@/i18n/format";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api, unwrap } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { Copy, DownloadSimple } from "@phosphor-icons/react";
 import type { AdminAgentConversationDetail, AdminAgentConversationMessage } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -272,6 +274,8 @@ function RunSummary({
 }
 
 export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheetProps) {
+  const { data: session } = useSession();
+  const userId = session?.user.id;
   const { t, i18n } = useTranslation("admin");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const {
@@ -280,8 +284,8 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["admin", "agent-conversations", "detail", runId],
-    enabled: Boolean(runId),
+    queryKey: adminQueryKeys.agentConversationDetail(userId, runId),
+    enabled: Boolean(runId && userId),
     queryFn: () => {
       if (!runId) throw new Error("Run ID is required");
       return unwrap(api.api.admin["agent-conversations"].detail.$post({ json: { runId } }));

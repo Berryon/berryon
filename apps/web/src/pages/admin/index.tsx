@@ -1,7 +1,9 @@
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { captureException } from "@/lib/sentry";
 import { Bug, Calculator, Chat, Robot, ShieldCheck, Users } from "@phosphor-icons/react";
@@ -13,15 +15,16 @@ import { FeedbackPanel } from "./feedback-panel";
 import { PricingPanel } from "./pricing-panel";
 import { UsersPanel } from "./users-panel";
 
-function useAdminCheck() {
+function useAdminCheck(userId: string | undefined) {
   return useQuery({
-    queryKey: ["admin", "check"],
+    queryKey: adminQueryKeys.check(userId),
     queryFn: async () => {
       const res = await api.api.admin.check.$get();
       const json = await res.json();
       if (!json.success) return { isAdmin: false };
       return json.data;
     },
+    enabled: Boolean(userId),
     retry: false,
   });
 }
@@ -47,10 +50,12 @@ function ErrorButton() {
 }
 
 export function AdminPage() {
-  const { data, isLoading } = useAdminCheck();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const userId = session?.user.id;
+  const { data, isLoading } = useAdminCheck(userId);
   const { t } = useTranslation("admin");
 
-  if (isLoading) {
+  if (isSessionPending || (userId && isLoading)) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="text-muted-foreground">{t("page.checkingAccess")}</div>

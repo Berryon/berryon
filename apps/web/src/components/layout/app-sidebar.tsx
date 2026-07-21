@@ -8,6 +8,7 @@ import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { adminQueryKeys, clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
@@ -25,7 +26,7 @@ import {
   Plus,
   Sidebar,
 } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -51,6 +52,8 @@ export function AppSidebar({
   onRequestClose,
 }: AppSidebarProps) {
   const { data: session } = useSession();
+  const queryClient = useQueryClient();
+  const userId = session?.user.id;
   const location = useLocation();
   const navigate = useNavigate();
   const [internalExpanded, setInternalExpanded] = useState(true);
@@ -62,13 +65,14 @@ export function AppSidebar({
   const navigationState = mobile ? MOBILE_SIDEBAR_NAVIGATION_STATE : undefined;
 
   const { data: adminData } = useQuery({
-    queryKey: ["admin", "check"],
+    queryKey: adminQueryKeys.check(userId),
     queryFn: async () => {
       const res = await api.api.admin.check.$get();
       const json = await res.json();
       if (!json.success) return { isAdmin: false };
       return json.data;
     },
+    enabled: Boolean(userId),
     retry: false,
   });
   const { data: userData } = useQuery({
@@ -101,6 +105,7 @@ export function AppSidebar({
     setIsExpanded(true);
   };
   const handleSignOut = async () => {
+    clearAdminQueryCache(queryClient);
     await authClient.signOut();
     navigate(ROUTES.LOGIN);
   };

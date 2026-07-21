@@ -1,4 +1,6 @@
+import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useQuery } from "@tanstack/react-query";
@@ -26,6 +28,8 @@ function isLocalDebugHost() {
 // that flag and hide so the info panel owns the screen.
 export function ShapeInfoButton() {
   const editor = useEditor();
+  const { data: session } = useSession();
+  const userId = session?.user.id;
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const openInfoPanel = useAIStore((s) => s.openInfoPanel);
   const closeInfoPanel = useAIStore((s) => s.closeInfoPanel);
@@ -37,14 +41,14 @@ export function ShapeInfoButton() {
   const isLocalhost = isLocalDebugHost();
 
   const { data: adminData } = useQuery({
-    queryKey: ["admin", "check"],
+    queryKey: adminQueryKeys.check(userId),
     queryFn: async () => {
       const res = await api.api.admin.check.$get();
       const json = await res.json();
       if (!json.success) return { isAdmin: false };
       return json.data;
     },
-    enabled: !isLocalhost,
+    enabled: !isLocalhost && Boolean(userId),
     retry: false,
     staleTime: 60_000,
   });

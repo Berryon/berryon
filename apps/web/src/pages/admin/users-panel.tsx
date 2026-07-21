@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatCount, formatDate } from "@/i18n/format";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
@@ -37,6 +38,7 @@ type ImpersonationTarget = {
 export function UsersPanel() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
+  const userId = session?.user.id;
   const { t, i18n } = useTranslation(["admin", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const [search, setSearch] = useState("");
@@ -49,7 +51,7 @@ export function UsersPanel() {
   const [impersonationTarget, setImpersonationTarget] = useState<ImpersonationTarget | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "users", page, search],
+    queryKey: adminQueryKeys.usersList(userId, { page, search }),
     queryFn: async () => {
       const params: Record<string, string> = { page: String(page), limit: "20" };
       if (search) params.search = search;
@@ -58,6 +60,7 @@ export function UsersPanel() {
       if (!json.success) throw new Error(t("admin:users.fetchFailed"));
       return json.data;
     },
+    enabled: Boolean(userId),
   });
 
   const grantMutation = useMutation({
@@ -80,7 +83,7 @@ export function UsersPanel() {
       setGrantAmount("");
       setGrantReason("");
       setGrantUserName("");
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.usersRoot(userId) });
     },
   });
 

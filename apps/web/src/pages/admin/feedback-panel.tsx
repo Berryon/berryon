@@ -1,7 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCount, formatDateTime } from "@/i18n/format";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { CaretLeft, CaretRight, SealCheck } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -18,13 +20,15 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function FeedbackPanel() {
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const userId = session?.user.id;
   const { t, i18n } = useTranslation("admin");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "feedback", page, statusFilter],
+    queryKey: adminQueryKeys.feedbackList(userId, { page, status: statusFilter }),
     queryFn: async () => {
       const params: Record<string, string> = { page: String(page), limit: "20" };
       if (statusFilter) params.status = statusFilter;
@@ -33,6 +37,7 @@ export function FeedbackPanel() {
       if (!json.success) throw new Error(t("feedback.fetchFailed"));
       return json.data;
     },
+    enabled: Boolean(userId),
   });
 
   const updateMutation = useMutation({
@@ -47,7 +52,7 @@ export function FeedbackPanel() {
     },
     onSuccess: () => {
       toast.success(t("feedback.updateSuccess"));
-      queryClient.invalidateQueries({ queryKey: ["admin", "feedback"] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.feedbackRoot(userId) });
     },
   });
 
