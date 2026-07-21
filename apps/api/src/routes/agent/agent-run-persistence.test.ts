@@ -8,6 +8,7 @@ import { startAgentRun } from "./agent-run-persistence";
 const FORCED_FAILURE_MODEL = "test-force-agent-run-start-failure";
 
 async function installRunFailureTrigger() {
+  await removeRunFailureTrigger();
   const database = getDb();
   await database.execute(sql`
     CREATE OR REPLACE FUNCTION test_fail_agent_run_start()
@@ -29,10 +30,24 @@ async function installRunFailureTrigger() {
 
 async function removeRunFailureTrigger() {
   const database = getDb();
-  await database.execute(sql`
-    DROP TRIGGER IF EXISTS test_fail_agent_run_start_trigger ON "agent_runs"
-  `);
-  await database.execute(sql`DROP FUNCTION IF EXISTS test_fail_agent_run_start()`);
+  const [state] = (await database.execute(sql`
+    SELECT
+      EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'test_fail_agent_run_start_trigger'
+          AND tgrelid = 'agent_runs'::regclass
+      ) AS has_trigger,
+      to_regprocedure('test_fail_agent_run_start()') IS NOT NULL AS has_function
+  `)) as unknown as Array<{ has_trigger: boolean; has_function: boolean }>;
+
+  if (state.has_trigger) {
+    await database.execute(sql`
+      DROP TRIGGER test_fail_agent_run_start_trigger ON "agent_runs"
+    `);
+  }
+  if (state.has_function) {
+    await database.execute(sql`DROP FUNCTION test_fail_agent_run_start()`);
+  }
 }
 
 describe("startAgentRun", () => {

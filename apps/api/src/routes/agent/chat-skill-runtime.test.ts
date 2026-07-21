@@ -54,9 +54,9 @@ function createMockXMLStream(xmlText: string) {
   };
 }
 
-async function withUnsetAnthropicApiKey(callback: () => Promise<void>) {
+async function withEmptyAnthropicApiKey(callback: () => Promise<void>) {
   const originalApiKey = process.env.ANTHROPIC_API_KEY;
-  Reflect.deleteProperty(process.env, "ANTHROPIC_API_KEY");
+  process.env.ANTHROPIC_API_KEY = "";
   try {
     await callback();
   } finally {
@@ -141,8 +141,9 @@ describe("Agent Chat Skill Runtime", () => {
   });
 
   it("persists a completed Skill Router choice without an API key", async () => {
-    await withUnsetAnthropicApiKey(async () => {
-      expect(process.env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(process.env.ANTHROPIC_API_KEY).toBe("test-api-key");
+    await withEmptyAnthropicApiKey(async () => {
+      expect(process.env.ANTHROPIC_API_KEY).toBe("");
       const app = createTestApp();
       const res = await app.request("/chat", {
         method: "POST",
@@ -202,5 +203,6 @@ describe("Agent Chat Skill Runtime", () => {
       });
       expect(mockMessagesStream).not.toHaveBeenCalled();
     });
+    expect(process.env.ANTHROPIC_API_KEY).toBe("test-api-key");
   });
 });
