@@ -52,16 +52,34 @@ function normalizeQueryKey(key: string): string {
 }
 
 function sanitizeSensitiveQueryValues(value: string): string {
-  return value.replace(
-    /([?&])([^=&#\s"'<>`]+)=([^\s"'<>`&?#]*)/g,
-    (match, separator: string, key: string, queryValue: string) => {
-      if (!sensitiveQueryKeys.has(normalizeQueryKey(key))) return match;
-      const followingUrl = /https?:\/\//i.exec(queryValue);
-      const safeSuffix =
-        followingUrl && followingUrl.index > 0 ? ` ${queryValue.slice(followingUrl.index)}` : "";
-      return `${separator}${key}=${redactedQueryValue}${safeSuffix}`;
-    },
-  );
+  const queryPair = /[?&]([^=&#\s"'<>`]+)=/g;
+  let sanitized = "";
+  let cursor = 0;
+
+  while (cursor < value.length) {
+    queryPair.lastIndex = cursor;
+    const pair = queryPair.exec(value);
+    if (!pair) break;
+
+    const valueStart = queryPair.lastIndex;
+    sanitized += value.slice(cursor, valueStart);
+    cursor = valueStart;
+    if (!sensitiveQueryKeys.has(normalizeQueryKey(pair[1]))) continue;
+
+    sanitized += redactedQueryValue;
+    const boundaryOffset = value.slice(valueStart).search(/[&#]/);
+    const valueEnd = boundaryOffset === -1 ? value.length : valueStart + boundaryOffset;
+    const queryValue = value.slice(valueStart, valueEnd);
+    const followingUrl = /https?:\/\//i.exec(queryValue);
+    if (followingUrl && followingUrl.index > 0) {
+      sanitized += " ";
+      cursor = valueStart + followingUrl.index;
+    } else {
+      cursor = valueEnd;
+    }
+  }
+
+  return sanitized + value.slice(cursor);
 }
 
 function sanitizeString(value: string): string {

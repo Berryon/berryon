@@ -43,13 +43,13 @@ describe("sanitizeAgentConversationValue", () => {
     ).toBe("provider failed fetching (https://cdn.example.com/a.png?token=[REDACTED]&size=large).");
   });
 
-  it("redacts multiple embedded URLs without corrupting JSON-like delimiters", () => {
+  it("fails closed across JSON-like punctuation after sensitive values", () => {
     expect(
       sanitizeAgentConversationValue(
         '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=first-secret&size=large","retry":"http://api.example.com/run?mode=fast&api_key=second-secret"}',
       ),
     ).toBe(
-      '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=[REDACTED]&size=large","retry":"http://api.example.com/run?mode=fast&api_key=[REDACTED]"}',
+      '{"source":"https://cdn.example.com/a.png?X-Amz-Signature=[REDACTED]&size=large","retry":"http://api.example.com/run?mode=fast&api_key=[REDACTED]',
     );
   });
 
@@ -113,7 +113,7 @@ describe("sanitizeAgentConversationValue", () => {
       sanitizeAgentConversationValue(
         "provider failed https://[::1?%74oken=encoded-secret before retry",
       ),
-    ).toBe("provider failed https://[::1?%74oken=[REDACTED] before retry");
+    ).toBe("provider failed https://[::1?%74oken=[REDACTED]");
   });
 
   it("discards nested punctuation following an embedded data URL", () => {
@@ -156,6 +156,19 @@ describe("sanitizeAgentConversationValue", () => {
       );
     },
   );
+
+  it.each([
+    ["quoted", '"quoted-secret"'],
+    ["leading space", " leading-space-secret"],
+    ["angle brackets", "<angle-secret>"],
+    ["backticks", "`backtick-secret`"],
+  ])("fails closed for %s sensitive values", (_label, queryValue) => {
+    const sanitized = sanitizeAgentConversationValue(`https://a.example/?token=${queryValue}`);
+
+    expect(sanitized).toBe("https://a.example/?token=[REDACTED]");
+    expect(sanitized).not.toContain("secret");
+    expect(sanitizeAgentConversationValue(sanitized)).toBe(sanitized);
+  });
 
   it("fails closed for multiline data URL payloads", () => {
     expect(
