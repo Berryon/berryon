@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { createRunAttempt } from "./edit-text-lab-state";
+import { region, run } from "./edit-text-lab-test-utils";
+import { canHumanPassEditTextAttempt, isEditTextLabRunReady } from "./edit-text-lab-ui";
 
 const page = () => readFileSync(resolve(import.meta.dirname, "edit-text-lab.tsx"), "utf8");
 
@@ -25,6 +28,8 @@ test("Edit Text Lab workbench uses the shared API, state, and storage boundaries
   assert.match(source, /appendAttempt/);
   assert.match(source, /findGroundTruthMatch/);
   assert.match(source, /runAllDefaults/);
+  assert.match(source, /isEditTextLabRunReady/);
+  assert.match(source, /CdnImage/);
   assert.doesNotMatch(source, /components\/canvas|from "tldraw"/);
 });
 
@@ -46,9 +51,42 @@ test("Edit Text Lab exposes inspection, manual-region, and report surfaces", () 
   assert.match(inspector, /"raw"/);
   assert.match(inspector, /onPointerDown/);
   assert.match(inspector, /Escape/);
+  assert.match(inspector, /mix-blend-screen/);
+  assert.match(inspector, /isModeAvailable/);
   assert.match(regions, /useManualRegion/);
   assert.match(regions, /onRemoveRegion/);
   assert.match(report, /serializeEditTextLabJson/);
   assert.match(report, /serializeEditTextLabMarkdown/);
   assert.match(report, /replacementCorrect/);
+  assert.match(report, /EditTextLabSummary/);
+  assert.match(report, /canHumanPassEditTextAttempt/);
+  assert.match(report, /SelectTrigger/);
+  assert.match(report, /Switch/);
+});
+
+test("run readiness requires a recognition, region, and two distinct non-empty texts", () => {
+  const ready = {
+    recognitionId: "recognition-1",
+    region: region(),
+    sourceText: " CALM  SERUM ",
+    replacementText: "GLOW SERUM",
+  };
+  assert.equal(isEditTextLabRunReady(ready), true);
+  assert.equal(isEditTextLabRunReady({ ...ready, sourceText: " " }), false);
+  assert.equal(isEditTextLabRunReady({ ...ready, replacementText: "CALM SERUM" }), false);
+  assert.equal(isEditTextLabRunReady({ ...ready, recognitionId: null }), false);
+  assert.equal(isEditTextLabRunReady({ ...ready, region: null }), false);
+});
+
+test("human pass remains available only for protected successful attempts", () => {
+  assert.equal(canHumanPassEditTextAttempt(createRunAttempt(run())), true);
+  assert.equal(canHumanPassEditTextAttempt(createRunAttempt(run("failed"))), false);
+
+  const changedRun = run();
+  changedRun.pixelMetrics = {
+    outsideMaskChangedPixelCount: 1,
+    outsideMaskChangedPercentage: 0.001,
+  };
+  if (changedRun.verification) changedRun.verification.automaticPass = false;
+  assert.equal(canHumanPassEditTextAttempt(createRunAttempt(changedRun)), false);
 });

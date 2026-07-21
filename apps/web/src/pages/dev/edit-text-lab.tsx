@@ -1,13 +1,9 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ApiError } from "@/lib/api";
 import { CheckCircle, Play, SpinnerGap, Stack, WarningCircle } from "@phosphor-icons/react";
-import type {
-  EditTextLabPrepareResponse,
-  EditTextLabRecognizeResponse,
-  EditTextLabSample,
-  NormalizedPoint,
-  OcrRegion,
-} from "@repo/shared";
+import type { EditTextLabPrepareResponse, EditTextLabSample } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { prepareEditTextLab, recognizeEditTextLab, runEditTextLab } from "./edit-text-lab-api";
@@ -29,46 +25,23 @@ import {
   saveEditTextLabState,
 } from "./edit-text-lab-storage";
 import type { EditTextLabSampleId, EditTextLabState } from "./edit-text-lab-types";
+import {
+  type EditTextLabSampleWorkbench,
+  createManualEditTextRegion,
+  isEditTextLabRunReady,
+  makeEditTextLabWorkbench,
+} from "./edit-text-lab-ui";
 
-type SampleWorkbench = {
-  recognition: EditTextLabRecognizeResponse | null;
-  regions: OcrRegion[];
-  selectedRegionId: string | null;
-  sourceText: string;
-  replacementText: string;
-  drawing: boolean;
-};
-
-function manualRegion(polygon: NormalizedPoint[], index: number): OcrRegion {
-  const xs = polygon.map((point) => point.x);
-  const ys = polygon.map((point) => point.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return {
-    id: `manual-${Date.now()}-${index}`,
-    providerIndex: 1_000_000 + index,
-    text: "",
-    confidence: null,
-    polygon,
-    bbox: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y },
+function getRunErrorKey(error: unknown): string {
+  if (!(error instanceof ApiError) || !error.code) return "errors.unknown";
+  const keys: Record<string, string> = {
+    UNAUTHORIZED: "errors.unauthorized",
+    FORBIDDEN: "errors.forbidden",
+    NOT_FOUND: "errors.notFound",
+    CONFLICT: "errors.expiredRecognition",
+    SERVICE_UNAVAILABLE: "errors.serviceUnavailable",
   };
-}
-
-function makeWorkbench(sample: EditTextLabSample, current?: SampleWorkbench): SampleWorkbench {
-  return (
-    current ?? {
-      recognition: null,
-      regions: [],
-      selectedRegionId: null,
-      sourceText: sample.defaultSourceText,
-      replacementText: sample.defaultReplacementText,
-      drawing: false,
-    }
-  );
-}
-
-function getRunError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return keys[error.code] ?? "errors.unknown";
 }
 
 export function EditTextLabPage() {
@@ -76,7 +49,7 @@ export function EditTextLabPage() {
   const [prepared, setPrepared] = useState<EditTextLabPrepareResponse | null>(null);
   const [selectedSampleId, setSelectedSampleId] = useState<EditTextLabSampleId | null>(null);
   const [workbenches, setWorkbenches] = useState<
-    Partial<Record<EditTextLabSampleId, SampleWorkbench>>
+    Partial<Record<EditTextLabSampleId, EditTextLabSampleWorkbench>>
   >({});
   const [state, setState] = useState<EditTextLabState>(() => {
     const storage = getEditTextLabBrowserStorage();
@@ -111,12 +84,12 @@ export function EditTextLabPage() {
         Object.fromEntries(
           next.samples.map((sample) => [
             sample.sampleId,
-            makeWorkbench(sample, current[sample.sampleId]),
+            makeEditTextLabWorkbench(sample, current[sample.sampleId]),
           ]),
         ),
       );
     } catch (reason) {
-      setError(getRunError(reason));
+      setError(getRunErrorKey(reason));
     } finally {
       setBusy(null);
     }
@@ -129,15 +102,21 @@ export function EditTextLabPage() {
   const samples = prepared?.samples ?? [];
   const selectedSample = samples.find((sample) => sample.sampleId === selectedSampleId) ?? null;
   const workbench = selectedSample
-    ? makeWorkbench(selectedSample, workbenches[selectedSample.sampleId])
+    ? makeEditTextLabWorkbench(selectedSample, workbenches[selectedSample.sampleId])
     : null;
 
   const updateWorkbench = useCallback(
-    (sampleId: EditTextLabSampleId, update: (current: SampleWorkbench) => SampleWorkbench) => {
+    (
+      sampleId: EditTextLabSampleId,
+      update: (current: EditTextLabSampleWorkbench) => EditTextLabSampleWorkbench,
+    ) => {
       setWorkbenches((current) => {
         const sample = samples.find((candidate) => candidate.sampleId === sampleId);
         if (!sample) return current;
-        return { ...current, [sampleId]: update(makeWorkbench(sample, current[sampleId])) };
+        return {
+          ...current,
+          [sampleId]: update(makeEditTextLabWorkbench(sample, current[sampleId])),
+        };
       });
     },
     [samples],
@@ -146,12 +125,17 @@ export function EditTextLabPage() {
   const recognizeSample = useCallback(
     async (sample: EditTextLabSample) => {
       const recognition = await recognizeEditTextLab({ sampleId: sample.sampleId });
+      const matchedRegion = findGroundTruthMatch(
+        sample.expectedRegion,
+        recognition.regions,
+      )?.region;
+      const selectedRegion = matchedRegion ?? recognition.regions[0] ?? null;
       updateWorkbench(sample.sampleId, (current) => ({
         ...current,
         recognition,
         regions: recognition.regions,
-        selectedRegionId: recognition.regions[0]?.id ?? null,
-        sourceText: recognition.regions[0]?.text ?? current.sourceText,
+        selectedRegionId: selectedRegion?.id ?? null,
+        sourceText: selectedRegion?.text ?? current.sourceText,
         drawing: false,
       }));
       return recognition;
@@ -164,7 +148,7 @@ export function EditTextLabPage() {
     setBusy("recognize");
     setError(null);
     void recognizeSample(selectedSample)
-      .catch((reason) => setError(getRunError(reason)))
+      .catch((reason) => setError(getRunErrorKey(reason)))
       .finally(() => setBusy(null));
   }, [busy, recognizeSample, selectedSample, workbench?.recognition]);
 
@@ -175,7 +159,7 @@ export function EditTextLabPage() {
       try {
         await recognizeSample(sample);
       } catch (reason) {
-        setError(getRunError(reason));
+        setError(getRunErrorKey(reason));
       } finally {
         setBusy(null);
       }
@@ -184,14 +168,25 @@ export function EditTextLabPage() {
   );
 
   const runSample = useCallback(
-    async (sample: EditTextLabSample, current: SampleWorkbench) => {
+    async (sample: EditTextLabSample, current: EditTextLabSampleWorkbench) => {
       const region = current.regions.find((candidate) => candidate.id === current.selectedRegionId);
       if (!current.recognition || !region) {
-        setError(t("form.regionRequired"));
+        setError("form.regionRequired");
         return;
       }
-      if (current.sourceText.trim() === current.replacementText.trim()) {
-        setError(t("form.replacementMustDiffer"));
+      if (!current.sourceText.trim() || !current.replacementText.trim()) {
+        setError("form.textRequired");
+        return;
+      }
+      if (
+        !isEditTextLabRunReady({
+          recognitionId: current.recognition.recognitionId,
+          region,
+          sourceText: current.sourceText,
+          replacementText: current.replacementText,
+        })
+      ) {
+        setError("form.replacementMustDiffer");
         return;
       }
       setBusy("run");
@@ -207,12 +202,12 @@ export function EditTextLabPage() {
         });
         appendAndSave(createRunAttempt(run));
       } catch (reason) {
-        setError(getRunError(reason));
+        setError(getRunErrorKey(reason));
       } finally {
         setBusy(null);
       }
     },
-    [appendAndSave, t],
+    [appendAndSave],
   );
 
   const runAllDefaults = useCallback(async () => {
@@ -228,6 +223,12 @@ export function EditTextLabPage() {
           appendAndSave(createSkippedAttempt(sample.sampleId));
           continue;
         }
+        updateWorkbench(sample.sampleId, (current) => ({
+          ...current,
+          selectedRegionId: match.region.id,
+          sourceText: sample.defaultSourceText,
+          replacementText: sample.defaultReplacementText,
+        }));
         const run = await runEditTextLab({
           sampleId: sample.sampleId,
           recognitionId: recognition.recognitionId,
@@ -239,17 +240,28 @@ export function EditTextLabPage() {
         appendAndSave(createRunAttempt(run));
       }
     } catch (reason) {
-      setError(getRunError(reason));
+      setError(getRunErrorKey(reason));
     } finally {
       setBusy(null);
     }
-  }, [appendAndSave, busy, recognizeSample, samples]);
+  }, [appendAndSave, busy, recognizeSample, samples, updateWorkbench]);
 
   const selectedAttempt = useMemo(
     () => (selectedSampleId ? getSummaryAttempt(state, selectedSampleId) : undefined),
     [selectedSampleId, state],
   );
   const artifacts = selectedAttempt?.run?.artifacts ?? {};
+  const selectedRegion =
+    workbench?.regions.find((region) => region.id === workbench.selectedRegionId) ?? null;
+  const canRunSelected = Boolean(
+    workbench &&
+      isEditTextLabRunReady({
+        recognitionId: workbench.recognition?.recognitionId ?? null,
+        region: selectedRegion,
+        sourceText: workbench.sourceText,
+        replacementText: workbench.replacementText,
+      }),
+  );
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -285,7 +297,7 @@ export function EditTextLabPage() {
               onClick={() =>
                 selectedSample && workbench && void runSample(selectedSample, workbench)
               }
-              disabled={!selectedSample || !workbench || !!busy}
+              disabled={!selectedSample || !canRunSelected || !!busy}
               className="rounded-md"
             >
               <Play weight="fill" />
@@ -306,34 +318,37 @@ export function EditTextLabPage() {
         {error ? (
           <div className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
             <WarningCircle className="mt-0.5 shrink-0" />
-            {error}
+            {t(error)}
           </div>
         ) : null}
 
-        <div
-          className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
-          role="tablist"
-          aria-label={t("accessibility.sampleTabs")}
+        <Tabs
+          value={selectedSampleId ?? ""}
+          onValueChange={(value) => setSelectedSampleId(value as EditTextLabSampleId)}
         >
-          {samples.map((sample) => (
-            <button
-              key={sample.sampleId}
-              type="button"
-              role="tab"
-              aria-selected={sample.sampleId === selectedSampleId}
-              onClick={() => setSelectedSampleId(sample.sampleId)}
-              className={cn(
-                "rounded-md border p-3 text-left",
-                sample.sampleId === selectedSampleId
-                  ? "border-primary bg-primary/10"
-                  : "border-border bg-card hover:bg-accent",
-              )}
-            >
-              <div className="font-medium text-sm">{t(sample.titleKey)}</div>
-              <div className="mt-1 text-muted-foreground text-xs">{t(sample.scenarioKey)}</div>
-            </button>
-          ))}
-        </div>
+          <TabsList
+            className="grid h-auto w-full gap-2 bg-transparent p-0 sm:grid-cols-2 xl:grid-cols-4"
+            aria-label={t("accessibility.sampleTabs")}
+          >
+            {samples.map((sample) => (
+              <TabsTrigger
+                key={sample.sampleId}
+                value={sample.sampleId}
+                className="h-auto items-stretch justify-start gap-3 whitespace-normal rounded-md border border-border bg-card p-2 text-left data-[state=active]:border-primary data-[state=active]:bg-primary/10"
+              >
+                <span className="h-14 w-14 shrink-0 overflow-hidden rounded-sm bg-muted">
+                  <CdnImage src={sample.sourceUrl} alt="" className="h-full w-full object-cover" />
+                </span>
+                <span className="min-w-0 self-center">
+                  <span className="block font-medium text-sm">{t(sample.titleKey)}</span>
+                  <span className="mt-1 line-clamp-2 block text-muted-foreground text-xs">
+                    {t(sample.scenarioKey)}
+                  </span>
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
         {selectedSample && workbench ? (
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.8fr)]">
@@ -345,6 +360,12 @@ export function EditTextLabPage() {
                 selectedRegionId={workbench.selectedRegionId}
                 artifacts={artifacts}
                 drawing={workbench.drawing}
+                onCancelDrawing={() =>
+                  updateWorkbench(selectedSample.sampleId, (current) => ({
+                    ...current,
+                    drawing: false,
+                  }))
+                }
                 onSelectRegion={(selectedRegionId) =>
                   updateWorkbench(selectedSample.sampleId, (current) => ({
                     ...current,
@@ -357,12 +378,13 @@ export function EditTextLabPage() {
                 }
                 onDrawRegion={(polygon) =>
                   updateWorkbench(selectedSample.sampleId, (current) => {
-                    const region = manualRegion(polygon, current.regions.length);
+                    const region = createManualEditTextRegion(polygon, current.regions.length);
                     return {
                       ...current,
                       regions: [...current.regions, region],
                       selectedRegionId: region.id,
                       sourceText: "",
+                      replacementText: "",
                       drawing: false,
                     };
                   })
@@ -376,6 +398,8 @@ export function EditTextLabPage() {
                 sourceText={workbench.sourceText}
                 replacementText={workbench.replacementText}
                 drawing={workbench.drawing}
+                recognition={workbench.recognition}
+                recognizing={busy === "recognize" || busy === "all"}
                 disabled={!!busy}
                 onSelectRegion={(region) =>
                   updateWorkbench(selectedSample.sampleId, (current) => ({
@@ -397,6 +421,11 @@ export function EditTextLabPage() {
                   updateWorkbench(selectedSample.sampleId, (current) => ({
                     ...current,
                     sourceText,
+                    regions: current.regions.map((region) =>
+                      region.id === current.selectedRegionId
+                        ? { ...region, text: sourceText }
+                        : region,
+                    ),
                   }))
                 }
                 onReplacementTextChange={(replacementText) =>
@@ -417,6 +446,7 @@ export function EditTextLabPage() {
                 selectedSampleId={selectedSample.sampleId}
                 state={state}
                 onStateChange={saveState}
+                onSelectSample={setSelectedSampleId}
                 onClear={() => {
                   const storage = getEditTextLabBrowserStorage();
                   if (storage) clearEditTextLabSession(storage);

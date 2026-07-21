@@ -2,8 +2,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { PencilSimple, Trash } from "@phosphor-icons/react";
-import type { OcrRegion } from "@repo/shared";
+import { CheckCircle, PencilSimple, SpinnerGap, Trash, WarningCircle } from "@phosphor-icons/react";
+import type { EditTextLabRecognizeResponse, OcrRegion } from "@repo/shared";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 export function EditTextLabRegions({
@@ -12,6 +13,8 @@ export function EditTextLabRegions({
   sourceText,
   replacementText,
   drawing,
+  recognition,
+  recognizing,
   disabled,
   onSelectRegion,
   onRemoveRegion,
@@ -24,6 +27,8 @@ export function EditTextLabRegions({
   sourceText: string;
   replacementText: string;
   drawing: boolean;
+  recognition: EditTextLabRecognizeResponse | null;
+  recognizing: boolean;
   disabled: boolean;
   onSelectRegion: (region: OcrRegion) => void;
   onRemoveRegion: (regionId: string) => void;
@@ -33,11 +38,30 @@ export function EditTextLabRegions({
 }) {
   const { t } = useTranslation("editTextLab");
   const selected = regions.find((region) => region.id === selectedRegionId) ?? null;
+  let status: { icon: ReactNode; label: string } | null = null;
+  if (recognizing) {
+    status = { icon: <SpinnerGap className="animate-spin" />, label: t("ocr.running") };
+  } else if (recognition?.status === "succeeded") {
+    status = { icon: <CheckCircle weight="fill" />, label: t("ocr.succeeded") };
+  } else if (recognition?.status === "failed") {
+    status = { icon: <WarningCircle />, label: t("ocr.failed") };
+  }
 
   return (
     <section className="space-y-4 rounded-md border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium text-sm">{t("ocr.title")}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-medium text-sm">{t("ocr.title")}</h2>
+          {status ? (
+            <div className="mt-1 flex items-center gap-1 text-muted-foreground text-xs">
+              {status.icon}
+              <span>{status.label}</span>
+              {recognition ? (
+                <span>· {t("ocr.duration", { duration: recognition.durationMs })}</span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
         <Button
           type="button"
           size="sm"
@@ -67,10 +91,16 @@ export function EditTextLabRegions({
             >
               <button
                 type="button"
-                className="min-w-0 flex-1 truncate text-left text-sm"
+                className="min-w-0 flex-1 py-1 text-left"
                 onClick={() => onSelectRegion(region)}
+                disabled={disabled}
               >
-                {region.text || t("form.unavailable")}
+                <span className="block truncate text-sm">
+                  {region.text || t("form.unavailable")}
+                </span>
+                <span className="block text-muted-foreground text-[11px]">
+                  {t("form.confidence")}: {region.confidence ?? t("form.unavailable")}
+                </span>
               </button>
               <Tooltip>
                 <TooltipTrigger asChild>

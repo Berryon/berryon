@@ -1,5 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { DownloadSimple, Trash } from "@phosphor-icons/react";
 import type { EditTextLabSample } from "@repo/shared";
@@ -7,12 +14,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { serializeEditTextLabJson, serializeEditTextLabMarkdown } from "./edit-text-lab-report";
 import { getSummaryAttempt, recordReview, selectSummaryAttempt } from "./edit-text-lab-state";
+import { EditTextLabSummary } from "./edit-text-lab-summary";
 import type {
   EditTextLabAttempt,
   EditTextLabRating,
   EditTextLabReview,
   EditTextLabState,
 } from "./edit-text-lab-types";
+import { canHumanPassEditTextAttempt } from "./edit-text-lab-ui";
 
 type ReviewDraft = Omit<EditTextLabReview, "attemptId">;
 
@@ -58,24 +67,11 @@ function ReviewChoice({
   t: (key: string) => string;
 }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="flex min-h-12 items-center justify-between gap-3">
       <span className="text-sm">{label}</span>
-      <div className="grid grid-cols-2 gap-1">
-        {[true, false].map((choice) => (
-          <button
-            key={String(choice)}
-            type="button"
-            aria-pressed={value === choice}
-            onClick={() => onChange(choice)}
-            className={
-              value === choice
-                ? "h-8 rounded-md bg-primary text-primary-foreground text-xs"
-                : "h-8 rounded-md bg-muted text-muted-foreground text-xs hover:bg-accent"
-            }
-          >
-            {t(`review.${choice ? "yes" : "no"}`)}
-          </button>
-        ))}
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="text-muted-foreground text-xs">{t(`review.${value ? "yes" : "no"}`)}</span>
+        <Switch checked={value} onCheckedChange={onChange} aria-label={label} />
       </div>
     </div>
   );
@@ -87,6 +83,10 @@ function AttemptEvidence({ attempt }: { attempt: EditTextLabAttempt }) {
   const verification = run?.verification;
   const status = t(`status.${attempt.status}`);
   const errorCode = run?.errorCode ?? verification?.errorCode ?? attempt.skip?.errorCode;
+  const booleanValue = (value: boolean | null | undefined) => {
+    if (value === null || value === undefined) return t("report.notAvailable");
+    return t(`review.${value ? "yes" : "no"}`);
+  };
 
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-border border-t pt-3 text-xs">
@@ -96,16 +96,53 @@ function AttemptEvidence({ attempt }: { attempt: EditTextLabAttempt }) {
       <span>{errorCode ? t(`errors.${errorCode}`) : t("report.none")}</span>
       <span className="text-muted-foreground">{t("metrics.totalLatency")}</span>
       <span>{formatDuration(run?.timings.totalMs, t)}</span>
+      <span className="text-muted-foreground">{t("metrics.ocrLatency")}</span>
+      <span>{formatDuration(run?.timings.ocrMs, t)}</span>
+      <span className="text-muted-foreground">{t("metrics.editLatency")}</span>
+      <span>{formatDuration(run?.timings.editMs, t)}</span>
       <span className="text-muted-foreground">{t("summary.iou")}</span>
       <span>{run?.groundTruthRegionIou?.toFixed(3) ?? t("report.notAvailable")}</span>
       <span className="text-muted-foreground">{t("metrics.changedPixels")}</span>
       <span>{run?.pixelMetrics?.outsideMaskChangedPixelCount ?? t("report.notAvailable")}</span>
-      <span className="text-muted-foreground">{t("metrics.automaticPass")}</span>
+      <span className="text-muted-foreground">{t("metrics.changedPercentage")}</span>
       <span>
-        {verification
-          ? t(`review.${verification.automaticPass ? "yes" : "no"}`)
+        {run?.pixelMetrics
+          ? t("report.percentageValue", {
+              value: run.pixelMetrics.outsideMaskChangedPercentage,
+            })
           : t("report.notAvailable")}
       </span>
+      <span className="text-muted-foreground">{t("metrics.exactTextMatch")}</span>
+      <span>{booleanValue(verification?.normalizedTextMatch)}</span>
+      <span className="text-muted-foreground">{t("metrics.oldTextDetected")}</span>
+      <span>{booleanValue(verification?.oldTextDetected)}</span>
+      <span className="text-muted-foreground">{t("metrics.automaticPass")}</span>
+      <span>{booleanValue(verification?.automaticPass)}</span>
+      {run ? (
+        <details className="col-span-2 mt-1 border-border border-t pt-2">
+          <summary className="cursor-pointer font-medium text-foreground">
+            {t("diagnostics.title")}
+          </summary>
+          <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[11px]">
+            <dt className="text-muted-foreground">{t("diagnostics.recognitionProviderId")}</dt>
+            <dd className="break-all">
+              {run.providerRequestIds.recognition ?? t("report.notAvailable")}
+            </dd>
+            <dt className="text-muted-foreground">{t("diagnostics.editProviderId")}</dt>
+            <dd className="break-all">{run.providerRequestIds.edit ?? t("report.notAvailable")}</dd>
+            <dt className="text-muted-foreground">{t("diagnostics.verificationProviderId")}</dt>
+            <dd className="break-all">
+              {run.providerRequestIds.verification ?? t("report.notAvailable")}
+            </dd>
+            <dt className="text-muted-foreground">{t("diagnostics.recognitionId")}</dt>
+            <dd className="break-all">{run.recognitionId}</dd>
+            <dt className="text-muted-foreground">{t("diagnostics.sourceSha256")}</dt>
+            <dd className="break-all">{run.sourceSha256}</dd>
+            <dt className="text-muted-foreground">{t("metrics.maskSha")}</dt>
+            <dd className="break-all">{run.artifacts.maskSha256 ?? t("report.notAvailable")}</dd>
+          </dl>
+        </details>
+      ) : null}
     </div>
   );
 }
@@ -115,36 +152,40 @@ export function EditTextLabReportPanel({
   selectedSampleId,
   state,
   onStateChange,
+  onSelectSample,
   onClear,
 }: {
   samples: readonly EditTextLabSample[];
-  selectedSampleId: string;
+  selectedSampleId: EditTextLabSample["sampleId"];
   state: EditTextLabState;
   onStateChange: (state: EditTextLabState) => void;
+  onSelectSample: (sampleId: EditTextLabSample["sampleId"]) => void;
   onClear: () => void;
 }) {
   const { t } = useTranslation("editTextLab");
   const attempts = state.attempts.filter((attempt) => attempt.sampleId === selectedSampleId);
   const summary = samples.find((sample) => sample.sampleId === selectedSampleId)
-    ? getSummaryAttempt(state, selectedSampleId as EditTextLabSample["sampleId"])
+    ? getSummaryAttempt(state, selectedSampleId)
     : undefined;
-  const [attemptId, setAttemptId] = useState<string>(summary?.attemptId ?? "");
-  const attempt =
-    attempts.find((candidate) => candidate.attemptId === attemptId) ?? summary ?? attempts.at(-1);
+  const attempt = summary ?? attempts.at(-1);
   const [draft, setDraft] = useState<ReviewDraft>(emptyDraft);
 
   useEffect(() => {
     if (!attempt) {
-      setAttemptId("");
       setDraft(emptyDraft);
       return;
     }
-    setAttemptId(attempt.attemptId);
     const existing = state.reviews[attempt.attemptId];
-    setDraft(existing ? { ...existing, notes: existing.notes ?? "" } : emptyDraft);
+    const nextDraft = existing ? { ...existing, notes: existing.notes ?? "" } : emptyDraft;
+    setDraft(
+      nextDraft.decision === "pass" && !canHumanPassEditTextAttempt(attempt)
+        ? { ...nextDraft, decision: "fail" }
+        : nextDraft,
+    );
   }, [attempt, state.reviews]);
 
   const canReview = attempt?.kind === "run";
+  const canPass = canHumanPassEditTextAttempt(attempt);
   const completedRuns = useMemo(
     () => state.attempts.filter((item) => item.kind === "run").length,
     [state.attempts],
@@ -155,6 +196,7 @@ export function EditTextLabReportPanel({
     const review: EditTextLabReview = {
       attemptId: attempt.attemptId,
       ...draft,
+      decision: canPass ? draft.decision : "fail",
       notes: draft.notes?.trim() || undefined,
     };
     onStateChange(recordReview(state, review));
@@ -175,31 +217,24 @@ export function EditTextLabReportPanel({
         <label htmlFor="edit-text-lab-attempt" className="text-sm">
           {t("review.attempt")}
         </label>
-        <select
-          id="edit-text-lab-attempt"
+        <Select
           value={attempt?.attemptId ?? ""}
-          onChange={(event) => {
-            const nextAttemptId = event.target.value;
-            setAttemptId(nextAttemptId);
-            onStateChange(
-              selectSummaryAttempt(
-                state,
-                selectedSampleId as EditTextLabSample["sampleId"],
-                nextAttemptId || null,
-              ),
-            );
+          onValueChange={(nextAttemptId) => {
+            onStateChange(selectSummaryAttempt(state, selectedSampleId, nextAttemptId || null));
           }}
-          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
           disabled={!attempts.length}
         >
-          {!attempts.length ? <option value="">{t("report.noAttempt")}</option> : null}
-          {attempts.map((item) => (
-            <option
-              key={item.attemptId}
-              value={item.attemptId}
-            >{`${t(`status.${item.status}`)} · ${new Date(item.timestamp).toLocaleTimeString()}`}</option>
-          ))}
-        </select>
+          <SelectTrigger id="edit-text-lab-attempt" className="h-10 bg-background">
+            <SelectValue placeholder={t("report.noAttempt")} />
+          </SelectTrigger>
+          <SelectContent>
+            {attempts.map((item) => (
+              <SelectItem key={item.attemptId} value={item.attemptId}>
+                {`${t(`status.${item.status}`)} · ${new Date(item.timestamp).toLocaleTimeString()}`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {attempt ? <AttemptEvidence attempt={attempt} /> : null}
@@ -236,11 +271,13 @@ export function EditTextLabReportPanel({
                   <button
                     key={decision}
                     type="button"
+                    aria-pressed={draft.decision === decision}
+                    disabled={decision === "pass" && !canPass}
                     onClick={() => setDraft((current) => ({ ...current, decision }))}
                     className={
                       draft.decision === decision
                         ? "h-8 rounded-md bg-primary text-primary-foreground text-xs"
-                        : "h-8 rounded-md bg-muted text-muted-foreground text-xs hover:bg-accent"
+                        : "h-8 rounded-md bg-muted text-muted-foreground text-xs hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
                     }
                   >
                     {t(`review.${decision}`)}
@@ -257,26 +294,32 @@ export function EditTextLabReportPanel({
                 className="grid gap-1.5 text-sm"
               >
                 {t(`review.${field}`)}
-                <Input
-                  id={`edit-text-lab-${field}`}
-                  type="number"
-                  min="1"
-                  max="5"
-                  value={draft[field]}
-                  onChange={(event) =>
+                <Select
+                  value={String(draft[field])}
+                  onValueChange={(value) =>
                     setDraft((current) => ({
                       ...current,
-                      [field]: Math.max(
-                        1,
-                        Math.min(5, Number(event.target.value) || 1),
-                      ) as EditTextLabRating,
+                      [field]: Number(value) as EditTextLabRating,
                     }))
                   }
-                  className="h-9 rounded-md"
-                />
+                >
+                  <SelectTrigger id={`edit-text-lab-${field}`} className="bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {([1, 2, 3, 4, 5] as const).map((rating) => (
+                      <SelectItem key={rating} value={String(rating)}>
+                        {t("review.rating", { rating })}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
             ))}
           </div>
+          {!canPass ? (
+            <p className="text-muted-foreground text-xs">{t("review.passBlocked")}</p>
+          ) : null}
           <label className="grid gap-1.5 text-sm" htmlFor="edit-text-lab-notes">
             {t("review.notes")}
             <Textarea
@@ -290,10 +333,17 @@ export function EditTextLabReportPanel({
             />
           </label>
           <Button type="button" size="sm" onClick={saveReview} className="rounded-md">
-            {t("review.title")}
+            {t("review.save")}
           </Button>
         </div>
       ) : null}
+
+      <EditTextLabSummary
+        samples={samples}
+        selectedSampleId={selectedSampleId}
+        state={state}
+        onSelectSample={onSelectSample}
+      />
 
       <div className="flex flex-wrap gap-2 border-border border-t pt-4">
         <Button

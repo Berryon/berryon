@@ -1,5 +1,6 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
@@ -52,12 +53,20 @@ function getImageForMode(
   sourceUrl: string,
   artifacts: InspectorArtifacts,
   blinkOn: boolean,
-) {
+): string | null {
   if (mode === "source" || (mode === "blink" && !blinkOn)) return sourceUrl;
-  if (mode === "protected" || mode === "blink") return artifacts.protectedUrl ?? sourceUrl;
-  if (mode === "difference") return artifacts.differenceUrl ?? sourceUrl;
-  if (mode === "mask") return artifacts.maskUrl ?? sourceUrl;
-  return artifacts.rawUrl ?? sourceUrl;
+  if (mode === "protected" || mode === "blink") return artifacts.protectedUrl ?? null;
+  if (mode === "difference") return artifacts.differenceUrl ?? null;
+  if (mode === "mask") return artifacts.maskUrl ? sourceUrl : null;
+  return artifacts.rawUrl ?? null;
+}
+
+function isModeAvailable(mode: EditTextLabInspectorMode, artifacts: InspectorArtifacts): boolean {
+  if (mode === "source") return true;
+  if (mode === "protected" || mode === "blink") return Boolean(artifacts.protectedUrl);
+  if (mode === "difference") return Boolean(artifacts.differenceUrl);
+  if (mode === "mask") return Boolean(artifacts.maskUrl);
+  return Boolean(artifacts.rawUrl);
 }
 
 function getViewportCursor(drawing: boolean, zoom: number): string {
@@ -72,6 +81,7 @@ export function EditTextLabInspector({
   selectedRegionId,
   artifacts,
   drawing,
+  onCancelDrawing,
   onSelectRegion,
   onDrawRegion,
 }: {
@@ -81,12 +91,16 @@ export function EditTextLabInspector({
   selectedRegionId: string | null;
   artifacts: InspectorArtifacts;
   drawing: boolean;
+  onCancelDrawing: () => void;
   onSelectRegion: (regionId: string) => void;
   onDrawRegion: (polygon: NormalizedPoint[]) => void;
 }) {
   const { t } = useTranslation("editTextLab");
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<EditTextLabInspectorMode>("source");
+  const previousProtectedUrl = useRef(artifacts.protectedUrl);
+  const [mode, setMode] = useState<EditTextLabInspectorMode>(() =>
+    artifacts.protectedUrl ? "protected" : "source",
+  );
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState<Point | null>(null);
@@ -106,11 +120,23 @@ export function EditTextLabInspector({
         setDragStart(null);
         setDragCurrent(null);
         setPanStart(null);
+        onCancelDrawing();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [onCancelDrawing]);
+
+  useEffect(() => {
+    if (!isModeAvailable(mode, artifacts)) setMode("source");
+  }, [artifacts, mode]);
+
+  useEffect(() => {
+    if (artifacts.protectedUrl && artifacts.protectedUrl !== previousProtectedUrl.current) {
+      setMode("protected");
+    }
+    previousProtectedUrl.current = artifacts.protectedUrl;
+  }, [artifacts.protectedUrl]);
 
   const pendingPolygon = useMemo(
     () => (dragStart && dragCurrent ? rectanglePolygon(dragStart, dragCurrent) : null),
@@ -147,25 +173,20 @@ export function EditTextLabInspector({
   return (
     <section aria-label={t("accessibility.imageInspector")} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1" role="tablist">
-          {modes.map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              role="tab"
-              aria-selected={mode === candidate}
-              onClick={() => setMode(candidate)}
-              className={cn(
-                "h-8 rounded-md px-2.5 text-xs transition-colors",
-                mode === candidate
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              {t(`modes.${candidate}`)}
-            </button>
-          ))}
-        </div>
+        <Tabs value={mode} onValueChange={(value) => setMode(value as EditTextLabInspectorMode)}>
+          <TabsList className="h-auto min-h-8 flex-wrap justify-start gap-0.5 p-0.5">
+            {modes.map((candidate) => (
+              <TabsTrigger
+                key={candidate}
+                value={candidate}
+                disabled={!isModeAvailable(candidate, artifacts)}
+                className="h-7 px-2.5 py-1 text-xs"
+              >
+                {t(`modes.${candidate}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <TooltipProvider delayDuration={250}>
           <div className="flex items-center gap-1">
             <Tooltip>
@@ -229,10 +250,14 @@ export function EditTextLabInspector({
       <div
         ref={viewportRef}
         className={cn(
-          "relative w-full touch-none overflow-hidden rounded-md border border-border bg-muted/30",
+          "relative mx-auto touch-none overflow-hidden rounded-md border border-border bg-muted/30",
+          mode === "difference" && "bg-black",
           getViewportCursor(drawing, zoom),
         )}
-        style={{ aspectRatio: `${dimensions.width} / ${dimensions.height}` }}
+        style={{
+          aspectRatio: `${dimensions.width} / ${dimensions.height}`,
+          width: `min(100%, ${(70 * dimensions.width) / dimensions.height}vh)`,
+        }}
         onPointerDown={(event) => {
           const point = pointFromEvent(event);
           if (!point) return;
@@ -257,18 +282,38 @@ export function EditTextLabInspector({
           setDragCurrent(null);
           setPanStart(null);
         }}
+        onPointerCancel={() => {
+          setDragStart(null);
+          setDragCurrent(null);
+          setPanStart(null);
+        }}
       >
         <div
           className="absolute inset-0 origin-center"
           style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
         >
-          <CdnImage
-            src={imageUrl}
-            alt={t(mode === "mask" ? "accessibility.maskImage" : "accessibility.resultImage")}
-            className="h-full w-full select-none object-contain"
-            draggable={false}
-          />
-          {mode !== "mask" && mode !== "difference" ? (
+          {imageUrl ? (
+            <CdnImage
+              src={imageUrl}
+              alt={t(mode === "source" ? "accessibility.sourceImage" : "accessibility.resultImage")}
+              className="h-full w-full select-none object-contain"
+              draggable={false}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-muted-foreground text-sm">
+              {t("modes.unavailable")}
+            </div>
+          )}
+          {mode === "mask" && artifacts.maskUrl ? (
+            <CdnImage
+              src={artifacts.maskUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain opacity-60 mix-blend-screen"
+              draggable={false}
+            />
+          ) : null}
+          {mode !== "difference" ? (
             <div className="absolute inset-0">
               {regions.map((region) => (
                 <button
