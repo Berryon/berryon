@@ -1,6 +1,8 @@
 import { BetaBadge } from "@/components/common/beta-badge";
 import { Logo, LogoIcon } from "@/components/common/logo";
 import { SidebarAccountMenu } from "@/components/layout/sidebar-account-menu";
+import { buildAdminSidebarNavItems } from "@/components/layout/sidebar-admin-navigation";
+import type { SidebarNavItem } from "@/components/layout/sidebar-admin-navigation";
 import { SidebarCommerceCard } from "@/components/layout/sidebar-commerce-card";
 import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
 import { useSettingsModal } from "@/components/settings/settings-context";
@@ -21,10 +23,8 @@ import {
   Megaphone,
   Palette,
   Plus,
-  ShieldCheck,
   Sidebar,
 } from "@phosphor-icons/react";
-import type { Icon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,13 +40,6 @@ interface AppSidebarProps {
   onOpenFeedback: () => void;
   onBeforeModalAction?: () => void;
   onRequestClose?: () => void;
-}
-
-interface SidebarNavItem {
-  title: string;
-  href: string;
-  icon: Icon;
-  external?: boolean;
 }
 
 export function AppSidebar({
@@ -128,9 +121,7 @@ export function AppSidebar({
     { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: ImageSquare },
     { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
     { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
-    ...(adminData?.isAdmin
-      ? [{ title: t("header.admin"), href: ROUTES.ADMIN, icon: ShieldCheck }]
-      : []),
+    ...buildAdminSidebarNavItems({ isAdmin: adminData?.isAdmin, title: t("header.admin") }),
     {
       title: t("sidebar.featureGuide"),
       href: getFeatureGuideUrl("sidebar"),

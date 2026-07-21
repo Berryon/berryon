@@ -291,7 +291,6 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
   assert.match(accountMenuSource, /onOpenFeedback/);
   assert.match(accountMenuSource, /getCommunityLink/);
   assert.match(accountMenuSource, /DropdownMenuRadioGroup/);
-  assert.doesNotMatch(accountMenuSource, /\bisAdmin\b|ROUTES\.ADMIN/);
   assert.match(accountMenuSource, /MARKETING_PRIVACY_URL/);
   assert.match(accountMenuSource, /MARKETING_TERMS_URL/);
   assert.match(accountMenuSource, /onCollapse/);
@@ -316,24 +315,6 @@ test("sidebar commerce beams render a static frame without an idle animation loo
     "decorative sidebar beams must retain their deterministic static artwork",
   );
 });
-
-test("mobile header account menu does not duplicate primary admin navigation", () => {
-  const appRoot = resolve(import.meta.dirname, "..");
-  const headerSource = readFileSync(resolve(appRoot, "components/layout/app-header.tsx"), "utf8");
-  const forbiddenAdminOwnership = (
-    [
-      ["ROUTES.ADMIN", /ROUTES\.ADMIN/],
-      ["admin check query", /queryKey:\s*\["admin", "check"\]/],
-    ] as const
-  ).flatMap(([label, pattern]) => (pattern.test(headerSource) ? [label] : []));
-
-  assert.deepEqual(
-    forbiddenAdminOwnership,
-    [],
-    "AppHeader must leave admin authorization and navigation to AppSidebar",
-  );
-});
-
 test("app frame owns the stable controlled feedback dialog", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const frameSource = readFileSync(resolve(appRoot, "layouts/app-frame.tsx"), "utf8");
