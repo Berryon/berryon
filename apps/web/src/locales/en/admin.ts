@@ -149,7 +149,7 @@ export const admin = {
       },
       step: "Provider step {{turn}}",
       rawDescription:
-        "This is the sanitized trace retained in PostgreSQL. It is not a complete model request and cannot deterministically replay the run.",
+        "This Admin view hides sensitive fields in trace data retained in PostgreSQL. It is not a complete model request and cannot replay the run.",
       copyJson: "Copy JSON",
       downloadJson: "Download JSON",
       copySuccess: "Sanitized JSON copied",

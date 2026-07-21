@@ -170,6 +170,9 @@ The core architectural pattern. No manual type definitions cross the API boundar
 | `feedback` | Bug reports / feature requests | `type`, `status`, `adminNotes` |
 | `referrals` | Referral events | `referrerId`, `referredId`, `creditsAwarded` |
 | `agent_messages` | Agent chat history | `projectId`, `userId`, `role` (user/assistant), `content` |
+| `agent_runs` | One Agent request execution envelope | `status`, `model`, `userMessageId`, `assistantMessageId` |
+| `agent_events` | Chronological observable Agent events | `runId`, `type`, `payload`, `createdAt` |
+| `agent_steps` | Per-model-turn diagnostics | `runId`, `turnIndex`, `stopReason`, `usage`, `responseContent` |
 
 **Relations:** User has-many of everything. Project has-many (aiImages, agentMessages). All cascade on user delete. Projects use soft-delete (`deletedAt`).
 
@@ -282,6 +285,33 @@ Frontend: createPlaceholderShape → updatePlaceholderWithImage → requestCanva
 
 **Backend:** `apps/api/src/routes/agent/`
 **Frontend:** `apps/web/src/lib/agent/`
+
+### Persistence and Admin Observability
+
+PostgreSQL is the source of truth for searchable, indexable Agent records. R2 stores large media
+and other blob artifacts; it is not the primary JSON trace store.
+
+- `agent_messages` is the user-visible conversation history.
+- `agent_runs` is the execution envelope for one user request and links the exact visible user and
+  assistant messages through `userMessageId` and `assistantMessageId`.
+- `agent_events` is the chronological observable record of product and tool execution.
+- `agent_steps` stores diagnostics for each model turn, including stop reason, usage, and retained
+  response content.
+
+The Admin list deliberately reads a compact projection: the linked user prompt plus Run status,
+model, timing, tool, token, and error summaries. Full messages, events, and steps are loaded only
+for detail. Detail prefers linked message IDs; older Runs without an assistant link may reconstruct
+the visible answer from assistant `text_segment` events, but that fallback is never used by the
+list.
+
+Admin responses sanitize this retained data at read time. Sensitive keys and signed URL parameters
+are redacted, and embedded data URLs are removed even from malformed URL-like text. The stored rows
+are not described as pre-sanitized or as a complete, replayable model request.
+
+Clearing a conversation deletes its Runs first, cascading their events and steps, and then deletes
+the visible messages in the same transaction. If an in-flight runtime finds that its Run was
+deleted during finalization, it treats deletion as a quiet terminal outcome and does not recreate
+the conversation or record a new failure.
 
 ### XML + Tool Use Hybrid Response Format
 

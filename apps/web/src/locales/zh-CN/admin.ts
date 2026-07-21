@@ -148,7 +148,7 @@ export const admin = {
       },
       step: "模型步骤 {{turn}}",
       rawDescription:
-        "这里展示的是 PostgreSQL 中保留并已脱敏的运行记录，不是完整模型请求，也不能用于确定性重放。",
+        "这里展示的是 PostgreSQL 所保留运行记录的脱敏视图。它不是完整的模型请求，也不能重放这次运行。",
       copyJson: "复制 JSON",
       downloadJson: "下载 JSON",
       copySuccess: "已复制脱敏 JSON",
