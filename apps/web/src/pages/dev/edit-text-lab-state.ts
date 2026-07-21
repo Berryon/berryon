@@ -1,5 +1,4 @@
 import {
-  EDIT_TEXT_LAB_SAMPLE_IDS,
   type EditTextLabRunResponse,
   type EditTextLabSample,
   type OcrRegion,
@@ -8,20 +7,28 @@ import {
 } from "@repo/shared";
 import {
   EDIT_TEXT_LAB_STATE_VERSION,
-  EDIT_TEXT_LAB_STORAGE_KEY,
   type EditTextLabAttempt,
   type EditTextLabAttemptOptions,
   type EditTextLabMatch,
   type EditTextLabReview,
   type EditTextLabSampleId,
   type EditTextLabState,
-  type EditTextLabStorage,
 } from "./edit-text-lab-types";
 
-export { EDIT_TEXT_LAB_STORAGE_KEY } from "./edit-text-lab-types";
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function requireValue(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function clonePlainData<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
 
 export function createEmptyEditTextLabState(): EditTextLabState {
-  return { version: 1, attempts: [], reviews: {}, selections: {} };
+  return { version: EDIT_TEXT_LAB_STATE_VERSION, attempts: [], reviews: {}, selections: {} };
 }
 
 export function normalizeEditText(value: string): string {
@@ -87,20 +94,164 @@ function makeAttemptMetadata(
   };
 }
 
+function snapshotAttempt(value: unknown): EditTextLabAttempt {
+  requireValue(isRecord(value), "Attempt must be a plain object");
+  const attemptId = value.attemptId;
+  const timestamp = value.timestamp;
+  const parsedSampleId = editTextLabSampleIdSchema.safeParse(value.sampleId);
+  requireValue(
+    typeof attemptId === "string" && attemptId.trim().length > 0,
+    "Attempt ID must be a non-empty string",
+  );
+  requireValue(
+    typeof timestamp === "string" && !Number.isNaN(Date.parse(timestamp)),
+    "Attempt timestamp must be valid",
+  );
+  requireValue(parsedSampleId.success, "Attempt sample ID must be valid");
+
+  if (value.kind === "run") {
+    requireValue(
+      value.status === "succeeded" || value.status === "failed",
+      "Run status is invalid",
+    );
+    requireValue(value.skip === null, "Run attempt cannot contain skip metadata");
+    const parsedRun = editTextLabRunResponseSchema.safeParse(value.run);
+    requireValue(parsedRun.success, "Run attempt payload is invalid");
+    requireValue(parsedRun.data.sampleId === parsedSampleId.data, "Run sample identity mismatch");
+    requireValue(parsedRun.data.status === value.status, "Run status identity mismatch");
+    return clonePlainData({
+      attemptId,
+      timestamp,
+      sampleId: parsedSampleId.data,
+      kind: "run",
+      status: value.status,
+      run: parsedRun.data,
+      skip: null,
+    });
+  }
+
+  requireValue(value.kind === "batch-skip", "Attempt kind is invalid");
+  requireValue(value.status === "skipped", "Batch skip status is invalid");
+  requireValue(value.run === null, "Batch skip cannot contain a run payload");
+  requireValue(isRecord(value.skip), "Batch skip metadata is required");
+  requireValue(value.skip.errorCode === "OCR_REVIEW_REQUIRED", "Batch skip error code is invalid");
+  requireValue(typeof value.skip.reason === "string", "Batch skip reason must be a string");
+  return clonePlainData({
+    attemptId,
+    timestamp,
+    sampleId: parsedSampleId.data,
+    kind: "batch-skip",
+    status: "skipped",
+    run: null,
+    skip: { errorCode: "OCR_REVIEW_REQUIRED", reason: value.skip.reason },
+  });
+}
+
+function isRating(value: unknown): value is EditTextLabReview["styleRating"] {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
+}
+
+function snapshotReview(value: unknown): EditTextLabReview {
+  requireValue(isRecord(value), "Review must be a plain object");
+  requireValue(
+    typeof value.attemptId === "string" && value.attemptId.trim().length > 0,
+    "Review attempt ID must be a non-empty string",
+  );
+  requireValue(
+    typeof value.replacementCorrect === "boolean",
+    "Review replacement score is invalid",
+  );
+  requireValue(typeof value.oldTextRemoved === "boolean", "Review removal score is invalid");
+  requireValue(isRating(value.styleRating), "Review style rating must be from 1 through 5");
+  requireValue(isRating(value.layoutRating), "Review layout rating must be from 1 through 5");
+  requireValue(typeof value.unrelatedUnchanged === "boolean", "Review isolation score is invalid");
+  requireValue(
+    value.decision === "pass" || value.decision === "fail",
+    "Review decision is invalid",
+  );
+  requireValue(
+    value.notes === undefined || typeof value.notes === "string",
+    "Review notes are invalid",
+  );
+  return {
+    attemptId: value.attemptId,
+    replacementCorrect: value.replacementCorrect,
+    oldTextRemoved: value.oldTextRemoved,
+    styleRating: value.styleRating,
+    layoutRating: value.layoutRating,
+    unrelatedUnchanged: value.unrelatedUnchanged,
+    decision: value.decision,
+    ...(value.notes === undefined ? {} : { notes: value.notes }),
+  };
+}
+
+export function validateEditTextLabState(value: unknown): asserts value is EditTextLabState {
+  requireValue(isRecord(value), "Edit Text Lab state must be a plain object");
+  requireValue(value.version === EDIT_TEXT_LAB_STATE_VERSION, "State version is invalid");
+  requireValue(Array.isArray(value.attempts), "State attempts must be an array");
+  requireValue(isRecord(value.reviews), "State reviews must be an object");
+  requireValue(isRecord(value.selections), "State selections must be an object");
+
+  const attemptsById = new Map<string, EditTextLabAttempt>();
+  for (const rawAttempt of value.attempts) {
+    const attempt = snapshotAttempt(rawAttempt);
+    requireValue(
+      !attemptsById.has(attempt.attemptId),
+      `Attempt IDs must be unique: ${attempt.attemptId}`,
+    );
+    attemptsById.set(attempt.attemptId, attempt);
+  }
+  for (const [attemptId, rawReview] of Object.entries(value.reviews)) {
+    const review = snapshotReview(rawReview);
+    requireValue(review.attemptId === attemptId, "Review key and attempt ID must match");
+    const attempt = attemptsById.get(attemptId);
+    requireValue(attempt, `Review references unknown attempt: ${attemptId}`);
+    requireValue(attempt.kind === "run", `Review must reference a run attempt: ${attemptId}`);
+  }
+  for (const [sampleId, attemptId] of Object.entries(value.selections)) {
+    const parsedSampleId = editTextLabSampleIdSchema.safeParse(sampleId);
+    requireValue(parsedSampleId.success, `Selection sample ID is invalid: ${sampleId}`);
+    requireValue(
+      typeof attemptId === "string" && attemptId.trim().length > 0,
+      `Selection attempt ID is invalid: ${sampleId}`,
+    );
+    const attempt = attemptsById.get(attemptId);
+    requireValue(attempt, `Selection references unknown attempt: ${attemptId}`);
+    requireValue(
+      attempt.sampleId === parsedSampleId.data,
+      `Selection crosses samples: ${attemptId}`,
+    );
+  }
+}
+
+export function snapshotEditTextLabState(value: unknown): EditTextLabState {
+  validateEditTextLabState(value);
+  return {
+    version: EDIT_TEXT_LAB_STATE_VERSION,
+    attempts: value.attempts.map(snapshotAttempt),
+    reviews: Object.fromEntries(
+      Object.entries(value.reviews).map(([attemptId, review]) => [
+        attemptId,
+        snapshotReview(review),
+      ]),
+    ),
+    selections: { ...value.selections },
+  };
+}
+
 export function createRunAttempt(
   run: EditTextLabRunResponse,
   options: EditTextLabAttemptOptions = {},
 ): EditTextLabAttempt {
   const metadata = makeAttemptMetadata(options);
-  const parsedRun = editTextLabRunResponseSchema.parse(run);
-  return {
+  return snapshotAttempt({
     ...metadata,
-    sampleId: parsedRun.sampleId,
+    sampleId: run.sampleId,
     kind: "run",
-    status: parsedRun.status,
-    run: parsedRun,
+    status: run.status,
+    run,
     skip: null,
-  };
+  });
 }
 
 export function createSkippedAttempt(
@@ -110,45 +261,36 @@ export function createSkippedAttempt(
   attemptId?: string,
 ): EditTextLabAttempt {
   const metadata = makeAttemptMetadata({ timestamp, attemptId });
-  return {
+  return snapshotAttempt({
     ...metadata,
-    sampleId: editTextLabSampleIdSchema.parse(sampleId),
+    sampleId,
     kind: "batch-skip",
     status: "skipped",
     run: null,
     skip: { errorCode: "OCR_REVIEW_REQUIRED", reason },
-  };
+  });
 }
 
 export function appendAttempt(
   state: EditTextLabState,
   attempt: EditTextLabAttempt,
 ): EditTextLabState {
-  if (state.attempts.some((existing) => existing.attemptId === attempt.attemptId)) {
-    throw new Error(`Attempt IDs must be unique: ${attempt.attemptId}`);
+  validateEditTextLabState(state);
+  const snapshot = snapshotAttempt(attempt);
+  if (state.attempts.some((existing) => existing.attemptId === snapshot.attemptId)) {
+    throw new Error(`Attempt IDs must be unique: ${snapshot.attemptId}`);
   }
-  return { ...state, attempts: [...state.attempts, attempt] };
-}
-
-function isRating(value: unknown): value is EditTextLabReview["styleRating"] {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
-}
-
-function validateReview(review: EditTextLabReview): void {
-  if (!review.attemptId || !isRating(review.styleRating) || !isRating(review.layoutRating)) {
-    throw new Error("Review ratings must be integers from 1 through 5");
-  }
-  if (review.notes !== undefined && typeof review.notes !== "string") {
-    throw new Error("Review notes must be a string");
-  }
+  return { ...state, attempts: [...state.attempts, snapshot] };
 }
 
 export function recordReview(state: EditTextLabState, review: EditTextLabReview): EditTextLabState {
-  validateReview(review);
-  if (!state.attempts.some((attempt) => attempt.attemptId === review.attemptId)) {
-    throw new Error(`Cannot review unknown attempt: ${review.attemptId}`);
-  }
-  return { ...state, reviews: { ...state.reviews, [review.attemptId]: { ...review } } };
+  validateEditTextLabState(state);
+  const snapshot = snapshotReview(review);
+  const attempt = state.attempts.find((candidate) => candidate.attemptId === snapshot.attemptId);
+  if (!attempt) throw new Error(`Cannot review unknown attempt: ${snapshot.attemptId}`);
+  if (attempt.kind !== "run")
+    throw new Error(`Reviews require a run attempt: ${snapshot.attemptId}`);
+  return { ...state, reviews: { ...state.reviews, [snapshot.attemptId]: snapshot } };
 }
 
 export function selectSummaryAttempt(
@@ -156,16 +298,18 @@ export function selectSummaryAttempt(
   sampleId: EditTextLabSampleId,
   attemptId: string | null,
 ): EditTextLabState {
+  validateEditTextLabState(state);
+  const parsedSampleId = editTextLabSampleIdSchema.parse(sampleId);
   const selections = { ...state.selections };
   if (attemptId === null) {
-    delete selections[sampleId];
+    delete selections[parsedSampleId];
   } else {
     const attempt = state.attempts.find((candidate) => candidate.attemptId === attemptId);
     if (!attempt) throw new Error(`Cannot select unknown attempt: ${attemptId}`);
-    if (attempt.sampleId !== sampleId) {
+    if (attempt.sampleId !== parsedSampleId) {
       throw new Error(`Cannot select an attempt from another sample: ${attemptId}`);
     }
-    selections[sampleId] = attemptId;
+    selections[parsedSampleId] = attemptId;
   }
   return { ...state, selections };
 }
@@ -173,8 +317,7 @@ export function selectSummaryAttempt(
 function latestAttempt(attempts: readonly EditTextLabAttempt[]): EditTextLabAttempt | undefined {
   return attempts.reduce<EditTextLabAttempt | undefined>((latest, attempt) => {
     if (!latest) return attempt;
-    const timestampOrder = attempt.timestamp.localeCompare(latest.timestamp);
-    return timestampOrder >= 0 ? attempt : latest;
+    return Date.parse(attempt.timestamp) >= Date.parse(latest.timestamp) ? attempt : latest;
   }, undefined);
 }
 
@@ -188,309 +331,4 @@ export function getSummaryAttempt(
   if (selected) return selected;
   const successes = attempts.filter((attempt) => attempt.status === "succeeded");
   return latestAttempt(successes) ?? latestAttempt(attempts);
-}
-
-function isAttempt(value: unknown): value is EditTextLabAttempt {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const attempt = value as Partial<EditTextLabAttempt>;
-  if (
-    typeof attempt.attemptId !== "string" ||
-    attempt.attemptId.length === 0 ||
-    typeof attempt.timestamp !== "string" ||
-    Number.isNaN(Date.parse(attempt.timestamp)) ||
-    !editTextLabSampleIdSchema.safeParse(attempt.sampleId).success ||
-    (attempt.kind !== "run" && attempt.kind !== "batch-skip") ||
-    (attempt.status !== "succeeded" && attempt.status !== "failed" && attempt.status !== "skipped")
-  ) {
-    return false;
-  }
-  if (attempt.kind === "run") {
-    const parsedRun = editTextLabRunResponseSchema.safeParse(attempt.run);
-    return (
-      attempt.status !== "skipped" &&
-      attempt.skip === null &&
-      parsedRun.success &&
-      parsedRun.data.sampleId === attempt.sampleId &&
-      parsedRun.data.status === attempt.status
-    );
-  }
-  return Boolean(
-    attempt.status === "skipped" &&
-      attempt.run === null &&
-      attempt.skip?.errorCode === "OCR_REVIEW_REQUIRED" &&
-      typeof attempt.skip.reason === "string",
-  );
-}
-
-function isReview(value: unknown): value is EditTextLabReview {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const review = value as Partial<EditTextLabReview>;
-  return (
-    typeof review.attemptId === "string" &&
-    typeof review.replacementCorrect === "boolean" &&
-    typeof review.oldTextRemoved === "boolean" &&
-    isRating(review.styleRating) &&
-    isRating(review.layoutRating) &&
-    typeof review.unrelatedUnchanged === "boolean" &&
-    (review.decision === "pass" || review.decision === "fail") &&
-    (review.notes === undefined || typeof review.notes === "string")
-  );
-}
-
-export function deserializeEditTextLabState(raw: string | null): EditTextLabState {
-  if (!raw) return createEmptyEditTextLabState();
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      return createEmptyEditTextLabState();
-    const value = parsed as Partial<EditTextLabState>;
-    if (value.version !== EDIT_TEXT_LAB_STATE_VERSION || !Array.isArray(value.attempts)) {
-      return createEmptyEditTextLabState();
-    }
-    if (value.attempts.some((attempt) => !isAttempt(attempt))) return createEmptyEditTextLabState();
-    const attempts = value.attempts as EditTextLabAttempt[];
-    const attemptIds = new Set(attempts.map((attempt) => attempt.attemptId));
-    if (
-      attemptIds.size !== attempts.length ||
-      !value.reviews ||
-      typeof value.reviews !== "object" ||
-      Array.isArray(value.reviews)
-    ) {
-      return createEmptyEditTextLabState();
-    }
-    const reviews = value.reviews as Record<string, unknown>;
-    if (
-      Object.entries(reviews).some(
-        ([attemptId, review]) =>
-          !isReview(review) || review.attemptId !== attemptId || !attemptIds.has(attemptId),
-      )
-    ) {
-      return createEmptyEditTextLabState();
-    }
-    if (
-      !value.selections ||
-      typeof value.selections !== "object" ||
-      Array.isArray(value.selections)
-    )
-      return createEmptyEditTextLabState();
-    const selections: EditTextLabState["selections"] = {};
-    for (const [sampleId, attemptId] of Object.entries(value.selections)) {
-      const parsedSampleId = editTextLabSampleIdSchema.safeParse(sampleId);
-      if (!parsedSampleId.success || typeof attemptId !== "string") continue;
-      const attempt = attempts.find((candidate) => candidate.attemptId === attemptId);
-      if (attempt?.sampleId === parsedSampleId.data) selections[parsedSampleId.data] = attemptId;
-    }
-    return {
-      version: EDIT_TEXT_LAB_STATE_VERSION,
-      attempts,
-      reviews: reviews as Record<string, EditTextLabReview>,
-      selections,
-    };
-  } catch {
-    return createEmptyEditTextLabState();
-  }
-}
-
-export function loadEditTextLabState(
-  storage: Pick<EditTextLabStorage, "getItem">,
-): EditTextLabState {
-  try {
-    return deserializeEditTextLabState(storage.getItem(EDIT_TEXT_LAB_STORAGE_KEY));
-  } catch {
-    return createEmptyEditTextLabState();
-  }
-}
-
-export function saveEditTextLabState(
-  state: EditTextLabState,
-  storage: Pick<EditTextLabStorage, "setItem">,
-): void {
-  try {
-    storage.setItem(EDIT_TEXT_LAB_STORAGE_KEY, serializeEditTextLabJson(state));
-  } catch {
-    // Local storage may be unavailable in restricted browser contexts.
-  }
-}
-
-export function clearEditTextLabSession(storage: Pick<EditTextLabStorage, "removeItem">): void {
-  try {
-    storage.removeItem(EDIT_TEXT_LAB_STORAGE_KEY);
-  } catch {
-    // Local storage may be unavailable in restricted browser contexts.
-  }
-}
-
-type ReportTranslateOptions = Record<string, string | number>;
-type ReportTranslate = (key: string, options?: ReportTranslateOptions) => string;
-
-function reportText(
-  translate: ReportTranslate,
-  path: string,
-  options?: ReportTranslateOptions,
-): string {
-  return translate(`editTextLab:${path}`, options);
-}
-
-function reportLine(label: string, value: string): string {
-  return `- ${label}: ${value}`;
-}
-
-function reportBoolean(value: boolean | null | undefined, translate: ReportTranslate): string {
-  if (value === null || value === undefined) return reportText(translate, "report.notAvailable");
-  return reportText(translate, `review.${value ? "yes" : "no"}`);
-}
-
-function reportDuration(value: number | null | undefined, translate: ReportTranslate): string {
-  return value === null || value === undefined
-    ? reportText(translate, "report.notAvailable")
-    : reportText(translate, "report.durationValue", { value });
-}
-
-function reportMetrics(
-  attempt: EditTextLabAttempt,
-  review: EditTextLabReview | undefined,
-  translate: ReportTranslate,
-): string[] {
-  const run = attempt.run;
-  const verification = run?.verification;
-  const notAvailable = reportText(translate, "report.notAvailable");
-  const errorCode = run?.errorCode ?? run?.verification?.errorCode ?? attempt.skip?.errorCode;
-  const error = errorCode
-    ? reportText(translate, `errors.${errorCode}`)
-    : reportText(translate, "report.none");
-  const changedPixels = run?.pixelMetrics
-    ? reportText(translate, "report.pixelCountValue", {
-        value: run.pixelMetrics.outsideMaskChangedPixelCount,
-      })
-    : notAvailable;
-  const changedPercentage = run?.pixelMetrics
-    ? reportText(translate, "report.percentageValue", {
-        value: run.pixelMetrics.outsideMaskChangedPercentage,
-      })
-    : notAvailable;
-  return [
-    reportLine(
-      reportText(translate, "summary.status"),
-      reportText(translate, `status.${attempt.status}`),
-    ),
-    reportLine(reportText(translate, "summary.error"), error),
-    reportLine(
-      reportText(translate, "summary.iou"),
-      run?.groundTruthRegionIou === null || run?.groundTruthRegionIou === undefined
-        ? notAvailable
-        : run.groundTruthRegionIou.toFixed(3),
-    ),
-    reportLine(
-      reportText(translate, "metrics.ocrLatency"),
-      reportDuration(run?.timings.ocrMs, translate),
-    ),
-    reportLine(
-      reportText(translate, "metrics.editLatency"),
-      reportDuration(run?.timings.editMs, translate),
-    ),
-    reportLine(
-      reportText(translate, "metrics.totalLatency"),
-      reportDuration(run?.timings.totalMs, translate),
-    ),
-    reportLine(reportText(translate, "metrics.changedPixels"), changedPixels),
-    reportLine(reportText(translate, "metrics.changedPercentage"), changedPercentage),
-    reportLine(
-      reportText(translate, "metrics.exactTextMatch"),
-      reportBoolean(verification?.normalizedTextMatch, translate),
-    ),
-    reportLine(
-      reportText(translate, "metrics.oldTextDetected"),
-      reportBoolean(verification?.oldTextDetected, translate),
-    ),
-    reportLine(
-      reportText(translate, "metrics.automaticPass"),
-      reportBoolean(verification?.automaticPass, translate),
-    ),
-    reportLine(
-      reportText(translate, "review.replacementCorrect"),
-      review ? reportBoolean(review.replacementCorrect, translate) : notAvailable,
-    ),
-    reportLine(
-      reportText(translate, "review.oldTextRemoved"),
-      review ? reportBoolean(review.oldTextRemoved, translate) : notAvailable,
-    ),
-    reportLine(
-      reportText(translate, "review.styleRating"),
-      review
-        ? reportText(translate, "review.rating", { rating: review.styleRating })
-        : notAvailable,
-    ),
-    reportLine(
-      reportText(translate, "review.layoutRating"),
-      review
-        ? reportText(translate, "review.rating", { rating: review.layoutRating })
-        : notAvailable,
-    ),
-    reportLine(
-      reportText(translate, "review.unrelatedUnchanged"),
-      review ? reportBoolean(review.unrelatedUnchanged, translate) : notAvailable,
-    ),
-    reportLine(
-      reportText(translate, "review.decision"),
-      review ? reportText(translate, `review.${review.decision}`) : notAvailable,
-    ),
-    reportLine(reportText(translate, "review.notes"), review?.notes?.trim() || notAvailable),
-  ];
-}
-
-export function serializeEditTextLabJson(state: EditTextLabState): string {
-  return JSON.stringify(
-    {
-      schema: "edit-text-lab",
-      version: EDIT_TEXT_LAB_STATE_VERSION,
-      storageKey: EDIT_TEXT_LAB_STORAGE_KEY,
-      attempts: state.attempts,
-      reviews: state.reviews,
-      selections: state.selections,
-    },
-    null,
-    2,
-  );
-}
-
-export function serializeEditTextLabMarkdown(
-  state: EditTextLabState,
-  translate: ReportTranslate,
-): string {
-  const lines = [
-    `# ${reportText(translate, "report.title")}`,
-    "",
-    `${reportText(translate, "report.schemaVersion")}: ${EDIT_TEXT_LAB_STATE_VERSION}`,
-    "",
-  ];
-  for (const sampleId of EDIT_TEXT_LAB_SAMPLE_IDS) {
-    const attempt = getSummaryAttempt(state, sampleId);
-    lines.push(`## ${translate(`editTextLab:samples.${sampleId}.title`)}`, "");
-    if (!attempt) {
-      lines.push(
-        reportLine(
-          reportText(translate, "summary.status"),
-          reportText(translate, "report.noAttempt"),
-        ),
-        "",
-      );
-      continue;
-    }
-    lines.push(
-      reportLine(reportText(translate, "report.attemptId"), attempt.attemptId),
-      reportLine(reportText(translate, "report.timestamp"), attempt.timestamp),
-      ...reportMetrics(attempt, state.reviews[attempt.attemptId], translate),
-      "",
-    );
-  }
-  return lines.join("\n");
-}
-
-export function getEditTextLabBrowserStorage(): EditTextLabStorage | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }

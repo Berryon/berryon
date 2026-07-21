@@ -173,6 +173,7 @@ export const editTextLab = {
     noAttempt: "No attempt",
     timestamp: "Timestamp",
     attemptId: "Attempt ID",
+    skipReason: "Skip reason",
     none: "None",
     notAvailable: "N/A",
     durationValue: "{{value}} ms",

@@ -173,6 +173,7 @@ export const editTextLab = {
     noAttempt: "尚无运行",
     timestamp: "时间戳",
     attemptId: "运行 ID",
+    skipReason: "跳过原因",
     none: "无",
     notAvailable: "不适用",
     durationValue: "{{value}} 毫秒",
