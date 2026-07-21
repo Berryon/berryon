@@ -1,0 +1,353 @@
+import type { EditTextLabSample } from "@repo/shared";
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+
+import { compositeEditTextLabImage, createEditTextLabMask } from "./mask";
+import {
+  EditTextLabIdentityError,
+  aggregateVerificationText,
+  createEditTextLabWorkflow,
+  normalizeText,
+} from "./workflow";
+
+const dimensions = { width: 1024, height: 1024 };
+const polygon = [
+  { x: 0.4, y: 0.4 },
+  { x: 0.6, y: 0.4 },
+  { x: 0.6, y: 0.6 },
+  { x: 0.4, y: 0.6 },
+] as const;
+
+async function image(width = 1024, height = 1024, color = "#223344") {
+  return sharp({ create: { width, height, channels: 4, background: color } })
+    .png()
+    .toBuffer();
+}
+
+function sample(): EditTextLabSample {
+  return {
+    sampleId: "wellness-packaging",
+    titleKey: "title",
+    scenarioKey: "scenario",
+    sourceAssetPath: "fixture.png",
+    promptAssetPath: "prompt.txt",
+    sourceUrl: "https://img.example/source.png",
+    sourceSha256: "a".repeat(64),
+    dimensions,
+    defaultSourceText: "OLD",
+    defaultReplacementText: "NEW",
+    expectedRegion: {
+      text: "OLD",
+      polygon: [...polygon],
+      bbox: { x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+    },
+    provenance: {
+      kind: "berryon-generated",
+      model: "test",
+      generatedAt: "2026-07-21",
+      promptAssetPath: "prompt.txt",
+      usage: "internal-eval",
+    },
+  };
+}
+
+async function createHarness(
+  options: {
+    output?: Buffer;
+    failEdit?: boolean;
+    failVerification?: boolean;
+    failUploadAt?: number;
+  } = {},
+) {
+  const source = await image();
+  const calls: string[] = [];
+  let uploads = 0;
+  const workflow = createEditTextLabWorkflow({
+    clock: () => 1_700_000_000_000,
+    createRecognitionId: () => "recognition-1",
+    prepareSamples: async () => [sample()],
+    loadSource: async () => ({ bytes: source, sourceSha256: "a".repeat(64), dimensions }),
+    upload: async ({ key }) => {
+      uploads += 1;
+      calls.push(key.endsWith("mask.png") ? "mask" : key.split("/").at(-1)!.replace(".png", ""));
+      if (uploads === options.failUploadAt) throw new Error("R2 unavailable");
+      return { key, url: `https://img.example/${key}`, size: 1 };
+    },
+    recognize: async (url) => {
+      calls.push(url.includes("protected") ? "verify" : "recognize");
+      if (url.includes("protected")) {
+        if (options.failVerification) throw new Error("verification OCR unavailable");
+        return {
+          regions: [
+            {
+              id: "verification",
+              providerIndex: 0,
+              text: "NEW",
+              confidence: null,
+              polygon: [...polygon],
+              bbox: { x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+            },
+          ],
+          providerRequestId: "verify-1",
+          durationMs: 4,
+        };
+      }
+      return { regions: [], providerRequestId: "ocr-1", durationMs: 3 };
+    },
+    edit: async () => {
+      calls.push("edit");
+      if (options.failEdit) throw new Error("fal failed");
+      return {
+        imageData: options.output ?? source,
+        outputUrl: "https://fal.example/raw.png",
+        providerRequestId: "edit-1",
+        durationMs: 5,
+      };
+    },
+  });
+  return { workflow, calls };
+}
+
+async function recognizedRun(workflow: ReturnType<typeof createEditTextLabWorkflow>) {
+  const recognition = await workflow.recognize("wellness-packaging");
+  return workflow.run({
+    sampleId: "wellness-packaging",
+    recognitionId: recognition.recognitionId,
+    selectedRegionId: null,
+    sourceText: "OLD",
+    replacementText: "NEW",
+    polygon: [...polygon],
+  });
+}
+
+describe("Edit Text Lab workflow", () => {
+  it("uses only a trusted prepared sample and orders artifacts before model and verification calls", async () => {
+    const { workflow, calls } = await createHarness();
+    const run = await recognizedRun(workflow);
+
+    expect(calls).toEqual([
+      "recognize",
+      "mask",
+      "edit",
+      "raw",
+      "protected",
+      "verify",
+      "difference",
+    ]);
+    expect(run).toMatchObject({
+      status: "succeeded",
+      errorCode: null,
+      expectedReplacementText: "NEW",
+      groundTruthRegionIou: expect.closeTo(1),
+      providerRequestIds: { recognition: "ocr-1", edit: "edit-1", verification: "verify-1" },
+      verification: {
+        status: "succeeded",
+        postEditText: "NEW",
+        normalizedTextMatch: true,
+        oldTextDetected: false,
+        automaticPass: true,
+      },
+      pixelMetrics: { outsideMaskChangedPixelCount: 0 },
+    });
+    expect(run.artifacts.maskUrl).toContain("/runs/wellness-packaging/1700000000000-1/mask.png");
+  });
+
+  it("treats edit and output-size failures as HTTP-union-ready records with retained artifacts", async () => {
+    const failedEdit = await createHarness({ failEdit: true });
+    const editRun = await recognizedRun(failedEdit.workflow);
+    expect(editRun).toMatchObject({
+      status: "failed",
+      errorCode: "EDIT_FAILED",
+      errorStage: "edit",
+      artifacts: { maskUrl: expect.any(String), rawUrl: null },
+    });
+
+    const wrongOutput = await image(512, 512);
+    const mismatch = await createHarness({ output: wrongOutput });
+    const mismatchRun = await recognizedRun(mismatch.workflow);
+    expect(mismatchRun).toMatchObject({
+      status: "failed",
+      errorCode: "OUTPUT_SIZE_MISMATCH",
+      errorStage: "output-validation",
+      artifacts: { maskUrl: expect.any(String), rawUrl: expect.any(String), protectedUrl: null },
+    });
+  });
+
+  it("retains previously uploaded evidence when artifact storage fails", async () => {
+    const { workflow } = await createHarness({ failUploadAt: 3 });
+    const run = await recognizedRun(workflow);
+    expect(run).toMatchObject({
+      status: "failed",
+      errorCode: "ARTIFACT_UPLOAD_FAILED",
+      errorStage: "artifact-upload",
+      artifacts: { maskUrl: expect.any(String), rawUrl: expect.any(String), protectedUrl: null },
+    });
+  });
+
+  it("keeps protected output when verification OCR fails and never assigns an automatic pass", async () => {
+    const { workflow } = await createHarness({ failVerification: true });
+    const run = await recognizedRun(workflow);
+
+    expect(run).toMatchObject({
+      status: "succeeded",
+      artifacts: { protectedUrl: expect.any(String), differenceUrl: expect.any(String) },
+      verification: {
+        status: "failed",
+        errorCode: "OCR_VERIFICATION_FAILED",
+        postEditText: null,
+        normalizedTextMatch: null,
+        oldTextDetected: null,
+        automaticPass: false,
+      },
+    });
+  });
+
+  it("uses 50-percent mask coverage, reading order, NFC, whitespace normalization, and exact old-text detection inputs", async () => {
+    const mask = await createEditTextLabMask({
+      dimensions: { width: 100, height: 100 },
+      polygon: [...polygon],
+    });
+    const text = await aggregateVerificationText(
+      [
+        {
+          id: "later",
+          providerIndex: 2,
+          text: " second ",
+          confidence: null,
+          polygon: [...polygon],
+          bbox: { x: 0.4, y: 0.52, width: 0.1, height: 0.05 },
+        },
+        {
+          id: "outside",
+          providerIndex: 1,
+          text: "ignored",
+          confidence: null,
+          polygon: [...polygon],
+          bbox: { x: 0, y: 0, width: 0.1, height: 0.1 },
+        },
+        {
+          id: "first",
+          providerIndex: 0,
+          text: " Cafe\u0301 ",
+          confidence: null,
+          polygon: [...polygon],
+          bbox: { x: 0.4, y: 0.42, width: 0.1, height: 0.05 },
+        },
+      ],
+      mask,
+    );
+
+    expect(text).toBe("Café second");
+    expect(normalizeText("  Café\nsecond  ")).toBe(text);
+    expect(text.includes(normalizeText("Café"))).toBe(true);
+  });
+
+  it("returns an INVALID_REGION union and makes repeated-clock run keys collision-free", async () => {
+    const { workflow, calls } = await createHarness();
+    const recognition = await workflow.recognize("wellness-packaging");
+    const invalid = await workflow.run({
+      sampleId: "wellness-packaging",
+      recognitionId: recognition.recognitionId,
+      selectedRegionId: null,
+      sourceText: "OLD",
+      replacementText: "NEW",
+      polygon: [
+        { x: 0.2, y: 0.2 },
+        { x: 0.2, y: 0.4 },
+        { x: 0.2, y: 0.6 },
+      ],
+    });
+    expect(invalid).toMatchObject({
+      status: "failed",
+      errorCode: "INVALID_REGION",
+      errorStage: "region-validation",
+    });
+
+    await recognizedRun(workflow);
+    await recognizedRun(workflow);
+    expect(calls.filter((call) => call === "mask")).toHaveLength(2);
+  });
+
+  it("rounds run evidence at the API boundary and rejects a deliberately corrupted composite", async () => {
+    const source = await image();
+    const corruptedWorkflow = createEditTextLabWorkflow({
+      createRecognitionId: () => "recognition-1",
+      prepareSamples: async () => [sample()],
+      loadSource: async () => ({ bytes: source, sourceSha256: "a".repeat(64), dimensions }),
+      upload: async ({ key }) => ({ key, url: `https://img.example/${key}`, size: 1 }),
+      recognize: async () => ({ regions: [], providerRequestId: "ocr-1", durationMs: 1 }),
+      edit: async () => ({
+        imageData: source,
+        outputUrl: "https://fal.example/raw.png",
+        providerRequestId: "edit-1",
+        durationMs: 1,
+      }),
+      composite: async ({ source: sourceImage, provider, mask }) => {
+        const result = await compositeEditTextLabImage({ source: sourceImage, provider, mask });
+        return {
+          ...result,
+          pixelMetrics: { outsideMaskChangedPixelCount: 1, outsideMaskChangedPercentage: 0.1 },
+        };
+      },
+    });
+    const recognition = await corruptedWorkflow.recognize("wellness-packaging");
+    const run = await corruptedWorkflow.run({
+      sampleId: "wellness-packaging",
+      recognitionId: recognition.recognitionId,
+      selectedRegionId: null,
+      sourceText: "OLD",
+      replacementText: "NEW",
+      polygon: [
+        { x: 0.40000049, y: 0.4 },
+        { x: 0.6, y: 0.4 },
+        { x: 0.6, y: 0.6 },
+        { x: 0.40000049, y: 0.6 },
+      ],
+    });
+
+    expect(run).toMatchObject({
+      status: "failed",
+      errorCode: "PIXEL_GUARD_FAILED",
+      errorStage: "composite",
+      polygon: expect.arrayContaining([{ x: 0.4, y: 0.4 }]),
+      pixelMetrics: { outsideMaskChangedPixelCount: 1 },
+    });
+  });
+
+  it("rejects missing, expired, and manifest-mismatched recognition identity outside Eval attempts", async () => {
+    const { workflow } = await createHarness();
+    await expect(
+      workflow.run({
+        sampleId: "wellness-packaging",
+        recognitionId: "missing",
+        selectedRegionId: null,
+        sourceText: "OLD",
+        replacementText: "NEW",
+        polygon: [...polygon],
+      }),
+    ).rejects.toBeInstanceOf(EditTextLabIdentityError);
+
+    let currentSample = sample();
+    const matchingWorkflow = createEditTextLabWorkflow({
+      prepareSamples: async () => [currentSample],
+      loadSource: async () => ({
+        bytes: await image(),
+        sourceSha256: currentSample.sourceSha256,
+        dimensions,
+      }),
+      recognize: async () => ({ regions: [], providerRequestId: "ocr-1", durationMs: 1 }),
+    });
+    const recognition = await matchingWorkflow.recognize("wellness-packaging");
+    currentSample = { ...currentSample, sourceSha256: "b".repeat(64) };
+    await expect(
+      matchingWorkflow.run({
+        sampleId: "wellness-packaging",
+        recognitionId: recognition.recognitionId,
+        selectedRegionId: null,
+        sourceText: "OLD",
+        replacementText: "NEW",
+        polygon: [...polygon],
+      }),
+    ).rejects.toBeInstanceOf(EditTextLabIdentityError);
+  });
+});

@@ -185,6 +185,14 @@ async function readTrustedFixture(entry: SampleManifestEntry): Promise<TrustedFi
   return { bytes, sourceSha256, dimensions };
 }
 
+export async function loadTrustedEditTextLabSource(
+  sampleId: SampleManifestEntry["sampleId"],
+): Promise<TrustedFixture> {
+  const entry = EDIT_TEXT_LAB_SAMPLE_MANIFEST.find((sample) => sample.sampleId === sampleId);
+  if (!entry) throw new Error(`Unknown Edit Text Lab sample: ${sampleId}`);
+  return readTrustedFixture(entry);
+}
+
 function existingFixtureMatches(
   existing: Awaited<ReturnType<IR2Service["headObject"]>>,
   fixture: TrustedFixture,

@@ -26,6 +26,7 @@ import { formatLocalDate } from "../lib/local-date";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { requireAdmin } from "../middleware/admin";
+import { createEditTextLabRoute } from "./dev/edit-text-lab";
 
 type DevPlanStateResult = {
   userId: string;
@@ -220,6 +221,7 @@ const devRoute = new Hono()
       });
       return ok(c, result);
     },
-  );
+  )
+  .route("/edit-text-lab", createEditTextLabRoute({ requireDevEnvironment }));
 
 export default devRoute;
