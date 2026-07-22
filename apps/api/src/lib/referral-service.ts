@@ -220,9 +220,8 @@ async function grantReferrerRewardForReferral(
     now,
   );
   const remainingHeadroom = MAX_WEEKLY_REFERRAL_REWARDS - awardedThisWeek;
-  const awardAmount = Math.min(REFERRER_REWARD, Math.max(0, remainingHeadroom));
 
-  if (awardAmount <= 0) {
+  if (remainingHeadroom < REFERRER_REWARD) {
     await executor
       .update(referrals)
       .set({
@@ -237,7 +236,7 @@ async function grantReferrerRewardForReferral(
 
   await addPermanentCredits(
     referral.referrerId,
-    awardAmount,
+    REFERRER_REWARD,
     "referral",
     { referredUserId, referralId: referral.id },
     executor,
@@ -249,7 +248,7 @@ async function grantReferrerRewardForReferral(
       referrerRewardStatus: "granted",
       referrerRewardQualifiedAt: now,
       referrerRewardAwardedAt: now,
-      referrerCreditsAwarded: awardAmount,
+      referrerCreditsAwarded: REFERRER_REWARD,
       referrerRewardBlockedReason: null,
     })
     .where(and(eq(referrals.id, referral.id), eq(referrals.referrerRewardStatus, "pending")));

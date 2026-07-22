@@ -150,7 +150,7 @@ describe("referral-service reward policy", () => {
     expect(updatedReferrer.credits).toBe(referrer.credits);
   });
 
-  it("awards partial credits when the weekly cap has partial headroom", async () => {
+  it("blocks the referrer reward when less than the full reward remains this week", async () => {
     const referrer = await createTestUser({ credits: 100 });
     const referred = await createTestUser({ credits: 0 });
     const code = await setReferralCode(referrer.id);
@@ -160,10 +160,13 @@ describe("referral-service reward policy", () => {
 
     const referral = await getReferral(referred.id);
     const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
+    const [updatedReferred] = await db.select().from(user).where(eq(user.id, referred.id));
 
-    expect(referral?.referrerRewardStatus).toBe("granted");
-    expect(referral?.referrerCreditsAwarded).toBe(5);
-    expect(updatedReferrer.credits).toBe(referrer.credits + 5);
+    expect(referral?.referrerRewardStatus).toBe("blocked");
+    expect(referral?.referrerCreditsAwarded).toBe(0);
+    expect(referral?.referrerRewardBlockedReason).toBe("weekly_cap_reached");
+    expect(updatedReferrer.credits).toBe(referrer.credits);
+    expect(updatedReferred.credits).toBe(REFERRED_REWARD);
   });
 
   it("does not re-award backfilled legacy grants and counts them toward weekly cap", async () => {
@@ -176,7 +179,7 @@ describe("referral-service reward policy", () => {
     await db.insert(referrals).values({
       referrerId: referrer.id,
       referredId: legacyReferred.id,
-      referrerCreditsAwarded: MAX_WEEKLY_REFERRAL_REWARDS - 5,
+      referrerCreditsAwarded: MAX_WEEKLY_REFERRAL_REWARDS - REFERRER_REWARD,
       referredCreditsAwarded: REFERRED_REWARD,
       referrerRewardStatus: "granted",
       referrerRewardQualifiedAt: awardedAt,
@@ -204,10 +207,10 @@ describe("referral-service reward policy", () => {
       .from(creditRecords)
       .where(and(eq(creditRecords.userId, referrer.id), eq(creditRecords.type, "referral")));
 
-    expect(updatedReferrer.credits).toBe(referrer.credits + 5);
+    expect(updatedReferrer.credits).toBe(referrer.credits + REFERRER_REWARD);
     expect(weeklyTotal?.total).toBe(MAX_WEEKLY_REFERRAL_REWARDS);
     expect(records).toHaveLength(1);
-    expect(records[0]?.amount).toBe(5);
+    expect(records[0]?.amount).toBe(REFERRER_REWARD);
   });
 
   it("serializes concurrent signup rewards so weekly cap headroom is not exceeded", async () => {
