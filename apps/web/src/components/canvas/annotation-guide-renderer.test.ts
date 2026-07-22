@@ -49,8 +49,9 @@ test("builds guide commands in original image pixel coordinates", () => {
   ]);
 });
 
-test("renders the untouched image before guide marks and returns an uploadable PNG file", async () => {
+test("renders the untouched image before guide marks and returns a q90 WebP file", async () => {
   const operations: string[] = [];
+  const encodings: Array<{ type: string | undefined; quality: number | undefined }> = [];
   const fakeImage = { naturalWidth: 1200, naturalHeight: 800 };
   const fakeContext = {
     strokeStyle: "",
@@ -78,17 +79,89 @@ test("renders the untouched image before guide marks and returns an uploadable P
         assert.equal(height, 800);
         return {
           getContext: () => fakeContext,
-          toBlob: async () => new Blob(["png"], { type: "image/png" }),
+          toBlob: async (...args: unknown[]) => {
+            const [type, quality] = args as [string | undefined, number | undefined];
+            encodings.push({ type, quality });
+            return new Blob(["webp"], { type: "image/webp" });
+          },
         };
       },
     },
   );
 
-  assert.equal(file.name, "seedream-annotation-guide.png");
-  assert.equal(file.type, "image/png");
+  assert.equal(file.name, "seedream-annotation-guide.webp");
+  assert.equal(file.type, "image/webp");
+  assert.deepEqual(encodings, [{ type: "image/webp", quality: 0.9 }]);
   assert.equal(operations[0], "draw-image");
   assert.ok(operations.includes("stroke-area"));
   assert.ok(operations.includes("arc-point"));
   assert.ok(operations.includes("label:Area 1"));
   assert.ok(operations.includes("label:Point 1"));
+});
+
+function createNoopGuideContext() {
+  return {
+    strokeStyle: "",
+    fillStyle: "",
+    lineWidth: 0,
+    font: "",
+    textBaseline: "alphabetic" as CanvasTextBaseline,
+    drawImage: () => {},
+    strokeRect: () => {},
+    fillRect: () => {},
+    beginPath: () => {},
+    arc: () => {},
+    stroke: () => {},
+    fill: () => {},
+    measureText: (text: string) => ({ width: text.length * 10 }),
+    fillText: () => {},
+  };
+}
+
+test("falls back to PNG when WebP encoding returns null", async () => {
+  const encodings: string[] = [];
+
+  const file = await renderAnnotationGuideFile(
+    { imageSrc: "https://cdn.berryon.ai/source.png", annotations: [] },
+    {
+      loadImage: async () => ({ naturalWidth: 1200, naturalHeight: 800 }),
+      createCanvas: () => ({
+        getContext: createNoopGuideContext,
+        toBlob: async (...args: unknown[]) => {
+          const [type] = args as [string | undefined];
+          encodings.push(type ?? "missing");
+          if (type === "image/webp") return null;
+          return new Blob(["png"], { type: "image/png" });
+        },
+      }),
+    },
+  );
+
+  assert.equal(file.name, "seedream-annotation-guide.png");
+  assert.equal(file.type, "image/png");
+  assert.deepEqual(encodings, ["image/webp", "image/png"]);
+});
+
+test("falls back to PNG when WebP encoding fails", async () => {
+  const encodings: string[] = [];
+
+  const file = await renderAnnotationGuideFile(
+    { imageSrc: "https://cdn.berryon.ai/source.png", annotations: [] },
+    {
+      loadImage: async () => ({ naturalWidth: 1200, naturalHeight: 800 }),
+      createCanvas: () => ({
+        getContext: createNoopGuideContext,
+        toBlob: async (...args: unknown[]) => {
+          const [type] = args as [string | undefined];
+          encodings.push(type ?? "missing");
+          if (type === "image/webp") throw new Error("WebP unavailable");
+          return new Blob(["png"], { type: "image/png" });
+        },
+      }),
+    },
+  );
+
+  assert.equal(file.name, "seedream-annotation-guide.png");
+  assert.equal(file.type, "image/png");
+  assert.deepEqual(encodings, ["image/webp", "image/png"]);
 });

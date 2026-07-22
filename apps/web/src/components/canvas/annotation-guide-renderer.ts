@@ -48,7 +48,7 @@ interface GuideContext {
 
 interface GuideCanvas {
   getContext: () => GuideContext | null;
-  toBlob: () => Promise<Blob>;
+  toBlob: (type: "image/webp" | "image/png", quality?: number) => Promise<Blob | null>;
 }
 
 export interface AnnotationGuideRendererDeps {
@@ -142,16 +142,28 @@ const browserDeps: AnnotationGuideRendererDeps = {
     canvas.height = height;
     return {
       getContext: () => canvas.getContext("2d") as GuideContext | null,
-      toBlob: () =>
-        new Promise((resolve, reject) => {
-          canvas.toBlob((blob) => {
-            if (blob) resolve(blob);
-            else reject(new Error("Unable to encode annotation guide"));
-          }, "image/png");
+      toBlob: (type, quality) =>
+        new Promise((resolve) => {
+          canvas.toBlob(resolve, type, quality);
         }),
     };
   },
 };
+
+async function encodeAnnotationGuide(canvas: GuideCanvas): Promise<File> {
+  try {
+    const webpBlob = await canvas.toBlob("image/webp", 0.9);
+    if (webpBlob?.type === "image/webp") {
+      return new File([webpBlob], "seedream-annotation-guide.webp", { type: "image/webp" });
+    }
+  } catch {
+    // Some browsers can throw instead of returning null when WebP encoding is unavailable.
+  }
+
+  const pngBlob = await canvas.toBlob("image/png");
+  if (!pngBlob) throw new Error("Unable to encode annotation guide");
+  return new File([pngBlob], "seedream-annotation-guide.png", { type: "image/png" });
+}
 
 export async function renderAnnotationGuideFile(
   input: { imageSrc: string; annotations: readonly ImageAnnotation[] },
@@ -170,6 +182,5 @@ export async function renderAnnotationGuideFile(
   );
   for (const command of commands) drawGuideCommand(ctx, command, image.naturalHeight);
 
-  const blob = await canvas.toBlob();
-  return new File([blob], "seedream-annotation-guide.png", { type: "image/png" });
+  return encodeAnnotationGuide(canvas);
 }
