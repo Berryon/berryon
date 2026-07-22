@@ -114,8 +114,12 @@ describe("PaymentNotificationRepository", () => {
 
   it("allows only one concurrent worker to claim a row", async () => {
     const repository = new PaymentNotificationRepository();
-    await repository.enqueue(notificationInput("stripe:evt_1:concurrent"));
+    const row = await repository.enqueue(notificationInput("stripe:evt_1:concurrent"));
     const now = new Date("2026-07-20T00:05:00.000Z");
+    await db
+      .update(paymentNotifications)
+      .set({ nextAttemptAt: new Date("2026-07-20T00:00:00.000Z") })
+      .where(eq(paymentNotifications.id, row.notification.id));
 
     const claims = await Promise.all([
       repository.claimNext({ now, staleAfterMs: 60_000 }),
