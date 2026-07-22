@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 const CANVAS_WIDTH = 320;
 const CANVAS_HEIGHT = 180;
 const BEAM_COUNT = 16;
-const FRAME_INTERVAL_MS = 48;
 const STATIC_FRAME_SECONDS = 8.4;
 const BEAM_HUE_START = 190;
 const BEAM_HUE_RANGE = 34;
@@ -120,76 +119,8 @@ export function SidebarCommerceBeams() {
 
     const random = createSeededRandom(0xbea75);
     const beams = Array.from({ length: BEAM_COUNT }, (_, index) => createBeam(index, random));
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const supportsIntersectionObserver = "IntersectionObserver" in window;
-    let animationFrameId: number | null = null;
-    let elementIsVisible = !supportsIntersectionObserver;
-    let reducedMotion = motionQuery.matches;
-    let lastFrameTime = 0;
-
-    const shouldAnimate = () =>
-      !reducedMotion && elementIsVisible && document.visibilityState === "visible";
-
-    const stop = () => {
-      if (animationFrameId === null) return;
-      window.cancelAnimationFrame(animationFrameId);
-      animationFrameId = null;
-    };
-
-    const tick = (time: number) => {
-      animationFrameId = null;
-      if (!shouldAnimate()) return;
-
-      if (time - lastFrameTime >= FRAME_INTERVAL_MS) {
-        const deltaSeconds = lastFrameTime === 0 ? 0 : (time - lastFrameTime) / 1000;
-        renderBeams(context, beams, time / 1000, deltaSeconds, random);
-        lastFrameTime = time;
-      }
-
-      animationFrameId = window.requestAnimationFrame(tick);
-    };
-
-    const syncAnimation = () => {
-      if (shouldAnimate() && animationFrameId === null) {
-        animationFrameId = window.requestAnimationFrame(tick);
-        return;
-      }
-      if (!shouldAnimate()) stop();
-    };
-
-    const handleVisibilityChange = () => syncAnimation();
-    const handleMotionChange = (event: MediaQueryListEvent) => {
-      reducedMotion = event.matches;
-      if (reducedMotion) {
-        stop();
-        renderBeams(context, beams, STATIC_FRAME_SECONDS, 0, random);
-        return;
-      }
-      lastFrameTime = 0;
-      syncAnimation();
-    };
-
-    const intersectionObserver = supportsIntersectionObserver
-      ? new window.IntersectionObserver((entries) => {
-          const entry = entries.find((candidate) => candidate.target === canvas);
-          if (!entry) return;
-          elementIsVisible = entry.isIntersecting && entry.intersectionRatio > 0;
-          syncAnimation();
-        })
-      : null;
 
     renderBeams(context, beams, STATIC_FRAME_SECONDS, 0, random);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    motionQuery.addEventListener("change", handleMotionChange);
-    intersectionObserver?.observe(canvas);
-    syncAnimation();
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      motionQuery.removeEventListener("change", handleMotionChange);
-      intersectionObserver?.disconnect();
-      stop();
-    };
   }, []);
 
   return (

@@ -283,7 +283,6 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
     "SidebarCommerceCard must render CrownSimple and SidebarCommerceBeams inside its button",
   );
   assert.match(commerceBeamsSource, /<canvas\b(?=[^>]*aria-hidden(?:="true"|=\{true\}))[^>]*>/);
-  assert.match(commerceBeamsSource, /prefers-reduced-motion: reduce/);
   assert.match(commerceBeamsSource, /const BEAM_HUE_START = 190/);
   assert.match(commerceBeamsSource, /const BEAM_HUE_RANGE = 34/);
 
@@ -297,6 +296,25 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
   assert.match(accountMenuSource, /MARKETING_TERMS_URL/);
   assert.match(accountMenuSource, /onCollapse/);
   assert.match(accountMenuSource, /onSignOut/);
+});
+
+test("sidebar commerce beams render a static frame without an idle animation loop", () => {
+  const appRoot = resolve(import.meta.dirname, "..");
+  const commerceBeamsSource = readFileSync(
+    resolve(appRoot, "components/layout/sidebar-commerce-beams.tsx"),
+    "utf8",
+  );
+
+  assert.doesNotMatch(
+    commerceBeamsSource,
+    /requestAnimationFrame/,
+    "decorative sidebar beams must not schedule animation frames while the app is idle",
+  );
+  assert.match(
+    commerceBeamsSource,
+    /renderBeams\(context, beams, STATIC_FRAME_SECONDS, 0, random\)/,
+    "decorative sidebar beams must retain their deterministic static artwork",
+  );
 });
 
 test("app frame owns the stable controlled feedback dialog", () => {
