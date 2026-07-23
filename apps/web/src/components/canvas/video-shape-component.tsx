@@ -100,8 +100,8 @@ export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
         <MediaPlaceholder
           mediaType="video"
           status={meta?.source === "draft" ? "draft" : "generating"}
-          width={shape.props.w}
-          height={shape.props.h}
+          frameWidth={shape.props.w}
+          frameHeight={shape.props.h}
         />
       </div>
     );

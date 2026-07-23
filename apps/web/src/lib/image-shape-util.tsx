@@ -103,8 +103,8 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
             <MediaPlaceholder
               mediaType={mediaType}
               status={meta?.source === "draft" ? "draft" : "generating"}
-              width={shape.props.w}
-              height={shape.props.h}
+              frameWidth={shape.props.w}
+              frameHeight={shape.props.h}
             />
           </div>
         )}

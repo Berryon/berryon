@@ -4,11 +4,16 @@ import { useTranslation } from "react-i18next";
 interface MediaPlaceholderProps {
   mediaType: "image" | "video";
   status: "draft" | "generating";
-  width: number;
-  height: number;
+  frameWidth: number;
+  frameHeight: number;
 }
 
-export function MediaPlaceholder({ mediaType, status, width, height }: MediaPlaceholderProps) {
+export function MediaPlaceholder({
+  mediaType,
+  status,
+  frameWidth,
+  frameHeight,
+}: MediaPlaceholderProps) {
   const isVideo = mediaType === "video";
   const Icon = isVideo ? VideoCameraIcon : ImageIcon;
   const { t } = useTranslation("canvas");
@@ -16,8 +21,8 @@ export function MediaPlaceholder({ mediaType, status, width, height }: MediaPlac
   return (
     <div
       style={{
-        width,
-        height,
+        width: frameWidth,
+        height: frameHeight,
         borderRadius: "0.75rem",
         overflow: "hidden",
         position: "relative",
@@ -115,15 +120,6 @@ export function MediaPlaceholder({ mediaType, status, width, height }: MediaPlac
               <Icon size={28} weight="regular" />
             </div>
           ) : null}
-        </div>
-        <div
-          style={{
-            fontSize: "10px",
-            lineHeight: 1.2,
-            color: "rgba(255,255,255,0.28)",
-          }}
-        >
-          {Math.round(width)} × {Math.round(height)}
         </div>
       </div>
     </div>
