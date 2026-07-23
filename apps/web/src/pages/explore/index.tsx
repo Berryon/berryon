@@ -24,11 +24,6 @@ export function ExplorePage() {
   const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteExploreWorks(listParams);
   const works = useMemo(() => data?.pages.flatMap((page) => page.works) ?? [], [data]);
-  const categoryLabels = useMemo(
-    () =>
-      new Map(categories.map((category) => [category.slug, t(getCategoryLabelKey(category.slug))])),
-    [categories, t],
-  );
   const handleLoadMore = useCallback(() => {
     void fetchNextPage();
   }, [fetchNextPage]);
@@ -97,7 +92,6 @@ export function ExplorePage() {
           errorLabel={t("explore.page.error")}
           emptyTitle={t("explore.page.emptyTitle")}
           emptyDescription={t("explore.page.emptyDescription")}
-          categoryLabels={categoryLabels}
           canLoadMore={Boolean(hasNextPage)}
           loadingMore={isFetchingNextPage}
           onLoadMore={handleLoadMore}

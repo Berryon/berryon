@@ -18,7 +18,6 @@ interface ExploreMasonryGridProps {
   emptyTitle: string;
   emptyDescription: string;
   className?: string;
-  categoryLabels?: Map<string, string>;
   canLoadMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -28,6 +27,7 @@ type ScrollRoot = HTMLElement | Window;
 
 const DEFAULT_VIEWPORT = { top: 0, bottom: 1200 };
 const LOAD_MORE_DISTANCE = 1200;
+const EXPLORE_MASONRY_GAP = 8;
 
 function findScrollRoot(element: HTMLElement): ScrollRoot {
   let current = element.parentElement;
@@ -98,19 +98,14 @@ function useContainerWidth(ref: RefObject<HTMLElement>, active: boolean) {
 }
 
 function ExploreMasonryCard({
-  categoryLabels,
   item,
 }: {
-  categoryLabels?: Map<string, string>;
   item: ReturnType<typeof buildExploreMasonryLayout<ExploreWorkSummary>>["items"][number];
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation("projects");
   const { work } = item;
-  const visibleCategory = work.publicCategorySlug
-    ? categoryLabels?.get(work.publicCategorySlug)
-    : null;
 
   const handleOpen = () => {
     navigate(getExploreWorkRoute(work.slug), {
@@ -157,13 +152,8 @@ function ExploreMasonryCard({
             </div>
           )}
         </div>
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-card via-card/85 to-transparent p-3 pt-10">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-card via-card/85 to-transparent p-3 pt-10 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
           <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
-          {visibleCategory ? (
-            <div className="mt-3 text-xs text-muted-foreground">
-              <span className="line-clamp-1">{visibleCategory}</span>
-            </div>
-          ) : null}
         </div>
       </button>
     </motion.article>
@@ -175,7 +165,7 @@ function ExploreMasonrySkeleton({ loadingLabel }: { loadingLabel: string }) {
 
   return (
     <div
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       aria-label={loadingLabel}
     >
       {heights.map((height, index) => (
@@ -204,7 +194,6 @@ export function ExploreMasonryGrid({
   emptyTitle,
   emptyDescription,
   className,
-  categoryLabels,
   canLoadMore = false,
   loadingMore = false,
   onLoadMore,
@@ -223,6 +212,7 @@ export function ExploreMasonryGrid({
     () =>
       buildExploreMasonryLayout(works, {
         containerWidth: width,
+        gap: EXPLORE_MASONRY_GAP,
       }),
     [width, works],
   );
@@ -332,9 +322,7 @@ export function ExploreMasonryGrid({
         style={{ height: Math.max(layout.totalHeight, 1) }}
       >
         {width > 0
-          ? visibleItems.map((item) => (
-              <ExploreMasonryCard key={item.work.id} categoryLabels={categoryLabels} item={item} />
-            ))
+          ? visibleItems.map((item) => <ExploreMasonryCard key={item.work.id} item={item} />)
           : null}
       </div>
       <div ref={loadMoreRef} aria-hidden="true" className="h-px w-full" />

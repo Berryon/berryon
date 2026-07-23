@@ -28,7 +28,20 @@ test("explore masonry grid uses non-cropping image previews", () => {
 
 test("explore masonry grid overlays info without changing media ratio", () => {
   assert.match(source, /className="absolute inset-0 overflow-hidden/);
-  assert.match(source, /className="absolute inset-x-0 bottom-0/);
+  assert.match(source, /className="pointer-events-none absolute inset-x-0 bottom-0/);
+});
+
+test("explore masonry grid reveals titles only on hover or keyboard focus", () => {
+  assert.match(
+    source,
+    /opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100/,
+  );
+});
+
+test("explore masonry grid uses compact eight-pixel card gaps", () => {
+  assert.match(source, /const EXPLORE_MASONRY_GAP = 8/);
+  assert.match(source, /gap: EXPLORE_MASONRY_GAP/);
+  assert.match(source, /grid grid-cols-1 gap-2/);
 });
 
 test("explore masonry grid does not render asset counts on cards", () => {
@@ -40,10 +53,9 @@ test("explore masonry grid does not render author attribution", () => {
   assert.doesNotMatch(source, /byAuthor/);
 });
 
-test("explore masonry grid uses public category label mappings", () => {
-  assert.match(source, /categoryLabels/);
-  assert.match(source, /work\.publicCategorySlug/);
-  assert.doesNotMatch(source, /getVisibleExploreCategory/);
+test("explore masonry grid does not render category metadata on cards", () => {
+  assert.doesNotMatch(source, /categoryLabels/);
+  assert.doesNotMatch(source, /work\.publicCategorySlug/);
 });
 
 test("explore masonry grid uses a scroll-root aware sentinel for pagination", () => {
