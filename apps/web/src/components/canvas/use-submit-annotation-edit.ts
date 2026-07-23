@@ -2,12 +2,15 @@ import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { getImageModelConfig } from "@repo/shared";
 import { useCallback, useState } from "react";
 import type { Editor, TLImageShape } from "tldraw";
 import type { AnnotationPromptNode, ImageAnnotation } from "./annotation-edit-types";
-import { buildAnnotationEditRequest } from "./annotation-edit-utils";
+import { ANNOTATION_EDIT_MODEL_ID, buildAnnotationEditRequest } from "./annotation-edit-utils";
 import { renderAnnotationGuideFile } from "./annotation-guide-renderer";
 import { uploadReferenceImageFile } from "./reference-image-upload";
+
+const annotationEditModel = getImageModelConfig(ANNOTATION_EDIT_MODEL_ID);
 
 interface SubmitAnnotationEditInput {
   projectId: string;
@@ -59,7 +62,7 @@ export function useSubmitAnnotationEdit(editor: Editor) {
           outputIndex: 0,
           aspectRatio: request.aspectRatio,
           modelId: request.model,
-          modelName: "SeedDream 5 Pro",
+          modelName: annotationEditModel.name,
           prompt: request.prompt,
           imageSize: request.imageSize,
           mediaType: "image",

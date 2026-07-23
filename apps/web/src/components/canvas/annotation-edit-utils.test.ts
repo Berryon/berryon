@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { quoteImageCredits } from "@repo/shared";
 import {
+  ANNOTATION_EDIT_IMAGE_SIZE,
+  ANNOTATION_EDIT_MODEL_ID,
   buildAnnotationEditRequest,
   compileAnnotationEditPrompt,
   createImageAnnotation,
@@ -173,7 +176,7 @@ test("chooses the closest Seedream aspect ratio for the source image", () => {
   assert.equal(getClosestSeedreamAspectRatio(1500, 1000), "3:2");
 });
 
-test("builds a Seedream Pro task with original and guide references in fidelity order", () => {
+test("builds a cost-efficient Seedream Lite task with original and guide references", () => {
   const area = createImageAnnotation({
     id: "a1",
     kind: "area",
@@ -203,13 +206,20 @@ test("builds a Seedream Pro task with original and guide references in fidelity 
     annotations: [area],
   });
 
-  assert.equal(request.model, "seedream-5-pro");
+  assert.equal(request.model, ANNOTATION_EDIT_MODEL_ID);
   assert.equal(request.aspectRatio, "16:9");
-  assert.equal(request.imageSize, "2K");
+  assert.equal(request.imageSize, ANNOTATION_EDIT_IMAGE_SIZE);
   assert.equal(request.numberOfImages, 1);
   assert.deepEqual(request.referenceImages, [
     "https://cdn.berryon.ai/original.png",
     "https://cdn.berryon.ai/guide.png",
   ]);
   assert.match(request.prompt, /replace the cup with a vase/);
+  assert.equal(
+    quoteImageCredits({
+      modelId: ANNOTATION_EDIT_MODEL_ID,
+      imageSize: ANNOTATION_EDIT_IMAGE_SIZE,
+    }).finalCredits,
+    4,
+  );
 });

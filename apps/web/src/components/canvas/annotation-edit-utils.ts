@@ -7,6 +7,9 @@ import type {
   NormalizedRect,
 } from "./annotation-edit-types";
 
+export const ANNOTATION_EDIT_MODEL_ID = "seedream-5-lite" as const;
+export const ANNOTATION_EDIT_IMAGE_SIZE = "2K" as const;
+
 interface ScreenPoint {
   x: number;
   y: number;
@@ -188,9 +191,9 @@ export function buildAnnotationEditRequest(input: {
   return {
     projectId: input.projectId,
     prompt: compileAnnotationEditPrompt(input.doc, input.annotations),
-    model: "seedream-5-pro",
+    model: ANNOTATION_EDIT_MODEL_ID,
     aspectRatio: getClosestSeedreamAspectRatio(input.sourceWidth, input.sourceHeight),
-    imageSize: "2K",
+    imageSize: ANNOTATION_EDIT_IMAGE_SIZE,
     numberOfImages: 1,
     referenceImages: [input.originalImageUrl, input.guideImageUrl],
   };

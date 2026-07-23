@@ -25,6 +25,8 @@ import type {
   NormalizedRect,
 } from "./annotation-edit-types";
 import {
+  ANNOTATION_EDIT_IMAGE_SIZE,
+  ANNOTATION_EDIT_MODEL_ID,
   type ResizeCorner,
   createImageAnnotation,
   hasAnnotationEditInstructions,
@@ -78,7 +80,10 @@ export function ImageAnnotationEditOverlay({
   const createStartRef = useRef<{ x: number; y: number } | null>(null);
   const dragRef = useRef<AnnotationDrag | null>(null);
   const { submitAnnotationEdit, isSubmitting } = useSubmitAnnotationEdit(editor);
-  const credits = quoteImageCredits({ modelId: "seedream-5-pro", imageSize: "2K" }).finalCredits;
+  const credits = quoteImageCredits({
+    modelId: ANNOTATION_EDIT_MODEL_ID,
+    imageSize: ANNOTATION_EDIT_IMAGE_SIZE,
+  }).finalCredits;
 
   const shape = editor.getShape(shapeId);
   const sourceShape = shape?.type === "image" ? (shape as TLImageShape) : null;

@@ -60,16 +60,25 @@ describe("APIMart image adapter", () => {
     expect(
       buildApimartImageGenerationBody({
         model: "seedream-5-lite",
-        prompt: "poster",
+        prompt: "replace the marked object",
         aspectRatio: "21:9",
-        imageSize: "3K",
-        numberOfImages: 2,
+        imageSize: "2K",
+        numberOfImages: 1,
+        referenceImages: [
+          "https://cdn.berryon.ai/original.png",
+          "https://cdn.berryon.ai/annotated-guide.png",
+        ],
       }),
-    ).toMatchObject({
+    ).toEqual({
       model: "doubao-seedream-5-0-lite",
+      prompt: "replace the marked object",
       size: "21:9",
-      resolution: "3K",
-      n: 2,
+      resolution: "2K",
+      n: 1,
+      image_urls: [
+        "https://cdn.berryon.ai/original.png",
+        "https://cdn.berryon.ai/annotated-guide.png",
+      ],
     });
 
     expect(
