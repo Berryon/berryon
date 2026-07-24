@@ -46,7 +46,7 @@ export const chat = {
   referencesUploading: "参考图仍在上传中。",
   referencesFailed: "发送前请先移除上传失败的参考图。",
   noCanvasReferenceSelection: "请先在画布上选中一张图片。",
-  workingLabel: "Agent thinking…",
+  workingLabel: "Agent 思考中…",
   stopGenerationHint: "停止",
   starterPromptCreate: "帮我做一张封面图",
   starterPromptSelection: "基于选中元素继续修改",

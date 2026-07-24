@@ -171,7 +171,7 @@ test("chat panel presents one Agent thinking pill with the shaping orb", () => {
   assert.match(thinkingIndicatorSource, /size=\{20\}/);
   assert.match(thinkingIndicatorSource, /chat\.workingLabel/);
   assert.match(enLocale, /workingLabel: "Agent thinking…"/);
-  assert.match(zhLocale, /workingLabel: "Agent thinking…"/);
+  assert.match(zhLocale, /workingLabel: "Agent 思考中…"/);
   assert.doesNotMatch(panelSource, /SpinnerGapIcon/);
   assert.doesNotMatch(panelContentSource, /SpinnerGapIcon/);
   assert.match(controlsSource, /chat\.stopGeneration/);
