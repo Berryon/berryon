@@ -10,6 +10,7 @@ test("Agent Panel Lab reuses shared fixtures and production render components", 
   assert.match(source, /agentDisplayEventFixtures/);
   assert.match(source, /MessageBubble/);
   assert.match(source, /AgentEventCards/);
+  assert.match(source, /AgentThinkingIndicator/);
   assert.match(source, /getVisibleAgentEvents/);
 });
 
@@ -26,6 +27,7 @@ test("Agent Panel Lab keeps the core display eval scenarios visible", () => {
 
   for (const label of [
     "Empty state",
+    "Agent thinking",
     "Normal chat",
     "Image queued",
     "Image running",

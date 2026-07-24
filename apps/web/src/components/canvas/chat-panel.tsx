@@ -8,7 +8,7 @@ import {
   useAgentStore,
 } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { SparkleIcon, SpinnerGapIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { SparkleIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import type { BrandContext } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -61,7 +61,6 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
     closePanel,
     clearHistory,
     hydrateMessages,
-    isWorking,
     chatHistory,
     agentPanelWidth,
     setAgentPanelWidth,
@@ -192,7 +191,6 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
           <AgentIcon className="h-5 w-5 text-foreground" />
           <span className="text-sm font-semibold text-foreground">{t("chat.assistantName")}</span>
           <BetaBadge label={t("chat.betaLabel")} />
-          {isWorking && <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         <div className="flex items-center gap-1">
           {canClearHistory && (

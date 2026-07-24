@@ -1,5 +1,6 @@
 import { AgentEventCards } from "@/components/canvas/agent-event-cards";
 import { MessageBubble } from "@/components/canvas/agent-message-bubble";
+import { AgentThinkingIndicator } from "@/components/canvas/agent-thinking-indicator";
 import { CanvasTopBar } from "@/components/canvas/canvas-top-bar";
 import { ChatPanel } from "@/components/canvas/chat-panel";
 import { getVisibleAgentEvents } from "@/components/canvas/chat-panel-visible-events";
@@ -18,6 +19,7 @@ type LabScenario = {
   description: string;
   messages: ChatMessage[];
   events: AgentEvent[];
+  showThinking?: boolean;
 };
 
 const NOW = Date.parse("2026-06-01T04:00:00.000Z");
@@ -54,6 +56,14 @@ const LAB_SCENARIOS: LabScenario[] = [
     description: "Baseline shell before message data exists.",
     messages: [],
     events: [],
+  },
+  {
+    id: "agent-thinking",
+    label: "Agent thinking",
+    description: "Compact shaping orb while the agent is working.",
+    messages: [userMessage("user-agent-thinking", "Explore three campaign directions.")],
+    events: [],
+    showThinking: true,
   },
   {
     id: "normal-chat",
@@ -247,7 +257,9 @@ export function AgentPanelLabPage() {
               <p className="font-medium text-sm">AI Assistant</p>
             </div>
             <div className="max-h-[760px] min-h-[560px] space-y-3 overflow-y-auto px-4 py-4">
-              {activeScenario.messages.length === 0 && visibleEvents.length === 0 ? (
+              {activeScenario.messages.length === 0 &&
+              visibleEvents.length === 0 &&
+              !activeScenario.showThinking ? (
                 <div className="flex min-h-[480px] items-center justify-center text-center text-muted-foreground text-sm">
                   No messages or runtime events.
                 </div>
@@ -258,6 +270,7 @@ export function AgentPanelLabPage() {
               ))}
 
               {visibleEvents.length > 0 ? <AgentEventCards events={visibleEvents} /> : null}
+              {activeScenario.showThinking ? <AgentThinkingIndicator /> : null}
             </div>
           </div>
         </section>

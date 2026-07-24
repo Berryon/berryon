@@ -46,7 +46,7 @@ export const chat = {
   referencesUploading: "Reference images are still uploading.",
   referencesFailed: "Remove failed reference images before sending.",
   noCanvasReferenceSelection: "Select an image on the canvas first.",
-  workingLabel: "Assistant is thinking",
+  workingLabel: "Agent thinking…",
   stopGenerationHint: "Stop",
   starterPromptCreate: "Help me create a cover image",
   starterPromptSelection: "Continue from the selected elements",

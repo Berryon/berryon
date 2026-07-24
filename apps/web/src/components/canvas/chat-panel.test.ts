@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import type { AgentEvent } from "@repo/shared";
@@ -140,13 +140,25 @@ test("chat panel content offers focused starter scenarios", () => {
   assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);
 });
 
-test("chat panel surfaces clearer working and retry feedback", () => {
+test("chat panel presents one Agent thinking pill with the shaping orb", () => {
   const controlsSource = readFileSync(
     resolve(import.meta.dirname, "chat-composer-controls.tsx"),
     "utf8",
   );
+  const panelSource = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
   const panelContentSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-content.tsx"),
+    "utf8",
+  );
+  const thinkingIndicatorPath = resolve(import.meta.dirname, "agent-thinking-indicator.tsx");
+  assert.equal(existsSync(thinkingIndicatorPath), true, "Agent thinking indicator should exist");
+  const thinkingIndicatorSource = readFileSync(thinkingIndicatorPath, "utf8");
+  const enLocale = readFileSync(
+    resolve(import.meta.dirname, "../../locales/en/canvas-chat.ts"),
+    "utf8",
+  );
+  const zhLocale = readFileSync(
+    resolve(import.meta.dirname, "../../locales/zh-CN/canvas-chat.ts"),
     "utf8",
   );
   const contentSource = readFileSync(
@@ -154,7 +166,14 @@ test("chat panel surfaces clearer working and retry feedback", () => {
     "utf8",
   );
 
-  assert.match(panelContentSource, /chat\.workingLabel/);
+  assert.match(panelContentSource, /<AgentThinkingIndicator \/>/);
+  assert.match(thinkingIndicatorSource, /state="shaping"/);
+  assert.match(thinkingIndicatorSource, /size=\{20\}/);
+  assert.match(thinkingIndicatorSource, /chat\.workingLabel/);
+  assert.match(enLocale, /workingLabel: "Agent thinking…"/);
+  assert.match(zhLocale, /workingLabel: "Agent thinking…"/);
+  assert.doesNotMatch(panelSource, /SpinnerGapIcon/);
+  assert.doesNotMatch(panelContentSource, /SpinnerGapIcon/);
   assert.match(controlsSource, /chat\.stopGeneration/);
   assert.match(contentSource, /chat\.retryAction/);
   assert.match(contentSource, /chat\.errorStateLabel/);

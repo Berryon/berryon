@@ -1,11 +1,12 @@
 import { useAgentStore } from "@/stores/use-agent-store";
-import { ArrowRightIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
 import { MessageBubble } from "./agent-message-bubble";
+import { AgentThinkingIndicator } from "./agent-thinking-indicator";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
@@ -90,12 +91,7 @@ export function ChatPanelContent() {
         <MessageBubble key={msg.id} message={msg} />
       ))}
       {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
-      {isWorking ? (
-        <div className="flex items-center gap-2 rounded-[12px] bg-background/45 px-3 py-2 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
-          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
-          <span>{t("chat.workingLabel")}</span>
-        </div>
-      ) : null}
+      {isWorking ? <AgentThinkingIndicator /> : null}
     </div>
   );
 }
