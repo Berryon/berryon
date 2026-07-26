@@ -15,6 +15,7 @@ import type {
   ToolExecutionStatus,
 } from "./emit-action";
 import { emitToolAction } from "./emit-action";
+import { createPlainTextStreamer } from "./plain-text-streamer";
 import { buildToolConfirmationRequest } from "./tool-confirmation";
 import { getAgentToolDefinition, shouldDisableParallelToolUse } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
@@ -106,6 +107,7 @@ export async function streamAndEmitTurn(
   let everEnteredMessage = false;
   let tagBuffer = "";
   let streamingPlainText = false;
+  const plainTextStreamer = createPlainTextStreamer(stream);
 
   const llmStart = performance.now();
   let llmFirstChunk: number | null = null;
@@ -174,10 +176,7 @@ export async function streamAndEmitTurn(
           fullText += chunk;
 
           if (streamingPlainText) {
-            await stream.writeSSE({
-              event: "message_delta",
-              data: JSON.stringify({ text: chunk }),
-            });
+            await plainTextStreamer.write(chunk);
             continue;
           }
 
@@ -190,11 +189,7 @@ export async function streamAndEmitTurn(
             !plainText.startsWith("<")
           ) {
             streamingPlainText = true;
-            await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
-            await stream.writeSSE({
-              event: "message_delta",
-              data: JSON.stringify({ text: plainText }),
-            });
+            await plainTextStreamer.start(plainText);
             continue;
           }
 
@@ -307,11 +302,11 @@ export async function streamAndEmitTurn(
 
   // Parse messages from text (only <message> tags)
   const messages = parseMessages(fullText);
-  const messageTexts = messages.map((m) => m.text);
+  const messageTexts = streamingPlainText ? [] : messages.map((m) => m.text);
   const outsideMessageText = extractMessagePayload(fullText).outsideText;
 
   if (streamingPlainText) {
-    await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+    await plainTextStreamer.end();
   }
 
   // Fallback: if LLM didn't use <message> tags, emit raw text as message

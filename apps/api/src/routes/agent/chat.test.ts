@@ -163,11 +163,29 @@ describe("Agent Chat Route", () => {
 
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toContain("text/event-stream");
-
       const text = await res.text();
       expect(text).toContain('event: message_delta\ndata: {"text":"Streaming "}');
       expect(text).toContain('event: message_delta\ndata: {"text":"plain text"}');
       expect(text).toContain("event: done");
+    });
+
+    it("should recover a late message envelope once without streaming its markup", async () => {
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockXMLStream("Preface before XML. <message>Structured reply.</message>"),
+      );
+      const res = await createTestApp().request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validRequestBody),
+      });
+      expect(await res.text()).not.toMatch(/<\/?message>/);
+      const rows = (await getDb().execute(
+        sql`SELECT content FROM "agent_messages" WHERE project_id = ${testProject.id} AND role = 'assistant'`,
+      )) as unknown as Array<{ content: unknown }>;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].content).toEqual([
+        { type: "text", content: "Preface before XML. Structured reply." },
+      ]);
     });
 
     it("should not drop text outside message tags", async () => {
