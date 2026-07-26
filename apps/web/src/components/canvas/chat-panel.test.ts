@@ -153,6 +153,7 @@ test("chat panel presents one Agent thinking pill with the shaping orb", () => {
   const thinkingIndicatorPath = resolve(import.meta.dirname, "agent-thinking-indicator.tsx");
   assert.equal(existsSync(thinkingIndicatorPath), true, "Agent thinking indicator should exist");
   const thinkingIndicatorSource = readFileSync(thinkingIndicatorPath, "utf8");
+  const globalStyles = readFileSync(resolve(import.meta.dirname, "../../index.css"), "utf8");
   const enLocale = readFileSync(
     resolve(import.meta.dirname, "../../locales/en/canvas-chat.ts"),
     "utf8",
@@ -167,9 +168,18 @@ test("chat panel presents one Agent thinking pill with the shaping orb", () => {
   );
 
   assert.match(panelContentSource, /<AgentThinkingIndicator \/>/);
+  assert.match(panelContentSource, /showThinking = isWorking && !hasVisibleAssistantResponse/);
+  assert.match(panelContentSource, /segment\.type === "text" && segment\.content\.trim\(\)/);
+  assert.match(panelContentSource, /showThinking \? <AgentThinkingIndicator \/>/);
   assert.match(thinkingIndicatorSource, /state="shaping"/);
   assert.match(thinkingIndicatorSource, /size=\{20\}/);
   assert.match(thinkingIndicatorSource, /chat\.workingLabel/);
+  assert.match(thinkingIndicatorSource, /className="agent-thinking-shimmer"/);
+  assert.doesNotMatch(thinkingIndicatorSource, /data-text/);
+  assert.doesNotMatch(globalStyles, /\.agent-thinking-shimmer::before/);
+  assert.match(globalStyles, /background-clip: text/);
+  assert.match(globalStyles, /@keyframes agent-thinking-shimmer/);
+  assert.match(globalStyles, /prefers-reduced-motion: reduce/);
   assert.match(enLocale, /workingLabel: "Agent thinking…"/);
   assert.match(zhLocale, /workingLabel: "Agent 思考中…"/);
   assert.doesNotMatch(panelSource, /SpinnerGapIcon/);

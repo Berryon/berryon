@@ -149,7 +149,11 @@ describe("Agent Chat Route", () => {
       expect(json.error.message).toContain("not configured");
     });
 
-    it("should return SSE stream with message_delta events", async () => {
+    it("should stream untagged provider text as message_delta events", async () => {
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockXMLStream("Streaming plain text response"),
+      );
+
       const app = createTestApp();
       const res = await app.request("/chat", {
         method: "POST",
@@ -161,7 +165,8 @@ describe("Agent Chat Route", () => {
       expect(res.headers.get("content-type")).toContain("text/event-stream");
 
       const text = await res.text();
-      expect(text).toContain("event: message_delta");
+      expect(text).toContain('event: message_delta\ndata: {"text":"Streaming "}');
+      expect(text).toContain('event: message_delta\ndata: {"text":"plain text"}');
       expect(text).toContain("event: done");
     });
 

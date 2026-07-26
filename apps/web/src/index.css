@@ -302,6 +302,34 @@
   }
 }
 
+.agent-thinking-shimmer {
+  display: inline-block;
+  background-image: linear-gradient(
+    90deg,
+    hsl(var(--muted-foreground)) 0%,
+    hsl(var(--muted-foreground)) 40%,
+    hsl(var(--foreground)) 50%,
+    hsl(var(--muted-foreground)) 60%,
+    hsl(var(--muted-foreground)) 100%
+  );
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  background-clip: text;
+  color: transparent;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: agent-thinking-shimmer 2s linear infinite;
+}
+
+@keyframes agent-thinking-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .berryon-loader-animation {
     display: none;
@@ -318,6 +346,10 @@
   }
 
   .berryon-plan-badge--pro::after {
+    animation: none;
+  }
+
+  .agent-thinking-shimmer {
     animation: none;
   }
 }

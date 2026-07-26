@@ -3,6 +3,7 @@ import { ThinkingOrb } from "thinking-orbs";
 
 export function AgentThinkingIndicator() {
   const { t } = useTranslation("canvas");
+  const label = t("chat.workingLabel");
 
   return (
     <output
@@ -16,7 +17,7 @@ export function AgentThinkingIndicator() {
         aria-hidden="true"
         className="shrink-0"
       />
-      <span>{t("chat.workingLabel")}</span>
+      <span className="agent-thinking-shimmer">{label}</span>
     </output>
   );
 }

@@ -1,4 +1,4 @@
-import { useAgentStore } from "@/stores/use-agent-store";
+import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
 import { useEffect, useRef } from "react";
@@ -12,6 +12,19 @@ import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
 const STARTER_PROMPTS = ["campaign", "directions", "plan"] as const;
 
+function hasVisibleAssistantResponse(message: ChatMessage | undefined) {
+  if (!message || message.role !== "assistant") {
+    return false;
+  }
+
+  return message.segments.some(
+    (segment) =>
+      segment.type === "action" ||
+      segment.type === "generation_task" ||
+      (segment.type === "text" && segment.content.trim().length > 0),
+  );
+}
+
 export function ChatPanelContent() {
   const chatHistory = useAgentStore((s) => s.chatHistory);
   const agentEvents = useAgentStore((s) => {
@@ -24,6 +37,8 @@ export function ChatPanelContent() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
+  const lastMessage = chatHistory[chatHistory.length - 1];
+  const showThinking = isWorking && !hasVisibleAssistantResponse(lastMessage);
 
   const handleStarterPrompt = (prompt: string) => {
     setComposerDraft(prompt);
@@ -91,7 +106,7 @@ export function ChatPanelContent() {
         <MessageBubble key={msg.id} message={msg} />
       ))}
       {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
-      {isWorking ? <AgentThinkingIndicator /> : null}
+      {showThinking ? <AgentThinkingIndicator /> : null}
     </div>
   );
 }

@@ -105,6 +105,7 @@ export async function streamAndEmitTurn(
   let insideMessage = false;
   let everEnteredMessage = false;
   let tagBuffer = "";
+  let streamingPlainText = false;
 
   const llmStart = performance.now();
   let llmFirstChunk: number | null = null;
@@ -171,6 +172,31 @@ export async function streamAndEmitTurn(
         } else if (event.delta.type === "text_delta") {
           const chunk = event.delta.text;
           fullText += chunk;
+
+          if (streamingPlainText) {
+            await stream.writeSSE({
+              event: "message_delta",
+              data: JSON.stringify({ text: chunk }),
+            });
+            continue;
+          }
+
+          const plainText = fullText.trimStart();
+          if (
+            !insideMessage &&
+            !everEnteredMessage &&
+            !tagBuffer &&
+            plainText &&
+            !plainText.startsWith("<")
+          ) {
+            streamingPlainText = true;
+            await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+            await stream.writeSSE({
+              event: "message_delta",
+              data: JSON.stringify({ text: plainText }),
+            });
+            continue;
+          }
 
           // Stream only content inside <message>...</message> to the client.
           // Process char-by-char to handle tags split across chunks, batch output.
@@ -284,14 +310,23 @@ export async function streamAndEmitTurn(
   const messageTexts = messages.map((m) => m.text);
   const outsideMessageText = extractMessagePayload(fullText).outsideText;
 
+  if (streamingPlainText) {
+    await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+  }
+
   // Fallback: if LLM didn't use <message> tags, emit raw text as message
   // Strip any residual XML-like tags to avoid leaking markup
   if (!everEnteredMessage && fullText.trim()) {
     const cleanText = fullText.replace(/<\/?[a-z_]+[^>]*>/gi, "").trim();
     if (cleanText) {
-      await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
-      await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: cleanText }) });
-      await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+      if (!streamingPlainText) {
+        await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+        await stream.writeSSE({
+          event: "message_delta",
+          data: JSON.stringify({ text: cleanText }),
+        });
+        await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+      }
       messageTexts.push(cleanText);
     }
   }
