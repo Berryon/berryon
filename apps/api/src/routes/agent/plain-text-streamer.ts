@@ -2,6 +2,22 @@ type SSEWriter = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
 };
 
+const MESSAGE_ENVELOPE_TAGS = ["<message>", "</message>"];
+
+function isMessageEnvelopeTag(value: string) {
+  const normalized = value.toLowerCase();
+  return MESSAGE_ENVELOPE_TAGS.includes(normalized);
+}
+
+function isMessageEnvelopePrefix(value: string) {
+  const normalized = value.toLowerCase();
+  return MESSAGE_ENVELOPE_TAGS.some((tag) => tag.startsWith(normalized));
+}
+
+export function stripMessageEnvelopeTags(text: string) {
+  return text.replace(/<\/?message>/gi, "");
+}
+
 export function createPlainTextStreamer(stream: SSEWriter) {
   let pendingTag = "";
 
@@ -18,13 +34,10 @@ export function createPlainTextStreamer(stream: SSEWriter) {
       }
 
       pendingTag += char;
-      const invalidOpeningName = pendingTag.length === 2 && !/[a-z_/]/i.test(char);
-      const invalidClosingName =
-        pendingTag.length === 3 && pendingTag[1] === "/" && !/[a-z_]/i.test(char);
-      if (invalidOpeningName || invalidClosingName) {
-        visibleText += pendingTag;
+      if (isMessageEnvelopeTag(pendingTag)) {
         pendingTag = "";
-      } else if (char === ">") {
+      } else if (!isMessageEnvelopePrefix(pendingTag)) {
+        visibleText += pendingTag;
         pendingTag = "";
       }
     }

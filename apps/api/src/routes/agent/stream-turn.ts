@@ -15,7 +15,7 @@ import type {
   ToolExecutionStatus,
 } from "./emit-action";
 import { emitToolAction } from "./emit-action";
-import { createPlainTextStreamer } from "./plain-text-streamer";
+import { createPlainTextStreamer, stripMessageEnvelopeTags } from "./plain-text-streamer";
 import { buildToolConfirmationRequest } from "./tool-confirmation";
 import { getAgentToolDefinition, shouldDisableParallelToolUse } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
@@ -310,9 +310,9 @@ export async function streamAndEmitTurn(
   }
 
   // Fallback: if LLM didn't use <message> tags, emit raw text as message
-  // Strip any residual XML-like tags to avoid leaking markup
+  // Strip only the agent protocol envelope. Other angle-bracket text may be user-visible code.
   if (!everEnteredMessage && fullText.trim()) {
-    const cleanText = fullText.replace(/<\/?[a-z_]+[^>]*>/gi, "").trim();
+    const cleanText = stripMessageEnvelopeTags(fullText).trim();
     if (cleanText) {
       if (!streamingPlainText) {
         await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
