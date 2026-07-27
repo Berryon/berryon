@@ -1,0 +1,1 @@
+CREATE INDEX "agent_messages_project_created_id_idx" ON "agent_messages" USING btree ("project_id","created_at","id");

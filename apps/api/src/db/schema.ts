@@ -1,5 +1,4 @@
 import type {
-  AgentMessageSegment,
   GenerationTaskRequestPayload,
   GenerationTaskResult,
   PlanTier,
@@ -24,10 +23,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 export * from "./schema-assets";
+export * from "./schema-agent-messages";
 export * from "./schema-agent-runtime";
 export * from "./schema-moodboards";
 export * from "./schema-payment-notifications";
 export * from "./schema-reward-events";
+import { agentMessages } from "./schema-agent-messages";
 import { assetFolders, assets } from "./schema-assets";
 import { moodboards } from "./schema-moodboards";
 
@@ -373,19 +374,6 @@ export const referrals = pgTable("referrals", {
     withTimezone: true,
   }),
   referrerRewardBlockedReason: text("referrer_reward_blocked_reason"),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-});
-
-export const agentMessages = pgTable("agent_messages", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  projectId: uuid("project_id")
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade" }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  role: text("role").notNull(), // "user" | "assistant"
-  content: json("content").notNull().$type<AgentMessageSegment[]>(),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 

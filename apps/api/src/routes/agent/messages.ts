@@ -4,7 +4,7 @@
  * DELETE / — Clear project chat history
  */
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
@@ -12,6 +12,7 @@ import { agentMessages, agentRuns } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
+import { loadAgentMessageHistory } from "./message-history";
 
 const querySchema = z.object({
   projectId: z.string().uuid(),
@@ -31,16 +32,7 @@ messagesRoute.get("/", async (c) => {
   const { error } = await verifyProjectAccess(c, projectId, session.user.id);
   if (error) return error;
 
-  const messages = await db
-    .select({
-      id: agentMessages.id,
-      role: agentMessages.role,
-      content: agentMessages.content,
-      createdAt: agentMessages.createdAt,
-    })
-    .from(agentMessages)
-    .where(eq(agentMessages.projectId, projectId))
-    .orderBy(asc(agentMessages.createdAt));
+  const messages = await loadAgentMessageHistory(projectId);
 
   return ok(c, { messages });
 });

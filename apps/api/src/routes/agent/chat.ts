@@ -11,7 +11,7 @@ import {
   agentContextSchema,
   brandContextSchema,
 } from "@repo/shared";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
@@ -28,6 +28,7 @@ import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { writeSessionLog } from "./agent-logger";
 import { runAgentRuntime, writeAgentEvent } from "./agent-runtime";
+import { loadRecentAgentMessageHistory } from "./message-history";
 import {
   type AgentRecentStepSummary,
   buildBudgetedDynamicSystemBlock,
@@ -300,11 +301,7 @@ chatRoute.post("/", async (c) => {
     return errors.serviceUnavailable(c, "AI agent is not configured (no ANTHROPIC_API_KEY)");
   }
 
-  const dbMessages = await db
-    .select({ role: agentMessages.role, content: agentMessages.content })
-    .from(agentMessages)
-    .where(eq(agentMessages.projectId, body.projectId))
-    .orderBy(asc(agentMessages.createdAt));
+  const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
 
   const chatHistory = dbMessages.map((m) => ({
     role: m.role as "user" | "assistant",
