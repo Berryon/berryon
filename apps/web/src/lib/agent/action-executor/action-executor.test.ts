@@ -16,10 +16,15 @@ test("generation task submission action requests a canvas save after creating a 
   assert.match(source, /refreshTasks\(\[action\.taskId\], \{ includePayload: true \}\)/);
 });
 
-test("agent placeholders use the shared non-overlapping canvas placement", () => {
+test("agent placeholder groups use the shared non-overlapping canvas placement", () => {
   const source = readFileSync(resolve(actionExecutorDir, "image-actions.ts"), "utf8");
 
-  assert.match(source, /findNonOverlappingPosition\(editor, \[\], width, height/);
+  assert.match(
+    source,
+    /const layoutWidth = width \* outputCount \+ PLACEHOLDER_GAP \* \(outputCount - 1\)/,
+  );
+  assert.match(source, /findNonOverlappingPosition\(editor, \[\], layoutWidth, height/);
+  assert.match(source, /getPlaceholderLayout\([\s\S]*?outputIndexes\.length,\n\s*\)/);
   assert.doesNotMatch(source, /lastPlaceholderTimestamp|pendingPlaceholderCount/);
 });
 

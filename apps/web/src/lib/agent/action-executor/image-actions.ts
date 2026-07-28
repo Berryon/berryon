@@ -26,12 +26,14 @@ function getPlaceholderLayout(
   editor: Editor,
   aspectRatio: string,
   mediaType: "image" | "video",
+  outputCount: number,
 ): { x: number; y: number; width: number; height: number } {
   const { width, height } =
     mediaType === "video"
       ? getVideoPlaceholderDimensions(aspectRatio)
       : getPlaceholderDimensions(aspectRatio);
-  const position = findNonOverlappingPosition(editor, [], width, height, {
+  const layoutWidth = width * outputCount + PLACEHOLDER_GAP * (outputCount - 1);
+  const position = findNonOverlappingPosition(editor, [], layoutWidth, height, {
     gap: PLACEHOLDER_GAP,
   });
   return { ...position, width, height };
@@ -48,8 +50,14 @@ export function executeGenerationTaskSubmitted(
 ): boolean {
   try {
     const mediaType = action.mediaType === "video" ? "video" : "image";
-    const layout = getPlaceholderLayout(editor, action.aspectRatio || "1:1", mediaType);
-    for (const outputIndex of getGenerationTaskPlaceholderIndexes(action)) {
+    const outputIndexes = getGenerationTaskPlaceholderIndexes(action);
+    const layout = getPlaceholderLayout(
+      editor,
+      action.aspectRatio || "1:1",
+      mediaType,
+      outputIndexes.length,
+    );
+    for (const outputIndex of outputIndexes) {
       createPlaceholderShape(editor, {
         taskId: action.taskId,
         outputIndex,
