@@ -5,6 +5,7 @@
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   createPlaceholderShape,
+  findNonOverlappingPosition,
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
 } from "@/lib/image-assets";
@@ -14,10 +15,6 @@ import type { Editor } from "tldraw";
 
 const PLACEHOLDER_GAP = 24;
 
-// Track placeholders created in the current agent turn for grid layout
-let pendingPlaceholderCount = 0;
-let lastPlaceholderTimestamp = 0;
-
 export function getGenerationTaskPlaceholderIndexes(
   action: GenerationTaskSubmittedAction,
 ): number[] {
@@ -25,28 +22,19 @@ export function getGenerationTaskPlaceholderIndexes(
   return Array.from({ length: outputCount }, (_, index) => index);
 }
 
-function getNextPlaceholderOffset(
+function getPlaceholderLayout(
   editor: Editor,
   aspectRatio: string,
   mediaType: "image" | "video",
-): { x: number; y: number } | undefined {
-  const now = Date.now();
-  // Reset counter if >3s since last placeholder (new agent turn)
-  if (now - lastPlaceholderTimestamp > 3000) {
-    pendingPlaceholderCount = 0;
-  }
-  lastPlaceholderTimestamp = now;
-
-  const index = pendingPlaceholderCount++;
-  if (index === 0) return undefined; // First one goes to viewport center
-
-  const { width } =
+): { x: number; y: number; width: number; height: number } {
+  const { width, height } =
     mediaType === "video"
       ? getVideoPlaceholderDimensions(aspectRatio)
       : getPlaceholderDimensions(aspectRatio);
-
-  const center = editor.screenToPage(editor.getViewportScreenCenter());
-  return { x: center.x + index * (width + PLACEHOLDER_GAP), y: center.y };
+  const position = findNonOverlappingPosition(editor, [], width, height, {
+    gap: PLACEHOLDER_GAP,
+  });
+  return { ...position, width, height };
 }
 
 /**
@@ -60,9 +48,8 @@ export function executeGenerationTaskSubmitted(
 ): boolean {
   try {
     const mediaType = action.mediaType === "video" ? "video" : "image";
+    const layout = getPlaceholderLayout(editor, action.aspectRatio || "1:1", mediaType);
     for (const outputIndex of getGenerationTaskPlaceholderIndexes(action)) {
-      const position = getNextPlaceholderOffset(editor, action.aspectRatio || "1:1", mediaType);
-
       createPlaceholderShape(editor, {
         taskId: action.taskId,
         outputIndex,
@@ -73,7 +60,11 @@ export function executeGenerationTaskSubmitted(
         imageSize: "1K",
         mediaType,
         name: action.name,
-        position,
+        position: {
+          x: layout.x + outputIndex * (layout.width + PLACEHOLDER_GAP),
+          y: layout.y + layout.height / 2,
+          anchorLeft: true,
+        },
       });
     }
     requestCanvasSave();

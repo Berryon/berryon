@@ -16,6 +16,13 @@ test("generation task submission action requests a canvas save after creating a 
   assert.match(source, /refreshTasks\(\[action\.taskId\], \{ includePayload: true \}\)/);
 });
 
+test("agent placeholders use the shared non-overlapping canvas placement", () => {
+  const source = readFileSync(resolve(actionExecutorDir, "image-actions.ts"), "utf8");
+
+  assert.match(source, /findNonOverlappingPosition\(editor, \[\], width, height/);
+  assert.doesNotMatch(source, /lastPlaceholderTimestamp|pendingPlaceholderCount/);
+});
+
 test("generation task submission creates one binding per provider output", () => {
   assert.deepEqual(
     getGenerationTaskPlaceholderIndexes({
