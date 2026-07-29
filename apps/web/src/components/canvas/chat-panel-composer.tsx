@@ -31,7 +31,7 @@ function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
 }
 
-export function ChatPanelComposer() {
+export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) {
   const editorRef = useAgentStore((s) => s.editorRef);
   const composerDraft = useAgentStore((s) => s.composerDraft);
   const projectId = useAIStore((s) => s.projectId);
@@ -79,7 +79,9 @@ export function ChatPanelComposer() {
     () => filterMentionCandidates(mentionCandidates, mentionTrigger?.query ?? ""),
     [mentionCandidates, mentionTrigger],
   );
-  const showMentionMenu = Boolean(mentionTrigger && !isWorking && projectId && editorRef);
+  const showMentionMenu = Boolean(
+    mentionTrigger && !disabled && !isWorking && projectId && editorRef,
+  );
   const mentionOptionCount = showMentionMenu ? filteredMentionCandidates.length + 2 : 0;
 
   const addReferences = useCallback(
@@ -236,14 +238,14 @@ export function ChatPanelComposer() {
   ]);
 
   useEffect(() => {
-    if (!textareaRef.current || !editorRef) return;
+    if (!textareaRef.current || !editorRef || disabled) return;
 
     const frame = window.requestAnimationFrame(() => {
       textareaRef.current?.focus();
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [editorRef]);
+  }, [disabled, editorRef]);
 
   useEffect(() => {
     if (!draftStorageKey) return;
@@ -271,7 +273,7 @@ export function ChatPanelComposer() {
   const handleSendMessage = useCallback(
     async (message: string) => {
       const trimmed = message.trim();
-      if (!trimmed || isWorking || !projectId || !editorRef) return;
+      if (!trimmed || disabled || isWorking || !projectId || !editorRef) return;
       if (referenceImages.some((ref) => ref.status === "uploading")) {
         toast.info(t("chat.referencesUploading"));
         return;
@@ -310,6 +312,7 @@ export function ChatPanelComposer() {
     },
     [
       draftStorageKey,
+      disabled,
       editorRef,
       isWorking,
       activeMoodboardId,
@@ -410,20 +413,23 @@ export function ChatPanelComposer() {
               hasSelection ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")
             }
             rows={1}
-            disabled={isWorking || !editorRef}
+            disabled={disabled || isWorking || !editorRef}
             className="min-h-[96px] w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50"
           />
         </div>
         <ComposerControlRow
           referenceDisabled={
-            isWorking || !projectId || referenceImages.length >= MAX_AGENT_REFERENCE_IMAGES
+            disabled ||
+            isWorking ||
+            !projectId ||
+            referenceImages.length >= MAX_AGENT_REFERENCE_IMAGES
           }
           canUseSelectedCanvasImages={canUseSelectedCanvasImages}
           onUploadReference={handleUploadReference}
           onPickReferenceFromCanvas={handlePickReferenceFromCanvas}
           onUseSelectedCanvasReferences={handleUseSelectedCanvasReferences}
           isWorking={isWorking}
-          canSend={!!composerDraft.trim() && !!projectId && !!editorRef}
+          canSend={!disabled && !!composerDraft.trim() && !!projectId && !!editorRef}
           onSend={handleSend}
           onInterrupt={interrupt}
         />

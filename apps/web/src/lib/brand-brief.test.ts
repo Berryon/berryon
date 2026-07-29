@@ -92,8 +92,9 @@ test("createDraftBrandBrief returns a version 1 draft", () => {
   assert.equal(draft.visualDirection.typography.primaryFontId, undefined);
 });
 
-test("getBrandBindingStatus never reports stale data while the server check is running", () => {
-  assert.equal(getBrandBindingStatus(true, true, makeReadyBrief()), "checking");
+test("getBrandBindingStatus keeps cached binding stable during background refresh", () => {
+  assert.equal(getBrandBindingStatus(true, false, undefined), "checking");
+  assert.equal(getBrandBindingStatus(true, false, makeReadyBrief()), "bound");
   assert.equal(getBrandBindingStatus(false, true, makeReadyBrief()), "error");
   assert.equal(getBrandBindingStatus(false, false, makeReadyBrief()), "bound");
   assert.equal(getBrandBindingStatus(false, false, null), "unbound");

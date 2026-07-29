@@ -96,6 +96,7 @@ let canvasPropsStore: {
   onInitialImportMediaHandled: () => void;
   brandBrief: (BrandBrief & { status: "ready" }) | null;
   brandContext: BrandContext | null;
+  brandBindingStatus: BrandBindingStatus;
 } | null = null;
 
 function InFrontOfTheCanvas() {
@@ -134,6 +135,7 @@ function InFrontOfTheCanvas() {
         isSaving={props?.isSaving ?? false}
         saveStatus={props?.saveStatus ?? "idle"}
         brandBrief={props?.brandBrief ?? null}
+        brandBindingStatus={props?.brandBindingStatus ?? "checking"}
       />
       <CanvasEmptyState
         hydrated={props?.emptyStateHydrated ?? false}
@@ -373,6 +375,7 @@ export function TldrawCanvas({
     onInitialImportMediaHandled: onInitialImportMediaHandled ?? (() => undefined),
     brandBrief,
     brandContext,
+    brandBindingStatus,
   };
 
   const [containerElement, setContainerElement] = useState<HTMLDivElement | null>(null);
@@ -404,7 +407,7 @@ export function TldrawCanvas({
           onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
         />
       </Tldraw>
-      <ChatPanel brandContext={brandContext} brandBindingStatus={brandBindingStatus} />
+      <ChatPanel />
     </div>
   );
 }

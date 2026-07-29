@@ -2,6 +2,7 @@ import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
+import type { BrandBindingStatus } from "@/lib/brand-brief";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { AGENT_PANEL_TOP_BAR_GAP, useAgentStore } from "@/stores/use-agent-store";
@@ -25,7 +26,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
-import { BrandKitDrawer } from "./brand-kit-drawer";
 import { BrandKitPill } from "./brand-kit-pill";
 import { PublishModal } from "./publish-modal";
 
@@ -39,6 +39,7 @@ interface CanvasTopBarProps {
   isSaving: boolean;
   saveStatus: SaveStatus;
   brandBrief?: (BrandBrief & { status: "ready" }) | null;
+  brandBindingStatus: BrandBindingStatus;
 }
 
 function SurfaceButton({ className, ...props }: ComponentProps<typeof Button>) {
@@ -215,12 +216,12 @@ export function CanvasTopBar({
   isSaving,
   saveStatus,
   brandBrief = null,
+  brandBindingStatus,
 }: CanvasTopBarProps) {
   const { t } = useTranslation("canvas");
   const navigate = useNavigate();
   const location = useLocation();
   const [isPublishOpen, setIsPublishOpen] = useState(false);
-  const [isBrandDrawerOpen, setIsBrandDrawerOpen] = useState(false);
   const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
   const agentPanelWidth = useAgentStore((s) => s.agentPanelWidth);
   const topBarStyle = isAgentPanelOpen
@@ -258,12 +259,11 @@ export function CanvasTopBar({
               <EditableProjectName name={projectName} onRename={onRename} />
               <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
             </div>
-            {brandBrief ? (
-              <BrandKitPill
-                brandName={brandBrief.identity.name || t("brandSetup.drawer.fallbackName")}
-                onClick={() => setIsBrandDrawerOpen(true)}
-              />
-            ) : null}
+            <BrandKitPill
+              projectId={projectId}
+              brandBrief={brandBrief}
+              brandBindingStatus={brandBindingStatus}
+            />
           </div>
           <div className="pointer-events-auto flex shrink-0 items-center gap-2">
             <SurfaceButton
@@ -278,11 +278,6 @@ export function CanvasTopBar({
         </div>
       </div>
       <PublishModal projectId={projectId} open={isPublishOpen} onOpenChange={setIsPublishOpen} />
-      <BrandKitDrawer
-        brandBrief={brandBrief}
-        open={isBrandDrawerOpen}
-        onOpenChange={setIsBrandDrawerOpen}
-      />
     </>
   );
 }

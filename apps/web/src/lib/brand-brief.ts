@@ -26,8 +26,8 @@ export function getBrandBindingStatus(
   isError: boolean,
   brief: BrandBrief | null | undefined,
 ): BrandBindingStatus {
-  if (isFetching) return "checking";
   if (isError) return "error";
+  if (isFetching && brief === undefined) return "checking";
   return isReadyBrandBrief(brief) ? "bound" : "unbound";
 }
 
