@@ -1,4 +1,4 @@
-import type { BrandBrief } from "@repo/shared";
+import { type BrandBrief, brandBriefSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { writeBrandBrief } from "../lib/brand-brief-store";
@@ -52,8 +52,8 @@ function makeManualForm(projectId: string) {
   return form;
 }
 
-function makeBrief(projectId: string, status: "draft" | "ready" = "draft") {
-  return {
+function makeBrief(projectId: string, status: "draft" | "ready" = "draft"): BrandBrief {
+  return brandBriefSchema.parse({
     version: 1,
     projectId,
     status,
@@ -93,7 +93,7 @@ function makeBrief(projectId: string, status: "draft" | "ready" = "draft") {
       referenceStrategy: "Use logo for identity and product image for material.",
       updatedAt: "2026-05-12T00:00:00.000Z",
     },
-  };
+  });
 }
 
 describe("brand brief routes", () => {

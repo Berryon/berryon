@@ -9,7 +9,7 @@ const brandContext: BrandContext = {
   keywords: [],
   styleSummary: "",
   colors: [],
-  typography: { primaryFontId: "inter", fontFamilies: [] },
+  typography: { primaryFontId: "inter", fontFamilies: [], personality: "" },
   graphicLanguage: { shapes: [], iconStyle: "", textureNotes: "", illustrationStyle: "" },
   layoutSystem: { preferredFormats: [], composition: "", density: "", logoPlacement: "" },
   voice: { tone: [], commonWords: [], forbiddenWords: [], headlineStyle: "", ctaStyle: "" },
