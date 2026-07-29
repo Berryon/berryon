@@ -162,6 +162,13 @@
       "when": 1785292410719,
       "tag": "0022_add_brand_kits",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1785332865819,
+      "tag": "0023_project_agent_memories",
+      "breakpoints": true
     }
   ]
 }

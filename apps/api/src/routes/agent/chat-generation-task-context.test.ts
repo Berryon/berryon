@@ -1,0 +1,230 @@
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "../../db";
+import { agentMessages, agentRuns, agentSteps, generationTasks } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { createMockServices } from "../../test/mocks";
+import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createMockXMLStream, validRequestBody } from "./chat.test-helpers";
+import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockResolvedValue({
+    user: {
+      id: "task-context-user",
+      name: "Task Context User",
+      email: "task-context@example.com",
+    },
+    session: { id: "task-context-session" },
+  }),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+const mockMessagesStream = vi.fn();
+
+vi.mock("@anthropic-ai/sdk", () => ({
+  default: vi.fn().mockImplementation(() => ({
+    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+  })),
+}));
+
+import chatRoute from "./chat";
+
+const CURRENT_TASK_ID = "11111111-1111-4111-8111-111111111111";
+const FOREIGN_TASK_ID = "22222222-2222-4222-8222-222222222222";
+const DELETED_TASK_ID = "33333333-3333-4333-8333-333333333333";
+
+function createTestApp() {
+  const { aiService, r2Service } = createMockServices();
+  const app = new Hono();
+  app.use("*", servicesMiddleware({ aiService, r2Service }));
+  app.route("/chat", chatRoute);
+  return app;
+}
+
+describe("Agent Chat generation task context", () => {
+  beforeEach(async () => {
+    await cleanupDatabase();
+    await createTestUser({ id: "task-context-user" });
+    process.env.ANTHROPIC_API_KEY = "test-api-key";
+    mockMessagesStream.mockReset();
+    mockMessagesStream.mockImplementation(() =>
+      createMockXMLStream("<message>继续处理。</message>"),
+    );
+  });
+
+  it("keeps runtime segments out of assistant history and uses current server task state", async () => {
+    const project = await createTestProject("task-context-user");
+    const otherProject = await createTestProject("task-context-user");
+    const database = getDb();
+
+    await database.insert(generationTasks).values([
+      {
+        id: CURRENT_TASK_ID,
+        projectId: project.id,
+        userId: "task-context-user",
+        type: "image_generate",
+        source: "agent",
+        status: "succeeded",
+        requestPayload: {
+          operation: "generate",
+          payload: {
+            prompt: "CURRENT_DB_PROMPT",
+            model: "gpt-image-2",
+          },
+        },
+        provider: "apimart",
+        providerModel: "gpt-image-2",
+        results: [
+          {
+            mediaId: "44444444-4444-4444-8444-444444444444",
+            mediaType: "image",
+            url: "https://cdn.berryon.art/current.webp",
+          },
+        ],
+      },
+      {
+        id: FOREIGN_TASK_ID,
+        projectId: otherProject.id,
+        userId: "task-context-user",
+        type: "image_generate",
+        source: "agent",
+        status: "succeeded",
+        requestPayload: { prompt: "FOREIGN_PROJECT_PROMPT", model: "gpt-image-2" },
+        provider: "apimart",
+        providerModel: "gpt-image-2",
+      },
+      {
+        id: DELETED_TASK_ID,
+        projectId: project.id,
+        userId: "task-context-user",
+        type: "image_generate",
+        source: "agent",
+        status: "succeeded",
+        requestPayload: { prompt: "SOFT_DELETED_PROMPT", model: "gpt-image-2" },
+        provider: "apimart",
+        providerModel: "gpt-image-2",
+        deletedAt: new Date(),
+      },
+    ]);
+
+    await database.insert(agentMessages).values([
+      {
+        projectId: project.id,
+        userId: "task-context-user",
+        role: "user",
+        content: [{ type: "text", content: "Generate the first image." }],
+      },
+      {
+        projectId: project.id,
+        userId: "task-context-user",
+        role: "assistant",
+        content: [
+          { type: "text", content: "I will generate the first image." },
+          {
+            type: "generation_task",
+            taskId: CURRENT_TASK_ID,
+            mediaType: "image",
+            status: "queued",
+            prompt: "STALE_MESSAGE_PROMPT",
+          },
+          {
+            type: "action",
+            action: { type: "generate_image", label: "生成图片", status: "success" },
+          },
+        ],
+      },
+    ]);
+
+    const [previousRun] = await database
+      .insert(agentRuns)
+      .values({
+        projectId: project.id,
+        userId: "task-context-user",
+        status: "completed",
+      })
+      .returning({ id: agentRuns.id });
+    await database.insert(agentSteps).values({
+      runId: previousRun.id,
+      turnIndex: 0,
+      stopReason: "tool_use",
+      responseContent: {
+        rawText: "RAW_STEP_TEXT_MUST_NOT_RETURN",
+        messageTexts: ["MESSAGE_STEP_TEXT_MUST_NOT_RETURN"],
+        toolUseBlocks: [{ name: "generate_image" }],
+      },
+    });
+
+    const response = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validRequestBody,
+        projectId: project.id,
+        canvasContext: {
+          ...validRequestBody.canvasContext,
+          taskSummaries: [
+            {
+              id: "client-forged-task",
+              type: "image_generate",
+              status: "succeeded",
+              prompt: "CLIENT_FORGED_PROMPT",
+            },
+          ],
+        },
+      }),
+    });
+    await response.text();
+
+    const call = mockMessagesStream.mock.calls[0]?.[0];
+    const assistantHistory = call.messages.find(
+      (message: { role: string }) => message.role === "assistant",
+    );
+    expect(assistantHistory.content).toBe("I will generate the first image.");
+    expect(assistantHistory.content).not.toContain(CURRENT_TASK_ID);
+    expect(assistantHistory.content).not.toContain("STALE_MESSAGE_PROMPT");
+
+    const dynamicSystemText = call.system[1].text as string;
+    expect(dynamicSystemText).toContain("Recent Generation Tasks (server verified)");
+    expect(dynamicSystemText).toContain(CURRENT_TASK_ID);
+    expect(dynamicSystemText).toContain("status=succeeded");
+    expect(dynamicSystemText).toContain('prompt="CURRENT_DB_PROMPT"');
+    expect(dynamicSystemText).toContain("model=gpt-image-2");
+    expect(dynamicSystemText).toContain("results=1");
+    expect(dynamicSystemText).toContain("tools=generate_image");
+    expect(dynamicSystemText).not.toContain("RAW_STEP_TEXT_MUST_NOT_RETURN");
+    expect(dynamicSystemText).not.toContain("MESSAGE_STEP_TEXT_MUST_NOT_RETURN");
+    expect(dynamicSystemText).not.toContain(FOREIGN_TASK_ID);
+    expect(dynamicSystemText).not.toContain(DELETED_TASK_ID);
+    expect(dynamicSystemText).not.toContain("client-forged-task");
+    expect(dynamicSystemText).not.toContain("CLIENT_FORGED_PROMPT");
+  });
+
+  it("loads only the latest ten server tasks in stable order", async () => {
+    const project = await createTestProject("task-context-user");
+    const database = getDb();
+    const tasks = Array.from({ length: 11 }, (_, index) => {
+      const position = index + 1;
+      return {
+        id: `00000000-0000-4000-8000-${String(position).padStart(12, "0")}`,
+        projectId: project.id,
+        userId: "task-context-user",
+        type: "image_generate" as const,
+        source: "agent",
+        status: "succeeded" as const,
+        requestPayload: { prompt: `prompt-${position}`, model: "gpt-image-2" },
+        provider: "apimart",
+        providerModel: "gpt-image-2",
+        updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, position)),
+      };
+    });
+    await database.insert(generationTasks).values(tasks);
+
+    const summaries = await loadRecentGenerationTaskSummaries(project.id, "task-context-user");
+
+    expect(summaries).toHaveLength(10);
+    expect(summaries.map((task) => task.prompt)).toEqual(
+      Array.from({ length: 10 }, (_, index) => `prompt-${11 - index}`),
+    );
+  });
+});

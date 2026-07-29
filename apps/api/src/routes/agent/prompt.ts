@@ -3,15 +3,18 @@ import {
   type AgentContextInput,
   type AgentContextShape,
   type AgentMessageSegment,
+  type AgentTaskSummary,
   type BrandContext,
   type MoodboardContext,
   resolveBrandFontFamily,
 } from "@repo/shared";
+import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 import {
   type AgentContextBudget,
   type AgentRecentStepSummary,
   buildContextBudget,
 } from "./context-budget";
+import { stripServerGenerationTaskClaims } from "./protocol-guard";
 export { buildContextBudget };
 export type { AgentContextBudget, AgentRecentStepSummary };
 
@@ -27,6 +30,9 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string | AgentMessageSegment[];
 }
+
+const MAX_RECENT_HISTORY_MESSAGES = 20;
+const MAX_RECENT_HISTORY_CHARS = 24_000;
 
 // Static text: role definition, canvas context rules, XML action docs, tool docs, behavior rules
 const STATIC_SYSTEM_TEXT = `You are Berryon AI, a creative assistant for an AI-powered infinite canvas editor.
@@ -183,8 +189,10 @@ export function buildBudgetedDynamicSystemBlock(
   modelPreferences?: AgentModelPreferences,
   options: {
     recentSteps?: AgentRecentStepSummary[];
+    taskSummaries?: AgentTaskSummary[];
     moodboardContext?: MoodboardContext;
     referenceImages?: string[];
+    projectMemory?: ProjectAgentMemoryContent;
     maxContextChars?: number;
   } = {},
 ): { block: TextBlockParam; budget: AgentContextBudget } {
@@ -195,6 +203,8 @@ export function buildBudgetedDynamicSystemBlock(
     referenceImages: options.referenceImages,
     modelPreferences,
     recentSteps: options.recentSteps,
+    taskSummaries: options.taskSummaries,
+    projectMemory: options.projectMemory,
     maxContextChars: options.maxContextChars,
   });
   return { block: { type: "text", text: budget.text }, budget };
@@ -385,13 +395,24 @@ export function buildMessages(
 ): Array<{ role: "user" | "assistant"; content: string }> {
   const messages: Array<{ role: "user" | "assistant"; content: string }> = [];
 
-  // Add chat history (last 20 messages max to control token usage)
-  const recentHistory = chatHistory.slice(-20);
-  for (const msg of recentHistory) {
-    const textContent = formatHistoryMessageContent(msg.content);
-    if (!textContent.trim()) continue;
-    messages.push({ role: msg.role, content: textContent });
+  const formattedHistory = chatHistory.slice(-MAX_RECENT_HISTORY_MESSAGES).flatMap((msg) => {
+    const textContent = formatHistoryMessageContent(msg.role, msg.content);
+    return textContent.trim() ? [{ role: msg.role, content: textContent }] : [];
+  });
+  let historyChars = 0;
+  for (const msg of formattedHistory.reverse()) {
+    const remainingChars = MAX_RECENT_HISTORY_CHARS - historyChars;
+    if (remainingChars <= 0) break;
+    if (msg.content.length > remainingChars) {
+      if (messages.length === 0) {
+        messages.push({ ...msg, content: msg.content.slice(0, remainingChars) });
+      }
+      break;
+    }
+    messages.push(msg);
+    historyChars += msg.content.length;
   }
+  messages.reverse();
 
   // Add current message with canvas context summary
   const contextNote =
@@ -410,45 +431,28 @@ export function buildMessages(
   return messages;
 }
 
-function formatHistoryMessageContent(content: ChatMessage["content"]): string {
-  if (typeof content === "string") return content;
+function formatHistoryMessageContent(
+  role: ChatMessage["role"],
+  content: ChatMessage["content"],
+): string {
+  if (typeof content === "string") {
+    return role === "assistant" ? stripServerGenerationTaskClaims(content) : content;
+  }
 
   return content
     .map((segment) => {
-      if (segment.type === "text") return segment.content;
-      if (segment.type === "generation_task") return formatGenerationTaskHistorySegment(segment);
-      if (segment.type === "references") return formatReferencesHistorySegment(segment);
+      if (segment.type === "text") {
+        return role === "assistant"
+          ? stripServerGenerationTaskClaims(segment.content)
+          : segment.content;
+      }
+      if (role === "user" && segment.type === "references") {
+        return formatReferencesHistorySegment(segment);
+      }
       return "";
     })
     .filter((text) => text.trim().length > 0)
     .join("\n");
-}
-
-function formatGenerationTaskHistorySegment(
-  segment: Extract<AgentMessageSegment, { type: "generation_task" }>,
-): string {
-  const parts = [
-    `[Generation task ${segment.taskId}]`,
-    `${segment.mediaType}`,
-    `status=${segment.status}`,
-    segment.aspectRatio ? `aspectRatio=${segment.aspectRatio}` : "",
-    segment.results ? `results=${segment.results.length}` : "",
-    segment.prompt ? `prompt="${truncateInlineText(segment.prompt, 360)}"` : "",
-  ].filter(Boolean);
-
-  const sizes = (segment.results ?? [])
-    .map((result) =>
-      typeof result.width === "number" && typeof result.height === "number"
-        ? `${result.width}x${result.height}`
-        : "",
-    )
-    .filter(Boolean);
-
-  if (sizes.length > 0) {
-    parts.push(`resultSizes=${Array.from(new Set(sizes)).join(",")}`);
-  }
-
-  return parts.join(" ");
 }
 
 function formatReferencesHistorySegment(
@@ -465,10 +469,6 @@ function formatReferencesHistorySegment(
     return `- ${parts.join(" ")}`;
   });
   return `[User references]\n${items.join("\n")}`;
-}
-
-function truncateInlineText(text: string, maxLength: number): string {
-  return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
 
 /**

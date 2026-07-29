@@ -1,16 +1,19 @@
 import {
   type AgentContextInput,
   type AgentContextShape,
+  type AgentTaskSummary,
   type BrandContext,
   type MoodboardContext,
   resolveBrandFontFamily,
 } from "@repo/shared";
+import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 
 const DEFAULT_MAX_CONTEXT_CHARS = 12_000;
 const SUMMARY_SHAPE_LIMIT = 80;
 const SELECTED_SHAPE_LIMIT = 12;
 const TASK_SUMMARY_LIMIT = 10;
 const RECENT_STEP_LIMIT = 8;
+const PROJECT_MEMORY_CHAR_LIMIT = 2_400;
 
 interface AgentModelPreferencesLike {
   imageModelId?: string;
@@ -20,7 +23,6 @@ interface AgentModelPreferencesLike {
 export interface AgentRecentStepSummary {
   turnIndex: number;
   stopReason?: string | null;
-  summary?: string;
   toolNames?: string[];
 }
 
@@ -33,6 +35,12 @@ export interface ContextBudgetTelemetry {
   taskSummaryCount: number;
   recentStepCount: number;
   truncated: boolean;
+  recentHistoryMessageCount?: number;
+  projectMemoryRevision?: number;
+  projectMemoryChars?: number;
+  projectMemoryCompactionAttempted?: boolean;
+  projectMemoryCompactionSucceeded?: boolean;
+  projectMemoryCompactedMessageCount?: number;
 }
 
 export function buildStepUsage(
@@ -45,6 +53,15 @@ export function buildStepUsage(
     usage.estimated_context_tokens = contextBudget.estimatedInputTokens;
     usage.context_chars = contextBudget.contextChars;
     usage.context_truncated = contextBudget.truncated;
+    usage.recent_history_message_count = contextBudget.recentHistoryMessageCount ?? 0;
+    usage.project_memory_revision = contextBudget.projectMemoryRevision ?? 0;
+    usage.project_memory_chars = contextBudget.projectMemoryChars ?? 0;
+    usage.project_memory_compaction_attempted =
+      contextBudget.projectMemoryCompactionAttempted ?? false;
+    usage.project_memory_compaction_succeeded =
+      contextBudget.projectMemoryCompactionSucceeded ?? false;
+    usage.project_memory_compacted_message_count =
+      contextBudget.projectMemoryCompactedMessageCount ?? 0;
   }
   if (!("cache_creation_input_tokens" in usage)) usage.cache_creation_input_tokens = 0;
   if (!("cache_read_input_tokens" in usage)) usage.cache_read_input_tokens = 0;
@@ -63,6 +80,8 @@ export interface BuildContextBudgetParams {
   referenceImages?: string[];
   modelPreferences?: AgentModelPreferencesLike;
   recentSteps?: AgentRecentStepSummary[];
+  taskSummaries?: AgentTaskSummary[];
+  projectMemory?: ProjectAgentMemoryContent;
   maxContextChars?: number;
 }
 
@@ -73,6 +92,8 @@ export function buildContextBudget({
   referenceImages,
   modelPreferences,
   recentSteps = [],
+  taskSummaries = [],
+  projectMemory,
   maxContextChars = DEFAULT_MAX_CONTEXT_CHARS,
 }: BuildContextBudgetParams): AgentContextBudget {
   const selectedSet = new Set(canvasContext.selectedShapeIds);
@@ -87,8 +108,9 @@ export function buildContextBudget({
     formatModelPreferences(modelPreferences),
     formatCanvasOverview(canvasContext.shapes),
     formatSelectedShapes(selectedShapes),
-    formatTaskSummaries(canvasContext.taskSummaries ?? []),
+    formatTaskSummaries(taskSummaries),
     formatRecentSteps(recentSteps),
+    formatProjectMemory(projectMemory),
     formatSummarizedShapes(summarizedShapes),
   ].filter(Boolean);
 
@@ -102,11 +124,32 @@ export function buildContextBudget({
       maxContextChars,
       shapeCount: canvasContext.shapes.length,
       selectedShapeCount: selectedShapes.length,
-      taskSummaryCount: (canvasContext.taskSummaries ?? []).length,
+      taskSummaryCount: taskSummaries.length,
       recentStepCount: recentSteps.length,
       truncated,
     },
   };
+}
+
+function formatProjectMemory(memory?: ProjectAgentMemoryContent) {
+  if (
+    !memory ||
+    (!memory.summary &&
+      memory.decisions.length === 0 &&
+      memory.constraints.length === 0 &&
+      memory.openLoops.length === 0)
+  ) {
+    return "";
+  }
+  const lines = [
+    "\n## Project Memory",
+    "This is a compressed record of prior conversations. The current user request, Brand Kit, and server-verified state override it.",
+    memory.summary ? `- Summary: ${memory.summary}` : "",
+    memory.decisions.length ? `- Decisions: ${memory.decisions.join("; ")}` : "",
+    memory.constraints.length ? `- Constraints: ${memory.constraints.join("; ")}` : "",
+    memory.openLoops.length ? `- Open loops: ${memory.openLoops.join("; ")}` : "",
+  ];
+  return truncateContext(lines.filter(Boolean).join("\n"), PROJECT_MEMORY_CHAR_LIMIT).text;
 }
 
 function formatCanvasOverview(shapes: AgentContextInput["shapes"]) {
@@ -196,7 +239,7 @@ function pickSummaryProps(props: Record<string, unknown> | undefined) {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-function formatTaskSummaries(taskSummaries: NonNullable<AgentContextInput["taskSummaries"]>) {
+function formatTaskSummaries(taskSummaries: AgentTaskSummary[]) {
   if (taskSummaries.length === 0) return "";
   const lines = taskSummaries.slice(0, TASK_SUMMARY_LIMIT).map((task) => {
     const parts = [
@@ -205,11 +248,13 @@ function formatTaskSummaries(taskSummaries: NonNullable<AgentContextInput["taskS
       task.source ? `source=${task.source}` : "",
       task.model ? `model=${task.model}` : "",
       typeof task.resultCount === "number" ? `results=${task.resultCount}` : "",
-      task.prompt ? `prompt="${truncateText(task.prompt, 240)}"` : "",
+      task.prompt ? `prompt=${JSON.stringify(truncateText(task.prompt, 240))}` : "",
     ].filter(Boolean);
     return `- ${parts.join(" ")}`;
   });
-  return `\n## Task Summaries\n${lines.join("\n")}`;
+  return `\n## Recent Generation Tasks (server verified)
+These are previous server records for continuity only. Never repeat or invent a task ID or status to claim that a new task was created. New generation work must use the appropriate tool.
+${lines.join("\n")}`;
 }
 
 function formatRecentSteps(recentSteps: AgentRecentStepSummary[]) {
@@ -217,8 +262,7 @@ function formatRecentSteps(recentSteps: AgentRecentStepSummary[]) {
   const lines = recentSteps.slice(-RECENT_STEP_LIMIT).map((step) => {
     const tools = step.toolNames?.length ? ` tools=${step.toolNames.join(",")}` : "";
     const stopReason = step.stopReason ? ` stop=${step.stopReason}` : "";
-    const summary = step.summary ? ` ${truncateText(step.summary, 240)}` : "";
-    return `- turn ${step.turnIndex}${stopReason}${tools}${summary}`;
+    return `- turn ${step.turnIndex}${stopReason}${tools}`;
   });
   return `\n## Recent Steps\n${lines.join("\n")}`;
 }

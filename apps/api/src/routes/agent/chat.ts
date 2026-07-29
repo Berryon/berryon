@@ -29,7 +29,10 @@ import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { writeSessionLog } from "./agent-logger";
 import { runAgentRuntime, writeAgentEvent } from "./agent-runtime";
+import type { ContextBudgetTelemetry } from "./context-budget";
+import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
 import { loadRecentAgentMessageHistory } from "./message-history";
+import { prepareProjectMemory } from "./project-memory";
 import {
   type AgentRecentStepSummary,
   buildBudgetedDynamicSystemBlock,
@@ -101,22 +104,8 @@ async function loadRecentAgentStepSummaries(
   return rows.reverse().map((row) => ({
     turnIndex: row.turnIndex,
     stopReason: row.stopReason,
-    summary: summarizeStepResponse(row.responseContent),
     toolNames: extractStepToolNames(row.responseContent),
   }));
-}
-
-function summarizeStepResponse(responseContent: unknown): string {
-  const record = toRecord(responseContent);
-  const messageTexts = Array.isArray(record.messageTexts)
-    ? record.messageTexts.filter((text): text is string => typeof text === "string")
-    : [];
-  if (messageTexts.length > 0) return messageTexts.join(" ").slice(0, 240);
-  if (typeof record.rawText !== "string") return "";
-  return record.rawText
-    .replace(/<\/?[a-z_]+[^>]*>/gi, "")
-    .trim()
-    .slice(0, 240);
 }
 
 function extractStepToolNames(responseContent: unknown): string[] {
@@ -309,12 +298,31 @@ chatRoute.post("/", async (c) => {
     return errors.serviceUnavailable(c, "AI agent is not configured (no ANTHROPIC_API_KEY)");
   }
 
+  const llm = createLLMProvider({ ...env, ANTHROPIC_API_KEY: anthropicApiKey });
+  const { client, model: modelName } = llm;
   const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
-
   const chatHistory = dbMessages.map((m) => ({
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
+  const preparedMemory = await prepareProjectMemory({
+    projectId: body.projectId,
+    userId: session.user.id,
+    client,
+    model: modelName,
+  }).catch((error) => {
+    chatLogger.warn({ err: error, projectId: body.projectId }, "failed to prepare project memory");
+    return {
+      memory: null,
+      telemetry: {
+        revision: 0,
+        chars: 0,
+        compactionAttempted: true,
+        compactionSucceeded: false,
+        compactedMessageCount: 0,
+      },
+    };
+  });
 
   let brandApplication: {
     context: BrandContext;
@@ -344,27 +352,38 @@ chatRoute.post("/", async (c) => {
   if (body.moodboardId && !moodboardContext) {
     return errors.notFound(c, "Moodboard not found");
   }
-  const recentSteps = await loadRecentAgentStepSummaries(body.projectId, session.user.id);
+  const [recentSteps, taskSummaries] = await Promise.all([
+    loadRecentAgentStepSummaries(body.projectId, session.user.id),
+    loadRecentGenerationTaskSummaries(body.projectId, session.user.id),
+  ]);
   const dynamicContext = buildBudgetedDynamicSystemBlock(
     body.canvasContext,
     brandContext ?? undefined,
     body.generationOverrides,
     {
       recentSteps,
+      taskSummaries,
       moodboardContext: moodboardContext ?? undefined,
       referenceImages: body.referenceImages,
+      projectMemory: preparedMemory.memory?.content,
     },
   );
+  const messages = buildMessages(chatHistory, body.message, body.canvasContext);
+  const contextBudget: ContextBudgetTelemetry = {
+    ...dynamicContext.budget.telemetry,
+    recentHistoryMessageCount: Math.max(0, messages.length - 1),
+    projectMemoryRevision: preparedMemory.telemetry.revision,
+    projectMemoryChars: preparedMemory.telemetry.chars,
+    projectMemoryCompactionAttempted: preparedMemory.telemetry.compactionAttempted,
+    projectMemoryCompactionSucceeded: preparedMemory.telemetry.compactionSucceeded,
+    projectMemoryCompactedMessageCount: preparedMemory.telemetry.compactedMessageCount,
+  };
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const systemBlocks = [
     buildStaticSystemBlock(),
     dynamicContext.block,
     ...(skillSystemBlock ? [skillSystemBlock] : []),
   ];
-  const messages = buildMessages(chatHistory, body.message, body.canvasContext);
-
-  const llm = createLLMProvider({ ...env, ANTHROPIC_API_KEY: anthropicApiKey });
-  const { client, model: modelName } = llm;
 
   const [agentRun] = await db
     .insert(agentRuns)
@@ -404,7 +423,7 @@ chatRoute.post("/", async (c) => {
       brandContext: brandContext ?? undefined,
       brandKitSnapshot: brandApplication?.snapshot,
       moodboardContext: moodboardContext ?? undefined,
-      contextBudget: dynamicContext.budget.telemetry,
+      contextBudget,
     }),
   );
 });

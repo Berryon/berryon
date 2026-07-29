@@ -28,6 +28,7 @@ export * from "./schema-agent-runtime";
 export * from "./schema-brand-kits";
 export * from "./schema-moodboards";
 export * from "./schema-payment-notifications";
+export * from "./schema-project-agent-memories";
 export * from "./schema-reward-events";
 import { agentMessages } from "./schema-agent-messages";
 import { assetFolders, assets } from "./schema-assets";

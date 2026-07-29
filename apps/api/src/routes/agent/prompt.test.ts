@@ -3,12 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-  buildContextBudget,
-  buildDynamicSystemBlock,
-  buildMessages,
-  buildSystemPrompt,
-} from "./prompt";
+import { buildDynamicSystemBlock, buildMessages, buildSystemPrompt } from "./prompt";
 
 const emptyCanvasContext = {
   shapes: [],
@@ -275,12 +270,16 @@ describe("buildMessages", () => {
     expect(messages[2].content).toContain("What do you see?");
   });
 
-  it("should preserve generation task summaries from assistant history", () => {
+  it("should keep assistant text without replaying structured runtime segments", () => {
     const history = [
       {
         role: "assistant" as const,
         content: [
-          { type: "text" as const, content: "I will generate the image." },
+          {
+            type: "text" as const,
+            content:
+              'I will generate the image.\n[Generation task stale-id] image status=queued prompt="fake"',
+          },
           {
             type: "generation_task" as const,
             taskId: "task:worldcup-brazil",
@@ -299,6 +298,20 @@ describe("buildMessages", () => {
               },
             ],
           },
+          {
+            type: "action" as const,
+            action: {
+              type: "generate_image",
+              label: "生成图片",
+              status: "success" as const,
+            },
+          },
+          {
+            type: "brand_kit" as const,
+            status: "applied" as const,
+            brandKitId: "00000000-0000-4000-8000-000000000001",
+            brandNameAtGeneration: "Berryon",
+          },
         ],
       },
     ];
@@ -309,10 +322,10 @@ describe("buildMessages", () => {
     });
 
     expect(messages[0].role).toBe("assistant");
-    expect(messages[0].content).toContain("task:worldcup-brazil");
-    expect(messages[0].content).toContain("A candid live TV broadcast still");
-    expect(messages[0].content).toContain("results=1");
-    expect(messages[0].content).toContain("1536x864");
+    expect(messages[0].content).toBe("I will generate the image.");
+    expect(messages[0].content).not.toContain("task:worldcup-brazil");
+    expect(messages[0].content).not.toContain("stale-id");
+    expect(messages[0].content).not.toContain("Berryon");
   });
 
   it("should preserve user reference summaries from chat history", () => {
@@ -384,108 +397,29 @@ describe("buildMessages", () => {
     // First message should be from the tail (index 10), not index 0
     expect(messages[0].content).toBe("Message 10");
   });
-});
 
-describe("buildContextBudget", () => {
-  it("builds a bounded context from selected objects, task summaries, and recent steps", () => {
-    const budget = buildContextBudget({
-      canvasContext: {
-        ...emptyCanvasContext,
-        shapes: [
-          {
-            id: "shape:selected-image",
-            type: "image",
-            x: 10,
-            y: 20,
-            w: 512,
-            h: 512,
-            props: {
-              assetUrl: "https://cdn.berryon.art/selected.webp",
-              prompt: "selected product hero",
-              modelId: "nano-banana-2",
-            },
-          },
-          {
-            id: "shape:unselected-image",
-            type: "image",
-            x: 600,
-            y: 20,
-            w: 512,
-            h: 512,
-            props: {
-              prompt: "do-not-send-full-unselected-prompt",
-              assetUrl: "https://cdn.berryon.art/unselected.webp",
-            },
-          },
-          {
-            id: "shape:recent-ai",
-            type: "image",
-            x: 1160,
-            y: 20,
-            w: 512,
-            h: 288,
-            props: {
-              source: "ai-generated",
-              assetUrl: "https://cdn.berryon.art/recent-ai.webp",
-              prompt: "A candid live TV broadcast still for Argentina fans",
-              modelId: "gpt-image-2",
-              aspectRatio: "16:9",
-              originalWidth: 1536,
-              originalHeight: 864,
-            },
-          },
-        ],
-        selectedShapeIds: ["shape:selected-image"],
-        taskSummaries: [
-          {
-            id: "task:1",
-            type: "image_generate",
-            status: "succeeded",
-            source: "agent",
-            prompt: "selected product hero",
-            model: "nano-banana-2",
-            resultCount: 1,
-          },
-        ],
-      },
-      brandContext,
-      modelPreferences: { imageModelId: "nano-banana-2" },
-      recentSteps: [
-        {
-          turnIndex: 2,
-          stopReason: "tool_use",
-          summary: "Generated one product hero image.",
-          toolNames: ["generate_image"],
-        },
-      ],
-      maxContextChars: 1800,
-    });
+  it("should keep the newest history within the character budget", () => {
+    const history = [
+      { role: "user" as const, content: `old-${"a".repeat(13_000)}` },
+      { role: "assistant" as const, content: `middle-${"b".repeat(13_000)}` },
+      { role: "user" as const, content: "newest instruction" },
+    ];
 
-    expect(budget.text.length).toBeLessThanOrEqual(1800);
-    expect(budget.text).toContain("## Context Budget");
-    expect(budget.text).toContain("## Selected Objects");
-    expect(budget.text).toContain("shape:selected-image");
-    expect(budget.text).toContain("selected product hero");
-    expect(budget.text).toContain("## Task Summaries");
-    expect(budget.text).toContain("task:1");
-    expect(budget.text).toContain("## Recent Steps");
-    expect(budget.text).toContain("turn 2");
-    expect(budget.text).toContain("generate_image");
-    expect(budget.text).toContain("## Brand Context");
-    expect(budget.text).toContain("Nova Labs");
-    expect(budget.text).toContain("Image model: nano-banana-2");
-    expect(budget.text).toContain("shape:recent-ai");
-    expect(budget.text).toContain("A candid live TV broadcast still for Argentina fans");
-    expect(budget.text).toContain("gpt-image-2");
-    expect(budget.text).toContain("1536");
-    expect(budget.text).not.toContain("do-not-send-full-unselected-prompt");
-    expect(budget.telemetry).toMatchObject({
-      shapeCount: 3,
-      selectedShapeCount: 1,
-      taskSummaryCount: 1,
-      recentStepCount: 1,
-      truncated: false,
-    });
-    expect(budget.telemetry.estimatedInputTokens).toBeGreaterThan(0);
+    const messages = buildMessages(history, "Latest", emptyCanvasContext);
+
+    expect(messages.map((message) => message.content).join("\n")).not.toContain("old-");
+    expect(messages[0].content).toContain("middle-");
+    expect(messages[1].content).toBe("newest instruction");
+  });
+
+  it("should truncate one oversized latest history message to the character budget", () => {
+    const messages = buildMessages(
+      [{ role: "assistant", content: "x".repeat(30_000) }],
+      "Latest",
+      emptyCanvasContext,
+    );
+
+    expect(messages[0].content).toHaveLength(24_000);
+    expect(messages[1].content).toContain("Latest");
   });
 });
