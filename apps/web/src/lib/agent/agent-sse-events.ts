@@ -1,5 +1,9 @@
 import { useAgentStore } from "@/stores/use-agent-store";
-import type { ActionStatus, AgentAction } from "@repo/shared";
+import {
+  type ActionStatus,
+  type AgentAction,
+  agentMessageBrandKitSegmentSchema,
+} from "@repo/shared";
 import type { Editor } from "tldraw";
 
 const GENERATION_ACTION_STATUS_TYPES = new Set([
@@ -35,6 +39,15 @@ export function processSSEEvent(
   const store = useAgentStore.getState();
 
   switch (eventType) {
+    case "brand_context": {
+      try {
+        const parsed = agentMessageBrandKitSegmentSchema.safeParse(JSON.parse(data));
+        if (parsed.success) store.setLastAssistantBrandKit(parsed.data);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
     case "text_segment_start": {
       store.startTextSegment();
       break;

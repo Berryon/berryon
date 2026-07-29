@@ -7,6 +7,7 @@
 
 import {
   type AgentContextInput,
+  type AgentMessageBrandKitSegment,
   type AgentMessageSegment,
   type BrandContext,
   agentContextSchema,
@@ -64,8 +65,21 @@ export type ChatRequest = z.infer<typeof chatRequestSchema>;
 const chatRoute = new Hono();
 const chatLogger = appLogger.child({ component: "agent-chat-route" });
 
-async function loadServerBrandContext(projectId: string) {
-  return buildBrandContextForAgent(await readBrandBrief(projectId));
+async function loadServerBrandApplication(projectId: string) {
+  const brief = await readBrandBrief(projectId);
+  const context = buildBrandContextForAgent(brief);
+  if (!context) return null;
+  if (!brief?.brandKitId) {
+    throw new Error("Loaded Brand Context is missing its Brand Kit ID");
+  }
+
+  const snapshot: AgentMessageBrandKitSegment = {
+    type: "brand_kit",
+    status: "applied",
+    brandKitId: brief.brandKitId,
+    brandNameAtGeneration: context.brandName,
+  };
+  return { context, snapshot };
 }
 
 async function loadRecentAgentStepSummaries(
@@ -302,13 +316,17 @@ chatRoute.post("/", async (c) => {
     content: m.content,
   }));
 
-  let brandContext: BrandContext | null;
+  let brandApplication: {
+    context: BrandContext;
+    snapshot: AgentMessageBrandKitSegment;
+  } | null;
   try {
-    brandContext = await loadServerBrandContext(body.projectId);
+    brandApplication = await loadServerBrandApplication(body.projectId);
   } catch (error) {
     chatLogger.error({ err: error, projectId: body.projectId }, "failed to load Brand Kit");
     return errors.internal(c, "Failed to load Brand Kit");
   }
+  const brandContext = brandApplication?.context ?? null;
 
   const [userMessage] = await db
     .insert(agentMessages)
@@ -384,6 +402,7 @@ chatRoute.post("/", async (c) => {
       generationOverrides: body.generationOverrides,
       referenceImages: body.referenceImages,
       brandContext: brandContext ?? undefined,
+      brandKitSnapshot: brandApplication?.snapshot,
       moodboardContext: moodboardContext ?? undefined,
       contextBudget: dynamicContext.budget.telemetry,
     }),

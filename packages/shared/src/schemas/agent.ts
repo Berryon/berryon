@@ -212,11 +212,19 @@ export const agentMessageGenerationTaskSegmentSchema = z.object({
   error: z.string().optional(),
 });
 
+export const agentMessageBrandKitSegmentSchema = z.object({
+  type: z.literal("brand_kit"),
+  status: z.literal("applied"),
+  brandKitId: z.string().uuid(),
+  brandNameAtGeneration: z.string().trim().min(1),
+});
+
 export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageTextSegmentSchema,
   agentMessageActionSegmentSchema,
   agentMessageReferencesSegmentSchema,
   agentMessageGenerationTaskSegmentSchema,
+  agentMessageBrandKitSegmentSchema,
 ]);
 
 // --- Agent Runtime v2 event schemas ---
@@ -379,6 +387,7 @@ export type AgentMessageActionSegment = z.infer<typeof agentMessageActionSegment
 export type AgentMessageGenerationTaskSegment = z.infer<
   typeof agentMessageGenerationTaskSegmentSchema
 >;
+export type AgentMessageBrandKitSegment = z.infer<typeof agentMessageBrandKitSegmentSchema>;
 export type AgentMessageSegment = z.infer<typeof agentMessageSegmentSchema>;
 export type AgentTextSegmentEvent = z.infer<typeof agentTextSegmentEventSchema>;
 export type AgentToolCallEvent = z.infer<typeof agentToolCallEventSchema>;

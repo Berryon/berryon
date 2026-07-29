@@ -120,3 +120,19 @@ test("assistant message renders generation submission errors inside the message 
   assert.match(html, /generation queue unavailable/);
   assert.match(html, /Retry/);
 });
+
+test("assistant message renders its immutable Brand Kit application metadata", async () => {
+  const html = await renderAssistantMessage([
+    { type: "text", content: "I used the active brand direction." },
+    {
+      type: "brand_kit",
+      status: "applied",
+      brandKitId: "4fc8aca8-ab95-4f31-a2f3-af049cb7666d",
+      brandNameAtGeneration: "MANKEE 馒奇",
+    },
+  ]);
+
+  assert.match(html, /Brand Kit applied/);
+  assert.match(html, /MANKEE 馒奇/);
+  assert.match(html, /data-brand-kit-message-meta/);
+});

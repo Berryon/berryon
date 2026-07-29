@@ -58,6 +58,8 @@ export const chat = {
   resizePanel: "调整助手面板宽度",
   retryAttempt: "（第 {{count}} 次尝试）",
   autoModel: "自动",
+  brandKitApplied: "已应用品牌套件 · {{brandName}}",
+  brandKitAppliedDetail: "这条回复生成时使用了「{{brandName}}」品牌套件。",
   generationTask: {
     imageTitle: "生成图片",
     videoTitle: "生成视频",

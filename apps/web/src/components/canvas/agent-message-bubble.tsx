@@ -25,6 +25,7 @@ import {
 } from "./agent-generation-task-layout";
 
 type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
+type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
 type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
   | Extract<AgentMessageSegment, { type: "generation_task" }>
@@ -215,6 +216,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
 }
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
+  const { t } = useTranslation("canvas");
   const isUser = message.role === "user";
 
   if (isUser) {
@@ -243,6 +245,9 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   }
 
   const visibleSegments = message.segments.filter(isVisibleAssistantSegment);
+  const brandKitSegment = message.segments.find(
+    (segment): segment is AgentMessageBrandKitSegment => segment.type === "brand_kit",
+  );
   if (visibleSegments.length === 0) return null;
 
   return (
@@ -327,6 +332,22 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
 
         return <ActionStatusCard key={segKey} action={seg.action} />;
       })}
+      {brandKitSegment ? (
+        <div
+          data-brand-kit-message-meta
+          className="flex items-center gap-1 px-1 pt-0.5 text-[10px] text-muted-foreground"
+          title={t("chat.brandKitAppliedDetail", {
+            brandName: brandKitSegment.brandNameAtGeneration,
+          })}
+        >
+          <CheckCircleIcon className="h-3 w-3 shrink-0" />
+          <span>
+            {t("chat.brandKitApplied", {
+              brandName: brandKitSegment.brandNameAtGeneration,
+            })}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

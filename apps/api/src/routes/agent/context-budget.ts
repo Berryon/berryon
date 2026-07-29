@@ -35,6 +35,22 @@ export interface ContextBudgetTelemetry {
   truncated: boolean;
 }
 
+export function buildStepUsage(
+  providerUsage: Record<string, unknown> | null,
+  contextBudget?: ContextBudgetTelemetry,
+): Record<string, unknown> | null {
+  if (!providerUsage && !contextBudget) return null;
+  const usage: Record<string, unknown> = { ...(providerUsage ?? {}) };
+  if (contextBudget) {
+    usage.estimated_context_tokens = contextBudget.estimatedInputTokens;
+    usage.context_chars = contextBudget.contextChars;
+    usage.context_truncated = contextBudget.truncated;
+  }
+  if (!("cache_creation_input_tokens" in usage)) usage.cache_creation_input_tokens = 0;
+  if (!("cache_read_input_tokens" in usage)) usage.cache_read_input_tokens = 0;
+  return usage;
+}
+
 export interface AgentContextBudget {
   text: string;
   telemetry: ContextBudgetTelemetry;
@@ -216,6 +232,7 @@ function formatBrandSummary(brandContext?: BrandContext) {
   return `\n## Brand Context
 - Brand name: ${brandContext.brandName}
 - Positioning: ${brandContext.positioning}
+- Audience: ${brandContext.audience || "Not specified"}
 - Style: ${brandContext.styleSummary}
 - Colors: ${colors || "Not specified"}
 - Typography: ${fonts}; ${brandContext.typography.personality}

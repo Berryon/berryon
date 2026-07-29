@@ -44,6 +44,30 @@ describe("agent event schemas", () => {
     }
   });
 
+  it("validates immutable Brand Kit application message segments", () => {
+    expect(
+      agentMessageSegmentSchema.parse({
+        type: "brand_kit",
+        status: "applied",
+        brandKitId: "4fc8aca8-ab95-4f31-a2f3-af049cb7666d",
+        brandNameAtGeneration: "Nova Labs",
+      }),
+    ).toEqual({
+      type: "brand_kit",
+      status: "applied",
+      brandKitId: "4fc8aca8-ab95-4f31-a2f3-af049cb7666d",
+      brandNameAtGeneration: "Nova Labs",
+    });
+    expect(() =>
+      agentMessageSegmentSchema.parse({
+        type: "brand_kit",
+        status: "applied",
+        brandKitId: "not-a-uuid",
+        brandNameAtGeneration: "Nova Labs",
+      }),
+    ).toThrow();
+  });
+
   it("accepts media result events for generated image cards", () => {
     const parsed = agentMediaResultEventSchema.parse({
       ...baseEvent,

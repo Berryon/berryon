@@ -71,7 +71,15 @@ const LAB_SCENARIOS: LabScenario[] = [
     description: "Assistant gives design guidance without tool execution.",
     messages: [
       userMessage("user-normal-chat", "I am designing a premium sunscreen brand."),
-      assistantMessage("assistant-normal-chat", agentDisplayMessageFixtures.assistantTextOnly),
+      assistantMessage("assistant-normal-chat", [
+        ...agentDisplayMessageFixtures.assistantTextOnly,
+        {
+          type: "brand_kit",
+          status: "applied",
+          brandKitId: "4fc8aca8-ab95-4f31-a2f3-af049cb7666d",
+          brandNameAtGeneration: "MANKEE",
+        },
+      ]),
     ],
     events: [],
   },
@@ -186,8 +194,9 @@ function ResizableDockLab() {
         projectName="Agent Panel Lab Canvas"
         isSaving={false}
         saveStatus="saved"
+        brandBindingStatus="unbound"
       />
-      <ChatPanel brandContext={null} brandBindingStatus="unbound" />
+      <ChatPanel />
     </div>
   );
 }

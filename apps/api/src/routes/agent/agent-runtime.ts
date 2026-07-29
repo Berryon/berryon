@@ -1,13 +1,13 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
-import type { AgentEvent, AgentMessageSegment } from "@repo/shared";
+import type { AgentEvent, AgentMessageBrandKitSegment, AgentMessageSegment } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
 import { appLogger } from "../../lib/logger";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
 import { buildCanvasChangePayload } from "./canvas-change-events";
-import type { ContextBudgetTelemetry } from "./context-budget";
+import { type ContextBudgetTelemetry, buildStepUsage } from "./context-budget";
 import type {
   EmitActionContext,
   GenerationOverrides,
@@ -60,6 +60,7 @@ interface RunAgentRuntimeParams {
   generationOverrides?: GenerationOverrides;
   referenceImages?: string[];
   brandContext?: EmitActionContext["brandContext"];
+  brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
   contextBudget?: ContextBudgetTelemetry;
 }
@@ -229,6 +230,7 @@ export async function runAgentRuntime({
   generationOverrides,
   referenceImages,
   brandContext,
+  brandKitSnapshot,
   moodboardContext,
   contextBudget,
 }: RunAgentRuntimeParams): Promise<void> {
@@ -249,6 +251,13 @@ export async function runAgentRuntime({
   });
 
   try {
+    if (brandKitSnapshot) {
+      await stream.writeSSE({
+        event: "brand_context",
+        data: JSON.stringify(brandKitSnapshot),
+      });
+    }
+
     const emitCtx: EmitActionContext = {
       aiService,
       userId,
@@ -401,7 +410,7 @@ export async function runAgentRuntime({
         projectId,
         userId,
         role: "assistant",
-        content: assistantSegments,
+        content: brandKitSnapshot ? [...assistantSegments, brandKitSnapshot] : assistantSegments,
       });
     }
 
@@ -480,20 +489,4 @@ function buildAssistantActionSegments(statuses: ToolExecutionStatus[]): AgentMes
       };
       return { type: "action", action };
     });
-}
-
-function buildStepUsage(
-  providerUsage: Record<string, unknown> | null,
-  contextBudget?: ContextBudgetTelemetry,
-): Record<string, unknown> | null {
-  if (!providerUsage && !contextBudget) return null;
-  const usage: Record<string, unknown> = { ...(providerUsage ?? {}) };
-  if (contextBudget) {
-    usage.estimated_context_tokens = contextBudget.estimatedInputTokens;
-    usage.context_chars = contextBudget.contextChars;
-    usage.context_truncated = contextBudget.truncated;
-  }
-  if (!("cache_creation_input_tokens" in usage)) usage.cache_creation_input_tokens = 0;
-  if (!("cache_read_input_tokens" in usage)) usage.cache_read_input_tokens = 0;
-  return usage;
 }

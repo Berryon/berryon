@@ -8,6 +8,7 @@ import type {
   ActionStatus,
   AgentAction,
   AgentEvent,
+  AgentMessageBrandKitSegment,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
 } from "@repo/shared";
@@ -111,6 +112,7 @@ interface AgentState {
   addExecutedAction: (action: AgentAction) => void;
   clearExecutedActions: () => void;
   addActionToLastAssistant: (action: ActionStatus) => void;
+  setLastAssistantBrandKit: (segment: AgentMessageBrandKitSegment) => void;
   updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => boolean;
   updateActionByTaskId: (taskId: string, updates: Partial<ActionStatus>) => void;
   addGenerationTaskToLastAssistant: (segment: GenerationTaskSegmentInput) => void;
@@ -355,6 +357,20 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       history[history.length - 1] = {
         ...last,
         segments: [...last.segments, { type: "action", action: enriched }],
+      };
+      return { chatHistory: history };
+    });
+  },
+
+  setLastAssistantBrandKit: (segment) => {
+    set((s) => {
+      const history = [...s.chatHistory];
+      const last = history[history.length - 1];
+      if (!last || last.role !== "assistant") return s;
+      const segments = last.segments.filter((item) => item.type !== "brand_kit");
+      history[history.length - 1] = {
+        ...last,
+        segments: [...segments, segment],
       };
       return { chatHistory: history };
     });

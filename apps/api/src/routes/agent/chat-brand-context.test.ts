@@ -1,5 +1,5 @@
-import type { BrandKitContent } from "@repo/shared";
-import { eq } from "drizzle-orm";
+import type { AgentMessageSegment, BrandKitContent } from "@repo/shared";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
@@ -9,6 +9,7 @@ import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { testBrandContext } from "./brand-context.fixture";
+import messagesRoute from "./messages";
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -45,6 +46,7 @@ function createTestApp() {
   const app = new Hono();
   app.use("*", servicesMiddleware({ aiService, r2Service }));
   app.route("/chat", chatRoute);
+  app.route("/messages", messagesRoute);
   return app;
 }
 
@@ -143,7 +145,11 @@ describe("agent chat server-side brand context", () => {
   });
 
   it("loads saved brand context without requiring it in the chat request", async () => {
-    await writeBrandBrief(projectId, "test-user-id", makeServerBrandBrief(projectId));
+    const savedBrief = await writeBrandBrief(
+      projectId,
+      "test-user-id",
+      makeServerBrandBrief(projectId),
+    );
 
     const app = createTestApp();
     const res = await app.request("/chat", {
@@ -161,7 +167,10 @@ describe("agent chat server-side brand context", () => {
     });
 
     expect(res.status).toBe(200);
-    await res.text();
+    const streamText = await res.text();
+    expect(streamText).toContain("event: brand_context");
+    expect(streamText).toContain(`"brandKitId":"${savedBrief.brandKitId}"`);
+    expect(streamText).toContain('"brandNameAtGeneration":"Nova Labs"');
 
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
     const submitted = mockSubmitGenerationTask.mock.calls[0][0];
@@ -177,6 +186,38 @@ describe("agent chat server-side brand context", () => {
     expect(firstLlmCall.system[1].text).toContain("Nova Labs");
     expect(firstLlmCall.system[1].text).toContain("- Typography: Inter;");
     expect(firstLlmCall.system[1].text).not.toContain("base64,abc");
+
+    const assistantMessages = await db
+      .select({ content: agentMessages.content })
+      .from(agentMessages)
+      .where(and(eq(agentMessages.projectId, projectId), eq(agentMessages.role, "assistant")));
+    expect(assistantMessages.at(-1)?.content).toContainEqual({
+      type: "brand_kit",
+      status: "applied",
+      brandKitId: savedBrief.brandKitId,
+      brandNameAtGeneration: "Nova Labs",
+    });
+
+    await db
+      .update(brandKits)
+      .set({ name: "Nova Labs Renamed" })
+      .where(eq(brandKits.id, savedBrief.brandKitId!));
+    const historyResponse = await app.request(`/messages?projectId=${projectId}`);
+    const history = (await historyResponse.json()) as {
+      data: { messages: Array<{ role: string; content: AgentMessageSegment[] }> };
+    };
+    const persistedAssistant = history.data.messages.find(
+      (message) => message.role === "assistant",
+    );
+    expect(persistedAssistant?.content).toContainEqual({
+      type: "brand_kit",
+      status: "applied",
+      brandKitId: savedBrief.brandKitId,
+      brandNameAtGeneration: "Nova Labs",
+    });
+    expect(persistedAssistant?.content).not.toContainEqual(
+      expect.objectContaining({ brandNameAtGeneration: "Nova Labs Renamed" }),
+    );
   });
 
   it("fails before persisting or generating when a bound Brand Kit cannot be read", async () => {

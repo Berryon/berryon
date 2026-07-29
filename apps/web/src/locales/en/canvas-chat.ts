@@ -58,6 +58,8 @@ export const chat = {
   resizePanel: "Resize assistant panel",
   retryAttempt: "(Attempt {{count}})",
   autoModel: "Auto",
+  brandKitApplied: "Brand Kit applied · {{brandName}}",
+  brandKitAppliedDetail: "This response was created with the {{brandName}} Brand Kit.",
   generationTask: {
     imageTitle: "Image generation",
     videoTitle: "Video generation",

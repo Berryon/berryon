@@ -5,7 +5,7 @@ import { buildContextBudget } from "./context-budget";
 const brandContext: BrandContext = {
   brandName: "Nova Labs",
   positioning: "",
-  audience: "",
+  audience: "Independent beauty founders",
   keywords: [],
   styleSummary: "",
   colors: [],
@@ -49,6 +49,7 @@ describe("buildContextBudget", () => {
 
     expect(budget.telemetry.truncated).toBe(true);
     expect(budget.text).toContain("## Brand Context");
+    expect(budget.text).toContain("- Audience: Independent beauty founders");
     expect(budget.text).toContain("- Typography: Inter;");
     expect(budget.text).toContain("[Context truncated to budget]");
   });

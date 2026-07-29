@@ -28,6 +28,29 @@ test("processSSEEvent appends message deltas to the last assistant message", () 
   ]);
 });
 
+test("processSSEEvent attaches the server-confirmed Brand Kit snapshot", () => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "");
+
+  processSSEEvent(
+    [
+      "event: brand_context",
+      'data: {"type":"brand_kit","status":"applied","brandKitId":"4fc8aca8-ab95-4f31-a2f3-af049cb7666d","brandNameAtGeneration":"MANKEE 馒奇"}',
+    ].join("\n"),
+    fakeEditor,
+  );
+
+  assert.deepEqual(useAgentStore.getState().chatHistory[0].segments, [
+    { type: "text", content: "" },
+    {
+      type: "brand_kit",
+      status: "applied",
+      brandKitId: "4fc8aca8-ab95-4f31-a2f3-af049cb7666d",
+      brandNameAtGeneration: "MANKEE 馒奇",
+    },
+  ]);
+});
+
 test("processSSEEvent attaches submitted generation tasks to the last assistant message", () => {
   resetAgentStore();
   useAgentStore.getState().addMessage("assistant", "我来生成一张图。");
