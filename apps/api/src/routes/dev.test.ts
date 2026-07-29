@@ -1,3 +1,4 @@
+import { DAILY_GRANT_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../db";
@@ -27,10 +28,10 @@ describe("dev plan state", () => {
       subscriptionStatus: "active",
       billingInterval: "annual",
       cancelAtPeriodEnd: false,
-      dailyBalance: 50,
+      dailyBalance: DAILY_GRANT_CREDITS,
       subscriptionBalance: 10000,
       permanentBalance: 0,
-      credits: 10050,
+      credits: 10000 + DAILY_GRANT_CREDITS,
     });
   });
 
@@ -49,9 +50,9 @@ describe("dev plan state", () => {
       effectiveTier: "studio",
       subscriptionStatus: "active",
       cancelAtPeriodEnd: true,
-      dailyBalance: 25,
+      dailyBalance: Math.floor(DAILY_GRANT_CREDITS / 2),
       subscriptionBalance: 12000,
-      credits: 12025,
+      credits: 12000 + Math.floor(DAILY_GRANT_CREDITS / 2),
     });
   });
 
@@ -70,9 +71,9 @@ describe("dev plan state", () => {
       effectiveTier: "free",
       subscriptionStatus: "past_due",
       cancelAtPeriodEnd: false,
-      dailyBalance: 50,
+      dailyBalance: DAILY_GRANT_CREDITS,
       subscriptionBalance: 0,
-      credits: 50,
+      credits: DAILY_GRANT_CREDITS,
     });
   });
 
