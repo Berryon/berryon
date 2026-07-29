@@ -16,24 +16,20 @@ import type {
 } from "./emit-action";
 import { emitToolAction } from "./emit-action";
 import { createPlainTextStreamer, stripMessageEnvelopeTags } from "./plain-text-streamer";
+import {
+  type AgentProtocolViolation,
+  createServerClaimFilteringWriter,
+  detectAgentProtocolViolation,
+  stripServerGenerationTaskClaims,
+} from "./protocol-guard";
 import { buildToolConfirmationRequest } from "./tool-confirmation";
 import { getAgentToolDefinition, shouldDisableParallelToolUse } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
+import { buildFallbackAssistantContent, buildToolOnlyFallbackMessage } from "./turn-content";
 import { extractMessagePayload, parseMessages } from "./xml-parser";
 
 const MAX_TOKENS = 8192;
 const streamLogger = appLogger.child({ component: "agent-stream-turn" });
-const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
-  arrange_shapes: "I'll arrange the canvas elements.",
-  create_character: "I'll create a character.",
-  create_script: "I'll create a script.",
-  delete_shape: "I'll delete the element.",
-  generate_image: "I'll generate an image.",
-  generate_video: "I'll generate a video.",
-  move_shape: "I'll move the element.",
-  select_shape: "I'll select the element.",
-  update_script: "I'll update the script.",
-};
 
 export type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
@@ -63,6 +59,8 @@ export interface TurnResult {
   requestHash: string;
   /** Thinking blocks to round-trip in assistant messages (required by some providers) */
   thinkingBlocks: string[];
+  /** Invalid provider protocol that must be corrected before the run can complete */
+  protocolViolation: AgentProtocolViolation | null;
   /** Logging data for this turn */
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
 }
@@ -107,7 +105,8 @@ export async function streamAndEmitTurn(
   let everEnteredMessage = false;
   let tagBuffer = "";
   let streamingPlainText = false;
-  const plainTextStreamer = createPlainTextStreamer(stream);
+  const outputStream = createServerClaimFilteringWriter(stream);
+  const plainTextStreamer = createPlainTextStreamer(outputStream);
 
   const llmStart = performance.now();
   let llmFirstChunk: number | null = null;
@@ -200,7 +199,7 @@ export async function streamAndEmitTurn(
             if (ch === "<") {
               // Flush pending text before entering a tag
               if (pendingText && insideMessage) {
-                await stream.writeSSE({
+                await outputStream.writeSSE({
                   event: "message_delta",
                   data: JSON.stringify({ text: pendingText }),
                 });
@@ -213,10 +212,16 @@ export async function streamAndEmitTurn(
                 if (tagBuffer === "<message>") {
                   insideMessage = true;
                   everEnteredMessage = true;
-                  await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+                  await outputStream.writeSSE({
+                    event: "text_segment_start",
+                    data: JSON.stringify({}),
+                  });
                 } else if (tagBuffer === "</message>") {
                   insideMessage = false;
-                  await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+                  await outputStream.writeSSE({
+                    event: "text_segment_end",
+                    data: JSON.stringify({}),
+                  });
                 }
                 tagBuffer = "";
               }
@@ -226,7 +231,7 @@ export async function streamAndEmitTurn(
           }
           // Flush remaining text from this chunk
           if (pendingText) {
-            await stream.writeSSE({
+            await outputStream.writeSSE({
               event: "message_delta",
               data: JSON.stringify({ text: pendingText }),
             });
@@ -296,14 +301,23 @@ export async function streamAndEmitTurn(
       ? (finalMessage.content as unknown[])
       : (assistantContent as unknown[]);
   const finalStopReason = finalMessage?.stop_reason ?? stopReason;
+  const protocolViolation = detectAgentProtocolViolation({
+    rawText: fullText,
+    stopReason: finalStopReason,
+    toolNames: toolUseBlocks.map((tool) => tool.name),
+  });
   const usage = finalMessage?.usage
     ? (finalMessage.usage as unknown as Record<string, unknown>)
     : null;
 
   // Parse messages from text (only <message> tags)
   const messages = parseMessages(fullText);
-  const messageTexts = streamingPlainText ? [] : messages.map((m) => m.text);
-  const outsideMessageText = extractMessagePayload(fullText).outsideText;
+  const messageTexts = streamingPlainText
+    ? []
+    : messages.map((message) => stripServerGenerationTaskClaims(message.text)).filter(Boolean);
+  const outsideMessageText = stripServerGenerationTaskClaims(
+    extractMessagePayload(fullText).outsideText,
+  );
 
   if (streamingPlainText) {
     await plainTextStreamer.end();
@@ -312,15 +326,15 @@ export async function streamAndEmitTurn(
   // Fallback: if LLM didn't use <message> tags, emit raw text as message
   // Strip only the agent protocol envelope. Other angle-bracket text may be user-visible code.
   if (!everEnteredMessage && fullText.trim()) {
-    const cleanText = stripMessageEnvelopeTags(fullText).trim();
+    const cleanText = stripServerGenerationTaskClaims(stripMessageEnvelopeTags(fullText));
     if (cleanText) {
       if (!streamingPlainText) {
-        await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
-        await stream.writeSSE({
+        await outputStream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+        await outputStream.writeSSE({
           event: "message_delta",
           data: JSON.stringify({ text: cleanText }),
         });
-        await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+        await outputStream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
       }
       messageTexts.push(cleanText);
     }
@@ -329,7 +343,7 @@ export async function streamAndEmitTurn(
   // Provider responses are not always well-formed: some models put only the first sentence
   // inside <message> and continue the actual answer outside the tag. Do not silently drop it.
   if (everEnteredMessage && outsideMessageText) {
-    await stream.writeSSE({
+    await outputStream.writeSSE({
       event: "message_delta",
       data: JSON.stringify({ text: outsideMessageText }),
     });
@@ -338,16 +352,20 @@ export async function streamAndEmitTurn(
 
   if (messageTexts.length === 0 && toolUseBlocks.length > 0) {
     const fallback = buildToolOnlyFallbackMessage(toolUseBlocks);
-    await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
-    await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text: fallback }) });
-    await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
+    await outputStream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
+    await outputStream.writeSSE({
+      event: "message_delta",
+      data: JSON.stringify({ text: fallback }),
+    });
+    await outputStream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
     messageTexts.push(fallback);
   }
+  await outputStream.flush();
 
   // All tool_use blocks are real actions — emit each one
   const toolStatuses: ToolExecutionStatus[] = [];
   const confirmationRequests: ToolConfirmationRequest[] = [];
-  for (const tool of toolUseBlocks) {
+  for (const tool of protocolViolation ? [] : toolUseBlocks) {
     const confirmationRequest = buildToolConfirmationRequest(tool, {
       generationOverrides: turnCtx.generationOverrides,
     });
@@ -378,6 +396,7 @@ export async function streamAndEmitTurn(
   // Flow control: continue only for synchronous tool results. Async generation tasks are
   // represented by generation_task segments and complete outside the current LLM turn.
   const shouldContinue =
+    !protocolViolation &&
     confirmationRequests.length === 0 &&
     !hasSubmittedAsyncGenerationTask &&
     finalStopReason === "tool_use" &&
@@ -397,6 +416,7 @@ export async function streamAndEmitTurn(
       messageCount: turnMessages.length,
       toolCount: tools.length,
       asyncGenerationSubmitted: hasSubmittedAsyncGenerationTask,
+      protocolViolation,
     },
     "agent llm turn completed",
   );
@@ -436,6 +456,7 @@ export async function streamAndEmitTurn(
     usage,
     requestHash,
     thinkingBlocks,
+    protocolViolation,
     turnLogData,
   };
 }
@@ -458,34 +479,4 @@ function stableStringify(value: unknown): string {
   return `{${entries
     .map(([key, entryValue]) => `${JSON.stringify(key)}:${stableStringify(entryValue)}`)
     .join(",")}}`;
-}
-
-function buildFallbackAssistantContent(
-  thinkingBlocks: string[],
-  rawText: string,
-  toolUseBlocks: ToolUseAction[],
-): Anthropic.ContentBlockParam[] {
-  const assistantContent: Anthropic.ContentBlockParam[] = [];
-  for (const thinking of thinkingBlocks) {
-    assistantContent.push({ type: "thinking", thinking } as Anthropic.ContentBlockParam);
-  }
-  if (rawText) {
-    assistantContent.push({ type: "text", text: rawText });
-  }
-  for (const tool of toolUseBlocks) {
-    assistantContent.push({
-      type: "tool_use",
-      id: tool.toolUseId,
-      name: tool.name,
-      input: tool.input,
-    });
-  }
-  return assistantContent;
-}
-
-function buildToolOnlyFallbackMessage(toolUseBlocks: ToolUseAction[]): string {
-  if (toolUseBlocks.length === 1) {
-    return TOOL_ONLY_FALLBACK_MESSAGES[toolUseBlocks[0].name] ?? "I'll run this action.";
-  }
-  return "I'll run these canvas actions.";
 }

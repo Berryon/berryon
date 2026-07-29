@@ -75,6 +75,13 @@ describe("Agent Events Route", () => {
       runId: run.id,
       projectId: testProject.id,
       userId: testUser.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "[Generation task fake-id] image status=queued" },
+    });
+    await createAgentEvent({
+      runId: run.id,
+      projectId: testProject.id,
+      userId: testUser.id,
       type: "media_result",
       payload: {
         mediaType: "image",
@@ -107,6 +114,7 @@ describe("Agent Events Route", () => {
         taskId: "task-1",
       },
     });
+    expect(JSON.stringify(json.data.events)).not.toContain("fake-id");
     for (const event of json.data.events) {
       expect(() => agentEventSchema.parse(event)).not.toThrow();
     }

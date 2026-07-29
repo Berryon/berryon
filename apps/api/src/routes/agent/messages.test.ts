@@ -14,6 +14,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
+import { ProjectAgentMemoryRepository } from "../../lib/project-agent-memory-repository";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -180,6 +181,25 @@ describe("Agent Messages Route", () => {
       }
     });
 
+    it("hides legacy assistant text that claimed a server generation task", async () => {
+      await insertMessageSegments(testProject.id, testUser.id, "assistant", [
+        { type: "text", content: "Starting generation." },
+        {
+          type: "text",
+          content: "[Generation task fake-id] image status=queued",
+        },
+      ]);
+
+      const res = await createTestApp().request(`/messages?projectId=${testProject.id}`);
+      const json = (await res.json()) as {
+        data: { messages: Array<{ content: AgentMessageSegment[] }> };
+      };
+
+      expect(json.data.messages[0].content).toEqual([
+        { type: "text", content: "Starting generation." },
+      ]);
+    });
+
     it("should return 401 when not authenticated", async () => {
       const { getSessionOrMock } = await import("../../lib/mock-session");
       (getSessionOrMock as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
@@ -231,6 +251,18 @@ describe("Agent Messages Route", () => {
     it("also clears persisted runtime events so reload cannot rehydrate stale cards", async () => {
       await insertMessage(testProject.id, testUser.id, "user", "Hello");
       await insertRuntimeHistory(testProject.id, testUser.id);
+      const memoryRepository = new ProjectAgentMemoryRepository(getDb());
+      await memoryRepository.upsert({
+        projectId: testProject.id,
+        content: {
+          summary: "An old campaign",
+          decisions: [],
+          constraints: ["Keep the old direction"],
+          openLoops: [],
+        },
+        updatedThroughMessageId: null,
+        expectedRevision: 0,
+      });
       expect(await countRuntimeRows(testProject.id, testUser.id)).toEqual({
         runs: 1,
         events: 1,
@@ -261,6 +293,7 @@ describe("Agent Messages Route", () => {
         events: 0,
         steps: 0,
       });
+      expect(await memoryRepository.read(testProject.id)).toBeNull();
     });
 
     it("should return 0 deleted for project with no messages", async () => {

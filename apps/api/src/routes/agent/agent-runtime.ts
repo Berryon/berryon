@@ -14,23 +14,14 @@ import type {
   ToolConfirmationRequest,
   ToolExecutionStatus,
 } from "./emit-action";
+import { buildProtocolCorrectionContent } from "./protocol-guard";
 import { type SSEStream, type TurnResult, streamAndEmitTurn } from "./stream-turn";
 import { getAgentToolDefinition } from "./tool-registry";
 import { type ToolUseAction, buildToolResult } from "./tool-result";
+import { buildAssistantActionSegments } from "./turn-content";
 
 const MAX_TURNS = 20;
 const runtimeLogger = appLogger.child({ component: "agent-runtime" });
-const TOOL_ACTION_LABELS: Record<string, string> = {
-  arrange_shapes: "排列元素",
-  create_character: "创建角色",
-  create_script: "创建脚本",
-  delete_shape: "删除元素",
-  generate_image: "生成图片",
-  generate_video: "生成视频",
-  move_shape: "移动元素",
-  select_shape: "选中元素",
-  update_script: "更新脚本",
-};
 
 type AgentEventPayload<TType extends AgentEvent["type"]> = Extract<
   AgentEvent,
@@ -243,6 +234,7 @@ export async function runAgentRuntime({
   const assistantSegments: AgentMessageSegment[] = [];
   let sessionError: string | undefined;
   let finalRunStatus: "completed" | "waiting_for_confirmation" = "completed";
+  let protocolRetryUsed = false;
 
   const clientAbort = new AbortController();
   stream.onAbort(() => {
@@ -288,26 +280,6 @@ export async function runAgentRuntime({
         tools,
         clientAbort.signal,
       );
-      allMessageTexts.push(...turnResult.messageTexts);
-      assistantSegments.push(
-        ...turnResult.messageTexts.map(
-          (text): AgentMessageSegment => ({
-            type: "text",
-            content: text,
-          }),
-        ),
-      );
-      assistantSegments.push(
-        ...turnResult.toolStatuses
-          .filter((status) => status.generationTask)
-          .map(
-            (status): AgentMessageSegment => ({
-              type: "generation_task",
-              ...status.generationTask!,
-            }),
-          ),
-      );
-      assistantSegments.push(...buildAssistantActionSegments(turnResult.toolStatuses));
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
 
       await db.insert(agentSteps).values({
@@ -320,12 +292,47 @@ export async function runAgentRuntime({
           messageTexts: turnResult.messageTexts,
           toolUseBlocks: turnResult.toolUseBlocks,
           messageContent: turnResult.messageContent,
+          protocolViolation: turnResult.protocolViolation,
           contextBudget,
         },
         requestHash: turnResult.requestHash,
         stopReason: turnResult.turnLogData.stopReason,
         usage: buildStepUsage(turnResult.usage, contextBudget),
       });
+
+      if (turnResult.protocolViolation) {
+        if (protocolRetryUsed) throw new Error("Agent returned an invalid action protocol twice");
+        protocolRetryUsed = true;
+        runtimeLogger.warn({ ...logCtx, turn }, turnResult.protocolViolation);
+        currentMessages.push(
+          { role: "assistant", content: turnResult.assistantContent },
+          {
+            role: "user",
+            content: buildProtocolCorrectionContent(
+              turnResult.protocolViolation,
+              turnResult.toolUseBlocks,
+              turnResult.assistantContent,
+            ) as Anthropic.ContentBlockParam[] | string,
+          },
+        );
+        continue;
+      }
+
+      allMessageTexts.push(...turnResult.messageTexts);
+      assistantSegments.push(
+        ...turnResult.messageTexts.map(
+          (text): AgentMessageSegment => ({ type: "text", content: text }),
+        ),
+        ...turnResult.toolStatuses
+          .filter((status) => status.generationTask)
+          .map(
+            (status): AgentMessageSegment => ({
+              type: "generation_task",
+              ...status.generationTask!,
+            }),
+          ),
+        ...buildAssistantActionSegments(turnResult.toolStatuses),
+      );
       await writeAgentTextEvents(runId, projectId, userId, "assistant", turnResult.messageTexts);
       await writeAgentToolCallEvents(runId, projectId, userId, turnResult.toolUseBlocks);
       await writeAgentToolStatusEvents(runId, projectId, userId, turnResult.toolStatuses);
@@ -385,24 +392,17 @@ export async function runAgentRuntime({
         { role: "assistant" as const, content: turnResult.assistantContent },
       ];
 
-      if (turnResult.toolUseBlocks.length > 0) {
-        const toolResults: Anthropic.ToolResultBlockParam[] = turnResult.toolUseBlocks.map(
-          (tool) => ({
-            type: "tool_result" as const,
-            tool_use_id: tool.toolUseId,
-            content: buildToolResult(tool, turnResult.extraTexts),
-          }),
-        );
-        currentMessages.push({
-          role: "user" as const,
-          content: toolResults as unknown as Anthropic.ContentBlockParam[],
-        });
-      } else {
-        currentMessages.push({
-          role: "user" as const,
-          content: "[System: Actions executed successfully.]",
-        });
-      }
+      const toolResults: Anthropic.ToolResultBlockParam[] = turnResult.toolUseBlocks.map(
+        (tool) => ({
+          type: "tool_result" as const,
+          tool_use_id: tool.toolUseId,
+          content: buildToolResult(tool, turnResult.extraTexts),
+        }),
+      );
+      currentMessages.push({
+        role: "user" as const,
+        content: toolResults as unknown as Anthropic.ContentBlockParam[],
+      });
     }
 
     if (assistantSegments.length > 0) {
@@ -474,19 +474,4 @@ export async function runAgentRuntime({
       error: sessionError,
     });
   }
-}
-
-function buildAssistantActionSegments(statuses: ToolExecutionStatus[]): AgentMessageSegment[] {
-  return statuses
-    .filter((status) => status.status === "error")
-    .map((status): AgentMessageSegment => {
-      const action = {
-        type: status.toolName,
-        label: TOOL_ACTION_LABELS[status.toolName] ?? status.toolName,
-        status: "error" as const,
-        error: status.error,
-        taskId: status.taskId,
-      };
-      return { type: "action", action };
-    });
 }

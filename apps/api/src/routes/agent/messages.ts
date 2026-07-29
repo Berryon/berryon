@@ -4,15 +4,17 @@
  * DELETE / — Clear project chat history
  */
 
+import type { AgentMessageSegment } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
-import { agentMessages, agentRuns } from "../../db/schema";
+import { agentMessages, agentRuns, projectAgentMemories } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { loadAgentMessageHistory } from "./message-history";
+import { stripServerGenerationTaskClaims } from "./protocol-guard";
 
 const querySchema = z.object({
   projectId: z.string().uuid(),
@@ -32,7 +34,7 @@ messagesRoute.get("/", async (c) => {
   const { error } = await verifyProjectAccess(c, projectId, session.user.id);
   if (error) return error;
 
-  const messages = await loadAgentMessageHistory(projectId);
+  const messages = (await loadAgentMessageHistory(projectId)).map(sanitizeStoredMessage);
 
   return ok(c, { messages });
 });
@@ -50,6 +52,8 @@ messagesRoute.delete("/", async (c) => {
   if (error) return error;
 
   const result = await db.transaction(async (tx) => {
+    await tx.delete(projectAgentMemories).where(eq(projectAgentMemories.projectId, projectId));
+
     const deletedMessages = await tx
       .delete(agentMessages)
       .where(and(eq(agentMessages.projectId, projectId), eq(agentMessages.userId, session.user.id)))
@@ -68,5 +72,19 @@ messagesRoute.delete("/", async (c) => {
 
   return ok(c, result);
 });
+
+function sanitizeStoredMessage<T extends { role: string; content: AgentMessageSegment[] }>(
+  message: T,
+): T {
+  if (message.role !== "assistant") return message;
+  const content = message.content.flatMap((segment) => {
+    if (segment.type !== "text" || !segment.content.toLowerCase().includes("[generation task")) {
+      return [segment];
+    }
+    const sanitized = stripServerGenerationTaskClaims(segment.content);
+    return sanitized ? [{ ...segment, content: sanitized }] : [];
+  });
+  return { ...message, content };
+}
 
 export default messagesRoute;

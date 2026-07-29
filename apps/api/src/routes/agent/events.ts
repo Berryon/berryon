@@ -11,6 +11,7 @@ import { agentEvents, agentRuns } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
+import { stripServerGenerationTaskClaims } from "./protocol-guard";
 
 const eventsQuerySchema = z
   .object({
@@ -24,13 +25,33 @@ const eventsQuerySchema = z
 const eventsRoute = new Hono();
 
 function mapEvent(row: typeof agentEvents.$inferSelect) {
+  const payload = sanitizeEventPayload(row);
+  if (!payload) return null;
   return {
     id: row.id,
     runId: row.runId,
     createdAt: row.createdAt,
     type: row.type,
-    payload: row.payload,
+    payload,
   };
+}
+
+function sanitizeEventPayload(row: typeof agentEvents.$inferSelect) {
+  if (row.type !== "text_segment") return row.payload;
+  const payload = row.payload as { role?: unknown; text?: unknown };
+  if (
+    payload.role !== "assistant" ||
+    typeof payload.text !== "string" ||
+    !payload.text.toLowerCase().includes("[generation task")
+  ) {
+    return row.payload;
+  }
+  const text = stripServerGenerationTaskClaims(payload.text);
+  return text ? { ...payload, text } : null;
+}
+
+function mapEvents(rows: Array<typeof agentEvents.$inferSelect>) {
+  return rows.map(mapEvent).filter((event): event is NonNullable<typeof event> => Boolean(event));
 }
 
 eventsRoute.get("/", async (c) => {
@@ -58,7 +79,7 @@ eventsRoute.get("/", async (c) => {
       )
       .orderBy(asc(agentEvents.createdAt), asc(agentEvents.id));
 
-    return ok(c, { events: rows.map(mapEvent) });
+    return ok(c, { events: mapEvents(rows) });
   }
 
   const runId = parsed.data.runId;
@@ -78,7 +99,7 @@ eventsRoute.get("/", async (c) => {
     .where(and(eq(agentEvents.runId, run.id), eq(agentEvents.userId, session.user.id)))
     .orderBy(asc(agentEvents.createdAt), asc(agentEvents.id));
 
-  return ok(c, { events: rows.map(mapEvent) });
+  return ok(c, { events: mapEvents(rows) });
 });
 
 export default eventsRoute;
