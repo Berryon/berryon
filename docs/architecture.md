@@ -336,7 +336,7 @@ Both can coexist in a single response (`tool_choice: "auto"`).
 - OAuth: Google, GitHub (dynamically enabled if credentials configured)
 - Session retrieval in routes: `getSessionOrMock(c)` → returns session or dev mock
 - Dev mode: `DEV_MOCK_SESSION=true` creates a fixed dev user with 10,000 credits
-- Signup bonus: 100 credits via `databaseHooks.user.create.after`
+- Signup bonus: 200 permanent credits via `databaseHooks.user.create.after`
 
 ## Payment Flow
 

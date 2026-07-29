@@ -164,7 +164,7 @@ Email-gated admin panel:
 - Session-based cookies via Better Auth
 - OAuth: Google, GitHub (dynamically enabled based on configured credentials)
 - Dev mode: `DEV_MOCK_SESSION=true` bypasses auth with a fixed test user
-- Signup bonus: 100 credits on registration
+- Signup bonus: 200 permanent credits on registration
 
 ### Credit System
 
