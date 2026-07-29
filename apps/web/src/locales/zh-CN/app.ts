@@ -13,6 +13,7 @@ export const app = {
   sidebar: {
     home: "首页",
     projects: "项目",
+    brandKits: "品牌套件",
     explore: "探索",
     assets: "资产库",
     moodboards: "风格库",

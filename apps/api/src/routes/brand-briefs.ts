@@ -1,18 +1,28 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   bindBrandKitSchema,
+  createBrandKitSchema,
+  deleteBrandKitSchema,
   getBrandBriefSchema,
+  getBrandKitSchema,
   listBrandKitsSchema,
   parseBrandManualSchema,
   saveBrandBriefSchema,
+  unbindBrandKitSchema,
+  updateBrandKitSchema,
 } from "@repo/shared";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import {
   BrandKitNotFoundError,
   bindBrandKit,
+  createBrandKit,
+  deleteBrandKit,
   listBrandKits,
   readBrandBrief,
+  readBrandKit,
+  unbindBrandKit,
+  updateBrandKit,
   writeBrandBrief,
 } from "../lib/brand-brief-store";
 import { MAX_BRAND_MANUAL_BYTES, parseBrandManualBytes } from "../lib/brand-kit-pdf-parser";
@@ -34,6 +44,45 @@ const brandBriefsRoute = new Hono()
 
     return ok(c, { brandKits: await listBrandKits(session.user.id) });
   })
+  .post("/get-kit", zValidator("json", getBrandKitSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    try {
+      const brandKit = await readBrandKit(c.req.valid("json").brandKitId, session.user.id);
+      return ok(c, { brandKit });
+    } catch (readError) {
+      if (readError instanceof BrandKitNotFoundError) {
+        return errors.notFound(c, readError.message);
+      }
+      return errors.internal(c, "Failed to read Brand Kit");
+    }
+  })
+  .post("/create-kit", zValidator("json", createBrandKitSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    try {
+      const brandKit = await createBrandKit(c.req.valid("json").content, session.user.id);
+      return ok(c, { brandKit });
+    } catch {
+      return errors.internal(c, "Failed to create Brand Kit");
+    }
+  })
+  .post("/update-kit", zValidator("json", updateBrandKitSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    const { brandKitId, content } = c.req.valid("json");
+    try {
+      return ok(c, { brandKit: await updateBrandKit(brandKitId, content, session.user.id) });
+    } catch (updateError) {
+      if (updateError instanceof BrandKitNotFoundError) {
+        return errors.notFound(c, updateError.message);
+      }
+      return errors.internal(c, "Failed to update Brand Kit");
+    }
+  })
   .post("/bind-project", zValidator("json", bindBrandKitSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
@@ -50,6 +99,35 @@ const brandBriefsRoute = new Hono()
         return errors.notFound(c, bindError.message);
       }
       return errors.internal(c, "Failed to bind Brand Kit");
+    }
+  })
+  .post("/unbind-project", zValidator("json", unbindBrandKitSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    const { projectId } = c.req.valid("json");
+    const { error } = await verifyProjectAccess(c, projectId, session.user.id);
+    if (error) return error;
+
+    try {
+      await unbindBrandKit(projectId, session.user.id);
+      return ok(c, { unbound: true });
+    } catch {
+      return errors.internal(c, "Failed to unbind Brand Kit");
+    }
+  })
+  .post("/delete-kit", zValidator("json", deleteBrandKitSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    try {
+      const projectCount = await deleteBrandKit(c.req.valid("json").brandKitId, session.user.id);
+      return ok(c, { deleted: true as const, projectCount });
+    } catch (deleteError) {
+      if (deleteError instanceof BrandKitNotFoundError) {
+        return errors.notFound(c, deleteError.message);
+      }
+      return errors.internal(c, "Failed to delete Brand Kit");
     }
   })
   .post("/get", zValidator("json", getBrandBriefSchema), async (c) => {
@@ -90,7 +168,7 @@ const brandBriefsRoute = new Hono()
         return errors.badRequest(c, "Invalid multipart form");
       }
       const parsed = parseBrandManualSchema.safeParse({
-        projectId: rawForm.get("projectId"),
+        projectId: rawForm.get("projectId") || undefined,
         locale: rawForm.get("locale") || undefined,
         file: rawForm.get("file"),
       });
@@ -99,8 +177,10 @@ const brandBriefsRoute = new Hono()
       }
 
       const { projectId, locale = "zh-CN", file } = parsed.data;
-      const { error } = await verifyProjectAccess(c, projectId, session.user.id);
-      if (error) return error;
+      if (projectId) {
+        const { error } = await verifyProjectAccess(c, projectId, session.user.id);
+        if (error) return error;
+      }
 
       if (!(file instanceof File)) return errors.badRequest(c, "PDF file is required");
       if (file.size > MAX_BRAND_MANUAL_BYTES) {

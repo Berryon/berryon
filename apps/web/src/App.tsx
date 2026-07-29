@@ -30,6 +30,12 @@ const HomePage = lazy(() => import("./pages/home/index").then((m) => ({ default:
 const ProjectsPage = lazy(() =>
   import("./pages/dashboard/projects").then((m) => ({ default: m.ProjectsPage })),
 );
+const BrandKitsPage = lazy(() =>
+  import("./pages/brand-kits/index").then((m) => ({ default: m.BrandKitsPage })),
+);
+const BrandKitEditorPage = lazy(() =>
+  import("./pages/brand-kits/editor").then((m) => ({ default: m.BrandKitEditorPage })),
+);
 const AssetsPage = lazy(() =>
   import("./pages/assets/index").then((m) => ({ default: m.AssetsPage })),
 );
@@ -209,6 +215,30 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <ProjectsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.BRAND_KITS}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <BrandKitsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.BRAND_KIT_NEW}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <BrandKitEditorPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={ROUTES.BRAND_KIT_DETAIL}
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <BrandKitEditorPage />
                     </Suspense>
                   }
                 />

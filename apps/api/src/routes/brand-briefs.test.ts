@@ -35,7 +35,7 @@ type BrandBriefJson = {
 
 type BrandKitListJson = {
   success: true;
-  data: { brandKits: Array<{ id: string; name: string }> };
+  data: { brandKits: Array<{ id: string; name: string; projectCount: number }> };
 };
 
 function createTestApp() {
@@ -44,9 +44,9 @@ function createTestApp() {
   return app;
 }
 
-function makeManualForm(projectId: string) {
+function makeManualForm(projectId?: string) {
   const form = new FormData();
-  form.append("projectId", projectId);
+  if (projectId) form.append("projectId", projectId);
   form.append("locale", "en");
   form.append("file", new File(["%PDF-test"], "brand-manual.pdf", { type: "application/pdf" }));
   return form;
@@ -129,6 +129,26 @@ describe("brand brief routes", () => {
       success: true,
       data: { brandKit: { brandName: "Mallow" }, warnings: [] },
     });
+  });
+
+  it("parses a PDF manual without requiring a project", async () => {
+    parserMocks.parseBrandManualBytes.mockResolvedValue({
+      brandKit: {
+        brandName: "Mallow",
+        primaryColors: [],
+        supportingColors: [],
+        guidelineText: "",
+      },
+      warnings: [],
+    });
+
+    const res = await createTestApp().request("/brand-briefs/parse-manual", {
+      method: "POST",
+      body: makeManualForm(),
+    });
+
+    expect(res.status).toBe(200);
+    expect(parserMocks.parseBrandManualBytes).toHaveBeenCalledOnce();
   });
 
   it("rejects an oversized multipart body before parsing it", async () => {
@@ -287,7 +307,7 @@ describe("brand brief routes", () => {
     });
     const listed = (await list.json()) as BrandKitListJson;
     expect(listed.data.brandKits).toEqual([
-      expect.objectContaining({ id: brandKitId, name: "Luma Skin" }),
+      expect.objectContaining({ id: brandKitId, name: "Luma Skin", projectCount: 1 }),
     ]);
 
     const otherProject = await createTestProject("test-user-id", { name: "Other Project" });
@@ -309,6 +329,14 @@ describe("brand brief routes", () => {
       brandKitId,
       identity: { name: "Luma Skin" },
     });
+
+    const updatedList = await app.request("/brand-briefs/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const updatedListed = (await updatedList.json()) as BrandKitListJson;
+    expect(updatedListed.data.brandKits[0]?.projectCount).toBe(2);
   });
 
   it("does not list or bind draft Brand Kits", async () => {

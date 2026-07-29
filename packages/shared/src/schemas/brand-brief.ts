@@ -18,7 +18,7 @@ export const brandKitExtractionSchema = z.object({
 });
 
 export const parseBrandManualSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.string().uuid().optional(),
   locale: z.enum(["zh-CN", "en"]).optional(),
   file: z.any(),
 });
@@ -188,12 +188,48 @@ export const bindBrandKitSchema = z.object({
   brandKitId: z.string().uuid(),
 });
 
+export const getBrandKitSchema = z.object({
+  brandKitId: z.string().uuid(),
+});
+
+export const createBrandKitSchema = z.object({
+  content: brandKitContentSchema,
+});
+
+export const updateBrandKitSchema = z.object({
+  brandKitId: z.string().uuid(),
+  content: brandKitContentSchema,
+});
+
+export const deleteBrandKitSchema = z.object({
+  brandKitId: z.string().uuid(),
+});
+
+export const unbindBrandKitSchema = z.object({
+  projectId: z.string().uuid(),
+});
+
 export const brandKitSummarySchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   status: z.enum(["draft", "ready"]),
   primaryColors: z.array(brandColorSchema),
+  primaryFontId: brandFontIdSchema.optional(),
+  projectCount: z.number().int().nonnegative(),
   updatedAt: z.string().datetime(),
+});
+
+export const brandKitDetailSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  content: brandKitContentSchema,
+  projectCount: z.number().int().nonnegative(),
+  updatedAt: z.string().datetime(),
+});
+
+export const deleteBrandKitResponseSchema = z.object({
+  deleted: z.literal(true),
+  projectCount: z.number().int().nonnegative(),
 });
 
 export const brandBriefResponseSchema = z.object({
@@ -213,4 +249,11 @@ export type BrandContext = z.infer<typeof brandContextSchema>;
 export type GetBrandBrief = z.infer<typeof getBrandBriefSchema>;
 export type SaveBrandBrief = z.infer<typeof saveBrandBriefSchema>;
 export type BindBrandKit = z.infer<typeof bindBrandKitSchema>;
+export type GetBrandKit = z.infer<typeof getBrandKitSchema>;
+export type CreateBrandKit = z.infer<typeof createBrandKitSchema>;
+export type UpdateBrandKit = z.infer<typeof updateBrandKitSchema>;
+export type DeleteBrandKit = z.infer<typeof deleteBrandKitSchema>;
+export type UnbindBrandKit = z.infer<typeof unbindBrandKitSchema>;
+export type BrandKitDetail = z.infer<typeof brandKitDetailSchema>;
+export type DeleteBrandKitResponse = z.infer<typeof deleteBrandKitResponseSchema>;
 export type BrandBriefResponse = z.infer<typeof brandBriefResponseSchema>;

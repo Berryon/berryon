@@ -14,6 +14,7 @@ const ALL_NAMESPACES = [
   "starterCases",
   "admin",
   "canvas",
+  "brandKits",
   "assets",
   "editTextLab",
 ] as const;
@@ -37,6 +38,7 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     starterCases: () => import("../locales/en/starter-cases").then((m) => m.starterCases),
     admin: () => import("../locales/en/admin").then((m) => m.admin),
     canvas: () => import("../locales/en/canvas").then((m) => m.canvas),
+    brandKits: () => import("../locales/en/brand-kits").then((m) => m.brandKits),
     assets: () => import("../locales/en/assets").then((m) => m.assets),
     editTextLab: () => import("../locales/en/edit-text-lab").then((m) => m.editTextLab),
   },
@@ -52,6 +54,7 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     starterCases: () => import("../locales/zh-CN/starter-cases").then((m) => m.starterCases),
     admin: () => import("../locales/zh-CN/admin").then((m) => m.admin),
     canvas: () => import("../locales/zh-CN/canvas").then((m) => m.canvas),
+    brandKits: () => import("../locales/zh-CN/brand-kits").then((m) => m.brandKits),
     assets: () => import("../locales/zh-CN/assets").then((m) => m.assets),
     editTextLab: () => import("../locales/zh-CN/edit-text-lab").then((m) => m.editTextLab),
   },

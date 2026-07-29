@@ -1,28 +1,9 @@
+import { AssetUploadInput, useAssetUpload } from "@/components/assets/asset-upload";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { ImageIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import type { BrandBrief, BrandReference } from "@repo/shared";
-import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-
-const MAX_LOCAL_REFERENCE_SIZE = 2 * 1024 * 1024;
-
-function createReferenceId() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `brand-ref-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
 
 interface BrandReferenceAssetsProps {
   title: string;
@@ -46,39 +27,26 @@ export function BrandReferenceAssets({
   onChange,
 }: BrandReferenceAssetsProps) {
   const { t } = useTranslation("canvas");
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFiles = async (files: FileList | null) => {
-    if (!files) return;
-    const addedReferences: BrandReference[] = [];
-
-    for (const file of Array.from(files)) {
-      if (!file.type.startsWith("image/")) continue;
-      if (file.size > MAX_LOCAL_REFERENCE_SIZE) {
-        toast.error(
-          t("brandSetup.references.fileTooLarge", {
-            size: Math.round(MAX_LOCAL_REFERENCE_SIZE / 1024 / 1024),
-          }),
-        );
-        continue;
-      }
-
-      addedReferences.push({
-        id: createReferenceId(),
-        type: defaultType,
-        url: await readFileAsDataUrl(file),
-        note: file.name,
-        useAsGenerationReference: true,
-      });
-    }
-
-    if (addedReferences.length > 0) {
+  const { handleFiles, inputRef, openFilePicker } = useAssetUpload({
+    accept: "image/*",
+    onUploaded: (asset) => {
+      const url = asset.r2Url;
+      if (!url) throw new Error(t("brandSetup.references.uploadFailed"));
       onChange((current) => ({
         ...current,
-        references: [...current.references, ...addedReferences],
+        references: [
+          ...current.references,
+          {
+            id: asset.id,
+            type: defaultType,
+            url,
+            note: asset.title,
+            useAsGenerationReference: true,
+          },
+        ],
       }));
-    }
-  };
+    },
+  });
 
   return (
     <section className="rounded-lg border border-border bg-card p-4">
@@ -92,22 +60,12 @@ export function BrandReferenceAssets({
           variant="secondary"
           size="sm"
           className="shrink-0"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={openFilePicker}
         >
           <UploadSimpleIcon className="mr-2 h-4 w-4" />
           {uploadLabel}
         </Button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          className="hidden"
-          accept="image/*"
-          multiple
-          onChange={(event) => {
-            handleFiles(event.target.files);
-            event.target.value = "";
-          }}
-        />
+        <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} accept="image/*" />
       </div>
 
       {references.length > 0 ? (

@@ -13,6 +13,7 @@ export const app = {
   sidebar: {
     home: "Home",
     projects: "Projects",
+    brandKits: "Brand Kits",
     explore: "Explore",
     assets: "Assets",
     moodboards: "Moodboards",

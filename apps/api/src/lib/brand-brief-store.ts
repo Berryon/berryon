@@ -3,12 +3,13 @@ import {
   type BrandColor,
   type BrandContext,
   type BrandKitContent,
+  type BrandKitDetail,
   type BrandKitSummary,
   brandBriefSchema,
   brandKitContentSchema,
   buildBrandFontPrompt,
 } from "@repo/shared";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { brandKits, projects } from "../db/schema";
 
@@ -33,6 +34,27 @@ function toProjectBrief(
   });
 }
 
+function toBrandKitDetail(
+  kit: { id: string; name: string; content: BrandKitContent; updatedAt: Date },
+  projectCount: number,
+): BrandKitDetail {
+  return {
+    id: kit.id,
+    name: kit.name,
+    content: kit.content,
+    projectCount,
+    updatedAt: kit.updatedAt.toISOString(),
+  };
+}
+
+async function countBrandKitProjects(brandKitId: string) {
+  const [result] = await db
+    .select({ projectCount: count() })
+    .from(projects)
+    .where(and(eq(projects.brandKitId, brandKitId), isNull(projects.deletedAt)));
+  return result?.projectCount ?? 0;
+}
+
 export async function readBrandBrief(projectId: string) {
   const [record] = await db
     .select({
@@ -54,11 +76,27 @@ export async function readBrandBrief(projectId: string) {
 }
 
 export async function listBrandKits(userId: string): Promise<BrandKitSummary[]> {
-  const records = await db
-    .select()
-    .from(brandKits)
-    .where(eq(brandKits.userId, userId))
-    .orderBy(desc(brandKits.updatedAt), desc(brandKits.id));
+  const [records, projectCounts] = await Promise.all([
+    db
+      .select()
+      .from(brandKits)
+      .where(eq(brandKits.userId, userId))
+      .orderBy(desc(brandKits.updatedAt), desc(brandKits.id)),
+    db
+      .select({ brandKitId: projects.brandKitId, projectCount: count() })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.userId, userId),
+          isNotNull(projects.brandKitId),
+          isNull(projects.deletedAt),
+        ),
+      )
+      .groupBy(projects.brandKitId),
+  ]);
+  const countsByBrandKit = new Map(
+    projectCounts.map(({ brandKitId, projectCount }) => [brandKitId, projectCount]),
+  );
 
   return records
     .filter((record) => record.content.status === "ready")
@@ -67,8 +105,43 @@ export async function listBrandKits(userId: string): Promise<BrandKitSummary[]> 
       name: record.name,
       status: record.content.status,
       primaryColors: record.content.visualDirection.primaryColors,
+      primaryFontId: record.content.visualDirection.typography.primaryFontId,
+      projectCount: countsByBrandKit.get(record.id) ?? 0,
       updatedAt: record.updatedAt.toISOString(),
     }));
+}
+
+export async function readBrandKit(brandKitId: string, userId: string) {
+  const [kit] = await db
+    .select()
+    .from(brandKits)
+    .where(and(eq(brandKits.id, brandKitId), eq(brandKits.userId, userId)))
+    .limit(1);
+  if (!kit) throw new BrandKitNotFoundError();
+  return toBrandKitDetail(kit, await countBrandKitProjects(kit.id));
+}
+
+export async function createBrandKit(contentInput: BrandKitContent, userId: string) {
+  const content = brandKitContentSchema.parse(contentInput);
+  const name = content.identity.name.trim() || "Untitled Brand Kit";
+  const [created] = await db.insert(brandKits).values({ userId, name, content }).returning();
+  return toBrandKitDetail(created, 0);
+}
+
+export async function updateBrandKit(
+  brandKitId: string,
+  contentInput: BrandKitContent,
+  userId: string,
+) {
+  const content = brandKitContentSchema.parse(contentInput);
+  const name = content.identity.name.trim() || "Untitled Brand Kit";
+  const [updated] = await db
+    .update(brandKits)
+    .set({ name, content, updatedAt: new Date() })
+    .where(and(eq(brandKits.id, brandKitId), eq(brandKits.userId, userId)))
+    .returning();
+  if (!updated) throw new BrandKitNotFoundError();
+  return toBrandKitDetail(updated, await countBrandKitProjects(updated.id));
 }
 
 export async function bindBrandKit(projectId: string, brandKitId: string, userId: string) {
@@ -85,6 +158,30 @@ export async function bindBrandKit(projectId: string, brandKitId: string, userId
     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
 
   return toProjectBrief(projectId, kit);
+}
+
+export async function unbindBrandKit(projectId: string, userId: string) {
+  await db
+    .update(projects)
+    .set({ brandKitId: null, updatedAt: new Date() })
+    .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
+}
+
+export async function deleteBrandKit(brandKitId: string, userId: string) {
+  const [ownedKit] = await db
+    .select({ id: brandKits.id })
+    .from(brandKits)
+    .where(and(eq(brandKits.id, brandKitId), eq(brandKits.userId, userId)))
+    .limit(1);
+  if (!ownedKit) throw new BrandKitNotFoundError();
+
+  const projectCount = await countBrandKitProjects(brandKitId);
+  const [deleted] = await db
+    .delete(brandKits)
+    .where(and(eq(brandKits.id, brandKitId), eq(brandKits.userId, userId)))
+    .returning({ id: brandKits.id });
+  if (!deleted) throw new BrandKitNotFoundError();
+  return projectCount;
 }
 
 export async function writeBrandBrief(projectId: string, userId: string, brief: BrandBrief) {
@@ -170,6 +267,7 @@ function buildPromptPrefix(brief: BrandBrief): string {
   return [
     `Brand context: ${brief.identity.name || "Unnamed brand"}.`,
     brief.identity.positioning ? `Positioning: ${brief.identity.positioning}.` : "",
+    brief.identity.audience ? `Audience: ${brief.identity.audience}.` : "",
     brief.visualDirection.styleSummary
       ? `Visual style: ${brief.visualDirection.styleSummary}.`
       : "",

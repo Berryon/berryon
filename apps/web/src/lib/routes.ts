@@ -13,6 +13,9 @@ export const ROUTES = {
 
   // Protected routes - App
   PROJECTS: "/projects",
+  BRAND_KITS: "/brand-kits",
+  BRAND_KIT_NEW: "/brand-kits/new",
+  BRAND_KIT_DETAIL: "/brand-kits/:brandKitId",
   ASSETS: "/assets",
   MOODBOARDS: "/moodboards",
   MOODBOARD_DETAIL: "/moodboards/:id",
@@ -45,6 +48,10 @@ export function getNewCanvasRoute(
 
 export function getBrandSetupRoute(projectId: string): string {
   return `/brand-setup/${projectId}`;
+}
+
+export function getBrandKitRoute(brandKitId: string): string {
+  return `/brand-kits/${encodeURIComponent(brandKitId)}`;
 }
 
 export function getMoodboardRoute(moodboardId: string): string {

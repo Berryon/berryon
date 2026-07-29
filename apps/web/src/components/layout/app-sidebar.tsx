@@ -19,6 +19,7 @@ import {
   ImagesSquare,
   Kanban,
   Megaphone,
+  Palette,
   Plus,
   Sidebar,
 } from "@phosphor-icons/react";
@@ -122,6 +123,7 @@ export function AppSidebar({
   const navItems: SidebarNavItem[] = [
     { title: t("sidebar.home"), href: ROUTES.HOME, icon: House },
     { title: t("sidebar.projects"), href: ROUTES.PROJECTS, icon: Kanban },
+    { title: t("sidebar.brandKits"), href: ROUTES.BRAND_KITS, icon: Palette },
     { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: ImageSquare },
     { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
     { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },

@@ -39,3 +39,11 @@ test("app sidebar commerce labels have matching English and Chinese locale keys"
 
   assert.deepEqual(missingKeys, []);
 });
+
+test("app sidebar places Brand Kits directly after Projects", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "app-sidebar.tsx"), "utf8");
+
+  assert.match(source, /sidebar\.projects[\s\S]*sidebar\.brandKits[\s\S]*sidebar\.explore/);
+  assert.equal(enApp.sidebar.brandKits, "Brand Kits");
+  assert.equal(zhCnApp.sidebar.brandKits, "品牌套件");
+});
