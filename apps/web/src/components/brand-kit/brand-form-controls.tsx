@@ -97,6 +97,7 @@ export function ColorPaletteEditor({
   usagePlaceholder,
   deleteLabel,
   defaultHex,
+  showUsage = true,
   onChange,
 }: {
   title: string;
@@ -106,6 +107,7 @@ export function ColorPaletteEditor({
   usagePlaceholder: string;
   deleteLabel: string;
   defaultHex: string;
+  showUsage?: boolean;
   onChange: (colors: BrandColor[]) => void;
 }) {
   const updateColor = (index: number, patch: Partial<BrandColor>) => {
@@ -131,9 +133,16 @@ export function ColorPaletteEditor({
       </div>
       <div className="space-y-2">
         {colors.map((color, index) => (
-          <div key={`${color.hex}-${index}`} className="grid grid-cols-[32px_1fr_1fr_32px] gap-2">
+          <div
+            key={`${color.hex}-${index}`}
+            className={cn(
+              "grid gap-2",
+              showUsage ? "grid-cols-[32px_1fr_1fr_32px]" : "grid-cols-[32px_1fr_32px]",
+            )}
+          >
             <input
               type="color"
+              aria-label={`${title} ${index + 1}`}
               value={isHexColor(color.hex) ? color.hex : defaultHex}
               className="h-9 w-8 cursor-pointer rounded border border-input bg-background p-1"
               onChange={(event) => updateColor(index, { hex: event.target.value.toUpperCase() })}
@@ -143,11 +152,13 @@ export function ColorPaletteEditor({
               placeholder={namePlaceholder}
               onChange={(event) => updateColor(index, { name: event.target.value })}
             />
-            <Input
-              value={color.usage ?? ""}
-              placeholder={usagePlaceholder}
-              onChange={(event) => updateColor(index, { usage: event.target.value })}
-            />
+            {showUsage ? (
+              <Input
+                value={color.usage ?? ""}
+                placeholder={usagePlaceholder}
+                onChange={(event) => updateColor(index, { usage: event.target.value })}
+              />
+            ) : null}
             <Button
               type="button"
               variant="ghost"

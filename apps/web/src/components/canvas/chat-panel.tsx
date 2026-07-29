@@ -1,6 +1,8 @@
 import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentEvents } from "@/hooks/use-agent-events";
 import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
+import type { BrandBindingStatus } from "@/lib/brand-brief";
+import { getBrandSetupRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   AGENT_PANEL_MAX_WIDTH,
@@ -8,16 +10,24 @@ import {
   useAgentStore,
 } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { SparkleIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import {
+  SparkleIcon,
+  SpinnerGapIcon,
+  TrashIcon,
+  WarningCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import type { BrandContext } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { AgentIcon } from "./agent-icon";
 import { ChatPanelComposer } from "./chat-panel-composer";
 import { ChatPanelContent } from "./chat-panel-content";
 
 interface ChatPanelProps {
   brandContext: BrandContext | null;
+  brandBindingStatus: BrandBindingStatus;
 }
 
 function preventHorizontalSwipe(event: React.WheelEvent) {
@@ -42,21 +52,64 @@ function ChatTriggerButton() {
   );
 }
 
-function BrandContextStrip({ brandContext }: ChatPanelProps) {
+function BrandContextStrip({ brandContext, brandBindingStatus }: ChatPanelProps) {
   const { t } = useTranslation("canvas");
-  if (!brandContext) return null;
+  const projectId = useAIStore((state) => state.projectId);
+
+  if (brandBindingStatus === "checking") {
+    return (
+      <div
+        aria-live="polite"
+        data-brand-status="checking"
+        className="mx-3 mb-2 flex items-center gap-2 rounded-[12px] border border-border/70 bg-background/55 px-3 py-2 text-xs text-muted-foreground"
+      >
+        <SpinnerGapIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
+        <span>{t("brandSetup.chat.contextChecking")}</span>
+      </div>
+    );
+  }
+
+  if (brandBindingStatus === "bound" && brandContext) {
+    return (
+      <div
+        aria-live="polite"
+        data-brand-status="bound"
+        className="mx-3 mb-2 flex items-center gap-2 rounded-[12px] border border-border/70 bg-background/55 px-3 py-2 text-xs text-muted-foreground"
+      >
+        <SparkleIcon className="h-3.5 w-3.5 shrink-0 text-foreground" />
+        <span className="min-w-0 truncate">
+          {t("brandSetup.chat.contextStrip", { brandName: brandContext.brandName })}
+        </span>
+      </div>
+    );
+  }
+
+  const messageKey =
+    brandBindingStatus === "error"
+      ? "brandSetup.chat.contextError"
+      : "brandSetup.chat.contextUnbound";
 
   return (
-    <div className="mx-3 mb-2 flex items-center gap-2 rounded-[12px] border border-border/70 bg-background/55 px-3 py-2 text-xs text-muted-foreground">
-      <SparkleIcon className="h-3.5 w-3.5 shrink-0 text-foreground" />
-      <span className="min-w-0 truncate">
-        {t("brandSetup.chat.contextStrip", { brandName: brandContext.brandName })}
-      </span>
+    <div
+      aria-live="polite"
+      data-brand-status={brandBindingStatus}
+      className="mx-3 mb-2 flex items-center gap-2 rounded-[12px] border border-border/70 bg-background/55 px-3 py-2 text-xs text-muted-foreground"
+    >
+      <WarningCircleIcon className="h-3.5 w-3.5 shrink-0" />
+      <span className="min-w-0 flex-1">{t(messageKey)}</span>
+      {projectId ? (
+        <Link
+          to={getBrandSetupRoute(projectId)}
+          className="shrink-0 font-medium text-foreground underline-offset-2 hover:underline"
+        >
+          {t("brandSetup.chat.contextSetup")}
+        </Link>
+      ) : null}
     </div>
   );
 }
 
-function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
+function ChatPanelExpanded({ brandContext, brandBindingStatus }: ChatPanelProps) {
   const {
     closePanel,
     clearHistory,
@@ -219,7 +272,7 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
       <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
         <div className="relative">
-          <BrandContextStrip brandContext={brandContext} />
+          <BrandContextStrip brandContext={brandContext} brandBindingStatus={brandBindingStatus} />
           <ChatPanelComposer />
         </div>
       </div>
@@ -227,8 +280,12 @@ function ChatPanelExpanded({ brandContext }: ChatPanelProps) {
   );
 }
 
-export function ChatPanel({ brandContext }: ChatPanelProps) {
+export function ChatPanel({ brandContext, brandBindingStatus }: ChatPanelProps) {
   const isOpen = useAgentStore((s) => s.isOpen);
 
-  return isOpen ? <ChatPanelExpanded brandContext={brandContext} /> : <ChatTriggerButton />;
+  return isOpen ? (
+    <ChatPanelExpanded brandContext={brandContext} brandBindingStatus={brandBindingStatus} />
+  ) : (
+    <ChatTriggerButton />
+  );
 }

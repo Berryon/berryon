@@ -1,6 +1,5 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ImageIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import type { BrandBrief, BrandReference } from "@repo/shared";
 import { useRef } from "react";
@@ -32,7 +31,6 @@ interface BrandReferenceAssetsProps {
   emptyTitle: string;
   emptyDescription: string;
   defaultType: BrandReference["type"];
-  allowedTypes: readonly BrandReference["type"][];
   references: BrandReference[];
   onChange: (updater: (current: BrandBrief) => BrandBrief) => void;
 }
@@ -44,7 +42,6 @@ export function BrandReferenceAssets({
   emptyTitle,
   emptyDescription,
   defaultType,
-  allowedTypes,
   references,
   onChange,
 }: BrandReferenceAssetsProps) {
@@ -116,12 +113,7 @@ export function BrandReferenceAssets({
       {references.length > 0 ? (
         <div className="grid grid-cols-2 gap-3">
           {references.map((reference) => (
-            <ReferenceCard
-              key={reference.id}
-              reference={reference}
-              allowedTypes={allowedTypes}
-              onChange={onChange}
-            />
+            <ReferenceCard key={reference.id} reference={reference} onChange={onChange} />
           ))}
         </div>
       ) : (
@@ -139,79 +131,37 @@ export function BrandReferenceAssets({
 
 function ReferenceCard({
   reference,
-  allowedTypes,
   onChange,
 }: {
   reference: BrandReference;
-  allowedTypes: readonly BrandReference["type"][];
   onChange: (updater: (current: BrandBrief) => BrandBrief) => void;
 }) {
   const { t } = useTranslation("canvas");
-  const updateReference = (patch: Partial<BrandReference>) => {
-    onChange((current) => ({
-      ...current,
-      references: current.references.map((item) =>
-        item.id === reference.id ? { ...item, ...patch } : item,
-      ),
-    }));
-  };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-background/80">
-      <div className="aspect-[4/3] bg-muted">
+    <div className="relative overflow-hidden rounded-lg border border-border bg-muted">
+      <div className="aspect-[4/3]">
         <CdnImage
           src={reference.url}
           alt={reference.note ?? ""}
           className="h-full w-full object-cover"
         />
       </div>
-      <div className="space-y-2 p-2">
-        <div className="flex gap-2">
-          <select
-            value={reference.type}
-            className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
-            onChange={(event) =>
-              updateReference({ type: event.target.value as BrandReference["type"] })
-            }
-          >
-            {allowedTypes.map((type) => (
-              <option key={type} value={type}>
-                {t(`brandSetup.referenceTypes.${type}`)}
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("brandSetup.references.delete")}
-            className="h-9 w-9 shrink-0"
-            onClick={() =>
-              onChange((current) => ({
-                ...current,
-                references: current.references.filter((item) => item.id !== reference.id),
-              }))
-            }
-          >
-            <TrashIcon className="h-4 w-4" />
-          </Button>
-        </div>
-        <Input
-          value={reference.note ?? ""}
-          placeholder={t("brandSetup.references.notePlaceholder")}
-          onChange={(event) => updateReference({ note: event.target.value })}
-        />
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={reference.useAsGenerationReference}
-            onChange={(event) =>
-              updateReference({ useAsGenerationReference: event.target.checked })
-            }
-          />
-          {t("brandSetup.references.useForGeneration")}
-        </label>
-      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        aria-label={t("brandSetup.references.delete")}
+        className="absolute right-2 top-2 h-8 w-8"
+        onClick={() =>
+          onChange((current) => ({
+            ...current,
+            references: current.references.filter((item) => item.id !== reference.id),
+          }))
+        }
+      >
+        <TrashIcon className="h-4 w-4" />
+      </Button>
     </div>
   );
 }

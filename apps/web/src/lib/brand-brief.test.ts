@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  applyBrandKitExtraction,
   buildBrandContextForAgent,
   buildReferenceStrategy,
   createDraftBrandBrief,
+  getBrandBindingStatus,
   mergeBrandPromptPrefix,
   normalizeBrandBrief,
+  shouldRedirectToBrandSetup,
 } from "./brand-brief";
 
 const projectId = "00000000-0000-0000-0000-000000000001";
@@ -28,6 +31,7 @@ function makeReadyBrief() {
       secondaryColors: [{ name: "Sage", hex: "#9EB7AA", usage: "accent" }],
       neutralColors: [{ name: "Ink", hex: "#09090B", usage: "text" }],
       typography: {
+        primaryFontId: "inter" as const,
         fontFamilies: ["Inter"],
         personality: "Modern sans-serif",
         hierarchyNotes: "Medium weight headings",
@@ -85,6 +89,36 @@ test("createDraftBrandBrief returns a version 1 draft", () => {
   assert.equal(draft.projectId, projectId);
   assert.equal(draft.status, "draft");
   assert.deepEqual(draft.visualDirection.primaryColors, []);
+  assert.equal(draft.visualDirection.typography.primaryFontId, undefined);
+});
+
+test("getBrandBindingStatus never reports stale data while the server check is running", () => {
+  assert.equal(getBrandBindingStatus(true, true, makeReadyBrief()), "checking");
+  assert.equal(getBrandBindingStatus(false, true, makeReadyBrief()), "error");
+  assert.equal(getBrandBindingStatus(false, false, makeReadyBrief()), "bound");
+  assert.equal(getBrandBindingStatus(false, false, null), "unbound");
+});
+
+test("shouldRedirectToBrandSetup never redirects a ready kit during refresh", () => {
+  assert.equal(shouldRedirectToBrandSetup(true, false, makeReadyBrief()), false);
+  assert.equal(shouldRedirectToBrandSetup(false, false, makeReadyBrief()), false);
+  assert.equal(shouldRedirectToBrandSetup(false, false, createDraftBrandBrief(projectId)), true);
+});
+
+test("applyBrandKitExtraction replaces four parsed fields and preserves the rest", () => {
+  const brief = makeReadyBrief();
+  const next = applyBrandKitExtraction(brief, {
+    brandName: "Mallow",
+    primaryColors: [{ hex: "#123456" }],
+    supportingColors: [],
+    guidelineText: "Keep layouts airy.",
+  });
+
+  assert.equal(next.identity.name, "Mallow");
+  assert.equal(next.visualDirection.styleSummary, "Keep layouts airy.");
+  assert.deepEqual(next.visualDirection.primaryColors, [{ hex: "#123456" }]);
+  assert.deepEqual(next.visualDirection.secondaryColors, brief.visualDirection.secondaryColors);
+  assert.deepEqual(next.references, brief.references);
 });
 
 test("buildBrandContextForAgent includes ready brand facts", () => {
@@ -100,7 +134,11 @@ test("buildBrandContextForAgent includes ready brand facts", () => {
   assert.equal(context.layoutSystem.density, "medium");
   assert.ok(context.voice.tone.includes("calm"));
   assert.equal(context.references[0].note, "Primary logo");
-  assert.match(context.agentSummary.promptPrefix, /premium clinical skincare/);
+  assert.match(context.agentSummary.promptPrefix, /Premium clinical skincare/);
+  assert.match(
+    context.agentSummary.promptPrefix,
+    /Typography: use Inter for all visible text\. Do not substitute another typeface\./,
+  );
 });
 
 test("buildReferenceStrategy summarizes references without dumping image data", () => {

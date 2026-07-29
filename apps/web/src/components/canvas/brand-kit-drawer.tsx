@@ -9,7 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useSaveBrandBrief } from "@/hooks/use-brand-brief";
-import { buildPromptPrefix, buildReferenceStrategy, normalizeBrandBrief } from "@/lib/brand-brief";
+import { normalizeBrandBrief } from "@/lib/brand-brief";
 import type { BrandBrief } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,18 +44,6 @@ export function BrandKitDrawer({ brandBrief, open, onOpenChange }: BrandKitDrawe
 
   const updateDraft = (updater: (current: ReadyBrandBrief) => ReadyBrandBrief) => {
     setDraft((current) => (current ? updater(current) : current));
-  };
-
-  const applySuggestedSummary = () => {
-    updateDraft((current) => ({
-      ...current,
-      agentSummary: {
-        ...current.agentSummary,
-        promptPrefix: buildPromptPrefix(current),
-        referenceStrategy: buildReferenceStrategy(current),
-        updatedAt: new Date().toISOString(),
-      },
-    }));
   };
 
   const handleSave = async () => {
@@ -94,7 +82,6 @@ export function BrandKitDrawer({ brandBrief, open, onOpenChange }: BrandKitDrawe
           <BrandBriefForm
             brief={draft}
             layout="stack"
-            onApplySuggestedSummary={applySuggestedSummary}
             onChange={(updater) =>
               updateDraft((current) => ({
                 ...updater(current),

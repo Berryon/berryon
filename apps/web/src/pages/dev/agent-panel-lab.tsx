@@ -187,7 +187,7 @@ function ResizableDockLab() {
         isSaving={false}
         saveStatus="saved"
       />
-      <ChatPanel brandContext={null} />
+      <ChatPanel brandContext={null} brandBindingStatus="unbound" />
     </div>
   );
 }

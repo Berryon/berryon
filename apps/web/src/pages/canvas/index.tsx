@@ -4,7 +4,12 @@ import { Button } from "@/components/ui/button";
 import { useBrandBrief } from "@/hooks/use-brand-brief";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
-import { buildBrandContextForAgent, isReadyBrandBrief } from "@/lib/brand-brief";
+import {
+  buildBrandContextForAgent,
+  getBrandBindingStatus,
+  isReadyBrandBrief,
+  shouldRedirectToBrandSetup,
+} from "@/lib/brand-brief";
 import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-state";
 import { ROUTES, getBrandSetupRoute } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
@@ -37,12 +42,21 @@ export function CanvasPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { data: project, isLoading, error } = useProject(id || "");
-  const { data: brandBriefData } = useBrandBrief(id);
+  const {
+    data: brandBriefData,
+    isFetching: isBrandBriefFetching,
+    isError: isBrandBriefError,
+  } = useBrandBrief(id);
   const updateProject = useUpdateProject();
   const starterCaseId = searchParams.get("starterCase");
   const importMediaId = searchParams.get("importMedia");
   const marketingTaskId = searchParams.get("marketingTask");
   const rechargeSuccess = searchParams.get("recharge") === "success";
+  const brandBindingStatus = getBrandBindingStatus(
+    isBrandBriefFetching,
+    isBrandBriefError,
+    brandBriefData?.brief,
+  );
   const readyBrandBrief =
     brandBriefData?.exists && isReadyBrandBrief(brandBriefData.brief) ? brandBriefData.brief : null;
   const brandContext = useMemo(() => buildBrandContextForAgent(readyBrandBrief), [readyBrandBrief]);
@@ -76,8 +90,9 @@ export function CanvasPage() {
     shouldLoadRemoteImport: shouldLoadMarketingImportMedia,
     remoteImportPending: isMarketingImportPending,
   });
-  const shouldRedirectToBrandSetup =
-    !!project && brandBriefData?.exists === true && !readyBrandBrief;
+  const shouldRedirect =
+    !!project &&
+    shouldRedirectToBrandSetup(isBrandBriefFetching, isBrandBriefError, brandBriefData?.brief);
 
   // Handle recharge success redirect from Stripe
   useEffect(() => {
@@ -105,9 +120,9 @@ export function CanvasPage() {
   }, [importMediaId, searchParams, setSearchParams]);
 
   useEffect(() => {
-    if (!project || !shouldRedirectToBrandSetup) return;
+    if (!project || !shouldRedirect) return;
     navigate(getBrandSetupRoute(project.id), { replace: true });
-  }, [navigate, project, shouldRedirectToBrandSetup]);
+  }, [navigate, project, shouldRedirect]);
 
   // Save canvas data (document + session)
   const handleSave = useCallback(
@@ -146,7 +161,7 @@ export function CanvasPage() {
     );
   }
 
-  if (shouldRedirectToBrandSetup) {
+  if (shouldRedirect) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-muted-foreground">{t("brandSetup.loading")}</div>
@@ -184,6 +199,7 @@ export function CanvasPage() {
       onInitialImportMediaHandled={clearImportMediaParam}
       brandBrief={readyBrandBrief}
       brandContext={brandContext}
+      brandBindingStatus={brandBindingStatus}
     />
   );
 }

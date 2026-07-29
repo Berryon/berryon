@@ -2,7 +2,9 @@ import {
   type BrandBrief,
   type BrandColor,
   type BrandContext,
+  type BrandKitExtraction,
   brandBriefSchema,
+  buildBrandFontPrompt,
 } from "@repo/shared";
 
 function nowIso() {
@@ -15,6 +17,26 @@ function cleanList(values: string[]) {
 
 function stripEmbeddedImageData(value: string) {
   return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
+}
+
+export type BrandBindingStatus = "checking" | "bound" | "unbound" | "error";
+
+export function getBrandBindingStatus(
+  isFetching: boolean,
+  isError: boolean,
+  brief: BrandBrief | null | undefined,
+): BrandBindingStatus {
+  if (isFetching) return "checking";
+  if (isError) return "error";
+  return isReadyBrandBrief(brief) ? "bound" : "unbound";
+}
+
+export function shouldRedirectToBrandSetup(
+  isFetching: boolean,
+  isError: boolean,
+  brief: BrandBrief | null | undefined,
+) {
+  return !isFetching && !isError && brief?.status === "draft";
 }
 
 export function createDraftBrandBrief(projectId: string): BrandBrief {
@@ -35,6 +57,7 @@ export function createDraftBrandBrief(projectId: string): BrandBrief {
       secondaryColors: [],
       neutralColors: [],
       typography: {
+        primaryFontId: undefined,
         fontFamilies: [],
         personality: "",
         hierarchyNotes: "",
@@ -78,6 +101,33 @@ export function createDraftBrandBrief(projectId: string): BrandBrief {
   };
 }
 
+export function applyBrandKitExtraction(
+  brief: BrandBrief,
+  extraction: BrandKitExtraction,
+): BrandBrief {
+  const brandName = extraction.brandName?.trim();
+  const guidelineText = extraction.guidelineText.trim();
+  return {
+    ...brief,
+    identity: {
+      ...brief.identity,
+      name: brandName || brief.identity.name,
+    },
+    visualDirection: {
+      ...brief.visualDirection,
+      styleSummary: guidelineText || brief.visualDirection.styleSummary,
+      primaryColors:
+        extraction.primaryColors.length > 0
+          ? extraction.primaryColors
+          : brief.visualDirection.primaryColors,
+      secondaryColors:
+        extraction.supportingColors.length > 0
+          ? extraction.supportingColors
+          : brief.visualDirection.secondaryColors,
+    },
+  };
+}
+
 export function migrateBrandBrief(raw: unknown): BrandBrief | null {
   if (!raw || typeof raw !== "object") return null;
   if (!("version" in raw) || raw.version !== 1) return null;
@@ -103,6 +153,7 @@ export function normalizeBrandBrief(raw: unknown): BrandBrief | null {
       styleSummary: brief.visualDirection.styleSummary.trim(),
       neutralColors: brief.visualDirection.neutralColors,
       typography: {
+        primaryFontId: brief.visualDirection.typography.primaryFontId,
         fontFamilies: brief.visualDirection.typography.fontFamilies
           ? cleanList(brief.visualDirection.typography.fontFamilies)
           : undefined,
@@ -181,6 +232,7 @@ export function buildPromptPrefix(brief: BrandBrief): string {
       ? `Visual style: ${brief.visualDirection.styleSummary}.`
       : "",
     colors ? `Use color system: ${colors}.` : "",
+    buildBrandFontPrompt(brief.visualDirection.typography),
     brief.visualDirection.typography.personality
       ? `Typography mood: ${brief.visualDirection.typography.personality}.`
       : "",
@@ -194,7 +246,7 @@ export function buildPromptPrefix(brief: BrandBrief): string {
 }
 
 export function buildReferenceStrategy(brief: BrandBrief): string {
-  const usableRefs = brief.references.filter((reference) => reference.useAsGenerationReference);
+  const usableRefs = brief.references;
   if (usableRefs.length === 0) {
     return "";
   }
@@ -223,16 +275,16 @@ export function buildBrandContextForAgent(brief: BrandBrief | null): BrandContex
     graphicLanguage: brief.visualDirection.graphicLanguage,
     layoutSystem: brief.visualDirection.layoutSystem,
     voice: brief.voice,
-    references: brief.references,
+    references: brief.references.map((reference) => ({
+      ...reference,
+      useAsGenerationReference: true,
+    })),
     mustUse: brief.constraints.mustUse ?? [],
     avoid: brief.constraints.avoid,
     priorityRules: brief.constraints.priorityRules,
     agentSummary: {
-      promptPrefix:
-        stripEmbeddedImageData(brief.agentSummary.promptPrefix) || buildPromptPrefix(brief),
-      referenceStrategy:
-        stripEmbeddedImageData(brief.agentSummary.referenceStrategy) ||
-        buildReferenceStrategy(brief),
+      promptPrefix: buildPromptPrefix(brief),
+      referenceStrategy: buildReferenceStrategy(brief),
       negativePrompt: stripEmbeddedImageData(brief.agentSummary.negativePrompt),
       missingInfoPolicy: brief.agentSummary.missingInfoPolicy,
       updatedAt: brief.agentSummary.updatedAt,

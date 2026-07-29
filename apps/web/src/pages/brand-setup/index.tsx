@@ -1,19 +1,31 @@
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { useBrandBrief, useSaveBrandBrief } from "@/hooks/use-brand-brief";
-import { useProject } from "@/hooks/use-projects";
 import {
-  buildPromptPrefix,
-  buildReferenceStrategy,
+  useBindBrandKit,
+  useBrandBrief,
+  useBrandKits,
+  useParseBrandManual,
+  useSaveBrandBrief,
+} from "@/hooks/use-brand-brief";
+import { useProject } from "@/hooks/use-projects";
+import { formatDate } from "@/i18n/format";
+import {
+  applyBrandKitExtraction,
   createDraftBrandBrief,
   normalizeBrandBrief,
 } from "@/lib/brand-brief";
 import { getCanvasRoute } from "@/lib/routes";
-import { ArrowRightIcon, SparkleIcon } from "@phosphor-icons/react";
-import type { BrandBrief } from "@repo/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  PlusIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
+import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -22,62 +34,57 @@ function toEditableBrief(brief: BrandBrief | null, projectId: string) {
   return brief ?? createDraftBrandBrief(projectId);
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
-      {children}
-    </div>
-  );
-}
-
 export function BrandSetupPage() {
   const { projectId = "" } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const { t } = useTranslation("canvas");
+  const { t, i18n } = useTranslation("canvas");
   const { data: project, isLoading: isProjectLoading } = useProject(projectId);
   const { data: briefData, isLoading: isBriefLoading } = useBrandBrief(projectId);
+  const { data: brandKits = [], isLoading: isBrandKitsLoading } = useBrandKits();
+  const bindBrandKit = useBindBrandKit();
   const saveBrandBrief = useSaveBrandBrief();
+  const parseBrandManual = useParseBrandManual();
   const initializedRef = useRef(false);
+  const [mode, setMode] = useState<"library" | "create">("library");
+  const [selectedBrandKitId, setSelectedBrandKitId] = useState<string | null>(null);
   const [brief, setBrief] = useState<BrandBrief>(() => createDraftBrandBrief(projectId));
+  const [manualPreview, setManualPreview] = useState<BrandManualParseResponse | null>(null);
 
   useEffect(() => {
     if (!projectId || initializedRef.current || isBriefLoading) return;
     initializedRef.current = true;
     const nextBrief = toEditableBrief(briefData?.brief ?? null, projectId);
     setBrief(nextBrief);
-    if (!briefData?.exists) {
-      saveBrandBrief.mutate({ projectId, brief: nextBrief });
-    }
-  }, [briefData, isBriefLoading, projectId, saveBrandBrief]);
+    setSelectedBrandKitId(nextBrief.brandKitId ?? null);
+    setMode(nextBrief.status === "draft" ? "create" : "library");
+  }, [briefData, isBriefLoading, projectId]);
 
-  const suggestedSummary = useMemo(() => {
-    return {
-      promptPrefix: buildPromptPrefix(brief),
-      referenceStrategy: buildReferenceStrategy(brief),
-    };
-  }, [brief]);
+  useEffect(() => {
+    if (selectedBrandKitId || brandKits.length === 0) return;
+    const firstReadyKit = brandKits.find((kit) => kit.status === "ready");
+    setSelectedBrandKitId(firstReadyKit?.id ?? null);
+  }, [brandKits, selectedBrandKitId]);
 
   const updateBrief = (updater: (current: BrandBrief) => BrandBrief) => {
     setBrief((current) => updater(current));
   };
 
-  const applySuggestedSummary = () => {
-    updateBrief((current) => ({
-      ...current,
-      agentSummary: {
-        ...current.agentSummary,
-        promptPrefix: suggestedSummary.promptPrefix,
-        referenceStrategy: suggestedSummary.referenceStrategy,
-        updatedAt: new Date().toISOString(),
-      },
-    }));
+  const handleManualUpload = async (file: File) => {
+    try {
+      const locale = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+      const result = await parseBrandManual.mutateAsync({ projectId, file, locale });
+      setManualPreview(result);
+      toast.success(t("brandSetup.manual.ready"));
+    } catch {
+      // The shared API client already shows the request error.
+    }
+  };
+
+  const applyManualPreview = () => {
+    if (!manualPreview) return;
+    updateBrief((current) => applyBrandKitExtraction(current, manualPreview.brandKit));
+    setManualPreview(null);
+    toast.success(t("brandSetup.manual.applied"));
   };
 
   const handleSaveReady = async () => {
@@ -90,7 +97,20 @@ export function BrandSetupPage() {
     navigate(getCanvasRoute(projectId));
   };
 
-  if (isProjectLoading || isBriefLoading || !project) {
+  const handleBindExisting = async () => {
+    if (!selectedBrandKitId) return;
+    await bindBrandKit.mutateAsync({ projectId, brandKitId: selectedBrandKitId });
+    toast.success(t("brandSetup.library.bindSuccess"));
+    navigate(getCanvasRoute(projectId));
+  };
+
+  const handleCreateNew = () => {
+    setBrief(createDraftBrandBrief(projectId));
+    setManualPreview(null);
+    setMode("create");
+  };
+
+  if (isProjectLoading || isBriefLoading || isBrandKitsLoading || !project) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
         {t("brandSetup.loading")}
@@ -108,96 +128,192 @@ export function BrandSetupPage() {
             </p>
             <h1 className="mt-1 text-xl font-semibold">{project.name}</h1>
           </div>
-          <Button onClick={handleSaveReady} disabled={saveBrandBrief.isPending}>
-            {t("brandSetup.enterCanvas")}
-            <ArrowRightIcon className="ml-2 h-4 w-4" />
-          </Button>
+          {mode === "library" ? (
+            <Button
+              onClick={handleBindExisting}
+              disabled={!selectedBrandKitId || bindBrandKit.isPending}
+            >
+              {t("brandSetup.library.bindAndEnter")}
+              <ArrowRightIcon className="ml-2 h-4 w-4" />
+            </Button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setMode("library")}>
+                <ArrowLeftIcon className="mr-2 h-4 w-4" />
+                {t("brandSetup.library.back")}
+              </Button>
+              <Button onClick={handleSaveReady} disabled={saveBrandBrief.isPending}>
+                {t("brandSetup.library.createAndEnter")}
+                <ArrowRightIcon className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-5 px-6 py-6 lg:grid-cols-[1fr_360px]">
-        <BrandBriefForm
-          brief={brief}
-          onChange={updateBrief}
-          onApplySuggestedSummary={applySuggestedSummary}
-          showAgentSummary={false}
-        />
+      {mode === "library" ? (
+        <main className="mx-auto max-w-5xl px-6 py-8">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold">{t("brandSetup.library.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("brandSetup.library.description")}
+              </p>
+            </div>
+            <Button variant="outline" onClick={handleCreateNew}>
+              <PlusIcon className="mr-2 h-4 w-4" />
+              {t("brandSetup.library.createNew")}
+            </Button>
+          </div>
 
-        <aside className="rounded-lg border border-border bg-card p-4">
-          <div className="mb-4 flex items-center gap-2">
-            <SparkleIcon className="h-4 w-4" />
-            <h2 className="text-sm font-semibold">{t("brandSetup.agent.title")}</h2>
-          </div>
-          <p className="text-sm leading-6 text-muted-foreground">
-            {t("brandSetup.agent.description")}
-          </p>
-          <Button className="mt-4 w-full" variant="secondary" onClick={applySuggestedSummary}>
-            {t("brandSetup.agent.applySummary")}
-          </Button>
-          <div className="mt-4 space-y-3">
-            <Field label={t("brandSetup.fields.promptPrefix")}>
-              <Textarea
-                value={brief.agentSummary.promptPrefix}
-                onChange={(event) =>
-                  updateBrief((current) => ({
-                    ...current,
-                    agentSummary: {
-                      ...current.agentSummary,
-                      promptPrefix: event.target.value,
-                      updatedAt: new Date().toISOString(),
-                    },
-                  }))
-                }
+          {brandKits.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {brandKits.map((kit) => {
+                const selected = kit.id === selectedBrandKitId;
+                return (
+                  <button
+                    key={kit.id}
+                    type="button"
+                    onClick={() => setSelectedBrandKitId(kit.id)}
+                    className={`rounded-xl border p-4 text-left transition-colors ${
+                      selected
+                        ? "border-foreground bg-accent"
+                        : "border-border bg-card hover:bg-accent/60"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{kit.name}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {formatDate(
+                            kit.updatedAt,
+                            i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en",
+                          )}
+                        </p>
+                      </div>
+                      {selected ? (
+                        <CheckCircleIcon className="h-5 w-5 shrink-0" weight="fill" />
+                      ) : null}
+                    </div>
+                    <div className="mt-4 flex min-h-5 items-center gap-1.5">
+                      {kit.primaryColors.slice(0, 5).map((color) => (
+                        <span
+                          key={color.hex}
+                          className="h-5 w-5 rounded-full border border-border"
+                          style={{ backgroundColor: color.hex }}
+                          title={color.name || color.hex}
+                        />
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
+              <p className="text-sm font-medium">{t("brandSetup.library.emptyTitle")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("brandSetup.library.emptyDescription")}
+              </p>
+              <Button className="mt-5" onClick={handleCreateNew}>
+                <PlusIcon className="mr-2 h-4 w-4" />
+                {t("brandSetup.library.createNew")}
+              </Button>
+            </div>
+          )}
+        </main>
+      ) : (
+        <main className="mx-auto grid max-w-7xl gap-5 px-6 py-6 lg:grid-cols-[1fr_360px]">
+          <BrandBriefForm brief={brief} onChange={updateBrief} />
+
+          <aside className="rounded-lg border border-border bg-card p-4">
+            <div>
+              <div className="mb-2 flex items-center gap-2">
+                <UploadSimpleIcon className="h-4 w-4" />
+                <h2 className="text-sm font-semibold">{t("brandSetup.manual.title")}</h2>
+              </div>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {t("brandSetup.manual.description")}
+              </p>
+              <Label className="mt-4 block text-xs font-medium text-muted-foreground">
+                {t("brandSetup.manual.upload")}
+              </Label>
+              <Input
+                className="mt-2 bg-background"
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={parseBrandManual.isPending}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void handleManualUpload(file);
+                }}
               />
-            </Field>
-            <Field label={t("brandSetup.fields.referenceStrategy")}>
-              <Textarea
-                value={brief.agentSummary.referenceStrategy}
-                onChange={(event) =>
-                  updateBrief((current) => ({
-                    ...current,
-                    agentSummary: {
-                      ...current.agentSummary,
-                      referenceStrategy: event.target.value,
-                      updatedAt: new Date().toISOString(),
-                    },
-                  }))
-                }
-              />
-            </Field>
-            <Field label={t("brandSetup.fields.negativePrompt")}>
-              <Textarea
-                value={brief.agentSummary.negativePrompt}
-                onChange={(event) =>
-                  updateBrief((current) => ({
-                    ...current,
-                    agentSummary: {
-                      ...current.agentSummary,
-                      negativePrompt: event.target.value,
-                      updatedAt: new Date().toISOString(),
-                    },
-                  }))
-                }
-              />
-            </Field>
-            <Field label={t("brandSetup.fields.missingInfoPolicy")}>
-              <Textarea
-                value={brief.agentSummary.missingInfoPolicy}
-                onChange={(event) =>
-                  updateBrief((current) => ({
-                    ...current,
-                    agentSummary: {
-                      ...current.agentSummary,
-                      missingInfoPolicy: event.target.value,
-                      updatedAt: new Date().toISOString(),
-                    },
-                  }))
-                }
-              />
-            </Field>
-          </div>
-        </aside>
-      </main>
+              {parseBrandManual.isPending ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {t("brandSetup.manual.parsing")}
+                </p>
+              ) : null}
+
+              {manualPreview ? (
+                <div className="mt-4 space-y-3 rounded-lg border border-border bg-background p-3">
+                  <p className="text-xs font-semibold">{t("brandSetup.manual.preview")}</p>
+                  <p className="text-sm font-medium">
+                    {manualPreview.brandKit.brandName || t("brandSetup.manual.noBrandName")}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      ...manualPreview.brandKit.primaryColors,
+                      ...manualPreview.brandKit.supportingColors,
+                    ].map((color, index) => (
+                      <span
+                        key={`${color.hex}-${index}`}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs"
+                      >
+                        <span
+                          className="h-3 w-3 rounded-sm border border-border"
+                          style={{ backgroundColor: color.hex }}
+                        />
+                        {color.hex}
+                      </span>
+                    ))}
+                    {manualPreview.brandKit.primaryColors.length === 0 &&
+                    manualPreview.brandKit.supportingColors.length === 0 ? (
+                      <span className="text-xs text-muted-foreground">
+                        {t("brandSetup.manual.noColors")}
+                      </span>
+                    ) : null}
+                  </div>
+                  {manualPreview.brandKit.guidelineText ? (
+                    <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+                      {manualPreview.brandKit.guidelineText}
+                    </p>
+                  ) : null}
+                  {manualPreview.warnings.length > 0 ? (
+                    <div className="text-xs text-muted-foreground">
+                      <p className="font-medium">{t("brandSetup.manual.warningTitle")}</p>
+                      {manualPreview.warnings.map((warning) => (
+                        <p key={warning}>{warning}</p>
+                      ))}
+                    </div>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    {t("brandSetup.manual.replaceNotice")}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={applyManualPreview}>
+                      {t("brandSetup.manual.apply")}
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => setManualPreview(null)}>
+                      {t("brandSetup.manual.discard")}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </aside>
+        </main>
+      )}
     </div>
   );
 }

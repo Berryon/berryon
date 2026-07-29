@@ -1,6 +1,7 @@
 import { type Editor, type TLAssetId, type TLUiComponents, Tldraw, getSnapshot } from "tldraw";
 import "tldraw/tldraw.css";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
+import type { BrandBindingStatus } from "@/lib/brand-brief";
 import { onCanvasSaveRequest } from "@/lib/canvas-events";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
@@ -73,6 +74,7 @@ interface TldrawCanvasProps {
   onInitialImportMediaHandled?: () => void;
   brandBrief?: (BrandBrief & { status: "ready" }) | null;
   brandContext?: BrandContext | null;
+  brandBindingStatus?: BrandBindingStatus;
 }
 
 type SaveStatus = "idle" | "saving" | "saved";
@@ -174,6 +176,7 @@ export function TldrawCanvas({
   onInitialImportMediaHandled,
   brandBrief = null,
   brandContext = null,
+  brandBindingStatus = "checking",
 }: TldrawCanvasProps) {
   const { setProjectId } = useAIStore();
   const setGenerationTaskProjectId = useGenerationTaskStore((state) => state.setProjectId);
@@ -401,7 +404,7 @@ export function TldrawCanvas({
           onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
         />
       </Tldraw>
-      <ChatPanel brandContext={brandContext} />
+      <ChatPanel brandContext={brandContext} brandBindingStatus={brandBindingStatus} />
     </div>
   );
 }
