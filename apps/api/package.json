@@ -32,6 +32,7 @@
     "db:studio": "drizzle-kit studio",
     "apimart:check-adapters": "tsx scripts/check-apimart-adapter-fixtures.ts",
     "apimart:smoke-live": "tsx scripts/smoke-apimart-live.ts",
+    "brand-kit:lab": "tsx --import ./src/bootstrap.ts scripts/brand-kit-parser-lab.ts",
     "marketing:generate-assets": "tsx scripts/generate-marketing-assets.ts",
     "stripe:reconcile": "tsx --import ./src/bootstrap.ts scripts/reconcile-stripe-checkout.ts"
   },
@@ -43,6 +44,7 @@
     "@fal-ai/client": "^1.9.3",
     "@hono/node-server": "^1.13.7",
     "@hono/zod-validator": "^0.4.1",
+    "@paddleocr/api-sdk": "0.2.3",
     "@repo/shared": "workspace:*",
     "@sentry/hono": "^10.52.0",
     "@sentry/node": "^10.52.0",

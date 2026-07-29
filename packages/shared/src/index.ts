@@ -43,6 +43,7 @@ export * from "./config/tool-model-registry";
 
 // Style config
 export * from "./config/styles";
+export * from "./config/brand-fonts";
 
 // Credits config
 export * from "./config/credits";

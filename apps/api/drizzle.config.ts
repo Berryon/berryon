@@ -12,6 +12,7 @@ export default defineConfig({
     "./src/db/schema-invite-codes.ts",
     "./src/db/schema-assets.ts",
     "./src/db/schema-agent-runtime.ts",
+    "./src/db/schema-brand-kits.ts",
     "./src/db/schema-moodboards.ts",
     "./src/db/schema-payment-notifications.ts",
     "./src/db/schema-explore.ts",

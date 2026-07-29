@@ -1,10 +1,14 @@
-import { rm } from "node:fs/promises";
-import { resolve } from "node:path";
 import type { BrandBrief } from "@repo/shared";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { writeBrandBrief } from "../lib/brand-brief-store";
+import { resetRateLimitStore } from "../lib/rate-limit";
 import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
 import brandBriefsRoute from "./brand-briefs";
+
+const parserMocks = vi.hoisted(() => ({
+  parseBrandManualBytes: vi.fn(),
+}));
 
 vi.mock("../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -19,17 +23,33 @@ vi.mock("../lib/mock-session", () => ({
   }),
 }));
 
-const storageDir = resolve(import.meta.dirname, "../../.local/brand-briefs");
+vi.mock("../lib/brand-kit-pdf-parser", () => ({
+  MAX_BRAND_MANUAL_BYTES: 50 * 1024 * 1024,
+  parseBrandManualBytes: parserMocks.parseBrandManualBytes,
+}));
 
 type BrandBriefJson = {
   success: true;
   data: { exists: boolean; brief: BrandBrief | null };
 };
 
+type BrandKitListJson = {
+  success: true;
+  data: { brandKits: Array<{ id: string; name: string }> };
+};
+
 function createTestApp() {
   const app = new Hono();
   app.route("/brand-briefs", brandBriefsRoute);
   return app;
+}
+
+function makeManualForm(projectId: string) {
+  const form = new FormData();
+  form.append("projectId", projectId);
+  form.append("locale", "en");
+  form.append("file", new File(["%PDF-test"], "brand-manual.pdf", { type: "application/pdf" }));
+  return form;
 }
 
 function makeBrief(projectId: string, status: "draft" | "ready" = "draft") {
@@ -48,6 +68,7 @@ function makeBrief(projectId: string, status: "draft" | "ready" = "draft") {
       primaryColors: [{ name: "Warm white", hex: "#F8F5EF", usage: "background" }],
       secondaryColors: [{ name: "Sage", hex: "#9EB7AA", usage: "accent" }],
       typography: {
+        primaryFontId: "inter",
         fontFamilies: ["Inter"],
         personality: "Modern sans-serif",
         hierarchyNotes: "Calm, medium weight headings",
@@ -79,11 +100,77 @@ describe("brand brief routes", () => {
   let projectId: string;
 
   beforeEach(async () => {
+    parserMocks.parseBrandManualBytes.mockReset();
+    resetRateLimitStore();
     await cleanupDatabase();
-    await rm(storageDir, { recursive: true, force: true });
     await createTestUser({ id: "test-user-id" });
     const project = await createTestProject("test-user-id");
     projectId = project.id;
+  });
+
+  it("parses a PDF manual for an accessible project", async () => {
+    parserMocks.parseBrandManualBytes.mockResolvedValue({
+      brandKit: {
+        brandName: "Mallow",
+        primaryColors: [{ hex: "#123456" }],
+        supportingColors: [],
+        guidelineText: "Avoid gradients.",
+      },
+      warnings: [],
+    });
+    const res = await createTestApp().request("/brand-briefs/parse-manual", {
+      method: "POST",
+      body: makeManualForm(projectId),
+    });
+
+    expect(res.status).toBe(200);
+    expect(parserMocks.parseBrandManualBytes).toHaveBeenCalledOnce();
+    expect(await res.json()).toMatchObject({
+      success: true,
+      data: { brandKit: { brandName: "Mallow" }, warnings: [] },
+    });
+  });
+
+  it("rejects an oversized multipart body before parsing it", async () => {
+    const res = await createTestApp().request("/brand-briefs/parse-manual", {
+      method: "POST",
+      headers: {
+        "Content-Type": "multipart/form-data; boundary=test",
+        "Content-Length": String(50 * 1024 * 1024 + 64 * 1024 + 1),
+      },
+      body: "--test--",
+    });
+
+    expect(res.status).toBe(413);
+    expect(parserMocks.parseBrandManualBytes).not.toHaveBeenCalled();
+  });
+
+  it("rate limits paid brand manual parsing", async () => {
+    parserMocks.parseBrandManualBytes.mockResolvedValue({
+      brandKit: {
+        brandName: "Mallow",
+        primaryColors: [],
+        supportingColors: [],
+        guidelineText: "",
+      },
+      warnings: [],
+    });
+    const app = createTestApp();
+
+    for (let index = 0; index < 5; index += 1) {
+      const response = await app.request("/brand-briefs/parse-manual", {
+        method: "POST",
+        body: makeManualForm(projectId),
+      });
+      expect(response.status).toBe(200);
+    }
+    const limited = await app.request("/brand-briefs/parse-manual", {
+      method: "POST",
+      body: makeManualForm(projectId),
+    });
+
+    expect(limited.status).toBe(429);
+    expect(parserMocks.parseBrandManualBytes).toHaveBeenCalledTimes(5);
   });
 
   it("returns 401 when unauthenticated", async () => {
@@ -178,6 +265,97 @@ describe("brand brief routes", () => {
     expect(json.data.brief).not.toBeNull();
     if (!json.data.brief) return;
     expect(json.data.brief.status).toBe("ready");
+    expect(json.data.brief.brandKitId).toBeDefined();
+    expect(json.data.brief.visualDirection.typography.primaryFontId).toBe("inter");
+  });
+
+  it("lists one Brand Kit and binds it to another project", async () => {
+    const app = createTestApp();
+    const save = await app.request("/brand-briefs/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId, brief: makeBrief(projectId, "ready") }),
+    });
+    const saved = (await save.json()) as BrandBriefJson;
+    const brandKitId = saved.data.brief?.brandKitId;
+    expect(brandKitId).toBeDefined();
+
+    const list = await app.request("/brand-briefs/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const listed = (await list.json()) as BrandKitListJson;
+    expect(listed.data.brandKits).toEqual([
+      expect.objectContaining({ id: brandKitId, name: "Luma Skin" }),
+    ]);
+
+    const otherProject = await createTestProject("test-user-id", { name: "Other Project" });
+    const bind = await app.request("/brand-briefs/bind-project", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: otherProject.id, brandKitId }),
+    });
+    expect(bind.status).toBe(200);
+
+    const get = await app.request("/brand-briefs/get", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: otherProject.id }),
+    });
+    const bound = (await get.json()) as BrandBriefJson;
+    expect(bound.data.brief).toMatchObject({
+      projectId: otherProject.id,
+      brandKitId,
+      identity: { name: "Luma Skin" },
+    });
+  });
+
+  it("does not list or bind draft Brand Kits", async () => {
+    const app = createTestApp();
+    const save = await app.request("/brand-briefs/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId, brief: makeBrief(projectId, "draft") }),
+    });
+    const saved = (await save.json()) as BrandBriefJson;
+    const brandKitId = saved.data.brief?.brandKitId;
+    expect(brandKitId).toBeDefined();
+
+    const list = await app.request("/brand-briefs/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const listed = (await list.json()) as BrandKitListJson;
+    expect(listed.data.brandKits).toEqual([]);
+
+    const otherProject = await createTestProject("test-user-id", { name: "Other Project" });
+    const bind = await app.request("/brand-briefs/bind-project", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: otherProject.id, brandKitId }),
+    });
+    expect(bind.status).toBe(404);
+  });
+
+  it("cannot bind another user's Brand Kit", async () => {
+    await createTestUser({ id: "other-user-id" });
+    const otherProject = await createTestProject("other-user-id");
+    const otherBrief = await writeBrandBrief(
+      otherProject.id,
+      "other-user-id",
+      makeBrief(otherProject.id, "ready"),
+    );
+    expect(otherBrief.brandKitId).toBeDefined();
+
+    const res = await createTestApp().request("/brand-briefs/bind-project", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId, brandKitId: otherBrief.brandKitId }),
+    });
+
+    expect(res.status).toBe(404);
   });
 
   it("rejects invalid hex colors", async () => {

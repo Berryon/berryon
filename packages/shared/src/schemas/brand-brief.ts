@@ -1,11 +1,31 @@
 import { z } from "zod";
+import { BRAND_FONT_IDS } from "../config/brand-fonts";
 
 const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a 6-digit hex color");
+export const brandFontIdSchema = z.enum(BRAND_FONT_IDS);
 
 export const brandColorSchema = z.object({
   name: z.string().optional(),
   hex: hexColorSchema,
   usage: z.string().optional(),
+});
+
+export const brandKitExtractionSchema = z.object({
+  brandName: z.string().nullable(),
+  primaryColors: z.array(brandColorSchema.pick({ name: true, hex: true })),
+  supportingColors: z.array(brandColorSchema.pick({ name: true, hex: true })),
+  guidelineText: z.string(),
+});
+
+export const parseBrandManualSchema = z.object({
+  projectId: z.string().uuid(),
+  locale: z.enum(["zh-CN", "en"]).optional(),
+  file: z.any(),
+});
+
+export const brandManualParseResponseSchema = z.object({
+  brandKit: brandKitExtractionSchema,
+  warnings: z.array(z.string()),
 });
 
 export const brandReferenceSchema = z.object({
@@ -19,7 +39,7 @@ export const brandReferenceSchema = z.object({
 export const brandBriefSchema = z.object({
   version: z.literal(1),
   projectId: z.string().uuid(),
-  brandKitId: z.string().optional(),
+  brandKitId: z.string().uuid().optional(),
   status: z.enum(["draft", "ready"]),
   identity: z.object({
     name: z.string(),
@@ -34,6 +54,7 @@ export const brandBriefSchema = z.object({
     secondaryColors: z.array(brandColorSchema),
     neutralColors: z.array(brandColorSchema).default([]),
     typography: z.object({
+      primaryFontId: brandFontIdSchema.optional(),
       fontFamilies: z.array(z.string()).optional(),
       personality: z.string(),
       hierarchyNotes: z.string().optional(),
@@ -98,6 +119,11 @@ export const brandBriefSchema = z.object({
   }),
 });
 
+export const brandKitContentSchema = brandBriefSchema.omit({
+  projectId: true,
+  brandKitId: true,
+});
+
 export const brandContextSchema = z.object({
   brandName: z.string(),
   positioning: z.string(),
@@ -106,6 +132,7 @@ export const brandContextSchema = z.object({
   styleSummary: z.string(),
   colors: z.array(brandColorSchema),
   typography: z.object({
+    primaryFontId: brandFontIdSchema.optional(),
     fontFamilies: z.array(z.string()).optional(),
     personality: z.string(),
     hierarchyNotes: z.string().optional(),
@@ -154,15 +181,36 @@ export const saveBrandBriefSchema = z.object({
   brief: brandBriefSchema,
 });
 
+export const listBrandKitsSchema = z.object({});
+
+export const bindBrandKitSchema = z.object({
+  projectId: z.string().uuid(),
+  brandKitId: z.string().uuid(),
+});
+
+export const brandKitSummarySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  status: z.enum(["draft", "ready"]),
+  primaryColors: z.array(brandColorSchema),
+  updatedAt: z.string().datetime(),
+});
+
 export const brandBriefResponseSchema = z.object({
   exists: z.boolean(),
   brief: brandBriefSchema.nullable(),
 });
 
 export type BrandColor = z.infer<typeof brandColorSchema>;
+export type BrandKitExtraction = z.infer<typeof brandKitExtractionSchema>;
+export type ParseBrandManual = z.infer<typeof parseBrandManualSchema>;
+export type BrandManualParseResponse = z.infer<typeof brandManualParseResponseSchema>;
 export type BrandReference = z.infer<typeof brandReferenceSchema>;
 export type BrandBrief = z.infer<typeof brandBriefSchema>;
+export type BrandKitContent = z.infer<typeof brandKitContentSchema>;
+export type BrandKitSummary = z.infer<typeof brandKitSummarySchema>;
 export type BrandContext = z.infer<typeof brandContextSchema>;
 export type GetBrandBrief = z.infer<typeof getBrandBriefSchema>;
 export type SaveBrandBrief = z.infer<typeof saveBrandBriefSchema>;
+export type BindBrandKit = z.infer<typeof bindBrandKitSchema>;
 export type BrandBriefResponse = z.infer<typeof brandBriefResponseSchema>;

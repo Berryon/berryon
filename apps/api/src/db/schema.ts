@@ -25,11 +25,13 @@ import {
 export * from "./schema-assets";
 export * from "./schema-agent-messages";
 export * from "./schema-agent-runtime";
+export * from "./schema-brand-kits";
 export * from "./schema-moodboards";
 export * from "./schema-payment-notifications";
 export * from "./schema-reward-events";
 import { agentMessages } from "./schema-agent-messages";
 import { assetFolders, assets } from "./schema-assets";
+import { brandKits } from "./schema-brand-kits";
 import { moodboards } from "./schema-moodboards";
 
 export const user = pgTable("user", {
@@ -166,6 +168,7 @@ export const projects = pgTable("projects", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+  brandKitId: uuid("brand_kit_id").references(() => brandKits.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   description: text("description"),
   // tldraw canvas state stored as JSON

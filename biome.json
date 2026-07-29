@@ -37,6 +37,7 @@
       "coverage",
       "drizzle",
       "graphify-out",
+      ".local",
       "apps/web/public/animations",
       "public/animations",
       "src/data/archive-prompts.generated.ts",

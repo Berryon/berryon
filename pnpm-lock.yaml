@@ -44,6 +44,9 @@ importers:
       '@hono/zod-validator':
         specifier: ^0.4.1
         version: 0.4.3(hono@4.10.7)(zod@3.25.76)
+      '@paddleocr/api-sdk':
+        specifier: 0.2.3
+        version: 0.2.3
       '@repo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -2214,6 +2217,10 @@ packages:
 
   '@oslojs/encoding@1.1.0':
     resolution: {integrity: sha512-70wQhgYmndg4GCPxPPxPGevRKqTIJ2Nh4OkiMWmDAVYsTQ+Ta7Sq+rPevXyXGdzr30/qZBnyOalCszoMxlyldQ==}
+
+  '@paddleocr/api-sdk@0.2.3':
+    resolution: {integrity: sha512-kCwSqJBtJaATGEIgo6QpxZyZlstOT14dodi6kV1tpg0ZIdJyuT37sEfqtIUkC4a6H03YE1f5ZWC1D5Ti9obR4A==}
+    engines: {node: '>=18'}
 
   '@phosphor-icons/react@2.1.10':
     resolution: {integrity: sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA==}
@@ -10371,6 +10378,8 @@ snapshots:
       '@opentelemetry/core': 2.7.1(@opentelemetry/api@1.9.1)
 
   '@oslojs/encoding@1.1.0': {}
+
+  '@paddleocr/api-sdk@0.2.3': {}
 
   '@phosphor-icons/react@2.1.10(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:

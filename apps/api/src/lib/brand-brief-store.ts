@@ -1,35 +1,119 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   type BrandBrief,
   type BrandColor,
   type BrandContext,
+  type BrandKitContent,
+  type BrandKitSummary,
   brandBriefSchema,
+  brandKitContentSchema,
+  buildBrandFontPrompt,
 } from "@repo/shared";
+import { and, desc, eq } from "drizzle-orm";
+import { db } from "../db";
+import { brandKits, projects } from "../db/schema";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-export const BRAND_BRIEF_STORAGE_DIR = resolve(__dirname, "../../.local/brand-briefs");
-
-export function getBrandBriefPath(projectId: string) {
-  return resolve(BRAND_BRIEF_STORAGE_DIR, `${projectId}.json`);
-}
-
-export async function readBrandBrief(projectId: string) {
-  try {
-    const raw = await readFile(getBrandBriefPath(projectId), "utf8");
-    return brandBriefSchema.parse(JSON.parse(raw));
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-      return null;
-    }
-    throw error;
+export class BrandKitNotFoundError extends Error {
+  constructor() {
+    super("Brand Kit not found");
   }
 }
 
-export async function writeBrandBrief(projectId: string, brief: BrandBrief) {
-  await mkdir(BRAND_BRIEF_STORAGE_DIR, { recursive: true });
-  await writeFile(getBrandBriefPath(projectId), `${JSON.stringify(brief, null, 2)}\n`, "utf8");
+function toProjectBrief(
+  projectId: string,
+  kit: { id: string; name: string; content: BrandKitContent },
+): BrandBrief {
+  return brandBriefSchema.parse({
+    ...kit.content,
+    projectId,
+    brandKitId: kit.id,
+    identity: {
+      ...kit.content.identity,
+      name: kit.name,
+    },
+  });
+}
+
+export async function readBrandBrief(projectId: string) {
+  const [record] = await db
+    .select({
+      id: brandKits.id,
+      name: brandKits.name,
+      content: brandKits.content,
+    })
+    .from(projects)
+    .leftJoin(brandKits, eq(projects.brandKitId, brandKits.id))
+    .where(eq(projects.id, projectId))
+    .limit(1);
+
+  if (!record?.id || !record.name || !record.content) return null;
+  return toProjectBrief(projectId, {
+    id: record.id,
+    name: record.name,
+    content: record.content,
+  });
+}
+
+export async function listBrandKits(userId: string): Promise<BrandKitSummary[]> {
+  const records = await db
+    .select()
+    .from(brandKits)
+    .where(eq(brandKits.userId, userId))
+    .orderBy(desc(brandKits.updatedAt), desc(brandKits.id));
+
+  return records
+    .filter((record) => record.content.status === "ready")
+    .map((record) => ({
+      id: record.id,
+      name: record.name,
+      status: record.content.status,
+      primaryColors: record.content.visualDirection.primaryColors,
+      updatedAt: record.updatedAt.toISOString(),
+    }));
+}
+
+export async function bindBrandKit(projectId: string, brandKitId: string, userId: string) {
+  const [kit] = await db
+    .select()
+    .from(brandKits)
+    .where(and(eq(brandKits.id, brandKitId), eq(brandKits.userId, userId)))
+    .limit(1);
+  if (!kit || kit.content.status !== "ready") throw new BrandKitNotFoundError();
+
+  await db
+    .update(projects)
+    .set({ brandKitId, updatedAt: new Date() })
+    .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
+
+  return toProjectBrief(projectId, kit);
+}
+
+export async function writeBrandBrief(projectId: string, userId: string, brief: BrandBrief) {
+  const content = brandKitContentSchema.parse(brief);
+  const name = content.identity.name.trim() || "Untitled Brand Kit";
+
+  return db.transaction(async (tx) => {
+    if (brief.brandKitId) {
+      const [updated] = await tx
+        .update(brandKits)
+        .set({ name, content, updatedAt: new Date() })
+        .where(and(eq(brandKits.id, brief.brandKitId), eq(brandKits.userId, userId)))
+        .returning();
+      if (!updated) throw new BrandKitNotFoundError();
+
+      await tx
+        .update(projects)
+        .set({ brandKitId: updated.id, updatedAt: new Date() })
+        .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
+      return toProjectBrief(projectId, updated);
+    }
+
+    const [created] = await tx.insert(brandKits).values({ userId, name, content }).returning();
+    await tx
+      .update(projects)
+      .set({ brandKitId: created.id, updatedAt: new Date() })
+      .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
+    return toProjectBrief(projectId, created);
+  });
 }
 
 export function buildBrandContextForAgent(brief: BrandBrief | null): BrandContext | null {
@@ -49,16 +133,16 @@ export function buildBrandContextForAgent(brief: BrandBrief | null): BrandContex
     graphicLanguage: brief.visualDirection.graphicLanguage,
     layoutSystem: brief.visualDirection.layoutSystem,
     voice: brief.voice,
-    references: brief.references,
+    references: brief.references.map((reference) => ({
+      ...reference,
+      useAsGenerationReference: true,
+    })),
     mustUse: brief.constraints.mustUse ?? [],
     avoid: brief.constraints.avoid,
     priorityRules: brief.constraints.priorityRules,
     agentSummary: {
-      promptPrefix:
-        stripEmbeddedImageData(brief.agentSummary.promptPrefix) || buildPromptPrefix(brief),
-      referenceStrategy:
-        stripEmbeddedImageData(brief.agentSummary.referenceStrategy) ||
-        buildReferenceStrategy(brief),
+      promptPrefix: buildPromptPrefix(brief),
+      referenceStrategy: buildReferenceStrategy(brief),
       negativePrompt: stripEmbeddedImageData(brief.agentSummary.negativePrompt),
       missingInfoPolicy: brief.agentSummary.missingInfoPolicy,
       updatedAt: brief.agentSummary.updatedAt,
@@ -90,6 +174,7 @@ function buildPromptPrefix(brief: BrandBrief): string {
       ? `Visual style: ${brief.visualDirection.styleSummary}.`
       : "",
     colors ? `Use color system: ${colors}.` : "",
+    buildBrandFontPrompt(brief.visualDirection.typography),
     brief.visualDirection.typography.personality
       ? `Typography mood: ${brief.visualDirection.typography.personality}.`
       : "",
@@ -103,7 +188,7 @@ function buildPromptPrefix(brief: BrandBrief): string {
 }
 
 function buildReferenceStrategy(brief: BrandBrief): string {
-  const usableRefs = brief.references.filter((reference) => reference.useAsGenerationReference);
+  const usableRefs = brief.references;
   if (usableRefs.length === 0) {
     return "";
   }

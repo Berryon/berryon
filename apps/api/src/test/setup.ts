@@ -32,6 +32,7 @@ const CLEANUP_TABLES = [
   "orders",
   "posts",
   "projects",
+  "brand_kits",
   "session",
   "account",
   "verification",
