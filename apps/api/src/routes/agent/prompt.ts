@@ -1,22 +1,17 @@
-/**
- * Agent Prompt Builder
- * Constructs system prompt and messages for AI agent chat
- */
-
 import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
-import type {
-  AgentContextInput,
-  AgentContextShape,
-  AgentMessageSegment,
-  BrandContext,
-  MoodboardContext,
+import {
+  type AgentContextInput,
+  type AgentContextShape,
+  type AgentMessageSegment,
+  type BrandContext,
+  type MoodboardContext,
+  resolveBrandFontFamily,
 } from "@repo/shared";
 import {
   type AgentContextBudget,
   type AgentRecentStepSummary,
   buildContextBudget,
 } from "./context-budget";
-
 export { buildContextBudget };
 export type { AgentContextBudget, AgentRecentStepSummary };
 
@@ -262,7 +257,7 @@ function formatBrandContext(brandContext: BrandContext): string {
       return color.usage ? `${label} (${color.usage})` : label;
     })
     .join(", ");
-  const fonts = brandContext.typography.fontFamilies?.join(", ") || "Not specified";
+  const fonts = resolveBrandFontFamily(brandContext.typography) || "Not specified";
   const mustUse = brandContext.mustUse.length > 0 ? brandContext.mustUse.join("; ") : "None";
   const avoid = brandContext.avoid.length > 0 ? brandContext.avoid.join("; ") : "None";
   const priorityRules =
@@ -297,7 +292,7 @@ Brand rules:
 - If visual references are marked for generation, they will be attached automatically; use them as logo/style/layout guidance.
 - For text-heavy assets, apply the voice, headline style, forbidden words, and CTA guidance.
 - Do not repeat large brand settings back to the user; summarize only what is relevant.
-- If the user's explicit request conflicts with the brand context, prioritize the user's explicit request and briefly mention the deviation.`;
+- If the user's request conflicts with the Brand Kit, preserve the Brand Kit rules and briefly explain the conflict.`;
 }
 
 function formatMoodboardContext(moodboardContext: MoodboardContext): string {

@@ -297,7 +297,7 @@ describe("Agent Chat Route", () => {
       expect(lastMessage.content).toContain("What do you see on my canvas?");
     });
 
-    it("should accept brand context and merge its prompt prefix into generated image prompts", async () => {
+    it("should ignore client brand context when the project has no server binding", async () => {
       mockMessagesStream.mockImplementationOnce(() =>
         createMockStreamWithTools(
           "<message>Generating a branded image.</message>",
@@ -328,17 +328,12 @@ describe("Agent Chat Route", () => {
 
       expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
       const submitted = mockSubmitGenerationTask.mock.calls[0][0];
-      expect(submitted.request.prompt).toBe(
-        "A premium workstation hero image\n\nBrand style: black and white cinematic workstation, precise UI chrome.",
-      );
+      expect(submitted.request.prompt).toBe("A premium workstation hero image");
       expect(submitted.request.aspectRatio).toBe("16:9");
-      expect(submitted.request.referenceImages).toEqual(["data:image/png;base64,abc"]);
 
       const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-      expect(firstLlmCall.system[1].text).toContain("Brand Context");
-      expect(firstLlmCall.system[1].text).toContain("Nova Labs");
-      expect(firstLlmCall.system[1].text).toContain("Visual references: logo: Primary logo");
-      expect(firstLlmCall.system[1].text).not.toContain("base64,abc");
+      expect(firstLlmCall.system[1].text).not.toContain("Brand Context");
+      expect(firstLlmCall.system[1].text).not.toContain("Nova Labs");
     });
 
     it("should attach explicit reference images to generated image requests", async () => {
@@ -365,7 +360,6 @@ describe("Agent Chat Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...validRequestBody,
-          brandContext,
           referenceImages: ["https://cdn.example.com/reference.png"],
         }),
       });
@@ -375,10 +369,7 @@ describe("Agent Chat Route", () => {
 
       expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
       const submitted = mockSubmitGenerationTask.mock.calls[0][0];
-      expect(submitted.request.referenceImages).toEqual([
-        "https://cdn.example.com/reference.png",
-        "data:image/png;base64,abc",
-      ]);
+      expect(submitted.request.referenceImages).toEqual(["https://cdn.example.com/reference.png"]);
 
       const firstLlmCall = mockMessagesStream.mock.calls[0][0];
       expect(firstLlmCall.system[1].text).toContain("User-Attached Reference Images");

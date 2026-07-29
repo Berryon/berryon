@@ -6,6 +6,7 @@ export const testBrandContext = {
   styleSummary: "Dark cinematic workstation with restrained contrast",
   colors: [{ name: "Void", hex: "#09090B", usage: "background" }],
   typography: {
+    primaryFontId: "inter" as const,
     fontFamilies: ["Inter"],
     personality: "clean, editorial, technical",
     hierarchyNotes: "compact hierarchy",

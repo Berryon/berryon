@@ -10,7 +10,7 @@ function makeBrandContext(): BrandContext {
     keywords: ["clean"],
     styleSummary: "Clean clinical",
     colors: [],
-    typography: { fontFamilies: ["Inter"], personality: "Modern" },
+    typography: { primaryFontId: "inter", fontFamilies: ["Legacy"], personality: "Modern" },
     graphicLanguage: { shapes: [], iconStyle: "", textureNotes: "", illustrationStyle: "" },
     layoutSystem: { preferredFormats: [], composition: "", density: "", logoPlacement: "" },
     voice: {
@@ -70,8 +70,10 @@ describe("compileGenerationContext", () => {
     });
 
     expect(compiled.prompt).toBe(
-      `A fragrance bottle\n\nBrand prompt prefix\n\n${MOODBOARD_PROMPT}`,
+      `A fragrance bottle\n\nBrand prompt prefix\n\nTypography: use Inter for all visible text. Do not substitute another typeface.\n\n${MOODBOARD_PROMPT}`,
     );
+    expect(compiled.prompt).not.toContain("Legacy");
+    expect(compiled.prompt.match(/Typography: use Inter/g)).toHaveLength(1);
     expect(compiled.negativePrompt).toBe("low quality\n\navoid clutter");
     expect(compiled.referenceImages).toEqual([
       "https://img.berryon.art/selected.png",

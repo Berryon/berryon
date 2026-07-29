@@ -1,7 +1,10 @@
-import { rm } from "node:fs/promises";
+import type { BrandKitContent } from "@repo/shared";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BRAND_BRIEF_STORAGE_DIR, writeBrandBrief } from "../../lib/brand-brief-store";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "../../db";
+import { agentMessages, brandKits, projects } from "../../db/schema";
+import { writeBrandBrief } from "../../lib/brand-brief-store";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -139,12 +142,8 @@ describe("agent chat server-side brand context", () => {
     mockMessagesStream.mockImplementationOnce(createDoneStream);
   });
 
-  afterEach(async () => {
-    await rm(BRAND_BRIEF_STORAGE_DIR, { recursive: true, force: true });
-  });
-
   it("loads saved brand context without requiring it in the chat request", async () => {
-    await writeBrandBrief(projectId, makeServerBrandBrief(projectId));
+    await writeBrandBrief(projectId, "test-user-id", makeServerBrandBrief(projectId));
 
     const app = createTestApp();
     const res = await app.request("/chat", {
@@ -166,14 +165,50 @@ describe("agent chat server-side brand context", () => {
 
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
     const submitted = mockSubmitGenerationTask.mock.calls[0][0];
-    expect(submitted.request.prompt).toBe(
-      "A premium workstation hero image\n\nBrand style: black and white cinematic workstation, precise UI chrome.",
+    expect(submitted.request.prompt).toContain(
+      "Typography: use Inter for all visible text. Do not substitute another typeface.",
     );
+    expect(submitted.request.prompt).toContain("Brand context: Nova Labs.");
+    expect(submitted.request.prompt).not.toContain("brand-fonts/v1");
     expect(submitted.request.referenceImages).toEqual(["data:image/png;base64,abc"]);
 
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
     expect(firstLlmCall.system[1].text).toContain("Brand Context");
     expect(firstLlmCall.system[1].text).toContain("Nova Labs");
+    expect(firstLlmCall.system[1].text).toContain("- Typography: Inter;");
     expect(firstLlmCall.system[1].text).not.toContain("base64,abc");
+  });
+
+  it("fails before persisting or generating when a bound Brand Kit cannot be read", async () => {
+    const [brokenKit] = await db
+      .insert(brandKits)
+      .values({
+        userId: "test-user-id",
+        name: "Broken Kit",
+        content: {} as BrandKitContent,
+      })
+      .returning({ id: brandKits.id });
+    await db.update(projects).set({ brandKitId: brokenKit.id }).where(eq(projects.id, projectId));
+
+    const res = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        projectId,
+        message: "Generate a branded hero",
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+
+    expect(res.status).toBe(500);
+    expect(mockMessagesStream).not.toHaveBeenCalled();
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+    expect(
+      await db.select().from(agentMessages).where(eq(agentMessages.projectId, projectId)),
+    ).toEqual([]);
   });
 });

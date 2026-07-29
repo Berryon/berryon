@@ -1,4 +1,9 @@
-import type { BrandContext, GenerationTaskMetadata, MoodboardContext } from "@repo/shared";
+import {
+  type BrandContext,
+  type GenerationTaskMetadata,
+  type MoodboardContext,
+  buildBrandFontPrompt,
+} from "@repo/shared";
 
 interface CompileGenerationContextInput {
   prompt: string;
@@ -37,6 +42,10 @@ export function compileGenerationContext(
 
   if (brandPrompt && !promptParts.includes(brandPrompt)) {
     promptParts.push(brandPrompt);
+  }
+  const fontPrompt = buildBrandFontPrompt(input.brandContext?.typography ?? {});
+  if (fontPrompt && !brandPrompt.includes(fontPrompt)) {
+    promptParts.push(fontPrompt);
   }
   if (moodboardPrompt) {
     promptParts.push(moodboardPrompt);

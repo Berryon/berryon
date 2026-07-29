@@ -1,8 +1,9 @@
-import type {
-  AgentContextInput,
-  AgentContextShape,
-  BrandContext,
-  MoodboardContext,
+import {
+  type AgentContextInput,
+  type AgentContextShape,
+  type BrandContext,
+  type MoodboardContext,
+  resolveBrandFontFamily,
 } from "@repo/shared";
 
 const DEFAULT_MAX_CONTEXT_CHARS = 12_000;
@@ -64,15 +65,15 @@ export function buildContextBudget({
   const sections = [
     "## Context Budget",
     "Image/video context contains metadata and URLs only; no pixel-level vision input is available.",
-    formatCanvasOverview(canvasContext.shapes),
-    formatSelectedShapes(selectedShapes),
-    formatSummarizedShapes(summarizedShapes),
-    formatTaskSummaries(canvasContext.taskSummaries ?? []),
-    formatRecentSteps(recentSteps),
     formatBrandSummary(brandContext),
     formatExplicitReferenceImages(referenceImages),
     formatMoodboardSummary(moodboardContext),
     formatModelPreferences(modelPreferences),
+    formatCanvasOverview(canvasContext.shapes),
+    formatSelectedShapes(selectedShapes),
+    formatTaskSummaries(canvasContext.taskSummaries ?? []),
+    formatRecentSteps(recentSteps),
+    formatSummarizedShapes(summarizedShapes),
   ].filter(Boolean);
 
   const rawText = sections.join("\n");
@@ -209,7 +210,7 @@ function formatRecentSteps(recentSteps: AgentRecentStepSummary[]) {
 function formatBrandSummary(brandContext?: BrandContext) {
   if (!brandContext) return "";
   const colors = brandContext.colors.map((color) => color.hex).join(", ");
-  const fonts = brandContext.typography.fontFamilies?.join(", ") || "Not specified";
+  const fonts = resolveBrandFontFamily(brandContext.typography) || "Not specified";
   const voice = brandContext.voice.tone.join(", ");
   const references = formatVisualReferences(brandContext);
   return `\n## Brand Context

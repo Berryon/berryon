@@ -8,8 +8,8 @@
 import {
   type AgentContextInput,
   type AgentMessageSegment,
+  type BrandContext,
   agentContextSchema,
-  brandContextSchema,
 } from "@repo/shared";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -56,7 +56,6 @@ const chatRequestSchema = z.object({
   selectedSkillId: z.string().min(1).optional(),
   generationOverrides: generationOverridesSchema,
   referenceImages: z.array(z.string().min(1)).max(14).optional(),
-  brandContext: brandContextSchema.optional(),
   moodboardId: z.string().uuid().optional(),
 });
 
@@ -66,12 +65,7 @@ const chatRoute = new Hono();
 const chatLogger = appLogger.child({ component: "agent-chat-route" });
 
 async function loadServerBrandContext(projectId: string) {
-  try {
-    return buildBrandContextForAgent(await readBrandBrief(projectId));
-  } catch (error) {
-    chatLogger.warn({ err: error, projectId }, "failed to load brand brief for agent");
-    return null;
-  }
+  return buildBrandContextForAgent(await readBrandBrief(projectId));
 }
 
 async function loadRecentAgentStepSummaries(
@@ -308,6 +302,14 @@ chatRoute.post("/", async (c) => {
     content: m.content,
   }));
 
+  let brandContext: BrandContext | null;
+  try {
+    brandContext = await loadServerBrandContext(body.projectId);
+  } catch (error) {
+    chatLogger.error({ err: error, projectId: body.projectId }, "failed to load Brand Kit");
+    return errors.internal(c, "Failed to load Brand Kit");
+  }
+
   const [userMessage] = await db
     .insert(agentMessages)
     .values({
@@ -318,7 +320,6 @@ chatRoute.post("/", async (c) => {
     })
     .returning({ id: agentMessages.id });
 
-  const brandContext = body.brandContext ?? (await loadServerBrandContext(body.projectId));
   const moodboardContext = body.moodboardId
     ? await loadMoodboardContext(session.user.id, body.moodboardId)
     : null;

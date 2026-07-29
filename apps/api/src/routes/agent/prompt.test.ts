@@ -27,6 +27,7 @@ const brandContext = {
     { name: "Signal", hex: "#FAFAFA", usage: "foreground" },
   ],
   typography: {
+    primaryFontId: "inter" as const,
     fontFamilies: ["Inter", "Suisse Intl"],
     personality: "clean, editorial, technical",
     hierarchyNotes: "Use compact command surfaces",
@@ -200,6 +201,7 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("#09090B");
     expect(prompt).toContain("#FAFAFA");
     expect(prompt).toContain("Inter");
+    expect(prompt).toContain("- Typography: Inter;");
     expect(prompt).toContain("dense workstation layout");
     expect(prompt).toContain("short confident headlines");
     expect(prompt).toContain("thin borders");
@@ -212,7 +214,7 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Use references as mood and composition guidance");
     expect(prompt).toContain("Brand style: black and white cinematic workstation");
     expect(prompt).toContain("Do not repeat large brand settings");
-    expect(prompt).toContain("prioritize the user's explicit request");
+    expect(prompt).toContain("preserve the Brand Kit rules");
   });
 
   it("should include request model preferences in dynamic context", () => {
