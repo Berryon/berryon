@@ -8,6 +8,7 @@ import type {
   ActionStatus,
   AgentAction,
   AgentEvent,
+  AgentGenerationOverrides,
   AgentMessageBrandKitSegment,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
@@ -15,14 +16,20 @@ import type {
 import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { create } from "zustand";
+import {
+  clampAgentPanelWidth,
+  persistAgentPanelWidth,
+  readPersistedAgentPanelWidth,
+} from "./agent-panel-layout";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL, type MediaMode } from "./ai-store-constants";
 
-export const AGENT_PANEL_DEFAULT_WIDTH = 400;
-export const AGENT_PANEL_MIN_WIDTH = 320;
-export const AGENT_PANEL_MAX_WIDTH = 720;
-export const AGENT_PANEL_MIN_CANVAS_WIDTH = 320;
-export const AGENT_PANEL_TOP_BAR_GAP = 24;
-const AGENT_PANEL_WIDTH_STORAGE_KEY = "berryon-agent-panel-width";
+export {
+  AGENT_PANEL_DEFAULT_WIDTH,
+  AGENT_PANEL_MAX_WIDTH,
+  AGENT_PANEL_MIN_WIDTH,
+  AGENT_PANEL_TOP_BAR_GAP,
+  clampAgentPanelWidth,
+} from "./agent-panel-layout";
 
 export type MessageSegment = AgentMessageSegment;
 export type GenerationTaskSegmentInput = Omit<AgentMessageGenerationTaskSegment, "type">;
@@ -48,10 +55,7 @@ export type SelectedShapeInfo = {
 };
 
 /** Generation override fields for agent requests */
-export interface GenerationOverrides {
-  imageModelId?: string;
-  videoModelId?: string;
-}
+export type GenerationOverrides = AgentGenerationOverrides;
 
 interface AgentState {
   // UI state
@@ -82,6 +86,8 @@ interface AgentState {
   chatMediaMode: MediaMode;
   chatImageModel: ImageModelConfig;
   chatVideoModel: VideoModelConfig;
+  chatImageModels: ImageModelConfig[];
+  chatVideoModels: VideoModelConfig[];
   chatAutoModel: boolean;
 
   // Actions
@@ -90,6 +96,8 @@ interface AgentState {
   setChatMediaMode: (mode: MediaMode) => void;
   setChatImageModel: (model: ImageModelConfig) => void;
   setChatVideoModel: (model: VideoModelConfig) => void;
+  setChatImageModelEnabled: (model: ImageModelConfig, enabled: boolean) => void;
+  setChatVideoModelEnabled: (model: VideoModelConfig, enabled: boolean) => void;
   setChatAutoModel: (auto: boolean) => void;
   getChatGenerationOverrides: () => GenerationOverrides | undefined;
   togglePanel: () => void;
@@ -99,6 +107,7 @@ interface AgentState {
   setComposerDraft: (draft: string) => void;
   setSelectedSkillId: (skillId: string | null) => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
+  addMessageSegments: (role: "user" | "assistant", segments: MessageSegment[]) => string;
   appendToLastAssistant: (chunk: string) => void;
   startTextSegment: () => void;
   setWorking: (working: boolean) => void;
@@ -126,52 +135,6 @@ function generateId(): string {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function getViewportWidth(): number | undefined {
-  if (typeof window === "undefined") return undefined;
-  return window.innerWidth;
-}
-
-function getAgentPanelViewportMax(viewportWidth = getViewportWidth()): number {
-  if (!viewportWidth || viewportWidth <= 0) return AGENT_PANEL_MAX_WIDTH;
-  if (viewportWidth < AGENT_PANEL_MIN_WIDTH) return viewportWidth;
-
-  const widthWithCanvasReserve = viewportWidth - AGENT_PANEL_MIN_CANVAS_WIDTH;
-  if (widthWithCanvasReserve < AGENT_PANEL_MIN_WIDTH) return viewportWidth;
-
-  return Math.min(AGENT_PANEL_MAX_WIDTH, widthWithCanvasReserve);
-}
-
-export function clampAgentPanelWidth(width: number, viewportWidth = getViewportWidth()): number {
-  const maxWidth = getAgentPanelViewportMax(viewportWidth);
-  const minWidth = Math.min(AGENT_PANEL_MIN_WIDTH, maxWidth);
-  const safeWidth = Number.isFinite(width) ? width : AGENT_PANEL_DEFAULT_WIDTH;
-
-  return Math.round(Math.min(Math.max(safeWidth, minWidth), maxWidth));
-}
-
-function readPersistedAgentPanelWidth(): number {
-  if (typeof window === "undefined") return AGENT_PANEL_DEFAULT_WIDTH;
-
-  try {
-    const raw = window.localStorage.getItem(AGENT_PANEL_WIDTH_STORAGE_KEY);
-    if (!raw) return clampAgentPanelWidth(AGENT_PANEL_DEFAULT_WIDTH);
-
-    return clampAgentPanelWidth(Number(raw));
-  } catch {
-    return clampAgentPanelWidth(AGENT_PANEL_DEFAULT_WIDTH);
-  }
-}
-
-function persistAgentPanelWidth(width: number): void {
-  if (typeof window === "undefined") return;
-
-  try {
-    window.localStorage.setItem(AGENT_PANEL_WIDTH_STORAGE_KEY, String(width));
-  } catch {
-    // Ignore storage failures; panel resize should still work for this session.
-  }
-}
-
 export const useAgentStore = create<AgentState>()((set, get) => ({
   isOpen: false,
   isWorking: false,
@@ -190,6 +153,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   chatMediaMode: "image",
   chatImageModel: DEFAULT_MODEL,
   chatVideoModel: DEFAULT_VIDEO_MODEL,
+  chatImageModels: [DEFAULT_MODEL],
+  chatVideoModels: [DEFAULT_VIDEO_MODEL],
   chatAutoModel: true,
 
   setEditor: (editor) => set({ editorRef: editor }),
@@ -198,23 +163,56 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   setChatMediaMode: (mode) => set({ chatMediaMode: mode }),
   setChatImageModel: (model) => set({ chatImageModel: model }),
   setChatVideoModel: (model) => set({ chatVideoModel: model }),
-  setChatAutoModel: (auto) => set({ chatAutoModel: auto }),
+  setChatImageModelEnabled: (model, enabled) =>
+    set((state) => {
+      const current = state.chatAutoModel ? [] : state.chatImageModels;
+      const next = enabled
+        ? [...current.filter((item) => item.id !== model.id), model]
+        : current.filter((item) => item.id !== model.id);
+      return {
+        chatImageModels: next,
+        chatImageModel: next[0] ?? state.chatImageModel,
+        chatAutoModel: next.length === 0,
+      };
+    }),
+  setChatVideoModelEnabled: (model, enabled) =>
+    set((state) => {
+      const current = state.chatAutoModel ? [] : state.chatVideoModels;
+      const next = enabled
+        ? [...current.filter((item) => item.id !== model.id), model]
+        : current.filter((item) => item.id !== model.id);
+      return {
+        chatVideoModels: next,
+        chatVideoModel: next[0] ?? state.chatVideoModel,
+        chatAutoModel: next.length === 0,
+      };
+    }),
+  setChatAutoModel: (auto) =>
+    set((state) => ({
+      chatAutoModel: auto,
+      chatImageModels:
+        !auto && state.chatImageModels.length === 0
+          ? [state.chatImageModel]
+          : state.chatImageModels,
+      chatVideoModels:
+        !auto && state.chatVideoModels.length === 0
+          ? [state.chatVideoModel]
+          : state.chatVideoModels,
+    })),
   getChatGenerationOverrides: () => {
     const state = get();
     if (state.chatAutoModel) return undefined;
     return {
-      imageModelId: state.chatImageModel.id,
-      videoModelId: state.chatVideoModel.id,
+      imageModelId: state.chatImageModels[0]?.id ?? state.chatImageModel.id,
+      videoModelId: state.chatVideoModels[0]?.id ?? state.chatVideoModel.id,
+      imageModelIds: state.chatImageModels.map((model) => model.id),
+      videoModelIds: state.chatVideoModels.map((model) => model.id),
     };
   },
 
   togglePanel: () => set((s) => ({ isOpen: !s.isOpen })),
   openPanel: () => set({ isOpen: true }),
-  closePanel: () => {
-    // Interrupt ongoing request when closing
-    get().interrupt();
-    set({ isOpen: false });
-  },
+  closePanel: () => set({ isOpen: false }),
   setAgentPanelWidth: (width) => {
     const nextWidth = clampAgentPanelWidth(width);
     persistAgentPanelWidth(nextWidth);
@@ -229,6 +227,17 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       id,
       role,
       segments: [{ type: "text", content }],
+      timestamp: Date.now(),
+    };
+    set((s) => ({ chatHistory: [...s.chatHistory, message] }));
+    return id;
+  },
+  addMessageSegments: (role, segments) => {
+    const id = generateId();
+    const message: ChatMessage = {
+      id,
+      role,
+      segments,
       timestamp: Date.now(),
     };
     set((s) => ({ chatHistory: [...s.chatHistory, message] }));

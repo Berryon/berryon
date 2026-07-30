@@ -25,18 +25,20 @@ test("chat panel composer exposes stronger chat affordances", () => {
     resolve(import.meta.dirname, "chat-composer-controls.tsx"),
     "utf8",
   );
-  const contextSource = readFileSync(
-    resolve(import.meta.dirname, "chat-composer-context-row.tsx"),
+  const editorSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-editor.tsx"),
     "utf8",
   );
 
   assert.match(source, /localStorage/);
   assert.match(source, /rounded-\[24px\]/);
+  assert.match(source, /<ChatComposerEditor/);
   assert.match(source, /<ComposerControlRow/);
   assert.match(controlsSource, /onInterrupt/);
   assert.match(controlsSource, /chat\.sendMessage/);
-  assert.match(contextSource, /chat\.selectedContextLabel/);
-  assert.match(source, /autoFocus|focus\(\)/);
+  assert.match(controlsSource, /PromptLibraryPopover/);
+  assert.match(controlsSource, /AtIcon/);
+  assert.match(editorSource, /replacePendingNodes/);
 });
 
 test("chat panel model picker floats above the composer and keeps labels single-line", () => {
@@ -48,17 +50,17 @@ test("chat panel model picker floats above the composer and keeps labels single-
     resolve(import.meta.dirname, "chat-composer-controls.tsx"),
     "utf8",
   );
-  const modelSelectSource = readFileSync(resolve(import.meta.dirname, "model-select.tsx"), "utf8");
+  const modelPreferenceSource = readFileSync(
+    resolve(import.meta.dirname, "chat-model-preferences.tsx"),
+    "utf8",
+  );
 
   assert.match(composerSource, /data-agent-composer-shell/);
-  assert.match(modelSelectSource, /createPortal/);
-  assert.match(modelSelectSource, /COMPOSER_SHELL_SELECTOR/);
-  assert.match(modelSelectSource, /position: "fixed"/);
-  assert.match(modelSelectSource, /trigger\.closest\(COMPOSER_SHELL_SELECTOR\)/);
-  assert.match(modelSelectSource, /truncate whitespace-nowrap/);
-  assert.match(modelSelectSource, /triggerVariant/);
-  assert.match(controlsSource, /triggerVariant="icon"/);
-  assert.match(controlsSource, /w-8 shrink-0/);
+  assert.match(modelPreferenceSource, /PopoverContent/);
+  assert.match(modelPreferenceSource, /TabsList/);
+  assert.match(modelPreferenceSource, /Switch/);
+  assert.match(modelPreferenceSource, /chatAutoModel/);
+  assert.match(controlsSource, /ChatModelPreferences/);
 });
 
 test("chat panel exposes a resizable dock edge for width changes", () => {
@@ -94,34 +96,35 @@ test("canvas top bar caps the project name save capsule width", () => {
   assert.match(topBarSource, /className="block min-w-0 flex-1 truncate/);
 });
 
-test("chat panel composer lets users remove individual selected canvas context chips", () => {
-  const source = readFileSync(
-    resolve(import.meta.dirname, "chat-composer-context-row.tsx"),
+test("chat panel composer keeps canvas references inline and independently removable", () => {
+  const editorSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-editor.tsx"),
     "utf8",
   );
-  const enLocale = readFileSync(
-    resolve(import.meta.dirname, "../../locales/en/canvas-chat.ts"),
+  const nodeSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-reference-node.tsx"),
     "utf8",
   );
-  const zhLocale = readFileSync(
-    resolve(import.meta.dirname, "../../locales/zh-CN/canvas-chat.ts"),
+  const documentSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-document.ts"),
     "utf8",
   );
 
-  assert.match(source, /removeShapeFromCanvasSelection/);
-  assert.match(source, /onRemove/);
-  assert.match(source, /group-hover:opacity-100/);
-  assert.match(source, /XIcon/);
-  assert.match(source, /chat\.removeSelectedContextItem/);
-  assert.doesNotMatch(source, /handleClearSelection/);
-  assert.match(enLocale, /removeSelectedContextItem/);
-  assert.match(zhLocale, /removeSelectedContextItem/);
+  assert.match(editorSource, /lastBlurSelectionRef/);
+  assert.match(editorSource, /replacePendingReferences/);
+  assert.match(nodeSource, /data-pending/);
+  assert.match(nodeSource, /deleteNode/);
+  assert.match(documentSource, /appendReference/);
 });
 
 test("chat panel content offers focused starter scenarios", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
   const composerSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
+  const editorSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-editor.tsx"),
     "utf8",
   );
   const bubbleSource = readFileSync(
@@ -133,9 +136,9 @@ test("chat panel content offers focused starter scenarios", () => {
   assert.match(source, /chat\.emptyDescription/);
   assert.match(source, /chat\.starterPrompts/);
   assert.match(source, /setComposerDraft\(prompt\)/);
-  assert.match(source, /composer\.focus\(\)/);
-  assert.match(source, /composer\.setSelectionRange\(prompt\.length, prompt\.length\)/);
-  assert.match(composerSource, /data-agent-composer-input/);
+  assert.match(source, /data-agent-composer-input/);
+  assert.doesNotMatch(source, /setSelectionRange/);
+  assert.match(editorSource, /data-agent-composer-input/);
   assert.doesNotMatch(composerSource, /composerSubmission/);
   assert.doesNotMatch(source, /AgentSkillPicker/);
   assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);

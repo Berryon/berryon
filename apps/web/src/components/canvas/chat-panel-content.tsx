@@ -43,11 +43,7 @@ export function ChatPanelContent() {
   const handleStarterPrompt = (prompt: string) => {
     setComposerDraft(prompt);
     window.requestAnimationFrame(() => {
-      const composer = document.querySelector<HTMLTextAreaElement>("[data-agent-composer-input]");
-      if (!composer) return;
-
-      composer.focus();
-      composer.setSelectionRange(prompt.length, prompt.length);
+      document.querySelector<HTMLElement>("[data-agent-composer-input]")?.focus();
     });
   };
 

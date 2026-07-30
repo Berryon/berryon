@@ -14,7 +14,7 @@ test("empty canvas exposes four direct starter actions", () => {
   assert.match(source, /openCanvasUploadPicker\(editor\)/);
   assert.match(source, /isAgentOpen/);
   assert.doesNotMatch(source, /featureGuide/);
-  assert.doesNotMatch(canvasSource, /Open chat panel by default/);
+  assert.match(canvasSource, /useAgentStore\.getState\(\)\.openPanel\(\)/);
 });
 
 test("draft media cards request persistence after creation", () => {

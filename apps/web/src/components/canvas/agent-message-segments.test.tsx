@@ -74,6 +74,43 @@ test("user message renders persisted reference chips", async () => {
   assert.match(html, /data:image\/svg\+xml/);
 });
 
+test("user message preserves interleaved text and individual reference chip order", async () => {
+  const html = await renderUserMessage([
+    { type: "text", content: "Before " },
+    {
+      type: "references",
+      items: [
+        {
+          id: "attached:1",
+          source: "attached",
+          mediaType: "image",
+          url: "https://cdn.berryon.art/reference-a.webp",
+          label: "Reference A",
+        },
+        {
+          id: "attached:2",
+          source: "attached",
+          mediaType: "image",
+          url: "https://cdn.berryon.art/reference-b.webp",
+          label: "Reference B",
+        },
+      ],
+    },
+    { type: "text", content: " after" },
+  ]);
+
+  const beforeIndex = html.indexOf("Before");
+  const firstReferenceIndex = html.indexOf('data-user-reference-chip="attached:1"');
+  const secondReferenceIndex = html.indexOf('data-user-reference-chip="attached:2"');
+  const afterIndex = html.indexOf("after");
+
+  assert.ok(beforeIndex >= 0);
+  assert.ok(beforeIndex < firstReferenceIndex);
+  assert.ok(firstReferenceIndex < secondReferenceIndex);
+  assert.ok(secondReferenceIndex < afterIndex);
+  assert.equal((html.match(/data-user-reference-chip=/g) ?? []).length, 2);
+});
+
 test("assistant message renders queued generation task inside the message bubble", async () => {
   const html = await renderAssistantMessage(agentDisplayMessageFixtures.imageGenerationQueued);
 

@@ -1,14 +1,17 @@
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
-import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
+import { AtIcon, PaperPlaneTiltIcon, SquareIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ComposerReferenceMenu } from "./chat-composer-references";
-import { ModelSelect } from "./model-select";
+import { ChatModelPreferences } from "./chat-model-preferences";
+import { PromptLibraryPopover } from "./prompt-library-popover";
 
 interface ComposerControlRowProps {
+  currentPrompt: string;
   referenceDisabled: boolean;
   canUseSelectedCanvasImages: boolean;
+  onInsertMentionTrigger: () => void;
+  onInsertPrompt: (prompt: string) => void;
   onUploadReference: () => void;
   onPickReferenceFromCanvas: () => void;
   onUseSelectedCanvasReferences: () => void;
@@ -19,8 +22,11 @@ interface ComposerControlRowProps {
 }
 
 export function ComposerControlRow({
+  currentPrompt,
   referenceDisabled,
   canUseSelectedCanvasImages,
+  onInsertMentionTrigger,
+  onInsertPrompt,
   onUploadReference,
   onPickReferenceFromCanvas,
   onUseSelectedCanvasReferences,
@@ -29,22 +35,23 @@ export function ComposerControlRow({
   onSend,
   onInterrupt,
 }: ComposerControlRowProps) {
-  const {
-    chatMediaMode,
-    setChatMediaMode,
-    chatImageModel,
-    setChatImageModel,
-    chatVideoModel,
-    setChatVideoModel,
-    chatAutoModel,
-    setChatAutoModel,
-  } = useAgentStore();
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
 
   return (
     <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+        <PromptLibraryPopover currentPrompt={currentPrompt} onInsertPrompt={onInsertPrompt} />
+        <button
+          type="button"
+          disabled={referenceDisabled}
+          onClick={onInsertMentionTrigger}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+          aria-label={t("chat.mentionReference")}
+          title={t("chat.mentionReference")}
+        >
+          <AtIcon className="h-4 w-4" weight="bold" />
+        </button>
         <ComposerReferenceMenu
           disabled={referenceDisabled}
           canUseSelectedCanvasImages={canUseSelectedCanvasImages}
@@ -59,31 +66,7 @@ export function ComposerControlRow({
         />
       </div>
       <div className="flex shrink-0 items-center justify-end gap-1.5">
-        {chatAutoModel ? (
-          <button
-            type="button"
-            onClick={() => setChatAutoModel(false)}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-foreground" />
-            <span className="whitespace-nowrap">{t("chat.autoModel")}</span>
-          </button>
-        ) : (
-          <ModelSelect
-            className="h-8 w-8 shrink-0 rounded-full border-transparent bg-muted/70"
-            triggerVariant="icon"
-            autoOption={{
-              label: t("chat.autoModel"),
-              onSelect: () => setChatAutoModel(true),
-            }}
-            mediaMode={chatMediaMode}
-            currentModel={chatImageModel}
-            currentVideoModel={chatVideoModel}
-            onModelChange={setChatImageModel}
-            onVideoModelChange={setChatVideoModel}
-            onMediaModeChange={setChatMediaMode}
-          />
-        )}
+        <ChatModelPreferences />
         {isWorking ? (
           <button
             type="button"

@@ -1,0 +1,127 @@
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { cn } from "@/lib/utils";
+import { SpinnerGapIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { Node as TiptapNode, mergeAttributes } from "@tiptap/core";
+import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
+import { useTranslation } from "react-i18next";
+
+export type ComposerReferenceUploadState = "uploading" | "ready" | "failed";
+
+export interface ComposerReferenceAttrs {
+  id: string;
+  url: string;
+  uploadedUrl: string;
+  label: string;
+  pending: boolean;
+  uploadState: ComposerReferenceUploadState;
+}
+
+function referenceText(attrs: ComposerReferenceAttrs) {
+  return `@${attrs.label}`;
+}
+
+function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
+  const attrs = node.attrs as ComposerReferenceAttrs;
+  const { t } = useTranslation("canvas");
+  const src = attrs.uploadedUrl || attrs.url;
+  const isUploading = attrs.uploadState === "uploading";
+  const isFailed = attrs.uploadState === "failed";
+
+  return (
+    <NodeViewWrapper
+      as="span"
+      contentEditable={false}
+      data-composer-reference={attrs.id}
+      data-pending={attrs.pending ? "true" : "false"}
+      className={cn(
+        "group relative mx-0.5 inline-flex h-8 max-w-[156px] select-none items-center gap-1.5 rounded-full border py-0.5 pr-3 pl-0.5 align-middle text-xs transition-[background-color,border-color,opacity]",
+        attrs.pending
+          ? "border-border/60 border-dashed bg-muted/45 text-muted-foreground opacity-60"
+          : "border-border/80 bg-background/[0.9] text-foreground",
+        isFailed && "border-destructive/55 text-destructive opacity-100",
+      )}
+    >
+      <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+        {src ? (
+          <OptimizedCdnImage
+            src={src}
+            preset="tiny"
+            alt=""
+            className="h-full w-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : null}
+        {isUploading ? (
+          <span className="absolute inset-0 grid place-items-center bg-background/70">
+            <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+          </span>
+        ) : null}
+        {isFailed ? (
+          <span className="absolute inset-0 grid place-items-center bg-background/75">
+            <WarningIcon className="h-3.5 w-3.5" />
+          </span>
+        ) : null}
+      </span>
+      <span className="truncate font-medium">
+        {attrs.pending ? t("chat.referencePending") : attrs.label}
+      </span>
+      <button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          deleteNode();
+        }}
+        className="-right-1 -top-1 absolute grid h-[17px] w-[17px] place-items-center rounded-full border border-border/80 bg-popover text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
+        aria-label={t("chat.removeReferenceImage")}
+      >
+        <XIcon className="h-2.5 w-2.5" weight="bold" />
+      </button>
+    </NodeViewWrapper>
+  );
+}
+
+export const ComposerReferenceNode = TiptapNode.create({
+  name: "composerReference",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      id: { default: "" },
+      url: { default: "" },
+      uploadedUrl: { default: "" },
+      label: { default: "" },
+      pending: { default: false },
+      uploadState: { default: "ready" },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: "span[data-composer-reference]" }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    const attrs = HTMLAttributes as ComposerReferenceAttrs;
+    return [
+      "span",
+      mergeAttributes(HTMLAttributes, {
+        "data-composer-reference": attrs.id,
+        "data-pending": attrs.pending ? "true" : "false",
+      }),
+      referenceText(attrs),
+    ];
+  },
+
+  renderText({ node }) {
+    return referenceText(node.attrs as ComposerReferenceAttrs);
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(ComposerReferenceNodeView);
+  },
+});

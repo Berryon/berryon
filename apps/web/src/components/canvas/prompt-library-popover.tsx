@@ -7,14 +7,16 @@ import { useTranslation } from "react-i18next";
 
 interface PromptLibraryPopoverProps {
   currentPrompt: string;
-  onSelectPrompt: (prompt: string) => void;
-  onAppendPrompt: (prompt: string) => void;
+  onSelectPrompt?: (prompt: string) => void;
+  onAppendPrompt?: (prompt: string) => void;
+  onInsertPrompt?: (prompt: string) => void;
 }
 
 export function PromptLibraryPopover({
   currentPrompt,
   onSelectPrompt,
   onAppendPrompt,
+  onInsertPrompt,
 }: PromptLibraryPopoverProps) {
   const { t } = useTranslation("assets");
   const [open, setOpen] = useState(false);
@@ -29,19 +31,23 @@ export function PromptLibraryPopover({
     () => (data?.items ?? []).filter((item) => item.type === "prompt" && item.content),
     [data],
   );
-  const canAppend = currentPrompt.trim().length > 0;
+  const canAppend = currentPrompt.trim().length > 0 && Boolean(onAppendPrompt);
 
   const handleSelect = (content: string | null | undefined) => {
     const prompt = content?.trim();
     if (!prompt) return;
-    onSelectPrompt(prompt);
+    if (onInsertPrompt) {
+      onInsertPrompt(prompt);
+    } else {
+      onSelectPrompt?.(prompt);
+    }
     setOpen(false);
   };
 
   const handleAppend = (content: string | null | undefined) => {
     const prompt = content?.trim();
     if (!prompt) return;
-    onAppendPrompt(prompt);
+    onAppendPrompt?.(prompt);
     setOpen(false);
   };
 
@@ -106,7 +112,7 @@ export function PromptLibraryPopover({
                     {prompt.content}
                   </div>
                 </button>
-                {canAppend ? (
+                {canAppend && !onInsertPrompt ? (
                   <button
                     type="button"
                     className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"

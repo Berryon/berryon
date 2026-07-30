@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { AgentEvent } from "@repo/shared";
+import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL, IMAGE_MODELS } from "./ai-store-constants";
 import {
   AGENT_PANEL_DEFAULT_WIDTH,
   AGENT_PANEL_MAX_WIDTH,
@@ -17,13 +18,21 @@ const baseEvent = {
 
 function resetAgentStore(): void {
   useAgentStore.setState({
+    isOpen: false,
+    isWorking: false,
     activeRunId: null,
     agentEventsByRunId: {},
     chatHistory: [],
     composerDraft: "",
     selectedSkillId: null,
     lastExecutedActions: [],
+    abortController: null,
     agentPanelWidth: AGENT_PANEL_DEFAULT_WIDTH,
+    chatAutoModel: true,
+    chatImageModel: DEFAULT_MODEL,
+    chatVideoModel: DEFAULT_VIDEO_MODEL,
+    chatImageModels: [DEFAULT_MODEL],
+    chatVideoModels: [DEFAULT_VIDEO_MODEL],
   });
 }
 
@@ -168,6 +177,40 @@ test("useAgentStore interrupt aborts the current request and leaves idle state",
   assert.equal(abortController.signal.aborted, true);
   assert.equal(useAgentStore.getState().abortController, null);
   assert.equal(useAgentStore.getState().isWorking, false);
+});
+
+test("useAgentStore closePanel keeps the current request running", () => {
+  resetAgentStore();
+  const abortController = new AbortController();
+
+  useAgentStore.setState({ isOpen: true, abortController, isWorking: true });
+  useAgentStore.getState().closePanel();
+
+  const state = useAgentStore.getState();
+  assert.equal(state.isOpen, false);
+  assert.equal(state.isWorking, true);
+  assert.equal(state.abortController, abortController);
+  assert.equal(abortController.signal.aborted, false);
+});
+
+test("useAgentStore keeps Auto mutually exclusive with model preferences", () => {
+  resetAgentStore();
+  const secondImageModel = IMAGE_MODELS[1];
+  assert.ok(secondImageModel);
+
+  useAgentStore.getState().setChatImageModelEnabled(secondImageModel, true);
+  let state = useAgentStore.getState();
+  assert.equal(state.chatAutoModel, false);
+  assert.deepEqual(
+    state.chatImageModels.map((model) => model.id),
+    [secondImageModel.id],
+  );
+  assert.deepEqual(state.getChatGenerationOverrides()?.imageModelIds, [secondImageModel.id]);
+
+  state.setChatAutoModel(true);
+  state = useAgentStore.getState();
+  assert.equal(state.chatAutoModel, true);
+  assert.equal(state.getChatGenerationOverrides(), undefined);
 });
 
 test("useAgentStore keeps generation task state inside the assistant message that submitted it", () => {

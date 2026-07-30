@@ -1,146 +1,146 @@
+import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ComposerContextRow } from "./chat-composer-context-row";
 import { ComposerControlRow } from "./chat-composer-controls";
-import {
-  ChatComposerMentionMenu,
-  type ComposerMentionAction,
-  type ComposerMentionCandidate,
-  type ComposerMentionTrigger,
-  filterMentionCandidates,
-  getComposerMentionTrigger,
-} from "./chat-composer-mentions";
+import { type SerializedComposerDocument, hasComposerContent } from "./chat-composer-document";
+import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-composer-editor";
 import {
   MAX_AGENT_REFERENCE_IMAGES,
   addReferenceImages,
-  findReferenceImageIndex,
   getSelectedCanvasReferenceImages,
-  isBlobReference,
 } from "./chat-composer-references";
-import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import type { RefImage } from "./reference-image-row";
-import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
+import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
+
+const EMPTY_DOCUMENT: SerializedComposerDocument = {
+  content: [],
+  text: "",
+  references: [],
+};
 
 function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
 }
 
 export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) {
-  const editorRef = useAgentStore((s) => s.editorRef);
-  const composerDraft = useAgentStore((s) => s.composerDraft);
-  const projectId = useAIStore((s) => s.projectId);
-  const { isWorking, interrupt, selectedShapeInfo, setComposerDraft } = useAgentStore();
-  const activeMoodboardId = useMoodboardStore((s) =>
-    projectId ? (s.activeByProject[projectId] ?? null) : null,
-  );
+  const canvasEditor = useAgentStore((state) => state.editorRef);
+  const composerDraft = useAgentStore((state) => state.composerDraft);
+  const isWorking = useAgentStore((state) => state.isWorking);
+  const interrupt = useAgentStore((state) => state.interrupt);
+  const selectedShapeInfo = useAgentStore((state) => state.selectedShapeInfo);
+  const setComposerDraft = useAgentStore((state) => state.setComposerDraft);
+  const projectId = useAIStore((state) => state.projectId);
   const enterPickRefImageModeForGeneration = useAIStore(
-    (s) => s.enterPickRefImageModeForGeneration,
+    (state) => state.enterPickRefImageModeForGeneration,
   );
-  const queryClient = useQueryClient();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const activeMoodboardId = useMoodboardStore((state) =>
+    projectId ? (state.activeByProject[projectId] ?? null) : null,
+  );
+  const [document, setDocument] = useState(EMPTY_DOCUMENT);
+  const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
-  const [referenceImages, setReferenceImages] = useState<RefImage[]>([]);
-  const [mentionTrigger, setMentionTrigger] = useState<ComposerMentionTrigger | null>(null);
-  const [activeMentionIndex, setActiveMentionIndex] = useState(0);
-  const hasSelection = !!selectedShapeInfo;
-  const canUseSelectedCanvasImages =
-    !!editorRef && (selectedShapeInfo?.items.some((item) => item.type === "image") ?? false);
+  const captureCanvasSelectionRef = useRef(false);
+  const lastPendingSelectionKeyRef = useRef<string | null>(null);
+  const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
+
   const selectedCanvasReferences = useMemo(() => {
-    if (!editorRef || !selectedShapeInfo) return [];
-    return getSelectedCanvasReferenceImages(editorRef);
-  }, [editorRef, selectedShapeInfo]);
-  const mentionCandidates = useMemo<ComposerMentionCandidate[]>(() => {
-    const attached = referenceImages.map((refImage, index) => ({
-      id: `attached-${refImage.id}`,
-      label: t("chat.referenceMentionLabel", { index: index + 1 }),
-      thumbnailUrl: refImage.src,
-      refImage,
+    if (!canvasEditor || !selectedShapeInfo) return [];
+    return getSelectedCanvasReferenceImages(canvasEditor);
+  }, [canvasEditor, selectedShapeInfo]);
+  const selectedCanvasReferenceKey = selectedCanvasReferences
+    .map((reference) => `${reference.id}:${reference.uploadedSrc || reference.src}`)
+    .join("|");
+  const mentionItems = useMemo(() => {
+    const attached = document.references.map((reference) => ({
+      id: reference.id,
+      src: reference.uploadedUrl || reference.url,
+      uploadedSrc: reference.uploadedUrl || reference.url,
+      locked: false,
+      status: "ready" as const,
     }));
-    const selected = selectedCanvasReferences
-      .filter((refImage) => findReferenceImageIndex(referenceImages, refImage) === -1)
-      .map((refImage, index) => ({
-        id: `selected-${refImage.id}`,
-        label: t("chat.canvasMentionLabel", { index: index + 1 }),
-        subtitle: t("chat.addAsReference"),
-        thumbnailUrl: refImage.src,
-        refImage,
-      }));
-    return [...attached, ...selected];
-  }, [referenceImages, selectedCanvasReferences, t]);
-  const filteredMentionCandidates = useMemo(
-    () => filterMentionCandidates(mentionCandidates, mentionTrigger?.query ?? ""),
-    [mentionCandidates, mentionTrigger],
-  );
-  const showMentionMenu = Boolean(
-    mentionTrigger && !disabled && !isWorking && projectId && editorRef,
-  );
-  const mentionOptionCount = showMentionMenu ? filteredMentionCandidates.length + 2 : 0;
+    return deriveMentionItemsFromRefs(addReferenceImages(attached, selectedCanvasReferences), t);
+  }, [document.references, selectedCanvasReferences, t]);
+  const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
+  const composerDisabled = disabled || isWorking || !canvasEditor;
+  const canSend =
+    !composerDisabled &&
+    !!projectId &&
+    (hasComposerContent(document.content) || composerDraft.trim().length > 0);
 
-  const addReferences = useCallback(
-    (refs: RefImage[]) => {
-      setReferenceImages((current) => {
-        const next = addReferenceImages(current, refs);
-        if (next.length === current.length && refs.length > 0) {
-          toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
-        }
-        return next;
-      });
+  const handleDocumentChange = useCallback(
+    (nextDocument: SerializedComposerDocument) => {
+      setDocument(nextDocument);
+      setComposerDraft(nextDocument.text);
     },
-    [t],
+    [setComposerDraft],
   );
 
-  const removeReferenceImage = useCallback((id: string) => {
-    setReferenceImages((current) => {
-      const removed = current.find((ref) => ref.id === id);
-      if (removed && isBlobReference(removed)) URL.revokeObjectURL(removed.src);
-      return current.filter((ref) => ref.id !== id);
-    });
-  }, []);
-
-  const handleUploadReference = useCallback(() => {
-    referenceInputRef.current?.click();
-  }, []);
+  const insertReferences = useCallback(
+    (references: RefImage[]) => {
+      const slots = MAX_AGENT_REFERENCE_IMAGES - document.references.length;
+      if (slots <= 0) {
+        toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
+        return;
+      }
+      composerEditorRef.current?.insertReferences(references.slice(0, slots));
+      if (references.length > slots) {
+        toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
+      }
+    },
+    [document.references.length, t],
+  );
 
   const handleReferenceFiles = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
+    (event: ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(event.currentTarget.files ?? []).filter((file) =>
         file.type.startsWith("image/"),
       );
       event.currentTarget.value = "";
       if (!projectId || files.length === 0) return;
 
-      const slots = MAX_AGENT_REFERENCE_IMAGES - referenceImages.length;
+      const slots = MAX_AGENT_REFERENCE_IMAGES - document.references.length;
       if (slots <= 0) {
         toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
         return;
       }
+      const references = files.slice(0, slots).map(createUploadingReferenceImage);
+      insertReferences(references);
 
-      const nextRefs = files.slice(0, slots).map(createUploadingReferenceImage);
-      addReferences(nextRefs);
-      uploadReferenceImageRefs({
-        projectId,
-        refs: nextRefs,
-        updateRefs: setReferenceImages,
-        onError: (error) => {
-          toast.error(error instanceof Error ? error.message : t("chat.referenceUploadFailed"));
-        },
-      });
+      for (const reference of references) {
+        if (!reference.file) continue;
+        void uploadReferenceImageFile({ projectId, file: reference.file })
+          .then((uploaded) => {
+            composerEditorRef.current?.updateReference(reference.id, {
+              url: uploaded.r2Url,
+              uploadedUrl: uploaded.r2Url,
+              uploadState: "ready",
+            });
+            URL.revokeObjectURL(reference.src);
+          })
+          .catch((error) => {
+            composerEditorRef.current?.updateReference(reference.id, {
+              uploadState: "failed",
+            });
+            toast.error(error instanceof Error ? error.message : t("chat.referenceUploadFailed"));
+          });
+      }
     },
-    [addReferences, projectId, referenceImages.length, t],
+    [document.references.length, insertReferences, projectId, t],
   );
 
   const handlePickReferenceFromCanvas = useCallback(() => {
-    if (!editorRef) return;
+    if (!canvasEditor) return;
+    captureCanvasSelectionRef.current = false;
     enterPickRefImageModeForGeneration((shapeId, src) => {
-      addReferences([
+      insertReferences([
         {
           id: `canvas-${shapeId}`,
           src,
@@ -150,227 +150,81 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         },
       ]);
     });
-  }, [addReferences, editorRef, enterPickRefImageModeForGeneration]);
+  }, [canvasEditor, enterPickRefImageModeForGeneration, insertReferences]);
 
   const handleUseSelectedCanvasReferences = useCallback(() => {
-    if (!editorRef) return;
-    const refs = getSelectedCanvasReferenceImages(editorRef);
-    if (refs.length === 0) {
+    if (selectedCanvasReferences.length === 0) {
       toast.info(t("chat.noCanvasReferenceSelection"));
       return;
     }
-    addReferences(refs);
-  }, [addReferences, editorRef, t]);
+    captureCanvasSelectionRef.current = false;
+    insertReferences(selectedCanvasReferences);
+  }, [insertReferences, selectedCanvasReferences, t]);
 
-  const refreshMentionTrigger = useCallback((value: string, caret: number | null) => {
-    const trigger = getComposerMentionTrigger(value, caret ?? value.length);
-    setMentionTrigger(trigger);
-    setActiveMentionIndex(0);
-  }, []);
-
-  const replaceMentionTriggerText = useCallback(
-    (replacement: string) => {
-      if (!mentionTrigger) return;
-      const before = composerDraft.slice(0, mentionTrigger.start);
-      const after = composerDraft.slice(mentionTrigger.end);
-      const nextDraft = `${before}${replacement}${after}`;
-      const nextCaret = before.length + replacement.length;
-
-      setComposerDraft(nextDraft);
-      setMentionTrigger(null);
-      window.requestAnimationFrame(() => {
-        textareaRef.current?.focus();
-        textareaRef.current?.setSelectionRange(nextCaret, nextCaret);
-      });
-    },
-    [composerDraft, mentionTrigger, setComposerDraft],
-  );
-
-  const handleSelectMentionCandidate = useCallback(
-    (candidate: ComposerMentionCandidate) => {
-      let referenceIndex = findReferenceImageIndex(referenceImages, candidate.refImage);
-      if (referenceIndex === -1) {
-        if (referenceImages.length >= MAX_AGENT_REFERENCE_IMAGES) {
-          toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
-          return;
-        }
-        addReferences([candidate.refImage]);
-        referenceIndex = referenceImages.length;
-      }
-
-      replaceMentionTriggerText(
-        `@${t("chat.referenceMentionLabel", { index: referenceIndex + 1 })} `,
-      );
-    },
-    [addReferences, referenceImages, replaceMentionTriggerText, t],
-  );
-
-  const handleSelectMentionAction = useCallback(
-    (action: ComposerMentionAction) => {
-      replaceMentionTriggerText("");
-      if (action === "upload") {
-        handleUploadReference();
-        return;
-      }
-      handlePickReferenceFromCanvas();
-    },
-    [handlePickReferenceFromCanvas, handleUploadReference, replaceMentionTriggerText],
-  );
-
-  const handleSelectActiveMentionOption = useCallback(() => {
-    if (!showMentionMenu || mentionOptionCount === 0) return;
-    const optionIndex = Math.min(activeMentionIndex, mentionOptionCount - 1);
-    const candidate = filteredMentionCandidates[optionIndex];
-    if (candidate) {
-      handleSelectMentionCandidate(candidate);
+  const handleSend = useCallback(async () => {
+    if (composerDisabled || !projectId || !canvasEditor) return;
+    const snapshot = composerEditorRef.current?.confirmPending();
+    if (!snapshot || !hasComposerContent(snapshot.content)) return;
+    if (snapshot.references.some((reference) => reference.uploadState === "uploading")) {
+      toast.info(t("chat.referencesUploading"));
+      return;
+    }
+    if (snapshot.references.some((reference) => reference.uploadState === "failed")) {
+      toast.error(t("chat.referencesFailed"));
       return;
     }
 
-    const actionIndex = optionIndex - filteredMentionCandidates.length;
-    handleSelectMentionAction(actionIndex === 0 ? "upload" : "pick");
+    const sent = await sendAgentMessage({
+      editor: canvasEditor,
+      projectId,
+      content: snapshot.content,
+      moodboardId: activeMoodboardId,
+    });
+    if (!sent) return;
+
+    composerEditorRef.current?.clear();
+    setDocument(EMPTY_DOCUMENT);
+    setComposerDraft("");
+    if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
+    queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
   }, [
-    activeMentionIndex,
-    filteredMentionCandidates,
-    handleSelectMentionAction,
-    handleSelectMentionCandidate,
-    mentionOptionCount,
-    showMentionMenu,
+    activeMoodboardId,
+    canvasEditor,
+    composerDisabled,
+    draftStorageKey,
+    projectId,
+    queryClient,
+    setComposerDraft,
+    t,
   ]);
 
   useEffect(() => {
-    if (!textareaRef.current || !editorRef || disabled) return;
+    if (!captureCanvasSelectionRef.current) return;
+    if (lastPendingSelectionKeyRef.current === selectedCanvasReferenceKey) return;
+    lastPendingSelectionKeyRef.current = selectedCanvasReferenceKey;
+    composerEditorRef.current?.replacePendingReferences(selectedCanvasReferences);
+  }, [selectedCanvasReferenceKey, selectedCanvasReferences]);
 
-    const frame = window.requestAnimationFrame(() => {
-      textareaRef.current?.focus();
-    });
-
+  useEffect(() => {
+    if (!canvasEditor || disabled) return;
+    const frame = window.requestAnimationFrame(() => composerEditorRef.current?.focus("end"));
     return () => window.cancelAnimationFrame(frame);
-  }, [disabled, editorRef]);
+  }, [canvasEditor, disabled]);
 
   useEffect(() => {
     if (!draftStorageKey) return;
-
     const savedDraft = window.localStorage.getItem(draftStorageKey);
-    if (!savedDraft) return;
-
-    setComposerDraft(savedDraft);
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
-    }
+    if (savedDraft) setComposerDraft(savedDraft);
   }, [draftStorageKey, setComposerDraft]);
 
   useEffect(() => {
     if (!draftStorageKey) return;
-    if (!composerDraft.trim()) {
+    if (composerDraft.trim()) {
+      window.localStorage.setItem(draftStorageKey, composerDraft);
+    } else {
       window.localStorage.removeItem(draftStorageKey);
-      return;
     }
-
-    window.localStorage.setItem(draftStorageKey, composerDraft);
   }, [composerDraft, draftStorageKey]);
-
-  const handleSendMessage = useCallback(
-    async (message: string) => {
-      const trimmed = message.trim();
-      if (!trimmed || disabled || isWorking || !projectId || !editorRef) return;
-      if (referenceImages.some((ref) => ref.status === "uploading")) {
-        toast.info(t("chat.referencesUploading"));
-        return;
-      }
-      if (referenceImages.some((ref) => ref.status === "failed")) {
-        toast.error(t("chat.referencesFailed"));
-        return;
-      }
-
-      let referenceImageUrls: string[] = [];
-      try {
-        referenceImageUrls = resolveReferenceImageUrls(referenceImages);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("chat.referencesFailed"));
-        return;
-      }
-
-      setComposerDraft("");
-      setReferenceImages([]);
-      if (draftStorageKey) {
-        window.localStorage.removeItem(draftStorageKey);
-      }
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-      }
-
-      await sendAgentMessage({
-        editor: editorRef,
-        projectId,
-        message: trimmed,
-        moodboardId: activeMoodboardId,
-        referenceImages: referenceImageUrls,
-      });
-
-      queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-    },
-    [
-      draftStorageKey,
-      disabled,
-      editorRef,
-      isWorking,
-      activeMoodboardId,
-      projectId,
-      queryClient,
-      referenceImages,
-      setComposerDraft,
-      t,
-    ],
-  );
-
-  const handleSend = useCallback(() => {
-    void handleSendMessage(composerDraft);
-  }, [composerDraft, handleSendMessage]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (showMentionMenu && mentionOptionCount > 0) {
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          setActiveMentionIndex((index) => (index + 1) % mentionOptionCount);
-          return;
-        }
-        if (e.key === "ArrowUp") {
-          e.preventDefault();
-          setActiveMentionIndex((index) => (index - 1 + mentionOptionCount) % mentionOptionCount);
-          return;
-        }
-        if (e.key === "Enter" || e.key === "Tab") {
-          e.preventDefault();
-          handleSelectActiveMentionOption();
-          return;
-        }
-        if (e.key === "Escape") {
-          e.preventDefault();
-          setMentionTrigger(null);
-          return;
-        }
-      }
-
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleSend();
-      }
-    },
-    [handleSend, handleSelectActiveMentionOption, mentionOptionCount, showMentionMenu],
-  );
-
-  const handleInput = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      setComposerDraft(e.target.value);
-      const textarea = e.target;
-      textarea.style.height = "auto";
-      textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
-      refreshMentionTrigger(textarea.value, textarea.selectionStart);
-    },
-    [refreshMentionTrigger, setComposerDraft],
-  );
 
   return (
     <div className="px-3 pb-3 pt-2">
@@ -387,50 +241,42 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         className="overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
       >
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
-          <ComposerContextRow
-            referenceImages={referenceImages}
-            onRemoveReferenceImage={removeReferenceImage}
-          />
-          {showMentionMenu ? (
-            <ChatComposerMentionMenu
-              candidates={filteredMentionCandidates}
-              activeIndex={activeMentionIndex}
-              onActiveIndexChange={setActiveMentionIndex}
-              onSelectCandidate={handleSelectMentionCandidate}
-              onSelectAction={handleSelectMentionAction}
-            />
-          ) : null}
-          <textarea
-            ref={textareaRef}
-            data-agent-composer-input
+          <ChatComposerEditor
+            ref={composerEditorRef}
             value={composerDraft}
-            onChange={handleInput}
-            onKeyDown={handleKeyDown}
-            onSelect={(event) =>
-              refreshMentionTrigger(event.currentTarget.value, event.currentTarget.selectionStart)
-            }
+            disabled={composerDisabled}
+            mentionItems={mentionItems}
+            getReferenceLabel={(index) => t("chat.referenceMentionLabel", { index })}
             placeholder={
-              hasSelection ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")
+              selectedShapeInfo ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")
             }
-            rows={1}
-            disabled={disabled || isWorking || !editorRef}
-            className="min-h-[96px] w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50"
+            onChange={handleDocumentChange}
+            onBlur={() => {
+              captureCanvasSelectionRef.current = true;
+              lastPendingSelectionKeyRef.current = null;
+            }}
+            onFocus={() => {
+              captureCanvasSelectionRef.current = false;
+            }}
+            onSubmit={() => void handleSend()}
           />
         </div>
         <ComposerControlRow
+          currentPrompt={document.text}
           referenceDisabled={
-            disabled ||
-            isWorking ||
+            composerDisabled ||
             !projectId ||
-            referenceImages.length >= MAX_AGENT_REFERENCE_IMAGES
+            document.references.length >= MAX_AGENT_REFERENCE_IMAGES
           }
           canUseSelectedCanvasImages={canUseSelectedCanvasImages}
-          onUploadReference={handleUploadReference}
+          onInsertMentionTrigger={() => composerEditorRef.current?.insertMentionTrigger()}
+          onInsertPrompt={(prompt) => composerEditorRef.current?.insertText(prompt)}
+          onUploadReference={() => referenceInputRef.current?.click()}
           onPickReferenceFromCanvas={handlePickReferenceFromCanvas}
           onUseSelectedCanvasReferences={handleUseSelectedCanvasReferences}
           isWorking={isWorking}
-          canSend={!disabled && !!composerDraft.trim() && !!projectId && !!editorRef}
-          onSend={handleSend}
+          canSend={canSend}
+          onSend={() => void handleSend()}
           onInterrupt={interrupt}
         />
       </div>

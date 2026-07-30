@@ -1,9 +1,13 @@
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
+  CaretRightIcon,
   CheckCircleIcon,
   CircleNotchIcon,
+  CopyIcon,
   FileTextIcon,
   ImageIcon,
   VideoCameraIcon,
@@ -17,6 +21,7 @@ import type {
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { toast } from "sonner";
 import {
   getAgentTaskFallbackAspectRatio,
   getAgentTaskResultAspectRatio,
@@ -25,6 +30,7 @@ import {
 } from "./agent-generation-task-layout";
 
 type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
+type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];
 type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
 type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
@@ -41,44 +47,37 @@ function isVisibleAssistantSegment(
   );
 }
 
-function UserReferenceChips({ segment }: { segment: AgentMessageReferencesSegment }) {
+function UserReferenceChip({ item }: { item: AgentMessageReferenceItem }) {
   const { t } = useTranslation("canvas");
+  const label = item.label || t("chat.referenceImageLabel");
+  const isVideo = item.mediaType === "video";
+  const FallbackIcon = isVideo
+    ? VideoCameraIcon
+    : item.mediaType === "image"
+      ? ImageIcon
+      : FileTextIcon;
 
   return (
-    <div className="flex max-w-[78%] flex-wrap justify-end gap-1.5">
-      {segment.items.map((item) => {
-        const label = item.label || t("chat.referenceImageLabel");
-        const isVideo = item.mediaType === "video";
-        const FallbackIcon = isVideo
-          ? VideoCameraIcon
-          : item.mediaType === "image"
-            ? ImageIcon
-            : FileTextIcon;
-
-        return (
-          <span
-            key={item.id}
-            className="inline-flex h-9 max-w-[168px] items-center gap-2 rounded-full border border-border/80 bg-background/[0.86] py-1 pr-3.5 pl-1 text-foreground text-sm shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]"
-          >
-            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_hsl(var(--border)/0.55)]">
-              {item.url && item.mediaType === "image" ? (
-                <OptimizedCdnImage
-                  src={item.url}
-                  preset="tiny"
-                  alt={label}
-                  className="h-full w-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <FallbackIcon className="h-3.5 w-3.5 text-muted-foreground" />
-              )}
-            </span>
-            <span className="min-w-0 truncate font-medium">{label}</span>
-          </span>
-        );
-      })}
-    </div>
+    <span
+      data-user-reference-chip={item.id}
+      className="mx-0.5 inline-flex h-9 max-w-[168px] items-center gap-2 rounded-full border border-border/80 bg-background/[0.86] py-1 pr-3.5 pl-1 align-middle text-foreground text-sm shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]"
+    >
+      <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_hsl(var(--border)/0.55)]">
+        {item.url && item.mediaType === "image" ? (
+          <OptimizedCdnImage
+            src={item.url}
+            preset="tiny"
+            alt={label}
+            className="h-full w-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <FallbackIcon className="h-3.5 w-3.5 text-muted-foreground" />
+        )}
+      </span>
+      <span className="min-w-0 truncate font-medium">{label}</span>
+    </span>
   );
 }
 
@@ -131,6 +130,65 @@ function getGenerationTaskStatusIcon(status: AgentMessageGenerationTaskSegment["
   return <CircleNotchIcon className="h-3.5 w-3.5 animate-spin text-muted-foreground" />;
 }
 
+function GenerationPromptPopover({ prompt }: { prompt: string }) {
+  const { t } = useTranslation("canvas");
+  const trimmedPrompt = prompt.trim();
+  if (!trimmedPrompt) return null;
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(trimmedPrompt);
+      toast.success(t("info.promptCopied"));
+    } catch {
+      toast.error(t("rail.taskActions.requestFailed"));
+    }
+  };
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={t("chat.generationTask.viewPrompt")}
+          title={t("chat.generationTask.viewPrompt")}
+          className="mt-2 h-auto w-full items-start justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs font-normal leading-relaxed text-muted-foreground hover:bg-background/50 hover:text-foreground data-[state=open]:bg-background/50 data-[state=open]:text-foreground"
+        >
+          <span className="min-w-0 flex-1 line-clamp-2">{trimmedPrompt}</span>
+          <CaretRightIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="left"
+        align="start"
+        sideOffset={8}
+        collisionPadding={16}
+        className="z-[330] flex max-h-[min(320px,var(--radix-popover-content-available-height))] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[14px] border-border/80 p-0 shadow-[0_18px_38px_rgba(0,0,0,0.32)]"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-2.5">
+          <p className="text-xs font-semibold text-foreground">{t("info.prompt")}</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 rounded-full px-2.5 text-[11px]"
+            onClick={() => void copyPrompt()}
+          >
+            <CopyIcon className="h-3.5 w-3.5" />
+            {t("info.copyPrompt")}
+          </Button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <p className="whitespace-pre-wrap break-words pr-1 text-xs leading-5 text-foreground">
+            {trimmedPrompt}
+          </p>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskSegment }) {
   const { t } = useTranslation("canvas");
   const isVideo = task.mediaType === "video";
@@ -142,7 +200,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const MediaIcon = isVideo ? VideoCameraIcon : ImageIcon;
 
   return (
-    <div className="w-full max-w-[92%] overflow-hidden rounded-[14px] border border-border/70 bg-muted/[0.28] p-3 text-sm text-foreground shadow-[inset_0_1px_0_hsl(var(--background)/0.35)]">
+    <div className="w-full max-w-[260px] overflow-hidden rounded-[14px] border border-border/70 bg-muted/[0.28] p-3 text-sm text-foreground shadow-[inset_0_1px_0_hsl(var(--background)/0.35)]">
       <div className="mb-2 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
@@ -158,7 +216,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
 
       {isActive ? (
         <div
-          className="flex w-full items-center justify-center overflow-hidden rounded-[10px] bg-background/50"
+          className="flex max-h-[320px] w-full items-center justify-center overflow-hidden rounded-[10px] bg-background/50"
           style={{ aspectRatio: getAgentTaskFallbackAspectRatio(task) }}
         >
           <div className="h-full w-full animate-pulse bg-[linear-gradient(110deg,hsl(var(--muted)/0.2),hsl(var(--background)/0.68),hsl(var(--muted)/0.2))]" />
@@ -171,7 +229,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
             <div
               key={result.mediaId}
               className={cn(
-                "overflow-hidden rounded-[10px] border border-border/50 bg-background/70",
+                "max-h-[320px] overflow-hidden rounded-[10px] border border-border/50 bg-background/70",
                 getAgentTaskResultTileClass(results.length, index),
               )}
               style={{ aspectRatio: getAgentTaskResultAspectRatio(result, task) }}
@@ -206,11 +264,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
         </p>
       ) : null}
 
-      {task.prompt ? (
-        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-          {task.prompt}
-        </p>
-      ) : null}
+      {task.prompt ? <GenerationPromptPopover prompt={task.prompt} /> : null}
     </div>
   );
 }
@@ -220,26 +274,38 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
 
   if (isUser) {
-    const content = message.segments
-      .filter((seg): seg is Extract<AgentMessageSegment, { type: "text" }> => seg.type === "text")
-      .map((seg) => seg.content)
-      .join("\n")
-      .trim();
-    const referenceSegments = message.segments.filter(
-      (seg): seg is AgentMessageReferencesSegment => seg.type === "references",
+    const hasVisibleContent = message.segments.some(
+      (segment) =>
+        (segment.type === "text" && segment.content.trim().length > 0) ||
+        (segment.type === "references" && segment.items.length > 0),
     );
-    if (!content && referenceSegments.length === 0) return null;
+    if (!hasVisibleContent) return null;
 
     return (
-      <div className="flex flex-col items-end gap-1.5">
-        {content ? (
-          <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
-            <p className="whitespace-pre-wrap break-words">{content}</p>
-          </div>
-        ) : null}
-        {referenceSegments.map((segment, index) => (
-          <UserReferenceChips key={`${message.id}-references-${index}`} segment={segment} />
-        ))}
+      <div className="flex justify-end">
+        <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
+          {message.segments.map((segment, segmentIndex) => {
+            if (segment.type === "text") {
+              return (
+                <span
+                  key={`${message.id}-text-${segmentIndex}`}
+                  className="whitespace-pre-wrap break-words"
+                >
+                  {segment.content}
+                </span>
+              );
+            }
+            if (segment.type === "references") {
+              return segment.items.map((item, itemIndex) => (
+                <UserReferenceChip
+                  key={`${message.id}-reference-${segmentIndex}-${itemIndex}-${item.id}`}
+                  item={item}
+                />
+              ));
+            }
+            return null;
+          })}
+        </div>
       </div>
     );
   }

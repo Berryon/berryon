@@ -7,6 +7,7 @@
 
 import { env } from "@/env";
 import { useAgentStore } from "@/stores/use-agent-store";
+import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
 import { processSSEEvent } from "./agent-sse-events";
@@ -15,9 +16,8 @@ import { buildCanvasContext } from "./serialize-shapes";
 interface SendMessageOptions {
   editor: Editor;
   projectId: string;
-  message: string;
+  content: AgentComposerSegment[];
   moodboardId?: string | null;
-  referenceImages?: string[];
 }
 
 type ConfirmationDecision = "confirm" | "cancel";
@@ -44,10 +44,9 @@ interface ConfirmationDecisionResponse {
 export async function sendAgentMessage({
   editor,
   projectId,
-  message,
+  content,
   moodboardId,
-  referenceImages,
-}: SendMessageOptions): Promise<void> {
+}: SendMessageOptions): Promise<boolean> {
   const store = useAgentStore.getState();
 
   // Build canvas context from current editor state
@@ -65,7 +64,7 @@ export async function sendAgentMessage({
   store.setSelectedSkillId(null);
 
   // Add user message
-  store.addMessage("user", message);
+  store.addMessageSegments("user", toOptimisticMessageSegments(content));
 
   // Add empty assistant message that we'll stream into
   store.addMessage("assistant", "");
@@ -78,10 +77,9 @@ export async function sendAgentMessage({
       signal: abortController.signal,
       body: JSON.stringify({
         projectId,
-        message,
+        content,
         canvasContext,
         generationOverrides,
-        ...(referenceImages?.length ? { referenceImages } : {}),
         ...(selectedSkillId ? { selectedSkillId } : {}),
         ...(moodboardId ? { moodboardId } : {}),
       }),
@@ -105,10 +103,11 @@ export async function sendAgentMessage({
 
     // Parse SSE stream
     await parseSSEStream(response.body, abortController.signal, editor);
+    return true;
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       // Request was intentionally aborted, not an error
-      return;
+      return false;
     }
 
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
@@ -123,10 +122,27 @@ export async function sendAgentMessage({
       // Replace empty assistant message with error
       store.appendToLastAssistant(`Error: ${errorMessage}`);
     }
+    return false;
   } finally {
     store.setWorking(false);
     store.setAbortController(null);
   }
+}
+
+function toOptimisticMessageSegments(content: AgentComposerSegment[]): AgentMessageSegment[] {
+  return content.map((segment) => {
+    if (segment.type === "text") return segment;
+    return {
+      type: "references",
+      items: segment.items.map((item) => ({
+        id: `composer:${item.id}`,
+        source: "attached",
+        mediaType: "image",
+        url: item.url,
+        label: item.label,
+      })),
+    };
+  });
 }
 
 export async function decideAgentConfirmation({

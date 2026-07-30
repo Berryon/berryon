@@ -1,4 +1,5 @@
 import { type MentionItem, filterMentionItems } from "@/hooks/use-mention-items";
+import type { Editor, Range } from "@tiptap/core";
 import { Mention } from "@tiptap/extension-mention";
 import { ReactRenderer } from "@tiptap/react";
 import type { SuggestionOptions } from "@tiptap/suggestion";
@@ -21,9 +22,11 @@ export interface SuggestionState {
 export function createMentionExtension({
   getItems,
   suggestionState,
+  onSelect,
 }: {
   getItems: () => MentionItem[];
   suggestionState: SuggestionState;
+  onSelect?: (input: { editor: Editor; item: MentionItem; range: Range }) => boolean;
 }) {
   const suggestion: Partial<SuggestionOptions<MentionItem>> = {
     char: "@",
@@ -55,6 +58,7 @@ export function createMentionExtension({
             props: {
               ...props,
               command: (item: MentionItem) => {
+                if (onSelect?.({ editor: props.editor, item, range: props.range })) return;
                 props.command({ id: item.id, label: item.name });
               },
             },
@@ -76,6 +80,7 @@ export function createMentionExtension({
           component.updateProps({
             ...props,
             command: (item: MentionItem) => {
+              if (onSelect?.({ editor: props.editor, item, range: props.range })) return;
               props.command({ id: item.id, label: item.name });
             },
           });

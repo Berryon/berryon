@@ -200,6 +200,7 @@ export function TldrawCanvas({
   useLayoutEffect(() => {
     setGenerationTaskProjectId(projectId);
     setProjectId(projectId);
+    useAgentStore.getState().openPanel();
   }, [projectId, setGenerationTaskProjectId, setProjectId]);
 
   const handleInitialPendingDraftHandled = useCallback(() => {
