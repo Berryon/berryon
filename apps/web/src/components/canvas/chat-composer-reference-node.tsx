@@ -1,4 +1,5 @@
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { SpinnerGapIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { Node as TiptapNode, mergeAttributes } from "@tiptap/core";
@@ -41,32 +42,55 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
         isFailed && "border-destructive/55 text-destructive opacity-100",
       )}
     >
-      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted">
-        {src ? (
-          <OptimizedCdnImage
-            src={src}
-            preset="tiny"
-            alt=""
-            className="h-full w-full object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : null}
-        {isUploading ? (
-          <span className="absolute inset-0 grid place-items-center bg-background/70">
-            <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
-          </span>
-        ) : null}
-        {isFailed ? (
-          <span className="absolute inset-0 grid place-items-center bg-background/75">
-            <WarningIcon className="h-3.5 w-3.5" />
-          </span>
-        ) : null}
-      </span>
-      <span className="truncate font-medium">{attrs.label}</span>
-      <span className="sr-only" aria-live="polite">
-        {attrs.pending ? t("chat.referencePending") : ""}
-      </span>
+      <TooltipProvider delayDuration={0}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex min-w-0 flex-1 items-center gap-1">
+              <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted">
+                {src ? (
+                  <OptimizedCdnImage
+                    src={src}
+                    preset="tiny"
+                    alt=""
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : null}
+                {isUploading ? (
+                  <span className="absolute inset-0 grid place-items-center bg-background/70">
+                    <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+                  </span>
+                ) : null}
+                {isFailed ? (
+                  <span className="absolute inset-0 grid place-items-center bg-background/75">
+                    <WarningIcon className="h-3.5 w-3.5" />
+                  </span>
+                ) : null}
+              </span>
+              <span className="truncate font-medium">{attrs.label}</span>
+              <span className="sr-only" aria-live="polite">
+                {attrs.pending ? t("chat.referencePending") : ""}
+              </span>
+            </span>
+          </TooltipTrigger>
+          {src ? (
+            <TooltipContent
+              side="top"
+              sideOffset={8}
+              className="pointer-events-none z-[330] overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
+            >
+              <OptimizedCdnImage
+                src={src}
+                preset="tiny"
+                alt={attrs.label}
+                className="h-32 w-32 object-cover"
+                decoding="async"
+              />
+            </TooltipContent>
+          ) : null}
+        </Tooltip>
+      </TooltipProvider>
       <button
         type="button"
         onMouseDown={(event) => event.preventDefault()}
