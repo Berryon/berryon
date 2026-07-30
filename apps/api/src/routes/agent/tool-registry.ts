@@ -49,6 +49,7 @@ export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
       prompt: z.string(),
       aspectRatio: z.string(),
       numberOfImages: z.number().int().min(1).max(4).optional(),
+      modelId: z.string().optional(),
     }),
     resultSchema: taskResultSchema,
     anthropicTool: {
@@ -73,6 +74,11 @@ export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
             description:
               "Number of images to generate. Use 1 unless the user explicitly asks for multiple.",
           },
+          modelId: {
+            type: "string",
+            description:
+              "Optional image model ID. Use only an ID listed in the current request's Allowed image models; otherwise omit it.",
+          },
         },
         required: ["prompt", "aspectRatio"],
         additionalProperties: false,
@@ -92,7 +98,12 @@ export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
   }),
   defineAgentTool({
     name: "generate_video",
-    inputSchema: z.object({ prompt: z.string(), aspectRatio: z.string(), duration: z.number() }),
+    inputSchema: z.object({
+      prompt: z.string(),
+      aspectRatio: z.string(),
+      duration: z.number(),
+      modelId: z.string().optional(),
+    }),
     resultSchema: taskResultSchema,
     anthropicTool: {
       name: "generate_video",
@@ -114,6 +125,11 @@ export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
           duration: {
             type: "number",
             description: "Video duration in seconds.",
+          },
+          modelId: {
+            type: "string",
+            description:
+              "Optional video model ID. Use only an ID listed in the current request's Allowed video models; otherwise omit it.",
           },
         },
         required: ["prompt", "aspectRatio", "duration"],

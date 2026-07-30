@@ -2,6 +2,7 @@ import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messag
 import {
   type AgentContextInput,
   type AgentContextShape,
+  type AgentGenerationOverrides,
   type AgentMessageSegment,
   type AgentTaskSummary,
   type BrandContext,
@@ -14,6 +15,7 @@ import {
   type AgentRecentStepSummary,
   buildContextBudget,
 } from "./context-budget";
+import { formatAgentModelPreferences } from "./generation-model-preferences";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
 export { buildContextBudget };
 export type { AgentContextBudget, AgentRecentStepSummary };
@@ -21,10 +23,7 @@ export type { AgentContextBudget, AgentRecentStepSummary };
 export type SimpleShape = AgentContextShape;
 export type CanvasContext = AgentContextInput;
 
-export interface AgentModelPreferences {
-  imageModelId?: string;
-  videoModelId?: string;
-}
+export type AgentModelPreferences = AgentGenerationOverrides;
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -172,7 +171,7 @@ export function buildDynamicSystemBlock(
     parts.push(formatMoodboardContext(moodboardContext));
   }
 
-  const modelPreferenceText = formatModelPreferences(modelPreferences);
+  const modelPreferenceText = formatAgentModelPreferences(modelPreferences);
   if (modelPreferenceText) {
     parts.push(modelPreferenceText);
   }
@@ -220,21 +219,6 @@ export function buildSystemPrompt(
   moodboardContext?: MoodboardContext,
 ): string {
   return `${STATIC_SYSTEM_TEXT}\n${buildDynamicSystemBlock(canvasContext, brandContext, modelPreferences, moodboardContext).text}`;
-}
-
-function formatModelPreferences(modelPreferences?: AgentModelPreferences): string {
-  if (!modelPreferences?.imageModelId && !modelPreferences?.videoModelId) return "";
-  const lines = [
-    "\n## Model Preferences",
-    "The user selected these generation models for this request. The server will apply them when generation tools run.",
-  ];
-  if (modelPreferences.imageModelId) {
-    lines.push(`- Image model: ${modelPreferences.imageModelId}`);
-  }
-  if (modelPreferences.videoModelId) {
-    lines.push(`- Video model: ${modelPreferences.videoModelId}`);
-  }
-  return lines.join("\n");
 }
 
 function formatShapesSummary(shapes: SimpleShape[]): string {

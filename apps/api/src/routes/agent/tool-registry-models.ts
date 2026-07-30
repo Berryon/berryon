@@ -32,7 +32,10 @@ export function buildImageDescription(): string {
     lines.push(`- ${model.id}: ${model.name}. Supports ${ratios}`);
   }
 
-  lines.push("", "Choose the best model for the task.");
+  lines.push(
+    "",
+    "When Model Preferences provides an allowed image model list, modelId must come from that list. Otherwise omit modelId.",
+  );
   return lines.join("\n");
 }
 
@@ -49,7 +52,10 @@ export function buildVideoDescription(): string {
     lines.push(`- ${model.id}: ${model.name}. Durations: ${durations}s. Aspect ratios: ${ratios}`);
   }
 
-  lines.push("", "Choose the best model for the task.");
+  lines.push(
+    "",
+    "When Model Preferences provides an allowed video model list, modelId must come from that list. Otherwise omit modelId.",
+  );
   return lines.join("\n");
 }
 

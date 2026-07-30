@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MAX_AGENT_COMPOSER_REFERENCES,
+  agentComposerContentSchema,
   agentConfirmationDecisionSchema,
   agentConfirmationRequestEventSchema,
   agentMediaResultEventSchema,
@@ -15,6 +17,53 @@ const baseEvent = {
 };
 
 describe("agent event schemas", () => {
+  it("validates ordered composer content with a request-wide reference limit", () => {
+    expect(
+      agentComposerContentSchema.parse([
+        { type: "text", content: "Use " },
+        {
+          type: "references",
+          items: [
+            {
+              id: " product ",
+              url: " https://cdn.berryon.art/product.webp ",
+              label: " Product ",
+            },
+          ],
+        },
+        { type: "text", content: " as the subject." },
+      ]),
+    ).toEqual([
+      { type: "text", content: "Use " },
+      {
+        type: "references",
+        items: [
+          {
+            id: "product",
+            url: "https://cdn.berryon.art/product.webp",
+            label: "Product",
+          },
+        ],
+      },
+      { type: "text", content: " as the subject." },
+    ]);
+
+    const tooManyReferences = Array.from(
+      { length: MAX_AGENT_COMPOSER_REFERENCES + 1 },
+      (_, index) => ({
+        type: "references" as const,
+        items: [
+          {
+            id: `reference-${index}`,
+            url: `https://cdn.berryon.art/reference-${index}.webp`,
+            label: `Reference ${index}`,
+          },
+        ],
+      }),
+    );
+    expect(agentComposerContentSchema.safeParse(tooManyReferences).success).toBe(false);
+  });
+
   it("accepts user message reference segments for persisted context chips", () => {
     const parsed = agentMessageSegmentSchema.parse({
       type: "references",
@@ -143,6 +192,12 @@ describe("agent event schemas", () => {
         status: "pending",
         toolName: "generate_video",
         message: "Generate this video?",
+        generationOverrides: {
+          imageModelId: "nano-banana-2",
+          videoModelId: "kling-v3-pro",
+          imageModelIds: ["gpt-image-2", "midjourney-v8.2"],
+          videoModelIds: ["seedance-2.0", "kling-v3-pro"],
+        },
         estimatedCredits: 90,
         costEstimateKind: "exact",
       },
@@ -150,6 +205,10 @@ describe("agent event schemas", () => {
     expect(exact.type).toBe("confirmation_request");
     expect(exact.payload.estimatedCredits).toBe(90);
     expect(exact.payload.costEstimateKind).toBe("exact");
+    expect(exact.payload.generationOverrides?.imageModelIds).toEqual([
+      "gpt-image-2",
+      "midjourney-v8.2",
+    ]);
 
     const bounded = agentConfirmationRequestEventSchema.parse({
       ...baseEvent,

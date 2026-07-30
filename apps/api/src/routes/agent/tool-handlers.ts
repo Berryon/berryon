@@ -1,11 +1,11 @@
-import { type AIModel, type VideoModel, getVideoModelConfig } from "@repo/shared";
+import { getVideoModelConfig } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
-import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
-import { AGENT_AUTO_IMAGE_MODEL, resolveAgentImageRequestDefaults } from "./generation-defaults";
+import { resolveAgentImageRequestDefaults } from "./generation-defaults";
+import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(stream: SSEStream, action: Record<string, unknown>): Promise<void> {
@@ -36,7 +36,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     moodboardContext: ctx.moodboardContext,
     referenceLimit: 14,
   });
-  const model = (ctx.generationOverrides?.imageModelId ?? AGENT_AUTO_IMAGE_MODEL) as AIModel;
+  const model = resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
   const aspectRatio = String(tool.input.aspectRatio || "1:1");
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
@@ -101,7 +101,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 };
 
 export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) => {
-  const model = (ctx.generationOverrides?.videoModelId ?? DEFAULT_VIDEO_MODEL) as VideoModel;
+  const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
   const aspectRatio = String(tool.input.aspectRatio || "16:9");
   const duration = Number(tool.input.duration || 5);
   const modelConfig = getVideoModelConfig(model);
@@ -180,7 +180,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
     moodboardContext: ctx.moodboardContext,
     referenceLimit: 14,
   });
-  const model = (ctx.generationOverrides?.imageModelId ?? AGENT_AUTO_IMAGE_MODEL) as AIModel;
+  const model = resolveAgentImageModel(undefined, ctx.generationOverrides);
   const aspectRatio = String(tool.input.aspectRatio || "3:4");
   const imageSize = "1K";
   const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio);

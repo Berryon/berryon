@@ -199,4 +199,19 @@ describe("buildContextBudget", () => {
     expect(budget.text).toContain("## Project Memory");
     expect(budget.text.length).toBeLessThanOrEqual(12_000);
   });
+
+  it("writes ordered generation model allowlists into dynamic context", () => {
+    const budget = buildContextBudget({
+      canvasContext: emptyCanvasContext,
+      modelPreferences: {
+        imageModelIds: ["gpt-image-2", "midjourney-v8.2"],
+        videoModelIds: ["seedance-2.0", "kling-v3-pro"],
+      },
+    });
+
+    expect(budget.text).toContain("Allowed image models (ordered): gpt-image-2, midjourney-v8.2");
+    expect(budget.text).toContain("Allowed video models (ordered): seedance-2.0, kling-v3-pro");
+    expect(budget.text).toContain("generate_image.modelId may only use");
+    expect(budget.text).toContain("generate_video.modelId may only use");
+  });
 });

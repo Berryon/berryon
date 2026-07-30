@@ -1,12 +1,14 @@
 import {
   type AgentContextInput,
   type AgentContextShape,
+  type AgentGenerationOverrides,
   type AgentTaskSummary,
   type BrandContext,
   type MoodboardContext,
   resolveBrandFontFamily,
 } from "@repo/shared";
 import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
+import { formatAgentModelPreferences } from "./generation-model-preferences";
 
 const DEFAULT_MAX_CONTEXT_CHARS = 12_000;
 const SUMMARY_SHAPE_LIMIT = 80;
@@ -14,11 +16,6 @@ const SELECTED_SHAPE_LIMIT = 12;
 const TASK_SUMMARY_LIMIT = 10;
 const RECENT_STEP_LIMIT = 8;
 const PROJECT_MEMORY_CHAR_LIMIT = 2_400;
-
-interface AgentModelPreferencesLike {
-  imageModelId?: string;
-  videoModelId?: string;
-}
 
 export interface AgentRecentStepSummary {
   turnIndex: number;
@@ -78,7 +75,7 @@ export interface BuildContextBudgetParams {
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;
   referenceImages?: string[];
-  modelPreferences?: AgentModelPreferencesLike;
+  modelPreferences?: AgentGenerationOverrides;
   recentSteps?: AgentRecentStepSummary[];
   taskSummaries?: AgentTaskSummary[];
   projectMemory?: ProjectAgentMemoryContent;
@@ -105,7 +102,7 @@ export function buildContextBudget({
     formatBrandSummary(brandContext),
     formatExplicitReferenceImages(referenceImages),
     formatMoodboardSummary(moodboardContext),
-    formatModelPreferences(modelPreferences),
+    formatAgentModelPreferences(modelPreferences),
     formatCanvasOverview(canvasContext.shapes),
     formatSelectedShapes(selectedShapes),
     formatTaskSummaries(taskSummaries),
@@ -319,17 +316,6 @@ function formatVisualReferences(brandContext: BrandContext): string {
       return `${reference.type}: ${label}`;
     })
     .join("; ");
-}
-
-function formatModelPreferences(modelPreferences?: AgentModelPreferencesLike) {
-  if (!modelPreferences?.imageModelId && !modelPreferences?.videoModelId) return "";
-  const lines = [
-    "\n## Model Preferences",
-    "The user selected these generation models for this request.",
-  ];
-  if (modelPreferences.imageModelId) lines.push(`- Image model: ${modelPreferences.imageModelId}`);
-  if (modelPreferences.videoModelId) lines.push(`- Video model: ${modelPreferences.videoModelId}`);
-  return lines.join("\n");
 }
 
 function truncateContext(text: string, maxChars: number) {

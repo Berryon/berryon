@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aiModelSchema, videoModelSchema } from "./ai-image";
 import { generationTaskResultSchema, generationTaskStatusSchema } from "./generation-task";
 
 // --- Individual action schemas (LLM-outputtable) ---
@@ -219,6 +220,45 @@ export const agentMessageBrandKitSegmentSchema = z.object({
   brandNameAtGeneration: z.string().trim().min(1),
 });
 
+export const MAX_AGENT_COMPOSER_REFERENCES = 14;
+
+export const agentComposerReferenceItemSchema = z.object({
+  id: z.string().trim().min(1).max(200),
+  url: z.string().trim().min(1),
+  label: z.string().trim().min(1).max(120),
+});
+
+export const agentComposerTextSegmentSchema = z.object({
+  type: z.literal("text"),
+  content: z.string().max(10_000),
+});
+
+export const agentComposerReferencesSegmentSchema = z.object({
+  type: z.literal("references"),
+  items: z.array(agentComposerReferenceItemSchema).min(1).max(MAX_AGENT_COMPOSER_REFERENCES),
+});
+
+export const agentComposerSegmentSchema = z.discriminatedUnion("type", [
+  agentComposerTextSegmentSchema,
+  agentComposerReferencesSegmentSchema,
+]);
+
+export const agentComposerContentSchema = z
+  .array(agentComposerSegmentSchema)
+  .min(1)
+  .max(64)
+  .superRefine((segments, context) => {
+    const referenceCount = segments.reduce(
+      (count, segment) => count + (segment.type === "references" ? segment.items.length : 0),
+      0,
+    );
+    if (referenceCount <= MAX_AGENT_COMPOSER_REFERENCES) return;
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Composer content supports at most ${MAX_AGENT_COMPOSER_REFERENCES} references`,
+    });
+  });
+
 export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageTextSegmentSchema,
   agentMessageActionSegmentSchema,
@@ -298,6 +338,15 @@ export const agentCanvasChangeEventSchema = agentEventBaseSchema.extend({
   }),
 });
 
+export const MAX_AGENT_GENERATION_MODEL_PREFERENCES = 16;
+
+export const agentGenerationOverridesSchema = z.object({
+  imageModelId: z.string().optional(),
+  videoModelId: z.string().optional(),
+  imageModelIds: z.array(aiModelSchema).max(MAX_AGENT_GENERATION_MODEL_PREFERENCES).optional(),
+  videoModelIds: z.array(videoModelSchema).max(MAX_AGENT_GENERATION_MODEL_PREFERENCES).optional(),
+});
+
 export const agentConfirmationRequestEventSchema = agentEventBaseSchema.extend({
   type: z.literal("confirmation_request"),
   payload: z.object({
@@ -319,12 +368,7 @@ export const agentConfirmationRequestEventSchema = agentEventBaseSchema.extend({
     toolCallId: z.string().optional(),
     toolName: z.string().optional(),
     toolInput: z.unknown().optional(),
-    generationOverrides: z
-      .object({
-        imageModelId: z.string().optional(),
-        videoModelId: z.string().optional(),
-      })
-      .optional(),
+    generationOverrides: agentGenerationOverridesSchema.optional(),
   }),
 });
 
@@ -389,6 +433,9 @@ export type AgentMessageGenerationTaskSegment = z.infer<
 >;
 export type AgentMessageBrandKitSegment = z.infer<typeof agentMessageBrandKitSegmentSchema>;
 export type AgentMessageSegment = z.infer<typeof agentMessageSegmentSchema>;
+export type AgentComposerReferenceItem = z.infer<typeof agentComposerReferenceItemSchema>;
+export type AgentComposerSegment = z.infer<typeof agentComposerSegmentSchema>;
+export type AgentGenerationOverrides = z.infer<typeof agentGenerationOverridesSchema>;
 export type AgentTextSegmentEvent = z.infer<typeof agentTextSegmentEventSchema>;
 export type AgentToolCallEvent = z.infer<typeof agentToolCallEventSchema>;
 export type AgentToolStatusEvent = z.infer<typeof agentToolStatusEventSchema>;

@@ -1,4 +1,5 @@
 import type {
+  AgentGenerationOverrides,
   AgentMessageGenerationTaskSegment,
   BrandContext,
   MoodboardContext,
@@ -6,10 +7,7 @@ import type {
 import type { IAIService } from "../../services/types";
 import type { ToolUseAction } from "./tool-result";
 
-export interface GenerationOverrides {
-  imageModelId?: string;
-  videoModelId?: string;
-}
+export type GenerationOverrides = AgentGenerationOverrides;
 
 export interface EmitActionContext {
   aiService: IAIService;

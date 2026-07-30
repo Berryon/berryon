@@ -118,6 +118,20 @@ describe("agent tool registry contract", () => {
     expect(preferredTools.map((tool) => tool.description).join("\n")).not.toContain("User prefers");
   });
 
+  it("exposes a stable optional modelId on generation tools without request enums", () => {
+    for (const toolName of ["generate_image", "generate_video"]) {
+      const tool = buildAgentTools().find((candidate) => candidate.name === toolName);
+      const schema = tool?.input_schema as {
+        properties?: Record<string, Record<string, unknown>>;
+        required?: string[];
+      };
+
+      expect(schema.properties?.modelId).toMatchObject({ type: "string" });
+      expect(schema.properties?.modelId).not.toHaveProperty("enum");
+      expect(schema.required).not.toContain("modelId");
+    }
+  });
+
   it("disables Anthropic parallel tool use when available tools include side effects", () => {
     const sideEffectTool = defineAgentTool(validDefinition);
     const readOnlyTool = defineAgentTool({

@@ -6,11 +6,13 @@
  */
 
 import {
-  type AgentContextInput,
   type AgentMessageBrandKitSegment,
   type AgentMessageSegment,
   type BrandContext,
+  MAX_AGENT_COMPOSER_REFERENCES,
+  agentComposerContentSchema,
   agentContextSchema,
+  agentGenerationOverridesSchema,
 } from "@repo/shared";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -45,25 +47,28 @@ import {
   routeProductSkill,
 } from "./skill-runtime";
 import { buildAgentTools } from "./tools";
+import { normalizeUserMessage } from "./user-message-content";
 
-const generationOverridesSchema = z
+const chatRequestSchema = z
   .object({
-    imageModelId: z.string().optional(),
-    videoModelId: z.string().optional(),
+    projectId: z.string().min(1),
+    message: z.string().max(10_000).optional(),
+    content: agentComposerContentSchema.optional(),
+    canvasContext: agentContextSchema,
+    selectedSkillId: z.string().min(1).optional(),
+    generationOverrides: agentGenerationOverridesSchema.optional(),
+    referenceImages: z.array(z.string().min(1)).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
+    moodboardId: z.string().uuid().optional(),
   })
-  .optional();
+  .refine((value) => Boolean(value.message?.trim() || value.content), {
+    message: "Message or ordered content is required",
+  });
 
-const chatRequestSchema = z.object({
-  projectId: z.string().min(1),
-  message: z.string().min(1).max(10000),
-  canvasContext: agentContextSchema,
-  selectedSkillId: z.string().min(1).optional(),
-  generationOverrides: generationOverridesSchema,
-  referenceImages: z.array(z.string().min(1)).max(14).optional(),
-  moodboardId: z.string().uuid().optional(),
-});
-
-export type ChatRequest = z.infer<typeof chatRequestSchema>;
+type ParsedChatRequest = z.infer<typeof chatRequestSchema>;
+export type ChatRequest = Omit<ParsedChatRequest, "message"> & {
+  message: string;
+  persistedContent: AgentMessageSegment[];
+};
 
 const chatRoute = new Hono();
 const chatLogger = appLogger.child({ component: "agent-chat-route" });
@@ -122,78 +127,6 @@ function toRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
-type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];
-
-function buildUserMessageContent(input: {
-  message: string;
-  referenceImages?: string[];
-  canvasContext: AgentContextInput;
-}): AgentMessageSegment[] {
-  const content: AgentMessageSegment[] = [{ type: "text", content: input.message }];
-  const referenceItems = buildUserReferenceItems(input.referenceImages, input.canvasContext);
-  if (referenceItems.length > 0) {
-    content.push({ type: "references", items: referenceItems });
-  }
-  return content;
-}
-
-function buildUserReferenceItems(
-  referenceImages: string[] | undefined,
-  canvasContext: AgentContextInput,
-): AgentMessageReferenceItem[] {
-  const items: AgentMessageReferenceItem[] = [];
-  const seenUrls = new Set<string>();
-  const seenIds = new Set<string>();
-
-  for (const [index, url] of (referenceImages ?? []).entries()) {
-    if (seenUrls.has(url)) continue;
-    const item = {
-      id: `attached:${index + 1}`,
-      source: "attached" as const,
-      mediaType: "image" as const,
-      url,
-      label: `Reference ${index + 1}`,
-    };
-    items.push(item);
-    seenUrls.add(url);
-    seenIds.add(item.id);
-  }
-
-  const selectedSet = new Set(canvasContext.selectedShapeIds);
-  for (const shape of canvasContext.shapes) {
-    if (!selectedSet.has(shape.id)) continue;
-    if (shape.type !== "image" && shape.type !== "video") continue;
-
-    const props = toRecord(shape.props);
-    const url = pickString(props.assetUrl, props.videoUrl, props.sourceVideoUrl);
-    if (url && seenUrls.has(url)) continue;
-    const id = shape.id;
-    if (seenIds.has(id)) continue;
-
-    const mediaType =
-      props.mediaType === "video" || shape.type === "video"
-        ? ("video" as const)
-        : ("image" as const);
-    items.push({
-      id,
-      source: "selected_shape",
-      mediaType,
-      shapeId: shape.id,
-      ...(url ? { url } : {}),
-      label: shape.type,
-    });
-    if (url) seenUrls.add(url);
-    seenIds.add(id);
-  }
-
-  return items.slice(0, 16);
-}
-
-function pickString(...values: unknown[]): string | undefined {
-  return values.find((value): value is string => typeof value === "string" && value.length > 0);
-}
-
 chatRoute.post("/", async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
@@ -213,7 +146,16 @@ chatRoute.post("/", async (c) => {
     if (!result.success) {
       return errors.badRequest(c, "Invalid request body", result.error.issues);
     }
-    body = result.data;
+    const normalized = normalizeUserMessage(result.data);
+    if (!normalized.message || normalized.message.length > 10_000) {
+      return errors.badRequest(c, "Message content must be between 1 and 10000 characters");
+    }
+    body = {
+      ...result.data,
+      message: normalized.message,
+      referenceImages: normalized.referenceImages,
+      persistedContent: normalized.persistedContent,
+    };
   } catch {
     return errors.badRequest(c, "Invalid JSON body");
   }
@@ -234,7 +176,7 @@ chatRoute.post("/", async (c) => {
         projectId: body.projectId,
         userId: session.user.id,
         role: "user",
-        content: buildUserMessageContent(body),
+        content: body.persistedContent,
       })
       .returning({ id: agentMessages.id });
 
@@ -342,7 +284,7 @@ chatRoute.post("/", async (c) => {
       projectId: body.projectId,
       userId: session.user.id,
       role: "user",
-      content: buildUserMessageContent(body),
+      content: body.persistedContent,
     })
     .returning({ id: agentMessages.id });
 
