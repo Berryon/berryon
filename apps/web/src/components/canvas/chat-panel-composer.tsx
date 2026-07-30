@@ -13,6 +13,7 @@ import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-compos
 import {
   MAX_AGENT_REFERENCE_IMAGES,
   addReferenceImages,
+  getCanvasReferenceImage,
   getSelectedCanvasReferenceImages,
 } from "./chat-composer-references";
 import type { RefImage } from "./reference-image-row";
@@ -63,6 +64,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
       id: reference.id,
       src: reference.uploadedUrl || reference.url,
       uploadedSrc: reference.uploadedUrl || reference.url,
+      name: reference.label,
       locked: false,
       status: "ready" as const,
     }));
@@ -140,15 +142,12 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     if (!canvasEditor) return;
     captureCanvasSelectionRef.current = false;
     enterPickRefImageModeForGeneration((shapeId, src) => {
-      insertReferences([
-        {
-          id: `canvas-${shapeId}`,
-          src,
-          uploadedSrc: src,
-          locked: false,
-          status: "ready",
-        },
-      ]);
+      const reference = getCanvasReferenceImage(canvasEditor, shapeId);
+      insertReferences(
+        reference
+          ? [reference]
+          : [{ id: `canvas-${shapeId}`, src, uploadedSrc: src, locked: false, status: "ready" }],
+      );
     });
   }, [canvasEditor, enterPickRefImageModeForGeneration, insertReferences]);
 

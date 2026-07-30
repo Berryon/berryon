@@ -14,6 +14,7 @@ export interface MentionItem {
 export interface RefImageLike {
   id: string;
   src: string;
+  name?: string;
 }
 
 /**
@@ -27,7 +28,7 @@ export function deriveMentionItemsFromRefs(
 ): MentionItem[] {
   return refImages.map((ref, index) => ({
     id: ref.id,
-    name: t("unifiedBar.mentionImageLabel", { n: index + 1 }),
+    name: ref.name?.trim() || t("unifiedBar.mentionImageLabel", { n: index + 1 }),
     type: "image",
     thumbnailUrl: ref.src,
   }));

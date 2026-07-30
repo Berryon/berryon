@@ -1,5 +1,5 @@
 import { useSelectionState } from "@/hooks/use-selection-state";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { focusAnnotationShape } from "./annotation-edit-overlay-layout";
 import { FloatingActionBar } from "./floating-action-bar";
@@ -31,6 +31,12 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     shapeId: TLShapeId;
     restoreBounds: { x: number; y: number; w: number; h: number };
   } | null>(null);
+  const [videoEditShapeId, setVideoEditShapeId] = useState<TLShapeId | null>(null);
+
+  useEffect(() => {
+    if (selection.type === "single-video" && selection.shapeId === videoEditShapeId) return;
+    setVideoEditShapeId(null);
+  }, [selection, videoEditShapeId]);
 
   const startImageCrop = useCallback(
     (shapeId: TLShapeId) => {
@@ -136,6 +142,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           remixStatus={remixSession.status}
           onActivateRemix={remixSession.activate}
           onStartAnnotationEdit={startAnnotationEdit}
+          onStartVideoEdit={setVideoEditShapeId}
         />
       )}
       {!isEditingImage && (
@@ -145,6 +152,8 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           screenPosition={screenPosition}
           isDragging={isDragging}
           remixSession={remixSession}
+          videoEditShapeId={videoEditShapeId}
+          onExitVideoEdit={() => setVideoEditShapeId(null)}
         />
       )}
       {projectId && cropMode ? (

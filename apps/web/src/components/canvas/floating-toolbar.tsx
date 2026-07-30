@@ -28,6 +28,7 @@ import {
 } from "tldraw";
 import { runDecompose } from "./floating-toolbar-handlers";
 import { FloatingToolbarRemixButton } from "./floating-toolbar-remix-button";
+import { FloatingToolbarVideoEditButton } from "./floating-toolbar-video-edit-button";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
@@ -42,6 +43,7 @@ interface FloatingToolbarProps {
   remixStatus: CanvasRemixStatus;
   onActivateRemix: () => void;
   onStartAnnotationEdit?: (shapeId: TLShapeId) => void;
+  onStartVideoEdit?: (shapeId: TLShapeId) => void;
 }
 
 export function FloatingToolbar({
@@ -50,6 +52,7 @@ export function FloatingToolbar({
   remixStatus,
   onActivateRemix,
   onStartAnnotationEdit,
+  onStartVideoEdit,
 }: FloatingToolbarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -302,6 +305,7 @@ export function FloatingToolbar({
     onStartExpand?.(shape.id);
   };
 
+  const handleVideoEdit = () => onStartVideoEdit?.(selectedImageId as TLShapeId);
   const handleSaveToAssets = () => {
     const meta = getSelectedImageMeta();
     if (!meta?.imageId) return;
@@ -404,6 +408,8 @@ export function FloatingToolbar({
         )}
         <span>{t("floatingToolbar.saveToAssets")}</span>
       </button>
+
+      {isVideo && <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} />}
 
       {!isVideo && (
         <>

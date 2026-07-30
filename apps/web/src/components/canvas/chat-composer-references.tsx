@@ -4,6 +4,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { generateNameFromFileName } from "@/lib/card-name-utils";
+import type { ImageMeta } from "@/lib/image-assets";
 import { CursorClickIcon, ImagesIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLShapeId } from "tldraw";
@@ -21,7 +23,7 @@ export function addReferenceImages(current: RefImage[], next: RefImage[]): RefIm
   return merged;
 }
 
-function createCanvasReferenceImage(editor: Editor, shapeId: string): RefImage | null {
+export function getCanvasReferenceImage(editor: Editor, shapeId: string): RefImage | null {
   const shape = editor.getShape(shapeId as TLShapeId);
   if (!shape || shape.type !== "image") return null;
 
@@ -29,11 +31,21 @@ function createCanvasReferenceImage(editor: Editor, shapeId: string): RefImage |
   const asset = assetId ? editor.getAsset(assetId as Parameters<Editor["getAsset"]>[0]) : null;
   const src = asset?.props && typeof asset.props.src === "string" ? asset.props.src : null;
   if (!src) return null;
+  const meta = shape.meta as ImageMeta | undefined;
+  const assetName =
+    asset && "name" in asset.props && typeof asset.props.name === "string"
+      ? asset.props.name
+      : undefined;
+  const name =
+    meta?.name?.trim() ||
+    generateNameFromFileName(meta?.originalFileName ?? assetName, "") ||
+    undefined;
 
   return {
     id: `canvas-${shape.id}`,
     src,
     uploadedSrc: src,
+    name,
     locked: false,
     status: "ready",
   };
@@ -42,7 +54,7 @@ function createCanvasReferenceImage(editor: Editor, shapeId: string): RefImage |
 export function getSelectedCanvasReferenceImages(editor: Editor): RefImage[] {
   return editor
     .getSelectedShapeIds()
-    .map((shapeId) => createCanvasReferenceImage(editor, String(shapeId)))
+    .map((shapeId) => getCanvasReferenceImage(editor, String(shapeId)))
     .filter((ref): ref is RefImage => Boolean(ref));
 }
 

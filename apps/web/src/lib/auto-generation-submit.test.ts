@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { submitPendingGenerationDraft } from "./auto-generation-submit";
 
-test("submitPendingGenerationDraft restores the canvas prompt when auto-submit fails", async () => {
+test("submitPendingGenerationDraft restores the prompt when auto-submit fails", async () => {
   const calls: string[] = [];
 
   const result = await submitPendingGenerationDraft({
@@ -15,7 +15,7 @@ test("submitPendingGenerationDraft restores the canvas prompt when auto-submit f
   assert.deepEqual(calls, ["prompt:make a cinematic product board"]);
 });
 
-test("submitPendingGenerationDraft leaves the canvas prompt empty after submit succeeds", async () => {
+test("submitPendingGenerationDraft does not restore the prompt after submit succeeds", async () => {
   const calls: string[] = [];
 
   const result = await submitPendingGenerationDraft({

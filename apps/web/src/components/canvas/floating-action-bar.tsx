@@ -37,6 +37,8 @@ import {
   clampVideoParamsForModel,
   deriveInitialParams,
   getFloatingActionBarPlaceholder,
+  shouldShowFloatingActionBar,
+  shouldShowVideoEditBar,
 } from "./floating-action-bar-utils";
 import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
 import type { CanvasRemixSession } from "./use-canvas-remix-session";
@@ -51,6 +53,8 @@ interface FloatingActionBarProps {
   screenPosition: SelectionScreenPosition | null;
   isDragging: boolean;
   remixSession: CanvasRemixSession;
+  videoEditShapeId: string | null;
+  onExitVideoEdit: () => void;
 }
 
 interface FloatingActionBarSnapshot {
@@ -64,6 +68,8 @@ export function FloatingActionBar({
   screenPosition,
   isDragging,
   remixSession,
+  videoEditShapeId,
+  onExitVideoEdit,
 }: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -95,6 +101,7 @@ export function FloatingActionBar({
   } = params;
   const isVideo = mediaMode === "video";
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
+  const isVisible = shouldShowFloatingActionBar(selection, isDragging, editMode, isRemixMode);
 
   // Switching models can invalidate params; clamp through the shared policy.
   const setCurrentModel = useCallback((model: ImageModel) => {
@@ -201,11 +208,12 @@ export function FloatingActionBar({
   const wasRemixModeRef = useRef(false);
 
   useEffect(() => {
+    if (!isVisible) return;
     const nextPrompt = restoredPrompt.trim();
     if (!nextPrompt) return;
     setPrompt((prev) => (prev.trim() ? prev : nextPrompt));
     setRestoredPrompt("");
-  }, [restoredPrompt, setRestoredPrompt]);
+  }, [isVisible, restoredPrompt, setRestoredPrompt]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -337,19 +345,24 @@ export function FloatingActionBar({
     return false;
   })();
 
-  const isVisible =
-    (selection.type === "single-image" ||
-      selection.type === "multi-image" ||
-      selection.type === "single-placeholder") &&
-    !isDragging &&
-    (editMode === "normal" || editMode === "inpaint");
   if (selectionIsUploading) return null;
   // Info view-mode owns the screen — hide the composer while it's open.
   if (infoShapeId) return null;
-  if (selection.type === "single-video" && !isDragging && editMode === "normal" && screenPosition) {
-    return <VideoEditBar selection={selection} screenPosition={screenPosition} />;
+  if (
+    shouldShowVideoEditBar(selection, isDragging, editMode, videoEditShapeId) &&
+    selection.type === "single-video" &&
+    screenPosition
+  ) {
+    return (
+      <VideoEditBar
+        selection={selection}
+        screenPosition={screenPosition}
+        onClose={onExitVideoEdit}
+      />
+    );
   }
-  if (!isVisible || !screenPosition) return null;
+  if (!isVisible || !screenPosition || (editMode !== "normal" && editMode !== "inpaint"))
+    return null;
 
   const top = screenPosition.bottomY + POSITION_GAP;
 

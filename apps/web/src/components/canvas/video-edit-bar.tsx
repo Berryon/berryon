@@ -11,7 +11,7 @@ import { enhancePrompt } from "@/lib/prompt-builder";
 import { DEFAULT_VIDEO_RESOLUTION, VIDEO_RESOLUTIONS } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { ArrowRightIcon, LightningIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, LightningIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
 import { type VideoResolution, getVideoModelConfig, quoteVideoEditCredits } from "@repo/shared";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,9 +30,10 @@ const MAX_VIDEO_EDIT_REFS = 5;
 interface VideoEditBarProps {
   selection: Extract<SelectionState, { type: "single-video" }>;
   screenPosition: SelectionScreenPosition;
+  onClose: () => void;
 }
 
-export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
+export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const projectId = useAIStore((state) => state.projectId);
@@ -239,23 +240,33 @@ export function VideoEditBar({ selection, screenPosition }: VideoEditBarProps) {
           <p className="text-xs font-medium text-muted-foreground">
             {t("actionBar.videoEdit.title")}
           </p>
-          <div className="flex rounded-[9px] bg-muted/65 p-0.5">
-            {VIDEO_RESOLUTIONS.filter((option) =>
-              model.supportedResolutions?.includes(option.value),
-            ).map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setResolution(option.value)}
-                className={`h-7 rounded-[7px] px-2.5 text-xs font-medium transition-colors ${
-                  resolution === option.value
-                    ? "bg-background/95 text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-2">
+            <div className="flex rounded-[9px] bg-muted/65 p-0.5">
+              {VIDEO_RESOLUTIONS.filter((option) =>
+                model.supportedResolutions?.includes(option.value),
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setResolution(option.value)}
+                  className={`h-7 rounded-[7px] px-2.5 text-xs font-medium transition-colors ${
+                    resolution === option.value
+                      ? "bg-background/95 text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
+              aria-label={t("info.close")}
+            >
+              <XIcon className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
 

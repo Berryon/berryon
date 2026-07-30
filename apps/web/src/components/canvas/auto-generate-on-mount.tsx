@@ -9,21 +9,22 @@ import {
   discardPendingGenerationDraft,
   takePendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Consumes home-page generation intent on mount. New quick-create projects
  * carry a full generation draft and submit it directly on the blank canvas.
- * Prompt-only fallbacks are restored into the canvas generation input, not
- * the agent chat panel.
+ * Prompt-only fallbacks are restored into the Agent composer.
  */
 export function AutoGenerateOnMount({
   onInitialDraftHandled,
 }: {
   onInitialDraftHandled?: () => void;
 }) {
-  const { setCurrentPrompt, projectId } = useAIStore();
+  const projectId = useAIStore((state) => state.projectId);
+  const restorePrompt = useAgentStore((state) => state.setComposerDraft);
   const [draft, setDraft] = useState<PendingGenerationDraft | null>(null);
   const consumedProjectId = useRef<string | null>(null);
 
@@ -54,7 +55,7 @@ export function AutoGenerateOnMount({
         draft={draft}
         onDone={handleDone}
         projectId={projectId}
-        restorePrompt={setCurrentPrompt}
+        restorePrompt={restorePrompt}
       />
     );
   }
@@ -91,7 +92,7 @@ function PendingGenerationSubmitter({
     if (phase.current === "generated" || phase.current === "restored") return;
     if (!shouldAutoSubmitPendingGenerationDraft(draft)) {
       phase.current = "restored";
-      logAutoGeneration("restoring pending draft into canvas prompt", {
+      logAutoGeneration("restoring pending draft into Agent composer", {
         projectId,
         promptLength: draft.prompt.length,
       });

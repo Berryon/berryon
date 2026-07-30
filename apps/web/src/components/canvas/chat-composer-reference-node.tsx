@@ -34,14 +34,14 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
       data-composer-reference={attrs.id}
       data-pending={attrs.pending ? "true" : "false"}
       className={cn(
-        "group relative mx-0.5 inline-flex h-8 max-w-[156px] select-none items-center gap-1.5 rounded-full border py-0.5 pr-3 pl-0.5 align-middle text-xs transition-[background-color,border-color,opacity]",
+        "group relative mx-0.5 inline-flex h-7 max-w-[156px] select-none items-center gap-1 rounded-[9px] border py-0.5 pr-2 pl-0.5 align-middle text-sm transition-[background-color,border-color,opacity]",
         attrs.pending
-          ? "border-border/60 border-dashed bg-muted/45 text-muted-foreground opacity-60"
+          ? "border-border/50 bg-muted/35 text-muted-foreground opacity-55"
           : "border-border/80 bg-background/[0.9] text-foreground",
         isFailed && "border-destructive/55 text-destructive opacity-100",
       )}
     >
-      <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted">
         {src ? (
           <OptimizedCdnImage
             src={src}
@@ -63,8 +63,9 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
           </span>
         ) : null}
       </span>
-      <span className="truncate font-medium">
-        {attrs.pending ? t("chat.referencePending") : attrs.label}
+      <span className="truncate font-medium">{attrs.label}</span>
+      <span className="sr-only" aria-live="polite">
+        {attrs.pending ? t("chat.referencePending") : ""}
       </span>
       <button
         type="button"

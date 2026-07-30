@@ -70,6 +70,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
                 id: item.id,
                 src: item.thumbnailUrl,
                 uploadedSrc: item.thumbnailUrl,
+                name: item.name,
                 locked: false,
                 status: "ready",
               },
@@ -289,7 +290,7 @@ function buildReferenceAttrs(
       id: item.id,
       url: item.src,
       uploadedUrl: item.uploadedSrc ?? "",
-      label: getReferenceLabel(confirmedCount + index + 1),
+      label: item.name?.trim() || getReferenceLabel(confirmedCount + index + 1),
       pending,
       uploadState: item.status === "uploading" || item.status === "failed" ? item.status : "ready",
     }));

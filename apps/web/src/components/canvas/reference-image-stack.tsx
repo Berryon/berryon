@@ -7,6 +7,7 @@ export interface RefImage {
   id: string;
   src: string;
   locked: boolean;
+  name?: string;
   file?: File;
   uploadedSrc?: string;
   status?: "local" | "uploading" | "ready" | "failed";

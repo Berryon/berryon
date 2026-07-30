@@ -60,9 +60,9 @@ function UserReferenceChip({ item }: { item: AgentMessageReferenceItem }) {
   return (
     <span
       data-user-reference-chip={item.id}
-      className="mx-0.5 inline-flex h-9 max-w-[168px] items-center gap-2 rounded-full border border-border/80 bg-background/[0.86] py-1 pr-3.5 pl-1 align-middle text-foreground text-sm shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04)]"
+      className="mx-0.5 inline-flex h-7 max-w-[156px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/[0.86] py-0.5 pr-2 pl-0.5 align-middle text-foreground text-sm"
     >
-      <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_hsl(var(--border)/0.55)]">
+      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted">
         {item.url && item.mediaType === "image" ? (
           <OptimizedCdnImage
             src={item.url}

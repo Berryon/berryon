@@ -25,6 +25,33 @@ export function getSelectedImageUrls(selection: SelectionState): string[] {
   return [];
 }
 
+export function shouldShowFloatingActionBar(
+  selection: SelectionState,
+  isDragging: boolean,
+  editMode: EditMode,
+  isRemixMode: boolean,
+): boolean {
+  if (isDragging) return false;
+  if (editMode === "inpaint") return selection.type === "single-image";
+  if (editMode !== "normal") return false;
+  if (isRemixMode) return selection.type === "single-image";
+  return selection.type === "single-placeholder" && selection.meta?.source === "draft";
+}
+
+export function shouldShowVideoEditBar(
+  selection: SelectionState,
+  isDragging: boolean,
+  editMode: EditMode,
+  activeShapeId: string | null,
+): boolean {
+  return (
+    !isDragging &&
+    editMode === "normal" &&
+    selection.type === "single-video" &&
+    selection.shapeId === activeShapeId
+  );
+}
+
 export function getFloatingActionBarPlaceholder(
   selection: SelectionState,
   editMode: EditMode,

@@ -1,4 +1,5 @@
 import { i18n } from "@/i18n";
+import { generateNameFromFileName } from "@/lib/card-name-utils";
 import type { ConfirmUpload, ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
 import type { RefImage } from "./reference-image-stack";
 
@@ -134,6 +135,7 @@ export function createUploadingReferenceImage(file: File, index = 0): RefImage {
   return {
     id,
     src: URL.createObjectURL(file),
+    name: generateNameFromFileName(file.name, file.name),
     file,
     locked: false,
     status: "uploading",

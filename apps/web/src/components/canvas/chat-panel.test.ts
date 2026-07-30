@@ -112,9 +112,19 @@ test("chat panel composer keeps canvas references inline and independently remov
 
   assert.match(editorSource, /lastBlurSelectionRef/);
   assert.match(editorSource, /replacePendingReferences/);
+  assert.match(editorSource, /item\.name\?\.trim/);
   assert.match(nodeSource, /data-pending/);
+  assert.match(nodeSource, /aria-live/);
   assert.match(nodeSource, /deleteNode/);
   assert.match(documentSource, /appendReference/);
+});
+
+test("home prompt fallbacks restore into the Agent composer", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "auto-generate-on-mount.tsx"), "utf8");
+
+  assert.match(source, /useAgentStore/);
+  assert.match(source, /setComposerDraft/);
+  assert.doesNotMatch(source, /setCurrentPrompt/);
 });
 
 test("chat panel content offers focused starter scenarios", () => {
