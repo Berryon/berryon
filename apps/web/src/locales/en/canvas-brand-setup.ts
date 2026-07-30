@@ -88,6 +88,8 @@ export const brandSetup = {
     emptyReferenceTitle: "No visual references yet",
     emptyReferenceDescription:
       "Add product images, examples, or layout references so Agent can understand the brand's actual look.",
+    dropHint: "Drag images into this area to upload",
+    dropActive: "Drop to upload images",
     notePlaceholder: "Note, e.g. primary logo, detail-page reference, poster layout",
     useForGeneration: "Use as generation reference",
     delete: "Delete image",
@@ -168,6 +170,7 @@ export const brandSetup = {
     create: "Create Brand Kit",
     manage: "Manage Brand Kits",
     stop: "Stop using Brand Kit",
+    menu: "Open Brand Kit actions",
     bound: "This project now uses {{brandName}}.",
     bindFailed: "Failed to apply Brand Kit.",
     unbound: "Brand Kit removed. Existing canvas content is unchanged.",

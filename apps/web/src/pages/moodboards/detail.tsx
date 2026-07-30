@@ -1,4 +1,9 @@
-import { AssetUploadInput, useAssetUpload } from "@/components/assets/asset-upload";
+import {
+  AssetDropOverlay,
+  AssetUploadInput,
+  useAssetDropZone,
+  useAssetUpload,
+} from "@/components/assets/asset-upload";
 import { CdnImage } from "@/components/common/cdn-image";
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
@@ -67,7 +72,11 @@ function MoodboardWorkspace({
     }),
     [addItems, moodboardId],
   );
-  const { handleFiles, openFilePicker, inputRef } = useAssetUpload(uploadOptions);
+  const { handleFiles, isUploading, openFilePicker, inputRef } = useAssetUpload(uploadOptions);
+  const { dropZoneProps, isDragging } = useAssetDropZone({
+    handleFiles,
+    disabled: isUploading || addItems.isPending,
+  });
   const existingAssetIds = new Set(data?.items.map((item) => item.assetId) ?? []);
   const availableAssets: MoodboardAssetOption[] = (assetData?.items ?? []).filter(
     (asset) => asset.type === "image" && !existingAssetIds.has(asset.id),
@@ -137,7 +146,15 @@ function MoodboardWorkspace({
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto py-8">
+      <main
+        {...dropZoneProps}
+        className="relative min-h-0 flex-1 overflow-y-auto py-8 transition-colors"
+      >
+        <AssetDropOverlay
+          visible={isDragging}
+          label={t("moodboards.detail.dropImages")}
+          className="inset-x-3 inset-y-6"
+        />
         <AddImageActions
           openFilePicker={openFilePicker}
           openLinkDialog={() => setLinkDialogOpen(true)}

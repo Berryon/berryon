@@ -180,6 +180,7 @@ export const assets = {
       tagsPlaceholder: "逗号分隔，例如：电影感, 柔光, 高级灰",
       uploadImage: "上传图片",
       uploadImageDesc: "从电脑上传图片，并自动加入这个风格板。",
+      dropImages: "松开以上传图片",
       linkImage: "从链接添加",
       linkImageDesc: "下载直接图片链接，先保存到资产库，再加入这里。",
       pickAssets: "从资产库添加",

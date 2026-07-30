@@ -182,6 +182,7 @@ export const assets = {
       tagsPlaceholder: "Comma separated, e.g. cinematic, soft light, editorial",
       uploadImage: "Upload images",
       uploadImageDesc: "Upload images from your computer and add them to this moodboard.",
+      dropImages: "Drop to upload images",
       linkImage: "Add from link",
       linkImageDesc: "Download a direct image URL into assets and add it here.",
       pickAssets: "Choose from assets",

@@ -37,6 +37,7 @@ export const brandKits = {
     editTitle: "Edit {{name}}",
     createDescription: "Upload a brand manual or fill in the same structured fields manually.",
     editDescription: "Changes apply to every project using this Brand Kit.",
+    cancel: "Cancel",
     save: "Save Brand Kit",
     saving: "Saving...",
     loading: "Loading Brand Kit...",

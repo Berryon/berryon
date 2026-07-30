@@ -94,7 +94,7 @@ export function useUpdateBrandKit() {
       return data.brandKit;
     },
     onSuccess: (brandKit) => {
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.list() });
+      queryClient.invalidateQueries({ queryKey: brandBriefKeys.all });
       queryClient.setQueryData(brandBriefKeys.kit(brandKit.id), brandKit);
       toast.success(t("toast.updated"));
     },

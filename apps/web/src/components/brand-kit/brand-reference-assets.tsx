@@ -1,6 +1,12 @@
-import { AssetUploadInput, useAssetUpload } from "@/components/assets/asset-upload";
+import {
+  AssetDropOverlay,
+  AssetUploadInput,
+  useAssetDropZone,
+  useAssetUpload,
+} from "@/components/assets/asset-upload";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ImageIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import type { BrandBrief, BrandReference } from "@repo/shared";
 import { useTranslation } from "react-i18next";
@@ -27,7 +33,7 @@ export function BrandReferenceAssets({
   onChange,
 }: BrandReferenceAssetsProps) {
   const { t } = useTranslation("canvas");
-  const { handleFiles, inputRef, openFilePicker } = useAssetUpload({
+  const { handleFiles, inputRef, isUploading, openFilePicker } = useAssetUpload({
     accept: "image/*",
     onUploaded: (asset) => {
       const url = asset.r2Url;
@@ -47,9 +53,20 @@ export function BrandReferenceAssets({
       }));
     },
   });
+  const { dropZoneProps, isDragging } = useAssetDropZone({
+    handleFiles,
+    disabled: isUploading,
+  });
 
   return (
-    <section className="rounded-lg border border-border bg-card p-4">
+    <section
+      {...dropZoneProps}
+      className={cn(
+        "relative rounded-lg border border-border bg-card p-4 transition-colors",
+        isDragging && "border-ring bg-accent/30",
+      )}
+    >
+      <AssetDropOverlay visible={isDragging} label={t("brandSetup.references.dropActive")} />
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">{title}</h2>
@@ -60,6 +77,7 @@ export function BrandReferenceAssets({
           variant="secondary"
           size="sm"
           className="shrink-0"
+          disabled={isUploading}
           onClick={openFilePicker}
         >
           <UploadSimpleIcon className="mr-2 h-4 w-4" />
@@ -80,6 +98,9 @@ export function BrandReferenceAssets({
           <p className="mt-3 text-sm font-medium">{emptyTitle}</p>
           <p className="mt-1 max-w-xs text-xs leading-5 text-muted-foreground">
             {emptyDescription}
+          </p>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            {t("brandSetup.references.dropHint")}
           </p>
         </div>
       )}

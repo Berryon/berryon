@@ -1,12 +1,15 @@
+import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
+import { cn } from "@/lib/utils";
+import { UploadSimpleIcon } from "@phosphor-icons/react";
 import {
   ALLOWED_ASSET_MEDIA_TYPES,
   MAX_ASSET_IMAGE_SIZE,
   MAX_ASSET_VIDEO_SIZE,
 } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef } from "react";
+import { type DragEventHandler, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -20,6 +23,25 @@ type UploadedAsset = {
 interface UseAssetUploadOptions {
   accept?: string;
   onUploaded?: (asset: UploadedAsset) => void | Promise<void>;
+}
+
+export function fileMatchesAccept(file: Pick<File, "name" | "type">, accept?: string): boolean {
+  if (
+    !ALLOWED_ASSET_MEDIA_TYPES.includes(file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number])
+  ) {
+    return false;
+  }
+  if (!accept) return true;
+  return accept.split(",").some((value) => {
+    const rule = value.trim().toLowerCase();
+    if (rule.endsWith("/*")) return file.type.toLowerCase().startsWith(rule.slice(0, -1));
+    if (rule.startsWith(".")) return file.name.toLowerCase().endsWith(rule);
+    return file.type.toLowerCase() === rule;
+  });
+}
+
+function isFileDrag(types: readonly string[]): boolean {
+  return types.includes("Files");
 }
 
 function getImageDimensions(file: File): Promise<{ width: number; height: number }> {
@@ -59,80 +81,99 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
   const { t } = useTranslation("assets");
   const inputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleFiles = useCallback(
     async (files: FileList) => {
-      for (const file of Array.from(files)) {
-        const isVideo = file.type.startsWith("video/");
-        const maxSize = isVideo ? MAX_ASSET_VIDEO_SIZE : MAX_ASSET_IMAGE_SIZE;
+      setIsUploading(true);
+      try {
+        for (const file of Array.from(files)) {
+          if (!fileMatchesAccept(file, options?.accept)) {
+            toast.error(`${file.name}: ${i18n.t("canvas:errors.uploadUnsupportedType")}`);
+            continue;
+          }
+          const isVideo = file.type.startsWith("video/");
+          const maxSize = isVideo ? MAX_ASSET_VIDEO_SIZE : MAX_ASSET_IMAGE_SIZE;
 
-        if (file.size > maxSize) {
-          toast.error(`${file.name}: file too large (max ${Math.round(maxSize / 1024 / 1024)}MB)`);
-          continue;
+          if (file.size > maxSize) {
+            toast.error(
+              `${file.name}: file too large (max ${Math.round(maxSize / 1024 / 1024)}MB)`,
+            );
+            continue;
+          }
+
+          try {
+            const presignRes = await api.api.assets.presign.$post({
+              json: {
+                contentType: file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number],
+                fileSize: file.size,
+                filename: file.name,
+              },
+            });
+            const presignJson = await presignRes.json();
+            if (!presignJson.success) {
+              const error = (presignJson as { error?: { code?: string; message?: string } }).error;
+              throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
+            }
+            const presignData = presignJson.data;
+
+            const uploadResponse = await fetch(presignData.uploadUrl, {
+              method: "PUT",
+              body: file,
+              headers: { "Content-Type": file.type },
+            });
+            if (!uploadResponse.ok) {
+              throw new Error(uploadErrorMessage(undefined, "canvas:errors.uploadFailed"));
+            }
+
+            let width = 0;
+            let height = 0;
+            let duration: number | undefined;
+
+            if (isVideo) {
+              const meta = await getVideoMeta(file);
+              width = meta.width;
+              height = meta.height;
+              duration = meta.duration;
+            } else {
+              const dims = await getImageDimensions(file);
+              width = dims.width;
+              height = dims.height;
+            }
+
+            const confirmRes = await api.api.assets.presign.confirm.$post({
+              json: {
+                key: presignData.key,
+                filename: file.name,
+                contentType: file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number],
+                fileSize: file.size,
+                width,
+                height,
+                duration,
+              },
+            });
+            const confirmJson = await confirmRes.json();
+            if (!confirmJson.success) {
+              const error = (confirmJson as { error?: { code?: string; message?: string } }).error;
+              throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
+            }
+
+            await options?.onUploaded?.(confirmJson.data as UploadedAsset);
+            toast.success(t("toast.uploaded"));
+          } catch (err) {
+            const message =
+              err instanceof Error && err.message !== "Failed to fetch"
+                ? err.message
+                : uploadErrorMessage(undefined, "canvas:errors.uploadFailed");
+            toast.error(message);
+          }
         }
 
-        try {
-          const presignRes = await api.api.assets.presign.$post({
-            json: {
-              contentType: file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number],
-              fileSize: file.size,
-              filename: file.name,
-            },
-          });
-          const presignJson = await presignRes.json();
-          if (!presignJson.success) {
-            const error = (presignJson as { error?: { code?: string; message?: string } }).error;
-            throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
-          }
-          const presignData = presignJson.data;
-
-          await fetch(presignData.uploadUrl, {
-            method: "PUT",
-            body: file,
-            headers: { "Content-Type": file.type },
-          });
-
-          let width = 0;
-          let height = 0;
-          let duration: number | undefined;
-
-          if (isVideo) {
-            const meta = await getVideoMeta(file);
-            width = meta.width;
-            height = meta.height;
-            duration = meta.duration;
-          } else {
-            const dims = await getImageDimensions(file);
-            width = dims.width;
-            height = dims.height;
-          }
-
-          const confirmRes = await api.api.assets.presign.confirm.$post({
-            json: {
-              key: presignData.key,
-              filename: file.name,
-              contentType: file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number],
-              fileSize: file.size,
-              width,
-              height,
-              duration,
-            },
-          });
-          const confirmJson = await confirmRes.json();
-          if (!confirmJson.success) {
-            const error = (confirmJson as { error?: { code?: string; message?: string } }).error;
-            throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
-          }
-
-          await options?.onUploaded?.(confirmJson.data as UploadedAsset);
-          toast.success(t("toast.uploaded"));
-        } catch (err) {
-          toast.error(err instanceof Error ? err.message : `Failed to upload ${file.name}`);
-        }
+        qc.invalidateQueries({ queryKey: ["assets"] });
+        qc.invalidateQueries({ queryKey: ["asset-usage"] });
+      } finally {
+        setIsUploading(false);
       }
-
-      qc.invalidateQueries({ queryKey: ["assets"] });
-      qc.invalidateQueries({ queryKey: ["asset-usage"] });
     },
     [qc, options, t],
   );
@@ -141,7 +182,79 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
     inputRef.current?.click();
   }, []);
 
-  return { handleFiles, openFilePicker, inputRef, accept: options?.accept };
+  return { handleFiles, openFilePicker, inputRef, accept: options?.accept, isUploading };
+}
+
+export function useAssetDropZone({
+  handleFiles,
+  disabled = false,
+}: {
+  handleFiles: (files: FileList) => void | Promise<void>;
+  disabled?: boolean;
+}) {
+  const dragDepth = useRef(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const onDragEnter: DragEventHandler<HTMLElement> = useCallback(
+    (event) => {
+      if (!isFileDrag(event.dataTransfer.types)) return;
+      event.preventDefault();
+      dragDepth.current += 1;
+      if (!disabled) setIsDragging(true);
+    },
+    [disabled],
+  );
+  const onDragOver: DragEventHandler<HTMLElement> = useCallback((event) => {
+    if (!isFileDrag(event.dataTransfer.types)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }, []);
+  const onDragLeave: DragEventHandler<HTMLElement> = useCallback((event) => {
+    if (!isFileDrag(event.dataTransfer.types)) return;
+    event.preventDefault();
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setIsDragging(false);
+  }, []);
+  const onDrop: DragEventHandler<HTMLElement> = useCallback(
+    (event) => {
+      if (!isFileDrag(event.dataTransfer.types)) return;
+      event.preventDefault();
+      dragDepth.current = 0;
+      setIsDragging(false);
+      if (!disabled && event.dataTransfer.files.length > 0) {
+        void handleFiles(event.dataTransfer.files);
+      }
+    },
+    [disabled, handleFiles],
+  );
+
+  return {
+    isDragging,
+    dropZoneProps: { onDragEnter, onDragOver, onDragLeave, onDrop },
+  };
+}
+
+export function AssetDropOverlay({
+  visible,
+  label,
+  className,
+}: {
+  visible: boolean;
+  label: string;
+  className?: string;
+}) {
+  if (!visible) return null;
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-ring bg-background/95 text-sm font-medium text-foreground shadow-sm backdrop-blur-sm",
+        className,
+      )}
+    >
+      <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
+      {label}
+    </div>
+  );
 }
 
 /**

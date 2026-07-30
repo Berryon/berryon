@@ -16,7 +16,12 @@ import { useShallow } from "zustand/react/shallow";
 import { AssetBulkBar } from "./asset-bulk-bar";
 import { AssetFoldersSidebar } from "./asset-folders-sidebar";
 import { AssetGrid } from "./asset-grid";
-import { AssetUploadInput, useAssetUpload } from "./asset-upload";
+import {
+  AssetDropOverlay,
+  AssetUploadInput,
+  useAssetDropZone,
+  useAssetUpload,
+} from "./asset-upload";
 import { PromptEditorDialog } from "./prompt-editor-dialog";
 import { StorageBar } from "./storage-bar";
 import type {
@@ -80,7 +85,11 @@ export function AssetLibraryView({
     (item) => selectedAssetIds.has(item.id) && (item.type === "image" || item.type === "video"),
   ).length;
 
-  const { handleFiles, openFilePicker, inputRef } = useAssetUpload();
+  const { handleFiles, isUploading, openFilePicker, inputRef } = useAssetUpload();
+  const { dropZoneProps, isDragging } = useAssetDropZone({
+    handleFiles,
+    disabled: !enabled || isUploading,
+  });
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
@@ -248,7 +257,14 @@ export function AssetLibraryView({
           <AssetFoldersSidebar />
         </div>
 
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div
+          {...dropZoneProps}
+          className={cn(
+            "relative flex min-w-0 flex-1 flex-col transition-colors",
+            isDragging && "bg-accent/20",
+          )}
+        >
+          <AssetDropOverlay visible={isDragging} label={t("dialog.dropFiles")} />
           <div
             className={cn(
               "flex items-center gap-3 border-b border-border/70 px-4 py-2.5",

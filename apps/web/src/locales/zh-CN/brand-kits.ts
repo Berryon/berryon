@@ -36,6 +36,7 @@ export const brandKits = {
     editTitle: "编辑“{{name}}”",
     createDescription: "上传品牌手册，或直接填写同一套结构化字段。",
     editDescription: "修改会同步影响所有正在使用这套品牌套件的项目。",
+    cancel: "取消",
     save: "保存品牌套件",
     saving: "正在保存...",
     loading: "正在加载品牌套件...",
