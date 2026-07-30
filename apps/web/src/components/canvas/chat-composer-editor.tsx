@@ -6,6 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import {
   type SerializedComposerDocument,
+  buildComposerReferenceContent,
   serializeComposerDocument,
 } from "./chat-composer-document";
 import { type ComposerReferenceAttrs, ComposerReferenceNode } from "./chat-composer-reference-node";
@@ -82,7 +83,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             .chain()
             .focus()
             .deleteRange(range)
-            .insertContent(referenceContent(attrs))
+            .insertContent(buildComposerReferenceContent(attrs))
             .run();
           return true;
         },
@@ -191,7 +192,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             callbacksRef.current.getReferenceLabel,
           );
           if (attrs.length === 0) return;
-          editor.chain().focus().insertContent(referenceContent(attrs)).run();
+          editor.chain().focus().insertContent(buildComposerReferenceContent(attrs)).run();
         },
         insertText(text) {
           if (!editor || !text) return;
@@ -259,10 +260,11 @@ function replacePendingNodes(
   const attrs = buildReferenceAttrs(transaction.doc, refs, true, getReferenceLabel);
   if (attrs.length > 0) {
     const position = Math.max(1, Math.min(savedPosition, transaction.doc.content.size));
-    const nodes = attrs.map((item) =>
-      transaction.doc.type.schema.nodes.composerReference.create(item),
+    const fragment = Fragment.fromJSON(
+      transaction.doc.type.schema,
+      buildComposerReferenceContent(attrs),
     );
-    transaction.insert(position, Fragment.fromArray(nodes));
+    transaction.insert(position, fragment);
   }
   if (transaction.docChanged) editor.view.dispatch(transaction);
 }
@@ -294,11 +296,4 @@ function buildReferenceAttrs(
       pending,
       uploadState: item.status === "uploading" || item.status === "failed" ? item.status : "ready",
     }));
-}
-
-function referenceContent(attrs: ComposerReferenceAttrs[]) {
-  return attrs.flatMap((item) => [
-    { type: "composerReference", attrs: item },
-    { type: "text", text: " " },
-  ]);
 }

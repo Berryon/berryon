@@ -8,6 +8,13 @@ export interface SerializedComposerDocument {
   references: ComposerReferenceAttrs[];
 }
 
+export function buildComposerReferenceContent(attrs: ComposerReferenceAttrs[]): JSONContent[] {
+  return attrs.flatMap((item) => [
+    { type: "composerReference", attrs: item },
+    { type: "text", text: " " },
+  ]);
+}
+
 export function serializeComposerDocument(doc: JSONContent): SerializedComposerDocument {
   const content: AgentComposerSegment[] = [];
   const references: ComposerReferenceAttrs[] = [];

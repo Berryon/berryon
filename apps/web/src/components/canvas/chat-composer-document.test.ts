@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasComposerContent, serializeComposerDocument } from "./chat-composer-document";
+import {
+  buildComposerReferenceContent,
+  hasComposerContent,
+  serializeComposerDocument,
+} from "./chat-composer-document";
+
+test("reference insertion leaves editable space after every capsule", () => {
+  const content = buildComposerReferenceContent([
+    {
+      id: "a",
+      url: "https://cdn.example.com/a.png",
+      uploadedUrl: "",
+      label: "Reference 1",
+      pending: true,
+      uploadState: "ready",
+    },
+  ]);
+
+  assert.equal(content.at(-1)?.type, "text");
+  assert.equal(content.at(-1)?.text, " ");
+});
 
 test("composer serialization preserves text and independent reference order", () => {
   const result = serializeComposerDocument({

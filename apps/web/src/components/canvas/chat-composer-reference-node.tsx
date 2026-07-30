@@ -35,7 +35,7 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
       data-composer-reference={attrs.id}
       data-pending={attrs.pending ? "true" : "false"}
       className={cn(
-        "group relative ml-0.5 mr-1 inline-flex h-7 max-w-[156px] select-none items-center gap-1 rounded-[9px] border py-0.5 pr-2 pl-0.5 align-middle text-sm transition-[background-color,border-color,opacity]",
+        "group relative inline-flex h-7 max-w-[156px] select-none items-center gap-1 rounded-[9px] border py-0.5 pr-2 pl-0.5 align-middle text-sm transition-[background-color,border-color,opacity]",
         attrs.pending
           ? "border-border/50 bg-muted/35 text-muted-foreground opacity-55"
           : "border-border/80 bg-background/[0.9] text-foreground",
@@ -82,7 +82,7 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
             >
               <OptimizedCdnImage
                 src={src}
-                preset="tiny"
+                preset="small"
                 alt={attrs.label}
                 className="h-32 w-32 object-cover"
                 decoding="async"
@@ -147,6 +147,8 @@ export const ComposerReferenceNode = TiptapNode.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(ComposerReferenceNodeView);
+    return ReactNodeViewRenderer(ComposerReferenceNodeView, {
+      className: "inline-block pr-1 pl-0.5 align-middle",
+    });
   },
 });
