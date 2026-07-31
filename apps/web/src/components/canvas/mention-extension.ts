@@ -1,4 +1,5 @@
 import { type MentionItem, filterMentionItems } from "@/hooks/use-mention-items";
+import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import type { Editor, Range } from "@tiptap/core";
 import { Mention } from "@tiptap/extension-mention";
 import { ReactRenderer } from "@tiptap/react";
@@ -45,10 +46,17 @@ export function createMentionExtension({
         if (!popup || !clientRect) return;
         const rect = clientRect();
         if (!rect) return;
-        popup.style.position = "fixed";
-        popup.style.left = `${rect.left}px`;
-        popup.style.top = `${rect.bottom + 4}px`;
-        popup.style.zIndex = "300";
+        const currentPopup = popup;
+        void computePosition({ getBoundingClientRect: () => rect }, currentPopup, {
+          placement: "bottom-start",
+          strategy: "fixed",
+          middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
+        }).then(({ x, y }) => {
+          if (popup !== currentPopup) return;
+          currentPopup.style.left = `${x}px`;
+          currentPopup.style.top = `${y}px`;
+          currentPopup.style.visibility = "visible";
+        });
       }
 
       return {
@@ -69,6 +77,7 @@ export function createMentionExtension({
           popup = document.createElement("div");
           popup.style.position = "fixed";
           popup.style.zIndex = "300";
+          popup.style.visibility = "hidden";
           popup.appendChild(component.element);
           document.body.appendChild(popup);
 
