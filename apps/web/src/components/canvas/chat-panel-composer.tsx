@@ -259,9 +259,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
             disabled={composerDisabled}
             mentionItems={mentionItems}
             getReferenceLabel={(index) => t("chat.referenceMentionLabel", { index })}
-            placeholder={
-              selectedShapeInfo ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")
-            }
+            placeholder={`${selectedShapeInfo ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")} ${t("chat.composerHintNewline")}`}
             onChange={handleDocumentChange}
             onBlur={() => {
               captureCanvasSelectionRef.current = true;
