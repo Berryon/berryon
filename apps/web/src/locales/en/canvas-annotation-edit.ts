@@ -8,6 +8,7 @@ export const annotationEdit = {
   placeholder: "Select a point or area, then describe what should change...",
   annotationCount: "{{count}} annotations",
   emptyHint: "Select an area or place a point on the image",
+  model: "Edit model",
   submit: "Edit",
   submitting: "Submitting...",
   failed: "Annotation edit failed, please try again",

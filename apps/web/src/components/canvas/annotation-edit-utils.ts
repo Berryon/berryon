@@ -1,14 +1,26 @@
-import type { GenerateImage } from "@repo/shared";
+import { clampImageParamsForModel } from "@/lib/generation-params";
+import {
+  type AIModel,
+  type GenerateImage,
+  getImageModelConfig,
+  quoteImageCredits,
+} from "@repo/shared";
 import type {
   AnnotationKind,
   AnnotationPromptNode,
   ImageAnnotation,
   NormalizedPoint,
   NormalizedRect,
+  ResizeCorner,
 } from "./annotation-edit-types";
 
-export const ANNOTATION_EDIT_MODEL_ID = "seedream-5-lite" as const;
-export const ANNOTATION_EDIT_IMAGE_SIZE = "2K" as const;
+export const ANNOTATION_EDIT_MODEL_IDS = [
+  "seedream-5-pro",
+  "gpt-image-2",
+  "nano-banana-2",
+] as const satisfies readonly AIModel[];
+export type AnnotationEditModelId = (typeof ANNOTATION_EDIT_MODEL_IDS)[number];
+export const DEFAULT_ANNOTATION_EDIT_MODEL_ID: AnnotationEditModelId = "seedream-5-pro";
 
 interface ScreenPoint {
   x: number;
@@ -75,8 +87,6 @@ export function moveImageAnnotation(
     },
   };
 }
-
-export type ResizeCorner = "top-left" | "top-right" | "bottom-right" | "bottom-left";
 
 export function resizeNormalizedRect(
   rect: NormalizedRect,
@@ -181,6 +191,7 @@ export function getClosestSeedreamAspectRatio(width: number, height: number) {
 
 export function buildAnnotationEditRequest(input: {
   projectId: string;
+  modelId: AnnotationEditModelId;
   originalImageUrl: string;
   guideImageUrl: string;
   sourceWidth: number;
@@ -188,15 +199,54 @@ export function buildAnnotationEditRequest(input: {
   doc: AnnotationPromptNode;
   annotations: readonly ImageAnnotation[];
 }): GenerateImage {
+  const params = getAnnotationEditGenerationParams(
+    input.modelId,
+    input.sourceWidth,
+    input.sourceHeight,
+  );
   return {
     projectId: input.projectId,
     prompt: compileAnnotationEditPrompt(input.doc, input.annotations),
-    model: ANNOTATION_EDIT_MODEL_ID,
-    aspectRatio: getClosestSeedreamAspectRatio(input.sourceWidth, input.sourceHeight),
-    imageSize: ANNOTATION_EDIT_IMAGE_SIZE,
-    numberOfImages: 1,
+    model: input.modelId,
+    aspectRatio: params.aspectRatio,
+    imageSize: params.imageSize,
+    numberOfImages: params.numberOfImages,
     referenceImages: [input.originalImageUrl, input.guideImageUrl],
+    quality: params.quality,
+    width: params.width,
+    height: params.height,
   };
+}
+
+export function getAnnotationEditGenerationParams(
+  modelId: AnnotationEditModelId,
+  sourceWidth: number,
+  sourceHeight: number,
+) {
+  const model = getImageModelConfig(modelId);
+  return clampImageParamsForModel(model, {
+    aspectRatio:
+      modelId === "gpt-image-2" ? "auto" : getClosestSeedreamAspectRatio(sourceWidth, sourceHeight),
+    imageSize: "2K",
+    numberOfImages: 1,
+  });
+}
+
+export function getAnnotationEditCredits(
+  modelId: AnnotationEditModelId,
+  sourceWidth: number,
+  sourceHeight: number,
+) {
+  const params = getAnnotationEditGenerationParams(modelId, sourceWidth, sourceHeight);
+  return quoteImageCredits({
+    modelId,
+    imageSize: params.imageSize,
+    numberOfImages: params.numberOfImages,
+    quality: params.quality,
+    aspectRatio: params.aspectRatio,
+    width: params.width,
+    height: params.height,
+  }).finalCredits;
 }
 
 export function compileAnnotationEditPrompt(

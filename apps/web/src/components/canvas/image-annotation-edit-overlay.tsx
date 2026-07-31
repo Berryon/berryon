@@ -8,27 +8,28 @@ import {
   TrashIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { quoteImageCredits } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { AnnotationEditModelSelect } from "./annotation-edit-model-select";
 import {
   AREA_HANDLES,
   type AnnotationScreenBounds,
   getAnnotationScreenBounds,
 } from "./annotation-edit-overlay-layout";
 import type {
+  AnnotationDrag,
   AnnotationKind,
   AnnotationPromptNode,
   ImageAnnotation,
   NormalizedRect,
 } from "./annotation-edit-types";
 import {
-  ANNOTATION_EDIT_IMAGE_SIZE,
-  ANNOTATION_EDIT_MODEL_ID,
-  type ResizeCorner,
+  type AnnotationEditModelId,
+  DEFAULT_ANNOTATION_EDIT_MODEL_ID,
   createImageAnnotation,
+  getAnnotationEditCredits,
   hasAnnotationEditInstructions,
   moveImageAnnotation,
   normalizeDragRect,
@@ -48,13 +49,6 @@ interface ImageAnnotationEditOverlayProps {
   onClose: (options?: { restoreView?: boolean }) => void;
 }
 
-type AnnotationDrag = {
-  annotation: ImageAnnotation;
-  startX: number;
-  startY: number;
-  mode: "move" | ResizeCorner;
-};
-
 const EMPTY_DOC: AnnotationPromptNode = { type: "doc", content: [{ type: "paragraph" }] };
 function createAnnotationId(kind: AnnotationKind) {
   return `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -72,6 +66,7 @@ export function ImageAnnotationEditOverlay({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [promptDoc, setPromptDoc] = useState<AnnotationPromptNode>(EMPTY_DOC);
   const [promptText, setPromptText] = useState("");
+  const [modelId, setModelId] = useState<AnnotationEditModelId>(DEFAULT_ANNOTATION_EDIT_MODEL_ID);
   const [draftRect, setDraftRect] = useState<NormalizedRect | null>(null);
   const [screenBounds, setScreenBounds] = useState<AnnotationScreenBounds | null>(() =>
     getAnnotationScreenBounds(editor, shapeId),
@@ -80,15 +75,16 @@ export function ImageAnnotationEditOverlay({
   const createStartRef = useRef<{ x: number; y: number } | null>(null);
   const dragRef = useRef<AnnotationDrag | null>(null);
   const { submitAnnotationEdit, isSubmitting } = useSubmitAnnotationEdit(editor);
-  const credits = quoteImageCredits({
-    modelId: ANNOTATION_EDIT_MODEL_ID,
-    imageSize: ANNOTATION_EDIT_IMAGE_SIZE,
-  }).finalCredits;
 
   const shape = editor.getShape(shapeId);
   const sourceShape = shape?.type === "image" ? (shape as TLImageShape) : null;
   const asset = sourceShape?.props.assetId ? editor.getAsset(sourceShape.props.assetId) : null;
   const originalImageUrl = asset?.type === "image" ? asset.props.src : null;
+  const sourceWidth =
+    asset?.type === "image" && asset.props.w ? asset.props.w : sourceShape?.props.w;
+  const sourceHeight =
+    asset?.type === "image" && asset.props.h ? asset.props.h : sourceShape?.props.h;
+  const credits = getAnnotationEditCredits(modelId, sourceWidth ?? 1, sourceHeight ?? 1);
 
   useEffect(() => {
     const refreshBounds = () => {
@@ -258,6 +254,7 @@ export function ImageAnnotationEditOverlay({
     try {
       const submitted = await submitAnnotationEdit({
         projectId,
+        modelId,
         sourceShape,
         originalImageUrl,
         annotations,
@@ -469,23 +466,30 @@ export function ImageAnnotationEditOverlay({
               ? t("annotationEdit.annotationCount", { count: annotations.length })
               : t("annotationEdit.emptyHint")}
           </span>
-          <button
-            type="button"
-            onClick={() => void handleSubmit()}
-            disabled={!canSubmit || !promptText.trim()}
-            className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-          >
-            {isSubmitting ? (
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-            ) : (
-              <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-            )}
-            <span className="text-xs font-medium">{credits}</span>
-            <span className="text-sm font-semibold">
-              {isSubmitting ? t("annotationEdit.submitting") : t("annotationEdit.submit")}
-            </span>
-            {!isSubmitting ? <ArrowRightIcon className="h-4 w-4" /> : null}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <AnnotationEditModelSelect
+              value={modelId}
+              disabled={isSubmitting}
+              onChange={setModelId}
+            />
+            <button
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={!canSubmit || !promptText.trim()}
+              className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+            >
+              {isSubmitting ? (
+                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+              ) : (
+                <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
+              )}
+              <span className="text-xs font-medium">{credits}</span>
+              <span className="text-sm font-semibold">
+                {isSubmitting ? t("annotationEdit.submitting") : t("annotationEdit.submit")}
+              </span>
+              {!isSubmitting ? <ArrowRightIcon className="h-4 w-4" /> : null}
+            </button>
+          </div>
         </div>
       </div>
     </div>

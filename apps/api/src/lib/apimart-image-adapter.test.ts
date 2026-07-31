@@ -166,12 +166,20 @@ describe("APIMart image adapter", () => {
         imageSize: "1K",
         numberOfImages: 1,
         quality: "low",
+        referenceImages: [
+          "https://cdn.berryon.ai/original.png",
+          "https://cdn.berryon.ai/annotated-guide.png",
+        ],
       }),
     ).toMatchObject({
       model: "gpt-image-2-official",
       size: "auto",
       resolution: "1k",
       quality: "low",
+      image_urls: [
+        "https://cdn.berryon.ai/original.png",
+        "https://cdn.berryon.ai/annotated-guide.png",
+      ],
     });
   });
 

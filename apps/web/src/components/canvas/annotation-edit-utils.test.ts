@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { quoteImageCredits } from "@repo/shared";
 import {
-  ANNOTATION_EDIT_IMAGE_SIZE,
-  ANNOTATION_EDIT_MODEL_ID,
+  ANNOTATION_EDIT_MODEL_IDS,
+  DEFAULT_ANNOTATION_EDIT_MODEL_ID,
   buildAnnotationEditRequest,
   compileAnnotationEditPrompt,
   createImageAnnotation,
@@ -176,7 +175,7 @@ test("chooses the closest Seedream aspect ratio for the source image", () => {
   assert.equal(getClosestSeedreamAspectRatio(1500, 1000), "3:2");
 });
 
-test("builds a cost-efficient Seedream Lite task with original and guide references", () => {
+test("builds valid requests for the supported annotation edit models", () => {
   const area = createImageAnnotation({
     id: "a1",
     kind: "area",
@@ -196,30 +195,65 @@ test("builds a cost-efficient Seedream Lite task with original and guide referen
     ],
   };
 
-  const request = buildAnnotationEditRequest({
-    projectId: "d733cf47-4e6b-4187-b4f5-a79fd6828604",
-    originalImageUrl: "https://cdn.berryon.ai/original.png",
-    guideImageUrl: "https://cdn.berryon.ai/guide.png",
-    sourceWidth: 1600,
-    sourceHeight: 900,
-    doc,
-    annotations: [area],
-  });
+  assert.equal(DEFAULT_ANNOTATION_EDIT_MODEL_ID, "seedream-5-pro");
+  assert.deepEqual(ANNOTATION_EDIT_MODEL_IDS, ["seedream-5-pro", "gpt-image-2", "nano-banana-2"]);
 
-  assert.equal(request.model, ANNOTATION_EDIT_MODEL_ID);
-  assert.equal(request.aspectRatio, "16:9");
-  assert.equal(request.imageSize, ANNOTATION_EDIT_IMAGE_SIZE);
-  assert.equal(request.numberOfImages, 1);
-  assert.deepEqual(request.referenceImages, [
-    "https://cdn.berryon.ai/original.png",
-    "https://cdn.berryon.ai/guide.png",
-  ]);
-  assert.match(request.prompt, /replace the cup with a vase/);
-  assert.equal(
-    quoteImageCredits({
-      modelId: ANNOTATION_EDIT_MODEL_ID,
-      imageSize: ANNOTATION_EDIT_IMAGE_SIZE,
-    }).finalCredits,
-    4,
+  const requests = ANNOTATION_EDIT_MODEL_IDS.map((modelId) =>
+    buildAnnotationEditRequest({
+      projectId: "d733cf47-4e6b-4187-b4f5-a79fd6828604",
+      modelId,
+      originalImageUrl: "https://cdn.berryon.ai/original.png",
+      guideImageUrl: "https://cdn.berryon.ai/guide.png",
+      sourceWidth: 1600,
+      sourceHeight: 900,
+      doc,
+      annotations: [area],
+    }),
+  );
+
+  for (const request of requests) {
+    assert.equal(request.numberOfImages, 1);
+    assert.deepEqual(request.referenceImages, [
+      "https://cdn.berryon.ai/original.png",
+      "https://cdn.berryon.ai/guide.png",
+    ]);
+    assert.match(request.prompt, /replace the cup with a vase/);
+  }
+
+  assert.deepEqual(
+    requests.map(({ model, aspectRatio, imageSize, quality, width, height }) => ({
+      model,
+      aspectRatio,
+      imageSize,
+      quality,
+      width,
+      height,
+    })),
+    [
+      {
+        model: "seedream-5-pro",
+        aspectRatio: "16:9",
+        imageSize: "2K",
+        quality: undefined,
+        width: undefined,
+        height: undefined,
+      },
+      {
+        model: "gpt-image-2",
+        aspectRatio: "auto",
+        imageSize: "1K",
+        quality: "medium",
+        width: undefined,
+        height: undefined,
+      },
+      {
+        model: "nano-banana-2",
+        aspectRatio: "16:9",
+        imageSize: "2K",
+        quality: undefined,
+        width: undefined,
+        height: undefined,
+      },
+    ],
   );
 });

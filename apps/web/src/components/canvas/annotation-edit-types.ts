@@ -29,6 +29,15 @@ export interface AreaAnnotation extends AnnotationBase {
 
 export type ImageAnnotation = PointAnnotation | AreaAnnotation;
 
+export type ResizeCorner = "top-left" | "top-right" | "bottom-right" | "bottom-left";
+
+export interface AnnotationDrag {
+  annotation: ImageAnnotation;
+  startX: number;
+  startY: number;
+  mode: "move" | ResizeCorner;
+}
+
 export interface AnnotationPromptNode {
   type?: string;
   text?: string;

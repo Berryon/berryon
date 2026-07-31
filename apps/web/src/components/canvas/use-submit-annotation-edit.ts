@@ -6,14 +6,13 @@ import { getImageModelConfig } from "@repo/shared";
 import { useCallback, useState } from "react";
 import type { Editor, TLImageShape } from "tldraw";
 import type { AnnotationPromptNode, ImageAnnotation } from "./annotation-edit-types";
-import { ANNOTATION_EDIT_MODEL_ID, buildAnnotationEditRequest } from "./annotation-edit-utils";
+import { type AnnotationEditModelId, buildAnnotationEditRequest } from "./annotation-edit-utils";
 import { renderAnnotationGuideFile } from "./annotation-guide-renderer";
 import { uploadReferenceImageFile } from "./reference-image-upload";
 
-const annotationEditModel = getImageModelConfig(ANNOTATION_EDIT_MODEL_ID);
-
 interface SubmitAnnotationEditInput {
   projectId: string;
+  modelId: AnnotationEditModelId;
   sourceShape: TLImageShape;
   originalImageUrl: string;
   annotations: readonly ImageAnnotation[];
@@ -49,6 +48,7 @@ export function useSubmitAnnotationEdit(editor: Editor) {
         const source = getSourceDimensions(editor, input.sourceShape);
         const request = buildAnnotationEditRequest({
           projectId: input.projectId,
+          modelId: input.modelId,
           originalImageUrl: input.originalImageUrl,
           guideImageUrl: uploadedGuide.r2Url,
           sourceWidth: source.width,
@@ -62,7 +62,7 @@ export function useSubmitAnnotationEdit(editor: Editor) {
           outputIndex: 0,
           aspectRatio: request.aspectRatio,
           modelId: request.model,
-          modelName: annotationEditModel.name,
+          modelName: getImageModelConfig(request.model).name,
           prompt: request.prompt,
           imageSize: request.imageSize,
           mediaType: "image",

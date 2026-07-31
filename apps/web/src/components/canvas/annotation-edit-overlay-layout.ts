@@ -1,5 +1,5 @@
 import type { Editor, TLShapeId } from "tldraw";
-import type { ResizeCorner } from "./annotation-edit-utils";
+import type { ResizeCorner } from "./annotation-edit-types";
 
 export interface AnnotationScreenBounds {
   x: number;

@@ -8,6 +8,7 @@ export const annotationEdit = {
   placeholder: "选中点或区域后，描述这里要怎么修改...",
   annotationCount: "已添加 {{count}} 个标注",
   emptyHint: "先在图片上框选区域或点选位置",
+  model: "重绘模型",
   submit: "重绘",
   submitting: "提交中...",
   failed: "标注重绘失败，请重试",
