@@ -31,6 +31,7 @@ export function createMentionExtension({
   const suggestion: Partial<SuggestionOptions<MentionItem>> = {
     char: "@",
     allowSpaces: true,
+    allowedPrefixes: null,
 
     items: ({ query }) => {
       return filterMentionItems(getItems(), query);

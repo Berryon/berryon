@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useValue } from "tldraw";
 import { ComposerControlRow } from "./chat-composer-controls";
 import { type SerializedComposerDocument, hasComposerContent } from "./chat-composer-document";
 import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-composer-editor";
@@ -14,6 +15,7 @@ import {
   MAX_AGENT_REFERENCE_IMAGES,
   addReferenceImages,
   getCanvasReferenceImage,
+  getCanvasReferenceImages,
   getSelectedCanvasReferenceImages,
 } from "./chat-composer-references";
 import type { RefImage } from "./reference-image-row";
@@ -56,20 +58,31 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     if (!canvasEditor || !selectedShapeInfo) return [];
     return getSelectedCanvasReferenceImages(canvasEditor);
   }, [canvasEditor, selectedShapeInfo]);
+  const canvasReferenceImages = useValue(
+    "agent composer mention candidates",
+    () => (canvasEditor ? getCanvasReferenceImages(canvasEditor) : []),
+    [canvasEditor],
+  );
   const selectedCanvasReferenceKey = selectedCanvasReferences
     .map((reference) => `${reference.id}:${reference.uploadedSrc || reference.src}`)
     .join("|");
   const mentionItems = useMemo(() => {
-    const attached = document.references.map((reference) => ({
-      id: reference.id,
-      src: reference.uploadedUrl || reference.url,
-      uploadedSrc: reference.uploadedUrl || reference.url,
-      name: reference.label,
-      locked: false,
-      status: "ready" as const,
-    }));
-    return deriveMentionItemsFromRefs(addReferenceImages(attached, selectedCanvasReferences), t);
-  }, [document.references, selectedCanvasReferences, t]);
+    if (document.references.length >= MAX_AGENT_REFERENCE_IMAGES) return [];
+    const attached = document.references
+      .filter((reference) => reference.uploadState === "ready")
+      .map((reference) => ({
+        id: reference.id,
+        src: reference.uploadedUrl || reference.url,
+        uploadedSrc: reference.uploadedUrl || reference.url,
+        name: reference.label,
+        locked: false,
+        status: "ready" as const,
+      }));
+    return deriveMentionItemsFromRefs(
+      addReferenceImages(canvasReferenceImages, attached, Number.POSITIVE_INFINITY),
+      t,
+    );
+  }, [canvasReferenceImages, document.references, t]);
   const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
   const composerDisabled = disabled || isWorking || !canvasEditor;
   const canSend =

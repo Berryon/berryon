@@ -35,7 +35,7 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
       data-composer-reference={attrs.id}
       data-pending={attrs.pending ? "true" : "false"}
       className={cn(
-        "group relative inline-flex h-7 max-w-[156px] select-none items-center gap-1 rounded-[9px] border py-0.5 pr-2 pl-0.5 align-middle text-sm transition-[background-color,border-color,opacity]",
+        "group relative inline-flex h-7 max-w-[156px] cursor-pointer select-none items-center gap-1 rounded-[9px] border py-0.5 pr-2 pl-0.5 align-middle text-sm transition-[background-color,border-color,opacity] hover:border-border hover:bg-accent/60",
         attrs.pending
           ? "border-border/50 bg-muted/35 text-muted-foreground opacity-55"
           : "border-border/80 bg-background/[0.9] text-foreground",

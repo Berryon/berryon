@@ -13,10 +13,14 @@ import type { RefImage } from "./reference-image-row";
 
 export const MAX_AGENT_REFERENCE_IMAGES = 8;
 
-export function addReferenceImages(current: RefImage[], next: RefImage[]): RefImage[] {
+export function addReferenceImages(
+  current: RefImage[],
+  next: RefImage[],
+  limit = MAX_AGENT_REFERENCE_IMAGES,
+): RefImage[] {
   const merged = [...current];
   for (const ref of next) {
-    if (merged.length >= MAX_AGENT_REFERENCE_IMAGES) break;
+    if (merged.length >= limit) break;
     if (merged.some((item) => item.id === ref.id || item.src === ref.src)) continue;
     merged.push(ref);
   }
@@ -27,11 +31,20 @@ export function getCanvasReferenceImage(editor: Editor, shapeId: string): RefIma
   const shape = editor.getShape(shapeId as TLShapeId);
   if (!shape || shape.type !== "image") return null;
 
+  const meta = shape.meta as ImageMeta | undefined;
+  if (
+    meta?.source === "draft" ||
+    meta?.source === "generating" ||
+    meta?.source === "uploading" ||
+    meta?.source === "decomposing"
+  ) {
+    return null;
+  }
+
   const assetId = (shape.props as { assetId?: string }).assetId;
   const asset = assetId ? editor.getAsset(assetId as Parameters<Editor["getAsset"]>[0]) : null;
   const src = asset?.props && typeof asset.props.src === "string" ? asset.props.src : null;
   if (!src) return null;
-  const meta = shape.meta as ImageMeta | undefined;
   const assetName =
     asset && "name" in asset.props && typeof asset.props.name === "string"
       ? asset.props.name
@@ -49,6 +62,13 @@ export function getCanvasReferenceImage(editor: Editor, shapeId: string): RefIma
     locked: false,
     status: "ready",
   };
+}
+
+export function getCanvasReferenceImages(editor: Editor): RefImage[] {
+  return [...editor.getCurrentPageShapesSorted()]
+    .reverse()
+    .map((shape) => getCanvasReferenceImage(editor, String(shape.id)))
+    .filter((ref): ref is RefImage => Boolean(ref));
 }
 
 export function getSelectedCanvasReferenceImages(editor: Editor): RefImage[] {

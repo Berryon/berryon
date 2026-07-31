@@ -78,6 +78,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             ],
             false,
             callbacksRef.current.getReferenceLabel,
+            true,
           );
           currentEditor
             .chain()
@@ -274,6 +275,7 @@ function buildReferenceAttrs(
   refs: RefImage[],
   pending: boolean,
   getReferenceLabel: (index: number) => string,
+  allowExisting = false,
 ): ComposerReferenceAttrs[] {
   const existingIds = new Set<string>();
   const existingUrls = new Set<string>();
@@ -286,7 +288,11 @@ function buildReferenceAttrs(
   });
 
   return refs
-    .filter((item) => !existingIds.has(item.id) && !existingUrls.has(item.uploadedSrc || item.src))
+    .filter(
+      (item) =>
+        allowExisting ||
+        (!existingIds.has(item.id) && !existingUrls.has(item.uploadedSrc || item.src)),
+    )
     .slice(0, Math.max(0, 8 - confirmedCount))
     .map((item, index) => ({
       id: item.id,

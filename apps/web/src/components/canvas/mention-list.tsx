@@ -77,6 +77,7 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
                 ? "bg-accent/60 text-foreground"
                 : "text-foreground hover:bg-accent/40"
             }`}
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => selectItem(index)}
             onMouseEnter={() => setSelectedIndex(index)}
           >
