@@ -40,6 +40,11 @@ export const canvas = {
     eyebrow: "从这里开始",
     title: "你想创作什么？",
     description: "选择一个起点，放到画布后每个细节都可以继续调整。",
+    brandKitGuide: {
+      title: "让之后的创作保持品牌一致",
+      description: "先点左上角绑定品牌套件，再在右侧 Agent Chat 描述任务；绑定只影响新的创作。",
+      action: "查看画布指南",
+    },
     actions: {
       image: {
         title: "生成图片",

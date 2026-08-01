@@ -13,7 +13,16 @@ import {
   getGenerationSettingsSummary,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
-import { ArrowUp, CaretDownIcon, ImageSquare, LightningIcon, Sparkle } from "@phosphor-icons/react";
+import { ROUTES } from "@/lib/routes";
+import {
+  ArrowRightIcon,
+  ArrowUp,
+  CaretDownIcon,
+  ImageSquare,
+  LightningIcon,
+  PaletteIcon,
+  Sparkle,
+} from "@phosphor-icons/react";
 import {
   type AspectRatio,
   type ImageQuality,
@@ -27,6 +36,7 @@ import { motion } from "framer-motion";
 import type { Dispatch, DragEvent, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { isHomePromptDimensionsInvalid } from "./home-prompt-panel-utils";
 
 interface HomePromptPanelProps {
@@ -349,6 +359,20 @@ export function HomePromptPanel({
         </div>
 
         <p className="mt-2 text-center text-xs text-muted-foreground">{t("home.promptHint")}</p>
+        <div className="mx-auto mt-4 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/70 bg-card/65 px-3 py-2 text-xs text-muted-foreground">
+          <PaletteIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="font-medium text-foreground">{t("home.brandKitIntro.label")}</span>
+            <span className="hidden sm:inline"> · {t("home.brandKitIntro.description")}</span>
+          </span>
+          <Link
+            to={ROUTES.BRAND_KITS}
+            className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t("home.brandKitIntro.action")}
+            <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </motion.div>
   );

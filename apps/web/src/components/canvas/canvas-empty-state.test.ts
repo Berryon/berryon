@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 
-test("empty canvas exposes four direct starter actions", () => {
+test("empty canvas exposes four direct starter actions and Brand Kit guidance", () => {
   const source = readFileSync(resolve(import.meta.dirname, "canvas-empty-state.tsx"), "utf8");
   const canvasSource = readFileSync(resolve(import.meta.dirname, "tldraw-canvas.tsx"), "utf8");
 
@@ -13,7 +13,8 @@ test("empty canvas exposes four direct starter actions", () => {
   assert.match(source, /useAgentStore\.getState\(\)\.openPanel\(\)/);
   assert.match(source, /openCanvasUploadPicker\(editor\)/);
   assert.match(source, /isAgentOpen/);
-  assert.doesNotMatch(source, /featureGuide/);
+  assert.match(source, /getFeatureGuideUrl\("empty_canvas"\)/);
+  assert.match(source, /emptyState\.brandKitGuide\.description/);
   assert.match(canvasSource, /useAgentStore\.getState\(\)\.openPanel\(\)/);
 });
 

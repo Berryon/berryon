@@ -36,18 +36,10 @@ function createMemoryStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-test("active release campaign announces Remix and Midjourney", () => {
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-07-remix-midjourney");
-  assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, ["remix", "midjourney"]);
-  assert.equal(
-    ACTIVE_RELEASE_CAMPAIGN.guideHref,
-    "https://berryon.art/zh-CN/guides/canvas?guide_source=release_dialog",
-  );
-  assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.artwork, {
-    midjourneyV82: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-2.webp",
-    midjourneyV81: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-1.webp",
-    midjourneyV7: "/release-campaign/2026-07-remix-midjourney/midjourney-v7.webp",
-  });
+test("active release campaign teaches Brand Kits and Agent Chat", () => {
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-08-brand-kits-agent-chat");
+  assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, ["brand-kits", "agent-chat"]);
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.ctaHref, "/brand-kits");
 });
 
 test("unseen campaign is visible and becomes hidden after marking it seen", () => {

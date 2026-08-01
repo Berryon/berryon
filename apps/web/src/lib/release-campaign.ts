@@ -1,17 +1,12 @@
-import { getFeatureGuideUrl } from "./feature-guide";
+import { ROUTES } from "./routes";
 
 export const RELEASE_CAMPAIGN_STORAGE_KEY = "berryon.releaseCampaign.seenIds";
 export const MAX_SEEN_RELEASE_CAMPAIGNS = 20;
 
 export const ACTIVE_RELEASE_CAMPAIGN = {
-  id: "2026-07-remix-midjourney",
-  features: ["remix", "midjourney"],
-  guideHref: getFeatureGuideUrl("release_dialog"),
-  artwork: {
-    midjourneyV82: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-2.webp",
-    midjourneyV81: "/release-campaign/2026-07-remix-midjourney/midjourney-v8-1.webp",
-    midjourneyV7: "/release-campaign/2026-07-remix-midjourney/midjourney-v7.webp",
-  },
+  id: "2026-08-brand-kits-agent-chat",
+  features: ["brand-kits", "agent-chat"],
+  ctaHref: ROUTES.BRAND_KITS,
 } as const;
 
 export function getReleaseCampaignStorage(windowLike: {

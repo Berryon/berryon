@@ -22,6 +22,11 @@ export const projects = {
     promptPlaceholder: "Describe what you want to create...",
     promptHint: "Press Enter to start creating, Shift + Enter for new line",
     poweredBy: "Powered by leading models",
+    brandKitIntro: {
+      label: "New · Brand Kits",
+      description: "Save brand context once and apply it to new Agent creations.",
+      action: "Set up",
+    },
     referenceUpload: {
       addCta: "Add image",
       requiredCta: "Upload image",

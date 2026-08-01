@@ -58,29 +58,34 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "Dismiss launch announcement",
-    eyebrow: "New on the canvas",
-    title: "Remix ideas. Create with Midjourney.",
-    description: "Two new creative paths are ready in Berryon.",
+    eyebrow: "A new Berryon workflow",
+    title: "Give Agent your brand once. Then describe what to create.",
+    description: "Brand Kits and Agent Chat now shape new work created on the canvas.",
+    steps: {
+      create: {
+        title: "Create a Brand Kit",
+        description: "Upload a brand guide or add your logo, colors, type, and design guidance.",
+      },
+      bind: {
+        title: "Bind it to a canvas",
+        description: "Open a project and choose the Brand Kit from the top-left control.",
+      },
+      brief: {
+        title: "Brief Agent",
+        description: "Describe the task in Chat. The binding applies only to new creations.",
+      },
+    },
     features: {
-      remix: {
-        title: "Remix",
-        description: "Continue from a generated image and explore related variations.",
+      brandKits: {
+        title: "One kit, many canvases",
+        description: "Reuse a Brand Kit across projects. Updates guide new creations everywhere.",
       },
-      midjourney: {
-        title: "Midjourney",
-        description:
-          "Choose Midjourney 8.2, 8.1, or 7 in an image card for text-to-image or image-to-image generation.",
+      agentChat: {
+        title: "Generation now starts in Chat",
+        description: "Agent combines the Brand Kit, conversation, and canvas references to work.",
       },
     },
-    artwork: {
-      midjourneyV82Alt: "Red sculptural lounge chair generated with Midjourney 8.2",
-      midjourneyV81Alt: "Blue ceramic table lamp generated with Midjourney 8.1",
-      midjourneyV7Alt: "Transparent green and red chair generated with Midjourney 7",
-      midjourneyV82Caption: "Midjourney 8.2 · HD · Raw",
-      midjourneyV81Caption: "8.1 · Standard",
-      midjourneyV7Caption: "7 · Image-guided · Raw",
-    },
-    gotIt: "Got it",
-    viewGuide: "View feature guide",
+    gotIt: "Maybe later",
+    openBrandKits: "Set up a Brand Kit",
   },
 } as const;

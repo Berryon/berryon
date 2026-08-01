@@ -40,6 +40,12 @@ export const canvas = {
     eyebrow: "Start anywhere",
     title: "What would you like to create?",
     description: "Choose a starting point. You can change every detail once it is on the canvas.",
+    brandKitGuide: {
+      title: "Keep new creations on brand",
+      description:
+        "Bind a Brand Kit at the top left, then brief Agent Chat on the right. It applies only to new work.",
+      action: "View canvas guide",
+    },
     actions: {
       image: {
         title: "Generate an image",

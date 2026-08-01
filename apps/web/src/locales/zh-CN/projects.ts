@@ -22,6 +22,11 @@ export const projects = {
     promptPlaceholder: "描述你想创作的画面...",
     promptHint: "按 Enter 开始创作，Shift + Enter 换行",
     poweredBy: "由顶尖模型驱动",
+    brandKitIntro: {
+      label: "新功能 · 品牌套件",
+      description: "保存品牌资料，绑定后作为 Agent 新创作的品牌上下文。",
+      action: "去设置",
+    },
     referenceUpload: {
       addCta: "添加图片",
       requiredCta: "上传素材图",

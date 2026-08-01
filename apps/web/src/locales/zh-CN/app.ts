@@ -57,28 +57,34 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "关闭发布公告",
-    eyebrow: "画布上新",
-    title: "延续灵感，Remix 与 Midjourney 已上线",
-    description: "Berryon 画布现已上线两种全新创作路径。",
+    eyebrow: "Berryon 工作流更新",
+    title: "把品牌交给 Agent，之后只需要说你想做什么",
+    description: "品牌套件与右侧 Agent Chat 现在共同决定画布中新创作的品牌方向。",
+    steps: {
+      create: {
+        title: "创建品牌套件",
+        description: "上传品牌手册，或填写 Logo、颜色、字体与设计指南。",
+      },
+      bind: {
+        title: "绑定到画布",
+        description: "进入项目后，在左上角选择要使用的品牌套件。",
+      },
+      brief: {
+        title: "向 Agent 下达任务",
+        description: "在右侧 Chat 描述目标；绑定只影响之后的新创作。",
+      },
+    },
     features: {
-      remix: {
-        title: "Remix",
-        description: "从已有生成作品继续探索一组相关变体。",
+      brandKits: {
+        title: "一套资料，多张画布",
+        description: "同一个品牌套件可以复用到多个项目，修改后同步影响新的创作。",
       },
-      midjourney: {
-        title: "Midjourney",
-        description: "在图片生成卡片中选择 Midjourney 8.2、8.1 或 7，支持文生图与图生图。",
+      agentChat: {
+        title: "生成入口统一到 Chat",
+        description: "Agent 会结合品牌套件、当前对话和画布引用来完成任务。",
       },
     },
-    artwork: {
-      midjourneyV82Alt: "由 Midjourney 8.2 生成的红色雕塑感休闲椅",
-      midjourneyV81Alt: "由 Midjourney 8.1 生成的蓝色陶瓷台灯",
-      midjourneyV7Alt: "由 Midjourney 7 生成的绿色与红色透明座椅",
-      midjourneyV82Caption: "Midjourney 8.2 · 高清 · Raw",
-      midjourneyV81Caption: "8.1 · 标准",
-      midjourneyV7Caption: "7 · 图片引导 · Raw",
-    },
-    gotIt: "知道了",
-    viewGuide: "查看功能指南",
+    gotIt: "稍后再说",
+    openBrandKits: "设置品牌套件",
   },
 } as const;

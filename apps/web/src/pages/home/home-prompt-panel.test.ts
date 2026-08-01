@@ -8,4 +8,6 @@ const source = readFileSync(resolve(import.meta.dirname, "./home-prompt-panel.ts
 test("home prompt panel keeps the composer clean without a featured model strip", () => {
   assert.doesNotMatch(source, /FEATURED_MODELS/);
   assert.doesNotMatch(source, /home\.poweredBy/);
+  assert.match(source, /home\.brandKitIntro\.label/);
+  assert.match(source, /to=\{ROUTES\.BRAND_KITS\}/);
 });
