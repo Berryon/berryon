@@ -28,6 +28,7 @@ import {
   getAgentTaskResultGridClass,
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
+import { MediaPlaceholder } from "./media-placeholder";
 
 type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
 type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];
@@ -216,10 +217,15 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
 
       {isActive ? (
         <div
-          className="flex max-h-[320px] w-full items-center justify-center overflow-hidden rounded-[10px] bg-background/50"
+          className="max-h-[320px] w-full overflow-hidden rounded-xl"
           style={{ aspectRatio: getAgentTaskFallbackAspectRatio(task) }}
         >
-          <div className="h-full w-full animate-pulse bg-[linear-gradient(110deg,hsl(var(--muted)/0.2),hsl(var(--background)/0.68),hsl(var(--muted)/0.2))]" />
+          <MediaPlaceholder
+            mediaType={task.mediaType}
+            status="generating"
+            frameWidth="100%"
+            frameHeight="100%"
+          />
         </div>
       ) : null}
 

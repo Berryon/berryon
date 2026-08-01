@@ -330,6 +330,18 @@
   }
 }
 
+.agent-mark-wave-flow {
+  transform-box: view-box;
+  animation: agent-mark-phase-flow 5s linear infinite;
+  will-change: transform;
+}
+
+@keyframes agent-mark-phase-flow {
+  to {
+    transform: translateX(-25%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .berryon-loader-animation {
     display: none;
@@ -350,6 +362,14 @@
   }
 
   .agent-thinking-shimmer {
+    animation: none;
+  }
+
+  .agent-mark-wave-flow {
+    animation: none;
+  }
+
+  .berryon-placeholder-shine {
     animation: none;
   }
 }

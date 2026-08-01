@@ -1,28 +1,74 @@
-import type { SVGProps } from "react";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { type SVGProps, useId } from "react";
 
-export function AgentIcon(props: SVGProps<SVGSVGElement>) {
+interface AgentIconProps extends SVGProps<SVGSVGElement> {
+  working?: boolean;
+}
+
+const FRAME_PATH =
+  "M22.6 20.8C16.8 21.5 11.8 23.3 8.7 27.4c-.8 1.3-1.2 2.8-1.2 4.3v19.1c0 4 3.5 7.1 7.5 6.6l35.7-4.2c3.3-.4 5.8-3.2 5.8-6.6v-14c0-6.7-5.9-11.4-13.5-11.7l-1.7-.1";
+
+const FLOW_PATHS = [
+  "M-16 35Q-12 32.6-8 35T0 35T8 35T16 35T24 35T32 35T40 35T48 35T56 35T64 35T72 35T80 35",
+  "M-16 43Q-12 40.6-8 43T0 43T8 43T16 43T24 43T32 43T40 43T48 43T56 43T64 43T72 43T80 43",
+  "M-16 51Q-12 48.6-8 51T0 51T8 51T16 51T24 51T32 51T40 51T48 51T56 51T64 51T72 51T80 51",
+];
+
+const IDLE_PATHS = [
+  "M8.2 34.9c7.9 4.7 15.3 2.5 23.1-.1 8.8-2.9 16.8-6.6 25.1-3.2",
+  "M7.9 42.5c8.8 4.7 17.1 2.3 25.1-.4 8.3-2.8 15.5-5.2 23.5-2.3",
+  "M7.9 50.1c9 4.3 17.4 2.2 25.7-.5 8.2-2.6 15.3-4.6 22.8-2",
+];
+
+const WORKING_COLORS = ["#7098C6", "#F2AB67", "#F6D67B"];
+
+export function AgentIcon({ working, ...props }: AgentIconProps) {
+  const storeWorking = useAgentStore((state) => state.isWorking);
+  const isWorking = working ?? storeWorking;
+  const clipId = useId();
+
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 64 64"
       fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="3.25"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      data-agent-state={isWorking ? "working" : "idle"}
       {...props}
     >
-      <path d="M12 3.25v3.1" />
-      <path d="M8.4 5.6 7.15 7.1" />
-      <path d="m15.6 5.6 1.25 1.5" />
-      <path d="M7.15 7.35h9.7c1.45 0 2.62 1.17 2.62 2.62v6.18c0 1.45-1.17 2.62-2.62 2.62h-9.7a2.62 2.62 0 0 1-2.62-2.62V9.97c0-1.45 1.17-2.62 2.62-2.62Z" />
-      <path d="M7.8 12.15h.01" />
-      <path d="M16.2 12.15h.01" />
-      <path d="M9.15 15.1c1.76 1.12 3.94 1.12 5.7 0" />
-      <path d="M9.05 18.75v1.4" />
-      <path d="M14.95 18.75v1.4" />
-      <path d="M4.53 11.15H3.2" />
-      <path d="M20.8 11.15h-1.33" />
+      <defs>
+        <clipPath id={clipId}>
+          <path d={`${FRAME_PATH}Z`} />
+        </clipPath>
+      </defs>
+
+      <g data-agent-mark-layer="ribbons" clipPath={`url(#${clipId})`}>
+        {(isWorking ? FLOW_PATHS : IDLE_PATHS).map((path, index) => (
+          <path
+            key={path}
+            d={path}
+            stroke={isWorking ? WORKING_COLORS[index] : "currentColor"}
+            className={isWorking ? "agent-mark-wave-flow" : undefined}
+            style={isWorking ? { animationDelay: `${(-5 * index) / 3}s` } : undefined}
+          />
+        ))}
+      </g>
+
+      <path
+        data-agent-mark-layer="frame"
+        d={FRAME_PATH}
+        stroke={isWorking ? "#F9D2A2" : "currentColor"}
+      />
+      <circle
+        data-agent-mark-layer="circle"
+        cx="32"
+        cy="16"
+        r="10.5"
+        fill="hsl(var(--popover))"
+        stroke={isWorking ? "#7098C6" : "currentColor"}
+      />
     </svg>
   );
 }

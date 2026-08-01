@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 interface MediaPlaceholderProps {
   mediaType: "image" | "video";
   status: "draft" | "generating";
-  frameWidth: number;
-  frameHeight: number;
+  frameWidth: number | string;
+  frameHeight: number | string;
 }
 
 export function MediaPlaceholder({

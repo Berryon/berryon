@@ -60,7 +60,7 @@ const LAB_SCENARIOS: LabScenario[] = [
   {
     id: "agent-thinking",
     label: "Agent thinking",
-    description: "Compact shaping orb while the agent is working.",
+    description: "Compact animated Agent mark while the agent is working.",
     messages: [userMessage("user-agent-thinking", "Explore three campaign directions.")],
     events: [],
     showThinking: true,

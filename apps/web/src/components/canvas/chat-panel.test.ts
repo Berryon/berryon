@@ -154,7 +154,7 @@ test("chat panel content offers focused starter scenarios", () => {
   assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);
 });
 
-test("chat panel presents one Agent thinking pill with the shaping orb", () => {
+test("chat panel presents one Agent thinking pill with the animated Agent mark", () => {
   const controlsSource = readFileSync(
     resolve(import.meta.dirname, "chat-composer-controls.tsx"),
     "utf8",
@@ -167,6 +167,7 @@ test("chat panel presents one Agent thinking pill with the shaping orb", () => {
   const thinkingIndicatorPath = resolve(import.meta.dirname, "agent-thinking-indicator.tsx");
   assert.equal(existsSync(thinkingIndicatorPath), true, "Agent thinking indicator should exist");
   const thinkingIndicatorSource = readFileSync(thinkingIndicatorPath, "utf8");
+  const agentIconSource = readFileSync(resolve(import.meta.dirname, "agent-icon.tsx"), "utf8");
   const globalStyles = readFileSync(resolve(import.meta.dirname, "../../index.css"), "utf8");
   const enLocale = readFileSync(
     resolve(import.meta.dirname, "../../locales/en/canvas-chat.ts"),
@@ -185,15 +186,29 @@ test("chat panel presents one Agent thinking pill with the shaping orb", () => {
   assert.match(panelContentSource, /showThinking = isWorking && !hasVisibleAssistantResponse/);
   assert.match(panelContentSource, /segment\.type === "text" && segment\.content\.trim\(\)/);
   assert.match(panelContentSource, /showThinking \? <AgentThinkingIndicator \/>/);
-  assert.match(thinkingIndicatorSource, /state="shaping"/);
-  assert.match(thinkingIndicatorSource, /size=\{20\}/);
+  assert.match(thinkingIndicatorSource, /<AgentIcon working/);
+  assert.doesNotMatch(thinkingIndicatorSource, /ThinkingOrb|thinking-orbs/);
   assert.match(thinkingIndicatorSource, /chat\.workingLabel/);
   assert.match(thinkingIndicatorSource, /className="agent-thinking-shimmer"/);
   assert.doesNotMatch(thinkingIndicatorSource, /data-text/);
   assert.doesNotMatch(globalStyles, /\.agent-thinking-shimmer::before/);
   assert.match(globalStyles, /background-clip: text/);
   assert.match(globalStyles, /@keyframes agent-thinking-shimmer/);
+  assert.match(globalStyles, /agent-mark-wave-flow/);
+  assert.match(globalStyles, /agent-mark-phase-flow 5s linear infinite/);
   assert.match(globalStyles, /prefers-reduced-motion: reduce/);
+  assert.match(agentIconSource, /useAgentStore\(\(state\) => state\.isWorking\)/);
+  assert.match(agentIconSource, /isWorking \? "working" : "idle"/);
+  assert.match(agentIconSource, /#7098C6/);
+  assert.match(agentIconSource, /#F9D2A2/);
+  assert.ok(
+    agentIconSource.indexOf('data-agent-mark-layer="ribbons"') <
+      agentIconSource.indexOf('data-agent-mark-layer="frame"'),
+  );
+  assert.ok(
+    agentIconSource.indexOf('data-agent-mark-layer="frame"') <
+      agentIconSource.indexOf('data-agent-mark-layer="circle"'),
+  );
   assert.match(enLocale, /workingLabel: "Agent thinking…"/);
   assert.match(zhLocale, /workingLabel: "Agent 思考中…"/);
   assert.doesNotMatch(panelSource, /SpinnerGapIcon/);
@@ -291,6 +306,9 @@ test("agent generation task cards preserve output ratios without cropping media"
 
   assert.match(source, /getAgentTaskResultAspectRatio\(result, task\)/);
   assert.match(source, /getAgentTaskResultGridClass\(results\.length\)/);
+  assert.match(source, /<MediaPlaceholder/);
+  assert.match(source, /frameWidth="100%"/);
+  assert.doesNotMatch(source, /animate-pulse bg-\[linear-gradient/);
   assert.match(source, /object-contain/);
 });
 
