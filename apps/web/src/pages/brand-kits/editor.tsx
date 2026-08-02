@@ -22,7 +22,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { createBrandKitEditorBrief, prepareBrandKitContent } from "./model";
+import {
+  BRAND_KIT_EXAMPLE_ID,
+  createBrandKitEditorBrief,
+  createBrandKitExampleBrief,
+  prepareBrandKitContent,
+} from "./model";
 
 function ManualImportPanel({
   draft,
@@ -168,11 +173,30 @@ export function BrandKitEditorPage() {
   const navigate = useNavigate();
   const { t } = useTranslation("brandKits");
   const isCreating = !brandKitId;
+  const isExample = isCreating && searchParams.get("template") === BRAND_KIT_EXAMPLE_ID;
   const { data: brandKit, isLoading, isError, refetch } = useBrandKit(brandKitId);
   const createBrandKit = useCreateBrandKit();
   const updateBrandKit = useUpdateBrandKit();
   const bindBrandKit = useBindBrandKit();
-  const [draft, setDraft] = useState<BrandBrief>(() => createBrandKitEditorBrief());
+  const [draft, setDraft] = useState<BrandBrief>(() => {
+    if (!isExample) return createBrandKitEditorBrief();
+
+    return createBrandKitExampleBrief(
+      {
+        positioning: t("example.content.positioning"),
+        audience: t("example.content.audience"),
+        styleSummary: t("example.content.styleSummary"),
+        logoNote: t("example.content.logoNote"),
+        referenceNote: t("example.content.referenceNote"),
+        tone: [
+          t("example.content.tone.precise"),
+          t("example.content.tone.quiet"),
+          t("example.content.tone.confident"),
+        ],
+      },
+      typeof window === "undefined" ? "https://berryon.art" : window.location.origin,
+    );
+  });
   const initializedKitRef = useRef<string | null>(null);
   const backRoute = projectId ? getCanvasRoute(projectId) : ROUTES.BRAND_KITS;
 
@@ -183,6 +207,21 @@ export function BrandKitEditorPage() {
   }, [brandKit]);
 
   const isSaving = createBrandKit.isPending || updateBrandKit.isPending || bindBrandKit.isPending;
+  let eyebrow = t("editor.editEyebrow");
+  let title = t("editor.editTitle", { name: brandKit?.name ?? draft.identity.name });
+  let description = t("editor.editDescription");
+  let saveLabel = t("editor.save");
+  if (isCreating) {
+    eyebrow = t("editor.createEyebrow");
+    title = t("editor.createTitle");
+    description = t("editor.createDescription");
+  }
+  if (isExample) {
+    eyebrow = t("editor.exampleEyebrow");
+    title = t("editor.exampleTitle", { name: draft.identity.name });
+    description = t("editor.exampleDescription");
+    saveLabel = t("editor.exampleSave");
+  }
 
   const handleSave = async () => {
     const content = prepareBrandKitContent(draft);
@@ -256,16 +295,12 @@ export function BrandKitEditorPage() {
             </Link>
           </Button>
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {t(isCreating ? "editor.createEyebrow" : "editor.editEyebrow")}
+            {eyebrow}
           </p>
           <h1 className="mt-2 truncate text-3xl font-semibold tracking-tight text-foreground">
-            {isCreating
-              ? t("editor.createTitle")
-              : t("editor.editTitle", { name: brandKit?.name ?? draft.identity.name })}
+            {title}
           </h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {t(isCreating ? "editor.createDescription" : "editor.editDescription")}
-          </p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
         </div>
         <Button
           type="button"
@@ -279,20 +314,20 @@ export function BrandKitEditorPage() {
               {t("editor.saving")}
             </>
           ) : (
-            t("editor.save")
+            saveLabel
           )}
         </Button>
       </header>
 
       <main
         className={
-          isCreating
+          isCreating && !isExample
             ? "grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_320px]"
             : "mx-auto max-w-5xl py-6"
         }
       >
         <BrandBriefForm brief={draft} onChange={setDraft} />
-        {isCreating ? <ManualImportPanel draft={draft} onChange={setDraft} /> : null}
+        {isCreating && !isExample ? <ManualImportPanel draft={draft} onChange={setDraft} /> : null}
       </main>
     </AppContentShell>
   );

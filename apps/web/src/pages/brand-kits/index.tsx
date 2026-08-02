@@ -20,6 +20,7 @@ import { useBrandKits, useDeleteBrandKit } from "@/hooks/use-brand-brief";
 import { formatDate } from "@/i18n/format";
 import { ROUTES, getBrandKitRoute } from "@/lib/routes";
 import {
+  ArrowRightIcon,
   DotsThreeIcon,
   PaletteIcon,
   PencilSimpleIcon,
@@ -30,6 +31,55 @@ import { type BrandKitSummary, getBrandFont } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
+import { BRAND_KIT_EXAMPLE_ID } from "./model";
+
+const EXAMPLE_COLORS = ["#171719", "#EEEAE1", "#2146C7", "#761532", "#D66A59"];
+
+function ExampleBrandKitCard() {
+  const { t } = useTranslation("brandKits");
+
+  return (
+    <Link
+      to={`${ROUTES.BRAND_KIT_NEW}?template=${BRAND_KIT_EXAMPLE_ID}`}
+      className="group overflow-hidden rounded-lg border border-border bg-card/70 shadow-sm transition-colors hover:border-border/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label={t("example.open")}
+    >
+      <div className="relative aspect-[2/1] overflow-hidden bg-muted">
+        <img
+          src="/release-campaign/2026-08-brand-kits-agent-chat/brand-world-hero.webp"
+          alt=""
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
+        />
+        <span className="absolute left-3 top-3 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[10px] font-semibold text-foreground shadow-sm backdrop-blur-md">
+          {t("example.badge")}
+        </span>
+      </div>
+
+      <div className="p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-foreground">ORBITA BOOKS</h2>
+          <ArrowRightIcon
+            className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </div>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("example.description")}</p>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3">
+          <span className="text-[11px] text-muted-foreground">Noto Sans SC</span>
+          <span className="flex -space-x-1" aria-hidden="true">
+            {EXAMPLE_COLORS.map((color) => (
+              <span
+                key={color}
+                className="h-4 w-4 rounded-full border border-background"
+                style={{ backgroundColor: color }}
+              />
+            ))}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 function BrandKitCard({
   brandKit,
@@ -177,21 +227,30 @@ export function BrandKitsPage() {
             ))}
           </div>
         ) : (
-          <div className="flex min-h-80 items-center justify-center">
-            <div className="flex max-w-sm flex-col items-center px-6 py-10 text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-muted/60">
-                <PaletteIcon className="h-5 w-5 text-muted-foreground" />
-              </span>
-              <p className="mt-4 text-sm font-medium text-foreground">{t("page.emptyTitle")}</p>
+          <div className="mx-auto max-w-4xl">
+            <div className="mb-4 max-w-xl">
+              <p className="text-sm font-medium text-foreground">{t("example.heading")}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                {t("page.emptyDescription")}
+                {t("example.subheading")}
               </p>
-              <Button asChild size="sm" className="mt-4 h-9 rounded-full px-4">
-                <Link to={ROUTES.BRAND_KIT_NEW}>
-                  <PlusCircleIcon className="h-4 w-4" />
-                  {t("page.create")}
-                </Link>
-              </Button>
+            </div>
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(240px,0.65fr)]">
+              <ExampleBrandKitCard />
+              <div className="flex min-h-72 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card/40 px-6 py-10 text-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-muted/60">
+                  <PaletteIcon className="h-5 w-5 text-muted-foreground" />
+                </span>
+                <p className="mt-4 text-sm font-medium text-foreground">{t("page.emptyTitle")}</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  {t("page.emptyDescription")}
+                </p>
+                <Button asChild size="sm" className="mt-4 h-9 rounded-full px-4">
+                  <Link to={ROUTES.BRAND_KIT_NEW}>
+                    <PlusCircleIcon className="h-4 w-4" />
+                    {t("page.create")}
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
         )}

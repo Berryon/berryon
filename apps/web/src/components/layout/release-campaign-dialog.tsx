@@ -8,7 +8,7 @@ import {
   shouldDismissReleaseCampaignAfterStorageChange,
   shouldShowReleaseCampaign,
 } from "@/lib/release-campaign";
-import { ArrowRightIcon, ChatCircleDotsIcon, PaletteIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -65,14 +65,26 @@ export function ReleaseCampaignDialog() {
           type="button"
           variant="ghost"
           size="icon"
-          className="absolute right-4 top-4 z-10 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="absolute right-4 top-4 z-10 rounded-full border border-border bg-background/90 text-muted-foreground shadow-sm backdrop-blur-md hover:bg-accent hover:text-foreground"
           onClick={dismiss}
           aria-label={t("releaseCampaign.dismiss")}
         >
           <XIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
 
-        <div className="px-6 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-9">
+        <div className="relative aspect-[2/1] overflow-hidden bg-muted">
+          <img
+            src="/release-campaign/2026-08-brand-kits-agent-chat/brand-world-hero.webp"
+            alt=""
+            className="h-full w-full object-cover"
+          />
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
+            aria-hidden="true"
+          />
+        </div>
+
+        <div className="px-6 pb-6 pt-5 sm:px-9 sm:pb-8 sm:pt-6">
           <div className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
             {t("releaseCampaign.eyebrow")}
           </div>
@@ -83,7 +95,7 @@ export function ReleaseCampaignDialog() {
             {t("releaseCampaign.description")}
           </DialogDescription>
 
-          <ol className="my-6 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3">
+          <ol className="my-5 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3">
             {RELEASE_STEPS.map((step, index) => (
               <li key={step} className="bg-card p-4">
                 <span className="font-mono text-[10px] text-muted-foreground">
@@ -99,36 +111,7 @@ export function ReleaseCampaignDialog() {
             ))}
           </ol>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex gap-3 rounded-2xl border border-border bg-card p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-                <PaletteIcon className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-foreground">
-                  {t("releaseCampaign.features.brandKits.title")}
-                </h3>
-                <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                  {t("releaseCampaign.features.brandKits.description")}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3 rounded-2xl border border-border bg-card p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-                <ChatCircleDotsIcon className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-foreground">
-                  {t("releaseCampaign.features.agentChat.title")}
-                </h3>
-                <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                  {t("releaseCampaign.features.agentChat.description")}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild className="sm:min-w-44">
               <Link to={ACTIVE_RELEASE_CAMPAIGN.ctaHref} onClick={dismiss}>
                 {t("releaseCampaign.openBrandKits")}

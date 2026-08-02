@@ -10,6 +10,28 @@ export const brandKits = {
     emptyTitle: "创建第一套品牌套件",
     emptyDescription: "上传已有品牌手册，或从简单表单开始。",
   },
+  example: {
+    badge: "完整示例",
+    heading: "先看一套完整的品牌套件",
+    subheading: "点开查看 Logo、配色、字体、设计指南和参考图；保存前不会写入你的品牌资料。",
+    description: "一家虚构的独立艺术书店与出版品牌，将同一视觉语言用于书封、展览和会员物料。",
+    open: "查看 ORBITA BOOKS 示例品牌套件",
+    content: {
+      positioning:
+        "一家位于城市街区的独立艺术书店与小型出版品牌，策划设计、建筑、摄影类图书，也举办展览和作者活动。",
+      audience: "设计师、艺术工作者、学生，以及持续关注视觉文化和独立出版的城市读者。",
+      styleSummary:
+        "整体像一间安静的当代美术馆书店：使用网格式排版、编辑摄影和博物馆式陈列。石墨黑与暖象牙白构成主色，钴蓝、莓红和柔珊瑚色只用于书封、活动编号与导视点缀。强调纸张、压纹、书脊、半透明亚克力和缎面金属的真实质感，并保留充足留白。避免廉价渐变、过度发光、赛博朋克和拥挤构图。",
+      logoNote: "书店主标志：双色圆环象征书页、轨道与持续流动的阅读，在小尺寸下仍保持清晰。",
+      referenceNote:
+        "品牌应用示例：限量书套、艺术书封、展览海报、会员卡和活动物料沿用同一圆形符号、色彩与材质语言。",
+      tone: {
+        precise: "知性",
+        quiet: "克制",
+        confident: "好奇",
+      },
+    },
+  },
   card: {
     menu: "打开“{{name}}”的操作菜单",
     edit: "编辑",
@@ -35,6 +57,11 @@ export const brandKits = {
     createTitle: "创建品牌套件",
     editTitle: "编辑“{{name}}”",
     createDescription: "上传品牌手册，或直接填写同一套结构化字段。",
+    exampleEyebrow: "示例品牌套件",
+    exampleTitle: "{{name}} 品牌套件",
+    exampleDescription:
+      "这是一套可编辑的完整示例。浏览它的结构，修改后可以保存为你自己的品牌套件。",
+    exampleSave: "以此示例新建",
     editDescription: "修改会同步影响所有正在使用这套品牌套件的项目。",
     cancel: "取消",
     save: "保存品牌套件",

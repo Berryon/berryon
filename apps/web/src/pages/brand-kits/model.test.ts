@@ -4,6 +4,7 @@ import type { BrandKitDetail } from "@repo/shared";
 import {
   BRAND_KIT_EDITOR_PROJECT_ID,
   createBrandKitEditorBrief,
+  createBrandKitExampleBrief,
   prepareBrandKitContent,
 } from "./model";
 
@@ -42,4 +43,24 @@ test("brand kit editor converts between global content and the shared form shape
 test("brand kit editor rejects an empty brand name", () => {
   const draft = createBrandKitEditorBrief();
   assert.equal(prepareBrandKitContent(draft), null);
+});
+
+test("brand kit example is a complete editable draft without creating stored data", () => {
+  const draft = createBrandKitExampleBrief(
+    {
+      positioning: "Positioning",
+      audience: "Audience",
+      styleSummary: "Visual guidance",
+      logoNote: "Logo",
+      referenceNote: "Brand world",
+      tone: ["Precise", "Quiet", "Confident"],
+    },
+    "https://app.berryon.example",
+  );
+
+  assert.equal(draft.status, "draft");
+  assert.equal(draft.identity.name, "ORBITA BOOKS");
+  assert.equal(draft.references.length, 2);
+  assert.equal(draft.references[0]?.url.startsWith("https://app.berryon.example/"), true);
+  assert.equal(prepareBrandKitContent(draft)?.status, "ready");
 });

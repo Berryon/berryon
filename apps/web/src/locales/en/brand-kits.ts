@@ -11,6 +11,32 @@ export const brandKits = {
     emptyTitle: "Create your first Brand Kit",
     emptyDescription: "Upload an existing brand manual or start with a simple form.",
   },
+  example: {
+    badge: "Complete example",
+    heading: "Start by exploring a complete Brand Kit",
+    subheading:
+      "Open it to see a logo, palette, typeface, visual guidance, and references. Nothing is saved until you choose to save it.",
+    description:
+      "A fictional independent art bookstore and publisher with one identity across covers, exhibitions, and member materials.",
+    open: "Open the ORBITA BOOKS example Brand Kit",
+    content: {
+      positioning:
+        "An independent neighborhood art bookstore and small publisher curating books on design, architecture, and photography alongside exhibitions and author events.",
+      audience:
+        "Designers, artists, students, and urban readers who follow visual culture and independent publishing.",
+      styleSummary:
+        "Make the brand feel like a quiet contemporary museum bookshop through grid-based typography, editorial photography, and gallery-like arrangements. Build the system with graphite and warm ivory, reserving cobalt, berry, and soft coral for book covers, event numbers, and wayfinding accents. Emphasize paper, embossing, book spines, translucent acrylic, and satin metal with generous negative space. Avoid cheap gradients, excessive glow, cyberpunk imagery, and crowded compositions.",
+      logoNote:
+        "Bookstore mark: a two-tone circular ring suggesting pages, orbit, and the continuous movement of reading.",
+      referenceNote:
+        "Brand applications: limited-edition slipcases, art-book covers, exhibition posters, membership cards, and event materials share the same emblem, palette, and material language.",
+      tone: {
+        precise: "Thoughtful",
+        quiet: "Restrained",
+        confident: "Curious",
+      },
+    },
+  },
   card: {
     menu: "Open actions for {{name}}",
     edit: "Edit",
@@ -36,6 +62,11 @@ export const brandKits = {
     createTitle: "Create a Brand Kit",
     editTitle: "Edit {{name}}",
     createDescription: "Upload a brand manual or fill in the same structured fields manually.",
+    exampleEyebrow: "Example Brand Kit",
+    exampleTitle: "{{name}} Brand Kit",
+    exampleDescription:
+      "This is a complete, editable example. Explore its structure, then customize and save it as your own Brand Kit.",
+    exampleSave: "Create from this example",
     editDescription: "Changes apply to every project using this Brand Kit.",
     cancel: "Cancel",
     save: "Save Brand Kit",
