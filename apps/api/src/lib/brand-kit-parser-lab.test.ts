@@ -4,7 +4,11 @@ import {
   parseBrandKitSelection,
   prepareExtractionInput,
 } from "./brand-kit-extraction";
-import { MAX_BRAND_MANUAL_BYTES, assertBrandManualPdf } from "./brand-kit-pdf-parser";
+import {
+  MAX_BRAND_MANUAL_BYTES,
+  assertBrandManualPdf,
+  extractBrandKitFromPages,
+} from "./brand-kit-pdf-parser";
 
 function block(blockId: number, blockContent: string, blockLabel = "text") {
   return {
@@ -22,6 +26,17 @@ describe("brand kit extraction", () => {
     );
     expect(() => assertBrandManualPdf(new Uint8Array(MAX_BRAND_MANUAL_BYTES + 1))).toThrow(
       "PDF exceeds the 50 MiB provider limit",
+    );
+  });
+
+  it("rejects oversized evidence blocks before provider calls", async () => {
+    const oversizedEvidence = `${"0123456789abcdef".repeat(31_250)}0`;
+    const page = createRecognizedPage(1, "tiny page text", {
+      parsing_res_list: [block(1, oversizedEvidence)],
+    });
+
+    await expect(extractBrandKitFromPages([page], "en")).rejects.toThrow(
+      "Recognized document is too large",
     );
   });
 

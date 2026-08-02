@@ -105,7 +105,14 @@ export async function streamAndEmitTurn(
   let everEnteredMessage = false;
   let tagBuffer = "";
   let streamingPlainText = false;
-  const outputStream = createServerClaimFilteringWriter(stream);
+  // ponytail: end-of-turn protocol validation requires buffering visible text; restore token
+  // streaming only with a client protocol that can retract a rejected turn.
+  const bufferedTextEvents: Array<{ event: string; data: string }> = [];
+  const outputStream = createServerClaimFilteringWriter({
+    writeSSE: async (event) => {
+      bufferedTextEvents.push(event);
+    },
+  });
   const plainTextStreamer = createPlainTextStreamer(outputStream);
 
   const llmStart = performance.now();
@@ -361,6 +368,11 @@ export async function streamAndEmitTurn(
     messageTexts.push(fallback);
   }
   await outputStream.flush();
+  if (!protocolViolation && !stream.aborted) {
+    for (const event of bufferedTextEvents) {
+      await stream.writeSSE(event);
+    }
+  }
 
   // All tool_use blocks are real actions — emit each one
   const toolStatuses: ToolExecutionStatus[] = [];

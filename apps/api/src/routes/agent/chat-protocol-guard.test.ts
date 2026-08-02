@@ -95,6 +95,7 @@ describe("Agent chat protocol guard", () => {
     expect(mockMessagesStream).toHaveBeenCalledTimes(2);
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
     expect(streamText).not.toContain("old-id");
+    expect(streamText).not.toContain("正在生成");
     expect(streamText).toContain(realTaskId);
 
     const correctionCall = mockMessagesStream.mock.calls[1][0] as {
@@ -161,7 +162,8 @@ describe("Agent chat protocol guard", () => {
         createMockStreamWithTools("<message>无法执行该动作。</message>"),
       );
 
-    await (await send(projectId, "移动元素")).text();
+    const streamText = await (await send(projectId, "移动元素")).text();
+    expect(streamText).not.toContain("正在移动");
     const correctionCall = mockMessagesStream.mock.calls[1][0] as {
       messages: Array<{ role: string; content: string | unknown[] }>;
     };
@@ -189,6 +191,8 @@ describe("Agent chat protocol guard", () => {
     expect(mockMessagesStream).toHaveBeenCalledTimes(2);
     expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
     expect(streamText).toContain("event: error");
+    expect(streamText).not.toContain("正在生成");
+    expect(streamText).not.toContain("仍在执行");
 
     const database = getDb();
     const runs = (await database.execute(

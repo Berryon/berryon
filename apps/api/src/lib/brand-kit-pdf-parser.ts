@@ -156,10 +156,13 @@ export async function extractBrandKitFromPages(
   pages: RecognizedPage[],
   locale: OutputLocale,
 ): Promise<BrandKitParseResult> {
-  const recognizedChars = pages.reduce((total, page) => total + page.text.length, 0);
+  const extractionInput = prepareExtractionInput(pages);
+  const recognizedChars = extractionInput.evidenceBlocks.reduce(
+    (total, block) => total + block.text.length,
+    0,
+  );
   // ponytail: one whole-document call; add chunking only when a real manual crosses this ceiling.
   if (recognizedChars > MAX_RECOGNIZED_CHARS) throw new Error("Recognized document is too large");
-  const extractionInput = prepareExtractionInput(pages);
 
   const miniMax = new Anthropic({
     apiKey: requiredEnv("ANTHROPIC_API_KEY"),
