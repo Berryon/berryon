@@ -186,6 +186,11 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
       return;
     }
 
+    composerEditorRef.current?.clear();
+    setDocument(EMPTY_DOCUMENT);
+    setComposerDraft("");
+    if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
+
     const sent = await sendAgentMessage({
       editor: canvasEditor,
       projectId,
@@ -194,10 +199,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     });
     if (!sent) return;
 
-    composerEditorRef.current?.clear();
-    setDocument(EMPTY_DOCUMENT);
-    setComposerDraft("");
-    if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
   }, [
     activeMoodboardId,
