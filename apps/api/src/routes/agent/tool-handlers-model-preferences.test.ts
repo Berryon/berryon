@@ -10,6 +10,7 @@ import { handleGenerateImage, handleGenerateVideo } from "./tool-handlers";
 
 const stream = { writeSSE: vi.fn().mockResolvedValue(undefined) };
 const baseContext = {
+  runId: "00000000-0000-4000-8000-000000000001",
   userId: "user-1",
   projectId: "project-1",
   aiService: {},
@@ -47,6 +48,13 @@ describe("generation tool model preferences", () => {
 
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
+        metadata: expect.objectContaining({
+          agent: {
+            runId: baseContext.runId,
+            toolCallId: "toolu_image",
+            toolName: "generate_image",
+          },
+        }),
         request: expect.objectContaining({ model: "midjourney-v8.2" }),
       }),
     );

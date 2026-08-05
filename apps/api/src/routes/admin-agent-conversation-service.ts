@@ -85,12 +85,13 @@ type SummaryEvent = {
   runId: string;
   type: string;
   toolName: string | null;
+  toolStatus: string | null;
   errorMessage: string | null;
 };
 type StoredAgentEvent = typeof agentEvents.$inferSelect;
 type StoredSummaryEvent = Pick<StoredAgentEvent, "runId" | "type" | "payload">;
 
-const summaryEventTypes: StoredAgentEvent["type"][] = ["tool_call", "error"];
+const summaryEventTypes: StoredAgentEvent["type"][] = ["tool_call", "tool_status", "error"];
 
 function selectListRunRows(where: SQL | undefined, limit: number, offset: number) {
   return db
@@ -222,7 +223,9 @@ function buildSummary(
     if (event.type === "tool_call" && event.toolName) {
       if (!toolNames.includes(event.toolName)) toolNames.push(event.toolName);
     }
-    if (event.type === "error" && errorMessage === null && event.errorMessage) {
+    const isErrorEvent = event.type === "error";
+    const isFailedTool = event.type === "tool_status" && event.toolStatus === "error";
+    if ((isErrorEvent || isFailedTool) && errorMessage === null && event.errorMessage) {
       errorMessage = truncateListPreview(event.errorMessage);
     }
   }
@@ -245,7 +248,12 @@ function buildSummary(
     turnCount: steps.length,
     toolNames,
     tokenUsage: aggregateUsage(steps),
-    hasError: row.status === "failed" || events.some((event) => event.type === "error"),
+    hasError:
+      row.status === "failed" ||
+      events.some(
+        (event) =>
+          event.type === "error" || (event.type === "tool_status" && event.toolStatus === "error"),
+      ),
     errorMessage,
     review: mapReview(row),
   };
@@ -283,11 +291,20 @@ function mapReview(row: RunRow): AdminAgentConversationReview | null {
 
 function summaryEventFromStored(event: StoredSummaryEvent): SummaryEvent {
   const payload = toRecord(event.payload);
+  let errorMessage: string | null = null;
+  if (typeof payload?.errorMessage === "string") {
+    errorMessage = payload.errorMessage;
+  } else if (typeof payload?.error === "string") {
+    errorMessage = payload.error;
+  } else if (typeof payload?.message === "string") {
+    errorMessage = payload.message;
+  }
   return {
     runId: event.runId,
     type: event.type,
     toolName: typeof payload?.toolName === "string" ? payload.toolName : null,
-    errorMessage: typeof payload?.message === "string" ? payload.message : null,
+    toolStatus: typeof payload?.status === "string" ? payload.status : null,
+    errorMessage,
   };
 }
 
@@ -331,7 +348,12 @@ export async function listAdminAgentConversations(
         runId: agentEvents.runId,
         type: agentEvents.type,
         toolName: sql<string | null>`${agentEvents.payload} ->> 'toolName'`,
-        errorMessage: sql<string | null>`${agentEvents.payload} ->> 'message'`,
+        toolStatus: sql<string | null>`${agentEvents.payload} ->> 'status'`,
+        errorMessage: sql<string | null>`coalesce(
+          ${agentEvents.payload} ->> 'errorMessage',
+          ${agentEvents.payload} ->> 'error',
+          ${agentEvents.payload} ->> 'message'
+        )`,
       })
       .from(agentEvents)
       .where(and(inArray(agentEvents.runId, runIds), inArray(agentEvents.type, summaryEventTypes)))

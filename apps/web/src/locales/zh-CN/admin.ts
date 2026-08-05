@@ -103,6 +103,7 @@ export const admin = {
       completed: "已完成",
       failed: "失败",
       cancelled: "已取消",
+      limit_reached: "达到运行上限",
       waiting_for_confirmation: "等待确认",
     },
     reviewStatus: {

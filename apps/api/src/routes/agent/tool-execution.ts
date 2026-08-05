@@ -11,6 +11,7 @@ export type GenerationOverrides = AgentGenerationOverrides;
 
 export interface EmitActionContext {
   aiService: IAIService;
+  runId: string;
   userId: string;
   projectId: string;
   toolResultTexts: ToolResultText[];
@@ -32,7 +33,7 @@ export type SSEStream = {
 export interface ToolExecutionStatus {
   toolCallId: string;
   toolName: string;
-  status: "pending" | "success" | "error" | "retry";
+  status: "pending" | "dispatched" | "success" | "error" | "retry";
   labelKey?: string;
   error?: string;
   taskId?: string;

@@ -1,4 +1,4 @@
-import { getVideoModelConfig } from "@repo/shared";
+import { type GenerationTaskMetadata, getVideoModelConfig } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
@@ -19,13 +19,25 @@ async function emitActionStatus(
   stream: SSEStream,
   type: string,
   label: string,
-  status: "pending" | "success" | "error",
+  status: "pending" | "dispatched" | "success" | "error",
   options?: { error?: string; taskId?: string },
 ): Promise<void> {
   await stream.writeSSE({
     event: "action_status",
     data: JSON.stringify({ type, label, status, error: options?.error, taskId: options?.taskId }),
   });
+}
+
+function buildAgentTaskMetadata(
+  metadata: GenerationTaskMetadata | undefined,
+  ctx: Parameters<AgentToolHandler>[2],
+  toolCallId: string,
+  toolName: string,
+): GenerationTaskMetadata {
+  return {
+    ...metadata,
+    agent: { runId: ctx.runId, toolCallId, toolName },
+  };
 }
 
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
@@ -57,7 +69,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         referenceImages: compiled.referenceImages,
         ...imageDefaults,
       },
-      metadata: compiled.metadata,
+      metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_image"),
     });
 
     await emitActionStatus(stream, "generate_image", "生成图片", "pending", {
@@ -133,7 +145,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         duration,
         referenceImages: compiled.referenceImages,
       },
-      metadata: compiled.metadata,
+      metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_video"),
     });
 
     await emitActionStatus(stream, "generate_video", "生成视频", "pending", {
@@ -208,7 +220,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         referenceImages: compiled.referenceImages,
         ...imageDefaults,
       },
-      metadata: compiled.metadata,
+      metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "create_character"),
     });
 
     await emitActionStatus(stream, "create_character", "创建角色", "pending", {
@@ -271,13 +283,13 @@ export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) =>
     stream,
     "create_script",
     `创建脚本「${tool.input.title || "未命名"}」`,
-    "success",
+    "dispatched",
   );
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
-    text: `Created script "${tool.input.title || "untitled"}"`,
+    text: `Dispatched script creation "${tool.input.title || "untitled"}" to the canvas client`,
   });
-  return { status: "success" };
+  return { status: "dispatched" };
 };
 
 export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) => {
@@ -287,12 +299,12 @@ export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) =>
     title: tool.input.title != null ? String(tool.input.title) : undefined,
     content: tool.input.content != null ? String(tool.input.content) : undefined,
   });
-  await emitActionStatus(stream, "update_script", "更新脚本", "success");
+  await emitActionStatus(stream, "update_script", "更新脚本", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
-    text: `Updated script (shape: ${tool.input.shapeId})`,
+    text: `Dispatched script update for shape ${tool.input.shapeId} to the canvas client`,
   });
-  return { status: "success" };
+  return { status: "dispatched" };
 };
 
 export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
@@ -302,12 +314,12 @@ export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
     x: Number(tool.input.x ?? 0),
     y: Number(tool.input.y ?? 0),
   });
-  await emitActionStatus(stream, "move_shape", "移动元素", "success");
+  await emitActionStatus(stream, "move_shape", "移动元素", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
-    text: `Moved shape ${tool.input.shapeId} to (${tool.input.x}, ${tool.input.y})`,
+    text: `Dispatched move for shape ${tool.input.shapeId} to (${tool.input.x}, ${tool.input.y})`,
   });
-  return { status: "success" };
+  return { status: "dispatched" };
 };
 
 export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => {
@@ -315,12 +327,12 @@ export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => 
     _type: "delete_shape",
     shapeId: String(tool.input.shapeId || ""),
   });
-  await emitActionStatus(stream, "delete_shape", "删除元素", "success");
+  await emitActionStatus(stream, "delete_shape", "删除元素", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
-    text: `Deleted shape ${tool.input.shapeId}`,
+    text: `Dispatched deletion of shape ${tool.input.shapeId} to the canvas client`,
   });
-  return { status: "success" };
+  return { status: "dispatched" };
 };
 
 export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => {
@@ -328,12 +340,12 @@ export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => 
     _type: "select_shape",
     shapeIds: (tool.input.shapeIds as string[]) || [],
   });
-  await emitActionStatus(stream, "select_shape", "选中元素", "success");
+  await emitActionStatus(stream, "select_shape", "选中元素", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
-    text: `Selected shapes: ${((tool.input.shapeIds as string[]) || []).join(", ")}`,
+    text: `Dispatched selection of shapes: ${((tool.input.shapeIds as string[]) || []).join(", ")}`,
   });
-  return { status: "success" };
+  return { status: "dispatched" };
 };
 
 export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) => {
@@ -347,13 +359,13 @@ export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) =
     stream,
     "arrange_shapes",
     `排列 ${((tool.input.positions as unknown[]) || []).length} 个元素`,
-    "success",
+    "dispatched",
   );
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
-    text: `Arranged ${((tool.input.positions as unknown[]) || []).length} shapes in ${tool.input.layout} layout`,
+    text: `Dispatched ${tool.input.layout} arrangement for ${((tool.input.positions as unknown[]) || []).length} shapes to the canvas client`,
   });
-  return { status: "success" };
+  return { status: "dispatched" };
 };
 
 function getGenerationErrorMessage(error: unknown, fallback: string): string {

@@ -7,6 +7,7 @@ export const AGENT_RUN_STATUSES = [
   "completed",
   "failed",
   "cancelled",
+  "limit_reached",
   "waiting_for_confirmation",
 ] as const;
 
@@ -179,7 +180,7 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
 export const actionStatusSchema = z.object({
   type: z.string(),
   label: z.string(),
-  status: z.enum(["pending", "success", "error"]),
+  status: z.enum(["pending", "dispatched", "success", "error"]),
   error: z.string().optional(),
   attempt: z.number().optional(),
   taskId: z.string().optional(),
@@ -312,12 +313,13 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
   type: z.literal("tool_status"),
   payload: z.object({
     toolName: z.string(),
-    status: z.enum(["pending", "success", "error", "retry"]),
+    status: z.enum(["pending", "dispatched", "success", "error", "retry"]),
     toolCallId: z.string().optional(),
     labelKey: z.string().optional(),
     error: z.string().optional(),
     attempt: z.number().int().positive().optional(),
     taskId: z.string().optional(),
+    taskStatus: generationTaskStatusSchema.optional(),
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
     requiresConfirmation: z.boolean().optional(),

@@ -5,7 +5,12 @@ import type {
 
 export type TaskExecutionResult =
   | {
-      status: "completed";
+      status: "succeeded";
+    }
+  | {
+      status: "failed";
+      errorCode?: string | null;
+      errorMessage?: string | null;
     }
   | {
       status: "retryable";
@@ -61,8 +66,17 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
       throw error;
     }
 
-    if (result.status === "completed") {
-      logger.log("[Worker] Completed task", taskLogContext);
+    if (result.status === "succeeded") {
+      logger.log("[Worker] Succeeded task", taskLogContext);
+      return;
+    }
+
+    if (result.status === "failed") {
+      logger.error("[Worker] Failed task", {
+        ...taskLogContext,
+        errorCode: result.errorCode ?? "PROVIDER_EXECUTION_FAILED",
+        errorMessage: result.errorMessage ?? "Task execution failed",
+      });
       return;
     }
 

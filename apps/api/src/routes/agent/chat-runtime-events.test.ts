@@ -257,7 +257,6 @@ describe("Agent chat runtime events", () => {
       "text_segment",
       "tool_call",
       "tool_status",
-      "canvas_change",
     ]);
     expect(events[0].payload).toMatchObject({ role: "user", text: "Select the image" });
     expect(events[1].payload).toMatchObject({ role: "assistant", text: "Runtime ready." });
@@ -273,15 +272,11 @@ describe("Agent chat runtime events", () => {
     expect(events[3].payload).toMatchObject({
       toolCallId: "toolu_01",
       toolName: "select_shape",
-      status: "success",
+      status: "dispatched",
       labelKey: "canvas.agent.tools.selectShape",
       mutatesCanvas: true,
       costsCredits: false,
       requiresConfirmation: false,
-    });
-    expect(events[4].payload).toMatchObject({
-      action: "select",
-      shapeIds: ["shape:1"],
     });
 
     const steps = (await database.execute(sql`
@@ -298,7 +293,7 @@ describe("Agent chat runtime events", () => {
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({
       turn_index: 0,
-      provider: "anthropic",
+      provider: "anthropic-compatible",
       model: runs[0].model,
       stop_reason: "stop",
     });
@@ -307,7 +302,7 @@ describe("Agent chat runtime events", () => {
       finishReason: "stop",
       providerFinishReason: "end_turn",
       modelIdentity: {
-        provider: "anthropic",
+        provider: "anthropic-compatible",
         protocol: "anthropic-messages",
         model: runs[0].model,
       },
@@ -421,19 +416,13 @@ describe("Agent chat runtime events", () => {
     const deleteStatus = events.find(
       (event) => event.type === "tool_status" && event.payload.toolCallId === "toolu_delete",
     );
-    const deleteCanvasChange = events.find(
-      (event) => event.type === "canvas_change" && event.payload.action === "delete",
-    );
     expect(deleteStatus?.payload).toMatchObject({
       toolCallId: "toolu_delete",
       toolName: "delete_shape",
-      status: "success",
+      status: "dispatched",
       requiresConfirmation: false,
     });
-    expect(deleteCanvasChange?.payload).toMatchObject({
-      action: "delete",
-      shapeIds: ["shape:danger"],
-    });
+    expect(events.map((event) => event.type)).not.toContain("canvas_change");
   });
 
   it("submits high-cost generation without a confirmation request", async () => {

@@ -199,7 +199,7 @@ describe("execute-task", () => {
         requeueTask: vi.fn(),
       },
       heartbeatIntervalMs: 60_000,
-      runTask: vi.fn().mockResolvedValue({ status: "completed" }),
+      runTask: vi.fn().mockResolvedValue({ status: "succeeded" }),
       logger,
     });
 
@@ -214,11 +214,49 @@ describe("execute-task", () => {
       }),
     );
     expect(logger.log).toHaveBeenCalledWith(
-      "[Worker] Completed task",
+      "[Worker] Succeeded task",
       expect.objectContaining({
         taskId: task.id,
         provider: "apimart",
         providerModel: "nano-banana-2",
+      }),
+    );
+  });
+
+  it("logs a finalized business failure as failed rather than completed", async () => {
+    const logger = { error: vi.fn(), log: vi.fn() };
+    const task = {
+      id: randomUUID(),
+      projectId: randomUUID(),
+      userId: "user-1",
+      status: "running" as const,
+      type: "image_generate" as const,
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      providerTaskId: null,
+      creditsReserved: 8,
+      requestPayload: { prompt: "fail truthfully" },
+      attemptCount: 3,
+    };
+
+    await executeTask(task, {
+      repository: { updateHeartbeat: vi.fn(), requeueTask: vi.fn() },
+      heartbeatIntervalMs: 60_000,
+      runTask: vi.fn().mockResolvedValue({
+        status: "failed",
+        errorCode: "PROVIDER_EXECUTION_FAILED",
+        errorMessage: "content rejected",
+      }),
+      logger,
+    });
+
+    expect(logger.log).not.toHaveBeenCalledWith("[Worker] Succeeded task", expect.anything());
+    expect(logger.error).toHaveBeenCalledWith(
+      "[Worker] Failed task",
+      expect.objectContaining({
+        taskId: task.id,
+        errorCode: "PROVIDER_EXECUTION_FAILED",
+        errorMessage: "content rejected",
       }),
     );
   });

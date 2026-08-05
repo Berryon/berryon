@@ -308,13 +308,13 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       } catch (error) {
         await providerRequest.flush();
         if (error instanceof DecomposeNoSubjectError) {
+          const failure = { errorCode: "DECOMPOSE_NO_SUBJECT", errorMessage: error.message };
           await finalizeGenerationTaskFailure(task, {
-            errorCode: "DECOMPOSE_NO_SUBJECT",
-            errorMessage: error.message,
+            ...failure,
             durationMs: Date.now() - startedAt,
             providerRequestId: providerRequest.current(),
           });
-          return { status: "completed" };
+          return { status: "failed", ...failure };
         }
 
         if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
@@ -338,7 +338,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           providerRequestId: providerRequest.current(),
         });
 
-        return { status: "completed" };
+        return { status: "failed", ...failure };
       }
       await providerRequest.flush();
 
@@ -362,7 +362,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         throw error;
       }
 
-      return { status: "completed" };
+      return { status: "succeeded" };
     }
 
     if (task.type === "video_edit") {
@@ -400,7 +400,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           providerRequestId: providerRequest.current(),
         });
 
-        return { status: "completed" };
+        return { status: "failed", ...failure };
       }
       await providerRequest.flush();
 
@@ -427,7 +427,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         throw error;
       }
 
-      return { status: "completed" };
+      return { status: "succeeded" };
     }
 
     const request = extractVideoTaskPayload(task.requestPayload).payload;
@@ -464,7 +464,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         providerRequestId: providerRequest.current(),
       });
 
-      return { status: "completed" };
+      return { status: "failed", ...failure };
     }
     await providerRequest.flush();
 
@@ -492,6 +492,6 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       throw error;
     }
 
-    return { status: "completed" };
+    return { status: "succeeded" };
   };
 }

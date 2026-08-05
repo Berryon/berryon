@@ -65,7 +65,7 @@ describe("fal-task-runner", () => {
         },
         attemptCount: 1,
       }),
-    ).resolves.toEqual({ status: "completed" });
+    ).resolves.toEqual({ status: "succeeded" });
 
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, taskId),
@@ -268,7 +268,7 @@ describe("fal-task-runner", () => {
         requestPayload,
         attemptCount: 1,
       }),
-    ).resolves.toEqual({ status: "completed" });
+    ).resolves.toEqual({ status: "succeeded" });
 
     expect(aiService.getEditVideoCalls()).toEqual([requestPayload]);
   });
@@ -419,7 +419,7 @@ describe("fal-task-runner", () => {
         requestPayload,
         attemptCount: 1,
       }),
-    ).resolves.toEqual({ status: "completed" });
+    ).resolves.toEqual({ status: "succeeded" });
 
     const editedVideo = await db.query.aiImages.findFirst({
       where: eq(aiImages.sourceVideoId, sourceVideo.id),

@@ -26,16 +26,16 @@ describe("streamAndEmitTurn provider boundary", () => {
       allowedToolNames: new Set(["move_shape"]),
     });
 
-    expect(result.shouldContinue).toBe(true);
+    expect(result.shouldContinue).toBe(false);
     expect(result.toolStatuses).toEqual([
       expect.objectContaining({
         toolCallId: "call-move",
         toolName: "move_shape",
-        status: "success",
+        status: "dispatched",
       }),
     ]);
     expect(result.toolResultTexts).toEqual([
-      { toolCallId: "call-move", text: "Moved shape shape:1 to (10, 20)" },
+      { toolCallId: "call-move", text: "Dispatched move for shape shape:1 to (10, 20)" },
     ]);
     expect(writeSSE.mock.calls.map(([event]) => event.event)).toContain("action");
   });
@@ -171,7 +171,7 @@ describe("streamAndEmitTurn provider boundary", () => {
 
     expect(result.abortedAfterDispatch).toBe(true);
     expect(result.toolStatuses).toEqual([
-      expect.objectContaining({ toolCallId: "call-first", status: "success" }),
+      expect.objectContaining({ toolCallId: "call-first", status: "dispatched" }),
     ]);
     expect(writeSSE.mock.calls.filter(([event]) => event.event === "action")).toHaveLength(1);
   });
@@ -207,6 +207,7 @@ function createContext() {
   const { aiService } = createMockServices();
   return {
     aiService,
+    runId: "run-1",
     userId: "user-1",
     projectId: "project-1",
     toolResultTexts: [],

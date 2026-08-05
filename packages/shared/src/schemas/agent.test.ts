@@ -2,9 +2,9 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
   AGENT_RUN_STATUSES,
-  MAX_AGENT_COMPOSER_REFERENCES,
   type AgentRunStatus,
   type AgentRunTerminalStatus,
+  MAX_AGENT_COMPOSER_REFERENCES,
   agentComposerContentSchema,
   agentConfirmationDecisionSchema,
   agentConfirmationRequestEventSchema,
@@ -31,6 +31,7 @@ describe("agent run status schema", () => {
       "completed",
       "failed",
       "cancelled",
+      "limit_reached",
       "waiting_for_confirmation",
     ]);
     expect(agentRunStatusSchema.options).toEqual(AGENT_RUN_STATUSES);

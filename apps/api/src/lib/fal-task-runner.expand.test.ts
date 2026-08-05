@@ -65,7 +65,7 @@ describe("fal-task-runner expand", () => {
         requestPayload,
         attemptCount: 1,
       }),
-    ).resolves.toEqual({ status: "completed" });
+    ).resolves.toEqual({ status: "succeeded" });
 
     expect(aiService.getExpandCalls()).toEqual([
       {

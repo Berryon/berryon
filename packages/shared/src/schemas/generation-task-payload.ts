@@ -89,9 +89,17 @@ export const generationTaskMoodboardMetadataSchema = z.object({
 });
 export type GenerationTaskMoodboardMetadata = z.infer<typeof generationTaskMoodboardMetadataSchema>;
 
+export const generationTaskAgentOriginSchema = z.object({
+  runId: z.string().uuid(),
+  toolCallId: z.string().min(1).max(200),
+  toolName: z.string().min(1).max(120),
+});
+export type GenerationTaskAgentOrigin = z.infer<typeof generationTaskAgentOriginSchema>;
+
 export const generationTaskMetadataSchema = z.object({
   marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
+  agent: generationTaskAgentOriginSchema.optional(),
 });
 export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;
 

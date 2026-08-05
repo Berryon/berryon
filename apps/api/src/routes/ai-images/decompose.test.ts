@@ -11,6 +11,7 @@ import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { aiImages, generationTasks } from "../../db/schema";
+import { env } from "../../env";
 import { createFalTaskRunner } from "../../lib/fal-task-runner";
 import type { ClaimedTaskExecutionPayload } from "../../lib/generation-task-repository";
 import { servicesMiddleware } from "../../middleware/services";
@@ -60,6 +61,7 @@ function createTestApp(overrides?: {
 const imageUrl = "https://img.berryon.art/projects/p/images/orig.png";
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 const originalReplicateApiToken = process.env.REPLICATE_API_TOKEN;
+const originalEnvReplicateApiToken = env.REPLICATE_API_TOKEN;
 
 describe("AI Image Decompose Route", () => {
   let testUser: { id: string; credits: number };
@@ -80,9 +82,14 @@ describe("AI Image Decompose Route", () => {
   afterEach(() => {
     if (originalReplicateApiToken === undefined) {
       Reflect.deleteProperty(process.env, "REPLICATE_API_TOKEN");
-      return;
+    } else {
+      process.env.REPLICATE_API_TOKEN = originalReplicateApiToken;
     }
-    process.env.REPLICATE_API_TOKEN = originalReplicateApiToken;
+    if (originalEnvReplicateApiToken === undefined) {
+      Reflect.deleteProperty(env, "REPLICATE_API_TOKEN");
+    } else {
+      env.REPLICATE_API_TOKEN = originalEnvReplicateApiToken;
+    }
   });
 
   describe("POST /decompose", () => {
@@ -159,6 +166,7 @@ describe("AI Image Decompose Route", () => {
 
     it("returns 503 when Replicate is not configured", async () => {
       Reflect.deleteProperty(process.env, "REPLICATE_API_TOKEN");
+      Reflect.deleteProperty(env, "REPLICATE_API_TOKEN");
       const { app } = createTestApp();
 
       const res = await app.request("/decompose", {
@@ -287,7 +295,7 @@ describe("AI Image Decompose Route", () => {
       });
 
       const result = await runner(claimed);
-      expect(result).toEqual({ status: "completed" });
+      expect(result).toEqual({ status: "succeeded" });
 
       // Provider was called exactly once with the route-supplied imageUrl.
       expect(aiService.getDecomposeCalls()).toHaveLength(1);
@@ -337,11 +345,11 @@ describe("AI Image Decompose Route", () => {
       });
 
       const result = await runner(claimed);
-      // Runner should short-circuit DECOMPOSE_NO_SUBJECT into a final
-      // failure (non-retryable). Whether it is signalled via the
-      // "completed" envelope after finalize-failure or some other means is
-      // an implementation detail; what matters is the task's final state.
-      expect(result).toEqual({ status: "completed" });
+      expect(result).toEqual({
+        status: "failed",
+        errorCode: "DECOMPOSE_NO_SUBJECT",
+        errorMessage: "Qwen-Image-Layered returned no layers",
+      });
 
       const [finalTask] = await db
         .select()

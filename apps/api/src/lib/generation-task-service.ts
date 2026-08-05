@@ -16,6 +16,7 @@ import {
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks } from "../db/schema";
+import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import { refundCredits } from "./credits-service";
 import {
   type ExpandImageTaskRequest,
@@ -294,7 +295,6 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
       );
 
     const refundedTaskIds = new Set<string>();
-
     for (const task of updatedTasks) {
       if (task.creditsReservationStatus === "reserved" && task.creditsReserved > 0) {
         // refundCredits owns the status flip from 'reserved' → 'refunded'.
@@ -310,8 +310,8 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
           refundedTaskIds.add(task.id);
         }
       }
+      await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
     }
-
     return updatedTasks.map((task) =>
       toSummary(
         refundedTaskIds.has(task.id) ? { ...task, creditsReservationStatus: "refunded" } : task,

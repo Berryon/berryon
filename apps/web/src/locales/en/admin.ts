@@ -104,6 +104,7 @@ export const admin = {
       completed: "Completed",
       failed: "Failed",
       cancelled: "Cancelled",
+      limit_reached: "Limit reached",
       waiting_for_confirmation: "Waiting for confirmation",
     },
     reviewStatus: {

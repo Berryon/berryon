@@ -1,6 +1,7 @@
 import type { AgentEvent } from "@repo/shared";
 import { db } from "../../db";
 import { agentEvents, agentSteps } from "../../db/schema";
+import { reconcileAgentGenerationTaskOutcomeTx } from "../../lib/agent-generation-task-outcome";
 import type { AgentModelIdentity, AgentModelUsage } from "../../lib/agent-model/types";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 import type { ContextBudgetTelemetry } from "./context-budget";
@@ -58,8 +59,13 @@ export async function persistAgentTurn({
       stopReason: turnResult.completion.finishReason,
       usage: buildStepUsage(turnResult.completion.usage, contextBudget),
     });
-    if (eventRows.length === 0) return;
-    await tx.insert(agentEvents).values(eventRows);
+    if (eventRows.length > 0) await tx.insert(agentEvents).values(eventRows);
+    const generationTaskIds = new Set(
+      turnResult.toolStatuses.flatMap((status) => (status.taskId ? [status.taskId] : [])),
+    );
+    for (const taskId of generationTaskIds) {
+      await reconcileAgentGenerationTaskOutcomeTx(tx, taskId);
+    }
   });
 }
 

@@ -139,6 +139,7 @@ test("Agent Run status variants preserve failure and in-progress emphasis", asyn
     "completed",
     "failed",
     "cancelled",
+    "limit_reached",
     "waiting_for_confirmation",
   ];
 
@@ -149,6 +150,7 @@ test("Agent Run status variants preserve failure and in-progress emphasis", asyn
       ["completed", "outline"],
       ["failed", "destructive"],
       ["cancelled", "outline"],
+      ["limit_reached", "secondary"],
       ["waiting_for_confirmation", "secondary"],
     ],
   );

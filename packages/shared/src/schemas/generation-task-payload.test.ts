@@ -6,6 +6,11 @@ describe("extractImageTaskPayload", () => {
     const tagged = extractImageTaskPayload({
       operation: "generate",
       metadata: {
+        agent: {
+          runId: "00000000-0000-4000-8000-000000000003",
+          toolCallId: "toolu_generate",
+          toolName: "generate_image",
+        },
         moodboard: {
           id: "00000000-0000-4000-8000-000000000001",
           name: "Editorial Glass",
@@ -33,5 +38,10 @@ describe("extractImageTaskPayload", () => {
     expect(tagged.metadata?.moodboard?.appliedReferenceImages).toEqual([
       "https://img.berryon.art/source.png",
     ]);
+    expect(tagged.metadata?.agent).toEqual({
+      runId: "00000000-0000-4000-8000-000000000003",
+      toolCallId: "toolu_generate",
+      toolName: "generate_image",
+    });
   });
 });

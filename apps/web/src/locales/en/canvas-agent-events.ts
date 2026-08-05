@@ -7,6 +7,7 @@ export const agentEvents = {
   toolCall: "Calling {{tool}}",
   toolStatus: {
     pending: "Running {{tool}}",
+    dispatched: "Sent {{tool}} to the canvas",
     success: "Completed {{tool}}",
     error: "{{tool}} failed",
     retry: "Retrying {{tool}}",

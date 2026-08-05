@@ -149,10 +149,12 @@ export async function streamAndEmitTurn({
   const hasSubmittedAsyncGenerationTask = toolStatuses.some(
     (status) => status.status === "pending" && Boolean(status.generationTask),
   );
+  const hasDispatchedClientAction = toolStatuses.some((status) => status.status === "dispatched");
   const shouldContinue =
     !protocolViolation &&
     confirmationRequests.length === 0 &&
     !hasSubmittedAsyncGenerationTask &&
+    !hasDispatchedClientAction &&
     !abortedAfterDispatch &&
     completion.finishReason === "tool_calls" &&
     toolUseBlocks.length > 0;
@@ -175,6 +177,7 @@ export async function streamAndEmitTurn({
       messageCount: telemetry.messageCount,
       toolCount: telemetry.toolCount,
       asyncGenerationSubmitted: hasSubmittedAsyncGenerationTask,
+      clientActionDispatched: hasDispatchedClientAction,
       protocolViolation,
     },
     "agent model turn completed",

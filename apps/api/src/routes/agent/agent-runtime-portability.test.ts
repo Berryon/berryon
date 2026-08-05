@@ -22,12 +22,12 @@ describe("agent runtime model portability", () => {
     projectId = (await createTestProject(user.id)).id;
   });
 
-  it("completes a tool-result continuation through a non-Anthropic session", async () => {
+  it("completes a rejected-tool continuation through a non-Anthropic session", async () => {
     const turnInputs: Array<{ toolResults?: AgentModelToolResult[] }> = [];
     const adapter = createPortableAdapter(turnInputs);
     const request: AgentModelSessionRequest = {
       system: [{ text: "Portable system" }],
-      initialMessages: [{ role: "user", content: "Move the shape, then report back" }],
+      initialMessages: [{ role: "user", content: "Try the move, then report back" }],
       tools: [
         {
           name: "move_shape",
@@ -44,8 +44,8 @@ describe("agent runtime model portability", () => {
       model: adapter.identity.model,
       selectedSkillId: null,
       userMessage: {
-        text: "Move the shape, then report back",
-        content: [{ type: "text", content: "Move the shape, then report back" }],
+        text: "Try the move, then report back",
+        content: [{ type: "text", content: "Try the move, then report back" }],
       },
     });
     const writeSSE = vi.fn();
@@ -59,7 +59,7 @@ describe("agent runtime model portability", () => {
       userMessageId,
       projectId,
       userId: "test-user-id",
-      userMessage: "Move the shape, then report back",
+      userMessage: "Try the move, then report back",
       aiService,
     });
 
@@ -69,8 +69,8 @@ describe("agent runtime model portability", () => {
         toolResults: [
           {
             toolCallId: "portable-call-1",
-            content: "Moved shape shape:1 to (10, 20)",
-            isError: false,
+            content: expect.stringContaining("[move_shape] Error: Invalid input"),
+            isError: true,
           },
         ],
       },
@@ -211,7 +211,7 @@ function completionForTurn(turnIndex: number): AgentModelCompletion {
             {
               toolCallId: "portable-call-1",
               name: "move_shape",
-              input: { shapeId: "shape:1", x: 10, y: 20 },
+              input: { shapeId: "shape:1", x: 10 },
             },
           ]
         : [],

@@ -224,8 +224,48 @@ describe("Agent Chat - Multi-Turn Loop", () => {
 
     const text = await res.text();
     expect(text).toContain("event: done");
-    // Should hit MAX_TURNS limit
-    expect(mockMessagesStream.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(text).toContain('"status":"limit_reached"');
+    expect(text).toContain('"limitReason":"max_turns"');
+    expect(mockMessagesStream).toHaveBeenCalledTimes(20);
+
+    const database = getDb();
+    const runs = (await database.execute(sql`
+      SELECT status FROM "agent_runs"
+      WHERE project_id = ${testProject.id} AND user_id = ${testUser.id}
+    `)) as unknown as Array<{ status: string }>;
+    expect(runs[0]?.status).toBe("limit_reached");
+  });
+
+  it("records max_tokens as limit_reached instead of completed", async () => {
+    mockMessagesStream.mockImplementationOnce(() =>
+      createMockStreamWithTools("<message>Partial answer</message>", [], "max_tokens"),
+    );
+
+    const app = createTestApp();
+    const res = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validRequestBody),
+    });
+
+    const text = await res.text();
+    expect(text).toContain('"status":"limit_reached"');
+    expect(text).toContain('"limitReason":"max_tokens"');
+
+    const database = getDb();
+    const rows = (await database.execute(sql`
+      SELECT r.status, e.payload
+      FROM "agent_runs" r
+      JOIN "agent_events" e ON e.run_id = r.id
+      WHERE r.project_id = ${testProject.id}
+        AND e.type = 'error'
+    `)) as unknown as Array<{ status: string; payload: Record<string, unknown> }>;
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        status: "limit_reached",
+        payload: expect.objectContaining({ code: "AGENT_MAX_TOKENS", retryable: true }),
+      }),
+    );
   });
 
   it("should merge all turn messages into one assistant DB record", async () => {
@@ -281,7 +321,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
             {
               id: "toolu_01",
               name: "move_shape",
-              input: { shapeId: "shape:1", x: 100, y: 200 },
+              input: { shapeId: "shape:1", x: 100 },
             },
           ],
           "tool_use",
@@ -322,7 +362,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
         type: "tool_use",
         id: "toolu_01",
         name: "move_shape",
-        input: { shapeId: "shape:1", x: 100, y: 200 },
+        input: { shapeId: "shape:1", x: 100 },
       },
     ];
     let callCount = 0;
@@ -363,13 +403,13 @@ describe("Agent Chat - Multi-Turn Loop", () => {
         type: "tool_use",
         id: "toolu_move",
         name: "move_shape",
-        input: { shapeId: "shape:1", x: 100, y: 200 },
+        input: { shapeId: "shape:1", x: 100 },
       },
       {
         type: "tool_use",
         id: "toolu_select",
         name: "select_shape",
-        input: { shapeIds: ["shape:1"] },
+        input: { shapeIds: "shape:1" as unknown as string[] },
       },
     ];
     const secondTurnContent: MockContentBlock[] = [

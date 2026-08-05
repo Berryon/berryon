@@ -75,8 +75,11 @@ export async function runAgentRuntime({
   const allMessageTexts: string[] = [];
   const assistantSegments: AgentMessageSegment[] = [];
   let sessionError: string | undefined;
-  let finalRunStatus: Extract<AgentRunStatus, "completed" | "waiting_for_confirmation"> =
-    "completed";
+  let finalRunStatus: Extract<
+    AgentRunStatus,
+    "completed" | "limit_reached" | "waiting_for_confirmation"
+  > = "completed";
+  let limitReason: "max_tokens" | "max_turns" | null = null;
   let protocolRetryUsed = false;
   const clientAbort = new AbortController();
   const systemPromptChars = request.system.reduce((total, block) => total + block.text.length, 0);
@@ -96,6 +99,7 @@ export async function runAgentRuntime({
     const modelSession = adapter.createSession(request);
     const emitCtx: EmitActionContext = {
       aiService,
+      runId,
       userId,
       projectId,
       toolResultTexts: [],
@@ -175,6 +179,17 @@ export async function runAgentRuntime({
         ...buildAssistantActionSegments(turnResult.toolStatuses),
       );
 
+      if (turnResult.completion.finishReason === "max_tokens") {
+        finalRunStatus = "limit_reached";
+        limitReason = "max_tokens";
+        await writeAgentEvent(runId, projectId, userId, "error", {
+          code: "AGENT_MAX_TOKENS",
+          message: "Agent stopped because the model output token limit was reached.",
+          retryable: true,
+        });
+        break;
+      }
+
       const isEmpty =
         turnResult.messageTexts.length === 0 &&
         turnResult.toolUseBlocks.length === 0 &&
@@ -217,6 +232,16 @@ export async function runAgentRuntime({
       }
 
       if (!turnResult.shouldContinue) break;
+      if (turn === MAX_TURNS - 1) {
+        finalRunStatus = "limit_reached";
+        limitReason = "max_turns";
+        await writeAgentEvent(runId, projectId, userId, "error", {
+          code: "AGENT_MAX_TURNS",
+          message: `Agent stopped after reaching the ${MAX_TURNS}-turn limit.`,
+          retryable: true,
+        });
+        break;
+      }
       pendingToolResults = buildModelToolResults(turnResult);
       pendingUserMessage = undefined;
       modelMessageCount += 2;
@@ -237,7 +262,10 @@ export async function runAgentRuntime({
     }
 
     try {
-      await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
+      await stream.writeSSE({
+        event: "done",
+        data: JSON.stringify({ status: finalRunStatus, limitReason }),
+      });
     } catch (err) {
       runtimeLogger.warn({ err, ...logCtx }, "terminal SSE failed after run finalization");
     }

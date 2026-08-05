@@ -8,7 +8,7 @@ import type {
 
 export function getAgentRunStatusVariant(status: AgentRunStatus) {
   if (status === "failed") return "destructive" as const;
-  if (status === "running" || status === "waiting_for_confirmation") {
+  if (status === "running" || status === "limit_reached" || status === "waiting_for_confirmation") {
     return "secondary" as const;
   }
   return "outline" as const;

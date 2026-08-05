@@ -104,7 +104,7 @@ function ToolStatusCard({
   const icon =
     event.payload.status === "pending" || event.payload.status === "retry" ? (
       <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />
-    ) : event.payload.status === "success" ? (
+    ) : event.payload.status === "success" || event.payload.status === "dispatched" ? (
       <CheckCircleIcon className="h-3.5 w-3.5 text-[#22C55E]" />
     ) : (
       <WarningIcon className="h-3.5 w-3.5 text-destructive" />

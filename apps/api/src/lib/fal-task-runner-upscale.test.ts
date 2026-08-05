@@ -76,7 +76,7 @@ describe("fal-task-runner upscale", () => {
         requestPayload,
         attemptCount: 1,
       }),
-    ).resolves.toEqual({ status: "completed" });
+    ).resolves.toEqual({ status: "succeeded" });
 
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, taskId),
@@ -144,7 +144,11 @@ describe("fal-task-runner upscale", () => {
         requestPayload,
         attemptCount: 1,
       }),
-    ).resolves.toEqual({ status: "completed" });
+    ).resolves.toEqual({
+      status: "failed",
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+      errorMessage: "Internal Server Error",
+    });
 
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, taskId),

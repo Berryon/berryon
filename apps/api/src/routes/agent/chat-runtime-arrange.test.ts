@@ -184,18 +184,12 @@ describe("Agent chat arrange runtime events", () => {
     const arrangeStatus = events.find(
       (event) => event.type === "tool_status" && event.payload.toolName === "arrange_shapes",
     );
-    const arrangeChange = events.find(
-      (event) => event.type === "canvas_change" && event.payload.action === "arrange",
-    );
     expect(arrangeStatus?.payload).toMatchObject({
       toolCallId: "toolu_arrange",
       toolName: "arrange_shapes",
-      status: "success",
+      status: "dispatched",
       requiresConfirmation: false,
     });
-    expect(arrangeChange?.payload).toMatchObject({
-      action: "arrange",
-      shapeIds: ["image-a", "shape:image-b"],
-    });
+    expect(events.map((event) => event.type)).not.toContain("canvas_change");
   });
 });

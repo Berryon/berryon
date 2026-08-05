@@ -171,8 +171,12 @@ describe("POST /api/admin/agent-conversations/list", () => {
       runId: firstRun.id,
       projectId: first.project.id,
       userId: first.owner.id,
-      type: "error",
-      payload: { message: "data:text/plain;base64,list-error-secret" },
+      type: "tool_status",
+      payload: {
+        toolName: "generate_image",
+        status: "error",
+        error: "data:text/plain;base64,list-error-secret",
+      },
     });
     await seedAgentEvent({
       runId: firstRun.id,
@@ -213,7 +217,6 @@ describe("POST /api/admin/agent-conversations/list", () => {
 
     const info = vi.spyOn(appLogger, "info");
     const rawList = await list();
-
     for (const run of rawList.runs) {
       expect(run).not.toHaveProperty("assistantMessagePreview");
     }

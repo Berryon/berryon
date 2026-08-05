@@ -9,6 +9,7 @@ import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
+import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import { consumeReservation, refundCredits } from "./credits-service";
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
 import { grantQualifiedReferralRewardsForUser } from "./referral-service";
@@ -221,6 +222,8 @@ export async function finalizeGenerationTaskSuccess(
         success: true,
       });
 
+      await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
+
       return { task: updatedTask };
     }
 
@@ -325,6 +328,8 @@ export async function finalizeGenerationTaskSuccess(
       success: true,
     });
 
+    await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
+
     return { task: updatedTask };
   });
 }
@@ -395,6 +400,8 @@ export async function finalizeGenerationTaskFailure(
       errorCode: input.errorCode,
       errorMessage: input.errorMessage,
     });
+
+    await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
     return task;
   });
