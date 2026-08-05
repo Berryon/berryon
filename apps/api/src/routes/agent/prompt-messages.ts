@@ -1,5 +1,9 @@
 import type { AgentContextInput, AgentMessageSegment } from "@repo/shared";
 import type { AgentTextMessage } from "../../lib/agent-model/types";
+import { stripServerGenerationTaskClaims } from "./protocol-guard";
+
+const MAX_RECENT_HISTORY_MESSAGES = 20;
+const MAX_RECENT_HISTORY_CHARS = 24_000;
 
 export interface AgentChatHistoryMessage {
   role: "user" | "assistant";
@@ -13,11 +17,24 @@ export function buildMessages(
 ): AgentTextMessage[] {
   const messages: AgentTextMessage[] = [];
 
-  for (const message of chatHistory.slice(-20)) {
-    const textContent = formatHistoryMessageContent(message.content);
-    if (!textContent.trim()) continue;
-    messages.push({ role: message.role, content: textContent });
+  const formattedHistory = chatHistory.slice(-MAX_RECENT_HISTORY_MESSAGES).flatMap((message) => {
+    const content = formatHistoryMessageContent(message.role, message.content);
+    return content.trim() ? [{ role: message.role, content }] : [];
+  });
+  let historyChars = 0;
+  for (const message of formattedHistory.reverse()) {
+    const remainingChars = MAX_RECENT_HISTORY_CHARS - historyChars;
+    if (remainingChars <= 0) break;
+    if (message.content.length > remainingChars) {
+      if (messages.length === 0) {
+        messages.push({ ...message, content: message.content.slice(0, remainingChars) });
+      }
+      break;
+    }
+    messages.push(message);
+    historyChars += message.content.length;
   }
+  messages.reverse();
 
   const contextNote =
     canvasContext.shapes.length > 0
@@ -32,41 +49,28 @@ export function buildMessages(
   return messages;
 }
 
-function formatHistoryMessageContent(content: AgentChatHistoryMessage["content"]): string {
-  if (typeof content === "string") return content;
+function formatHistoryMessageContent(
+  role: AgentChatHistoryMessage["role"],
+  content: AgentChatHistoryMessage["content"],
+): string {
+  if (typeof content === "string") {
+    return role === "assistant" ? stripServerGenerationTaskClaims(content) : content;
+  }
 
   return content
     .map((segment) => {
-      if (segment.type === "text") return segment.content;
-      if (segment.type === "generation_task") return formatGenerationTaskHistorySegment(segment);
-      if (segment.type === "references") return formatReferencesHistorySegment(segment);
+      if (segment.type === "text") {
+        return role === "assistant"
+          ? stripServerGenerationTaskClaims(segment.content)
+          : segment.content;
+      }
+      if (role === "user" && segment.type === "references") {
+        return formatReferencesHistorySegment(segment);
+      }
       return "";
     })
     .filter((text) => text.trim().length > 0)
     .join("\n");
-}
-
-function formatGenerationTaskHistorySegment(
-  segment: Extract<AgentMessageSegment, { type: "generation_task" }>,
-): string {
-  const parts = [
-    `[Generation task ${segment.taskId}]`,
-    `${segment.mediaType}`,
-    `status=${segment.status}`,
-    segment.aspectRatio ? `aspectRatio=${segment.aspectRatio}` : "",
-    segment.results ? `results=${segment.results.length}` : "",
-    segment.prompt ? `prompt="${truncateInlineText(segment.prompt, 360)}"` : "",
-  ].filter(Boolean);
-
-  const sizes = (segment.results ?? [])
-    .map((result) =>
-      typeof result.width === "number" && typeof result.height === "number"
-        ? `${result.width}x${result.height}`
-        : "",
-    )
-    .filter(Boolean);
-  if (sizes.length > 0) parts.push(`resultSizes=${Array.from(new Set(sizes)).join(",")}`);
-  return parts.join(" ");
 }
 
 function formatReferencesHistorySegment(
@@ -83,10 +87,6 @@ function formatReferencesHistorySegment(
     return `- ${parts.join(" ")}`;
   });
   return `[User references]\n${items.join("\n")}`;
-}
-
-function truncateInlineText(text: string, maxLength: number): string {
-  return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
 
 function formatSelectedShapes(canvasContext: AgentContextInput): string {

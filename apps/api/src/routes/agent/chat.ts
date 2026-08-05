@@ -6,17 +6,20 @@
  */
 
 import {
-  type AgentContextInput,
+  type AgentMessageBrandKitSegment,
   type AgentMessageSegment,
+  type BrandContext,
+  MAX_AGENT_COMPOSER_REFERENCES,
+  agentComposerContentSchema,
   agentContextSchema,
-  brandContextSchema,
+  agentGenerationOverridesSchema,
 } from "@repo/shared";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { db } from "../../db";
-import { agentMessages, agentRuns, agentSteps } from "../../db/schema";
+import { agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
@@ -30,7 +33,11 @@ import { verifyProjectAccess } from "../ai-images/helpers";
 import { writeSessionLog } from "./agent-logger";
 import { startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
+import type { ContextBudgetTelemetry } from "./context-budget";
+import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
+import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
+import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import {
   buildProductSkillChoiceMessage,
@@ -38,37 +45,47 @@ import {
   routeProductSkill,
 } from "./skill-runtime";
 import { buildAgentTools } from "./tools";
+import { normalizeUserMessage } from "./user-message-content";
 
-const generationOverridesSchema = z
+const chatRequestSchema = z
   .object({
-    imageModelId: z.string().optional(),
-    videoModelId: z.string().optional(),
+    projectId: z.string().min(1),
+    message: z.string().max(10_000).optional(),
+    content: agentComposerContentSchema.optional(),
+    canvasContext: agentContextSchema,
+    selectedSkillId: z.string().min(1).optional(),
+    generationOverrides: agentGenerationOverridesSchema.optional(),
+    referenceImages: z.array(z.string().min(1)).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
+    moodboardId: z.string().uuid().optional(),
   })
-  .optional();
+  .refine((value) => Boolean(value.message?.trim() || value.content), {
+    message: "Message or ordered content is required",
+  });
 
-const chatRequestSchema = z.object({
-  projectId: z.string().min(1),
-  message: z.string().min(1).max(10000),
-  canvasContext: agentContextSchema,
-  selectedSkillId: z.string().min(1).optional(),
-  generationOverrides: generationOverridesSchema,
-  referenceImages: z.array(z.string().min(1)).max(14).optional(),
-  brandContext: brandContextSchema.optional(),
-  moodboardId: z.string().uuid().optional(),
-});
-
-export type ChatRequest = z.infer<typeof chatRequestSchema>;
+type ParsedChatRequest = z.infer<typeof chatRequestSchema>;
+export type ChatRequest = Omit<ParsedChatRequest, "message"> & {
+  message: string;
+  persistedContent: AgentMessageSegment[];
+};
 
 const chatRoute = new Hono();
 const chatLogger = appLogger.child({ component: "agent-chat-route" });
 
-async function loadServerBrandContext(projectId: string) {
-  try {
-    return buildBrandContextForAgent(await readBrandBrief(projectId));
-  } catch (error) {
-    chatLogger.warn({ err: error, projectId }, "failed to load brand brief for agent");
-    return null;
+async function loadServerBrandApplication(projectId: string) {
+  const brief = await readBrandBrief(projectId);
+  const context = buildBrandContextForAgent(brief);
+  if (!context) return null;
+  if (!brief?.brandKitId) {
+    throw new Error("Loaded Brand Context is missing its Brand Kit ID");
   }
+
+  const snapshot: AgentMessageBrandKitSegment = {
+    type: "brand_kit",
+    status: "applied",
+    brandKitId: brief.brandKitId,
+    brandNameAtGeneration: context.brandName,
+  };
+  return { context, snapshot };
 }
 
 async function loadRecentAgentStepSummaries(
@@ -90,22 +107,8 @@ async function loadRecentAgentStepSummaries(
   return rows.reverse().map((row) => ({
     turnIndex: row.turnIndex,
     stopReason: row.stopReason,
-    summary: summarizeStepResponse(row.responseContent),
     toolNames: extractStepToolNames(row.responseContent),
   }));
-}
-
-function summarizeStepResponse(responseContent: unknown): string {
-  const record = toRecord(responseContent);
-  const messageTexts = Array.isArray(record.messageTexts)
-    ? record.messageTexts.filter((text): text is string => typeof text === "string")
-    : [];
-  if (messageTexts.length > 0) return messageTexts.join(" ").slice(0, 240);
-  if (typeof record.rawText !== "string") return "";
-  return record.rawText
-    .replace(/<\/?[a-z_]+[^>]*>/gi, "")
-    .trim()
-    .slice(0, 240);
 }
 
 function extractStepToolNames(responseContent: unknown): string[] {
@@ -120,78 +123,6 @@ function toRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
-type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];
-
-function buildUserMessageContent(input: {
-  message: string;
-  referenceImages?: string[];
-  canvasContext: AgentContextInput;
-}): AgentMessageSegment[] {
-  const content: AgentMessageSegment[] = [{ type: "text", content: input.message }];
-  const referenceItems = buildUserReferenceItems(input.referenceImages, input.canvasContext);
-  if (referenceItems.length > 0) {
-    content.push({ type: "references", items: referenceItems });
-  }
-  return content;
-}
-
-function buildUserReferenceItems(
-  referenceImages: string[] | undefined,
-  canvasContext: AgentContextInput,
-): AgentMessageReferenceItem[] {
-  const items: AgentMessageReferenceItem[] = [];
-  const seenUrls = new Set<string>();
-  const seenIds = new Set<string>();
-
-  for (const [index, url] of (referenceImages ?? []).entries()) {
-    if (seenUrls.has(url)) continue;
-    const item = {
-      id: `attached:${index + 1}`,
-      source: "attached" as const,
-      mediaType: "image" as const,
-      url,
-      label: `Reference ${index + 1}`,
-    };
-    items.push(item);
-    seenUrls.add(url);
-    seenIds.add(item.id);
-  }
-
-  const selectedSet = new Set(canvasContext.selectedShapeIds);
-  for (const shape of canvasContext.shapes) {
-    if (!selectedSet.has(shape.id)) continue;
-    if (shape.type !== "image" && shape.type !== "video") continue;
-
-    const props = toRecord(shape.props);
-    const url = pickString(props.assetUrl, props.videoUrl, props.sourceVideoUrl);
-    if (url && seenUrls.has(url)) continue;
-    const id = shape.id;
-    if (seenIds.has(id)) continue;
-
-    const mediaType =
-      props.mediaType === "video" || shape.type === "video"
-        ? ("video" as const)
-        : ("image" as const);
-    items.push({
-      id,
-      source: "selected_shape",
-      mediaType,
-      shapeId: shape.id,
-      ...(url ? { url } : {}),
-      label: shape.type,
-    });
-    if (url) seenUrls.add(url);
-    seenIds.add(id);
-  }
-
-  return items.slice(0, 16);
-}
-
-function pickString(...values: unknown[]): string | undefined {
-  return values.find((value): value is string => typeof value === "string" && value.length > 0);
 }
 
 chatRoute.post("/", async (c) => {
@@ -213,7 +144,16 @@ chatRoute.post("/", async (c) => {
     if (!result.success) {
       return errors.badRequest(c, "Invalid request body", result.error.issues);
     }
-    body = result.data;
+    const normalized = normalizeUserMessage(result.data);
+    if (!normalized.message || normalized.message.length > 10_000) {
+      return errors.badRequest(c, "Message content must be between 1 and 10000 characters");
+    }
+    body = {
+      ...result.data,
+      message: normalized.message,
+      referenceImages: normalized.referenceImages,
+      persistedContent: normalized.persistedContent,
+    };
   } catch {
     return errors.badRequest(c, "Invalid JSON body");
   }
@@ -243,7 +183,7 @@ chatRoute.post("/", async (c) => {
       selectedSkillId: null,
       userMessage: {
         text: body.message,
-        content: buildUserMessageContent(body),
+        content: body.persistedContent,
       },
       assistantCompletion: {
         text: choiceMessage,
@@ -286,22 +226,47 @@ chatRoute.post("/", async (c) => {
     return errors.serviceUnavailable(c, "AI agent is not configured");
   }
 
-  const dbMessages = await db
-    .select({ role: agentMessages.role, content: agentMessages.content })
-    .from(agentMessages)
-    .where(eq(agentMessages.projectId, body.projectId))
-    .orderBy(asc(agentMessages.createdAt), asc(agentMessages.id));
-
+  const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
   const chatHistory = dbMessages.map((m) => ({
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
+  const preparedMemory = await prepareProjectMemory({
+    projectId: body.projectId,
+    userId: session.user.id,
+    adapter,
+  }).catch((error) => {
+    chatLogger.warn({ err: error, projectId: body.projectId }, "failed to prepare project memory");
+    return {
+      memory: null,
+      telemetry: {
+        revision: 0,
+        chars: 0,
+        compactionAttempted: true,
+        compactionSucceeded: false,
+        compactedMessageCount: 0,
+      },
+    };
+  });
 
-  const brandContext = body.brandContext ?? (await loadServerBrandContext(body.projectId));
-  const recentSteps = await loadRecentAgentStepSummaries(body.projectId, session.user.id);
+  let brandApplication: {
+    context: BrandContext;
+    snapshot: AgentMessageBrandKitSegment;
+  } | null;
+  try {
+    brandApplication = await loadServerBrandApplication(body.projectId);
+  } catch (error) {
+    chatLogger.error({ err: error, projectId: body.projectId }, "failed to load Brand Kit");
+    return errors.internal(c, "Failed to load Brand Kit");
+  }
+  const brandContext = brandApplication?.context ?? null;
+  const [recentSteps, taskSummaries] = await Promise.all([
+    loadRecentAgentStepSummaries(body.projectId, session.user.id),
+    loadRecentGenerationTaskSummaries(body.projectId, session.user.id),
+  ]);
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools();
-  const { request: modelRequest, contextBudget } = buildAgentSessionRequest({
+  const sessionRequest = buildAgentSessionRequest({
     chatHistory,
     currentMessage: body.message,
     canvasContext: body.canvasContext,
@@ -309,10 +274,22 @@ chatRoute.post("/", async (c) => {
     brandContext: brandContext ?? undefined,
     modelPreferences: body.generationOverrides,
     recentSteps,
+    taskSummaries,
     moodboardContext: moodboardContext ?? undefined,
     referenceImages: body.referenceImages,
+    projectMemory: preparedMemory.memory?.content,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
   });
+  const modelRequest = sessionRequest.request;
+  const contextBudget: ContextBudgetTelemetry = {
+    ...sessionRequest.contextBudget,
+    recentHistoryMessageCount: Math.max(0, modelRequest.initialMessages.length - 1),
+    projectMemoryRevision: preparedMemory.telemetry.revision,
+    projectMemoryChars: preparedMemory.telemetry.chars,
+    projectMemoryCompactionAttempted: preparedMemory.telemetry.compactionAttempted,
+    projectMemoryCompactionSucceeded: preparedMemory.telemetry.compactionSucceeded,
+    projectMemoryCompactedMessageCount: preparedMemory.telemetry.compactedMessageCount,
+  };
   const { runId, userMessageId } = await startAgentRun({
     projectId: body.projectId,
     userId: session.user.id,
@@ -320,7 +297,7 @@ chatRoute.post("/", async (c) => {
     selectedSkillId: skillRoute.skill?.id ?? null,
     userMessage: {
       text: body.message,
-      content: buildUserMessageContent(body),
+      content: body.persistedContent,
     },
   });
 
@@ -338,6 +315,7 @@ chatRoute.post("/", async (c) => {
       generationOverrides: body.generationOverrides,
       referenceImages: body.referenceImages,
       brandContext: brandContext ?? undefined,
+      brandKitSnapshot: brandApplication?.snapshot,
       moodboardContext: moodboardContext ?? undefined,
       contextBudget,
     }),

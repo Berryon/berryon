@@ -169,6 +169,13 @@
       "when": 1785332865819,
       "tag": "0023_project_agent_memories",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1785925787981,
+      "tag": "0024_agent_observability_reviews",
+      "breakpoints": true
     }
   ]
 }

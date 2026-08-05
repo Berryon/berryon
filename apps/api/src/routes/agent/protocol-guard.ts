@@ -103,10 +103,7 @@ export function buildProtocolCorrectionContent(
   tools: Array<{ toolUseId: string }>,
   assistantContent: unknown[] = [],
 ): string | Array<{ type: "tool_result"; tool_use_id: string; content: string; is_error: true }> {
-  const content =
-    violation === "TOOL_USE_STOP_BUT_NO_TOOLS"
-      ? "[System correction: Your previous response ended with tool_use but contained no valid tool call. Re-evaluate the original request and return either a valid tool call or a normal text response.]"
-      : "[System correction: Generation task IDs and statuses are server-owned. Your previous response claimed a task without calling a generation tool. Re-evaluate the original request. If generation is required, call the correct tool; otherwise answer normally. Never invent task IDs or statuses.]";
+  const content = buildAgentProtocolCorrectionText(violation);
   const toolUseIds = new Set(tools.map((tool) => tool.toolUseId));
   for (const block of assistantContent) {
     if (!block || typeof block !== "object") continue;
@@ -120,4 +117,11 @@ export function buildProtocolCorrectionContent(
     content,
     is_error: true,
   }));
+}
+
+export function buildAgentProtocolCorrectionText(violation: AgentProtocolViolation): string {
+  if (violation === "TOOL_USE_STOP_BUT_NO_TOOLS") {
+    return "[System correction: Your previous response ended with tool_use but contained no valid tool call. Re-evaluate the original request and return either a valid tool call or a normal text response.]";
+  }
+  return "[System correction: Generation task IDs and statuses are server-owned. Your previous response claimed a task without calling a generation tool. Re-evaluate the original request. If generation is required, call the correct tool; otherwise answer normally. Never invent task IDs or statuses.]";
 }

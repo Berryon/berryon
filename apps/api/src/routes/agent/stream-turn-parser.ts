@@ -1,3 +1,5 @@
+import { createPlainTextStreamer, stripMessageEnvelopeTags } from "./plain-text-streamer";
+import { stripServerGenerationTaskClaims } from "./protocol-guard";
 import { extractMessagePayload, parseMessages } from "./xml-parser";
 
 interface AgentTextStreamWriter {
@@ -15,11 +17,32 @@ export class AgentTextStreamParser {
   private insideMessage = false;
   private everEnteredMessage = false;
   private tagBuffer = "";
+  private streamingPlainText = false;
+  private readonly plainTextStreamer;
 
-  constructor(private readonly stream: AgentTextStreamWriter) {}
+  constructor(private readonly stream: AgentTextStreamWriter) {
+    this.plainTextStreamer = createPlainTextStreamer(stream);
+  }
 
   async push(chunk: string): Promise<void> {
     this.fullText += chunk;
+    if (this.streamingPlainText) {
+      await this.plainTextStreamer.write(chunk);
+      return;
+    }
+
+    const plainText = this.fullText.trimStart();
+    if (
+      !this.insideMessage &&
+      !this.everEnteredMessage &&
+      !this.tagBuffer &&
+      plainText &&
+      !plainText.startsWith("<")
+    ) {
+      this.streamingPlainText = true;
+      await this.plainTextStreamer.start(plainText);
+      return;
+    }
     let pendingText = "";
 
     for (const character of chunk) {
@@ -47,6 +70,18 @@ export class AgentTextStreamParser {
   }
 
   async finish(): Promise<AgentTextStreamResult> {
+    if (this.streamingPlainText) {
+      await this.plainTextStreamer.end();
+      const cleanText = stripServerGenerationTaskClaims(
+        stripMessageEnvelopeTags(this.fullText).trim(),
+      );
+      return {
+        rawText: this.fullText,
+        messageTexts: cleanText ? [cleanText] : [],
+        hasMessageTag: false,
+      };
+    }
+
     const messageTexts = parseMessages(this.fullText).map((message) => message.text);
     const outsideMessageText = extractMessagePayload(this.fullText).outsideText;
 
@@ -67,7 +102,7 @@ export class AgentTextStreamParser {
 
     return {
       rawText: this.fullText,
-      messageTexts,
+      messageTexts: messageTexts.map(stripServerGenerationTaskClaims).filter(Boolean),
       hasMessageTag: this.everEnteredMessage,
     };
   }

@@ -12,8 +12,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { agentMessages } from "./schema-agent-messages";
 import { projects, user } from "./schema";
+import { agentMessages } from "./schema-agent-messages";
 
 export const agentRuns = pgTable(
   "agent_runs",

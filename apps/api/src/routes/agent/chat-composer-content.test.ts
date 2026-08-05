@@ -20,7 +20,7 @@ const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 

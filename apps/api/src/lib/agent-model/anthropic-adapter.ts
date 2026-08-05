@@ -80,7 +80,15 @@ function createSession(
       }
       state.active = true;
       const turn = createTurn((emitText) =>
-        executeTurn(client, model, state, input.toolResults, input.signal, emitText),
+        executeTurn(
+          client,
+          model,
+          state,
+          input.toolResults,
+          input.userMessage,
+          input.signal,
+          emitText,
+        ),
       );
       void turn.final().then(
         () => {
@@ -153,10 +161,11 @@ async function executeTurn(
   model: string,
   state: SessionState,
   toolResults: AgentModelToolResult[] | undefined,
+  userMessage: string | undefined,
   signal: AbortSignal | undefined,
   emitText: (text: string) => void,
 ): Promise<AgentModelCompletion> {
-  const turnMessages = withToolResults(state.messages, toolResults);
+  const turnMessages = withTurnInput(state.messages, toolResults, userMessage);
   const providerRequest = buildProviderRequest(model, state.request, turnMessages);
   const requestHash = hashProviderRequest(providerRequest);
   const startedAt = performance.now();
@@ -252,27 +261,45 @@ function buildProviderRequest(
     })),
     messages: messages.slice(),
     tools: toAnthropicTools(request.tools),
-    tool_choice: request.disableParallelToolCalls
-      ? { type: "auto", disable_parallel_tool_use: true }
-      : { type: "auto" },
+    tool_choice: buildToolChoice(request),
   };
 }
 
-function withToolResults(
+function buildToolChoice(
+  request: AgentModelSessionRequest,
+): Anthropic.MessageCreateParamsStreaming["tool_choice"] {
+  if (request.requiredToolName) return { type: "tool", name: request.requiredToolName };
+  if (request.disableParallelToolCalls) {
+    return { type: "auto", disable_parallel_tool_use: true };
+  }
+  return { type: "auto" };
+}
+
+function withTurnInput(
   messages: Anthropic.MessageParam[],
   toolResults: AgentModelToolResult[] | undefined,
+  userMessage: string | undefined,
 ): Anthropic.MessageParam[] {
-  if (!toolResults || toolResults.length === 0) return messages.slice();
+  if ((!toolResults || toolResults.length === 0) && !userMessage) return messages.slice();
+  if (toolResults && toolResults.length > 0) {
+    return [
+      ...messages,
+      {
+        role: "user",
+        content: toolResults.map((result) => ({
+          type: "tool_result",
+          tool_use_id: result.toolCallId,
+          content: result.content,
+          is_error: result.isError,
+        })),
+      },
+    ];
+  }
   return [
     ...messages,
     {
       role: "user",
-      content: toolResults.map((result) => ({
-        type: "tool_result",
-        tool_use_id: result.toolCallId,
-        content: result.content,
-        is_error: result.isError,
-      })),
+      content: userMessage ?? "",
     },
   ];
 }

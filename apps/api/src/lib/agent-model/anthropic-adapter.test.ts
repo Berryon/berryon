@@ -76,6 +76,37 @@ describe("createAnthropicMessagesAdapter", () => {
     expect(completion.requestHash).toBe(hashProviderRequest(requests[0]));
   });
 
+  it("maps a provider-neutral required tool to Anthropic tool choice", async () => {
+    const { client, requests } = createFakeClient([
+      createFakeStream([messageDelta("tool_use", {}), messageStop()]),
+    ]);
+    const adapter = createAnthropicMessagesAdapter({ client, model: "claude-test" });
+
+    await adapter
+      .createSession({ ...BASE_REQUEST, requiredToolName: "move_shape" })
+      .streamTurn({})
+      .final();
+
+    expect(requests[0].tool_choice).toEqual({ type: "tool", name: "move_shape" });
+  });
+
+  it("appends a neutral correction message to the next provider turn", async () => {
+    const first = createFakeStream([messageDelta("end_turn", {}), messageStop()]);
+    const second = createFakeStream([messageDelta("end_turn", {}), messageStop()]);
+    const { client, requests } = createFakeClient([first, second]);
+    const session = createAnthropicMessagesAdapter({ client, model: "claude-test" }).createSession(
+      BASE_REQUEST,
+    );
+
+    await session.streamTurn({}).final();
+    await session.streamTurn({ userMessage: "Correct the previous protocol violation." }).final();
+
+    expect(requests[1].messages.at(-1)).toEqual({
+      role: "user",
+      content: "Correct the previous protocol violation.",
+    });
+  });
+
   it("only yields text deltas and parses interleaved tool inputs by block index", async () => {
     const stream = createFakeStream([
       messageStart({

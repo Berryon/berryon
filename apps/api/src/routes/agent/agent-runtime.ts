@@ -1,5 +1,9 @@
-import type { AgentMessageSegment, AgentRunStatus } from "@repo/shared";
-import type { AgentRunTerminalStatus } from "@repo/shared";
+import type {
+  AgentMessageBrandKitSegment,
+  AgentMessageSegment,
+  AgentRunStatus,
+  AgentRunTerminalStatus,
+} from "@repo/shared";
 import type {
   AgentModelAdapter,
   AgentModelSessionRequest,
@@ -11,6 +15,7 @@ import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
+import { buildAgentProtocolCorrectionText } from "./protocol-guard";
 import { type SSEStream, type TurnResult, streamAndEmitTurn } from "./stream-turn";
 import { buildToolResult } from "./tool-result";
 const MAX_TURNS = 20;
@@ -40,6 +45,7 @@ interface RunAgentRuntimeParams {
   generationOverrides?: GenerationOverrides;
   referenceImages?: string[];
   brandContext?: EmitActionContext["brandContext"];
+  brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
   contextBudget?: ContextBudgetTelemetry;
 }
@@ -57,6 +63,7 @@ export async function runAgentRuntime({
   generationOverrides,
   referenceImages,
   brandContext,
+  brandKitSnapshot,
   moodboardContext,
   contextBudget,
 }: RunAgentRuntimeParams): Promise<void> {
@@ -70,6 +77,7 @@ export async function runAgentRuntime({
   let sessionError: string | undefined;
   let finalRunStatus: Extract<AgentRunStatus, "completed" | "waiting_for_confirmation"> =
     "completed";
+  let protocolRetryUsed = false;
   const clientAbort = new AbortController();
   const systemPromptChars = request.system.reduce((total, block) => total + block.text.length, 0);
   stream.onAbort(() => {
@@ -78,6 +86,13 @@ export async function runAgentRuntime({
   });
 
   try {
+    if (brandKitSnapshot) {
+      await stream.writeSSE({
+        event: "brand_context",
+        data: JSON.stringify(brandKitSnapshot),
+      });
+    }
+
     const modelSession = adapter.createSession(request);
     const emitCtx: EmitActionContext = {
       aiService,
@@ -91,6 +106,7 @@ export async function runAgentRuntime({
     };
 
     let pendingToolResults: AgentModelToolResult[] | undefined;
+    let pendingUserMessage: string | undefined;
     let modelMessageCount = request.initialMessages.length;
     const allowedToolNames = new Set(request.tools.map((tool) => tool.name));
 
@@ -113,28 +129,9 @@ export async function runAgentRuntime({
         },
         allowedToolNames,
         toolResults: pendingToolResults,
+        userMessage: pendingUserMessage,
         abortSignal: clientAbort.signal,
       });
-      allMessageTexts.push(...turnResult.messageTexts);
-      assistantSegments.push(
-        ...turnResult.messageTexts.map(
-          (text): AgentMessageSegment => ({
-            type: "text",
-            content: text,
-          }),
-        ),
-      );
-      assistantSegments.push(
-        ...turnResult.toolStatuses
-          .filter((status) => status.generationTask)
-          .map(
-            (status): AgentMessageSegment => ({
-              type: "generation_task",
-              ...status.generationTask!,
-            }),
-          ),
-      );
-      assistantSegments.push(...buildAssistantActionSegments(turnResult.toolStatuses));
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
 
       await persistAgentTurn({
@@ -146,6 +143,37 @@ export async function runAgentRuntime({
         turnResult,
         contextBudget,
       });
+
+      if (turnResult.protocolViolation) {
+        if (protocolRetryUsed) throw new Error("Agent returned an invalid action protocol twice");
+        protocolRetryUsed = true;
+        const correction = buildAgentProtocolCorrectionText(turnResult.protocolViolation);
+        runtimeLogger.warn({ ...logCtx, turn }, turnResult.protocolViolation);
+        pendingToolResults = turnResult.toolUseBlocks.map((tool) => ({
+          toolCallId: tool.toolUseId,
+          content: correction,
+          isError: true,
+        }));
+        pendingUserMessage = pendingToolResults.length === 0 ? correction : undefined;
+        modelMessageCount += 2;
+        continue;
+      }
+
+      allMessageTexts.push(...turnResult.messageTexts);
+      assistantSegments.push(
+        ...turnResult.messageTexts.map(
+          (text): AgentMessageSegment => ({ type: "text", content: text }),
+        ),
+        ...turnResult.toolStatuses
+          .filter((status) => status.generationTask)
+          .map(
+            (status): AgentMessageSegment => ({
+              type: "generation_task",
+              ...status.generationTask!,
+            }),
+          ),
+        ...buildAssistantActionSegments(turnResult.toolStatuses),
+      );
 
       const isEmpty =
         turnResult.messageTexts.length === 0 &&
@@ -190,6 +218,7 @@ export async function runAgentRuntime({
 
       if (!turnResult.shouldContinue) break;
       pendingToolResults = buildModelToolResults(turnResult);
+      pendingUserMessage = undefined;
       modelMessageCount += 2;
     }
 
@@ -198,7 +227,9 @@ export async function runAgentRuntime({
       projectId,
       userId,
       status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
-      assistantSegments,
+      assistantSegments: brandKitSnapshot
+        ? [...assistantSegments, brandKitSnapshot]
+        : assistantSegments,
     });
     if (finalization.status === "deleted") {
       runtimeLogger.info(logCtx, "agent run deleted before finalization");
@@ -217,7 +248,9 @@ export async function runAgentRuntime({
         projectId,
         userId,
         status: "cancelled",
-        assistantSegments,
+        assistantSegments: brandKitSnapshot
+          ? [...assistantSegments, brandKitSnapshot]
+          : assistantSegments,
       });
       return;
     }

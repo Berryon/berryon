@@ -1,10 +1,16 @@
-import type { AgentContextInput, BrandContext, MoodboardContext } from "@repo/shared";
+import type {
+  AgentContextInput,
+  AgentTaskSummary,
+  BrandContext,
+  MoodboardContext,
+} from "@repo/shared";
 import { buildAgentModelSessionRequest } from "../../lib/agent-model/request";
 import type {
   AgentModelSessionRequest,
   AgentModelTool,
   AgentSystemBlock,
 } from "../../lib/agent-model/types";
+import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import {
   type AgentModelPreferences,
@@ -22,8 +28,10 @@ interface BuildAgentSessionRequestInput {
   brandContext?: BrandContext;
   modelPreferences?: AgentModelPreferences;
   recentSteps?: AgentRecentStepSummary[];
+  taskSummaries?: AgentTaskSummary[];
   moodboardContext?: MoodboardContext;
   referenceImages?: string[];
+  projectMemory?: ProjectAgentMemoryContent;
   additionalSystemBlocks?: AgentSystemBlock[];
 }
 
@@ -37,8 +45,10 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
     input.modelPreferences,
     {
       recentSteps: input.recentSteps,
+      taskSummaries: input.taskSummaries,
       moodboardContext: input.moodboardContext,
       referenceImages: input.referenceImages,
+      projectMemory: input.projectMemory,
     },
   );
   return {

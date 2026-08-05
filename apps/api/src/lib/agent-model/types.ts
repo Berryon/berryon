@@ -37,6 +37,7 @@ export interface AgentModelSessionRequest {
   tools: AgentModelToolSpec[];
   maxOutputTokens: number;
   disableParallelToolCalls: boolean;
+  requiredToolName?: string;
 }
 
 export interface AgentModelToolResult {
@@ -79,6 +80,7 @@ export interface AgentModelTurn extends AsyncIterable<{ type: "text_delta"; text
 export interface AgentModelSession {
   streamTurn: (input: {
     toolResults?: AgentModelToolResult[];
+    userMessage?: string;
     signal?: AbortSignal;
   }) => AgentModelTurn;
 }

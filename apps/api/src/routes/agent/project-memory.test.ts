@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type Anthropic from "@anthropic-ai/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentMessages } from "../../db/schema";
+import type { AgentModelAdapter, AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { ProjectAgentMemoryRepository } from "../../lib/project-agent-memory-repository";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { prepareProjectMemory } from "./project-memory";
@@ -21,16 +21,15 @@ describe("project memory preparation", () => {
     const user = await createTestUser();
     const project = await createTestProject(user.id);
     await insertMessages(project.id, user.id, 2);
-    const { client, create } = createMemoryClient(compactedMemory);
+    const { adapter, createSession } = createMemoryAdapter(compactedMemory);
 
     const prepared = await prepareProjectMemory({
       projectId: project.id,
       userId: user.id,
-      client,
-      model: "MiniMax-M2.7",
+      adapter,
     });
 
-    expect(create).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
     expect(prepared.memory).toBeNull();
     expect(prepared.telemetry).toMatchObject({
       revision: 0,
@@ -46,21 +45,18 @@ describe("project memory preparation", () => {
       firstUserText: "Remember the durable direction",
       assistantTaskId: "task-that-must-not-enter-memory",
     });
-    const { client, create } = createMemoryClient(compactedMemory);
+    const { adapter, requests } = createMemoryAdapter(compactedMemory);
 
     const prepared = await prepareProjectMemory({
       projectId: project.id,
       userId: user.id,
-      client,
-      model: "MiniMax-M2.7",
+      adapter,
     });
 
-    expect(create).toHaveBeenCalledTimes(1);
-    const request = create.mock.calls[0][0] as {
-      messages: Array<{ content: string }>;
-    };
-    expect(request.messages[0].content).toContain("Remember the durable direction");
-    expect(request.messages[0].content).not.toContain("task-that-must-not-enter-memory");
+    expect(requests).toHaveLength(1);
+    expect(requests[0].requiredToolName).toBe("update_project_memory");
+    expect(requests[0].initialMessages[0].content).toContain("Remember the durable direction");
+    expect(requests[0].initialMessages[0].content).not.toContain("task-that-must-not-enter-memory");
     expect(prepared.memory).toMatchObject({
       content: compactedMemory,
       revision: 1,
@@ -84,14 +80,12 @@ describe("project memory preparation", () => {
       updatedThroughMessageId: null,
       expectedRevision: 0,
     });
-    const create = vi.fn().mockRejectedValue(new Error("provider unavailable"));
-    const client = { messages: { create } } as unknown as Anthropic;
+    const { adapter } = createMemoryAdapter(compactedMemory, new Error("provider unavailable"));
 
     const prepared = await prepareProjectMemory({
       projectId: project.id,
       userId: user.id,
-      client,
-      model: "MiniMax-M2.7",
+      adapter,
       repository,
     });
 
@@ -106,22 +100,38 @@ describe("project memory preparation", () => {
   });
 });
 
-function createMemoryClient(content: typeof compactedMemory) {
-  const create = vi.fn().mockResolvedValue({
-    content: [
-      {
-        type: "tool_use",
-        id: "toolu_memory",
-        name: "update_project_memory",
-        input: content,
-      },
-    ],
-    stop_reason: "tool_use",
+function createMemoryAdapter(content: typeof compactedMemory, failure?: Error) {
+  const requests: AgentModelSessionRequest[] = [];
+  const createSession = vi.fn((request: AgentModelSessionRequest) => {
+    requests.push(request);
+    return {
+      streamTurn: () => ({
+        final: async () => {
+          if (failure) throw failure;
+          return {
+            finishReason: "tool_calls" as const,
+            providerFinishReason: "tool_use",
+            toolCalls: [
+              {
+                toolCallId: "toolu_memory",
+                name: "update_project_memory",
+                input: content,
+              },
+            ],
+            usage: null,
+            requestHash: "m".repeat(64),
+            timing: { firstChunkMs: null, totalMs: 1 },
+          };
+        },
+        [Symbol.asyncIterator]: async function* () {},
+      }),
+    };
   });
-  return {
-    client: { messages: { create } } as unknown as Anthropic,
-    create,
+  const adapter: AgentModelAdapter = {
+    identity: { provider: "test", protocol: "test", model: "test-memory" },
+    createSession,
   };
+  return { adapter, createSession, requests };
 }
 
 async function insertMessages(

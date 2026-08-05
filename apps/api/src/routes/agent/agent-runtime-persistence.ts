@@ -50,6 +50,7 @@ export async function persistAgentTurn({
         abortedAfterDispatch: turnResult.abortedAfterDispatch,
         finishReason: turnResult.completion.finishReason,
         providerFinishReason: turnResult.completion.providerFinishReason,
+        protocolViolation: turnResult.protocolViolation,
         modelIdentity: identity,
         contextBudget,
       },
@@ -73,11 +74,13 @@ export async function writeAgentEvent<TType extends AgentEvent["type"]>(
 }
 
 function buildTurnEventRows(base: AgentEventBase, turnResult: TurnResult): AgentEventInsert[] {
-  const rows: AgentEventInsert[] = turnResult.messageTexts.map((text) => ({
-    ...base,
-    type: "text_segment",
-    payload: { role: "assistant", text },
-  }));
+  const rows: AgentEventInsert[] = turnResult.protocolViolation
+    ? []
+    : turnResult.messageTexts.map((text) => ({
+        ...base,
+        type: "text_segment",
+        payload: { role: "assistant", text },
+      }));
   const statusByToolCallId = new Map(
     turnResult.toolStatuses.map((status) => [status.toolCallId, status] as const),
   );

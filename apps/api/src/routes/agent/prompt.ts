@@ -1,14 +1,13 @@
-import type { TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages";
 import {
   type AgentContextInput,
   type AgentContextShape,
   type AgentGenerationOverrides,
-  type AgentMessageSegment,
   type AgentTaskSummary,
   type BrandContext,
   type MoodboardContext,
   resolveBrandFontFamily,
 } from "@repo/shared";
+import type { AgentSystemBlock } from "../../lib/agent-model/types";
 import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 import {
   type AgentContextBudget,
@@ -16,7 +15,7 @@ import {
   buildContextBudget,
 } from "./context-budget";
 import { formatAgentModelPreferences } from "./generation-model-preferences";
-import { stripServerGenerationTaskClaims } from "./protocol-guard";
+export { buildMessages } from "./prompt-messages";
 export { buildContextBudget };
 export type { AgentContextBudget, AgentRecentStepSummary };
 
@@ -24,14 +23,6 @@ export type SimpleShape = AgentContextShape;
 export type CanvasContext = AgentContextInput;
 
 export type AgentModelPreferences = AgentGenerationOverrides;
-
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string | AgentMessageSegment[];
-}
-
-const MAX_RECENT_HISTORY_MESSAGES = 20;
-const MAX_RECENT_HISTORY_CHARS = 24_000;
 
 // Static text: role definition, canvas context rules, XML action docs, tool docs, behavior rules
 const STATIC_SYSTEM_TEXT = `You are Berryon AI, a creative assistant for an AI-powered infinite canvas editor.
@@ -133,11 +124,10 @@ When writing prompts for video generation:
 /**
  * Static system block: role, actions, rules — cacheable across requests
  */
-export function buildStaticSystemBlock(): TextBlockParam {
+export function buildStaticSystemBlock(): AgentSystemBlock {
   return {
-    type: "text",
     text: STATIC_SYSTEM_TEXT,
-    cache_control: { type: "ephemeral" },
+    cacheHint: "ephemeral",
   };
 }
 
@@ -149,7 +139,7 @@ export function buildDynamicSystemBlock(
   brandContext?: BrandContext,
   modelPreferences?: AgentModelPreferences,
   moodboardContext?: MoodboardContext,
-): TextBlockParam {
+): AgentSystemBlock {
   const parts: string[] = [];
 
   if (canvasContext.shapes.length > 0) {
@@ -177,7 +167,6 @@ export function buildDynamicSystemBlock(
   }
 
   return {
-    type: "text",
     text: parts.join("\n"),
   };
 }
@@ -194,7 +183,7 @@ export function buildBudgetedDynamicSystemBlock(
     projectMemory?: ProjectAgentMemoryContent;
     maxContextChars?: number;
   } = {},
-): { block: TextBlockParam; budget: AgentContextBudget } {
+): { block: AgentSystemBlock; budget: AgentContextBudget } {
   const budget = buildContextBudget({
     canvasContext,
     brandContext,
@@ -206,7 +195,7 @@ export function buildBudgetedDynamicSystemBlock(
     projectMemory: options.projectMemory,
     maxContextChars: options.maxContextChars,
   });
-  return { block: { type: "text", text: budget.text }, budget };
+  return { block: { text: budget.text }, budget };
 }
 
 /**
@@ -367,117 +356,4 @@ function formatBrandReferences(brandContext: BrandContext): string {
 
 function stripEmbeddedImageData(value: string) {
   return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
-}
-
-/**
- * Build messages array from chat history and current message
- */
-export function buildMessages(
-  chatHistory: ChatMessage[],
-  currentMessage: string,
-  canvasContext: CanvasContext,
-): Array<{ role: "user" | "assistant"; content: string }> {
-  const messages: Array<{ role: "user" | "assistant"; content: string }> = [];
-
-  const formattedHistory = chatHistory.slice(-MAX_RECENT_HISTORY_MESSAGES).flatMap((msg) => {
-    const textContent = formatHistoryMessageContent(msg.role, msg.content);
-    return textContent.trim() ? [{ role: msg.role, content: textContent }] : [];
-  });
-  let historyChars = 0;
-  for (const msg of formattedHistory.reverse()) {
-    const remainingChars = MAX_RECENT_HISTORY_CHARS - historyChars;
-    if (remainingChars <= 0) break;
-    if (msg.content.length > remainingChars) {
-      if (messages.length === 0) {
-        messages.push({ ...msg, content: msg.content.slice(0, remainingChars) });
-      }
-      break;
-    }
-    messages.push(msg);
-    historyChars += msg.content.length;
-  }
-  messages.reverse();
-
-  // Add current message with canvas context summary
-  const contextNote =
-    canvasContext.shapes.length > 0
-      ? `\n\n[Canvas: ${canvasContext.shapes.length} shapes on canvas]`
-      : "\n\n[Canvas: empty]";
-
-  // Enrich with selected shape details
-  const selectionNote = formatSelectedShapes(canvasContext);
-
-  messages.push({
-    role: "user",
-    content: currentMessage + contextNote + selectionNote,
-  });
-
-  return messages;
-}
-
-function formatHistoryMessageContent(
-  role: ChatMessage["role"],
-  content: ChatMessage["content"],
-): string {
-  if (typeof content === "string") {
-    return role === "assistant" ? stripServerGenerationTaskClaims(content) : content;
-  }
-
-  return content
-    .map((segment) => {
-      if (segment.type === "text") {
-        return role === "assistant"
-          ? stripServerGenerationTaskClaims(segment.content)
-          : segment.content;
-      }
-      if (role === "user" && segment.type === "references") {
-        return formatReferencesHistorySegment(segment);
-      }
-      return "";
-    })
-    .filter((text) => text.trim().length > 0)
-    .join("\n");
-}
-
-function formatReferencesHistorySegment(
-  segment: Extract<AgentMessageSegment, { type: "references" }>,
-): string {
-  const items = segment.items.map((item) => {
-    const parts = [
-      item.label || item.id,
-      `source=${item.source}`,
-      item.mediaType ? `mediaType=${item.mediaType}` : "",
-      item.shapeId ? `shapeId=${item.shapeId}` : "",
-      item.url ? `url=${item.url}` : "",
-    ].filter(Boolean);
-    return `- ${parts.join(" ")}`;
-  });
-  return `[User references]\n${items.join("\n")}`;
-}
-
-/**
- * Format detailed info for selected shapes, injected into user message
- */
-function formatSelectedShapes(canvasContext: CanvasContext): string {
-  if (canvasContext.selectedShapeIds.length === 0) return "";
-
-  const selectedSet = new Set(canvasContext.selectedShapeIds);
-  const details: string[] = [];
-
-  for (const shape of canvasContext.shapes) {
-    if (!selectedSet.has(shape.id)) continue;
-
-    let desc = `${shape.id} (${shape.type}, ${shape.w}x${shape.h}`;
-    if (shape.props) {
-      const propsStr = Object.entries(shape.props)
-        .map(([k, v]) => `${k}: ${typeof v === "string" ? `"${v}"` : v}`)
-        .join(", ");
-      if (propsStr) desc += `, ${propsStr}`;
-    }
-    desc += ")";
-    details.push(desc);
-  }
-
-  if (details.length === 0) return "";
-  return `\n[Selected: ${details.join(", ")}]`;
 }

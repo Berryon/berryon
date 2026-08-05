@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-  resolve(import.meta.dirname, "../../drizzle/0022_agent_run_reviews.sql"),
+  resolve(import.meta.dirname, "../../drizzle/0024_agent_observability_reviews.sql"),
   "utf8",
 );
 

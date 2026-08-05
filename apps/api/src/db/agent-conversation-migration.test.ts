@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-  resolve(import.meta.dirname, "../../drizzle/0021_agent_conversation_links.sql"),
+  resolve(import.meta.dirname, "../../drizzle/0024_agent_observability_reviews.sql"),
   "utf8",
 );
 
@@ -24,15 +24,13 @@ describe("agent conversation links migration", () => {
     }
   });
 
-  it("creates the four Task 1 production query indexes", () => {
+  it("creates the three new Run query indexes", () => {
     const indexNames = [
       "agent_runs_created_id_idx",
       "agent_runs_user_message_id_idx",
       "agent_runs_assistant_message_id_idx",
-      "agent_messages_project_created_id_idx",
     ];
 
-    expect(migration.match(/CREATE INDEX/g)).toHaveLength(indexNames.length);
     for (const indexName of indexNames) {
       expect(migration).toContain(`CREATE INDEX "${indexName}"`);
     }

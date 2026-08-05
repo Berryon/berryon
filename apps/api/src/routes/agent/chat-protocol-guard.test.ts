@@ -20,7 +20,7 @@ const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
-    messages: { stream: (...args: unknown[]) => mockMessagesStream(...args) },
+    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
   })),
 }));
 
@@ -139,25 +139,21 @@ describe("Agent chat protocol guard", () => {
     expect(streamText).toContain("恢复为正常回复");
   });
 
-  it("pairs canonical unparsed tool_use content with an error tool_result", async () => {
-    const assistantContent = [
-      { type: "text", text: "<message>正在移动。</message>" },
-      {
-        type: "tool_use",
-        id: "toolu_canonical",
-        name: "move_shape",
-        input: { shapeId: "shape:1", x: 10, y: 20 },
-      },
-    ];
+  it("pairs rejected tool calls with an error tool_result", async () => {
     mockMessagesStream
-      .mockImplementationOnce(() => ({
-        ...createMockStreamWithTools("<message>正在移动。</message>", [], "tool_use"),
-        finalMessage: vi.fn().mockResolvedValue({
-          content: assistantContent,
-          stop_reason: "tool_use",
-          usage: { input_tokens: 10, output_tokens: 20 },
-        }),
-      }))
+      .mockImplementationOnce(() =>
+        createMockStreamWithTools(
+          "<message>正在移动。</message>\n[Generation task fake] image status=queued",
+          [
+            {
+              id: "toolu_canonical",
+              name: "move_shape",
+              input: { shapeId: "shape:1", x: 10, y: 20 },
+            },
+          ],
+          "tool_use",
+        ),
+      )
       .mockImplementationOnce(() =>
         createMockStreamWithTools("<message>无法执行该动作。</message>"),
       );

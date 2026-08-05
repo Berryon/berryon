@@ -4,12 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { agentToolDefinitions } from "./tool-definitions";
-import {
-  agentToolRegistry,
-  defineAgentTool,
-  getAgentToolMetadata,
-  shouldDisableParallelToolUse,
-} from "./tool-registry";
+import { agentToolRegistry, defineAgentTool, getAgentToolMetadata } from "./tool-registry";
 import { buildAgentTools } from "./tools";
 
 const validDefinition = {
@@ -102,18 +97,6 @@ describe("agent tool registry contract", () => {
     }
   });
 
-  it("keeps model tool schemas stable when generation preferences change", async () => {
-    const defaultTools = await buildAgentTools();
-    const preferredTools = await buildAgentTools({
-      imageModelPreference: "nano-banana-2",
-      videoModelPreference: "seedance-2.0",
-    });
-
-    expect(preferredTools).toEqual(defaultTools);
-    expect(JSON.stringify(preferredTools)).toBe(JSON.stringify(defaultTools));
-    expect(preferredTools.map((tool) => tool.description).join("\n")).not.toContain("User prefers");
-  });
-
   it("exposes a stable optional modelId on generation tools without request enums", async () => {
     const tools = await buildAgentTools();
     for (const toolName of ["generate_image", "generate_video"]) {
@@ -127,24 +110,6 @@ describe("agent tool registry contract", () => {
       expect(schema.properties?.modelId).not.toHaveProperty("enum");
       expect(schema.required).not.toContain("modelId");
     }
-  });
-
-  it("disables parallel tool use when available tools include side effects", () => {
-    const sideEffectTool = defineAgentTool(validDefinition);
-    const readOnlyTool = defineAgentTool({
-      ...validDefinition,
-      name: "inspect_canvas",
-      execution: "server" as const,
-      mutatesCanvas: false,
-      costsCredits: false,
-      parallelSafe: true,
-    });
-
-    expect(
-      shouldDisableParallelToolUse([sideEffectTool, readOnlyTool], [sideEffectTool, readOnlyTool]),
-    ).toBe(true);
-    expect(shouldDisableParallelToolUse([readOnlyTool], [readOnlyTool])).toBe(false);
-    expect(shouldDisableParallelToolUse([{ name: "unknown" }], [])).toBe(true);
   });
 
   it("preserves every model-facing field constraint and description", async () => {

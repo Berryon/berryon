@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const migrationPath = path.resolve(
   import.meta.dirname,
-  "../../drizzle/0023_agent_event_sequence.sql",
+  "../../drizzle/0024_agent_observability_reviews.sql",
 );
 
 describe("Agent event sequence migration", () => {

@@ -16,6 +16,11 @@ import type {
   ToolExecutionStatus,
 } from "./emit-action";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
+import {
+  type AgentProtocolViolation,
+  createServerClaimFilteringWriter,
+  detectAgentProtocolViolation,
+} from "./protocol-guard";
 import { AgentTextStreamParser } from "./stream-turn-parser";
 import { buildToolConfirmationRequest } from "./tool-confirmation";
 import { getAgentToolDefinition } from "./tool-registry";
@@ -53,6 +58,7 @@ interface StreamAndEmitTurnInput {
   telemetry: AgentTurnTelemetry;
   allowedToolNames: ReadonlySet<string>;
   toolResults?: AgentModelToolResult[];
+  userMessage?: string;
   abortSignal?: AbortSignal;
 }
 
@@ -65,6 +71,7 @@ export interface TurnResult {
   toolUseBlocks: ToolUseAction[];
   toolStatuses: ToolExecutionStatus[];
   confirmationRequests: ToolConfirmationRequest[];
+  protocolViolation?: AgentProtocolViolation | null;
   completion: AgentModelCompletion;
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
 }
@@ -77,12 +84,20 @@ export async function streamAndEmitTurn({
   telemetry,
   allowedToolNames,
   toolResults,
+  userMessage,
   abortSignal,
 }: StreamAndEmitTurnInput): Promise<TurnResult> {
   const toolResultTexts: Array<{ toolCallId: string; text: string }> = [];
   const turnCtx: EmitActionContext = { ...ctx, toolResultTexts };
-  const textParser = new AgentTextStreamParser(stream);
-  const modelTurn = session.streamTurn({ toolResults, signal: abortSignal });
+  const bufferedTextEvents: Array<{ event: string; data: string }> = [];
+  const textStream = createServerClaimFilteringWriter({
+    writeSSE: (event) => {
+      bufferedTextEvents.push(event);
+      return Promise.resolve();
+    },
+  });
+  const textParser = new AgentTextStreamParser(textStream);
+  const modelTurn = session.streamTurn({ toolResults, userMessage, signal: abortSignal });
 
   for await (const event of modelTurn) {
     if (abortSignal?.aborted || stream.aborted) break;
@@ -98,25 +113,44 @@ export async function streamAndEmitTurn({
     name: toolCall.name,
     input: toolCall.input,
   }));
+  const protocolViolation = detectAgentProtocolViolation({
+    rawText: textResult.rawText,
+    stopReason: completion.providerFinishReason ?? completion.finishReason,
+    toolNames: untrustedToolCalls.map((tool) => tool.name),
+  });
 
-  if (textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {
+  if (!protocolViolation && textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {
     const fallback = buildToolOnlyFallbackMessage(untrustedToolCalls);
-    await stream.writeSSE({ event: "text_segment_start", data: "{}" });
-    await stream.writeSSE({
+    await textStream.writeSSE({ event: "text_segment_start", data: "{}" });
+    await textStream.writeSSE({
       event: "message_delta",
       data: JSON.stringify({ text: fallback }),
     });
-    await stream.writeSSE({ event: "text_segment_end", data: "{}" });
+    await textStream.writeSSE({ event: "text_segment_end", data: "{}" });
     textResult.messageTexts.push(fallback);
     throwIfTurnAborted(abortSignal, stream);
   }
+  await textStream.flush();
 
-  const { toolUseBlocks, toolStatuses, confirmationRequests, abortedAfterDispatch } =
-    await executeToolCalls(untrustedToolCalls, stream, turnCtx, allowedToolNames, abortSignal);
+  if (!protocolViolation) {
+    for (const event of bufferedTextEvents) await stream.writeSSE(event);
+    throwIfTurnAborted(abortSignal, stream);
+  }
+
+  const execution = protocolViolation
+    ? {
+        toolUseBlocks: untrustedToolCalls.map(toPersistableToolUse),
+        toolStatuses: [],
+        confirmationRequests: [],
+        abortedAfterDispatch: false,
+      }
+    : await executeToolCalls(untrustedToolCalls, stream, turnCtx, allowedToolNames, abortSignal);
+  const { toolUseBlocks, toolStatuses, confirmationRequests, abortedAfterDispatch } = execution;
   const hasSubmittedAsyncGenerationTask = toolStatuses.some(
     (status) => status.status === "pending" && Boolean(status.generationTask),
   );
   const shouldContinue =
+    !protocolViolation &&
     confirmationRequests.length === 0 &&
     !hasSubmittedAsyncGenerationTask &&
     !abortedAfterDispatch &&
@@ -141,6 +175,7 @@ export async function streamAndEmitTurn({
       messageCount: telemetry.messageCount,
       toolCount: telemetry.toolCount,
       asyncGenerationSubmitted: hasSubmittedAsyncGenerationTask,
+      protocolViolation,
     },
     "agent model turn completed",
   );
@@ -158,6 +193,7 @@ export async function streamAndEmitTurn({
     toolUseBlocks,
     toolStatuses,
     confirmationRequests,
+    protocolViolation,
     completion,
     turnLogData: {
       model: identity.model,
@@ -183,6 +219,14 @@ export async function streamAndEmitTurn({
       shouldContinue,
     },
   };
+}
+
+function toPersistableToolUse(tool: UntrustedToolUseCall): ToolUseAction {
+  const input =
+    tool.input && typeof tool.input === "object" && !Array.isArray(tool.input)
+      ? (tool.input as Record<string, unknown>)
+      : {};
+  return { ...tool, input };
 }
 
 async function executeToolCalls(
