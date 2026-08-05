@@ -126,6 +126,7 @@ function toRecord(value: unknown): Record<string, unknown> {
 }
 
 chatRoute.post("/", async (c) => {
+  const requestReceivedAt = performance.now();
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
 
@@ -208,6 +209,10 @@ chatRoute.post("/", async (c) => {
     });
 
     return streamSSE(c, async (stream) => {
+      await stream.writeSSE({
+        event: "run_started",
+        data: JSON.stringify({ runId, model: "skill-router" }),
+      });
       await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
       await stream.writeSSE({
         event: "message_delta",
@@ -283,6 +288,7 @@ chatRoute.post("/", async (c) => {
   const modelRequest = sessionRequest.request;
   const contextBudget: ContextBudgetTelemetry = {
     ...sessionRequest.contextBudget,
+    preflightMs: performance.now() - requestReceivedAt,
     recentHistoryMessageCount: Math.max(0, modelRequest.initialMessages.length - 1),
     projectMemoryRevision: preparedMemory.telemetry.revision,
     projectMemoryChars: preparedMemory.telemetry.chars,

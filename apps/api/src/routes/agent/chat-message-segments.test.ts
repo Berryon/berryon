@@ -155,6 +155,7 @@ describe("Agent chat message segments", () => {
     const sseEvents = parseSSE(streamText);
 
     expect(sseEvents.map((event) => event.event)).toEqual([
+      "run_started",
       "text_segment_start",
       "message_delta",
       "text_segment_end",

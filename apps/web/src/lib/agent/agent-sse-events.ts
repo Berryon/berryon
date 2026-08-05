@@ -48,6 +48,15 @@ export function processSSEEvent(
       }
       break;
     }
+    case "run_started": {
+      try {
+        const parsed = JSON.parse(data) as { runId?: string };
+        if (parsed.runId) store.setActiveRunId(parsed.runId);
+      } catch {
+        // Skip malformed data
+      }
+      break;
+    }
     case "text_segment_start": {
       store.startTextSegment();
       break;

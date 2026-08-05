@@ -90,11 +90,12 @@ describe("Agent Chat Skill Runtime", () => {
 
   it("passes explicit Product Skill context to Anthropic SDK", async () => {
     const app = createTestApp();
-    await app.request("/chat", {
+    const res = await app.request("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...validRequestBody, selectedSkillId: "logo_design" }),
     });
+    await res.text();
 
     expect(mockMessagesStream).toHaveBeenCalledTimes(1);
     const call = mockMessagesStream.mock.calls[0][0];

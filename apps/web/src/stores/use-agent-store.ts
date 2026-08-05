@@ -115,6 +115,7 @@ interface AgentState {
   clearHistory: () => void;
   hydrateMessages: (messages: Array<{ role: string; content: AgentMessageSegment[] }>) => void;
   hydrateAgentEvents: (events: AgentEvent[]) => void;
+  setActiveRunId: (runId: string) => void;
   interrupt: () => void;
   appendAgentEvent: (event: AgentEvent) => void;
   updateAgentEvent: (event: AgentEvent) => void;
@@ -310,6 +311,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       agentEventsByRunId: eventsByRunId,
     });
   },
+
+  setActiveRunId: (runId) => set({ activeRunId: runId }),
 
   interrupt: () => {
     const { abortController } = get();

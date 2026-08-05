@@ -130,6 +130,50 @@ describe("agent runtime finalization", () => {
     expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("error");
   });
 
+  it("emits run_started as the first SSE event with run id and model", async () => {
+    const [userMessage] = await db
+      .insert(agentMessages)
+      .values({
+        projectId,
+        userId: "test-user-id",
+        role: "user",
+        content: [{ type: "text", content: "Start a run" }],
+      })
+      .returning({ id: agentMessages.id });
+    const [run] = await db
+      .insert(agentRuns)
+      .values({
+        projectId,
+        userId: "test-user-id",
+        userMessageId: userMessage.id,
+        model: "test-model",
+      })
+      .returning({ id: agentRuns.id });
+    const writeSSE = vi.fn();
+    const { aiService } = createMockServices();
+
+    await runAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+      adapter: createTextAdapter(),
+      request: createRequest("Start a run"),
+      runId: run.id,
+      userMessageId: userMessage.id,
+      projectId,
+      userId: "test-user-id",
+      userMessage: "Start a run",
+      aiService,
+    });
+
+    const firstEvent = writeSSE.mock.calls[0]?.[0];
+    expect(firstEvent).toEqual({
+      event: "run_started",
+      data: JSON.stringify({ runId: run.id, model: "test-model", preflightMs: null }),
+    });
+    const eventNames = writeSSE.mock.calls.map(([event]) => event.event);
+    expect(eventNames.at(-1)).toBe("done");
+    expect(eventNames).not.toContain("error");
+  });
+
   it("rolls back the assistant message when the run disappears before finalization", async () => {
     const [userMessage] = await db
       .insert(agentMessages)

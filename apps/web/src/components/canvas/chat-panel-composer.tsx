@@ -1,3 +1,4 @@
+import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -200,6 +201,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     if (!sent) return;
 
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+    queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
   }, [
     activeMoodboardId,
     canvasEditor,

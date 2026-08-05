@@ -32,6 +32,7 @@ export interface ContextBudgetTelemetry {
   taskSummaryCount: number;
   recentStepCount: number;
   truncated: boolean;
+  preflightMs?: number;
   recentHistoryMessageCount?: number;
   projectMemoryRevision?: number;
   projectMemoryChars?: number;
@@ -50,6 +51,9 @@ export function buildStepUsage(
     usage.estimated_context_tokens = contextBudget.estimatedInputTokens;
     usage.context_chars = contextBudget.contextChars;
     usage.context_truncated = contextBudget.truncated;
+    if (contextBudget.preflightMs !== undefined) {
+      usage.preflight_ms = Math.round(contextBudget.preflightMs);
+    }
     usage.recent_history_message_count = contextBudget.recentHistoryMessageCount ?? 0;
     usage.project_memory_revision = contextBudget.projectMemoryRevision ?? 0;
     usage.project_memory_chars = contextBudget.projectMemoryChars ?? 0;

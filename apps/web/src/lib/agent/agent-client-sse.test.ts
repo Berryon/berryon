@@ -28,6 +28,18 @@ test("processSSEEvent appends message deltas to the last assistant message", () 
   ]);
 });
 
+test("processSSEEvent sets the active run id on run_started", () => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "");
+
+  processSSEEvent(
+    ["event: run_started", 'data: {"runId":"run-abc","model":"MiniMax-M3"}'].join("\n"),
+    fakeEditor,
+  );
+
+  assert.equal(useAgentStore.getState().activeRunId, "run-abc");
+});
+
 test("processSSEEvent attaches the server-confirmed Brand Kit snapshot", () => {
   resetAgentStore();
   useAgentStore.getState().addMessage("assistant", "");

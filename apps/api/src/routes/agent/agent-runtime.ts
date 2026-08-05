@@ -96,6 +96,15 @@ export async function runAgentRuntime({
       });
     }
 
+    await stream.writeSSE({
+      event: "run_started",
+      data: JSON.stringify({
+        runId,
+        model: adapter.identity.model,
+        preflightMs: contextBudget?.preflightMs ?? null,
+      }),
+    });
+
     const modelSession = adapter.createSession(request);
     const emitCtx: EmitActionContext = {
       aiService,

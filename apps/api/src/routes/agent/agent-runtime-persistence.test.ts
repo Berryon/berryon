@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../db";
-import { agentEvents, agentRuns } from "../../db/schema";
+import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import { persistAgentTurn } from "./agent-runtime-persistence";
 import type { TurnResult } from "./stream-turn";
@@ -19,6 +19,34 @@ describe("agent runtime event persistence", () => {
       .values({ projectId, userId: user.id, model: "test-model" })
       .returning({ id: agentRuns.id });
     runId = run.id;
+  });
+
+  it("persists preflight_ms into the step usage when context budget carries it", async () => {
+    await persistAgentTurn({
+      runId,
+      turnIndex: 0,
+      projectId,
+      userId: "test-user-id",
+      identity: { provider: "test", protocol: "test", model: "test-model" },
+      turnResult: createTurnResult(),
+      contextBudget: {
+        estimatedInputTokens: 100,
+        contextChars: 200,
+        maxContextChars: 12000,
+        shapeCount: 0,
+        selectedShapeCount: 0,
+        taskSummaryCount: 0,
+        recentStepCount: 0,
+        truncated: false,
+        preflightMs: 321,
+      },
+    });
+
+    const [step] = await db
+      .select({ usage: agentSteps.usage })
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, runId));
+    expect(step?.usage).toMatchObject({ preflightMs: 321 });
   });
 
   it("persists a complete correlated turn trace atomically", async () => {

@@ -203,6 +203,9 @@ function buildStepUsage(
           estimatedContextTokens: contextBudget.estimatedInputTokens,
           contextChars: contextBudget.contextChars,
           contextTruncated: contextBudget.truncated,
+          ...(typeof contextBudget.preflightMs === "number"
+            ? { preflightMs: Math.round(contextBudget.preflightMs) }
+            : {}),
         }
       : {}),
   };

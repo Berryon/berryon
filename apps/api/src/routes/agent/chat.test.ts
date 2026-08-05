@@ -270,11 +270,12 @@ describe("Agent Chat Route", () => {
 
     it("should pass system prompt with XML format docs and tools to Anthropic SDK", async () => {
       const app = createTestApp();
-      await app.request("/chat", {
+      const res = await app.request("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(validRequestBody),
       });
+      await res.text();
 
       expect(mockMessagesStream).toHaveBeenCalledTimes(1);
       const call = mockMessagesStream.mock.calls[0][0];
@@ -434,11 +435,12 @@ describe("Agent Chat Route", () => {
       `);
 
       const app = createTestApp();
-      await app.request("/chat", {
+      const res = await app.request("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(validRequestBody),
       });
+      await res.text();
 
       const call = mockMessagesStream.mock.calls[0][0];
       expect(call.messages).toHaveLength(3);
