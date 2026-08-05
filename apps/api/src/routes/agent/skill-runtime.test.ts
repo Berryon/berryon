@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { routeProductSkill } from "./skill-runtime";
+import { getProductSkillDefinition } from "./skill-registry";
+import { filterToolsForSkill, routeProductSkill } from "./skill-runtime";
 
 describe("product skill runtime router", () => {
   it("routes explicit Skill chips deterministically", () => {
@@ -56,6 +57,26 @@ describe("product skill runtime router", () => {
       "instagram_post",
       "cross_platform_adaptation",
     ]);
+  });
+
+  it("filters the model tool set to the routed skill allowed tools", () => {
+    const tools = [
+      { name: "generate_image", description: "gen" },
+      { name: "arrange_shapes", description: "arrange" },
+      { name: "delete_shape", description: "delete" },
+    ];
+    const logo = getProductSkillDefinition("logo_design");
+    const filtered = filterToolsForSkill(tools, logo);
+
+    expect(filtered.map((tool) => tool.name)).toEqual(["generate_image"]);
+  });
+
+  it("keeps the full tool set when no skill is routed", () => {
+    const tools = [
+      { name: "generate_image", description: "gen" },
+      { name: "delete_shape", description: "delete" },
+    ];
+    expect(filterToolsForSkill(tools, undefined)).toEqual(tools);
   });
 
   it("does not force Skill routing for unrelated inspection requests", () => {

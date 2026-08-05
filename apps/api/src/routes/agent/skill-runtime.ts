@@ -69,6 +69,15 @@ export function routeProductSkill({
   return { kind: "none", confidence: 0, candidates: [] };
 }
 
+export function filterToolsForSkill<T extends { name: string }>(
+  tools: readonly T[],
+  skill: ProductSkillDefinition | undefined,
+): T[] {
+  if (!skill) return [...tools];
+  const allowed = new Set(skill.allowedTools);
+  return tools.filter((tool) => allowed.has(tool.name));
+}
+
 export function buildProductSkillSystemBlock(
   routeResult: ProductSkillRouteResult,
 ): AgentSystemBlock | null {

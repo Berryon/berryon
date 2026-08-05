@@ -42,6 +42,7 @@ import type { AgentRecentStepSummary } from "./prompt";
 import {
   buildProductSkillChoiceMessage,
   buildProductSkillSystemBlock,
+  filterToolsForSkill,
   routeProductSkill,
 } from "./skill-runtime";
 import { buildAgentTools } from "./tools";
@@ -271,11 +272,18 @@ chatRoute.post("/", async (c) => {
   ]);
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools();
+  const routeTools = filterToolsForSkill(agentTools, skillRoute.skill);
+  if (skillRoute.skill && routeTools.length === 0) {
+    chatLogger.warn(
+      { skillId: skillRoute.skill.id, allowedTools: skillRoute.skill.allowedTools },
+      "product skill matched no registered tools; falling back to full tool set",
+    );
+  }
   const sessionRequest = buildAgentSessionRequest({
     chatHistory,
     currentMessage: body.message,
     canvasContext: body.canvasContext,
-    tools: agentTools,
+    tools: routeTools.length > 0 ? routeTools : agentTools,
     brandContext: brandContext ?? undefined,
     modelPreferences: body.generationOverrides,
     recentSteps,
