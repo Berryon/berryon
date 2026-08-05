@@ -4,8 +4,17 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
+import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type DragEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useValue } from "tldraw";
@@ -28,6 +37,10 @@ const EMPTY_DOCUMENT: SerializedComposerDocument = {
   references: [],
 };
 
+function isFileDrag(types: readonly string[]) {
+  return types.includes("Files");
+}
+
 function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
 }
@@ -49,8 +62,10 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const [document, setDocument] = useState(EMPTY_DOCUMENT);
   const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
+  const referenceDragDepthRef = useRef(0);
   const captureCanvasSelectionRef = useRef(false);
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
+  const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
@@ -115,24 +130,26 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   );
 
   const handleReferenceFiles = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.currentTarget.files ?? []).filter((file) =>
-        file.type.startsWith("image/"),
-      );
-      event.currentTarget.value = "";
-      if (!projectId || files.length === 0) return;
+    (files: readonly File[]) => {
+      const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+      if (!projectId || imageFiles.length === 0) return;
 
       const slots = MAX_AGENT_REFERENCE_IMAGES - document.references.length;
       if (slots <= 0) {
         toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
         return;
       }
-      const references = files.slice(0, slots).map(createUploadingReferenceImage);
+      const references = imageFiles.slice(0, slots).map(createUploadingReferenceImage);
       insertReferences(references);
 
+      if (imageFiles.length > slots) {
+        toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
+      }
+
       for (const reference of references) {
-        if (!reference.file) continue;
-        void uploadReferenceImageFile({ projectId, file: reference.file })
+        const file = reference.file;
+        if (!file) continue;
+        void uploadReferenceImageFile({ projectId, file })
           .then((uploaded) => {
             composerEditorRef.current?.updateReference(reference.id, {
               url: uploaded.r2Url,
@@ -150,6 +167,57 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
       }
     },
     [document.references.length, insertReferences, projectId, t],
+  );
+
+  const handleReferenceInputChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.currentTarget.files ?? []);
+      event.currentTarget.value = "";
+      handleReferenceFiles(files);
+    },
+    [handleReferenceFiles],
+  );
+
+  const canAcceptReferenceDrop =
+    !composerDisabled && !!projectId && document.references.length < MAX_AGENT_REFERENCE_IMAGES;
+
+  const handleReferenceDragEnter = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (!isFileDrag(event.dataTransfer.types)) return;
+      event.preventDefault();
+      referenceDragDepthRef.current += 1;
+      if (canAcceptReferenceDrop) setIsReferenceDragActive(true);
+    },
+    [canAcceptReferenceDrop],
+  );
+
+  const handleReferenceDragOver = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (!isFileDrag(event.dataTransfer.types)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = canAcceptReferenceDrop ? "copy" : "none";
+    },
+    [canAcceptReferenceDrop],
+  );
+
+  const handleReferenceDragLeave = useCallback((event: DragEvent<HTMLDivElement>) => {
+    if (!isFileDrag(event.dataTransfer.types)) return;
+    event.preventDefault();
+    referenceDragDepthRef.current = Math.max(0, referenceDragDepthRef.current - 1);
+    if (referenceDragDepthRef.current === 0) setIsReferenceDragActive(false);
+  }, []);
+
+  const handleReferenceDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (!isFileDrag(event.dataTransfer.types)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      referenceDragDepthRef.current = 0;
+      setIsReferenceDragActive(false);
+      if (composerDisabled || !projectId) return;
+      handleReferenceFiles(Array.from(event.dataTransfer.files));
+    },
+    [composerDisabled, handleReferenceFiles, projectId],
   );
 
   const handlePickReferenceFromCanvas = useCallback(() => {
@@ -249,11 +317,15 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         accept="image/*"
         multiple
         className="sr-only"
-        onChange={handleReferenceFiles}
+        onChange={handleReferenceInputChange}
       />
       <div
         data-agent-composer-shell
-        className="overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
+        onDragEnter={handleReferenceDragEnter}
+        onDragOver={handleReferenceDragOver}
+        onDragLeave={handleReferenceDragLeave}
+        onDrop={handleReferenceDrop}
+        className="relative overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
       >
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
           <ChatComposerEditor
@@ -292,6 +364,15 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
           onSend={() => void handleSend()}
           onInterrupt={interrupt}
         />
+        {isReferenceDragActive ? (
+          <div
+            data-agent-reference-drop-overlay
+            className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-ring bg-background/95 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm"
+          >
+            <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
+            <span>{t("chat.dropReferenceImages")}</span>
+          </div>
+        ) : null}
       </div>
     </div>
   );

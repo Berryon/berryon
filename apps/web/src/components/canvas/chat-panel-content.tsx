@@ -1,7 +1,6 @@
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
-import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
@@ -34,7 +33,6 @@ export function ChatPanelContent() {
   const isWorking = useAgentStore((s) => s.isWorking);
   const editorRef = useAgentStore((s) => s.editorRef);
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const lastMessage = chatHistory[chatHistory.length - 1];
@@ -46,12 +44,6 @@ export function ChatPanelContent() {
       document.querySelector<HTMLElement>("[data-agent-composer-input]")?.focus();
     });
   };
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  });
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
     return (
@@ -97,7 +89,7 @@ export function ChatPanelContent() {
   }
 
   return (
-    <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+    <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
       {chatHistory.map((msg) => (
         <MessageBubble key={msg.id} message={msg} />
       ))}

@@ -119,6 +119,15 @@ test("chat panel composer keeps canvas references inline and independently remov
   assert.match(documentSource, /appendReference/);
 });
 
+test("chat panel composer uploads dropped image files as references", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+
+  assert.match(source, /onDrop=\{handleReferenceDrop\}/);
+  assert.match(source, /event\.dataTransfer\.files/);
+  assert.match(source, /handleReferenceFiles\(Array\.from\(event\.dataTransfer\.files\)\)/);
+  assert.match(source, /chat\.dropReferenceImages/);
+});
+
 test("home prompt fallbacks restore into the Agent composer", () => {
   const source = readFileSync(resolve(import.meta.dirname, "auto-generate-on-mount.tsx"), "utf8");
 
