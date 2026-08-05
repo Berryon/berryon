@@ -75,4 +75,51 @@ describe("agent context schema", () => {
       }),
     ).toThrow();
   });
+
+  it("rejects context collections beyond the schema caps", () => {
+    const base = {
+      selectedShapeIds: [] as string[],
+      viewportBounds: { x: 0, y: 0, w: 1280, h: 720 },
+    };
+    const shape = { id: "shape:1", type: "image", x: 0, y: 0, w: 100, h: 100 };
+
+    expect(() =>
+      agentContextSchema.parse({
+        ...base,
+        shapes: Array.from({ length: 501 }, () => ({ ...shape, id: `shape:${Math.random()}` })),
+      }),
+    ).toThrow(/at most 500/);
+
+    expect(() =>
+      agentContextSchema.parse({
+        ...base,
+        shapes: [],
+        selectedShapeIds: Array.from({ length: 101 }, (_, i) => `shape:${i}`),
+      }),
+    ).toThrow(/at most 100/);
+
+    expect(() =>
+      agentContextSchema.parse({
+        ...base,
+        shapes: [
+          {
+            ...shape,
+            props: Object.fromEntries(
+              Array.from({ length: 101 }, (_, i) => [`key:${i}`, "value"]),
+            ),
+          },
+        ],
+        selectedShapeIds: ["shape:1"],
+      }),
+    ).toThrow(/at most 100 keys/);
+
+    expect(() =>
+      agentContextSchema.parse({
+        ...base,
+        shapes: [{ ...shape, id: "x".repeat(4_001) }],
+        selectedShapeIds: ["shape:1"],
+      }),
+    ).toThrow(/at most 4000/);
+  });
+
 });
