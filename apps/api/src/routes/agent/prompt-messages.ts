@@ -40,7 +40,7 @@ export function buildMessages(
     canvasContext.shapes.length > 0
       ? `\n\n[Canvas: ${canvasContext.shapes.length} shapes on canvas]`
       : "\n\n[Canvas: empty]";
-  const selectionNote = formatSelectedShapes(canvasContext);
+  const selectionNote = formatSelectedShapeIds(canvasContext);
 
   messages.push({
     role: "user",
@@ -89,24 +89,10 @@ function formatReferencesHistorySegment(
   return `[User references]\n${items.join("\n")}`;
 }
 
-function formatSelectedShapes(canvasContext: AgentContextInput): string {
+function formatSelectedShapeIds(canvasContext: AgentContextInput): string {
   if (canvasContext.selectedShapeIds.length === 0) return "";
-
-  const selectedSet = new Set(canvasContext.selectedShapeIds);
-  const details: string[] = [];
-  for (const shape of canvasContext.shapes) {
-    if (!selectedSet.has(shape.id)) continue;
-
-    let description = `${shape.id} (${shape.type}, ${shape.w}x${shape.h}`;
-    if (shape.props) {
-      const properties = Object.entries(shape.props)
-        .map(([key, value]) => `${key}: ${typeof value === "string" ? `"${value}"` : value}`)
-        .join(", ");
-      if (properties) description += `, ${properties}`;
-    }
-    description += ")";
-    details.push(description);
-  }
-
-  return details.length > 0 ? `\n[Selected: ${details.join(", ")}]` : "";
+  const ids = canvasContext.selectedShapeIds.slice(0, MAX_SELECTED_ID_REFERENCE).join(", ");
+  return `\n[Selected: ${ids}]`;
 }
+
+const MAX_SELECTED_ID_REFERENCE = 100;

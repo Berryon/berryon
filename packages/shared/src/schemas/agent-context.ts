@@ -7,55 +7,72 @@ export const agentViewportBoundsSchema = z.object({
   h: z.number().positive(),
 });
 
+export const MAX_AGENT_CONTEXT_SHAPES = 500;
+export const MAX_AGENT_CONTEXT_SELECTED_IDS = 100;
+export const MAX_AGENT_CONTEXT_PROPS_KEYS = 100;
+export const MAX_AGENT_CONTEXT_STRING_VALUE = 4_000;
+export const MAX_AGENT_CONTEXT_ASSETS = 100;
+export const MAX_AGENT_CONTEXT_TASK_SUMMARIES = 50;
+
+const agentContextStringSchema = z.string().max(MAX_AGENT_CONTEXT_STRING_VALUE);
+
+const agentContextPropsSchema = z
+  .record(z.unknown())
+  .refine((value) => Object.keys(value).length <= MAX_AGENT_CONTEXT_PROPS_KEYS, {
+    message: `Shape props must have at most ${MAX_AGENT_CONTEXT_PROPS_KEYS} keys`,
+  });
+
 export const agentContextShapeSchema = z.object({
-  id: z.string(),
-  type: z.string(),
+  id: agentContextStringSchema,
+  type: agentContextStringSchema,
   x: z.number(),
   y: z.number(),
   w: z.number().nonnegative(),
   h: z.number().nonnegative(),
-  props: z.record(z.unknown()).optional(),
-  meta: z.record(z.unknown()).optional(),
+  props: agentContextPropsSchema.optional(),
+  meta: agentContextPropsSchema.optional(),
 });
 
 export const agentBrandKitSummarySchema = z.object({
-  brandName: z.string().optional(),
-  styleSummary: z.string().optional(),
-  colors: z.array(z.string()).default([]),
-  typography: z.string().optional(),
-  voice: z.string().optional(),
-  updatedAt: z.string().optional(),
+  brandName: agentContextStringSchema.optional(),
+  styleSummary: agentContextStringSchema.optional(),
+  colors: z.array(agentContextStringSchema).max(100).default([]),
+  typography: agentContextStringSchema.optional(),
+  voice: agentContextStringSchema.optional(),
+  updatedAt: agentContextStringSchema.optional(),
 });
 
 export const agentAssetMetadataSchema = z.object({
-  id: z.string(),
+  id: agentContextStringSchema,
   mediaType: z.enum(["image", "video"]).optional(),
-  url: z.string().optional(),
-  name: z.string().optional(),
+  url: agentContextStringSchema.optional(),
+  name: agentContextStringSchema.optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
-  mimeType: z.string().optional(),
-  source: z.string().optional(),
+  mimeType: agentContextStringSchema.optional(),
+  source: agentContextStringSchema.optional(),
 });
 
 export const agentTaskSummarySchema = z.object({
-  id: z.string(),
-  type: z.string(),
-  status: z.string(),
-  source: z.string().optional(),
-  prompt: z.string().optional(),
-  model: z.string().optional(),
+  id: agentContextStringSchema,
+  type: agentContextStringSchema,
+  status: agentContextStringSchema,
+  source: agentContextStringSchema.optional(),
+  prompt: agentContextStringSchema.optional(),
+  model: agentContextStringSchema.optional(),
   resultCount: z.number().int().nonnegative().optional(),
-  updatedAt: z.string().optional(),
+  updatedAt: agentContextStringSchema.optional(),
 });
 
 export const agentContextSchema = z.object({
-  shapes: z.array(agentContextShapeSchema),
-  selectedShapeIds: z.array(z.string()),
+  shapes: z.array(agentContextShapeSchema).max(MAX_AGENT_CONTEXT_SHAPES),
+  selectedShapeIds: z
+    .array(agentContextStringSchema)
+    .max(MAX_AGENT_CONTEXT_SELECTED_IDS),
   viewportBounds: agentViewportBoundsSchema,
   brandKit: agentBrandKitSummarySchema.optional(),
-  assets: z.array(agentAssetMetadataSchema).default([]),
-  taskSummaries: z.array(agentTaskSummarySchema).default([]),
+  assets: z.array(agentAssetMetadataSchema).max(MAX_AGENT_CONTEXT_ASSETS).default([]),
+  taskSummaries: z.array(agentTaskSummarySchema).max(MAX_AGENT_CONTEXT_TASK_SUMMARIES).default([]),
 });
 
 export type AgentContext = z.infer<typeof agentContextSchema>;

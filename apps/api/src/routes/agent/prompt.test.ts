@@ -358,7 +358,7 @@ describe("buildMessages", () => {
     expect(messages[0].content).toContain("https://cdn.berryon.art/reference.webp");
   });
 
-  it("should include selected shape details in user message", () => {
+  it("should reference selected shape ids in user message without duplicating details", () => {
     const ctx = {
       ...emptyCanvasContext,
       shapes: [
@@ -377,8 +377,8 @@ describe("buildMessages", () => {
     const messages = buildMessages([], "移动这个", ctx);
     expect(messages[0].content).toContain("[Selected:");
     expect(messages[0].content).toContain("shape:img1");
-    expect(messages[0].content).toContain("image");
-    expect(messages[0].content).toContain("300x400");
+    // Details are budgeted in the system block, not duplicated here.
+    expect(messages[0].content).not.toContain("example.com/img.png");
   });
 
   it("should not include selection note when nothing is selected", () => {
