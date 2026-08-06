@@ -240,6 +240,55 @@ describe("Agent Events Route", () => {
     expect(json.data.events[0].payload.text).toBe("Second run");
   });
 
+  it("returns only the latest run's events when querying by project", async () => {
+    const [firstRun] = await db
+      .insert(agentRuns)
+      .values({
+        projectId: testProject.id,
+        userId: testUser.id,
+        status: "completed",
+        model: "claude-sonnet-4-6",
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      })
+      .returning();
+    const [secondRun] = await db
+      .insert(agentRuns)
+      .values({
+        projectId: testProject.id,
+        userId: testUser.id,
+        status: "completed",
+        model: "claude-sonnet-4-6",
+        createdAt: new Date("2026-01-02T00:00:00.000Z"),
+      })
+      .returning();
+    await createAgentEvent({
+      runId: firstRun.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "First run" },
+    });
+    await createAgentEvent({
+      runId: secondRun.id,
+      projectId: testProject.id,
+      userId: testUser.id,
+      type: "text_segment",
+      payload: { role: "assistant", text: "Second run" },
+    });
+
+    const app = createTestApp();
+    const res = await app.request(`/events?projectId=${testProject.id}`);
+    expect(res.status).toBe(200);
+
+    const json = (await res.json()) as {
+      success: boolean;
+      data: { events: Array<{ runId: string; payload: { text: string } }> };
+    };
+    expect(json.data.events).toHaveLength(1);
+    expect(json.data.events[0].runId).toBe(secondRun.id);
+    expect(json.data.events[0].payload.text).toBe("Second run");
+  });
+
   it("rejects missing, ambiguous, unauthorized, and foreign access", async () => {
     const app = createTestApp();
     expect((await app.request("/events")).status).toBe(400);

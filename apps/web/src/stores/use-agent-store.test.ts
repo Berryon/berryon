@@ -58,6 +58,103 @@ test("useAgentStore increments the chat scroll request on demand", () => {
   assert.equal(useAgentStore.getState().chatScrollRequest, initial + 1);
 });
 
+test("useAgentStore hydrates persisted messages with stable ids and timestamps", () => {
+  resetAgentStore();
+
+  useAgentStore.getState().hydrateMessages([
+    {
+      id: "db-message-1",
+      role: "user",
+      content: [{ type: "text", content: "Hello" }],
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+    {
+      id: "db-message-2",
+      role: "assistant",
+      content: [{ type: "text", content: "Hi" }],
+      createdAt: "2026-01-01T00:01:00.000Z",
+    },
+  ]);
+
+  const state = useAgentStore.getState();
+  assert.deepEqual(
+    state.chatHistory.map((message) => message.id),
+    ["db-message-1", "db-message-2"],
+  );
+  assert.equal(state.chatHistory[0]!.timestamp, Date.parse("2026-01-01T00:00:00.000Z"));
+  assert.equal(state.chatHistory[0]!.segments[0]!.type, "text");
+});
+
+test("useAgentStore prepends older messages without duplicating ids", () => {
+  resetAgentStore();
+  useAgentStore.getState().hydrateMessages([
+    {
+      id: "db-message-2",
+      role: "user",
+      content: [{ type: "text", content: "Second" }],
+      createdAt: "2026-01-01T00:01:00.000Z",
+    },
+    {
+      id: "db-message-3",
+      role: "assistant",
+      content: [{ type: "text", content: "Third" }],
+      createdAt: "2026-01-01T00:02:00.000Z",
+    },
+  ]);
+
+  useAgentStore.getState().prependOlderMessages([
+    {
+      id: "db-message-0",
+      role: "user",
+      content: [{ type: "text", content: "First" }],
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+    {
+      id: "db-message-2",
+      role: "user",
+      content: [{ type: "text", content: "Duplicate" }],
+      createdAt: "2026-01-01T00:01:00.000Z",
+    },
+  ]);
+
+  assert.deepEqual(
+    useAgentStore.getState().chatHistory.map((message) => message.id),
+    ["db-message-0", "db-message-2", "db-message-3"],
+  );
+});
+
+test("useAgentStore appends newer messages without duplicating ids", () => {
+  resetAgentStore();
+  useAgentStore.getState().hydrateMessages([
+    {
+      id: "db-message-1",
+      role: "user",
+      content: [{ type: "text", content: "First" }],
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  ]);
+
+  useAgentStore.getState().appendNewerMessages([
+    {
+      id: "db-message-2",
+      role: "assistant",
+      content: [{ type: "text", content: "Second" }],
+      createdAt: "2026-01-01T00:01:00.000Z",
+    },
+    {
+      id: "db-message-1",
+      role: "user",
+      content: [{ type: "text", content: "Duplicate" }],
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  ]);
+
+  assert.deepEqual(
+    useAgentStore.getState().chatHistory.map((message) => message.id),
+    ["db-message-1", "db-message-2"],
+  );
+});
+
 test("useAgentStore appends agent events by run without mutating chat history", () => {
   resetAgentStore();
   const event: AgentEvent = {

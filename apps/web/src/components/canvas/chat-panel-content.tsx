@@ -1,5 +1,5 @@
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
-import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowRightIcon, CircleNotchIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,17 @@ import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
 const STARTER_PROMPTS = ["campaign", "directions", "plan"] as const;
 const SCROLL_FOLLOW_THRESHOLD = 48;
+const LOAD_OLDER_THRESHOLD = 80;
+
+interface ChatPanelContentProps {
+  hasOlderMessages: boolean;
+  hasNewerMessages: boolean;
+  isLoadingOlder: boolean;
+  isLoadingNewer: boolean;
+  onLoadOlder: () => void;
+  onLoadNewer: () => void;
+  olderMergeCount: number;
+}
 
 function hasVisibleAssistantResponse(message: ChatMessage | undefined) {
   if (!message || message.role !== "assistant") {
@@ -26,7 +37,15 @@ function hasVisibleAssistantResponse(message: ChatMessage | undefined) {
   );
 }
 
-export function ChatPanelContent() {
+export function ChatPanelContent({
+  hasOlderMessages,
+  hasNewerMessages,
+  isLoadingOlder,
+  isLoadingNewer,
+  onLoadOlder,
+  onLoadNewer,
+  olderMergeCount,
+}: ChatPanelContentProps) {
   const chatHistory = useAgentStore((s) => s.chatHistory);
   const agentEvents = useAgentStore((s) => {
     if (!s.activeRunId) return EMPTY_AGENT_EVENTS;
@@ -39,6 +58,8 @@ export function ChatPanelContent() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const lastScrollRequestRef = useRef(chatScrollRequest);
+  const lastOlderMergeRef = useRef(olderMergeCount);
+  const pendingOlderAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const followRef = useRef(false);
   const [isFollowEnabled, setIsFollowEnabled] = useState(false);
   const { t } = useTranslation("canvas");
@@ -57,7 +78,25 @@ export function ChatPanelContent() {
     if (!el) return;
     const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= SCROLL_FOLLOW_THRESHOLD;
     updateFollowEnabled(isAtBottom);
-  }, [updateFollowEnabled]);
+
+    if (el.scrollTop <= LOAD_OLDER_THRESHOLD) {
+      pendingOlderAnchorRef.current = { scrollHeight: el.scrollHeight, scrollTop: el.scrollTop };
+      if (hasOlderMessages && !isLoadingOlder) {
+        onLoadOlder();
+      }
+    }
+    if (isAtBottom && hasNewerMessages && !isLoadingNewer) {
+      onLoadNewer();
+    }
+  }, [
+    hasNewerMessages,
+    hasOlderMessages,
+    isLoadingNewer,
+    isLoadingOlder,
+    onLoadNewer,
+    onLoadOlder,
+    updateFollowEnabled,
+  ]);
 
   const handleJumpToBottom = useCallback(() => {
     const el = scrollRef.current;
@@ -98,6 +137,19 @@ export function ChatPanelContent() {
     el.scrollTop = el.scrollHeight;
     updateFollowEnabled(true);
   }, [chatScrollRequest, hasChatContent, updateFollowEnabled]);
+
+  // Keep the user's reading position stable when an older page is prepended:
+  // the scroll container's content grows above the current viewport, so
+  // compensate scrollTop by the height added since the load was triggered.
+  useLayoutEffect(() => {
+    if (olderMergeCount === lastOlderMergeRef.current) return;
+    lastOlderMergeRef.current = olderMergeCount;
+    const el = scrollRef.current;
+    const pending = pendingOlderAnchorRef.current;
+    if (!el || !pending) return;
+    pendingOlderAnchorRef.current = null;
+    el.scrollTop = pending.scrollTop + (el.scrollHeight - pending.scrollHeight);
+  }, [olderMergeCount]);
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
     return (
@@ -144,6 +196,14 @@ export function ChatPanelContent() {
 
   return (
     <div className="relative min-h-0 flex-1">
+      {isLoadingOlder ? (
+        <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center">
+          <div className="flex items-center gap-1.5 rounded-full border border-border/80 bg-popover/95 px-3 py-1 text-[11px] text-muted-foreground shadow-[0_8px_24px_hsl(var(--background)/0.25)]">
+            <CircleNotchIcon className="h-3 w-3 animate-spin" />
+            {t("chat.loadingOlderMessages")}
+          </div>
+        </div>
+      ) : null}
       <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto px-4 py-4">
         <div ref={contentRef} className="space-y-3">
           {chatHistory.map((msg) => (

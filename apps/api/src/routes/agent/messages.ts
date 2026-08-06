@@ -13,11 +13,40 @@ import { agentMessages, agentRuns, projectAgentMemories } from "../../db/schema"
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
-import { loadAgentMessageHistory } from "./message-history";
+import {
+  AGENT_MESSAGE_PAGE_LIMIT_MAX,
+  type AgentMessagePageCursor,
+  loadAgentMessagePage,
+} from "./message-history";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
+
+const messageCursorSchema = z.object({
+  createdAt: z.string(),
+  id: z.string().uuid(),
+});
 
 const querySchema = z.object({
   projectId: z.string().uuid(),
+  direction: z.enum(["older", "newer"]).default("older"),
+  limit: z.coerce.number().int().min(1).max(AGENT_MESSAGE_PAGE_LIMIT_MAX).optional(),
+  cursor: z
+    .string()
+    .optional()
+    .transform((raw, ctx): AgentMessagePageCursor | undefined => {
+      if (raw === undefined) return undefined;
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        const result = messageCursorSchema.safeParse(parsed);
+        if (!result.success) {
+          ctx.addIssue({ code: "custom", message: "Invalid cursor" });
+          return z.NEVER;
+        }
+        return result.data;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Invalid cursor" });
+        return z.NEVER;
+      }
+    }),
 });
 
 const messagesRoute = new Hono();
@@ -27,16 +56,25 @@ messagesRoute.get("/", async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
 
-  const parsed = querySchema.safeParse({ projectId: c.req.query("projectId") });
-  if (!parsed.success) return errors.badRequest(c, "Invalid projectId");
+  const parsed = querySchema.safeParse({
+    projectId: c.req.query("projectId"),
+    direction: c.req.query("direction"),
+    limit: c.req.query("limit"),
+    cursor: c.req.query("cursor"),
+  });
+  if (!parsed.success) return errors.badRequest(c, "Invalid messages query");
 
-  const { projectId } = parsed.data;
+  const { projectId, direction, limit, cursor } = parsed.data;
   const { error } = await verifyProjectAccess(c, projectId, session.user.id);
   if (error) return error;
 
-  const messages = (await loadAgentMessageHistory(projectId)).map(sanitizeStoredMessage);
+  const page = await loadAgentMessagePage(projectId, { direction, limit, cursor });
 
-  return ok(c, { messages });
+  return ok(c, {
+    messages: page.messages.map(sanitizeStoredMessage),
+    nextCursor: page.nextCursor,
+    hasMore: page.hasMore,
+  });
 });
 
 // DELETE / — Clear chat history for a project

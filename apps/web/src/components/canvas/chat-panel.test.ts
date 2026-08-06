@@ -155,7 +155,17 @@ test("chat panel sticks to the latest message and offers a jump-to-bottom button
     contentSource,
     /if \(!el \|\| !content \|\| !hasChatContent\) return;\s*el\.scrollTop/,
   );
-  assert.match(panelSource, /hydrateMessages\(dbMessages\);\s*requestChatScrollToBottom\(\)/);
+  assert.match(panelSource, /hydrateMessages\(dbPage\.messages\)/);
+  assert.match(panelSource, /fetchAgentMessagePage\(projectId, \{/);
+  assert.match(panelSource, /direction: "older"/);
+  assert.match(panelSource, /direction: "newer"/);
+  assert.match(panelSource, /prependOlderMessages\(page\.messages\)/);
+  assert.match(panelSource, /appendNewerMessages\(page\.messages\)/);
+  assert.match(panelSource, /hasOlderMessages=\{hasMoreOlder\}/);
+  assert.match(contentSource, /LOAD_OLDER_THRESHOLD/);
+  assert.match(contentSource, /onLoadOlder\(\)/);
+  assert.match(contentSource, /pendingOlderAnchorRef/);
+  assert.match(contentSource, /el\.scrollTop = pending\.scrollTop/);
   assert.match(composerSource, /requestChatScrollToBottom\(\)/);
 });
 

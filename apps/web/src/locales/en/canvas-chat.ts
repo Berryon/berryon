@@ -42,6 +42,7 @@ export const chat = {
   uploadReference: "Upload image",
   dropReferenceImages: "Drop to upload as reference images",
   scrollToBottom: "Jump to latest",
+  loadingOlderMessages: "Loading earlier messages…",
   pickCanvasReference: "Pick from canvas",
   useSelectedCanvasReferences: "Use selected canvas images",
   referenceImageLabel: "Reference",

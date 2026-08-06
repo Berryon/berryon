@@ -1,6 +1,11 @@
 import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentEvents } from "@/hooks/use-agent-events";
-import { useAgentMessages, useClearAgentMessages } from "@/hooks/use-agent-messages";
+import {
+  type AgentMessagePageCursor,
+  fetchAgentMessagePage,
+  useAgentMessages,
+  useClearAgentMessages,
+} from "@/hooks/use-agent-messages";
 import { cn } from "@/lib/utils";
 import {
   AGENT_PANEL_MAX_WIDTH,
@@ -43,6 +48,8 @@ function ChatPanelExpanded() {
     closePanel,
     clearHistory,
     hydrateMessages,
+    prependOlderMessages,
+    appendNewerMessages,
     requestChatScrollToBottom,
     chatHistory,
     agentPanelWidth,
@@ -55,9 +62,7 @@ function ChatPanelExpanded() {
   const setChatComposerMode = useAgentStore((s) => s.setChatComposerMode);
   const isWorking = useAgentStore((s) => s.isWorking);
   const { t } = useTranslation("canvas");
-  const { data: dbMessages, isError: isMessageHistoryError } = useAgentMessages(
-    projectId ?? undefined,
-  );
+  const { data: dbPage, isError: isMessageHistoryError } = useAgentMessages(projectId ?? undefined);
   useAgentEvents(projectId ?? undefined);
   const clearMutation = useClearAgentMessages(projectId ?? undefined);
   // Track which projectId we last hydrated for
@@ -65,6 +70,15 @@ function ChatPanelExpanded() {
   const resizeDragRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [isMessageHistoryReady, setIsMessageHistoryReady] = useState(false);
+  const [olderCursor, setOlderCursor] = useState<AgentMessagePageCursor | null>(null);
+  const [newerCursor, setNewerCursor] = useState<AgentMessagePageCursor | null>(null);
+  const [hasMoreOlder, setHasMoreOlder] = useState(false);
+  const [hasMoreNewer, setHasMoreNewer] = useState(false);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const [isLoadingNewer, setIsLoadingNewer] = useState(false);
+  const [olderMergeCount, setOlderMergeCount] = useState(0);
+  const loadingOlderRef = useRef(false);
+  const loadingNewerRef = useRef(false);
 
   // When projectId changes, clear store so new project's messages can hydrate
   useEffect(() => {
@@ -72,6 +86,10 @@ function ChatPanelExpanded() {
       clearHistory();
       hydratedProjectRef.current = null;
       setIsMessageHistoryReady(false);
+      setOlderCursor(null);
+      setNewerCursor(null);
+      setHasMoreOlder(false);
+      setHasMoreNewer(false);
       const savedMode = window.localStorage.getItem("berryon-chat-composer-mode");
       if (savedMode) {
         try {
@@ -93,25 +111,80 @@ function ChatPanelExpanded() {
   // Hydrate store from DB when we have messages for current project
   useEffect(() => {
     if (!projectId || hydratedProjectRef.current === projectId) return;
-    if (dbMessages && dbMessages.length > 0) {
+    if (dbPage && dbPage.messages.length > 0) {
       hydratedProjectRef.current = projectId;
-      hydrateMessages(dbMessages);
+      hydrateMessages(dbPage.messages);
+      const first = dbPage.messages[0];
+      const last = dbPage.messages.at(-1);
+      setOlderCursor(first ? { createdAt: first.createdAt, id: first.id } : null);
+      setNewerCursor(last ? { createdAt: last.createdAt, id: last.id } : null);
+      setHasMoreOlder(dbPage.hasMore);
+      setHasMoreNewer(false);
       requestChatScrollToBottom();
       setIsMessageHistoryReady(true);
-    } else if (dbMessages && dbMessages.length === 0) {
+    } else if (dbPage && dbPage.messages.length === 0) {
       // DB returned empty — mark as hydrated to avoid re-checking
       hydratedProjectRef.current = projectId;
+      setOlderCursor(null);
+      setNewerCursor(null);
+      setHasMoreOlder(false);
+      setHasMoreNewer(false);
       requestChatScrollToBottom();
       setIsMessageHistoryReady(true);
     } else if (isMessageHistoryError) {
       hydratedProjectRef.current = projectId;
+      setOlderCursor(null);
+      setNewerCursor(null);
+      setHasMoreOlder(false);
+      setHasMoreNewer(false);
       requestChatScrollToBottom();
       setIsMessageHistoryReady(true);
     }
-  }, [projectId, dbMessages, hydrateMessages, isMessageHistoryError, requestChatScrollToBottom]);
+  }, [projectId, dbPage, hydrateMessages, isMessageHistoryError, requestChatScrollToBottom]);
+
+  const loadOlderMessages = useCallback(async () => {
+    if (!projectId || loadingOlderRef.current || !hasMoreOlder || !olderCursor) return;
+    loadingOlderRef.current = true;
+    setIsLoadingOlder(true);
+    try {
+      const page = await fetchAgentMessagePage(projectId, {
+        direction: "older",
+        cursor: olderCursor,
+      });
+      prependOlderMessages(page.messages);
+      setOlderCursor(page.nextCursor);
+      setHasMoreOlder(page.hasMore);
+      setOlderMergeCount((count) => count + 1);
+    } finally {
+      loadingOlderRef.current = false;
+      setIsLoadingOlder(false);
+    }
+  }, [hasMoreOlder, olderCursor, prependOlderMessages, projectId]);
+
+  const loadNewerMessages = useCallback(async () => {
+    if (!projectId || loadingNewerRef.current || !hasMoreNewer || !newerCursor) return;
+    loadingNewerRef.current = true;
+    setIsLoadingNewer(true);
+    try {
+      const page = await fetchAgentMessagePage(projectId, {
+        direction: "newer",
+        cursor: newerCursor,
+      });
+      appendNewerMessages(page.messages);
+      setNewerCursor(page.nextCursor);
+      setHasMoreNewer(page.hasMore);
+    } finally {
+      loadingNewerRef.current = false;
+      setIsLoadingNewer(false);
+    }
+  }, [appendNewerMessages, hasMoreNewer, newerCursor, projectId]);
 
   const handleClear = useCallback(() => {
     clearHistory();
+    setOlderCursor(null);
+    setNewerCursor(null);
+    setHasMoreOlder(false);
+    setHasMoreNewer(false);
     clearMutation.mutate();
   }, [clearHistory, clearMutation]);
   const canClearHistory = chatHistory.length > 0 || hasAgentEvents;
@@ -229,7 +302,15 @@ function ChatPanelExpanded() {
         </div>
       </div>
 
-      <ChatPanelContent />
+      <ChatPanelContent
+        hasOlderMessages={hasMoreOlder}
+        hasNewerMessages={hasMoreNewer}
+        isLoadingOlder={isLoadingOlder}
+        isLoadingNewer={isLoadingNewer}
+        onLoadOlder={loadOlderMessages}
+        onLoadNewer={loadNewerMessages}
+        olderMergeCount={olderMergeCount}
+      />
 
       <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />

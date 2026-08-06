@@ -124,7 +124,30 @@ interface AgentState {
   setWorking: (working: boolean) => void;
   setAbortController: (controller: AbortController | null) => void;
   clearHistory: () => void;
-  hydrateMessages: (messages: Array<{ role: string; content: AgentMessageSegment[] }>) => void;
+  hydrateMessages: (
+    messages: Array<{
+      id: string;
+      role: string;
+      content: AgentMessageSegment[];
+      createdAt: string;
+    }>,
+  ) => void;
+  prependOlderMessages: (
+    messages: Array<{
+      id: string;
+      role: string;
+      content: AgentMessageSegment[];
+      createdAt: string;
+    }>,
+  ) => void;
+  appendNewerMessages: (
+    messages: Array<{
+      id: string;
+      role: string;
+      content: AgentMessageSegment[];
+      createdAt: string;
+    }>,
+  ) => void;
   hydrateAgentEvents: (events: AgentEvent[]) => void;
   setActiveRunId: (runId: string) => void;
   interrupt: () => void;
@@ -145,6 +168,20 @@ interface AgentState {
 
 function generateId(): string {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function toChatMessage(message: {
+  id: string;
+  role: string;
+  content: AgentMessageSegment[];
+  createdAt: string;
+}): ChatMessage {
+  return {
+    id: message.id,
+    role: message.role as "user" | "assistant",
+    segments: message.content,
+    timestamp: Date.parse(message.createdAt) || Date.now(),
+  };
 }
 
 export const useAgentStore = create<AgentState>()((set, get) => ({
@@ -319,15 +356,23 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       agentEventsByRunId: {},
     }),
 
-  hydrateMessages: (messages) => {
-    const hydrated: ChatMessage[] = messages.map((m) => ({
-      id: generateId(),
-      role: m.role as "user" | "assistant",
-      segments: m.content,
-      timestamp: Date.now(),
-    }));
-    set({ chatHistory: hydrated });
-  },
+  hydrateMessages: (messages) => set({ chatHistory: messages.map(toChatMessage) }),
+
+  prependOlderMessages: (messages) =>
+    set((state) => {
+      const existingIds = new Set(state.chatHistory.map((message) => message.id));
+      const fresh = messages.filter((message) => !existingIds.has(message.id)).map(toChatMessage);
+      if (fresh.length === 0) return state;
+      return { chatHistory: [...fresh, ...state.chatHistory] };
+    }),
+
+  appendNewerMessages: (messages) =>
+    set((state) => {
+      const existingIds = new Set(state.chatHistory.map((message) => message.id));
+      const fresh = messages.filter((message) => !existingIds.has(message.id)).map(toChatMessage);
+      if (fresh.length === 0) return state;
+      return { chatHistory: [...state.chatHistory, ...fresh] };
+    }),
 
   hydrateAgentEvents: (events) => {
     const eventsByRunId: Record<string, AgentEvent[]> = {};

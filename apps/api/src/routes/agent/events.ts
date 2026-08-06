@@ -68,16 +68,27 @@ eventsRoute.get("/", async (c) => {
     const { error } = await verifyProjectAccess(c, parsed.data.projectId, session.user.id);
     if (error) return error;
 
-    const rows = await db
-      .select()
-      .from(agentEvents)
-      .where(
-        and(
-          eq(agentEvents.projectId, parsed.data.projectId),
-          eq(agentEvents.userId, session.user.id),
-        ),
-      )
-      .orderBy(asc(agentEvents.sequence));
+    const latestRun = await db.query.agentRuns.findFirst({
+      where: and(
+        eq(agentRuns.projectId, parsed.data.projectId),
+        eq(agentRuns.userId, session.user.id),
+      ),
+      orderBy: (runs, { desc }) => [desc(runs.createdAt), desc(runs.id)],
+    });
+
+    const rows = latestRun
+      ? await db
+          .select()
+          .from(agentEvents)
+          .where(
+            and(
+              eq(agentEvents.projectId, parsed.data.projectId),
+              eq(agentEvents.userId, session.user.id),
+              eq(agentEvents.runId, latestRun.id),
+            ),
+          )
+          .orderBy(asc(agentEvents.sequence))
+      : [];
 
     return ok(c, { events: mapEvents(rows) });
   }

@@ -66,6 +66,27 @@ async function insertMessageSegments(
   `);
 }
 
+async function insertMessagesInRange(projectId: string, userId: string, count: number) {
+  const db = getDb();
+  await db.execute(sql`
+    INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
+    SELECT
+      ${projectId},
+      ${userId},
+      'user',
+      jsonb_build_array(
+        jsonb_build_object(
+          'type',
+          'text',
+          'content',
+          'Message ' || lpad(sequence::text, 2, '0')
+        )
+      ),
+      TIMESTAMPTZ '2026-01-01 00:00:00+00' + sequence * INTERVAL '1 second'
+    FROM generate_series(0, ${count - 1}) AS sequence
+  `);
+}
+
 async function insertRuntimeHistory(projectId: string, userId: string) {
   const db = getDb();
   const [run] = await db
@@ -213,6 +234,142 @@ describe("Agent Messages Route", () => {
       const app = createTestApp();
       const res = await app.request("/messages");
       expect(res.status).toBe(400);
+    });
+
+    it("returns the newest page by default with cursor metadata", async () => {
+      await insertMessagesInRange(testProject.id, testUser.id, 45);
+
+      const app = createTestApp();
+      const res = await app.request(`/messages?projectId=${testProject.id}`);
+      expect(res.status).toBe(200);
+
+      const json = (await res.json()) as {
+        success: boolean;
+        data: {
+          messages: Array<{ content: Array<{ content: string }> }>;
+          nextCursor: { createdAt: string; id: string } | null;
+          hasMore: boolean;
+        };
+      };
+      expect(json.data.messages).toHaveLength(20);
+      expect(json.data.hasMore).toBe(true);
+      expect(json.data.nextCursor).toEqual({
+        createdAt: expect.any(String),
+        id: expect.any(String),
+      });
+      expect(json.data.messages[0]!.content).toEqual([{ type: "text", content: "Message 25" }]);
+      expect(json.data.messages.at(-1)!.content).toEqual([{ type: "text", content: "Message 44" }]);
+    });
+
+    it("pages backward through older messages using the returned cursor", async () => {
+      await insertMessagesInRange(testProject.id, testUser.id, 45);
+
+      const app = createTestApp();
+      const firstJson = (await (
+        await app.request(`/messages?projectId=${testProject.id}`)
+      ).json()) as {
+        data: {
+          messages: Array<{ content: Array<{ content: string }> }>;
+          nextCursor: { createdAt: string; id: string } | null;
+        };
+      };
+
+      const cursor = encodeURIComponent(JSON.stringify(firstJson.data.nextCursor));
+      const olderRes = await app.request(
+        `/messages?projectId=${testProject.id}&direction=older&cursor=${cursor}`,
+      );
+      expect(olderRes.status).toBe(200);
+      const olderJson = (await olderRes.json()) as {
+        data: {
+          messages: Array<{ content: Array<{ content: string }> }>;
+          nextCursor: { createdAt: string; id: string } | null;
+          hasMore: boolean;
+        };
+      };
+
+      expect(olderJson.data.messages).toHaveLength(20);
+      expect(olderJson.data.hasMore).toBe(true);
+      expect(olderJson.data.messages[0]!.content).toEqual([
+        { type: "text", content: "Message 05" },
+      ]);
+      expect(olderJson.data.messages.at(-1)!.content).toEqual([
+        { type: "text", content: "Message 24" },
+      ]);
+
+      const olderCursor = encodeURIComponent(JSON.stringify(olderJson.data.nextCursor));
+      const lastRes = await app.request(
+        `/messages?projectId=${testProject.id}&direction=older&cursor=${olderCursor}`,
+      );
+      const lastJson = (await lastRes.json()) as {
+        data: {
+          messages: Array<{ content: Array<{ content: string }> }>;
+          nextCursor: { createdAt: string; id: string } | null;
+          hasMore: boolean;
+        };
+      };
+
+      expect(lastJson.data.messages).toHaveLength(5);
+      expect(lastJson.data.hasMore).toBe(false);
+      expect(lastJson.data.nextCursor).toBeNull();
+      expect(lastJson.data.messages[0]!.content).toEqual([{ type: "text", content: "Message 00" }]);
+      expect(lastJson.data.messages.at(-1)!.content).toEqual([
+        { type: "text", content: "Message 04" },
+      ]);
+    });
+
+    it("pages forward through newer messages from a cursor", async () => {
+      await insertMessagesInRange(testProject.id, testUser.id, 30);
+
+      const app = createTestApp();
+      const firstJson = (await (
+        await app.request(`/messages?projectId=${testProject.id}`)
+      ).json()) as {
+        data: {
+          messages: Array<{ id: string; createdAt: string; content: Array<{ content: string }> }>;
+        };
+      };
+      const cursorMessage = firstJson.data.messages[5]!;
+      const cursor = encodeURIComponent(
+        JSON.stringify({ createdAt: cursorMessage.createdAt, id: cursorMessage.id }),
+      );
+
+      const res = await app.request(
+        `/messages?projectId=${testProject.id}&direction=newer&cursor=${cursor}`,
+      );
+      expect(res.status).toBe(200);
+
+      const json = (await res.json()) as {
+        data: {
+          messages: Array<{ id: string; content: Array<{ content: string }> }>;
+          nextCursor: unknown;
+          hasMore: boolean;
+        };
+      };
+      expect(json.data.messages).toHaveLength(14);
+      expect(json.data.hasMore).toBe(false);
+      expect(json.data.nextCursor).toBeNull();
+      expect(json.data.messages[0]!.id).toBe(firstJson.data.messages[6]!.id);
+      expect(json.data.messages[0]!.content).toEqual([{ type: "text", content: "Message 16" }]);
+      expect(json.data.messages.at(-1)!.content).toEqual([{ type: "text", content: "Message 29" }]);
+    });
+
+    it("rejects invalid cursors and out-of-range limits", async () => {
+      const app = createTestApp();
+      const base = `/messages?projectId=${testProject.id}`;
+
+      expect((await app.request(`${base}&cursor=not-json`)).status).toBe(400);
+      expect(
+        (
+          await app.request(
+            `${base}&direction=older&cursor=${encodeURIComponent(
+              JSON.stringify({ createdAt: "nope", id: "not-a-uuid" }),
+            )}`,
+          )
+        ).status,
+      ).toBe(400);
+      expect((await app.request(`${base}&limit=0`)).status).toBe(400);
+      expect((await app.request(`${base}&limit=51`)).status).toBe(400);
+      expect((await app.request(`${base}&direction=sideways`)).status).toBe(400);
     });
 
     it("should return 403 for project owned by another user", async () => {
