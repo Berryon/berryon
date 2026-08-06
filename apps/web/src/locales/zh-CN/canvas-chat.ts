@@ -92,7 +92,17 @@ export const chat = {
     videoLabel: "生成视频结果",
     viewPrompt: "查看完整 Prompt",
     failedFallback: "生成失败，请稍后重试",
+    awaitingSubmission: {
+      title: "{{count}} 个任务待提交",
+      description: "这些方向已保存，尚未占用并行名额或算力。名额空出后可逐个提交。",
+      promptFallback: "未命名生成方向",
+      submit: "提交",
+      submitting: "提交中",
+      submitted: "任务已提交",
+      submitFailed: "提交任务失败",
+    },
     status: {
+      awaiting_submission: "待提交",
       queued: "排队中",
       running: "生成中",
       succeeded: "已完成",

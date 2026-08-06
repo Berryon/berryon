@@ -233,6 +233,7 @@ export const generationTaskTypeEnum = pgEnum("generation_task_type", [
 ]);
 
 export const generationTaskStatusEnum = pgEnum("generation_task_status", [
+  "awaiting_submission",
   "queued",
   "running",
   "succeeded",

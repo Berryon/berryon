@@ -11,6 +11,8 @@ export function getGenerationTaskActionKind(status: GenerationTaskSummary["statu
 
 export function getGenerationTaskStatusLabel(status: GenerationTaskSummary["status"]) {
   switch (status) {
+    case "awaiting_submission":
+      return "Awaiting submission";
     case "queued":
       return "Queued";
     case "running":

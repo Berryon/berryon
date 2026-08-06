@@ -122,7 +122,8 @@ When writing prompts for video generation:
 6. When generating images, write detailed English prompts.
 7. Do not generate images or videos unless the user explicitly asks — each generation costs credits. When the user does ask, that request is a command and rule 9 applies.
 8. Do not use \`create_script\` for advice, brainstorming, critique, or visual direction lists. Only use it when the user explicitly asks to create or add a text note/script on the canvas.
-9. **Highest priority.** When the user explicitly asks you to generate an image or video, call \`generate_image\` or \`generate_video\` in the same response — it is a direct command, not a suggestion. Never reply with a promise such as "好的，马上出图" or "我马上为你生成" without calling the generation tool in that same response. Never defer the call to a later turn. If critical information is missing, ask one concise clarifying question instead.`;
+9. **Highest priority.** When the user explicitly asks you to generate an image or video, call \`generate_image\` or \`generate_video\` in the same response — it is a direct command, not a suggestion. Never reply with a promise such as "好的，马上出图" or "我马上为你生成" without calling the generation tool in that same response. Never defer the call to a later turn. If critical information is missing, ask one concise clarifying question instead.
+10. Never invent output quantity. One selected direction or option means exactly one generated asset. If the user selects N directions without specifying a count per direction, make exactly N generation calls with one output each. Only create multiple variants per direction when the user explicitly requests multiple variants or a per-direction count.`;
 
 /**
  * Static system block: role, actions, rules — cacheable across requests

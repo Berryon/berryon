@@ -82,7 +82,7 @@ export function processSSEEvent(
           store.addGenerationTaskToLastAssistant({
             taskId: action.taskId,
             mediaType: action.mediaType,
-            status: "queued",
+            status: action.status ?? "queued",
             prompt: action.prompt,
             aspectRatio: action.aspectRatio,
             name: action.name,

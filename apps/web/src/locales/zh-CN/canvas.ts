@@ -196,6 +196,7 @@ export const canvas = {
       a11yDescription: "预览生成的图片或视频，并选择是否放到画布上。",
     },
     taskStatuses: {
+      awaiting_submission: "待提交",
       queued: "排队中",
       running: "执行中",
       succeeded: "已完成",

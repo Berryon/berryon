@@ -93,6 +93,7 @@ function TaskStatusIndicator({
 }) {
   const { t } = useTranslation("canvas");
   const config: Record<GenerationTaskSummary["status"], { dot: string; text: string }> = {
+    awaiting_submission: { dot: "bg-muted-foreground/60", text: "text-muted-foreground" },
     queued: { dot: "bg-muted-foreground", text: "text-muted-foreground" },
     running: { dot: "bg-muted-foreground", text: "text-muted-foreground" },
     succeeded: { dot: "bg-muted-foreground", text: "text-muted-foreground" },

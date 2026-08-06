@@ -183,6 +183,13 @@
       "when": 1786000641543,
       "tag": "0025_agent_runs_request_snapshot",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1786031696561,
+      "tag": "0026_add_awaiting_generation_submission",
+      "breakpoints": true
     }
   ]
 }

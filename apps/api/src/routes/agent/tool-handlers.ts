@@ -76,6 +76,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       },
       metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_image"),
     });
+    const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
     await emitActionStatus(stream, "generate_image", "生成图片", "pending", {
       taskId: task.id,
@@ -87,6 +88,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         projectId: ctx.projectId,
         mediaType: "image",
+        status: taskStatus,
         prompt: compiled.prompt,
         aspectRatio: imageDefaults.aspectRatio,
         outputCount: imageDefaults.numberOfImages,
@@ -95,7 +97,10 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
+      text:
+        taskStatus === "awaiting_submission"
+          ? `[generate_image] taskId=${task.id} — Image request saved and awaiting manual submission.`
+          : `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
     });
     return {
       status: "pending",
@@ -103,7 +108,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       generationTask: {
         taskId: task.id,
         mediaType: "image",
-        status: "queued",
+        status: taskStatus,
         prompt: compiled.prompt,
         aspectRatio: imageDefaults.aspectRatio,
       },
@@ -159,6 +164,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       },
       metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_video"),
     });
+    const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
     await emitActionStatus(stream, "generate_video", "生成视频", "pending", {
       taskId: task.id,
@@ -170,6 +176,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         projectId: ctx.projectId,
         mediaType: "video",
+        status: taskStatus,
         prompt: compiled.prompt,
         aspectRatio,
       }),
@@ -177,7 +184,10 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
 
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[generate_video] taskId=${task.id} — Generation task submitted for video.`,
+      text:
+        taskStatus === "awaiting_submission"
+          ? `[generate_video] taskId=${task.id} — Video request saved and awaiting manual submission.`
+          : `[generate_video] taskId=${task.id} — Generation task submitted for video.`,
     });
     return {
       status: "pending",
@@ -185,7 +195,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       generationTask: {
         taskId: task.id,
         mediaType: "video",
-        status: "queued",
+        status: taskStatus,
         prompt: compiled.prompt,
         aspectRatio,
       },
@@ -241,6 +251,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
       },
       metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "create_character"),
     });
+    const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
     await emitActionStatus(stream, "create_character", "创建角色", "pending", {
       taskId: task.id,
@@ -252,6 +263,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
         taskId: task.id,
         projectId: ctx.projectId,
         mediaType: "image",
+        status: taskStatus,
         prompt: compiled.prompt,
         aspectRatio: imageDefaults.aspectRatio,
         outputCount: imageDefaults.numberOfImages,
@@ -261,7 +273,10 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
 
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[create_character] taskId=${task.id} — Generation task submitted for character "${name}".`,
+      text:
+        taskStatus === "awaiting_submission"
+          ? `[create_character] taskId=${task.id} — Character request "${name}" saved and awaiting manual submission.`
+          : `[create_character] taskId=${task.id} — Generation task submitted for character "${name}".`,
     });
     return {
       status: "pending",
@@ -269,7 +284,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
       generationTask: {
         taskId: task.id,
         mediaType: "image",
-        status: "queued",
+        status: taskStatus,
         prompt: compiled.prompt,
         aspectRatio: imageDefaults.aspectRatio,
         name,

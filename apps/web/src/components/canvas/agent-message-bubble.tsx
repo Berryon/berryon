@@ -8,6 +8,7 @@ import {
   CaretRightIcon,
   CheckCircleIcon,
   CircleNotchIcon,
+  ClockIcon,
   CopyIcon,
   FileTextIcon,
   ImageIcon,
@@ -23,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
+import { AgentAwaitingGenerationCard } from "./agent-awaiting-generation-card";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 import {
   getAgentTaskFallbackAspectRatio,
@@ -137,6 +139,9 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
 }
 
 function getGenerationTaskStatusIcon(status: AgentMessageGenerationTaskSegment["status"]) {
+  if (status === "awaiting_submission") {
+    return <ClockIcon className="h-3.5 w-3.5 text-muted-foreground" />;
+  }
   if (status === "succeeded") return <CheckCircleIcon className="h-3.5 w-3.5 text-[#22C55E]" />;
   if (status === "failed" || status === "cancelled") {
     return <WarningIcon className="h-3.5 w-3.5 text-destructive" />;
@@ -330,6 +335,17 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   }
 
   const visibleSegments = message.segments.filter(isVisibleAssistantSegment);
+  const awaitingTasks = visibleSegments.filter(
+    (segment): segment is AgentMessageGenerationTaskSegment =>
+      segment.type === "generation_task" && segment.status === "awaiting_submission",
+  );
+  const firstAwaitingTaskIndex = visibleSegments.findIndex(
+    (segment) => segment.type === "generation_task" && segment.status === "awaiting_submission",
+  );
+  const firstLegacyLimitIndex = visibleSegments.findIndex(
+    (segment) =>
+      segment.type === "action" && isActiveGenerationLimitError(segment.action.errorCode),
+  );
   const brandKitSegment = message.segments.find(
     (segment): segment is AgentMessageBrandKitSegment => segment.type === "brand_kit",
   );
@@ -339,6 +355,18 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
     <div className="flex flex-col items-start gap-1.5">
       {visibleSegments.map((seg, i) => {
         const segKey = `${message.id}-seg-${i}`;
+        if (seg.type === "generation_task" && seg.status === "awaiting_submission") {
+          return i === firstAwaitingTaskIndex ? (
+            <AgentAwaitingGenerationCard key={segKey} tasks={awaitingTasks} />
+          ) : null;
+        }
+        if (
+          seg.type === "action" &&
+          isActiveGenerationLimitError(seg.action.errorCode) &&
+          i !== firstLegacyLimitIndex
+        ) {
+          return null;
+        }
         if (seg.type === "text") {
           return (
             <div

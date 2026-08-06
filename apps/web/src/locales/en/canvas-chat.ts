@@ -92,7 +92,18 @@ export const chat = {
     videoLabel: "Generated video result",
     viewPrompt: "View full prompt",
     failedFallback: "Generation failed. Please try again later.",
+    awaitingSubmission: {
+      title: "{{count}} tasks awaiting submission",
+      description:
+        "These directions are saved without using a concurrent slot or credits. Submit them individually when a slot is available.",
+      promptFallback: "Untitled generation direction",
+      submit: "Submit",
+      submitting: "Submitting",
+      submitted: "Task submitted",
+      submitFailed: "Failed to submit task",
+    },
     status: {
+      awaiting_submission: "Awaiting submission",
       queued: "Queued",
       running: "Generating",
       succeeded: "Done",

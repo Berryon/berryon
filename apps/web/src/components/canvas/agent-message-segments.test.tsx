@@ -150,6 +150,34 @@ test("assistant message renders generation failure state inside the message bubb
   assert.match(html, /生成服务暂时不可用，请稍后重试。/);
 });
 
+test("assistant message groups awaiting generation tasks into one submission card", async () => {
+  const html = await renderAssistantMessage([
+    { type: "text", content: "I saved the remaining directions." },
+    {
+      type: "generation_task",
+      taskId: "task-awaiting-1",
+      mediaType: "image",
+      status: "awaiting_submission",
+      prompt: "Editorial spa direction",
+      aspectRatio: "4:5",
+    },
+    {
+      type: "generation_task",
+      taskId: "task-awaiting-2",
+      mediaType: "image",
+      status: "awaiting_submission",
+      prompt: "Gallery installation direction",
+      aspectRatio: "4:5",
+    },
+  ]);
+
+  assert.match(html, /2 tasks awaiting submission/);
+  assert.match(html, /Editorial spa direction/);
+  assert.match(html, /Gallery installation direction/);
+  assert.equal((html.match(/>Submit</g) ?? []).length, 2);
+  assert.equal((html.match(/2 tasks awaiting submission/g) ?? []).length, 1);
+});
+
 test("assistant message renders generation submission errors inside the message bubble", async () => {
   const html = await renderAssistantMessage(agentDisplayMessageFixtures.generationSubmissionError);
 
@@ -180,6 +208,22 @@ test("assistant message localizes an active generation limit and renders recover
   assert.match(html, /Upgrade plan/);
   assert.doesNotMatch(html, /Your plan allows 2 active generation tasks/);
   assert.doesNotMatch(html, /图片生成失败/);
+});
+
+test("assistant message collapses duplicate legacy active-limit notices", async () => {
+  const legacyNotice: AgentMessageSegment = {
+    type: "action",
+    action: {
+      type: "generate_image",
+      label: "Image generation failed",
+      status: "error",
+      errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+      errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+    },
+  };
+  const html = await renderAssistantMessage([legacyNotice, legacyNotice, legacyNotice]);
+
+  assert.equal((html.match(/Generation task not submitted/g) ?? []).length, 1);
 });
 
 test("assistant message omits the upgrade action when no higher plan is available", async () => {

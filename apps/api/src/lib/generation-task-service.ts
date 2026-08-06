@@ -1,17 +1,9 @@
 import { randomUUID } from "node:crypto";
-import {
-  type DecomposeImageRequest,
-  type EditVideo,
-  type GenerateVideo,
-  type GenerationTaskMetadata,
-  extractImageTaskPayload,
-  extractVideoTaskPayload,
-  quoteExpandCredits,
-  quoteFixedOperationCredits,
-  quoteImageCredits,
-  quoteUpscaleCredits,
-  quoteVideoCredits,
-  quoteVideoEditCredits,
+import type {
+  DecomposeImageRequest,
+  EditVideo,
+  GenerateVideo,
+  GenerationTaskMetadata,
 } from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
@@ -25,12 +17,10 @@ import {
   type UpscaleImageTaskRequest,
   buildRequestPayload,
   getCreditRecordType,
-  getCreditRecordTypeForTaskType,
   getCreditsToReserve,
   getDbTaskType,
   getProviderModel,
   getRefundCreditRecordTypeForTaskType,
-  probeImageDimensions,
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
@@ -52,6 +42,7 @@ export {
   BACKEND_ACTIVE_TASK_LIMIT,
   GenerationTaskSubmissionError,
 } from "./generation-task-service-helpers";
+export { retryGenerationTasks } from "./generation-task-retry-service";
 
 type SubmitTaskCommon<T extends string, Request> = {
   type: T;
@@ -109,7 +100,8 @@ export async function submitGenerationTask(
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
     const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
 
-    if (activeTaskCount >= activeTaskLimit) {
+    const shouldAwaitSubmission = input.source === "agent" && activeTaskCount >= activeTaskLimit;
+    if (!shouldAwaitSubmission && activeTaskCount >= activeTaskLimit) {
       throw createActiveGenerationLimitError({
         limit: activeTaskLimit,
         activeCount: activeTaskCount,
@@ -123,36 +115,37 @@ export async function submitGenerationTask(
       userId: input.userId,
       type: dbTaskType,
       source: input.source ?? "ui",
-      status: "queued",
+      status: shouldAwaitSubmission ? "awaiting_submission" : "queued",
       priority: plan.entitlements.queuePriority,
       requestPayload: requestPayload as Record<string, unknown>,
       provider,
       providerModel,
     });
 
-    try {
-      await reserveCreditsForTaskTx(tx, {
-        userId: input.userId,
-        taskId,
-        amount: creditsToReserve,
-        type: creditRecordType,
-        metadata: {
-          ...(input.projectId ? { projectId: input.projectId } : {}),
-          taskType: input.type,
-          provider,
-          providerModel,
-        },
-      });
-    } catch (error) {
-      if (error instanceof Error && error.message === "Insufficient credits") {
-        throw new GenerationTaskSubmissionError(
-          "Insufficient credits to submit generation task",
-          402,
-          "INSUFFICIENT_CREDITS",
-        );
+    if (!shouldAwaitSubmission) {
+      try {
+        await reserveCreditsForTaskTx(tx, {
+          userId: input.userId,
+          taskId,
+          amount: creditsToReserve,
+          type: creditRecordType,
+          metadata: {
+            ...(input.projectId ? { projectId: input.projectId } : {}),
+            taskType: input.type,
+            provider,
+            providerModel,
+          },
+        });
+      } catch (error) {
+        if (error instanceof Error && error.message === "Insufficient credits") {
+          throw new GenerationTaskSubmissionError(
+            "Insufficient credits to submit generation task",
+            402,
+            "INSUFFICIENT_CREDITS",
+          );
+        }
+        throw error;
       }
-
-      throw error;
     }
 
     const [taskRecord] = await tx
@@ -314,183 +307,4 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
       ),
     );
   });
-}
-
-export async function retryGenerationTasks(input: {
-  userId: string;
-  taskIds: string[];
-  aiService: ProviderAvailabilityService;
-}) {
-  if (input.taskIds.length === 0) {
-    return [];
-  }
-
-  const insertedTasks = await db.transaction(async (tx) => {
-    const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
-
-    const tasksToRetry = await tx
-      .select()
-      .from(generationTasks)
-      .where(
-        and(
-          eq(generationTasks.userId, input.userId),
-          inArray(generationTasks.id, input.taskIds),
-          eq(generationTasks.status, "failed"),
-        ),
-      )
-      .orderBy(
-        asc(generationTasks.priority),
-        asc(generationTasks.createdAt),
-        asc(generationTasks.id),
-      );
-
-    if (tasksToRetry.length === 0) {
-      return [];
-    }
-
-    const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
-    const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
-    if (activeTaskCount + tasksToRetry.length > activeTaskLimit) {
-      throw createActiveGenerationLimitError({
-        limit: activeTaskLimit,
-        activeCount: activeTaskCount,
-        upgradeAvailable: plan.effectiveTier !== "studio",
-        requestedCount: tasksToRetry.length,
-      });
-    }
-
-    const retriedTasks: Array<typeof generationTasks.$inferSelect> = [];
-
-    for (const task of tasksToRetry) {
-      if (task.projectId) {
-        await assertProjectAccessTx(tx, {
-          projectId: task.projectId,
-          userId: input.userId,
-        });
-      }
-
-      const imageRequest = (() => {
-        if (task.type !== "image_generate") return undefined;
-        const tagged = extractImageTaskPayload(task.requestPayload);
-        return tagged.operation === "generate" ? tagged.payload : undefined;
-      })();
-      const { provider, registeredProvider } = getGenerationTaskProvider({
-        taskType: task.type,
-        providerModel: task.providerModel,
-        request: imageRequest,
-      });
-
-      assertCanExecuteGenerationTaskProvider(input.aiService, {
-        provider,
-        registeredProvider,
-        providerModel: task.providerModel,
-      });
-      assertCanUseGenerationTaskModel({
-        effectiveTier: plan.effectiveTier,
-        providerModel: task.providerModel,
-      });
-
-      const taskId = randomUUID();
-      let creditsToReserve: number;
-
-      if (task.type === "video_generate") {
-        const videoRequest = extractVideoTaskPayload(task.requestPayload).payload;
-        creditsToReserve = quoteVideoCredits({
-          modelId: videoRequest.model,
-          duration: videoRequest.duration,
-          resolution: videoRequest.resolution,
-        }).finalCredits;
-      } else if (task.type === "video_edit") {
-        const videoRequest = task.requestPayload as EditVideo;
-        creditsToReserve = quoteVideoEditCredits({
-          duration: videoRequest.inputDuration,
-          resolution: videoRequest.resolution,
-        }).finalCredits;
-      } else {
-        // image_generate — tagged union (new) or legacy flat GenerateImage.
-        const tagged = extractImageTaskPayload(task.requestPayload);
-        if (tagged.operation === "generate") {
-          creditsToReserve = quoteImageCredits({
-            modelId: tagged.payload.model,
-            imageSize: tagged.payload.imageSize,
-            numberOfImages: tagged.payload.numberOfImages,
-            quality: tagged.payload.quality,
-            aspectRatio: tagged.payload.aspectRatio,
-            width: tagged.payload.width,
-            height: tagged.payload.height,
-          }).finalCredits;
-        } else if (tagged.operation === "upscale") {
-          const dims = await probeImageDimensions(tagged.payload.imageData);
-          creditsToReserve = quoteUpscaleCredits({
-            inputWidth: dims.width,
-            inputHeight: dims.height,
-            factor: tagged.payload.upscaleFactor,
-          }).finalCredits;
-        } else if (tagged.operation === "decompose") {
-          // Decompose is priced like a generic image-edit op, same formula
-          // getCreditsToReserve() uses on first submission.
-          creditsToReserve = quoteFixedOperationCredits("image-edit").finalCredits;
-        } else if (tagged.operation === "expand") {
-          creditsToReserve = quoteExpandCredits({
-            targetWidth: tagged.payload.targetWidth,
-            targetHeight: tagged.payload.targetHeight,
-          }).finalCredits;
-        } else {
-          creditsToReserve = quoteFixedOperationCredits("background-remove").finalCredits;
-        }
-      }
-
-      const [insertedTask] = await tx
-        .insert(generationTasks)
-        .values({
-          id: taskId,
-          projectId: task.projectId,
-          userId: input.userId,
-          type: task.type,
-          source: task.source,
-          status: "queued",
-          priority: plan.entitlements.queuePriority,
-          requestPayload: task.requestPayload,
-          provider,
-          providerModel: task.providerModel,
-        })
-        .returning();
-
-      try {
-        await reserveCreditsForTaskTx(tx, {
-          userId: input.userId,
-          taskId,
-          amount: creditsToReserve,
-          type: getCreditRecordTypeForTaskType(task.type),
-          metadata: {
-            ...(task.projectId ? { projectId: task.projectId } : {}),
-            taskType: task.type,
-            provider,
-            providerModel: task.providerModel,
-          },
-        });
-      } catch (error) {
-        if (error instanceof Error && error.message === "Insufficient credits") {
-          throw new GenerationTaskSubmissionError(
-            "Insufficient credits to submit generation task",
-            402,
-            "INSUFFICIENT_CREDITS",
-          );
-        }
-
-        throw error;
-      }
-
-      const [reservedTask] = await tx
-        .select()
-        .from(generationTasks)
-        .where(eq(generationTasks.id, insertedTask.id));
-
-      retriedTasks.push(reservedTask ?? insertedTask);
-    }
-
-    return retriedTasks;
-  });
-
-  return addQueueMetadata(insertedTasks);
 }

@@ -90,6 +90,24 @@ test("processSSEEvent attaches submitted generation tasks to the last assistant 
   ]);
 });
 
+test("processSSEEvent preserves awaiting submission generation status", () => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "我会保存这个方向。");
+
+  processSSEEvent(
+    [
+      "event: action",
+      'data: {"_type":"generation_task_submitted","taskId":"task-awaiting","projectId":"project-1","mediaType":"image","status":"awaiting_submission","prompt":"Saved direction","aspectRatio":"1:1"}',
+    ].join("\n"),
+    fakeEditor,
+    { executeCanvasAction: noOpExecuteAction },
+  );
+
+  const taskSegment = useAgentStore.getState().chatHistory[0].segments[1];
+  assert.ok(taskSegment?.type === "generation_task");
+  assert.equal(taskSegment.status, "awaiting_submission");
+});
+
 test("processSSEEvent handles the backend generation submission stream shape", () => {
   resetAgentStore();
   useAgentStore.getState().addMessage("assistant", "");

@@ -21,6 +21,7 @@ import { getTaskActivityTimestamp, getTaskResults, relativeTime } from "./task-c
 import { TaskMediaStrip } from "./task-media-strip";
 
 const STATUS_STYLES = {
+  awaiting_submission: "text-muted-foreground",
   queued: "text-muted-foreground",
   running: "text-muted-foreground",
   succeeded: "text-muted-foreground",

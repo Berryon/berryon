@@ -95,6 +95,13 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("ask one concise clarifying question");
   });
 
+  it("forbids inventing extra outputs for selected directions", () => {
+    const prompt = buildSystemPrompt(emptyCanvasContext);
+    expect(prompt).toContain("Never invent output quantity");
+    expect(prompt).toContain("exactly N generation calls with one output each");
+    expect(prompt).toContain("explicitly requests multiple variants");
+  });
+
   it("should indicate empty canvas when no shapes", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("canvas is empty");

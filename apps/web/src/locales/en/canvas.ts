@@ -197,6 +197,7 @@ export const canvas = {
       a11yDescription: "Preview generated media and choose whether to place them on the canvas.",
     },
     taskStatuses: {
+      awaiting_submission: "Awaiting submission",
       queued: "Queued",
       running: "Running",
       succeeded: "Done",

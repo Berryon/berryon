@@ -28,7 +28,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .max(4)
         .optional()
         .describe(
-          "Number of images to generate. Use 1 unless the user explicitly asks for multiple.",
+          "Number of images for this single direction. Always use 1 unless the user explicitly requests multiple variants for this direction; never infer extra variants from the number of selected directions.",
         ),
       modelId: z
         .string()

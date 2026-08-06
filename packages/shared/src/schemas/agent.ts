@@ -147,6 +147,7 @@ export const generationTaskSubmittedActionSchema = z.object({
   taskId: z.string(),
   projectId: z.string(),
   mediaType: z.enum(["image", "video"]),
+  status: generationTaskStatusSchema.optional(),
   prompt: z.string(),
   aspectRatio: z.string(),
   outputCount: z.number().int().min(1).max(4).optional(),

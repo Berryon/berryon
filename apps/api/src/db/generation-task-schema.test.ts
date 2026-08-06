@@ -9,6 +9,7 @@ import {
   removeBackgroundSchema,
   retryGenerationTasksSchema,
   statusGenerationTasksSchema,
+  submitAwaitingGenerationTasksSchema,
   submitGenerationTaskSchema,
   upscaleImageSchema,
 } from "@repo/shared";
@@ -20,6 +21,7 @@ import { generationTasks } from "./schema";
 describe("generation task schema contract", () => {
   it("supports the expected task lifecycle statuses and request payloads", () => {
     expect(generationTaskStatusSchema.options).toEqual([
+      "awaiting_submission",
       "queued",
       "running",
       "succeeded",
@@ -88,6 +90,14 @@ describe("generation task schema contract", () => {
       }),
     ).toEqual({
       taskIds: ["00000000-0000-0000-0000-000000000003"],
+    });
+
+    expect(
+      submitAwaitingGenerationTasksSchema.parse({
+        taskIds: ["00000000-0000-0000-0000-000000000005"],
+      }),
+    ).toEqual({
+      taskIds: ["00000000-0000-0000-0000-000000000005"],
     });
 
     expect(
@@ -462,7 +472,7 @@ describe("generation task schema contract", () => {
       projectId: string | null;
       userId: string;
       type: "image_generate" | "video_generate" | "video_edit";
-      status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+      status: "awaiting_submission" | "queued" | "running" | "succeeded" | "failed" | "cancelled";
       priority: number;
       requestPayload: Record<string, unknown>;
       provider: string;

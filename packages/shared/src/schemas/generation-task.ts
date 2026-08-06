@@ -7,6 +7,7 @@ export const generationTaskTypeSchema = z.enum(["image_generate", "video_generat
 export type GenerationTaskType = z.infer<typeof generationTaskTypeSchema>;
 
 export const generationTaskStatusSchema = z.enum([
+  "awaiting_submission",
   "queued",
   "running",
   "succeeded",
@@ -90,6 +91,12 @@ export const retryGenerationTasksSchema = z.object({
 });
 
 export type RetryGenerationTasks = z.infer<typeof retryGenerationTasksSchema>;
+
+export const submitAwaitingGenerationTasksSchema = z.object({
+  taskIds: generationTaskIdsSchema,
+});
+
+export type SubmitAwaitingGenerationTasks = z.infer<typeof submitAwaitingGenerationTasksSchema>;
 
 export const deleteGenerationTasksSchema = z.object({
   taskIds: generationTaskIdsSchema,

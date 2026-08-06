@@ -122,6 +122,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           error: errorMessage || t("rail.taskResults.imageFailed"),
         });
       } else if (
+        task.status === "awaiting_submission" ||
         task.status === "cancelled" ||
         task.status === "running" ||
         task.status === "queued"

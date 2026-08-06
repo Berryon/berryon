@@ -132,6 +132,36 @@ describe("generation tool model preferences", () => {
     );
   });
 
+  it("emits an awaiting submission task instead of an error card when capacity is full", async () => {
+    mockSubmitGenerationTask.mockResolvedValueOnce({
+      id: "task-awaiting",
+      status: "awaiting_submission",
+    });
+
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "toolu_awaiting",
+        name: "generate_image",
+        input: { prompt: "Saved direction", aspectRatio: "1:1" },
+      },
+      stream,
+      baseContext as any,
+    );
+
+    expect(result).toMatchObject({
+      status: "pending",
+      taskId: "task-awaiting",
+      generationTask: {
+        taskId: "task-awaiting",
+        status: "awaiting_submission",
+      },
+    });
+    expect(stream.writeSSE).toHaveBeenCalledWith({
+      event: "action",
+      data: expect.stringContaining('"status":"awaiting_submission"'),
+    });
+  });
+
   it("preserves an active-task limit code and parameters for the Agent UI", async () => {
     mockSubmitGenerationTask.mockRejectedValueOnce(
       new MockGenerationTaskSubmissionError(
