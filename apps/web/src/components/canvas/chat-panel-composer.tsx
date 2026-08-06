@@ -92,6 +92,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const [isComposerFocused, setIsComposerFocused] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
@@ -129,6 +130,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const composerDisabled = disabled || isWorking || !canvasEditor;
   const canSend =
     !composerDisabled &&
+    !isSubmitting &&
     !!projectId &&
     (hasComposerContent(document.content) || composerDraft.trim().length > 0);
 
@@ -268,135 +270,136 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     insertReferences(selectedCanvasReferences);
   }, [insertReferences, selectedCanvasReferences, t]);
 
-  const handleDirectGenerationSend = useCallback(async () => {
-    if (!projectId || !canvasEditor) return false;
-    const snapshot = composerEditorRef.current?.confirmPending();
-    if (!snapshot || !hasComposerContent(snapshot.content)) return false;
+  const handleDirectGenerationSend = useCallback(
+    async (snapshot: SerializedComposerDocument) => {
+      if (!projectId || !canvasEditor) return false;
+      const prompt = extractGenerationPrompt(snapshot.content);
+      if (!prompt) return false;
 
-    const prompt = extractGenerationPrompt(snapshot.content);
-    if (!prompt) return false;
+      const referenceImages = extractGenerationReferenceUrls(snapshot.references);
+      const isVideo = chatComposerMode === "generate-video";
+      const mediaType = isVideo ? "video" : "image";
 
-    const referenceImages = extractGenerationReferenceUrls(snapshot.references);
-    const isVideo = chatComposerMode === "generate-video";
-    const mediaType = isVideo ? "video" : "image";
-
-    // User message with reference chips, mirroring agent-mode optimistic rendering
-    const userSegments: Array<
-      { type: "text"; content: string } | { type: "references"; items: unknown[] }
-    > = [];
-    const textParts = snapshot.content.filter((s) => s.type === "text");
-    if (textParts.length > 0) {
-      userSegments.push({
-        type: "text",
-        content: textParts
-          .map((s) => (s.type === "text" ? s.content : ""))
-          .join("")
-          .trim(),
-      });
-    }
-    if (snapshot.references.length > 0) {
-      userSegments.push({
-        type: "references",
-        items: snapshot.references.map((reference, index) => ({
-          id: `composer:${reference.id}`,
-          source: "attached",
-          mediaType: "image",
-          url: reference.uploadedUrl || reference.url,
-          label: reference.label || `Reference ${index + 1}`,
-        })),
-      });
-    }
-
-    try {
-      let task:
-        | Awaited<ReturnType<typeof submitImageTask>>
-        | Awaited<ReturnType<typeof submitVideoTask>>;
-      if (isVideo) {
-        const model = chatVideoModels[0] ?? chatVideoModel;
-        const referenceLimit = model.maxReferenceImages ?? 1;
-        const limitedReferenceImages = referenceImages.slice(0, referenceLimit);
-        if (limitedReferenceImages.length < referenceImages.length) {
-          toast.info(t("actionBar.videoReferenceImagesTruncated", { count: referenceLimit }));
-        }
-        task = await submitVideoTask({
-          projectId,
-          prompt,
-          model: model.id,
-          aspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
-          duration: DEFAULT_VIDEO_DURATION,
-          videoInputMode: limitedReferenceImages.length > 0 ? "reference" : "first-frame",
-          referenceImages: limitedReferenceImages.length > 0 ? limitedReferenceImages : undefined,
-          moodboardId: activeMoodboardId ?? undefined,
+      // User message with reference chips, mirroring agent-mode optimistic rendering
+      const userSegments: Array<
+        { type: "text"; content: string } | { type: "references"; items: unknown[] }
+      > = [];
+      const textParts = snapshot.content.filter((s) => s.type === "text");
+      if (textParts.length > 0) {
+        userSegments.push({
+          type: "text",
+          content: textParts
+            .map((s) => (s.type === "text" ? s.content : ""))
+            .join("")
+            .trim(),
         });
-      } else {
-        const model = chatImageModels[0] ?? chatImageModel;
-        task = await submitImageTask({
-          projectId,
-          prompt,
-          model: model.id,
-          aspectRatio: DEFAULT_ASPECT_RATIO,
-          imageSize: DEFAULT_IMAGE_SIZE,
-          numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
-          referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-          moodboardId: activeMoodboardId ?? undefined,
+      }
+      if (snapshot.references.length > 0) {
+        userSegments.push({
+          type: "references",
+          items: snapshot.references.map((reference, index) => ({
+            id: `composer:${reference.id}`,
+            source: "attached",
+            mediaType: "image",
+            url: reference.uploadedUrl || reference.url,
+            label: reference.label || `Reference ${index + 1}`,
+          })),
         });
       }
 
-      // Create placeholder on canvas
-      const placeholderAspectRatio = isVideo ? DEFAULT_VIDEO_ASPECT_RATIO : DEFAULT_ASPECT_RATIO;
-      const generationModel = isVideo
-        ? (chatVideoModels[0] ?? chatVideoModel)
-        : (chatImageModels[0] ?? chatImageModel);
-      const shapeId = createPlaceholderShape(canvasEditor, {
-        taskId: task.id,
-        aspectRatio: placeholderAspectRatio,
-        modelId: generationModel.id,
-        modelName: generationModel.name,
-        prompt,
-        imageSize: DEFAULT_IMAGE_SIZE,
-        mediaType,
-        name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
-      });
-      bindTask(task, shapeId);
-      requestCanvasSave();
+      try {
+        let task:
+          | Awaited<ReturnType<typeof submitImageTask>>
+          | Awaited<ReturnType<typeof submitVideoTask>>;
+        if (isVideo) {
+          const model = chatVideoModels[0] ?? chatVideoModel;
+          const referenceLimit = model.maxReferenceImages ?? 1;
+          const limitedReferenceImages = referenceImages.slice(0, referenceLimit);
+          if (limitedReferenceImages.length < referenceImages.length) {
+            toast.info(t("actionBar.videoReferenceImagesTruncated", { count: referenceLimit }));
+          }
+          task = await submitVideoTask({
+            projectId,
+            prompt,
+            model: model.id,
+            aspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
+            duration: DEFAULT_VIDEO_DURATION,
+            videoInputMode: limitedReferenceImages.length > 0 ? "reference" : "first-frame",
+            referenceImages: limitedReferenceImages.length > 0 ? limitedReferenceImages : undefined,
+            moodboardId: activeMoodboardId ?? undefined,
+          });
+        } else {
+          const model = chatImageModels[0] ?? chatImageModel;
+          task = await submitImageTask({
+            projectId,
+            prompt,
+            model: model.id,
+            aspectRatio: DEFAULT_ASPECT_RATIO,
+            imageSize: DEFAULT_IMAGE_SIZE,
+            numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
+            referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+            moodboardId: activeMoodboardId ?? undefined,
+          });
+        }
 
-      // Record in chat history
-      addMessageSegments("user", userSegments as never);
-      addMessage("assistant", "");
-      addGenerationTaskToLastAssistant({
-        taskId: task.id,
-        mediaType,
-        status: task.status,
-        prompt,
-        aspectRatio: placeholderAspectRatio,
-        name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
-      });
+        // Create placeholder on canvas
+        const placeholderAspectRatio = isVideo ? DEFAULT_VIDEO_ASPECT_RATIO : DEFAULT_ASPECT_RATIO;
+        const generationModel = isVideo
+          ? (chatVideoModels[0] ?? chatVideoModel)
+          : (chatImageModels[0] ?? chatImageModel);
+        const shapeId = createPlaceholderShape(canvasEditor, {
+          taskId: task.id,
+          aspectRatio: placeholderAspectRatio,
+          modelId: generationModel.id,
+          modelName: generationModel.name,
+          prompt,
+          imageSize: DEFAULT_IMAGE_SIZE,
+          mediaType,
+          name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
+        });
+        bindTask(task, shapeId);
+        requestCanvasSave();
 
-      return true;
-    } catch (error) {
-      console.error("Failed direct generation:", error);
-      toast.error(error instanceof Error ? error.message : t("actionBar.generateFailed"));
-      return false;
-    }
-  }, [
-    activeMoodboardId,
-    addGenerationTaskToLastAssistant,
-    addMessage,
-    addMessageSegments,
-    bindTask,
-    canvasEditor,
-    chatComposerMode,
-    chatImageModel,
-    chatImageModels,
-    chatVideoModel,
-    chatVideoModels,
-    projectId,
-    submitImageTask,
-    submitVideoTask,
-    t,
-  ]);
+        // Record in chat history
+        addMessageSegments("user", userSegments as never);
+        addMessage("assistant", "");
+        addGenerationTaskToLastAssistant({
+          taskId: task.id,
+          mediaType,
+          status: task.status,
+          prompt,
+          aspectRatio: placeholderAspectRatio,
+          name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
+        });
+
+        return true;
+      } catch (error) {
+        console.error("Failed direct generation:", error);
+        toast.error(error instanceof Error ? error.message : t("actionBar.generateFailed"));
+        return false;
+      }
+    },
+    [
+      activeMoodboardId,
+      addGenerationTaskToLastAssistant,
+      addMessage,
+      addMessageSegments,
+      bindTask,
+      canvasEditor,
+      chatComposerMode,
+      chatImageModel,
+      chatImageModels,
+      chatVideoModel,
+      chatVideoModels,
+      projectId,
+      submitImageTask,
+      submitVideoTask,
+      t,
+    ],
+  );
 
   const handleSend = useCallback(async () => {
+    if (isSubmitting) return;
     if (composerDisabled || !projectId || !canvasEditor) return;
     const snapshot = composerEditorRef.current?.confirmPending();
     if (!snapshot || !hasComposerContent(snapshot.content)) return;
@@ -415,9 +418,14 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
 
     if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
-      const sent = await handleDirectGenerationSend();
-      if (!sent) return;
-      queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+      setIsSubmitting(true);
+      try {
+        const sent = await handleDirectGenerationSend(snapshot);
+        if (!sent) return;
+        queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -440,6 +448,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     composerDisabled,
     draftStorageKey,
     handleDirectGenerationSend,
+    isSubmitting,
     projectId,
     queryClient,
     requestChatScrollToBottom,

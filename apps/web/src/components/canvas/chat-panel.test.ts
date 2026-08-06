@@ -169,6 +169,26 @@ test("chat panel sticks to the latest message and offers a jump-to-bottom button
   assert.match(composerSource, /requestChatScrollToBottom\(\)/);
 });
 
+test("chat panel composer guards direct generation against double submit", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+
+  assert.match(source, /const \[isSubmitting, setIsSubmitting\] = useState\(false\)/);
+  assert.match(source, /if \(isSubmitting\) return;/);
+  assert.match(source, /!isSubmitting &&/);
+  assert.match(source, /setIsSubmitting\(true\)/);
+  assert.match(source, /finally \{[\s\S]*?setIsSubmitting\(false\)/);
+});
+
+test("chat panel composer reuses the confirmed snapshot for direct generation", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+
+  assert.match(source, /handleDirectGenerationSend\(snapshot\)/);
+  assert.doesNotMatch(
+    source,
+    /handleDirectGenerationSend\(\)[\s\S]{0,120}composerEditorRef\.current\?\.confirmPending\(\)/,
+  );
+});
+
 test("home prompt fallbacks restore into the Agent composer", () => {
   const source = readFileSync(resolve(import.meta.dirname, "auto-generate-on-mount.tsx"), "utf8");
 
