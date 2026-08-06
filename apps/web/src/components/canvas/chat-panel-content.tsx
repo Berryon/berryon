@@ -1,7 +1,7 @@
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
@@ -11,6 +11,7 @@ import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
 const STARTER_PROMPTS = ["campaign", "directions", "plan"] as const;
+const SCROLL_FOLLOW_THRESHOLD = 48;
 
 function hasVisibleAssistantResponse(message: ChatMessage | undefined) {
   if (!message || message.role !== "assistant") {
@@ -37,10 +38,32 @@ export function ChatPanelContent() {
   const chatScrollRequest = useAgentStore((s) => s.chatScrollRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollRequestRef = useRef(chatScrollRequest);
+  const followRef = useRef(true);
+  const [isFollowEnabled, setIsFollowEnabled] = useState(true);
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const lastMessage = chatHistory[chatHistory.length - 1];
   const showThinking = isWorking && !hasVisibleAssistantResponse(lastMessage);
+  const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
+
+  const updateFollowEnabled = useCallback((enabled: boolean) => {
+    followRef.current = enabled;
+    setIsFollowEnabled(enabled);
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= SCROLL_FOLLOW_THRESHOLD;
+    updateFollowEnabled(isAtBottom);
+  }, [updateFollowEnabled]);
+
+  const handleJumpToBottom = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    updateFollowEnabled(true);
+  }, [updateFollowEnabled]);
 
   const handleStarterPrompt = (prompt: string) => {
     setComposerDraft(prompt);
@@ -49,11 +72,30 @@ export function ChatPanelContent() {
     });
   };
 
+  // Start at the latest message when chat content appears, then stay pinned while
+  // content resizes (streaming text, lazy images, event cards) unless the user
+  // has scrolled away from the bottom.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !hasChatContent) return;
+    el.scrollTop = el.scrollHeight;
+    const observer = new ResizeObserver(() => {
+      if (followRef.current) {
+        el.scrollTop = el.scrollHeight;
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasChatContent]);
+
   useEffect(() => {
     if (chatScrollRequest === lastScrollRequestRef.current) return;
     lastScrollRequestRef.current = chatScrollRequest;
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [chatScrollRequest]);
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    updateFollowEnabled(true);
+  }, [chatScrollRequest, updateFollowEnabled]);
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
     return (
@@ -99,12 +141,29 @@ export function ChatPanelContent() {
   }
 
   return (
-    <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-      {chatHistory.map((msg) => (
-        <MessageBubble key={msg.id} message={msg} />
-      ))}
-      {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
-      {showThinking ? <AgentThinkingIndicator /> : null}
+    <div className="relative min-h-0 flex-1">
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="h-full space-y-3 overflow-y-auto px-4 py-4"
+      >
+        {chatHistory.map((msg) => (
+          <MessageBubble key={msg.id} message={msg} />
+        ))}
+        {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
+        {showThinking ? <AgentThinkingIndicator /> : null}
+      </div>
+      {!isFollowEnabled ? (
+        <button
+          type="button"
+          onClick={handleJumpToBottom}
+          aria-label={t("chat.scrollToBottom")}
+          title={t("chat.scrollToBottom")}
+          className="absolute right-3 bottom-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-border/80 bg-popover text-foreground shadow-[0_8px_24px_hsl(var(--background)/0.35)] transition-all hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowDownIcon className="h-4 w-4" />
+        </button>
+      ) : null}
     </div>
   );
 }

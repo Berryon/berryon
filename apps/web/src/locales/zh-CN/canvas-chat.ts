@@ -35,6 +35,7 @@ export const chat = {
   mentionReference: "引用图片",
   uploadReference: "上传图片",
   dropReferenceImages: "松开以上传为参考图",
+  scrollToBottom: "回到最新",
   pickCanvasReference: "从画布选择",
   useSelectedCanvasReferences: "使用选中的画布图片",
   referenceImageLabel: "参考图",
