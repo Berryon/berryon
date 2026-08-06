@@ -67,6 +67,7 @@ interface AgentState {
   chatHistory: ChatMessage[];
   composerDraft: string;
   selectedSkillId: string | null;
+  chatScrollRequest: number;
 
   // Agent Runtime v2 event surface
   activeRunId: string | null;
@@ -106,6 +107,7 @@ interface AgentState {
   setAgentPanelWidth: (width: number) => void;
   setComposerDraft: (draft: string) => void;
   setSelectedSkillId: (skillId: string | null) => void;
+  requestChatScrollToBottom: () => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
   addMessageSegments: (role: "user" | "assistant", segments: MessageSegment[]) => string;
   appendToLastAssistant: (chunk: string) => void;
@@ -143,6 +145,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   chatHistory: [],
   composerDraft: "",
   selectedSkillId: null,
+  chatScrollRequest: 0,
   activeRunId: null,
   agentEventsByRunId: {},
   lastExecutedActions: [],
@@ -221,6 +224,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   },
   setComposerDraft: (draft) => set({ composerDraft: draft }),
   setSelectedSkillId: (skillId) => set({ selectedSkillId: skillId }),
+  requestChatScrollToBottom: () => set((s) => ({ chatScrollRequest: s.chatScrollRequest + 1 })),
 
   addMessage: (role, content) => {
     const id = generateId();

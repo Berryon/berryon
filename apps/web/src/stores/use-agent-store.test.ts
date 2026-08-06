@@ -25,6 +25,7 @@ function resetAgentStore(): void {
     chatHistory: [],
     composerDraft: "",
     selectedSkillId: null,
+    chatScrollRequest: 0,
     lastExecutedActions: [],
     abortController: null,
     agentPanelWidth: AGENT_PANEL_DEFAULT_WIDTH,
@@ -47,6 +48,14 @@ test("useAgentStore clamps the resizable agent panel width", () => {
 
   useAgentStore.getState().setAgentPanelWidth(900);
   assert.equal(useAgentStore.getState().agentPanelWidth, AGENT_PANEL_MAX_WIDTH);
+});
+
+test("useAgentStore increments the chat scroll request on demand", () => {
+  resetAgentStore();
+
+  const initial = useAgentStore.getState().chatScrollRequest;
+  useAgentStore.getState().requestChatScrollToBottom();
+  assert.equal(useAgentStore.getState().chatScrollRequest, initial + 1);
 });
 
 test("useAgentStore appends agent events by run without mutating chat history", () => {

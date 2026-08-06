@@ -52,6 +52,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const interrupt = useAgentStore((state) => state.interrupt);
   const selectedShapeInfo = useAgentStore((state) => state.selectedShapeInfo);
   const setComposerDraft = useAgentStore((state) => state.setComposerDraft);
+  const requestChatScrollToBottom = useAgentStore((state) => state.requestChatScrollToBottom);
   const projectId = useAIStore((state) => state.projectId);
   const enterPickRefImageModeForGeneration = useAIStore(
     (state) => state.enterPickRefImageModeForGeneration,
@@ -260,6 +261,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     setComposerDraft("");
     if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
 
+    requestChatScrollToBottom();
     const sent = await sendAgentMessage({
       editor: canvasEditor,
       projectId,
@@ -277,6 +279,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     draftStorageKey,
     projectId,
     queryClient,
+    requestChatScrollToBottom,
     setComposerDraft,
     t,
   ]);

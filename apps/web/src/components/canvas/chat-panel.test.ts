@@ -128,6 +128,23 @@ test("chat panel composer uploads dropped image files as references", () => {
   assert.match(source, /chat\.dropReferenceImages/);
 });
 
+test("chat panel scrolls to the bottom only when a message is sent", () => {
+  const contentSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-content.tsx"),
+    "utf8",
+  );
+  const composerSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
+
+  assert.match(contentSource, /chatScrollRequest/);
+  assert.match(contentSource, /lastScrollRequestRef/);
+  assert.match(contentSource, /scrollRef\.current\?\.scrollTo/);
+  assert.match(contentSource, /\[chatScrollRequest\]/);
+  assert.match(composerSource, /requestChatScrollToBottom\(\)/);
+});
+
 test("home prompt fallbacks restore into the Agent composer", () => {
   const source = readFileSync(resolve(import.meta.dirname, "auto-generate-on-mount.tsx"), "utf8");
 
