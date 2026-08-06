@@ -129,6 +129,7 @@ test("chat panel composer uploads dropped image files as references", () => {
 });
 
 test("chat panel sticks to the latest message and offers a jump-to-bottom button", () => {
+  const panelSource = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
   const contentSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-content.tsx"),
     "utf8",
@@ -148,7 +149,13 @@ test("chat panel sticks to the latest message and offers a jump-to-bottom button
   assert.match(contentSource, /SCROLL_FOLLOW_THRESHOLD/);
   assert.match(contentSource, /chat\.scrollToBottom/);
   assert.match(contentSource, /handleJumpToBottom/);
-  assert.match(contentSource, /\[chatScrollRequest\]/);
+  assert.match(contentSource, /useRef\(false\)/);
+  assert.match(contentSource, /\[chatScrollRequest, hasChatContent, updateFollowEnabled\]/);
+  assert.doesNotMatch(
+    contentSource,
+    /if \(!el \|\| !content \|\| !hasChatContent\) return;\s*el\.scrollTop/,
+  );
+  assert.match(panelSource, /hydrateMessages\(dbMessages\);\s*requestChatScrollToBottom\(\)/);
   assert.match(composerSource, /requestChatScrollToBottom\(\)/);
 });
 

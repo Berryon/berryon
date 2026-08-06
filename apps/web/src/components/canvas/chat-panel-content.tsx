@@ -1,7 +1,7 @@
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
@@ -39,8 +39,8 @@ export function ChatPanelContent() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const lastScrollRequestRef = useRef(chatScrollRequest);
-  const followRef = useRef(true);
-  const [isFollowEnabled, setIsFollowEnabled] = useState(true);
+  const followRef = useRef(false);
+  const [isFollowEnabled, setIsFollowEnabled] = useState(false);
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const lastMessage = chatHistory[chatHistory.length - 1];
@@ -73,16 +73,14 @@ export function ChatPanelContent() {
     });
   };
 
-  // Start at the latest message when chat content appears, then stay pinned while
-  // content resizes (streaming text, lazy images, event cards) unless the user
-  // has scrolled away from the bottom. Observe the content element, not the
-  // scroll container: the container keeps a fixed height, so its own size never
-  // changes when messages grow; only the inner content box does.
+  // Follow content growth only after an explicit scroll request or when the user
+  // is already at the bottom. Observe the content element, not the scroll
+  // container: the container keeps a fixed height, so its own size never changes
+  // when messages grow; only the inner content box does.
   useLayoutEffect(() => {
     const el = scrollRef.current;
     const content = contentRef.current;
     if (!el || !content || !hasChatContent) return;
-    el.scrollTop = el.scrollHeight;
     const observer = new ResizeObserver(() => {
       if (followRef.current) {
         el.scrollTop = el.scrollHeight;
@@ -92,14 +90,14 @@ export function ChatPanelContent() {
     return () => observer.disconnect();
   }, [hasChatContent]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (chatScrollRequest === lastScrollRequestRef.current) return;
-    lastScrollRequestRef.current = chatScrollRequest;
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el || !hasChatContent) return;
+    lastScrollRequestRef.current = chatScrollRequest;
     el.scrollTop = el.scrollHeight;
     updateFollowEnabled(true);
-  }, [chatScrollRequest, updateFollowEnabled]);
+  }, [chatScrollRequest, hasChatContent, updateFollowEnabled]);
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
     return (

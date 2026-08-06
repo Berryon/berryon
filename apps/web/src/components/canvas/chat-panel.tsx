@@ -43,6 +43,7 @@ function ChatPanelExpanded() {
     closePanel,
     clearHistory,
     hydrateMessages,
+    requestChatScrollToBottom,
     chatHistory,
     agentPanelWidth,
     setAgentPanelWidth,
@@ -95,16 +96,19 @@ function ChatPanelExpanded() {
     if (dbMessages && dbMessages.length > 0) {
       hydratedProjectRef.current = projectId;
       hydrateMessages(dbMessages);
+      requestChatScrollToBottom();
       setIsMessageHistoryReady(true);
     } else if (dbMessages && dbMessages.length === 0) {
       // DB returned empty — mark as hydrated to avoid re-checking
       hydratedProjectRef.current = projectId;
+      requestChatScrollToBottom();
       setIsMessageHistoryReady(true);
     } else if (isMessageHistoryError) {
       hydratedProjectRef.current = projectId;
+      requestChatScrollToBottom();
       setIsMessageHistoryReady(true);
     }
-  }, [projectId, dbMessages, hydrateMessages, isMessageHistoryError]);
+  }, [projectId, dbMessages, hydrateMessages, isMessageHistoryError, requestChatScrollToBottom]);
 
   const handleClear = useCallback(() => {
     clearHistory();
