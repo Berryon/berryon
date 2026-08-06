@@ -4,6 +4,12 @@ export const chat = {
   sendMessage: "发送消息",
   assistantName: "AI 助手",
   betaLabel: "Beta",
+  composerMode: {
+    agent: "Agent",
+    generation: "生图",
+    agentLabel: "Agent 模式：我理解你的意图并为你生图",
+    generationLabel: "生图模式：提示词直接交给模型",
+  },
   emptyTitle: "从一个真实任务开始",
   emptyDescription: "选择一个例子，或在下方直接说出你的想法。",
   starterLabel: "可以这样开始",

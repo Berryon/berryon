@@ -3,11 +3,13 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { ArrowUpIcon, AtIcon, SquareIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ComposerReferenceMenu } from "./chat-composer-references";
+import { ChatMediaModeSwitch } from "./chat-media-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";
 import { PromptLibraryPopover } from "./prompt-library-popover";
 
 interface ComposerControlRowProps {
   currentPrompt: string;
+  isGenerationMode: boolean;
   referenceDisabled: boolean;
   canUseSelectedCanvasImages: boolean;
   onInsertMentionTrigger: () => void;
@@ -23,6 +25,7 @@ interface ComposerControlRowProps {
 
 export function ComposerControlRow({
   currentPrompt,
+  isGenerationMode,
   referenceDisabled,
   canUseSelectedCanvasImages,
   onInsertMentionTrigger,
@@ -66,6 +69,7 @@ export function ComposerControlRow({
         />
       </div>
       <div className="flex shrink-0 items-center justify-end gap-1.5">
+        {isGenerationMode ? <ChatMediaModeSwitch /> : null}
         <ChatModelPreferences />
         {isWorking ? (
           <button

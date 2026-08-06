@@ -4,6 +4,12 @@ export const chat = {
   sendMessage: "Send message",
   assistantName: "AI Assistant",
   betaLabel: "Beta",
+  composerMode: {
+    agent: "Agent",
+    generation: "Generate",
+    agentLabel: "Agent mode: I understand your intent and create images for you",
+    generationLabel: "Generate mode: your prompt goes to the model directly",
+  },
   emptyTitle: "Start with a real task",
   emptyDescription: "Choose an example, or describe your own idea below.",
   starterLabel: "Examples",

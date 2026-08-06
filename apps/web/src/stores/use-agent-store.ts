@@ -57,6 +57,11 @@ export type SelectedShapeInfo = {
 /** Generation override fields for agent requests */
 export type GenerationOverrides = AgentGenerationOverrides;
 
+/** Composer mode: Agent dialogue vs direct image/video generation */
+export type ChatComposerMode = "agent" | "generation";
+
+const COMPOSER_MODE_STORAGE_KEY = "berryon-chat-composer-mode";
+
 interface AgentState {
   // UI state
   isOpen: boolean;
@@ -91,6 +96,9 @@ interface AgentState {
   chatVideoModels: VideoModelConfig[];
   chatAutoModel: boolean;
 
+  // Composer mode: agent dialogue vs direct generation, remembered per project
+  chatComposerMode: ChatComposerMode;
+
   // Actions
   setEditor: (editor: Editor | null) => void;
   setSelectedShapeInfo: (info: SelectedShapeInfo | null) => void;
@@ -101,6 +109,7 @@ interface AgentState {
   setChatVideoModelEnabled: (model: VideoModelConfig, enabled: boolean) => void;
   setChatAutoModel: (auto: boolean) => void;
   getChatGenerationOverrides: () => GenerationOverrides | undefined;
+  setChatComposerMode: (mode: ChatComposerMode, projectId: string | null) => void;
   togglePanel: () => void;
   openPanel: () => void;
   closePanel: () => void;
@@ -160,6 +169,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   chatImageModels: [DEFAULT_MODEL],
   chatVideoModels: [DEFAULT_VIDEO_MODEL],
   chatAutoModel: true,
+  chatComposerMode: "agent",
 
   setEditor: (editor) => set({ editorRef: editor }),
   setSelectedShapeInfo: (info) => set({ selectedShapeInfo: info }),
@@ -212,6 +222,21 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       imageModelIds: state.chatImageModels.map((model) => model.id),
       videoModelIds: state.chatVideoModels.map((model) => model.id),
     };
+  },
+
+  setChatComposerMode: (mode, projectId) => {
+    set({ chatComposerMode: mode });
+    if (projectId) {
+      try {
+        const saved = JSON.parse(
+          window.localStorage.getItem(COMPOSER_MODE_STORAGE_KEY) ?? "{}",
+        ) as Record<string, string>;
+        saved[projectId] = mode;
+        window.localStorage.setItem(COMPOSER_MODE_STORAGE_KEY, JSON.stringify(saved));
+      } catch {
+        // Storage is best-effort; mode still applies for this session.
+      }
+    }
   },
 
   togglePanel: () => set((s) => ({ isOpen: !s.isOpen })),

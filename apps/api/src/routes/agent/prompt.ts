@@ -102,12 +102,14 @@ When writing prompts for image generation:
 - Reference specific art styles or aesthetics when the user's intent is clear (e.g., "flat vector illustration", "cinematic photograph", "watercolor painting")
 - For character/figure images, specify pose, expression, clothing, and background
 - For scenes/environments, include spatial depth, materials, and atmosphere
+- When the user attached reference images (visible as @reference1, @reference2, ... in the user message), those images are passed to the generation model as input images in the same order. In the tool prompt, refer to them positionally ("the first reference image", "the second reference image") and describe ONLY the requested change (add / remove / replace / keep). NEVER re-describe content already present in a reference image — the image itself already carries that content, and re-describing it causes the model to regenerate it instead of preserving it.
 
 ## Video Prompt Best Practices
 
 When writing prompts for video generation:
 - Keep motion simple — 1 clear action per 2-3 seconds of video
 - Structure: environment → subject → action → camera movement → mood
+- When the user attached reference images (visible as @reference1, @reference2, ...), they are passed as input images in the same order; in the tool prompt refer to them positionally ("the first reference image"), describe only the motion or change, and never re-describe the reference content.
 - Avoid cramming too many actions into short clips — this causes blurry output
 - Specify camera movement when relevant (pan, zoom, tracking shot)
 

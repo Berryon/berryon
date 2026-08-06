@@ -103,9 +103,10 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       toast.success(item.message);
     }
 
-    // Bridge task completion to agent chat status cards
+    // Bridge task completion to chat status cards. Matches by taskId so only
+    // tasks that already have a chat segment (agent or direct generation) update.
     for (const task of tasks) {
-      if (task.source !== "agent" || !shouldBridgeAgentTasks) continue;
+      if (!shouldBridgeAgentTasks) continue;
 
       if (task.status === "succeeded") {
         useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {

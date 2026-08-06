@@ -1,8 +1,19 @@
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { generateNameFromPrompt } from "@/lib/card-name-utils";
+import { createPlaceholderShape } from "@/lib/image-assets";
+import {
+  DEFAULT_ASPECT_RATIO,
+  DEFAULT_IMAGE_SIZE,
+  DEFAULT_NUMBER_OF_IMAGES,
+  DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_DURATION,
+} from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,6 +39,7 @@ import {
   getCanvasReferenceImages,
   getSelectedCanvasReferenceImages,
 } from "./chat-composer-references";
+import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
 
@@ -60,6 +72,18 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const activeMoodboardId = useMoodboardStore((state) =>
     projectId ? (state.activeByProject[projectId] ?? null) : null,
   );
+  const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
+  const chatMediaMode = useAgentStore((s) => s.chatMediaMode);
+  const chatImageModels = useAgentStore((s) => s.chatImageModels);
+  const chatVideoModels = useAgentStore((s) => s.chatVideoModels);
+  const chatImageModel = useAgentStore((s) => s.chatImageModel);
+  const chatVideoModel = useAgentStore((s) => s.chatVideoModel);
+  const addMessageSegments = useAgentStore((s) => s.addMessageSegments);
+  const addMessage = useAgentStore((s) => s.addMessage);
+  const addGenerationTaskToLastAssistant = useAgentStore((s) => s.addGenerationTaskToLastAssistant);
+  const submitImageTask = useGenerationTaskStore((s) => s.submitImageTask);
+  const submitVideoTask = useGenerationTaskStore((s) => s.submitVideoTask);
+  const bindTask = useGenerationTaskStore((s) => s.bindTask);
   const [document, setDocument] = useState(EMPTY_DOCUMENT);
   const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
@@ -243,6 +267,134 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     insertReferences(selectedCanvasReferences);
   }, [insertReferences, selectedCanvasReferences, t]);
 
+  const handleDirectGenerationSend = useCallback(async () => {
+    if (!projectId || !canvasEditor) return false;
+    const snapshot = composerEditorRef.current?.confirmPending();
+    if (!snapshot || !hasComposerContent(snapshot.content)) return false;
+
+    const prompt = extractGenerationPrompt(snapshot.content);
+    if (!prompt) return false;
+
+    const referenceImages = extractGenerationReferenceUrls(snapshot.references);
+    const isVideo = chatMediaMode === "video";
+    const mediaType = isVideo ? "video" : "image";
+
+    // User message with reference chips, mirroring agent-mode optimistic rendering
+    const userSegments: Array<
+      { type: "text"; content: string } | { type: "references"; items: unknown[] }
+    > = [];
+    const textParts = snapshot.content.filter((s) => s.type === "text");
+    if (textParts.length > 0) {
+      userSegments.push({
+        type: "text",
+        content: textParts
+          .map((s) => (s.type === "text" ? s.content : ""))
+          .join("")
+          .trim(),
+      });
+    }
+    if (snapshot.references.length > 0) {
+      userSegments.push({
+        type: "references",
+        items: snapshot.references.map((reference, index) => ({
+          id: `composer:${reference.id}`,
+          source: "attached",
+          mediaType: "image",
+          url: reference.uploadedUrl || reference.url,
+          label: reference.label || `Reference ${index + 1}`,
+        })),
+      });
+    }
+
+    try {
+      let task:
+        | Awaited<ReturnType<typeof submitImageTask>>
+        | Awaited<ReturnType<typeof submitVideoTask>>;
+      if (isVideo) {
+        const model = chatVideoModels[0] ?? chatVideoModel;
+        const referenceLimit = model.maxReferenceImages ?? 1;
+        const limitedReferenceImages = referenceImages.slice(0, referenceLimit);
+        if (limitedReferenceImages.length < referenceImages.length) {
+          toast.info(t("actionBar.videoReferenceImagesTruncated", { count: referenceLimit }));
+        }
+        task = await submitVideoTask({
+          projectId,
+          prompt,
+          model: model.id,
+          aspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
+          duration: DEFAULT_VIDEO_DURATION,
+          videoInputMode: limitedReferenceImages.length > 0 ? "reference" : "first-frame",
+          referenceImages: limitedReferenceImages.length > 0 ? limitedReferenceImages : undefined,
+          moodboardId: activeMoodboardId ?? undefined,
+        });
+      } else {
+        const model = chatImageModels[0] ?? chatImageModel;
+        task = await submitImageTask({
+          projectId,
+          prompt,
+          model: model.id,
+          aspectRatio: DEFAULT_ASPECT_RATIO,
+          imageSize: DEFAULT_IMAGE_SIZE,
+          numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
+          referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+          moodboardId: activeMoodboardId ?? undefined,
+        });
+      }
+
+      // Create placeholder on canvas
+      const placeholderAspectRatio = isVideo ? DEFAULT_VIDEO_ASPECT_RATIO : DEFAULT_ASPECT_RATIO;
+      const generationModel = isVideo
+        ? (chatVideoModels[0] ?? chatVideoModel)
+        : (chatImageModels[0] ?? chatImageModel);
+      const shapeId = createPlaceholderShape(canvasEditor, {
+        taskId: task.id,
+        aspectRatio: placeholderAspectRatio,
+        modelId: generationModel.id,
+        modelName: generationModel.name,
+        prompt,
+        imageSize: DEFAULT_IMAGE_SIZE,
+        mediaType,
+        name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
+      });
+      bindTask(task, shapeId);
+      requestCanvasSave();
+
+      // Record in chat history
+      addMessageSegments("user", userSegments as never);
+      addMessage("assistant", "");
+      addGenerationTaskToLastAssistant({
+        taskId: task.id,
+        mediaType,
+        status: task.status,
+        prompt,
+        aspectRatio: placeholderAspectRatio,
+        name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
+      });
+
+      return true;
+    } catch (error) {
+      console.error("Failed direct generation:", error);
+      toast.error(error instanceof Error ? error.message : t("actionBar.generateFailed"));
+      return false;
+    }
+  }, [
+    activeMoodboardId,
+    addGenerationTaskToLastAssistant,
+    addMessage,
+    addMessageSegments,
+    bindTask,
+    canvasEditor,
+    chatImageModel,
+    chatImageModels,
+    chatMediaMode,
+    chatVideoModel,
+    chatVideoModels,
+    projectId,
+    submitImageTask,
+    submitVideoTask,
+    t,
+  ]);
+
   const handleSend = useCallback(async () => {
     if (composerDisabled || !projectId || !canvasEditor) return;
     const snapshot = composerEditorRef.current?.confirmPending();
@@ -261,7 +413,15 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     setComposerDraft("");
     if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
 
+    if (chatComposerMode === "generation") {
+      const sent = await handleDirectGenerationSend();
+      if (!sent) return;
+      queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+      return;
+    }
+
     requestChatScrollToBottom();
+
     const sent = await sendAgentMessage({
       editor: canvasEditor,
       projectId,
@@ -275,8 +435,10 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   }, [
     activeMoodboardId,
     canvasEditor,
+    chatComposerMode,
     composerDisabled,
     draftStorageKey,
+    handleDirectGenerationSend,
     projectId,
     queryClient,
     requestChatScrollToBottom,
@@ -351,6 +513,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         </div>
         <ComposerControlRow
           currentPrompt={document.text}
+          isGenerationMode={chatComposerMode === "generation"}
           referenceDisabled={
             composerDisabled ||
             !projectId ||

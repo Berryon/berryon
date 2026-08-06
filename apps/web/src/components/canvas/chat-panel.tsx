@@ -12,6 +12,7 @@ import { TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentIcon } from "./agent-icon";
+import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatPanelComposer } from "./chat-panel-composer";
 import { ChatPanelContent } from "./chat-panel-content";
 
@@ -50,6 +51,8 @@ function ChatPanelExpanded() {
     Object.values(s.agentEventsByRunId).some((events) => events.length > 0),
   );
   const projectId = useAIStore((s) => s.projectId);
+  const setChatComposerMode = useAgentStore((s) => s.setChatComposerMode);
+  const isWorking = useAgentStore((s) => s.isWorking);
   const { t } = useTranslation("canvas");
   const { data: dbMessages, isError: isMessageHistoryError } = useAgentMessages(
     projectId ?? undefined,
@@ -68,8 +71,23 @@ function ChatPanelExpanded() {
       clearHistory();
       hydratedProjectRef.current = null;
       setIsMessageHistoryReady(false);
+      const savedMode = window.localStorage.getItem("berryon-chat-composer-mode");
+      if (savedMode) {
+        try {
+          const byProject = JSON.parse(savedMode) as Record<string, string>;
+          if (byProject[projectId] === "agent" || byProject[projectId] === "generation") {
+            setChatComposerMode(byProject[projectId], projectId);
+          } else {
+            setChatComposerMode("agent", projectId);
+          }
+        } catch {
+          setChatComposerMode("agent", projectId);
+        }
+      } else {
+        setChatComposerMode("agent", projectId);
+      }
     }
-  }, [projectId, clearHistory]);
+  }, [projectId, clearHistory, setChatComposerMode]);
 
   // Hydrate store from DB when we have messages for current project
   useEffect(() => {
@@ -182,25 +200,28 @@ function ChatPanelExpanded() {
           <span className="text-sm font-semibold text-foreground">{t("chat.assistantName")}</span>
           <BetaBadge label={t("chat.betaLabel")} />
         </div>
-        <div className="flex items-center gap-1">
-          {canClearHistory && (
+        <div className="flex items-center gap-2">
+          <ChatModeSwitch disabled={isWorking} />
+          <div className="flex items-center gap-1">
+            {canClearHistory && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                aria-label={t("chat.clearHistory")}
+              >
+                <TrashIcon className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleClear}
+              onClick={closePanel}
               className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              aria-label={t("chat.clearHistory")}
+              aria-label={t("chat.closePanel")}
             >
-              <TrashIcon className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={closePanel}
-            className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            aria-label={t("chat.closePanel")}
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
+          </div>
         </div>
       </div>
 
