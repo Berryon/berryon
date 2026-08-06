@@ -5,6 +5,7 @@
  * Delegates the multi-turn loop to agent-runtime.ts
  */
 
+import { randomUUID } from "node:crypto";
 import {
   type AgentMessageBrandKitSegment,
   type AgentMessageSegment,
@@ -30,6 +31,7 @@ import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
+import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
 import { startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
@@ -294,6 +296,21 @@ chatRoute.post("/", async (c) => {
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
   });
   const modelRequest = sessionRequest.request;
+  const requestSnapshot = {
+    system: modelRequest.system.map((block) => ({
+      text: block.text,
+      ...(block.cacheHint ? { cacheHint: block.cacheHint } : {}),
+    })),
+    initialMessages: modelRequest.initialMessages,
+    tools: modelRequest.tools.map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      inputSchema: tool.inputSchema,
+    })),
+    maxOutputTokens: modelRequest.maxOutputTokens,
+    disableParallelToolCalls: modelRequest.disableParallelToolCalls,
+    ...(modelRequest.requiredToolName ? { requiredToolName: modelRequest.requiredToolName } : {}),
+  };
   const contextBudget: ContextBudgetTelemetry = {
     ...sessionRequest.contextBudget,
     preflightMs: performance.now() - requestReceivedAt,
@@ -304,7 +321,26 @@ chatRoute.post("/", async (c) => {
     projectMemoryCompactionSucceeded: preparedMemory.telemetry.compactionSucceeded,
     projectMemoryCompactedMessageCount: preparedMemory.telemetry.compactedMessageCount,
   };
-  const { runId, userMessageId } = await startAgentRun({
+  const runId = randomUUID();
+  let persistedRequestSnapshot: AgentRequestSnapshotRef | null = null;
+  try {
+    persistedRequestSnapshot = await storeAgentRequestSnapshot({
+      runId,
+      snapshot: requestSnapshot,
+    });
+  } catch (snapshotError) {
+    // Diagnostic snapshots are best-effort: a storage outage must never block
+    // the conversation itself. The run still persists without a snapshot.
+    appLogger.warn(
+      {
+        runId,
+        err: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
+      },
+      "failed to store agent request snapshot; continuing without it",
+    );
+  }
+  const { userMessageId } = await startAgentRun({
+    runId,
     projectId: body.projectId,
     userId: session.user.id,
     model: adapter.identity.model,
@@ -313,6 +349,7 @@ chatRoute.post("/", async (c) => {
       text: body.message,
       content: body.persistedContent,
     },
+    ...(persistedRequestSnapshot ? { requestSnapshot: persistedRequestSnapshot } : {}),
   });
 
   return streamSSE(c, (stream) =>

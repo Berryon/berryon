@@ -297,3 +297,58 @@ export function generateAssetKey(userId: string, ext: string): string {
   const random = Math.random().toString(36).substring(2, 8);
   return `assets/${userId}/${timestamp}-${random}.${ext}`;
 }
+
+/**
+ * Read an object's body from R2 as a UTF-8 string.
+ * Returns null when the object does not exist.
+ */
+export async function readR2Object(key: string): Promise<string | null> {
+  if (!isR2Configured()) return null;
+  const client = getR2Client();
+  try {
+    const command = new GetObjectCommand({ Bucket: resolveR2Bucket(key), Key: key });
+    const result = await client.send(command);
+    if (!result.Body) return null;
+    return await result.Body.transformToString("utf-8");
+  } catch (err: unknown) {
+    if (err instanceof NotFound) return null;
+    if (err && typeof err === "object" && "$metadata" in err) {
+      const meta = (err as { $metadata?: { httpStatusCode?: number } }).$metadata;
+      if (meta?.httpStatusCode === 404) return null;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Choose the R2 bucket for a key. Agent diagnostic logs live in a dedicated
+ * bucket (AGENT_LOG_R2_BUCKET, falling back to R2_BUCKET) so they stay out of
+ * the media bucket; everything else uses the default bucket.
+ */
+export function resolveR2Bucket(key: string): string {
+  const config = getR2Config();
+  if (key.startsWith("agent-logs/")) {
+    return process.env.AGENT_LOG_R2_BUCKET || config.bucketName;
+  }
+  return config.bucketName;
+}
+
+/**
+ * Upload a JSON document to R2 under the agent log bucket.
+ * Uses AGENT_LOG_R2_BUCKET (falls back to R2_BUCKET) and returns the object key.
+ */
+export async function uploadAgentLogJson(input: {
+  key: string;
+  value: unknown;
+}): Promise<{ key: string; size: number }> {
+  const client = getR2Client();
+  const body = JSON.stringify(input.value);
+  const command = new PutObjectCommand({
+    Bucket: resolveR2Bucket(input.key),
+    Key: input.key,
+    Body: Buffer.from(body, "utf-8"),
+    ContentType: "application/json",
+  });
+  await client.send(command);
+  return { key: input.key, size: Buffer.byteLength(body, "utf-8") };
+}

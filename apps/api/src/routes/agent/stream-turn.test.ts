@@ -175,6 +175,32 @@ describe("streamAndEmitTurn provider boundary", () => {
     ]);
     expect(writeSSE.mock.calls.filter(([event]) => event.event === "action")).toHaveLength(1);
   });
+
+  it("flags an explicit generation request that produced no generation tool call", async () => {
+    let receivedOverride: string | undefined;
+    const writeSSE = vi.fn();
+    const result = await streamAndEmitTurn({
+      session: createSession(
+        { finishReason: "stop", toolCalls: [] },
+        undefined,
+        "<message>好的，马上出图！</message>",
+        (input) => {
+          receivedOverride = input.toolChoiceOverride;
+        },
+      ),
+      identity,
+      stream: { aborted: false, writeSSE },
+      ctx: createContext(),
+      telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 2 },
+      allowedToolNames: new Set(["generate_image", "generate_video"]),
+      intentUserMessage: "开始出图啊，不要再说话了",
+      toolChoiceOverride: "generate_image",
+    });
+
+    expect(receivedOverride).toBe("generate_image");
+    expect(result.anomalies).toContain("GENERATION_PROMPT_IGNORED");
+    expect(result.protocolViolation).toBe("GENERATION_REQUESTED_WITHOUT_TOOL");
+  });
 });
 
 function createSession(
@@ -184,22 +210,26 @@ function createSession(
   },
   beforeFinal?: () => void,
   streamText = "<message>Working.</message>",
+  onStreamTurn?: (input: { toolChoiceOverride?: string }) => void,
 ): AgentModelSession {
   return {
-    streamTurn: () => ({
-      final: async () => {
-        beforeFinal?.();
-        return {
-          ...completion,
-          usage: null,
-          requestHash: "c".repeat(64),
-          timing: { firstChunkMs: null, totalMs: 1 },
-        };
-      },
-      [Symbol.asyncIterator]: async function* () {
-        yield { type: "text_delta" as const, text: streamText };
-      },
-    }),
+    streamTurn: (input) => {
+      onStreamTurn?.(input);
+      return {
+        final: async () => {
+          beforeFinal?.();
+          return {
+            ...completion,
+            usage: null,
+            requestHash: "c".repeat(64),
+            timing: { firstChunkMs: null, totalMs: 1 },
+          };
+        },
+        [Symbol.asyncIterator]: async function* () {
+          yield { type: "text_delta" as const, text: streamText };
+        },
+      };
+    },
   };
 }
 

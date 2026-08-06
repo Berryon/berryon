@@ -8,6 +8,7 @@ import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentRunTerminalStatus } from "@repo/shared";
 import { appLogger } from "../../lib/logger";
+import { buildTurnAnomalies } from "./turn-anomalies";
 
 const LOG_ROOT = join(process.cwd(), "logs", "agent");
 const SESSION_LOG_VERSION = 1;
@@ -239,31 +240,12 @@ export function createTurnLog(
   turnIndex: number,
   partial: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">,
 ): TurnLog {
-  const anomalies: string[] = [];
-
-  // Detect anomalies
-  if (!partial.hasMessageTag && partial.rawText.trim().length > 0) {
-    anomalies.push("NO_MESSAGE_TAG");
-  }
-  if (!partial.hasMessageTag && partial.toolUseBlocks.length > 0) {
-    anomalies.push("TOOL_USE_WITHOUT_MESSAGE");
-  }
-  if (partial.stopReason === "tool_calls" && partial.toolUseBlocks.length === 0) {
-    anomalies.push("TOOL_USE_STOP_BUT_NO_TOOLS");
-  }
-  if (partial.ttfcMs !== null && partial.ttfcMs > 5000) {
-    anomalies.push("SLOW_TTFC");
-  }
-  if (partial.rawText.length === 0 && partial.toolUseBlocks.length === 0) {
-    anomalies.push("EMPTY_RESPONSE");
-  }
-
   return {
     sessionId,
     turnIndex,
     timestamp: new Date().toISOString(),
     ...partial,
-    anomalies,
+    anomalies: buildTurnAnomalies(partial),
   };
 }
 

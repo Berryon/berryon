@@ -22,7 +22,7 @@ function collectVideoAspectRatios(): string[] {
 
 export function buildImageDescription(): string {
   const lines = [
-    "Generate an AI image and place it on the canvas. Use when the user asks to create, draw, or generate an image.",
+    "Generate an AI image and place it on the canvas. Call this tool immediately when the user asks to create, draw, or generate an image — an explicit generation request is a direct command, never defer it or promise it without calling this tool. Ask a clarifying question first only when critical details (subject, style, or format) are genuinely missing.",
     "",
     "Available image models:",
   ];
@@ -41,7 +41,7 @@ export function buildImageDescription(): string {
 
 export function buildVideoDescription(): string {
   const lines = [
-    "Generate an AI video and place it on the canvas. Use when the user asks to create a video or animation.",
+    "Generate an AI video and place it on the canvas. Call this tool immediately when the user asks to create a video or animation — an explicit generation request is a direct command, never defer it or promise it without calling this tool. Ask a clarifying question first only when critical details are genuinely missing.",
     "",
     "Available video models:",
   ];

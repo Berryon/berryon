@@ -20,6 +20,10 @@ vi.mock("../../lib/mock-session", () => ({
 }));
 
 const mockMessagesStream = vi.fn();
+const mockUploadAgentLogJson = vi.hoisted(() =>
+  vi.fn(async ({ key, value }: { key: string; value: unknown }) => ({ key, size: 123 })),
+);
+const mockReadR2Object = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
@@ -31,6 +35,15 @@ vi.mock("../../lib/generation-task-service", () => ({
   GenerationTaskSubmissionError: class GenerationTaskSubmissionError extends Error {},
   submitGenerationTask: vi.fn().mockResolvedValue({ id: "task-skill-runtime" }),
 }));
+
+vi.mock("../../lib/r2", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/r2")>();
+  return {
+    ...actual,
+    uploadAgentLogJson: mockUploadAgentLogJson,
+    readR2Object: mockReadR2Object,
+  };
+});
 
 import chatRoute from "./chat";
 

@@ -97,6 +97,9 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET: z.string().default("berryon-medias"),
   R2_CDN_DOMAIN: z.string().default("img.berryon.art"),
+  // Agent diagnostic log storage (request snapshots). Defaults to the media bucket
+  // when unset; production should point this at the dedicated agent-log bucket.
+  AGENT_LOG_R2_BUCKET: z.string().optional(),
   // Sentry error monitoring (optional; disabled when SENTRY_DSN is unset)
   SENTRY_DSN: optionalUrlEnv,
   SENTRY_ENVIRONMENT: z.string().optional(),

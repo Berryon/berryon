@@ -9,12 +9,16 @@ interface PersistedMessageInput {
 }
 
 interface StartAgentRunInput {
+  runId?: string;
   projectId: string;
   userId: string;
   model: string;
   selectedSkillId: string | null;
   userMessage: PersistedMessageInput;
   assistantCompletion?: PersistedMessageInput;
+  // Either the legacy inline snapshot or an R2-backed reference
+  // { r2Key, size } written by agent-log-store.
+  requestSnapshot?: Record<string, unknown> | { r2Key: string; size: number } | null;
 }
 
 interface FinalizeAgentRunInput {
@@ -72,6 +76,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
     const [agentRun] = await tx
       .insert(agentRuns)
       .values({
+        ...(input.runId ? { id: input.runId } : {}),
         projectId: input.projectId,
         userId: input.userId,
         status: input.assistantCompletion ? "completed" : "running",
@@ -79,6 +84,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
         assistantMessageId,
         selectedSkillId: input.selectedSkillId,
         model: input.model,
+        ...(input.requestSnapshot ? { requestSnapshot: input.requestSnapshot } : {}),
       })
       .returning({ id: agentRuns.id });
 

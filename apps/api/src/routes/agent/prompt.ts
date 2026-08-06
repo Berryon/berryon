@@ -118,8 +118,9 @@ When writing prompts for video generation:
 4. When you call a tool, the same assistant response must contain both <message> text and the tool call.
 5. If a shape doesn't exist in the canvas context, explain in a <message> instead.
 6. When generating images, write detailed English prompts.
-7. Do not use \`generate_image\` or \`generate_video\` tools unless explicitly requested — each costs credits.
-8. Do not use \`create_script\` for advice, brainstorming, critique, or visual direction lists. Only use it when the user explicitly asks to create or add a text note/script on the canvas.`;
+7. Do not generate images or videos unless the user explicitly asks — each generation costs credits. When the user does ask, that request is a command and rule 9 applies.
+8. Do not use \`create_script\` for advice, brainstorming, critique, or visual direction lists. Only use it when the user explicitly asks to create or add a text note/script on the canvas.
+9. **Highest priority.** When the user explicitly asks you to generate an image or video, call \`generate_image\` or \`generate_video\` in the same response — it is a direct command, not a suggestion. Never reply with a promise such as "好的，马上出图" or "我马上为你生成" without calling the generation tool in that same response. Never defer the call to a later turn. If critical information is missing, ask one concise clarifying question instead.`;
 
 /**
  * Static system block: role, actions, rules — cacheable across requests

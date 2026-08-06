@@ -2,14 +2,18 @@ import { zValidator } from "@hono/zod-validator";
 import {
   adminAgentConversationDetailInputSchema,
   adminAgentConversationListInputSchema,
-  adminAgentConversationReviewUpsertInputSchema,
+  adminAgentConversationProjectDetailInputSchema,
+  adminAgentConversationProjectListInputSchema,
 } from "@repo/shared";
 import { Hono } from "hono";
 import { appLogger } from "../lib/logger";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { requireAdmin } from "../middleware/admin";
-import { upsertAdminAgentConversationReview } from "./admin-agent-conversation-review-service";
+import {
+  getAdminAgentConversationProjectDetail,
+  listAdminAgentConversationProjects,
+} from "./admin-agent-conversation-project-service";
 import {
   getAdminAgentConversationDetail,
   listAdminAgentConversations,
@@ -45,21 +49,31 @@ const adminAgentConversationsRoute = new Hono()
     },
   )
   .post(
-    "/review",
+    "/projects",
     requireAdmin,
-    zValidator("json", adminAgentConversationReviewUpsertInputSchema),
+    zValidator("json", adminAgentConversationProjectListInputSchema),
     async (c) => {
+      const result = await listAdminAgentConversationProjects(c.req.valid("json"));
+      return ok(c, result);
+    },
+  )
+  .post(
+    "/project-detail",
+    requireAdmin,
+    zValidator("json", adminAgentConversationProjectDetailInputSchema),
+    async (c) => {
+      const { projectId, toolFilter } = c.req.valid("json");
       const session = await getSessionOrMock(c);
       if (!session) return errors.unauthorized(c);
 
-      const review = await upsertAdminAgentConversationReview(c.req.valid("json"), session.user.id);
-      if (!review) return errors.notFound(c, "Agent Run not found");
+      const detail = await getAdminAgentConversationProjectDetail(projectId, toolFilter);
+      if (!detail) return errors.notFound(c, "Project not found");
 
       appLogger.info(
-        { actorUserId: session.user.id, runId: review.runId },
-        "admin Agent conversation review saved",
+        { actorUserId: session.user.id, projectId },
+        "admin Agent project conversation read",
       );
-      return ok(c, review);
+      return ok(c, detail);
     },
   );
 

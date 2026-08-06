@@ -1,4 +1,7 @@
-import type { AdminAgentConversationListInput } from "@repo/shared";
+import type {
+  AdminAgentConversationListInput,
+  AdminAgentConversationProjectListInput,
+} from "@repo/shared";
 import type { QueryClient } from "@tanstack/react-query";
 
 type AdminIdentity = string | null | undefined;
@@ -27,6 +30,22 @@ export const adminQueryKeys = {
     [...identityRoot(userId), "agent-conversations", "detail"] as const,
   agentConversationDetail: (userId: AdminIdentity, runId: string | null) =>
     [...identityRoot(userId), "agent-conversations", "detail", runId] as const,
+  agentConversationProjectsList: (
+    userId: AdminIdentity,
+    input: AdminAgentConversationProjectListInput,
+  ) => [...identityRoot(userId), "agent-conversations", "projects", input] as const,
+  agentConversationProjectDetail: (
+    userId: AdminIdentity,
+    projectId: string | null,
+    toolFilter: string,
+  ) =>
+    [
+      ...identityRoot(userId),
+      "agent-conversations",
+      "project-detail",
+      projectId,
+      toolFilter,
+    ] as const,
 };
 
 export function clearAdminQueryCache(queryClient: QueryClient) {

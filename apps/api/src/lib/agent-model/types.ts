@@ -81,6 +81,8 @@ export interface AgentModelSession {
   streamTurn: (input: {
     toolResults?: AgentModelToolResult[];
     userMessage?: string;
+    /** Force this turn's provider tool choice to the given tool name. */
+    toolChoiceOverride?: string;
     signal?: AbortSignal;
   }) => AgentModelTurn;
 }

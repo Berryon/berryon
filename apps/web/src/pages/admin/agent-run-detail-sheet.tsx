@@ -1,4 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,12 +8,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatCount, formatDateTime } from "@/i18n/format";
+import { formatDateTime } from "@/i18n/format";
 import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api, unwrap } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
 import { Copy, DownloadSimple } from "@phosphor-icons/react";
-import type { AdminAgentConversationDetail, AdminAgentConversationMessage } from "@repo/shared";
+import type { AdminAgentConversationDetail } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,17 +21,19 @@ import {
   type AgentConversationTranscriptEntry,
   buildConversationTimeline,
   buildConversationTranscript,
+  formatAgentDuration,
   getAgentRunStatusVariant,
   getPromptPreview,
   serializeSanitizedAgentConversationDetail,
 } from "./agent-conversation-format";
-import { AgentRunEvalReview } from "./agent-run-eval-review";
+import { AgentConversationMessageContent } from "./agent-conversation-message-content";
 import { AgentRunProcessView } from "./agent-run-process-view";
 
 type Language = "en" | "zh-CN";
 
 type AgentRunDetailSheetProps = {
   runId: string | null;
+  userId: string | undefined;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -45,110 +45,6 @@ function ReadonlyJson({ value, className = "" }: { value: unknown; className?: s
       {JSON.stringify(value, null, 2)}
     </pre>
   );
-}
-
-function MessageSegmentView({
-  segment,
-}: {
-  segment: AdminAgentConversationMessage["content"][number];
-}) {
-  const { t } = useTranslation("admin");
-
-  switch (segment.type) {
-    case "text":
-      return <p className="whitespace-pre-wrap break-words text-sm leading-6">{segment.content}</p>;
-    case "action":
-      return (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">{segment.action.label}</span>
-            <Badge variant="outline">{segment.action.status}</Badge>
-          </div>
-          <ReadonlyJson value={segment.action} className="bg-background" />
-        </div>
-      );
-    case "references":
-      return (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t("agentConversations.detail.references")}
-          </p>
-          <ul className="space-y-2">
-            {segment.items.map((item) => (
-              <li
-                key={item.id}
-                className="rounded-md border border-border bg-background p-2 text-xs"
-              >
-                <p className="font-medium">{item.label ?? item.id}</p>
-                <p className="mt-1 font-mono text-muted-foreground">
-                  {[item.source, item.mediaType, item.shapeId].filter(Boolean).join(" · ")}
-                </p>
-                {item.url ? (
-                  <p className="mt-1 text-muted-foreground">
-                    {t("agentConversations.detail.externalUrlNotLoaded")}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      );
-    case "generation_task":
-      return (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">
-              {segment.name ?? t("agentConversations.detail.generationTask")}
-            </span>
-            <Badge variant="outline">{segment.status}</Badge>
-            <span className="font-mono text-xs text-muted-foreground">{segment.taskId}</span>
-          </div>
-          {segment.prompt ? <p className="whitespace-pre-wrap text-sm">{segment.prompt}</p> : null}
-          {segment.error ? <p className="text-sm text-destructive">{segment.error}</p> : null}
-          {segment.results && segment.results.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {segment.results.map((result) => (
-                <li
-                  key={result.mediaId}
-                  className="overflow-hidden rounded-lg border bg-background"
-                >
-                  {result.mediaType === "image" ? (
-                    <CdnImage
-                      src={result.url}
-                      alt={segment.prompt ?? segment.name ?? ""}
-                      className="aspect-square w-full bg-muted object-contain"
-                    />
-                  ) : (
-                    // biome-ignore lint/a11y/useMediaCaption: generated videos do not include caption tracks.
-                    <video
-                      src={result.url}
-                      controls
-                      crossOrigin="anonymous"
-                      preload="metadata"
-                      className="aspect-video w-full bg-muted object-contain"
-                    />
-                  )}
-                  <p className="break-all border-t px-3 py-2 font-mono text-[11px] text-muted-foreground">
-                    {result.mediaType} · {result.mediaId}
-                    {result.width !== undefined && result.height !== undefined
-                      ? ` · ${result.width}×${result.height}`
-                      : ""}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <ReadonlyJson
-            value={{
-              mediaType: segment.mediaType,
-              aspectRatio: segment.aspectRatio,
-              resultCount: segment.results?.length ?? 0,
-            }}
-            className="bg-background"
-          />
-        </div>
-      );
-  }
 }
 
 function TranscriptView({
@@ -184,11 +80,7 @@ function TranscriptView({
               {formatDateTime(entry.createdAt, language)}
             </time>
           </header>
-          <div className="space-y-3">
-            {entry.content.map((segment, index) => (
-              <MessageSegmentView key={`${entry.id}:${segment.type}:${index}`} segment={segment} />
-            ))}
-          </div>
+          <AgentConversationMessageContent content={entry.content} />
         </article>
       ))}
     </div>
@@ -204,7 +96,7 @@ function GenerationEvidence({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {segments.map((segment) => (
-        <MessageSegmentView key={segment.taskId} segment={segment} />
+        <AgentConversationMessageContent key={segment.taskId} content={[segment]} />
       ))}
     </div>
   );
@@ -216,7 +108,6 @@ function RunSummary({
 }: { detail: AdminAgentConversationDetail; language: Language }) {
   const { t } = useTranslation("admin");
   const prompt = getPromptPreview(detail.userMessage?.content) ?? detail.run.userMessagePreview;
-  const tokens = Object.values(detail.run.tokenUsage).reduce((total, count) => total + count, 0);
 
   return (
     <div className="space-y-3 border-b border-border px-5 pb-4">
@@ -229,6 +120,13 @@ function RunSummary({
         </span>
         {detail.run.project.deletedAt ? (
           <Badge variant="outline">{t("agentConversations.deleted")}</Badge>
+        ) : null}
+        {detail.run.anomalyCount > 0 ? (
+          <Badge variant="destructive">
+            {t("agentConversations.projects.detail.anomalies", {
+              count: detail.run.anomalyCount,
+            })}
+          </Badge>
         ) : null}
       </div>
       <dl className="grid gap-x-5 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
@@ -252,8 +150,8 @@ function RunSummary({
           <dd className="font-medium">{formatDateTime(detail.run.createdAt, language)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">{t("agentConversations.detail.tokens")}</dt>
-          <dd className="font-mono font-medium">{formatCount(tokens, language)}</dd>
+          <dt className="text-muted-foreground">{t("agentConversations.detail.duration")}</dt>
+          <dd className="font-mono font-medium">{formatAgentDuration(detail.run.durationMs)}</dd>
         </div>
       </dl>
       {prompt ? (
@@ -265,9 +163,7 @@ function RunSummary({
   );
 }
 
-export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheetProps) {
-  const { data: session } = useSession();
-  const userId = session?.user.id;
+export function AgentRunDetailSheet({ runId, userId, onOpenChange }: AgentRunDetailSheetProps) {
   const { t, i18n } = useTranslation("admin");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const {
@@ -285,7 +181,15 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
   });
 
   const transcript = detail ? buildConversationTranscript(detail) : [];
-  const assistantTranscript = transcript.filter((entry) => entry.role === "assistant");
+  const transcriptTaskIds = new Set(
+    transcript.flatMap((entry) =>
+      entry.content.flatMap((segment) =>
+        segment.type === "generation_task" ? [segment.taskId] : [],
+      ),
+    ),
+  );
+  const additionalGenerationTasks =
+    detail?.generationTasks.filter((segment) => !transcriptTaskIds.has(segment.taskId)) ?? [];
   const timeline = detail ? buildConversationTimeline(detail.events, detail.steps) : [];
   const serialized = detail ? serializeSanitizedAgentConversationDetail(detail) : null;
 
@@ -342,46 +246,42 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
     sheetBody = (
       <>
         <RunSummary detail={detail} language={language} />
-        <Tabs defaultValue="review" className="flex min-h-0 flex-1 flex-col">
+        <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-border px-5 py-3">
             <TabsList className="h-auto max-w-full justify-start overflow-x-auto">
-              <TabsTrigger value="review">{t("agentConversations.detail.tabs.review")}</TabsTrigger>
-              <TabsTrigger value="conversation">
-                {t("agentConversations.detail.tabs.conversation")}
+              <TabsTrigger value="overview">
+                {t("agentConversations.detail.tabs.overview")}
               </TabsTrigger>
-              <TabsTrigger value="timeline">
-                {t("agentConversations.detail.tabs.timeline")}
+              <TabsTrigger value="process">
+                {t("agentConversations.detail.tabs.process")}
               </TabsTrigger>
-              <TabsTrigger value="raw">{t("agentConversations.detail.tabs.rawJson")}</TabsTrigger>
+              <TabsTrigger value="raw">{t("agentConversations.detail.tabs.rawData")}</TabsTrigger>
             </TabsList>
           </div>
-          <TabsContent value="review" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
+          <TabsContent value="overview" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
             <div className="mx-auto max-w-4xl space-y-6">
               <section className="space-y-3">
                 <div>
                   <h3 className="text-sm font-semibold">
-                    {t("agentConversations.detail.review.resultEvidence")}
+                    {t("agentConversations.detail.overview.conversation")}
                   </h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    {t("agentConversations.detail.review.resultEvidenceDescription")}
+                    {t("agentConversations.detail.overview.conversationDescription")}
                   </p>
                 </div>
-                <TranscriptView entries={assistantTranscript} language={language} />
-                <GenerationEvidence segments={detail.generationTasks} />
+                <TranscriptView entries={transcript} language={language} />
               </section>
-              <AgentRunEvalReview
-                key={detail.run.id}
-                runId={detail.run.id}
-                review={detail.run.review}
-                userId={userId}
-                language={language}
-              />
+              {additionalGenerationTasks.length > 0 ? (
+                <section className="space-y-3">
+                  <h3 className="text-sm font-semibold">
+                    {t("agentConversations.detail.overview.generatedResults")}
+                  </h3>
+                  <GenerationEvidence segments={additionalGenerationTasks} />
+                </section>
+              ) : null}
             </div>
           </TabsContent>
-          <TabsContent value="conversation" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
-            <TranscriptView entries={transcript} language={language} />
-          </TabsContent>
-          <TabsContent value="timeline" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
+          <TabsContent value="process" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
             <AgentRunProcessView items={timeline} language={language} />
           </TabsContent>
           <TabsContent value="raw" className="mt-0 min-h-0 flex-1 overflow-y-auto p-5">
@@ -424,8 +324,10 @@ export function AgentRunDetailSheet({ runId, onOpenChange }: AgentRunDetailSheet
       <SheetContent className="flex w-[96vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(96vw,72rem)]">
         <SheetHeader className="px-5 pb-3 pt-5 text-left">
           <SheetTitle>{t("agentConversations.detail.title")}</SheetTitle>
-          <SheetDescription className="break-all font-mono text-xs">
-            {runId ?? t("agentConversations.detail.noRun")}
+          <SheetDescription className="text-xs">
+            {runId
+              ? t("agentConversations.detail.description", { id: runId.slice(0, 8) })
+              : t("agentConversations.detail.noRun")}
           </SheetDescription>
         </SheetHeader>
 

@@ -34,6 +34,9 @@ export const agentRuns = pgTable(
     }),
     selectedSkillId: text("selected_skill_id"),
     model: text("model"),
+    requestSnapshot: jsonb("request_snapshot").$type<
+      Record<string, unknown> | { r2Key: string; size: number } | null
+    >(),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },

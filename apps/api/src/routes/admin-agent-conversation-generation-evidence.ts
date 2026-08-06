@@ -116,3 +116,62 @@ export async function loadAdminAgentGenerationEvidence(input: {
 
   return { assistantMessage, generationTasks: evidence };
 }
+
+export async function hydrateAdminAgentGenerationTaskMessages<
+  TMessage extends AdminAgentConversationMessage,
+>(input: {
+  messages: TMessage[];
+  projectId: string;
+  userId: string;
+}): Promise<TMessage[]> {
+  const taskIds = [
+    ...new Set(
+      input.messages.flatMap((message) =>
+        message.content.flatMap((segment) =>
+          segment.type === "generation_task" &&
+          generationTaskIdSchema.safeParse(segment.taskId).success
+            ? [segment.taskId]
+            : [],
+        ),
+      ),
+    ),
+  ];
+  if (taskIds.length === 0) return input.messages;
+
+  const rows = await db
+    .select({
+      id: generationTasks.id,
+      type: generationTasks.type,
+      status: generationTasks.status,
+      requestPayload: generationTasks.requestPayload,
+      results: generationTasks.results,
+      errorMessage: generationTasks.errorMessage,
+    })
+    .from(generationTasks)
+    .where(
+      and(
+        inArray(generationTasks.id, taskIds),
+        eq(generationTasks.projectId, input.projectId),
+        eq(generationTasks.userId, input.userId),
+        eq(generationTasks.source, "agent"),
+      ),
+    );
+  const rowsById = new Map(rows.map((row) => [row.id, row]));
+
+  return input.messages.map((message) => ({
+    ...message,
+    content: message.content.map((segment) => {
+      if (segment.type !== "generation_task") return segment;
+      const row = rowsById.get(segment.taskId);
+      if (!row) return segment;
+      return {
+        ...segment,
+        mediaType: row.type === "image_generate" ? ("image" as const) : ("video" as const),
+        status: row.status,
+        prompt: segment.prompt ?? promptFromRequestPayload(row.requestPayload),
+        results: row.results ?? undefined,
+        error: row.errorMessage ?? undefined,
+      };
+    }),
+  }));
+}

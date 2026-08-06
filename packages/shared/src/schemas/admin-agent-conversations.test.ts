@@ -5,7 +5,9 @@ import {
   adminAgentConversationDetailSchema,
   adminAgentConversationListInputSchema,
   adminAgentConversationListResponseSchema,
-  adminAgentConversationReviewUpsertInputSchema,
+  adminAgentConversationProjectDetailInputSchema,
+  adminAgentConversationProjectDetailSchema,
+  adminAgentConversationProjectListResponseSchema,
   adminAgentConversationStatusSchema,
 } from "./admin-agent-conversations";
 import { agentRunStatusSchema } from "./agent";
@@ -35,6 +37,7 @@ const summary = {
   },
   userMessagePreview: "Create a launch concept",
   turnCount: 1,
+  anomalyCount: 0,
   toolNames: ["generate_image"],
   tokenUsage: {
     inputTokens: 120,
@@ -44,7 +47,6 @@ const summary = {
   },
   hasError: false,
   errorMessage: null,
-  review: null,
 } as const;
 
 describe("admin Agent conversation inputs", () => {
@@ -58,7 +60,6 @@ describe("admin Agent conversation inputs", () => {
         search: "  Ada  ",
         status: " completed ",
         model: "  sonnet  ",
-        reviewStatus: "reviewed",
         from: " 2026-07-01T00:00:00.000Z ",
         to: " 2026-07-31T23:59:59.000Z ",
       }),
@@ -68,7 +69,6 @@ describe("admin Agent conversation inputs", () => {
       search: "Ada",
       status: "completed",
       model: "sonnet",
-      reviewStatus: "reviewed",
       from: "2026-07-01T00:00:00.000Z",
       to: "2026-07-31T23:59:59.000Z",
     });
@@ -108,29 +108,6 @@ describe("admin Agent conversation inputs", () => {
     expect(adminAgentConversationDetailInputSchema.safeParse({ runId: "not-a-uuid" }).success).toBe(
       false,
     );
-  });
-
-  it("accepts only 1-5 integer human review scores", () => {
-    const review = {
-      runId,
-      resultScore: 5,
-      visualRichnessScore: 4,
-      processScore: 3,
-      notes: "  Strong result, but the middle step was hard to follow.  ",
-    };
-
-    expect(adminAgentConversationReviewUpsertInputSchema.parse(review)).toEqual({
-      ...review,
-      notes: "Strong result, but the middle step was hard to follow.",
-    });
-    expect(
-      adminAgentConversationReviewUpsertInputSchema.safeParse({ ...review, resultScore: 0 })
-        .success,
-    ).toBe(false);
-    expect(
-      adminAgentConversationReviewUpsertInputSchema.safeParse({ ...review, processScore: 5.5 })
-        .success,
-    ).toBe(false);
   });
 });
 
@@ -187,6 +164,7 @@ describe("admin Agent conversation response contracts", () => {
         content: [{ type: "text", content: "Here is a direction." }],
         createdAt: "2026-07-21T01:00:02.000Z",
       },
+      requestSnapshot: null,
       generationTasks: [],
       events: [
         {
@@ -228,5 +206,54 @@ describe("admin Agent conversation response contracts", () => {
         pagination: { page: 1, limit: 20, total: 1 },
       }).success,
     ).toBe(false);
+  });
+
+  it("accepts tool filters and project grouping contracts", () => {
+    const listInput = adminAgentConversationListInputSchema.parse({ toolFilter: "no_tools" });
+    expect(listInput.toolFilter).toBe("no_tools");
+    expect(
+      adminAgentConversationListInputSchema.safeParse({ toolFilter: "search_assets" }).success,
+    ).toBe(false);
+
+    const projectSummary = {
+      projectId,
+      name: "Launch concepts",
+      deletedAt: null,
+      user: { id: "user-1", name: "Ada", email: "ada@example.com" },
+      conversationTurnCount: 3,
+      latestUserMessagePreview: "Create a launch concept",
+      attentionCount: 1,
+      lastActivityAt: "2026-07-21T01:00:00.000Z",
+      latestTurnStatus: "completed",
+    };
+    const projectList = {
+      projects: [projectSummary],
+      pagination: { page: 1, limit: 20, total: 1 },
+    };
+    const parsed = adminAgentConversationProjectListResponseSchema.parse(projectList);
+    expect(parsed.projects[0]).toEqual(projectSummary);
+
+    const projectDetail = {
+      project: { id: projectId, name: "Launch concepts", deletedAt: null },
+      user: { id: "user-1", name: "Ada", email: "ada@example.com" },
+      runs: [summary],
+      messages: [
+        {
+          id: userMessageId,
+          role: "user",
+          content: [{ type: "text", content: "Create a launch concept" }],
+          createdAt: "2026-07-21T01:00:00.000Z",
+          runId,
+        },
+      ],
+    };
+    expect(adminAgentConversationProjectDetailSchema.parse(projectDetail)).toEqual(projectDetail);
+
+    expect(
+      adminAgentConversationProjectDetailInputSchema.parse({
+        projectId,
+        toolFilter: "no_tools",
+      }),
+    ).toEqual({ projectId, toolFilter: "no_tools" });
   });
 });

@@ -4,6 +4,7 @@ import type {
   AdminAgentConversationDetail,
   AdminAgentConversationEvent,
   AdminAgentConversationMessage,
+  AdminAgentConversationProjectDetail,
   AdminAgentConversationStep,
   AgentRunStatus,
 } from "@repo/shared";
@@ -21,11 +22,21 @@ type FormatModule = {
     events: AdminAgentConversationEvent[],
     steps: AdminAgentConversationStep[],
   ) => Array<{ kind: "event" | "step"; id: string; createdAt: string }>;
+  buildProjectConversationTurns: (
+    detail: AdminAgentConversationProjectDetail,
+    includeUnlinkedMessages: boolean,
+  ) => Array<{
+    id: string;
+    run: { id: string } | null;
+    messages: Array<{ id: string }>;
+    inferredMessageIds: string[];
+  }>;
   getPromptPreview: (
     content: AdminAgentConversationMessage["content"] | null | undefined,
     maxLength?: number,
   ) => string | null;
   getAgentRunStatusVariant: (status: AgentRunStatus) => "destructive" | "secondary" | "outline";
+  formatAgentDuration: (durationMs: number) => string;
   serializeSanitizedAgentConversationDetail: (detail: AdminAgentConversationDetail) => {
     content: string;
     filename: string;
@@ -100,6 +111,7 @@ function detail(
       },
       userMessagePreview: "Create a quiet poster",
       turnCount: 1,
+      anomalyCount: 0,
       toolNames: [],
       tokenUsage: {
         inputTokens: 4,
@@ -109,7 +121,6 @@ function detail(
       },
       hasError: false,
       errorMessage: null,
-      review: null,
     },
     userMessage: message(
       USER_MESSAGE_ID,
@@ -153,6 +164,109 @@ test("Agent Run status variants preserve failure and in-progress emphasis", asyn
       ["limit_reached", "secondary"],
       ["waiting_for_confirmation", "secondary"],
     ],
+  );
+});
+
+test("Agent durations stay compact and human-readable", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  assert.equal(format.formatAgentDuration(480), "480ms");
+  assert.equal(format.formatAgentDuration(3_678), "3.7s");
+  assert.equal(format.formatAgentDuration(72_000), "1m 12s");
+});
+
+test("project messages are grouped under their run and ordered as conversation turns", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const firstRun = detail().run;
+  const secondRun = {
+    ...firstRun,
+    id: "66666666-6666-4666-8666-666666666666",
+    createdAt: "2026-07-21T02:00:00.000Z",
+    updatedAt: "2026-07-21T02:00:02.000Z",
+  };
+  const projectDetail: AdminAgentConversationProjectDetail = {
+    project: firstRun.project,
+    user: firstRun.user,
+    runs: [secondRun, firstRun],
+    messages: [
+      {
+        ...message(USER_MESSAGE_ID, "user", "Create a quiet poster", "2026-07-21T01:00:00.000Z"),
+        runId: firstRun.id,
+      },
+      {
+        ...message(ASSISTANT_MESSAGE_ID, "assistant", "Done", "2026-07-21T01:00:02.000Z"),
+        runId: null,
+      },
+      {
+        ...message(
+          "77777777-7777-4777-8777-777777777777",
+          "user",
+          "Continue",
+          "2026-07-21T02:00:00.000Z",
+        ),
+        runId: secondRun.id,
+      },
+    ],
+  };
+
+  const turns = format.buildProjectConversationTurns(projectDetail, true);
+
+  assert.deepEqual(
+    turns.map((turn) => ({
+      runId: turn.run?.id ?? null,
+      messageIds: turn.messages.map((entry) => entry.id),
+      inferredMessageIds: turn.inferredMessageIds,
+    })),
+    [
+      {
+        runId: firstRun.id,
+        messageIds: [USER_MESSAGE_ID, ASSISTANT_MESSAGE_ID],
+        inferredMessageIds: [ASSISTANT_MESSAGE_ID],
+      },
+      {
+        runId: secondRun.id,
+        messageIds: ["77777777-7777-4777-8777-777777777777"],
+        inferredMessageIds: [],
+      },
+    ],
+  );
+});
+
+test("unlinked project messages remain visible only in the complete conversation view", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format, "agent conversation presentation helpers must exist");
+
+  const run = detail().run;
+  const unlinkedMessage = {
+    ...message(
+      "88888888-8888-4888-8888-888888888888",
+      "user",
+      "Legacy message",
+      "2026-07-21T00:00:00.000Z",
+    ),
+    runId: null,
+  };
+  const projectDetail: AdminAgentConversationProjectDetail = {
+    project: run.project,
+    user: run.user,
+    runs: [run],
+    messages: [unlinkedMessage],
+  };
+
+  const completeTurns = format.buildProjectConversationTurns(projectDetail, true);
+  const filteredTurns = format.buildProjectConversationTurns(projectDetail, false);
+
+  assert.equal(completeTurns[0]?.run, null);
+  assert.deepEqual(
+    completeTurns[0]?.messages.map((entry) => entry.id),
+    [unlinkedMessage.id],
+  );
+  assert.equal(
+    filteredTurns.some((turn) => turn.run === null),
+    false,
   );
 });
 

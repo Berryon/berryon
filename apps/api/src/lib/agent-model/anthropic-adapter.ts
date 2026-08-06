@@ -86,6 +86,7 @@ function createSession(
           state,
           input.toolResults,
           input.userMessage,
+          input.toolChoiceOverride,
           input.signal,
           emitText,
         ),
@@ -162,11 +163,17 @@ async function executeTurn(
   state: SessionState,
   toolResults: AgentModelToolResult[] | undefined,
   userMessage: string | undefined,
+  toolChoiceOverride: string | undefined,
   signal: AbortSignal | undefined,
   emitText: (text: string) => void,
 ): Promise<AgentModelCompletion> {
   const turnMessages = withTurnInput(state.messages, toolResults, userMessage);
-  const providerRequest = buildProviderRequest(model, state.request, turnMessages);
+  const providerRequest = buildProviderRequest(
+    model,
+    state.request,
+    turnMessages,
+    toolChoiceOverride,
+  );
   const requestHash = hashProviderRequest(providerRequest);
   const startedAt = performance.now();
   let firstChunkAt: number | null = null;
@@ -249,6 +256,7 @@ function buildProviderRequest(
   model: string,
   request: AgentModelSessionRequest,
   messages: Anthropic.MessageParam[],
+  toolChoiceOverride?: string,
 ): Anthropic.MessageCreateParamsStreaming {
   return {
     stream: true,
@@ -261,13 +269,15 @@ function buildProviderRequest(
     })),
     messages: messages.slice(),
     tools: toAnthropicTools(request.tools),
-    tool_choice: buildToolChoice(request),
+    tool_choice: buildToolChoice(request, toolChoiceOverride),
   };
 }
 
 function buildToolChoice(
   request: AgentModelSessionRequest,
+  toolChoiceOverride?: string,
 ): Anthropic.MessageCreateParamsStreaming["tool_choice"] {
+  if (toolChoiceOverride) return { type: "tool", name: toolChoiceOverride };
   if (request.requiredToolName) return { type: "tool", name: request.requiredToolName };
   if (request.disableParallelToolCalls) {
     return { type: "auto", disable_parallel_tool_use: true };

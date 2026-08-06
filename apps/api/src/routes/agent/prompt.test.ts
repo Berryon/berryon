@@ -89,6 +89,12 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Chinese");
   });
 
+  it("forbids promising generation without a tool call", () => {
+    const prompt = buildSystemPrompt(emptyCanvasContext);
+    expect(prompt).toContain("Never reply with a promise");
+    expect(prompt).toContain("ask one concise clarifying question");
+  });
+
   it("should indicate empty canvas when no shapes", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("canvas is empty");

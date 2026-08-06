@@ -29,6 +29,10 @@ vi.mock("../../lib/mock-session", () => ({
 
 const mockMessagesStream = vi.fn();
 const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
+const mockUploadAgentLogJson = vi.hoisted(() =>
+  vi.fn(async ({ key, value }: { key: string; value: unknown }) => ({ key, size: 123 })),
+);
+const mockReadR2Object = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation(() => ({
@@ -40,6 +44,15 @@ vi.mock("../../lib/generation-task-service", () => ({
   GenerationTaskSubmissionError: class GenerationTaskSubmissionError extends Error {},
   submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
 }));
+
+vi.mock("../../lib/r2", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/r2")>();
+  return {
+    ...actual,
+    uploadAgentLogJson: mockUploadAgentLogJson,
+    readR2Object: mockReadR2Object,
+  };
+});
 
 import chatRoute from "./chat";
 function createTestApp() {
@@ -68,6 +81,14 @@ describe("Agent Chat Route", () => {
     );
     mockSubmitGenerationTask.mockReset();
     mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context" });
+    mockUploadAgentLogJson.mockReset();
+    mockUploadAgentLogJson.mockImplementation(
+      async ({ key, value }: { key: string; value: unknown }) => ({
+        key,
+        size: 123,
+      }),
+    );
+    mockReadR2Object.mockReset();
   });
 
   describe("POST /chat", () => {
@@ -217,6 +238,56 @@ describe("Agent Chat Route", () => {
       const combined = rows[0].content.map((s) => s.content).join("");
       expect(combined).toContain("第一句。");
       expect(combined).toContain("后面还有完整正文。");
+    });
+
+    it("persists only an R2-backed request snapshot reference", async () => {
+      const app = createTestApp();
+      const res = await app.request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validRequestBody),
+      });
+
+      expect(res.status).toBe(200);
+      await res.text();
+
+      expect(mockUploadAgentLogJson).toHaveBeenCalledTimes(1);
+      const uploaded = mockUploadAgentLogJson.mock.calls[0][0];
+      expect(uploaded.key).toMatch(/^agent-logs\/dev\/[0-9a-f-]{36}\.json$/);
+      expect(typeof uploaded.value).toBe("object");
+      expect(uploaded.value).toHaveProperty("system");
+      expect(uploaded.value).toHaveProperty("tools");
+
+      const rows = (await getDb().execute(sql`
+        SELECT request_snapshot FROM "agent_runs"
+        WHERE project_id = ${testProject.id}
+      `)) as unknown as Array<{ request_snapshot: unknown }>;
+      expect(rows).toHaveLength(1);
+      const stored = rows[0].request_snapshot as { r2Key: string; size: number };
+      expect(stored.r2Key).toBe(uploaded.key);
+      expect(stored.size).toBe(123);
+      expect(JSON.stringify(stored)).not.toContain("You are Berryon AI");
+    });
+
+    it("still runs the conversation when snapshot storage fails", async () => {
+      mockUploadAgentLogJson.mockRejectedValueOnce(new Error("r2 unavailable"));
+
+      const app = createTestApp();
+      const res = await app.request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validRequestBody),
+      });
+
+      expect(res.status).toBe(200);
+      expect(await res.text()).toContain("event: done");
+
+      const rows = (await getDb().execute(sql`
+        SELECT request_snapshot FROM "agent_runs"
+        WHERE project_id = ${testProject.id}
+      `)) as unknown as Array<{ request_snapshot: unknown }>;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].request_snapshot).toBeNull();
     });
 
     it("should stream action events for tool_use canvas actions", async () => {

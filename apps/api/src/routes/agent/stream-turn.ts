@@ -20,11 +20,13 @@ import {
   type AgentProtocolViolation,
   createServerClaimFilteringWriter,
   detectAgentProtocolViolation,
+  detectGenerationIntent,
 } from "./protocol-guard";
 import { AgentTextStreamParser } from "./stream-turn-parser";
 import { buildToolConfirmationRequest } from "./tool-confirmation";
 import { getAgentToolDefinition } from "./tool-registry";
 import type { ToolUseAction, UntrustedToolUseCall } from "./tool-result";
+import { buildTurnAnomalies } from "./turn-anomalies";
 
 const streamLogger = appLogger.child({ component: "agent-stream-turn" });
 const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
@@ -59,6 +61,10 @@ interface StreamAndEmitTurnInput {
   allowedToolNames: ReadonlySet<string>;
   toolResults?: AgentModelToolResult[];
   userMessage?: string;
+  /** Original user request used by the generation-promise guard; only set for the first turn. */
+  intentUserMessage?: string;
+  /** Force the provider's tool choice to a specific tool for this turn. */
+  toolChoiceOverride?: string;
   abortSignal?: AbortSignal;
 }
 
@@ -74,6 +80,7 @@ export interface TurnResult {
   protocolViolation?: AgentProtocolViolation | null;
   completion: AgentModelCompletion;
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
+  anomalies: string[];
 }
 
 export async function streamAndEmitTurn({
@@ -85,6 +92,8 @@ export async function streamAndEmitTurn({
   allowedToolNames,
   toolResults,
   userMessage,
+  intentUserMessage,
+  toolChoiceOverride,
   abortSignal,
 }: StreamAndEmitTurnInput): Promise<TurnResult> {
   const toolResultTexts: Array<{ toolCallId: string; text: string }> = [];
@@ -97,7 +106,12 @@ export async function streamAndEmitTurn({
     },
   });
   const textParser = new AgentTextStreamParser(textStream);
-  const modelTurn = session.streamTurn({ toolResults, userMessage, signal: abortSignal });
+  const modelTurn = session.streamTurn({
+    toolResults,
+    userMessage,
+    toolChoiceOverride,
+    signal: abortSignal,
+  });
 
   for await (const event of modelTurn) {
     if (abortSignal?.aborted || stream.aborted) break;
@@ -117,6 +131,7 @@ export async function streamAndEmitTurn({
     rawText: textResult.rawText,
     stopReason: completion.providerFinishReason ?? completion.finishReason,
     toolNames: untrustedToolCalls.map((tool) => tool.name),
+    ...(intentUserMessage ? { userMessage: intentUserMessage } : {}),
   });
 
   if (!protocolViolation && textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {
@@ -160,6 +175,29 @@ export async function streamAndEmitTurn({
     toolUseBlocks.length > 0;
 
   const stopReason = completion.finishReason;
+  const turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies"> = {
+    model: identity.model,
+    systemPromptChars: telemetry.systemPromptChars,
+    messageCount: telemetry.messageCount,
+    toolCount: telemetry.toolCount,
+    rawText: textResult.rawText,
+    stopReason,
+    ttfcMs: completion.timing.firstChunkMs,
+    totalMs: completion.timing.totalMs,
+    hasMessageTag: textResult.hasMessageTag,
+    toolUseBlocks: toolUseBlocks.map((tool) => ({
+      name: tool.name,
+      inputKeys: Object.keys(tool.input),
+    })),
+    toolStatuses: toolStatuses.map((status) => ({
+      name: status.toolName,
+      status: status.status,
+      taskId: status.taskId,
+      hasGenerationTask: Boolean(status.generationTask),
+      error: status.error,
+    })),
+    shouldContinue,
+  };
   streamLogger.info(
     {
       requestHash: completion.requestHash,
@@ -198,29 +236,15 @@ export async function streamAndEmitTurn({
     confirmationRequests,
     protocolViolation,
     completion,
-    turnLogData: {
-      model: identity.model,
-      systemPromptChars: telemetry.systemPromptChars,
-      messageCount: telemetry.messageCount,
-      toolCount: telemetry.toolCount,
-      rawText: textResult.rawText,
-      stopReason,
-      ttfcMs: completion.timing.firstChunkMs,
-      totalMs: completion.timing.totalMs,
-      hasMessageTag: textResult.hasMessageTag,
-      toolUseBlocks: toolUseBlocks.map((tool) => ({
-        name: tool.name,
-        inputKeys: Object.keys(tool.input),
-      })),
-      toolStatuses: toolStatuses.map((status) => ({
-        name: status.toolName,
-        status: status.status,
-        taskId: status.taskId,
-        hasGenerationTask: Boolean(status.generationTask),
-        error: status.error,
-      })),
-      shouldContinue,
-    },
+    turnLogData,
+    anomalies: buildTurnAnomalies({
+      ...turnLogData,
+      generationIntentIgnored:
+        protocolViolation === "GENERATION_REQUESTED_WITHOUT_TOOL" ||
+        (intentUserMessage !== undefined &&
+          detectGenerationIntent(intentUserMessage) &&
+          untrustedToolCalls.length === 0),
+    }),
   };
 }
 

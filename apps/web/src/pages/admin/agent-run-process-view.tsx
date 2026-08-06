@@ -48,61 +48,54 @@ function stepSummary(
   };
 }
 
-function eventSummary(event: AdminAgentConversationEvent): ProcessSummary {
+function eventSummary(
+  event: AdminAgentConversationEvent,
+  labels: Record<AdminAgentConversationEvent["type"], string>,
+): ProcessSummary {
   switch (event.type) {
     case "text_segment":
       return {
-        title: `${event.payload.role ?? "assistant"} · text`,
+        title: `${event.payload.role ?? "assistant"} · ${labels.text_segment}`,
         detail: event.payload.text.replace(/\s+/g, " ").slice(0, 160),
         status: null,
       };
     case "tool_call":
       return {
-        title: `tool · ${event.payload.toolName}`,
+        title: `${labels.tool_call} · ${event.payload.toolName}`,
         detail: event.payload.toolCallId,
         status: "called",
       };
     case "tool_status":
       return {
-        title: `tool · ${event.payload.toolName}`,
+        title: `${labels.tool_status} · ${event.payload.toolName}`,
         detail: event.payload.error ?? event.payload.toolCallId ?? null,
         status: event.payload.status,
       };
     case "canvas_change":
       return {
-        title: `canvas · ${event.payload.action}`,
+        title: `${labels.canvas_change} · ${event.payload.action}`,
         detail: event.payload.summary ?? event.payload.shapeIds.join(", "),
         status: null,
       };
     case "media_result":
       return {
-        title: `media · ${event.payload.mediaType}`,
+        title: `${labels.media_result} · ${event.payload.mediaType}`,
         detail: event.payload.prompt ?? event.payload.name ?? event.payload.mediaId ?? null,
         status: "ready",
       };
     case "confirmation_request":
       return {
-        title: `confirmation · ${event.payload.toolName ?? event.payload.confirmationId}`,
+        title: `${labels.confirmation_request} · ${
+          event.payload.toolName ?? event.payload.confirmationId
+        }`,
         detail: event.payload.message,
         status: event.payload.status ?? "pending",
       };
     case "error":
-      return { title: "error", detail: event.payload.message, status: "error" };
+      return { title: labels.error, detail: event.payload.message, status: "error" };
     case "suggestion":
-      return { title: "suggestion", detail: event.payload.text, status: null };
+      return { title: labels.suggestion, detail: event.payload.text, status: null };
   }
-}
-
-function rawRecord(item: AgentConversationTimelineItem): unknown {
-  return item.record;
-}
-
-function ReadonlyEvidence({ value }: { value: unknown }) {
-  return (
-    <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-5 text-muted-foreground">
-      {JSON.stringify(value, null, 2)}
-    </pre>
-  );
 }
 
 export function AgentRunProcessView({
@@ -120,13 +113,23 @@ export function AgentRunProcessView({
       </p>
     );
   }
+  const labels = {
+    text_segment: t("agentConversations.detail.process.text"),
+    tool_call: t("agentConversations.detail.process.toolCall"),
+    tool_status: t("agentConversations.detail.process.toolResult"),
+    canvas_change: t("agentConversations.detail.process.canvasChange"),
+    media_result: t("agentConversations.detail.process.mediaResult"),
+    confirmation_request: t("agentConversations.detail.process.confirmation"),
+    error: t("agentConversations.detail.process.error"),
+    suggestion: t("agentConversations.detail.process.suggestion"),
+  };
 
   return (
     <ol className="relative space-y-0 before:absolute before:bottom-4 before:left-[7px] before:top-4 before:w-px before:bg-border">
       {items.map((item) => {
         let summary: ProcessSummary;
         if (item.kind === "event") {
-          summary = eventSummary(item.record);
+          summary = eventSummary(item.record, labels);
         } else {
           summary = stepSummary(
             item,
@@ -157,12 +160,6 @@ export function AgentRunProcessView({
                   {formatDateTime(item.createdAt, language)}
                 </time>
               </header>
-              <details className="group mt-2">
-                <summary className="w-fit cursor-pointer text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-                  {t("agentConversations.detail.tabs.rawJson")}
-                </summary>
-                <ReadonlyEvidence value={rawRecord(item)} />
-              </details>
             </article>
           </li>
         );

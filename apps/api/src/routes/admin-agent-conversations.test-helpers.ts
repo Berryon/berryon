@@ -49,6 +49,7 @@ export async function seedAgentRun(input: {
   assistantMessageId?: string | null;
   selectedSkillId?: string | null;
   model?: string | null;
+  requestSnapshot?: Record<string, unknown> | { r2Key: string; size: number } | null;
   createdAt?: Date;
   updatedAt?: Date;
 }) {
@@ -63,6 +64,7 @@ export async function seedAgentRun(input: {
       assistantMessageId: input.assistantMessageId,
       selectedSkillId: input.selectedSkillId,
       model: input.model,
+      ...(input.requestSnapshot ? { requestSnapshot: input.requestSnapshot } : {}),
       createdAt: input.createdAt,
       updatedAt: input.updatedAt,
     })

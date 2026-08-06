@@ -78,6 +78,15 @@ describe("agent runtime event persistence", () => {
         expect.objectContaining({ toolCallId: "call-2" }),
       ]),
     );
+
+    const [step] = await db
+      .select({ responseContent: agentSteps.responseContent })
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, runId));
+    const responseContent = step?.responseContent as {
+      anomalies: string[];
+    } | null;
+    expect(responseContent?.anomalies).toEqual([]);
   });
 });
 
@@ -125,6 +134,7 @@ function createTurnResult(): TurnResult {
       requestHash: "e".repeat(64),
       timing: { firstChunkMs: 1, totalMs: 2 },
     },
+    anomalies: [],
     turnLogData: {
       model: "test-model",
       systemPromptChars: 10,

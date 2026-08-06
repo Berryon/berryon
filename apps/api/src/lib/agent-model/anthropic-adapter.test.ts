@@ -90,6 +90,20 @@ describe("createAnthropicMessagesAdapter", () => {
     expect(requests[0].tool_choice).toEqual({ type: "tool", name: "move_shape" });
   });
 
+  it("maps a per-turn toolChoiceOverride ahead of the request-level required tool", async () => {
+    const { client, requests } = createFakeClient([
+      createFakeStream([messageDelta("tool_use", {}), messageStop()]),
+    ]);
+    const adapter = createAnthropicMessagesAdapter({ client, model: "claude-test" });
+
+    await adapter
+      .createSession({ ...BASE_REQUEST, requiredToolName: "move_shape" })
+      .streamTurn({ toolChoiceOverride: "generate_image" })
+      .final();
+
+    expect(requests[0].tool_choice).toEqual({ type: "tool", name: "generate_image" });
+  });
+
   it("appends a neutral correction message to the next provider turn", async () => {
     const first = createFakeStream([messageDelta("end_turn", {}), messageStop()]);
     const second = createFakeStream([messageDelta("end_turn", {}), messageStop()]);

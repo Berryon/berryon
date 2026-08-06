@@ -2,7 +2,9 @@ import type {
   AdminAgentConversationDetail,
   AdminAgentConversationEvent,
   AdminAgentConversationMessage,
+  AdminAgentConversationProjectDetail,
   AdminAgentConversationStep,
+  AdminAgentConversationSummary,
   AgentRunStatus,
 } from "@repo/shared";
 
@@ -12,6 +14,15 @@ export function getAgentRunStatusVariant(status: AgentRunStatus) {
     return "secondary" as const;
   }
   return "outline" as const;
+}
+
+export function formatAgentDuration(durationMs: number): string {
+  if (durationMs < 1_000) return `${durationMs}ms`;
+  const seconds = durationMs / 1_000;
+  if (seconds < 60) return `${seconds.toFixed(seconds >= 10 ? 0 : 1)}s`;
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.round(seconds % 60);
+  return `${minutes}m ${remainingSeconds}s`;
 }
 
 export type AgentConversationTranscriptEntry = {
@@ -35,6 +46,16 @@ export type AgentConversationTimelineItem =
       createdAt: string;
       record: AdminAgentConversationStep;
     };
+
+type ProjectConversationMessage = AdminAgentConversationProjectDetail["messages"][number];
+
+export type AgentProjectConversationTurn = {
+  id: string;
+  occurredAt: string;
+  run: AdminAgentConversationSummary | null;
+  messages: ProjectConversationMessage[];
+  inferredMessageIds: string[];
+};
 
 type AgentTextSegmentEvent = Extract<AdminAgentConversationEvent, { type: "text_segment" }>;
 
@@ -99,6 +120,71 @@ export function buildConversationTimeline(
       return timeDifference || left.order - right.order;
     })
     .map(({ item }) => item);
+}
+
+export function buildProjectConversationTurns(
+  detail: AdminAgentConversationProjectDetail,
+  includeUnlinkedMessages: boolean,
+): AgentProjectConversationTurn[] {
+  const visibleRunIds = new Set(detail.runs.map((run) => run.id));
+  const messagesByRun = new Map<string, ProjectConversationMessage[]>();
+  const inferredMessageIdsByRun = new Map<string, string[]>();
+  const unlinkedMessages: ProjectConversationMessage[] = [];
+  let activeRunId: string | null = null;
+
+  for (const message of detail.messages) {
+    if (message.runId) {
+      if (!visibleRunIds.has(message.runId)) {
+        activeRunId = null;
+        continue;
+      }
+
+      const messages = messagesByRun.get(message.runId) ?? [];
+      messages.push(message);
+      messagesByRun.set(message.runId, messages);
+      activeRunId = message.runId;
+      continue;
+    }
+
+    if (message.role === "assistant" && activeRunId) {
+      const messages = messagesByRun.get(activeRunId) ?? [];
+      messages.push(message);
+      messagesByRun.set(activeRunId, messages);
+      const inferredMessageIds = inferredMessageIdsByRun.get(activeRunId) ?? [];
+      inferredMessageIds.push(message.id);
+      inferredMessageIdsByRun.set(activeRunId, inferredMessageIds);
+      continue;
+    }
+
+    activeRunId = null;
+    if (includeUnlinkedMessages) unlinkedMessages.push(message);
+  }
+
+  const turns: AgentProjectConversationTurn[] = detail.runs.map((run) => {
+    const messages = messagesByRun.get(run.id) ?? [];
+    return {
+      id: run.id,
+      occurredAt: messages[0]?.createdAt ?? run.createdAt,
+      run,
+      messages,
+      inferredMessageIds: inferredMessageIdsByRun.get(run.id) ?? [],
+    };
+  });
+
+  for (const message of unlinkedMessages) {
+    turns.push({
+      id: `message:${message.id}`,
+      occurredAt: message.createdAt,
+      run: null,
+      messages: [message],
+      inferredMessageIds: [],
+    });
+  }
+
+  return turns.sort((left, right) => {
+    const timeDifference = Date.parse(left.occurredAt) - Date.parse(right.occurredAt);
+    return timeDifference || left.id.localeCompare(right.id);
+  });
 }
 
 export function getPromptPreview(

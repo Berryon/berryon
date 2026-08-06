@@ -16,28 +16,13 @@ const requiredUnknownSchema: z.ZodType<unknown> = z
 export const ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH = 500;
 
 export const adminAgentConversationStatusSchema = agentRunStatusSchema;
-export const adminAgentConversationReviewStatusSchema = z.enum(["reviewed", "unreviewed"]);
-
-const adminAgentConversationScoreSchema = z.number().int().min(1).max(5);
-
-export const adminAgentConversationReviewSchema = z.object({
-  runId: z.string().uuid(),
-  reviewerUserId: z.string().min(1),
-  resultScore: adminAgentConversationScoreSchema,
-  visualRichnessScore: adminAgentConversationScoreSchema,
-  processScore: adminAgentConversationScoreSchema,
-  notes: z.string().nullable(),
-  createdAt: isoDateTimeSchema,
-  updatedAt: isoDateTimeSchema,
-});
-
-export const adminAgentConversationReviewUpsertInputSchema = z.object({
-  runId: z.string().uuid(),
-  resultScore: adminAgentConversationScoreSchema,
-  visualRichnessScore: adminAgentConversationScoreSchema,
-  processScore: adminAgentConversationScoreSchema,
-  notes: z.string().trim().max(5_000).nullable().default(null),
-});
+export const adminAgentConversationToolFilterSchema = z.enum([
+  "all",
+  "no_tools",
+  "generate_image",
+  "generate_video",
+  "create_character",
+]);
 
 export const adminAgentConversationListInputSchema = z
   .object({
@@ -46,7 +31,7 @@ export const adminAgentConversationListInputSchema = z
     search: trimmedRequiredStringSchema.optional(),
     status: z.string().trim().pipe(agentRunStatusSchema).optional(),
     model: trimmedRequiredStringSchema.optional(),
-    reviewStatus: adminAgentConversationReviewStatusSchema.optional(),
+    toolFilter: adminAgentConversationToolFilterSchema.optional(),
     from: z.string().trim().pipe(isoDateTimeSchema).optional(),
     to: z.string().trim().pipe(isoDateTimeSchema).optional(),
   })
@@ -62,6 +47,17 @@ export const adminAgentConversationListInputSchema = z
 
 export const adminAgentConversationDetailInputSchema = z.object({
   runId: z.string().uuid(),
+});
+
+export const adminAgentConversationProjectListInputSchema = z.object({
+  page: z.number().int().positive().default(1),
+  limit: z.number().int().positive().max(100).default(20),
+  search: trimmedRequiredStringSchema.optional(),
+});
+
+export const adminAgentConversationProjectDetailInputSchema = z.object({
+  projectId: z.string().uuid(),
+  toolFilter: adminAgentConversationToolFilterSchema.optional(),
 });
 
 export const adminAgentConversationTokenUsageSchema = z.object({
@@ -91,13 +87,13 @@ export const adminAgentConversationSummarySchema = z.object({
   }),
   userMessagePreview: z.string().max(ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH).nullable(),
   turnCount: z.number().int().nonnegative(),
+  anomalyCount: z.number().int().nonnegative(),
   toolNames: z
     .array(z.string().min(1))
     .refine((names) => new Set(names).size === names.length, "Tool names must be unique"),
   tokenUsage: adminAgentConversationTokenUsageSchema,
   hasError: z.boolean(),
   errorMessage: z.string().max(ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH).nullable(),
-  review: adminAgentConversationReviewSchema.nullable(),
 });
 
 export const adminAgentConversationListResponseSchema = z.object({
@@ -142,22 +138,72 @@ export const adminAgentConversationDetailSchema = z.object({
   run: adminAgentConversationSummarySchema,
   userMessage: adminAgentConversationMessageSchema.nullable(),
   assistantMessage: adminAgentConversationMessageSchema.nullable(),
+  requestSnapshot: requiredUnknownSchema.nullable(),
   generationTasks: z.array(agentMessageGenerationTaskSegmentSchema),
   events: z.array(adminAgentConversationEventSchema),
   steps: z.array(adminAgentConversationStepSchema),
 });
 
+export const adminAgentConversationProjectSummarySchema = z.object({
+  projectId: z.string().uuid(),
+  name: z.string(),
+  deletedAt: isoDateTimeSchema.nullable(),
+  user: z.object({
+    id: z.string().min(1),
+    name: z.string(),
+    email: z.string().email(),
+  }),
+  conversationTurnCount: z.number().int().nonnegative(),
+  latestUserMessagePreview: z
+    .string()
+    .max(ADMIN_AGENT_CONVERSATION_LIST_PREVIEW_MAX_LENGTH)
+    .nullable(),
+  attentionCount: z.number().int().nonnegative(),
+  lastActivityAt: isoDateTimeSchema.nullable(),
+  latestTurnStatus: agentRunStatusSchema.nullable(),
+});
+
+export const adminAgentConversationProjectListResponseSchema = z.object({
+  projects: z.array(adminAgentConversationProjectSummarySchema),
+  pagination: z.object({
+    page: z.number().int().positive(),
+    limit: z.number().int().positive().max(100),
+    total: z.number().int().nonnegative(),
+  }),
+});
+
+export const adminAgentConversationProjectDetailSchema = z.object({
+  project: z.object({
+    id: z.string().uuid(),
+    name: z.string(),
+    deletedAt: isoDateTimeSchema.nullable(),
+  }),
+  user: z.object({
+    id: z.string().min(1),
+    name: z.string(),
+    email: z.string().email(),
+  }),
+  runs: z.array(adminAgentConversationSummarySchema),
+  messages: z.array(
+    adminAgentConversationMessageSchema.extend({
+      runId: z.string().uuid().nullable(),
+    }),
+  ),
+});
+
 export type AdminAgentConversationStatus = AgentRunStatus;
-export type AdminAgentConversationReviewStatus = z.infer<
-  typeof adminAgentConversationReviewStatusSchema
->;
-export type AdminAgentConversationReview = z.infer<typeof adminAgentConversationReviewSchema>;
-export type AdminAgentConversationReviewUpsertInput = z.infer<
-  typeof adminAgentConversationReviewUpsertInputSchema
+export type AdminAgentConversationToolFilter = z.infer<
+  typeof adminAgentConversationToolFilterSchema
 >;
 export type AdminAgentConversationListInput = z.infer<typeof adminAgentConversationListInputSchema>;
 export type AdminAgentConversationDetailInput = z.infer<
   typeof adminAgentConversationDetailInputSchema
+>;
+export type AdminAgentConversationProjectListInput = z.infer<
+  typeof adminAgentConversationProjectListInputSchema
+>;
+export type AdminAgentConversationProjectDetailInput = z.infer<
+  typeof adminAgentConversationProjectDetailInputSchema
 >;
 export type AdminAgentConversationTokenUsage = z.infer<
   typeof adminAgentConversationTokenUsageSchema
@@ -165,6 +211,15 @@ export type AdminAgentConversationTokenUsage = z.infer<
 export type AdminAgentConversationSummary = z.infer<typeof adminAgentConversationSummarySchema>;
 export type AdminAgentConversationListResponse = z.infer<
   typeof adminAgentConversationListResponseSchema
+>;
+export type AdminAgentConversationProjectSummary = z.infer<
+  typeof adminAgentConversationProjectSummarySchema
+>;
+export type AdminAgentConversationProjectListResponse = z.infer<
+  typeof adminAgentConversationProjectListResponseSchema
+>;
+export type AdminAgentConversationProjectDetail = z.infer<
+  typeof adminAgentConversationProjectDetailSchema
 >;
 export type AdminAgentConversationMessage = z.infer<typeof adminAgentConversationMessageSchema>;
 export type AdminAgentConversationEvent = z.infer<typeof adminAgentConversationEventSchema>;

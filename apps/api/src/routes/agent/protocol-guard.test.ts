@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildProtocolCorrectionContent,
   detectAgentProtocolViolation,
+  detectGenerationIntent,
+  pickGenerationToolName,
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
 
@@ -62,5 +64,75 @@ describe("agent protocol guard", () => {
         is_error: true,
       }),
     ]);
+  });
+
+  it("rejects a generation promise without a tool call when the user explicitly asked for generation", () => {
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "好，直接出。",
+        stopReason: "end_turn",
+        toolNames: [],
+        userMessage: "开始出图啊，不要再说话了，去出图，去做出图的事情",
+      }),
+    ).toBe("GENERATION_REQUESTED_WITHOUT_TOOL");
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "好的，马上生成一张海报。",
+        stopReason: "end_turn",
+        toolNames: [],
+        userMessage: "帮我生成一张海报",
+      }),
+    ).toBe("GENERATION_REQUESTED_WITHOUT_TOOL");
+  });
+
+  it("allows clarifying questions and explicit no-generation requests", () => {
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "你想生成什么主题的图片？",
+        stopReason: "end_turn",
+        toolNames: [],
+        userMessage: "帮我生成图片",
+      }),
+    ).toBeNull();
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "好的，先不出图。",
+        stopReason: "end_turn",
+        toolNames: [],
+        userMessage: "先别出图，我们聊聊方案",
+      }),
+    ).toBeNull();
+  });
+
+  it("ignores chat-only advisory requests without generation intent", () => {
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "我会先分析你的需求。",
+        stopReason: "end_turn",
+        toolNames: [],
+        userMessage: "帮我规划一个品牌视觉方案",
+      }),
+    ).toBeNull();
+  });
+
+  it("does not fire when a generation tool was actually called", () => {
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "我会生成一张主视觉。",
+        stopReason: "tool_use",
+        toolNames: ["generate_image"],
+        userMessage: "直接出图",
+      }),
+    ).toBeNull();
+  });
+
+  it("detects explicit generation intent and picks the matching tool", () => {
+    expect(detectGenerationIntent("开始出图啊，不要再说话了")).toBe(true);
+    expect(pickGenerationToolName("开始出图啊，不要再说话了")).toBe("generate_image");
+    expect(detectGenerationIntent("帮我生成视频")).toBe(true);
+    expect(pickGenerationToolName("帮我生成视频")).toBe("generate_video");
+    expect(pickGenerationToolName("生成图片和视频")).toBe("generate_image");
+    expect(detectGenerationIntent("先别出图，我们聊聊方案")).toBe(false);
+    expect(detectGenerationIntent("帮我规划一个品牌视觉方案")).toBe(false);
   });
 });
