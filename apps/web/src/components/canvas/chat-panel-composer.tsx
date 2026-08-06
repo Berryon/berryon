@@ -1,3 +1,4 @@
+import { ShineBorder } from "@/components/ui/shine-border";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
@@ -73,7 +74,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     projectId ? (state.activeByProject[projectId] ?? null) : null,
   );
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
-  const chatMediaMode = useAgentStore((s) => s.chatMediaMode);
   const chatImageModels = useAgentStore((s) => s.chatImageModels);
   const chatVideoModels = useAgentStore((s) => s.chatVideoModels);
   const chatImageModel = useAgentStore((s) => s.chatImageModel);
@@ -91,6 +91,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const captureCanvasSelectionRef = useRef(false);
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
+  const [isComposerFocused, setIsComposerFocused] = useState(false);
   const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
@@ -276,7 +277,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     if (!prompt) return false;
 
     const referenceImages = extractGenerationReferenceUrls(snapshot.references);
-    const isVideo = chatMediaMode === "video";
+    const isVideo = chatComposerMode === "generate-video";
     const mediaType = isVideo ? "video" : "image";
 
     // User message with reference chips, mirroring agent-mode optimistic rendering
@@ -384,9 +385,9 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     addMessageSegments,
     bindTask,
     canvasEditor,
+    chatComposerMode,
     chatImageModel,
     chatImageModels,
-    chatMediaMode,
     chatVideoModel,
     chatVideoModels,
     projectId,
@@ -413,7 +414,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     setComposerDraft("");
     if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
 
-    if (chatComposerMode === "generation") {
+    if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
       const sent = await handleDirectGenerationSend();
       if (!sent) return;
       queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
@@ -490,8 +491,17 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         onDragOver={handleReferenceDragOver}
         onDragLeave={handleReferenceDragLeave}
         onDrop={handleReferenceDrop}
+        onFocusCapture={() => setIsComposerFocused(true)}
+        onBlurCapture={() => setIsComposerFocused(false)}
         className="relative overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
       >
+        {chatComposerMode === "agent" && isComposerFocused ? (
+          <ShineBorder
+            className="z-10"
+            shineColor={["#1da1f2", "#3490dc", "#adfa1d", "#ff6154"]}
+            duration={6}
+          />
+        ) : null}
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
           <ChatComposerEditor
             ref={composerEditorRef}
@@ -513,7 +523,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         </div>
         <ComposerControlRow
           currentPrompt={document.text}
-          isGenerationMode={chatComposerMode === "generation"}
           referenceDisabled={
             composerDisabled ||
             !projectId ||

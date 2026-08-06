@@ -384,6 +384,7 @@ export const canvas = {
   mediaMode: {
     image: "图像",
     video: "视频",
+    label: "媒体类型",
   },
   modelSelect: {
     memberOnly: "仅限会员使用",

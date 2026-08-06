@@ -385,6 +385,7 @@ export const canvas = {
   mediaMode: {
     image: "Image",
     video: "Video",
+    label: "Media type",
   },
   modelSelect: {
     memberOnly: "Member plan required",

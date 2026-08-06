@@ -58,7 +58,7 @@ export type SelectedShapeInfo = {
 export type GenerationOverrides = AgentGenerationOverrides;
 
 /** Composer mode: Agent dialogue vs direct image/video generation */
-export type ChatComposerMode = "agent" | "generation";
+export type ChatComposerMode = "agent" | "generate-image" | "generate-video";
 
 const COMPOSER_MODE_STORAGE_KEY = "berryon-chat-composer-mode";
 
