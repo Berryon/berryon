@@ -65,6 +65,14 @@ export const chat = {
   modelPreferenceCount: "{{count}} 个模型",
   brandKitApplied: "已应用品牌套件 · {{brandName}}",
   brandKitAppliedDetail: "这条回复生成时使用了「{{brandName}}」品牌套件。",
+  generationLimit: {
+    title: "生成任务尚未提交",
+    description:
+      "你的方案包含 {{limit}} 个同时任务名额，目前有 {{activeCount}} 个任务正在排队或生成。等待一个任务完成后可继续，或升级方案以增加名额。",
+    fallback: "当前任务名额已用完。等待一个任务完成后可继续，或升级方案。",
+    viewTasks: "查看任务",
+    upgrade: "升级方案",
+  },
   generationTask: {
     imageTitle: "生成图片",
     videoTitle: "生成视频",

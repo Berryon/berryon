@@ -20,11 +20,16 @@ async function emitActionStatus(
   type: string,
   label: string,
   status: "pending" | "dispatched" | "success" | "error",
-  options?: { error?: string; taskId?: string },
+  options?: {
+    error?: string;
+    errorCode?: string;
+    errorDetails?: Record<string, unknown>;
+    taskId?: string;
+  },
 ): Promise<void> {
   await stream.writeSSE({
     event: "action_status",
-    data: JSON.stringify({ type, label, status, error: options?.error, taskId: options?.taskId }),
+    data: JSON.stringify({ type, label, status, ...options }),
   });
 }
 
@@ -104,15 +109,22 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       },
     };
   } catch (error) {
-    const errorMessage = getGenerationErrorMessage(error, "Failed to submit image generation task");
+    const failure = getGenerationSubmissionFailure(error, "Failed to submit image generation task");
     await emitActionStatus(stream, "generate_image", "图片生成失败", "error", {
-      error: errorMessage,
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
     });
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[generate_image] Error: ${errorMessage}`,
+      text: `[generate_image] Error: ${failure.message}`,
     });
-    return { status: "error", error: errorMessage };
+    return {
+      status: "error",
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
+    };
   }
 };
 
@@ -179,15 +191,22 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       },
     };
   } catch (error) {
-    const errorMessage = getGenerationErrorMessage(error, "Failed to submit video generation task");
+    const failure = getGenerationSubmissionFailure(error, "Failed to submit video generation task");
     await emitActionStatus(stream, "generate_video", "视频生成失败", "error", {
-      error: errorMessage,
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
     });
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[generate_video] Error: ${errorMessage}`,
+      text: `[generate_video] Error: ${failure.message}`,
     });
-    return { status: "error", error: errorMessage };
+    return {
+      status: "error",
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
+    };
   }
 };
 
@@ -257,18 +276,25 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
       },
     };
   } catch (error) {
-    const errorMessage = getGenerationErrorMessage(
+    const failure = getGenerationSubmissionFailure(
       error,
       "Failed to submit character generation task",
     );
     await emitActionStatus(stream, "create_character", "角色创建失败", "error", {
-      error: errorMessage,
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
     });
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[create_character] Error: ${errorMessage}`,
+      text: `[create_character] Error: ${failure.message}`,
     });
-    return { status: "error", error: errorMessage };
+    return {
+      status: "error",
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
+    };
   }
 };
 
@@ -368,8 +394,13 @@ export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) =
   return { status: "dispatched" };
 };
 
-function getGenerationErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof GenerationTaskSubmissionError) return error.message;
-  if (error instanceof Error) return error.message;
-  return fallback;
+function getGenerationSubmissionFailure(error: unknown, fallback: string) {
+  if (error instanceof GenerationTaskSubmissionError) {
+    return { message: error.message, code: error.code, details: error.details };
+  }
+  return {
+    message: error instanceof Error ? error.message : fallback,
+    code: undefined,
+    details: undefined,
+  };
 }

@@ -1,8 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
+const MockGenerationTaskSubmissionError = vi.hoisted(
+  () =>
+    class extends Error {
+      constructor(
+        message: string,
+        public readonly status: number,
+        public readonly code: string,
+        public readonly details?: Record<string, unknown>,
+      ) {
+        super(message);
+      }
+    },
+);
 
 vi.mock("../../lib/generation-task-service", () => ({
+  GenerationTaskSubmissionError: MockGenerationTaskSubmissionError,
   submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
 }));
 
@@ -23,6 +37,7 @@ describe("generation tool model preferences", () => {
     mockSubmitGenerationTask.mockReset();
     mockSubmitGenerationTask.mockResolvedValue({ id: "task-1" });
     stream.writeSSE.mockClear();
+    baseContext.toolResultTexts.length = 0;
   });
 
   it("uses an image model requested from the allowlist", async () => {
@@ -115,5 +130,43 @@ describe("generation tool model preferences", () => {
         request: expect.objectContaining({ model: "seedance-2.0" }),
       }),
     );
+  });
+
+  it("preserves an active-task limit code and parameters for the Agent UI", async () => {
+    mockSubmitGenerationTask.mockRejectedValueOnce(
+      new MockGenerationTaskSubmissionError(
+        "fallback server message",
+        429,
+        "ACTIVE_GENERATION_LIMIT_REACHED",
+        { limit: 2, activeCount: 2, upgradeAvailable: true },
+      ),
+    );
+
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "toolu_limit",
+        name: "generate_image",
+        input: { prompt: "One more image", aspectRatio: "1:1" },
+      },
+      stream,
+      baseContext as any,
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+      errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+    });
+    expect(stream.writeSSE).toHaveBeenCalledWith({
+      event: "action_status",
+      data: JSON.stringify({
+        type: "generate_image",
+        label: "图片生成失败",
+        status: "error",
+        error: "fallback server message",
+        errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+        errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+      }),
+    });
   });
 });

@@ -32,6 +32,7 @@ export function err(
   message: string,
   code?: string,
   issues?: unknown[],
+  details?: Record<string, unknown>,
 ) {
   const response: ApiFailure = {
     success: false,
@@ -39,6 +40,7 @@ export function err(
       message,
       ...(code && { code }),
       ...(issues && { issues }),
+      ...(details && { details }),
     },
   };
   return c.json(response, status);

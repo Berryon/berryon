@@ -104,9 +104,7 @@ describe("agent context schema", () => {
         shapes: [
           {
             ...shape,
-            props: Object.fromEntries(
-              Array.from({ length: 101 }, (_, i) => [`key:${i}`, "value"]),
-            ),
+            props: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`key:${i}`, "value"])),
           },
         ],
         selectedShapeIds: ["shape:1"],
@@ -121,5 +119,4 @@ describe("agent context schema", () => {
       }),
     ).toThrow(/at most 4000/);
   });
-
 });

@@ -366,7 +366,12 @@ describe("AI Video Generation Route", () => {
 
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.code).toBe("LIMIT_REACHED");
+      expect(json.error.code).toBe("ACTIVE_GENERATION_LIMIT_REACHED");
+      expect(json.error.details).toEqual({
+        limit: BACKEND_ACTIVE_TASK_LIMIT,
+        activeCount: BACKEND_ACTIVE_TASK_LIMIT,
+        upgradeAvailable: true,
+      });
       expect(json.error.message).toContain("Queued and running generations both count");
 
       const db = getDb();

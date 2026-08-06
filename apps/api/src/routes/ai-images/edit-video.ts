@@ -56,7 +56,7 @@ const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema),
     return ok(c, { task }, 201);
   } catch (error) {
     if (error instanceof GenerationTaskSubmissionError) {
-      return err(c, error.status, error.message, error.code);
+      return err(c, error.status, error.message, error.code, undefined, error.details);
     }
 
     const message = error instanceof Error ? error.message : "Failed to submit video edit task";

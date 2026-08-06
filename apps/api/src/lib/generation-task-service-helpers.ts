@@ -1,5 +1,6 @@
 import {
   type CreditRecordType,
+  ERROR_CODES,
   type PlanTier,
   type SubscriptionStatus,
   canUseModelWithPlan,
@@ -32,10 +33,31 @@ export class GenerationTaskSubmissionError extends Error {
     message: string,
     public readonly status: ContentfulStatusCode,
     public readonly code: string,
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "GenerationTaskSubmissionError";
   }
+}
+
+export function createActiveGenerationLimitError(input: {
+  limit: number;
+  activeCount: number;
+  upgradeAvailable: boolean;
+  requestedCount?: number;
+}) {
+  const label = input.limit === 1 ? "task" : "tasks";
+  return new GenerationTaskSubmissionError(
+    `Your plan allows ${input.limit} active generation ${label}. Queued and running generations both count. Wait for one to finish or upgrade your plan.`,
+    429,
+    ERROR_CODES.ACTIVE_GENERATION_LIMIT_REACHED,
+    {
+      limit: input.limit,
+      activeCount: input.activeCount,
+      upgradeAvailable: input.upgradeAvailable,
+      ...(input.requestedCount !== undefined ? { requestedCount: input.requestedCount } : {}),
+    },
+  );
 }
 
 export async function assertProjectAccessTx(

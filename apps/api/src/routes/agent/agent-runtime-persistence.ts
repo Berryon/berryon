@@ -148,6 +148,8 @@ function buildToolStatusEvent(base: AgentEventBase, status: ToolExecutionStatus)
       status: status.status,
       labelKey: status.labelKey,
       error: status.error,
+      errorCode: status.errorCode,
+      errorDetails: status.errorDetails,
       taskId: status.taskId,
       mutatesCanvas: status.mutatesCanvas,
       costsCredits: status.costsCredits,

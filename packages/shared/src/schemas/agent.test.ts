@@ -160,6 +160,39 @@ describe("agent event schemas", () => {
     expect(parsed.payload.mediaType).toBe("image");
   });
 
+  it("preserves structured generation submission errors for localized clients", () => {
+    const action = agentMessageSegmentSchema.parse({
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "Image generation",
+        status: "error",
+        error: "Fallback server message",
+        errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+        errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+      },
+    });
+    const event = agentToolStatusEventSchema.parse({
+      ...baseEvent,
+      type: "tool_status",
+      payload: {
+        toolName: "generate_image",
+        status: "error",
+        error: "Fallback server message",
+        errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+        errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+      },
+    });
+
+    expect(action).toMatchObject({
+      action: { errorCode: "ACTIVE_GENERATION_LIMIT_REACHED", errorDetails: { limit: 2 } },
+    });
+    expect(event.payload).toMatchObject({
+      errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+      errorDetails: { activeCount: 2 },
+    });
+  });
+
   it("rejects invalid event payloads by event type", () => {
     expect(() =>
       agentMediaResultEventSchema.parse({

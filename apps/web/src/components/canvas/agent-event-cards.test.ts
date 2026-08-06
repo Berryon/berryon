@@ -230,3 +230,27 @@ test("AgentEventCards groups repeated same-kind action events for display", asyn
   assert.match(html, /Running Image generation × 2/);
   assert.doesNotMatch(html, /canvas\.agent\.tools/);
 });
+
+test("AgentEventCards localizes active generation limits without exposing backend copy", async () => {
+  const html = await renderAgentEvents([
+    {
+      ...baseEvent,
+      id: "event-active-limit",
+      type: "tool_status",
+      payload: {
+        toolName: "generate_image",
+        status: "error",
+        error: "Your plan allows 2 active generation tasks.",
+        errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+        errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+      },
+    },
+  ]);
+
+  assert.match(html, /Generation task not submitted/);
+  assert.match(html, /plan includes 2 concurrent task slots/);
+  assert.match(html, /2 tasks are currently queued or running/);
+  assert.match(html, /View tasks/);
+  assert.match(html, /Upgrade plan/);
+  assert.doesNotMatch(html, /Your plan allows 2 active generation tasks/);
+});

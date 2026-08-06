@@ -36,6 +36,8 @@ export interface ToolExecutionStatus {
   status: "pending" | "dispatched" | "success" | "error" | "retry";
   labelKey?: string;
   error?: string;
+  errorCode?: string;
+  errorDetails?: Record<string, unknown>;
   taskId?: string;
   mutatesCanvas?: boolean;
   costsCredits?: boolean;

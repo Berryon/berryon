@@ -38,6 +38,7 @@ import {
   assertCanExecuteGenerationTaskProvider,
   assertCanUseGenerationTaskModel,
   assertProjectAccessTx,
+  createActiveGenerationLimitError,
   getActiveTaskCountTx,
   getGenerationPlanEntitlementsTx,
   reserveCreditsForTaskTx,
@@ -69,11 +70,6 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
-
-function formatActiveTaskLimitMessage(limit: number) {
-  const label = limit === 1 ? "task" : "tasks";
-  return `Your plan allows ${limit} active generation ${label}. Queued and running generations both count. Wait for one to finish or upgrade your plan.`;
-}
 
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
@@ -114,11 +110,11 @@ export async function submitGenerationTask(
     const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
 
     if (activeTaskCount >= activeTaskLimit) {
-      throw new GenerationTaskSubmissionError(
-        formatActiveTaskLimitMessage(activeTaskLimit),
-        429,
-        "LIMIT_REACHED",
-      );
+      throw createActiveGenerationLimitError({
+        limit: activeTaskLimit,
+        activeCount: activeTaskCount,
+        upgradeAvailable: plan.effectiveTier !== "studio",
+      });
     }
 
     await tx.insert(generationTasks).values({
@@ -355,11 +351,12 @@ export async function retryGenerationTasks(input: {
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
     const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
     if (activeTaskCount + tasksToRetry.length > activeTaskLimit) {
-      throw new GenerationTaskSubmissionError(
-        formatActiveTaskLimitMessage(activeTaskLimit),
-        429,
-        "LIMIT_REACHED",
-      );
+      throw createActiveGenerationLimitError({
+        limit: activeTaskLimit,
+        activeCount: activeTaskCount,
+        upgradeAvailable: plan.effectiveTier !== "studio",
+        requestedCount: tasksToRetry.length,
+      });
     }
 
     const retriedTasks: Array<typeof generationTasks.$inferSelect> = [];

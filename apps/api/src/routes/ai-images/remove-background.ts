@@ -51,7 +51,7 @@ const removeBackgroundRoute = new Hono().post(
       return ok(c, { task }, 201);
     } catch (error) {
       if (error instanceof GenerationTaskSubmissionError) {
-        return err(c, error.status, error.message, error.code);
+        return err(c, error.status, error.message, error.code, undefined, error.details);
       }
       const message =
         error instanceof Error ? error.message : "Failed to submit background removal task";

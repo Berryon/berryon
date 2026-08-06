@@ -1,4 +1,5 @@
 import { CdnImage } from "@/components/common/cdn-image";
+import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import {
   CheckCircleIcon,
   CircleNotchIcon,
@@ -17,6 +18,7 @@ import type {
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { type AgentEventDisplayItem, getAgentEventDisplayItems } from "./agent-event-display";
+import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 
 interface AgentEventCardsProps {
   events: AgentEvent[];
@@ -39,7 +41,7 @@ function EventCard({
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.64)]">
           {icon}
         </span>
-        <span className="min-w-0 truncate font-medium">{title}</span>
+        <span className="min-w-0 whitespace-normal break-words font-medium leading-5">{title}</span>
       </div>
       {children ? (
         <div className="mt-2 text-xs leading-relaxed text-muted-foreground">{children}</div>
@@ -101,6 +103,16 @@ function ToolStatusCard({
 }) {
   const { t } = useTranslation("canvas");
   const tool = getToolLabel(event.payload.toolName, event.payload.labelKey, t);
+  if (isActiveGenerationLimitError(event.payload.errorCode)) {
+    return (
+      <EventCard
+        icon={<WarningIcon className="h-3.5 w-3.5" />}
+        title={formatGroupedTitle(t("chat.generationLimit.title"), count, t)}
+      >
+        <AgentGenerationLimitNotice details={event.payload.errorDetails} showTitle={false} />
+      </EventCard>
+    );
+  }
   const icon =
     event.payload.status === "pending" || event.payload.status === "retry" ? (
       <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />
@@ -119,9 +131,11 @@ function ToolStatusCard({
         t,
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-start gap-2">
         {event.payload.error ? (
-          <span className="min-w-0 flex-1 text-destructive">{event.payload.error}</span>
+          <span className="min-w-0 flex-1 whitespace-normal break-words text-destructive">
+            {event.payload.error}
+          </span>
         ) : null}
         {event.payload.status === "error" && onRetry ? (
           <button

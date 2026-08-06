@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { getPlanEntitlements } from "@repo/shared";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -341,5 +342,83 @@ describe("generation-tasks retry route", () => {
       .from(creditRecords)
       .where(eq(creditRecords.userId, testUser.id));
     expect(records).toHaveLength(0);
+  });
+
+  it("returns structured active-limit details when a retry batch cannot fit", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      credits: 1000,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const testProject = await createTestProject(testUser.id);
+    const activeTaskId = randomUUID();
+    const failedTaskIds = [randomUUID(), randomUUID()];
+    const requestPayload = {
+      projectId: testProject.id,
+      prompt: "retry this image",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      model: "nano-banana-2",
+      numberOfImages: 1,
+    };
+
+    await db.insert(generationTasks).values([
+      {
+        id: activeTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "queued",
+        requestPayload,
+        provider: "fal",
+        providerModel: "nano-banana-2",
+      },
+      ...failedTaskIds.map((id) => ({
+        id,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate" as const,
+        status: "failed" as const,
+        requestPayload,
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReservationStatus: "refunded" as const,
+        errorCode: "PROVIDER_FAILED",
+        errorMessage: "provider failed",
+        finishedAt: new Date(),
+      })),
+    ]);
+
+    const app = createTestApp();
+    const res = await app.request("/retry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: failedTaskIds }),
+    });
+
+    expect(res.status).toBe(429);
+    const json: any = await res.json();
+    const freeLimit = getPlanEntitlements("free").maxActiveGenerationTasks;
+    expect(json.error).toMatchObject({
+      code: "ACTIVE_GENERATION_LIMIT_REACHED",
+      details: {
+        limit: freeLimit,
+        activeCount: 1,
+        requestedCount: 2,
+        upgradeAvailable: true,
+      },
+    });
+
+    const tasks = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.userId, testUser.id));
+    expect(tasks).toHaveLength(3);
+    expect(tasks.filter((task) => task.status === "queued")).toHaveLength(1);
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+    expect(updatedUser.credits).toBe(1000);
   });
 });

@@ -15,6 +15,7 @@ export const apiErrorDetailSchema = z.object({
   message: z.string(),
   code: z.string().optional(),
   issues: z.array(z.any()).optional(),
+  details: z.record(z.unknown()).optional(),
 });
 
 export type ApiErrorDetail = z.infer<typeof apiErrorDetailSchema>;
@@ -90,6 +91,7 @@ export const ERROR_CODES = {
   PAYMENT_REQUIRED: "PAYMENT_REQUIRED",
   SUBSCRIPTION_REQUIRED: "SUBSCRIPTION_REQUIRED",
   LIMIT_REACHED: "LIMIT_REACHED",
+  ACTIVE_GENERATION_LIMIT_REACHED: "ACTIVE_GENERATION_LIMIT_REACHED",
 
   // Server errors
   INTERNAL_ERROR: "INTERNAL_ERROR",

@@ -10,8 +10,8 @@
     "og:generate": "node scripts/generate-og-image.mjs",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",
-    "test": "node --import tsx --test src/**/*.test.ts",
-    "test:run": "node --import tsx --test src/**/*.test.ts"
+    "test": "node --import tsx --test src/**/*.test.ts src/**/*.test.tsx",
+    "test:run": "node --import tsx --test src/**/*.test.ts src/**/*.test.tsx"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

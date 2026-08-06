@@ -361,6 +361,8 @@ function buildAssistantActionSegments(statuses: ToolExecutionStatus[]): AgentMes
         label: TOOL_ACTION_LABELS[status.toolName] ?? status.toolName,
         status: "error" as const,
         error: status.error,
+        errorCode: status.errorCode,
+        errorDetails: status.errorDetails,
         taskId: status.taskId,
       };
       return { type: "action", action };

@@ -1,6 +1,7 @@
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
@@ -22,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
+import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 import {
   getAgentTaskFallbackAspectRatio,
   getAgentTaskResultAspectRatio,
@@ -86,8 +88,19 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const { t } = useTranslation("canvas");
 
+  if (isActiveGenerationLimitError(action.errorCode)) {
+    return (
+      <div className="flex w-full max-w-[320px] items-start gap-2.5 rounded-[12px] border border-border/70 bg-muted/[0.42] p-3 text-sm text-foreground">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.64)]">
+          <WarningIcon className="h-3.5 w-3.5" />
+        </span>
+        <AgentGenerationLimitNotice details={action.errorDetails} />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center gap-1.5 rounded-[10px] bg-muted/[0.52] px-3 py-2 text-xs text-muted-foreground">
+    <div className="flex min-w-0 items-start gap-1.5 rounded-[10px] bg-muted/[0.52] px-3 py-2 text-xs text-muted-foreground">
       {action.status === "pending" && (
         <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
       )}
@@ -97,28 +110,28 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
       {action.status === "error" && (
         <WarningIcon className="h-3.5 w-3.5 shrink-0 text-destructive" />
       )}
-      <span className="truncate">
-        {action.label}
-        {action.attempt && action.attempt > 1 && (
+      <span className="min-w-0 flex-1 whitespace-normal break-words leading-5">
+        <span>{action.label}</span>
+        {action.attempt && action.attempt > 1 ? (
           <span className="ml-1 opacity-60">
             {t("chat.retryAttempt", { count: action.attempt })}
           </span>
-        )}
-      </span>
-      {action.status === "error" && action.error && (
-        <>
-          <span className="ml-auto truncate text-destructive">
+        ) : null}
+        {action.status === "error" && action.error ? (
+          <span className="mt-0.5 block text-destructive">
             {t("chat.errorStateLabel")} {action.error}
           </span>
-          <button
-            type="button"
-            onClick={() => setComposerDraft(`${t("chat.retryAction")}: ${action.label}`)}
-            className="shrink-0 rounded-full bg-background/80 px-2 py-1 text-[11px] font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
-          >
-            {t("chat.retryAction")}
-          </button>
-        </>
-      )}
+        ) : null}
+      </span>
+      {action.status === "error" && action.error ? (
+        <button
+          type="button"
+          onClick={() => setComposerDraft(`${t("chat.retryAction")}: ${action.label}`)}
+          className="ml-auto shrink-0 rounded-full bg-background/80 px-2 py-1 text-[11px] font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
+        >
+          {t("chat.retryAction")}
+        </button>
+      ) : null}
     </div>
   );
 }

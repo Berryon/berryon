@@ -1,4 +1,5 @@
 import { useAssetStore } from "@/stores/use-asset-store";
+import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import {
   selectActiveGenerationCount,
   selectGenerationTasks,
@@ -53,7 +54,7 @@ import { GenerationTaskPanel } from "./generation-task-panel";
 import { LayersPanel } from "./layers-panel/layers-panel";
 import { PanelHeader, PanelPlaceholder } from "./rail-panel-chrome";
 
-type PanelKey = "add" | "tasks" | "shapes" | "layers" | null;
+type PanelKey = CanvasRailPanel | null;
 
 const HOVER_PANELS: ReadonlySet<Exclude<PanelKey, null>> = new Set(["add", "shapes"]);
 
@@ -157,6 +158,8 @@ export function CanvasRailToolbar() {
   const { t } = useTranslation("canvas");
   const generationTasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
   const activeGenerationCount = useGenerationTaskStore(selectActiveGenerationCount);
+  const requestedPanel = useCanvasRailStore((state) => state.requestedPanel);
+  const clearPanelRequest = useCanvasRailStore((state) => state.clearRequest);
   const [activePanel, setActivePanel] = useState<PanelKey>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -175,6 +178,12 @@ export function CanvasRailToolbar() {
       }>,
     [t],
   );
+
+  useEffect(() => {
+    if (!requestedPanel) return;
+    setActivePanel(requestedPanel);
+    clearPanelRequest();
+  }, [clearPanelRequest, requestedPanel]);
 
   useEffect(() => {
     if (!activePanel || isHoverPanel(activePanel)) return;

@@ -65,6 +65,14 @@ export const chat = {
   modelPreferenceCount: "{{count}} models",
   brandKitApplied: "Brand Kit applied · {{brandName}}",
   brandKitAppliedDetail: "This response was created with the {{brandName}} Brand Kit.",
+  generationLimit: {
+    title: "Generation task not submitted",
+    description:
+      "Your plan includes {{limit}} concurrent task slots, and {{activeCount}} tasks are currently queued or running. Wait for one to finish, or upgrade for more slots.",
+    fallback: "All available task slots are in use. Wait for one to finish, or upgrade your plan.",
+    viewTasks: "View tasks",
+    upgrade: "Upgrade plan",
+  },
   generationTask: {
     imageTitle: "Image generation",
     videoTitle: "Video generation",

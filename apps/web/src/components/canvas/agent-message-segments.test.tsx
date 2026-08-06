@@ -158,6 +158,48 @@ test("assistant message renders generation submission errors inside the message 
   assert.match(html, /Retry/);
 });
 
+test("assistant message localizes an active generation limit and renders recovery actions", async () => {
+  const html = await renderAssistantMessage([
+    {
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "图片生成失败",
+        status: "error",
+        error: "Your plan allows 2 active generation tasks.",
+        errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+        errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+      },
+    },
+  ]);
+
+  assert.match(html, /Generation task not submitted/);
+  assert.match(html, /plan includes 2 concurrent task slots/);
+  assert.match(html, /2 tasks are currently queued or running/);
+  assert.match(html, /View tasks/);
+  assert.match(html, /Upgrade plan/);
+  assert.doesNotMatch(html, /Your plan allows 2 active generation tasks/);
+  assert.doesNotMatch(html, /图片生成失败/);
+});
+
+test("assistant message omits the upgrade action when no higher plan is available", async () => {
+  const html = await renderAssistantMessage([
+    {
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "Image generation failed",
+        status: "error",
+        errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
+        errorDetails: { limit: 12, activeCount: 12, upgradeAvailable: false },
+      },
+    },
+  ]);
+
+  assert.match(html, /View tasks/);
+  assert.doesNotMatch(html, /Upgrade plan/);
+});
+
 test("assistant message renders its immutable Brand Kit application metadata", async () => {
   const html = await renderAssistantMessage([
     { type: "text", content: "I used the active brand direction." },

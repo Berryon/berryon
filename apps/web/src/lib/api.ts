@@ -2,8 +2,14 @@ import { hcWithType } from "@repo/api/client";
 import { type ApiFailure, type ApiSuccess, isPaywallError } from "@repo/shared";
 import { toast } from "sonner";
 import { env } from "../env";
+import { i18n } from "../i18n";
+import { openGenerationTasksPanel } from "../stores/use-canvas-rail-store";
 import { openRechargeDialog } from "../stores/use-recharge-store";
 import { openSubscriptionDialog } from "../stores/use-subscription-store";
+import {
+  isActiveGenerationLimitError,
+  parseActiveGenerationLimitDetails,
+} from "./active-generation-limit";
 
 /**
  * Custom API error with error code support
@@ -11,11 +17,13 @@ import { openSubscriptionDialog } from "../stores/use-subscription-store";
  */
 export class ApiError extends Error {
   code?: string;
+  details?: Record<string, unknown>;
 
-  constructor(message: string, code?: string) {
+  constructor(message: string, code?: string, details?: Record<string, unknown>) {
     super(message);
     this.name = "ApiError";
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -39,11 +47,13 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
     const clonedResponse = response.clone();
     let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
     let errorCode: string | undefined;
+    let errorDetails: Record<string, unknown> | undefined;
 
     try {
       const errorData = (await clonedResponse.json()) as ApiFailure;
       errorMessage = errorData.error?.message || errorMessage;
       errorCode = errorData.error?.code;
+      errorDetails = errorData.error?.details;
     } catch {
       // If parsing fails, use default message
     }
@@ -53,7 +63,30 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
     // 401/UNAUTHORIZED is silently thrown — route guards (AppLayout/CanvasLayout)
     // detect the missing session and redirect to /login, so a toast would be redundant.
     // Other errors show a toast.
-    if (
+    if (isActiveGenerationLimitError(errorCode)) {
+      const details = parseActiveGenerationLimitDetails(errorDetails);
+      const hasCounts = details.limit !== null && details.activeCount !== null;
+      const title = i18n.t("canvas:chat.generationLimit.title");
+      const description = i18n.t(
+        hasCounts
+          ? "canvas:chat.generationLimit.description"
+          : "canvas:chat.generationLimit.fallback",
+        hasCounts ? { limit: details.limit, activeCount: details.activeCount } : undefined,
+      );
+      errorMessage = `${title}. ${description}`;
+      toast.warning(title, {
+        description,
+        action: details.upgradeAvailable
+          ? {
+              label: i18n.t("canvas:chat.generationLimit.upgrade"),
+              onClick: () => openSubscriptionDialog(),
+            }
+          : {
+              label: i18n.t("canvas:chat.generationLimit.viewTasks"),
+              onClick: openGenerationTasksPanel,
+            },
+      });
+    } else if (
       errorCode === "SUBSCRIPTION_REQUIRED" ||
       errorCode === "LIMIT_REACHED" ||
       errorCode === "INSUFFICIENT_STORAGE"
@@ -65,7 +98,7 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       toast.error(errorMessage);
     }
 
-    throw new ApiError(errorMessage, errorCode);
+    throw new ApiError(errorMessage, errorCode, errorDetails);
   }
 
   return response;

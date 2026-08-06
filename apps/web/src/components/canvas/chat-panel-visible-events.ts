@@ -14,7 +14,6 @@ export function getVisibleAgentEvents(events: AgentEvent[], hasChatHistory: bool
     if (
       hasChatHistory &&
       event.type === "tool_status" &&
-      event.payload.taskId &&
       GENERATION_TOOL_EVENT_NAMES.has(event.payload.toolName)
     ) {
       return false;

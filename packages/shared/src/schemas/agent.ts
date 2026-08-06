@@ -182,6 +182,8 @@ export const actionStatusSchema = z.object({
   label: z.string(),
   status: z.enum(["pending", "dispatched", "success", "error"]),
   error: z.string().optional(),
+  errorCode: z.string().optional(),
+  errorDetails: z.record(z.unknown()).optional(),
   attempt: z.number().optional(),
   taskId: z.string().optional(),
 });
@@ -317,6 +319,8 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     toolCallId: z.string().optional(),
     labelKey: z.string().optional(),
     error: z.string().optional(),
+    errorCode: z.string().optional(),
+    errorDetails: z.record(z.unknown()).optional(),
     attempt: z.number().int().positive().optional(),
     taskId: z.string().optional(),
     taskStatus: generationTaskStatusSchema.optional(),

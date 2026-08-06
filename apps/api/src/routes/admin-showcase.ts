@@ -76,7 +76,7 @@ function getTaskMediaIds(task: typeof generationTasks.$inferSelect): string[] {
 
 function handleShowcaseError(c: Context, error: unknown) {
   if (error instanceof GenerationTaskSubmissionError) {
-    return err(c, error.status, error.message, error.code);
+    return err(c, error.status, error.message, error.code, undefined, error.details);
   }
 
   if (error instanceof ExploreServiceError) {

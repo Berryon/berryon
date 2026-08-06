@@ -294,7 +294,7 @@ const marketingToolsRoute = new Hono()
       return ok(c, { task }, 201);
     } catch (error) {
       if (error instanceof GenerationTaskSubmissionError) {
-        return err(c, error.status, error.message, error.code);
+        return err(c, error.status, error.message, error.code, undefined, error.details);
       }
 
       const message =
@@ -345,7 +345,7 @@ const marketingToolsRoute = new Hono()
       return ok(c, { task }, 201);
     } catch (error) {
       if (error instanceof GenerationTaskSubmissionError) {
-        return err(c, error.status, error.message, error.code);
+        return err(c, error.status, error.message, error.code, undefined, error.details);
       }
 
       const message =
@@ -398,7 +398,7 @@ const marketingToolsRoute = new Hono()
         return ok(c, { task }, 201);
       } catch (error) {
         if (error instanceof GenerationTaskSubmissionError) {
-          return err(c, error.status, error.message, error.code);
+          return err(c, error.status, error.message, error.code, undefined, error.details);
         }
 
         const message =
