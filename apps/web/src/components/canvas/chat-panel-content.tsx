@@ -161,7 +161,7 @@ export function ChatPanelContent() {
           onClick={handleJumpToBottom}
           aria-label={t("chat.scrollToBottom")}
           title={t("chat.scrollToBottom")}
-          className="absolute right-3 bottom-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-border/80 bg-popover text-foreground shadow-[0_8px_24px_hsl(var(--background)/0.35)] transition-all hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute bottom-3 left-1/2 z-20 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-border/80 bg-popover text-foreground shadow-[0_8px_24px_hsl(var(--background)/0.35)] transition-all hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowDownIcon className="h-4 w-4" />
         </button>
