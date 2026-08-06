@@ -37,6 +37,7 @@ export function ChatPanelContent() {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const chatScrollRequest = useAgentStore((s) => s.chatScrollRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const lastScrollRequestRef = useRef(chatScrollRequest);
   const followRef = useRef(true);
   const [isFollowEnabled, setIsFollowEnabled] = useState(true);
@@ -74,17 +75,20 @@ export function ChatPanelContent() {
 
   // Start at the latest message when chat content appears, then stay pinned while
   // content resizes (streaming text, lazy images, event cards) unless the user
-  // has scrolled away from the bottom.
+  // has scrolled away from the bottom. Observe the content element, not the
+  // scroll container: the container keeps a fixed height, so its own size never
+  // changes when messages grow; only the inner content box does.
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (!el || !hasChatContent) return;
+    const content = contentRef.current;
+    if (!el || !content || !hasChatContent) return;
     el.scrollTop = el.scrollHeight;
     const observer = new ResizeObserver(() => {
       if (followRef.current) {
         el.scrollTop = el.scrollHeight;
       }
     });
-    observer.observe(el);
+    observer.observe(content);
     return () => observer.disconnect();
   }, [hasChatContent]);
 
@@ -142,16 +146,14 @@ export function ChatPanelContent() {
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="h-full space-y-3 overflow-y-auto px-4 py-4"
-      >
-        {chatHistory.map((msg) => (
-          <MessageBubble key={msg.id} message={msg} />
-        ))}
-        {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
-        {showThinking ? <AgentThinkingIndicator /> : null}
+      <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto px-4 py-4">
+        <div ref={contentRef} className="space-y-3">
+          {chatHistory.map((msg) => (
+            <MessageBubble key={msg.id} message={msg} />
+          ))}
+          {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
+          {showThinking ? <AgentThinkingIndicator /> : null}
+        </div>
       </div>
       {!isFollowEnabled ? (
         <button

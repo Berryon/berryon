@@ -142,6 +142,8 @@ test("chat panel sticks to the latest message and offers a jump-to-bottom button
   assert.match(contentSource, /lastScrollRequestRef/);
   assert.match(contentSource, /updateFollowEnabled\(true\)/);
   assert.match(contentSource, /ResizeObserver/);
+  assert.match(contentSource, /observer\.observe\(content\)/);
+  assert.match(contentSource, /contentRef/);
   assert.match(contentSource, /onScroll=\{handleScroll\}/);
   assert.match(contentSource, /SCROLL_FOLLOW_THRESHOLD/);
   assert.match(contentSource, /chat\.scrollToBottom/);
