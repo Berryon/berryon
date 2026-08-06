@@ -13,6 +13,8 @@ export const chat = {
     generateImageLabel: "提示词直接交给图像模型",
     generateVideoLabel: "提示词直接交给视频模型",
   },
+  directImageSettings: "图片参数",
+  directVideoSettings: "视频参数",
   emptyTitle: "从一个真实任务开始",
   emptyDescription: "选择一个例子，或在下方直接说出你的想法。",
   starterLabel: "可以这样开始",

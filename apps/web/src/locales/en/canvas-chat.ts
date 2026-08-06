@@ -13,6 +13,8 @@ export const chat = {
     generateImageLabel: "Prompt goes straight to the image model",
     generateVideoLabel: "Prompt goes straight to the video model",
   },
+  directImageSettings: "Image settings",
+  directVideoSettings: "Video settings",
   emptyTitle: "Start with a real task",
   emptyDescription: "Choose an example, or describe your own idea below.",
   starterLabel: "Examples",

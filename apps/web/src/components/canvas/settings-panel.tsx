@@ -61,7 +61,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** Fully controlled props for ImageSettings — caller owns all state. */
-interface ImageSettingsProps {
+export interface ImageSettingsProps {
   onAspectRatioChange?: (value: AspectRatio) => void;
   currentModel: ImageModelConfig;
   aspectRatio: AspectRatio;
@@ -83,7 +83,7 @@ interface ImageSettingsProps {
   hasReferenceImages: boolean;
 }
 
-function ImageSettings({
+export function ImageSettings({
   onAspectRatioChange,
   currentModel,
   aspectRatio,
@@ -235,7 +235,7 @@ function ImageSettings({
 }
 
 /** Fully controlled props for VideoSettings — caller owns all state. */
-interface VideoSettingsProps {
+export interface VideoSettingsProps {
   onAspectRatioChange?: (value: VideoAspectRatio) => void;
   currentVideoModel: VideoModelConfig;
   videoAspectRatio: VideoAspectRatio;
@@ -246,7 +246,7 @@ interface VideoSettingsProps {
   setVideoResolution: (resolution: VideoResolution) => void;
 }
 
-function VideoSettings({
+export function VideoSettings({
   onAspectRatioChange,
   currentVideoModel,
   videoAspectRatio,

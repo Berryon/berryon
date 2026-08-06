@@ -1,4 +1,5 @@
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { ArrowUpIcon, AtIcon, SquareIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -37,6 +38,8 @@ export function ComposerControlRow({
   onInterrupt,
 }: ComposerControlRowProps) {
   const projectId = useAIStore((s) => s.projectId);
+  const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
+  const isAgentMode = chatComposerMode === "agent";
   const { t } = useTranslation("canvas");
 
   return (
@@ -68,7 +71,7 @@ export function ComposerControlRow({
         />
       </div>
       <div className="flex shrink-0 items-center justify-end gap-1.5">
-        <ChatModelPreferences />
+        {isAgentMode ? <ChatModelPreferences /> : null}
         {isWorking ? (
           <button
             type="button"

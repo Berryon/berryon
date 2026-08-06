@@ -5,13 +5,6 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { createPlaceholderShape } from "@/lib/image-assets";
-import {
-  DEFAULT_ASPECT_RATIO,
-  DEFAULT_IMAGE_SIZE,
-  DEFAULT_NUMBER_OF_IMAGES,
-  DEFAULT_VIDEO_ASPECT_RATIO,
-  DEFAULT_VIDEO_DURATION,
-} from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
@@ -41,6 +34,7 @@ import {
   getSelectedCanvasReferenceImages,
 } from "./chat-composer-references";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
+import { DirectGenerationSettings } from "./direct-generation-settings";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
 
@@ -74,10 +68,18 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     projectId ? (state.activeByProject[projectId] ?? null) : null,
   );
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
-  const chatImageModels = useAgentStore((s) => s.chatImageModels);
-  const chatVideoModels = useAgentStore((s) => s.chatVideoModels);
-  const chatImageModel = useAgentStore((s) => s.chatImageModel);
-  const chatVideoModel = useAgentStore((s) => s.chatVideoModel);
+  const directImageModel = useAgentStore((s) => s.directImageModel);
+  const directVideoModel = useAgentStore((s) => s.directVideoModel);
+  const directImageAspectRatio = useAgentStore((s) => s.directImageAspectRatio);
+  const directImageSize = useAgentStore((s) => s.directImageSize);
+  const directImageCount = useAgentStore((s) => s.directImageCount);
+  const directImageQuality = useAgentStore((s) => s.directImageQuality);
+  const directImageWidth = useAgentStore((s) => s.directImageWidth);
+  const directImageHeight = useAgentStore((s) => s.directImageHeight);
+  const directMidjourneyOptions = useAgentStore((s) => s.directMidjourneyOptions);
+  const directVideoAspectRatio = useAgentStore((s) => s.directVideoAspectRatio);
+  const directVideoDuration = useAgentStore((s) => s.directVideoDuration);
+  const directVideoResolution = useAgentStore((s) => s.directVideoResolution);
   const addMessageSegments = useAgentStore((s) => s.addMessageSegments);
   const addMessage = useAgentStore((s) => s.addMessage);
   const addGenerationTaskToLastAssistant = useAgentStore((s) => s.addGenerationTaskToLastAssistant);
@@ -312,7 +314,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
           | Awaited<ReturnType<typeof submitImageTask>>
           | Awaited<ReturnType<typeof submitVideoTask>>;
         if (isVideo) {
-          const model = chatVideoModels[0] ?? chatVideoModel;
+          const model = directVideoModel;
           const referenceLimit = model.maxReferenceImages ?? 1;
           const limitedReferenceImages = referenceImages.slice(0, referenceLimit);
           if (limitedReferenceImages.length < referenceImages.length) {
@@ -322,38 +324,41 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
             projectId,
             prompt,
             model: model.id,
-            aspectRatio: DEFAULT_VIDEO_ASPECT_RATIO,
-            duration: DEFAULT_VIDEO_DURATION,
+            aspectRatio: directVideoAspectRatio,
+            duration: directVideoDuration,
             videoInputMode: limitedReferenceImages.length > 0 ? "reference" : "first-frame",
             referenceImages: limitedReferenceImages.length > 0 ? limitedReferenceImages : undefined,
+            resolution: directVideoResolution,
             moodboardId: activeMoodboardId ?? undefined,
           });
         } else {
-          const model = chatImageModels[0] ?? chatImageModel;
+          const model = directImageModel;
           task = await submitImageTask({
             projectId,
             prompt,
             model: model.id,
-            aspectRatio: DEFAULT_ASPECT_RATIO,
-            imageSize: DEFAULT_IMAGE_SIZE,
-            numberOfImages: DEFAULT_NUMBER_OF_IMAGES,
+            aspectRatio: directImageAspectRatio,
+            imageSize: directImageSize,
+            numberOfImages: directImageCount,
+            quality: directImageQuality,
+            width: directImageWidth,
+            height: directImageHeight,
+            midjourneyOptions: directMidjourneyOptions,
             referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
             moodboardId: activeMoodboardId ?? undefined,
           });
         }
 
         // Create placeholder on canvas
-        const placeholderAspectRatio = isVideo ? DEFAULT_VIDEO_ASPECT_RATIO : DEFAULT_ASPECT_RATIO;
-        const generationModel = isVideo
-          ? (chatVideoModels[0] ?? chatVideoModel)
-          : (chatImageModels[0] ?? chatImageModel);
+        const placeholderAspectRatio = isVideo ? directVideoAspectRatio : directImageAspectRatio;
+        const generationModel = isVideo ? directVideoModel : directImageModel;
         const shapeId = createPlaceholderShape(canvasEditor, {
           taskId: task.id,
           aspectRatio: placeholderAspectRatio,
           modelId: generationModel.id,
           modelName: generationModel.name,
           prompt,
-          imageSize: DEFAULT_IMAGE_SIZE,
+          imageSize: directImageSize,
           mediaType,
           name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
         });
@@ -387,10 +392,18 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
       bindTask,
       canvasEditor,
       chatComposerMode,
-      chatImageModel,
-      chatImageModels,
-      chatVideoModel,
-      chatVideoModels,
+      directImageAspectRatio,
+      directImageCount,
+      directImageHeight,
+      directImageModel,
+      directImageQuality,
+      directImageSize,
+      directImageWidth,
+      directMidjourneyOptions,
+      directVideoAspectRatio,
+      directVideoDuration,
+      directVideoModel,
+      directVideoResolution,
       projectId,
       submitImageTask,
       submitVideoTask,
@@ -530,6 +543,12 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
             onSubmit={() => void handleSend()}
           />
         </div>
+        {chatComposerMode === "generate-image" || chatComposerMode === "generate-video" ? (
+          <DirectGenerationSettings
+            mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
+            hasReferenceImages={document.references.length > 0}
+          />
+        ) : null}
         <ComposerControlRow
           currentPrompt={document.text}
           referenceDisabled={

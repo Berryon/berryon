@@ -4,6 +4,7 @@
  * Also manages independent model/params state for Chat Panel composer (separate from useAIStore)
  */
 
+import { clampImageParamsForModel, clampVideoParamsForModel } from "@/lib/generation-params";
 import type {
   ActionStatus,
   AgentAction,
@@ -14,8 +15,28 @@ import type {
   AgentMessageSegment,
 } from "@repo/shared";
 import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
+import type {
+  AIModel,
+  AspectRatio,
+  ImageQuality,
+  ImageSize,
+  MidjourneyOptions,
+  VideoAspectRatio,
+  VideoModel,
+  VideoResolution,
+} from "@repo/shared";
+import { getImageModelConfig, getVideoModelConfig } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { create } from "zustand";
+import {
+  readDirectGenerationPreferences,
+  writeDirectGenerationPreferences,
+} from "./agent-direct-generation-preferences";
+import {
+  getDefaultAgentModelPreferences,
+  readAgentModelPreferences,
+  writeAgentModelPreferences,
+} from "./agent-model-preferences";
 import {
   clampAgentPanelWidth,
   persistAgentPanelWidth,
@@ -99,17 +120,56 @@ interface AgentState {
   // Composer mode: agent dialogue vs direct generation, remembered per project
   chatComposerMode: ChatComposerMode;
 
+  // Direct generation (non-agent) model + params, remembered per project
+  directImageModel: ImageModelConfig;
+  directVideoModel: VideoModelConfig;
+  directImageAspectRatio: AspectRatio;
+  directImageSize: ImageSize;
+  directImageCount: number;
+  directImageQuality: ImageQuality | undefined;
+  directImageWidth: number | undefined;
+  directImageHeight: number | undefined;
+  directMidjourneyOptions: MidjourneyOptions;
+  directVideoAspectRatio: VideoAspectRatio;
+  directVideoDuration: number;
+  directVideoResolution: VideoResolution | undefined;
+
   // Actions
   setEditor: (editor: Editor | null) => void;
   setSelectedShapeInfo: (info: SelectedShapeInfo | null) => void;
-  setChatMediaMode: (mode: MediaMode) => void;
-  setChatImageModel: (model: ImageModelConfig) => void;
-  setChatVideoModel: (model: VideoModelConfig) => void;
-  setChatImageModelEnabled: (model: ImageModelConfig, enabled: boolean) => void;
-  setChatVideoModelEnabled: (model: VideoModelConfig, enabled: boolean) => void;
-  setChatAutoModel: (auto: boolean) => void;
+  setChatMediaMode: (mode: MediaMode, projectId: string | null) => void;
+  setChatImageModel: (model: ImageModelConfig, projectId: string | null) => void;
+  setChatVideoModel: (model: VideoModelConfig, projectId: string | null) => void;
+  setChatImageModelEnabled: (
+    model: ImageModelConfig,
+    enabled: boolean,
+    projectId: string | null,
+  ) => void;
+  setChatVideoModelEnabled: (
+    model: VideoModelConfig,
+    enabled: boolean,
+    projectId: string | null,
+  ) => void;
+  setChatAutoModel: (auto: boolean, projectId: string | null) => void;
   getChatGenerationOverrides: () => GenerationOverrides | undefined;
   setChatComposerMode: (mode: ChatComposerMode, projectId: string | null) => void;
+  hydrateAgentModelPreferences: (projectId: string | null) => void;
+  setDirectImageModel: (model: ImageModelConfig, projectId: string | null) => void;
+  setDirectVideoModel: (model: VideoModelConfig, projectId: string | null) => void;
+  setDirectImageAspectRatio: (ratio: AspectRatio, projectId: string | null) => void;
+  setDirectImageSize: (size: ImageSize, projectId: string | null) => void;
+  setDirectImageCount: (count: number, projectId: string | null) => void;
+  setDirectImageQuality: (quality: ImageQuality | undefined, projectId: string | null) => void;
+  setDirectImageDimensions: (
+    width: number | undefined,
+    height: number | undefined,
+    projectId: string | null,
+  ) => void;
+  setDirectMidjourneyOptions: (options: MidjourneyOptions, projectId: string | null) => void;
+  setDirectVideoAspectRatio: (ratio: VideoAspectRatio, projectId: string | null) => void;
+  setDirectVideoDuration: (duration: number, projectId: string | null) => void;
+  setDirectVideoResolution: (resolution: VideoResolution, projectId: string | null) => void;
+  hydrateDirectGenerationPreferences: (projectId: string | null) => void;
   togglePanel: () => void;
   openPanel: () => void;
   closePanel: () => void;
@@ -184,6 +244,38 @@ function toChatMessage(message: {
   };
 }
 
+function persistAgentModelPreferences(projectId: string | null, state: AgentState): void {
+  if (!projectId) return;
+  writeAgentModelPreferences(projectId, {
+    mediaMode: state.chatMediaMode,
+    autoModel: state.chatAutoModel,
+    imageModelIds: state.chatImageModels.map((model) => model.id),
+    videoModelIds: state.chatVideoModels.map((model) => model.id),
+  });
+}
+
+function persistDirectGenerationPreferences(projectId: string | null, state: AgentState): void {
+  if (!projectId) return;
+  writeDirectGenerationPreferences(projectId, {
+    image: {
+      modelId: state.directImageModel.id,
+      aspectRatio: state.directImageAspectRatio,
+      imageSize: state.directImageSize,
+      numberOfImages: state.directImageCount,
+      quality: state.directImageQuality,
+      width: state.directImageWidth,
+      height: state.directImageHeight,
+      midjourneyOptions: state.directMidjourneyOptions,
+    },
+    video: {
+      modelId: state.directVideoModel.id,
+      videoAspectRatio: state.directVideoAspectRatio,
+      videoDuration: state.directVideoDuration,
+      videoResolution: state.directVideoResolution,
+    },
+  });
+}
+
 export const useAgentStore = create<AgentState>()((set, get) => ({
   isOpen: false,
   isWorking: false,
@@ -208,13 +300,38 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   chatAutoModel: true,
   chatComposerMode: "agent",
 
+  // Direct generation (non-agent) state, hydrated from per-project prefs on first access.
+  // Defaults mirror the shared default generation params; setDirect* actions persist
+  // per-project through writeDirectGenerationPreferences.
+  directImageModel: DEFAULT_MODEL,
+  directVideoModel: DEFAULT_VIDEO_MODEL,
+  directImageAspectRatio: clampImageParamsForModel(DEFAULT_MODEL, {}).aspectRatio,
+  directImageSize: clampImageParamsForModel(DEFAULT_MODEL, {}).imageSize,
+  directImageCount: clampImageParamsForModel(DEFAULT_MODEL, {}).numberOfImages,
+  directImageQuality: undefined,
+  directImageWidth: undefined,
+  directImageHeight: undefined,
+  directMidjourneyOptions: clampImageParamsForModel(DEFAULT_MODEL, {}).midjourneyOptions,
+  directVideoAspectRatio: clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {}).videoAspectRatio,
+  directVideoDuration: clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {}).videoDuration,
+  directVideoResolution: clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {}).videoResolution,
+
   setEditor: (editor) => set({ editorRef: editor }),
   setSelectedShapeInfo: (info) => set({ selectedShapeInfo: info }),
 
-  setChatMediaMode: (mode) => set({ chatMediaMode: mode }),
-  setChatImageModel: (model) => set({ chatImageModel: model }),
-  setChatVideoModel: (model) => set({ chatVideoModel: model }),
-  setChatImageModelEnabled: (model, enabled) =>
+  setChatMediaMode: (mode, projectId) => {
+    set({ chatMediaMode: mode });
+    persistAgentModelPreferences(projectId, get());
+  },
+  setChatImageModel: (model, projectId) => {
+    set({ chatImageModel: model });
+    persistAgentModelPreferences(projectId, get());
+  },
+  setChatVideoModel: (model, projectId) => {
+    set({ chatVideoModel: model });
+    persistAgentModelPreferences(projectId, get());
+  },
+  setChatImageModelEnabled: (model, enabled, projectId) => {
     set((state) => {
       const current = state.chatAutoModel ? [] : state.chatImageModels;
       const next = enabled
@@ -225,8 +342,10 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         chatImageModel: next[0] ?? state.chatImageModel,
         chatAutoModel: next.length === 0,
       };
-    }),
-  setChatVideoModelEnabled: (model, enabled) =>
+    });
+    persistAgentModelPreferences(projectId, get());
+  },
+  setChatVideoModelEnabled: (model, enabled, projectId) => {
     set((state) => {
       const current = state.chatAutoModel ? [] : state.chatVideoModels;
       const next = enabled
@@ -237,8 +356,10 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         chatVideoModel: next[0] ?? state.chatVideoModel,
         chatAutoModel: next.length === 0,
       };
-    }),
-  setChatAutoModel: (auto) =>
+    });
+    persistAgentModelPreferences(projectId, get());
+  },
+  setChatAutoModel: (auto, projectId) => {
     set((state) => ({
       chatAutoModel: auto,
       chatImageModels:
@@ -249,7 +370,9 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         !auto && state.chatVideoModels.length === 0
           ? [state.chatVideoModel]
           : state.chatVideoModels,
-    })),
+    }));
+    persistAgentModelPreferences(projectId, get());
+  },
   getChatGenerationOverrides: () => {
     const state = get();
     if (state.chatAutoModel) return undefined;
@@ -259,6 +382,53 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       imageModelIds: state.chatImageModels.map((model) => model.id),
       videoModelIds: state.chatVideoModels.map((model) => model.id),
     };
+  },
+
+  hydrateAgentModelPreferences: (projectId) => {
+    if (!projectId) return;
+    const preferences = readAgentModelPreferences().byProject[projectId];
+    const defaults = getDefaultAgentModelPreferences();
+    const resolved = preferences ?? defaults;
+
+    let imageModel: ImageModelConfig | undefined;
+    let videoModel: VideoModelConfig | undefined;
+    try {
+      imageModel = resolved.imageModelIds[0]
+        ? getImageModelConfig(resolved.imageModelIds[0] as AIModel)
+        : undefined;
+      videoModel = resolved.videoModelIds[0]
+        ? getVideoModelConfig(resolved.videoModelIds[0] as VideoModel)
+        : undefined;
+    } catch {
+      // Unknown/corrupt model id in storage — fall back to defaults.
+      return;
+    }
+
+    const imageModels: ImageModelConfig[] = [];
+    for (const id of resolved.imageModelIds) {
+      try {
+        imageModels.push(getImageModelConfig(id as AIModel));
+      } catch {
+        // Skip ids that are no longer registered.
+      }
+    }
+    const videoModels: VideoModelConfig[] = [];
+    for (const id of resolved.videoModelIds) {
+      try {
+        videoModels.push(getVideoModelConfig(id as VideoModel));
+      } catch {
+        // Skip ids that are no longer registered.
+      }
+    }
+
+    set({
+      chatMediaMode: resolved.mediaMode,
+      chatAutoModel: resolved.autoModel,
+      chatImageModels: imageModels.length > 0 ? imageModels : [imageModel ?? DEFAULT_MODEL],
+      chatVideoModels: videoModels.length > 0 ? videoModels : [videoModel ?? DEFAULT_VIDEO_MODEL],
+      chatImageModel: imageModel ?? imageModels[0] ?? DEFAULT_MODEL,
+      chatVideoModel: videoModel ?? videoModels[0] ?? DEFAULT_VIDEO_MODEL,
+    });
   },
 
   setChatComposerMode: (mode, projectId) => {
@@ -274,6 +444,127 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         // Storage is best-effort; mode still applies for this session.
       }
     }
+  },
+
+  setDirectImageModel: (model, projectId) => {
+    const state = get();
+    const clamped = clampImageParamsForModel(model, {
+      aspectRatio: state.directImageAspectRatio,
+      imageSize: state.directImageSize,
+      numberOfImages: state.directImageCount,
+      quality: state.directImageQuality,
+      width: state.directImageWidth,
+      height: state.directImageHeight,
+      midjourneyOptions: state.directMidjourneyOptions,
+    });
+    set({
+      directImageModel: model,
+      directImageAspectRatio: clamped.aspectRatio,
+      directImageSize: clamped.imageSize,
+      directImageCount: clamped.numberOfImages,
+      directImageQuality: clamped.quality,
+      directImageWidth: clamped.width,
+      directImageHeight: clamped.height,
+      directMidjourneyOptions: clamped.midjourneyOptions,
+    });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectVideoModel: (model, projectId) => {
+    const state = get();
+    const clamped = clampVideoParamsForModel(model, {
+      videoAspectRatio: state.directVideoAspectRatio,
+      videoDuration: state.directVideoDuration,
+      videoResolution: state.directVideoResolution,
+    });
+    set({
+      directVideoModel: model,
+      directVideoAspectRatio: clamped.videoAspectRatio,
+      directVideoDuration: clamped.videoDuration,
+      directVideoResolution: clamped.videoResolution,
+    });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectImageAspectRatio: (ratio, projectId) => {
+    set({ directImageAspectRatio: ratio });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectImageSize: (size, projectId) => {
+    set({ directImageSize: size });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectImageCount: (count, projectId) => {
+    set({ directImageCount: count });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectImageQuality: (quality, projectId) => {
+    set({ directImageQuality: quality });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectImageDimensions: (width, height, projectId) => {
+    set({ directImageWidth: width, directImageHeight: height });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectMidjourneyOptions: (options, projectId) => {
+    set({ directMidjourneyOptions: options });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectVideoAspectRatio: (ratio, projectId) => {
+    set({ directVideoAspectRatio: ratio });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectVideoDuration: (duration, projectId) => {
+    set({ directVideoDuration: duration });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  setDirectVideoResolution: (resolution, projectId) => {
+    set({ directVideoResolution: resolution });
+    persistDirectGenerationPreferences(projectId, get());
+  },
+  hydrateDirectGenerationPreferences: (projectId) => {
+    if (!projectId) return;
+    const preferences = readDirectGenerationPreferences().byProject[projectId];
+    if (!preferences) return;
+
+    let imageModel: ImageModelConfig | undefined;
+    let videoModel: VideoModelConfig | undefined;
+    try {
+      imageModel = getImageModelConfig(preferences.image.modelId as AIModel);
+      videoModel = getVideoModelConfig(preferences.video.modelId as VideoModel);
+    } catch {
+      // Unknown/corrupt model id in storage — fall back to defaults.
+      return;
+    }
+    if (!imageModel || !videoModel) return;
+
+    const imageClamped = clampImageParamsForModel(imageModel, {
+      aspectRatio: preferences.image.aspectRatio,
+      imageSize: preferences.image.imageSize,
+      numberOfImages: preferences.image.numberOfImages,
+      quality: preferences.image.quality,
+      width: preferences.image.width,
+      height: preferences.image.height,
+      midjourneyOptions: preferences.image.midjourneyOptions,
+    });
+    const videoClamped = clampVideoParamsForModel(videoModel, {
+      videoAspectRatio: preferences.video.videoAspectRatio,
+      videoDuration: preferences.video.videoDuration,
+      videoResolution: preferences.video.videoResolution,
+    });
+
+    set({
+      directImageModel: imageModel,
+      directImageAspectRatio: imageClamped.aspectRatio,
+      directImageSize: imageClamped.imageSize,
+      directImageCount: imageClamped.numberOfImages,
+      directImageQuality: imageClamped.quality,
+      directImageWidth: imageClamped.width,
+      directImageHeight: imageClamped.height,
+      directMidjourneyOptions: imageClamped.midjourneyOptions,
+      directVideoModel: videoModel,
+      directVideoAspectRatio: videoClamped.videoAspectRatio,
+      directVideoDuration: videoClamped.videoDuration,
+      directVideoResolution: videoClamped.videoResolution,
+    });
   },
 
   togglePanel: () => set((s) => ({ isOpen: !s.isOpen })),

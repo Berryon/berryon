@@ -58,6 +58,8 @@ interface ModelSelectProps {
     label: string;
     onSelect: () => void;
   };
+  /** Hide the image/video media tabs. Used when the caller already owns media mode. */
+  hideMediaTabs?: boolean;
   mediaMode: MediaMode;
   currentModel: ImageModelConfig;
   currentVideoModel: VideoModelConfig;
@@ -72,6 +74,7 @@ export function ModelSelect({
   surface = "glass",
   triggerVariant = "label",
   autoOption,
+  hideMediaTabs = false,
   mediaMode,
   currentModel,
   currentVideoModel,
@@ -179,6 +182,8 @@ export function ModelSelect({
     { value: "video", label: t("mediaMode.video"), icon: VideoCameraIcon },
   ];
 
+  const showMediaTabs = !hideMediaTabs;
+
   useEffect(() => {
     if (!hasLoadedPlanTier) return;
     if (isVideo) {
@@ -209,29 +214,31 @@ export function ModelSelect({
         className={`isolate overflow-hidden rounded-[12px] border text-popover-foreground ${menuSurfaceClass}`}
         style={menuStyle}
       >
-        <div className="border-b border-border/60 p-1.5">
-          <div className="flex items-center rounded-[9px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.6)]">
-            {mediaTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = mediaMode === tab.value;
-              return (
-                <button
-                  type="button"
-                  key={tab.value}
-                  onClick={() => setMediaMode(tab.value)}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                    isActive
-                      ? "bg-background/95 text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate whitespace-nowrap">{tab.label}</span>
-                </button>
-              );
-            })}
+        {showMediaTabs ? (
+          <div className="border-b border-border/60 p-1.5">
+            <div className="flex items-center rounded-[9px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.6)]">
+              {mediaTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = mediaMode === tab.value;
+                return (
+                  <button
+                    type="button"
+                    key={tab.value}
+                    onClick={() => setMediaMode(tab.value)}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                      isActive
+                        ? "bg-background/95 text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate whitespace-nowrap">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div className="p-1">
           {autoOption ? (

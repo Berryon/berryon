@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { AgentEvent } from "@repo/shared";
+import { writeDirectGenerationPreferences } from "./agent-direct-generation-preferences";
+import { writeAgentModelPreferences } from "./agent-model-preferences";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL, IMAGE_MODELS } from "./ai-store-constants";
 import {
   AGENT_PANEL_DEFAULT_WIDTH,
@@ -304,7 +306,7 @@ test("useAgentStore keeps Auto mutually exclusive with model preferences", () =>
   const secondImageModel = IMAGE_MODELS[1];
   assert.ok(secondImageModel);
 
-  useAgentStore.getState().setChatImageModelEnabled(secondImageModel, true);
+  useAgentStore.getState().setChatImageModelEnabled(secondImageModel, true, null);
   let state = useAgentStore.getState();
   assert.equal(state.chatAutoModel, false);
   assert.deepEqual(
@@ -313,7 +315,7 @@ test("useAgentStore keeps Auto mutually exclusive with model preferences", () =>
   );
   assert.deepEqual(state.getChatGenerationOverrides()?.imageModelIds, [secondImageModel.id]);
 
-  state.setChatAutoModel(true);
+  state.setChatAutoModel(true, null);
   state = useAgentStore.getState();
   assert.equal(state.chatAutoModel, true);
   assert.equal(state.getChatGenerationOverrides(), undefined);
@@ -381,4 +383,112 @@ test("useAgentStore keeps generation task state inside the assistant message tha
       ],
     },
   ]);
+});
+
+test("useAgentStore hydrates per-project agent model preferences", () => {
+  resetAgentStore();
+  const secondImageModel = IMAGE_MODELS[1];
+  assert.ok(secondImageModel);
+
+  // Expose a window shim so the storage modules can persist in Node.
+  const windowShim = globalThis as typeof globalThis & { localStorage?: Storage };
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const originalStorage = Object.getOwnPropertyDescriptor(windowShim, "localStorage");
+  const storage: {
+    values: Map<string, string>;
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+  } = {
+    values: new Map<string, string>(),
+    getItem(key: string) {
+      return this.values.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      this.values.set(key, value);
+    },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: globalThis });
+  Object.defineProperty(windowShim, "localStorage", { configurable: true, value: storage });
+  try {
+    // Persist preferences for a project through the storage module.
+    writeAgentModelPreferences("project-hydrate", {
+      mediaMode: "video",
+      autoModel: false,
+      imageModelIds: [secondImageModel.id],
+      videoModelIds: [useAgentStore.getState().chatVideoModel.id],
+    });
+
+    useAgentStore.getState().hydrateAgentModelPreferences("project-hydrate");
+    const state = useAgentStore.getState();
+    assert.equal(state.chatMediaMode, "video");
+    assert.equal(state.chatAutoModel, false);
+    assert.deepEqual(
+      state.chatImageModels.map((model) => model.id),
+      [secondImageModel.id],
+    );
+    assert.equal(state.getChatGenerationOverrides()?.imageModelIds?.[0], secondImageModel.id);
+  } finally {
+    if (originalStorage) Object.defineProperty(windowShim, "localStorage", originalStorage);
+    else
+      Object.defineProperty(windowShim, "localStorage", { configurable: true, value: undefined });
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
+  }
+});
+
+test("useAgentStore hydrates per-project direct generation preferences", () => {
+  resetAgentStore();
+  const secondImageModel = IMAGE_MODELS[1];
+  assert.ok(secondImageModel);
+
+  const windowShim = globalThis as typeof globalThis & { localStorage?: Storage };
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const originalStorage = Object.getOwnPropertyDescriptor(windowShim, "localStorage");
+  const storage: {
+    values: Map<string, string>;
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+  } = {
+    values: new Map<string, string>(),
+    getItem(key: string) {
+      return this.values.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      this.values.set(key, value);
+    },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: globalThis });
+  Object.defineProperty(windowShim, "localStorage", { configurable: true, value: storage });
+  try {
+    writeDirectGenerationPreferences("project-direct", {
+      image: {
+        modelId: secondImageModel.id,
+        aspectRatio: "16:9",
+        imageSize: "1K",
+        numberOfImages: 1,
+        quality: undefined,
+        width: undefined,
+        height: undefined,
+        midjourneyOptions: { hd: false, raw: false, referenceStrength: 0.5 },
+      },
+      video: {
+        modelId: useAgentStore.getState().directVideoModel.id,
+        videoAspectRatio: "9:16",
+        videoDuration: 5,
+        videoResolution: undefined,
+      },
+    });
+
+    useAgentStore.getState().hydrateDirectGenerationPreferences("project-direct");
+    const state = useAgentStore.getState();
+    assert.equal(state.directImageModel.id, secondImageModel.id);
+    assert.equal(state.directImageAspectRatio, "16:9");
+    assert.equal(state.directVideoAspectRatio, "9:16");
+  } finally {
+    if (originalStorage) Object.defineProperty(windowShim, "localStorage", originalStorage);
+    else
+      Object.defineProperty(windowShim, "localStorage", { configurable: true, value: undefined });
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
+  }
 });
