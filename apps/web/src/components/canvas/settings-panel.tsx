@@ -61,7 +61,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** Fully controlled props for ImageSettings — caller owns all state. */
-interface ImageSettingsProps {
+export interface ImageSettingsProps {
   onAspectRatioChange?: (value: AspectRatio) => void;
   currentModel: ImageModelConfig;
   aspectRatio: AspectRatio;
@@ -83,7 +83,7 @@ interface ImageSettingsProps {
   hasReferenceImages: boolean;
 }
 
-function ImageSettings({
+export function ImageSettings({
   onAspectRatioChange,
   currentModel,
   aspectRatio,
@@ -235,7 +235,7 @@ function ImageSettings({
 }
 
 /** Fully controlled props for VideoSettings — caller owns all state. */
-interface VideoSettingsProps {
+export interface VideoSettingsProps {
   onAspectRatioChange?: (value: VideoAspectRatio) => void;
   currentVideoModel: VideoModelConfig;
   videoAspectRatio: VideoAspectRatio;
@@ -246,7 +246,7 @@ interface VideoSettingsProps {
   setVideoResolution: (resolution: VideoResolution) => void;
 }
 
-function VideoSettings({
+export function VideoSettings({
   onAspectRatioChange,
   currentVideoModel,
   videoAspectRatio,
@@ -329,6 +329,7 @@ export interface SettingsPanelProps {
   align?: "left" | "right";
   placement?: "top" | "bottom";
   surface?: "glass" | "solid";
+  embedded?: boolean;
   onImageAspectRatioChange?: (value: AspectRatio) => void;
   onVideoAspectRatioChange?: (value: VideoAspectRatio) => void;
   mediaMode: MediaMode;
@@ -340,6 +341,7 @@ export function SettingsPanel({
   align = "left",
   placement = "top",
   surface = "glass",
+  embedded = false,
   onImageAspectRatioChange,
   onVideoAspectRatioChange,
   mediaMode,
@@ -350,17 +352,18 @@ export function SettingsPanel({
     surface === "solid"
       ? "border-border bg-[hsl(var(--popover))] shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
       : "border-border/80 bg-popover/95 backdrop-blur-xl";
+  const containerClass = embedded
+    ? "relative w-full"
+    : `absolute z-[200] w-72 rounded-[12px] border ${surfaceClass} ${
+        placement === "top" ? "bottom-full mb-3" : "top-full mt-3"
+      } ${align === "right" ? "right-0" : "left-0"}`;
 
   return (
-    <div
-      className={`absolute z-[200] w-72 rounded-[12px] border ${surfaceClass} ${
-        placement === "top" ? "bottom-full mb-3" : "top-full mt-3"
-      } ${align === "right" ? "right-0" : "left-0"}`}
-    >
-      {surface === "glass" ? (
+    <div className={containerClass}>
+      {!embedded && surface === "glass" ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[12px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
       ) : null}
-      <div className="relative overflow-hidden rounded-[12px]">
+      <div className={embedded ? "relative" : "relative overflow-hidden rounded-[12px]"}>
         {mediaMode === "video" ? (
           <VideoSettings onAspectRatioChange={onVideoAspectRatioChange} {...videoSettingsProps} />
         ) : (

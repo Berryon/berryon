@@ -6,6 +6,7 @@ import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { IMAGE_MODELS, VIDEO_MODELS } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   CaretDownIcon,
@@ -26,6 +27,7 @@ import { useTranslation } from "react-i18next";
 type ModelConfig = ImageModelConfig | VideoModelConfig;
 
 export function ChatModelPreferences() {
+  const projectId = useAIStore((state) => state.projectId);
   const chatAutoModel = useAgentStore((state) => state.chatAutoModel);
   const chatMediaMode = useAgentStore((state) => state.chatMediaMode);
   const chatImageModels = useAgentStore((state) => state.chatImageModels);
@@ -81,7 +83,7 @@ export function ChatModelPreferences() {
             <span>{t("chat.autoModel")}</span>
             <Switch
               checked={chatAutoModel}
-              onCheckedChange={setChatAutoModel}
+              onCheckedChange={(auto) => setChatAutoModel(auto, projectId)}
               aria-label={t("chat.autoModel")}
             />
           </div>
@@ -89,7 +91,7 @@ export function ChatModelPreferences() {
 
         <Tabs
           value={chatMediaMode}
-          onValueChange={(value) => setChatMediaMode(value as "image" | "video")}
+          onValueChange={(value) => setChatMediaMode(value as "image" | "video", projectId)}
         >
           <div className="px-3 pt-3">
             <TabsList className="grid h-9 w-full grid-cols-2 rounded-[10px] p-1">
@@ -110,7 +112,7 @@ export function ChatModelPreferences() {
                 model={model}
                 checked={!chatAutoModel && chatImageModels.some((item) => item.id === model.id)}
                 planTier={planTier}
-                onCheckedChange={(checked) => setChatImageModelEnabled(model, checked)}
+                onCheckedChange={(checked) => setChatImageModelEnabled(model, checked, projectId)}
               />
             ))}
           </TabsContent>
@@ -121,7 +123,7 @@ export function ChatModelPreferences() {
                 model={model}
                 checked={!chatAutoModel && chatVideoModels.some((item) => item.id === model.id)}
                 planTier={planTier}
-                onCheckedChange={(checked) => setChatVideoModelEnabled(model, checked)}
+                onCheckedChange={(checked) => setChatVideoModelEnabled(model, checked, projectId)}
               />
             ))}
           </TabsContent>

@@ -59,6 +59,10 @@ function ChatPanelExpanded() {
   );
   const projectId = useAIStore((s) => s.projectId);
   const setChatComposerMode = useAgentStore((s) => s.setChatComposerMode);
+  const hydrateDirectGenerationPreferences = useAgentStore(
+    (s) => s.hydrateDirectGenerationPreferences,
+  );
+  const hydrateAgentModelPreferences = useAgentStore((s) => s.hydrateAgentModelPreferences);
   const { t } = useTranslation("canvas");
   const { data: dbPage, isError: isMessageHistoryError } = useAgentMessages(projectId ?? undefined);
   useAgentEvents(projectId ?? undefined);
@@ -104,8 +108,16 @@ function ChatPanelExpanded() {
       } else {
         setChatComposerMode("agent", projectId);
       }
+      hydrateDirectGenerationPreferences(projectId);
+      hydrateAgentModelPreferences(projectId);
     }
-  }, [projectId, clearHistory, setChatComposerMode]);
+  }, [
+    projectId,
+    clearHistory,
+    setChatComposerMode,
+    hydrateDirectGenerationPreferences,
+    hydrateAgentModelPreferences,
+  ]);
 
   // Hydrate store from DB when we have messages for current project
   useEffect(() => {

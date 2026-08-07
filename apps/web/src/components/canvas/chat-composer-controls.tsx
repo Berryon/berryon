@@ -1,14 +1,17 @@
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { ArrowUpIcon, AtIcon, SquareIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ComposerReferenceMenu } from "./chat-composer-references";
 import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";
+import { DirectGenerationSettings } from "./direct-generation-settings";
 import { PromptLibraryPopover } from "./prompt-library-popover";
 
 interface ComposerControlRowProps {
   currentPrompt: string;
+  hasReferenceImages: boolean;
   referenceDisabled: boolean;
   canUseSelectedCanvasImages: boolean;
   onInsertMentionTrigger: () => void;
@@ -24,6 +27,7 @@ interface ComposerControlRowProps {
 
 export function ComposerControlRow({
   currentPrompt,
+  hasReferenceImages,
   referenceDisabled,
   canUseSelectedCanvasImages,
   onInsertMentionTrigger,
@@ -37,11 +41,15 @@ export function ComposerControlRow({
   onInterrupt,
 }: ComposerControlRowProps) {
   const projectId = useAIStore((s) => s.projectId);
+  const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
+  const isAgentMode = chatComposerMode === "agent";
+  const isDirectMode =
+    chatComposerMode === "generate-image" || chatComposerMode === "generate-video";
   const { t } = useTranslation("canvas");
 
   return (
-    <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+    <div className="flex items-center justify-between gap-3 px-3 pb-3 pt-1">
+      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
         <ChatModeSwitch disabled={isWorking} />
         <PromptLibraryPopover currentPrompt={currentPrompt} onInsertPrompt={onInsertPrompt} />
         <button
@@ -64,11 +72,17 @@ export function ComposerControlRow({
         <MoodboardPicker
           projectId={projectId}
           variant="composer"
-          className="h-8 max-w-[132px] rounded-full bg-muted/70 px-2.5 text-xs"
+          className="h-8 w-8 rounded-full bg-muted/70 p-0"
         />
       </div>
-      <div className="flex shrink-0 items-center justify-end gap-1.5">
-        <ChatModelPreferences />
+      <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
+        {isDirectMode ? (
+          <DirectGenerationSettings
+            mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
+            hasReferenceImages={hasReferenceImages}
+          />
+        ) : null}
+        {isAgentMode ? <ChatModelPreferences /> : null}
         {isWorking ? (
           <button
             type="button"

@@ -9,6 +9,7 @@ import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import {
   CaretDownIcon,
   CheckIcon,
+  GridFourIcon,
   ImagesSquareIcon,
   PencilSimpleIcon,
   SpinnerGapIcon,
@@ -72,6 +73,11 @@ export function MoodboardPicker({
   const triggerLabel =
     activeMoodboard?.name ??
     (activeMoodboardId ? t("moodboardPicker.selected") : t("moodboardPicker.empty"));
+  let triggerTitle = t("moodboardPicker.empty");
+  if (activeMoodboardId) triggerTitle = t("moodboardPicker.selected");
+  if (activeMoodboard) {
+    triggerTitle = t("moodboardPicker.activeTitle", { name: activeMoodboard.name });
+  }
 
   const handleSelect = (moodboard: MoodboardSummary) => {
     if (!projectId) return;
@@ -100,22 +106,39 @@ export function MoodboardPicker({
           type="button"
           disabled={!projectId}
           className={cn(
-            "flex h-8 min-w-0 max-w-[190px] items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors disabled:opacity-45",
-            activeMoodboard
+            "relative flex h-8 min-w-0 max-w-[190px] items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors disabled:opacity-45",
+            activeMoodboardId
               ? "bg-foreground/10 text-foreground hover:bg-foreground/15"
               : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground",
-            isComposer && "h-7 max-w-[170px] rounded-md px-2 text-[11px]",
+            isComposer && "h-8 w-8 shrink-0 justify-center rounded-full p-0",
             className,
           )}
-          title={
-            activeMoodboard
-              ? t("moodboardPicker.activeTitle", { name: activeMoodboard.name })
-              : t("moodboardPicker.empty")
-          }
+          aria-label={triggerTitle}
+          title={triggerTitle}
         >
-          <ImagesSquareIcon className="h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 truncate font-medium">{triggerLabel}</span>
-          <CaretDownIcon className="h-3 w-3 shrink-0" />
+          {isComposer ? (
+            <GridFourIcon
+              className="h-4 w-4 shrink-0"
+              weight={activeMoodboardId ? "fill" : "regular"}
+            />
+          ) : (
+            <ImagesSquareIcon
+              className="h-3.5 w-3.5 shrink-0"
+              weight={activeMoodboardId ? "fill" : "regular"}
+            />
+          )}
+          {isComposer ? null : (
+            <>
+              <span className="min-w-0 truncate font-medium">{triggerLabel}</span>
+              <CaretDownIcon className="h-3 w-3 shrink-0" />
+            </>
+          )}
+          {isComposer && activeMoodboardId ? (
+            <span
+              aria-hidden="true"
+              className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-foreground"
+            />
+          ) : null}
         </button>
       </PopoverTrigger>
 
