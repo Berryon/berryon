@@ -7,7 +7,7 @@ export const chat = {
   composerMode: {
     agent: "Agent",
     generateImage: "生图",
-    generateVideo: "生视频",
+    generateVideo: "视频",
     label: "对话模式",
     agentLabel: "Agent 模式：我理解你的意图并为你生图",
     generateImageLabel: "提示词直接交给图像模型",

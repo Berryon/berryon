@@ -3,6 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { type ChatComposerMode, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon, CheckIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface ChatModeSwitchProps {
@@ -16,6 +17,7 @@ const MODE_OPTIONS: Array<{ value: ChatComposerMode }> = [
 ];
 
 export function ChatModeSwitch({ disabled = false }: ChatModeSwitchProps) {
+  const [open, setOpen] = useState(false);
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const setChatComposerMode = useAgentStore((s) => s.setChatComposerMode);
   const projectId = useAIStore((s) => s.projectId);
@@ -23,10 +25,11 @@ export function ChatModeSwitch({ disabled = false }: ChatModeSwitchProps) {
 
   const handleChange = (value: ChatComposerMode) => {
     setChatComposerMode(value, projectId);
+    setOpen(false);
   };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"

@@ -6,8 +6,8 @@ export const chat = {
   betaLabel: "Beta",
   composerMode: {
     agent: "Agent",
-    generateImage: "Generate image",
-    generateVideo: "Generate video",
+    generateImage: "Image",
+    generateVideo: "Video",
     label: "Composer mode",
     agentLabel: "Agent mode: I understand your intent and create images for you",
     generateImageLabel: "Prompt goes straight to the image model",

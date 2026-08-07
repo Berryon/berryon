@@ -48,8 +48,8 @@ export function ComposerControlRow({
   const { t } = useTranslation("canvas");
 
   return (
-    <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+    <div className="flex items-center justify-between gap-3 px-3 pb-3 pt-1">
+      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
         <ChatModeSwitch disabled={isWorking} />
         <PromptLibraryPopover currentPrompt={currentPrompt} onInsertPrompt={onInsertPrompt} />
         <button
@@ -72,16 +72,16 @@ export function ComposerControlRow({
         <MoodboardPicker
           projectId={projectId}
           variant="composer"
-          className="h-8 max-w-[132px] rounded-full bg-muted/70 px-2.5 text-xs"
+          className="h-8 w-8 rounded-full bg-muted/70 p-0"
         />
+      </div>
+      <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
         {isDirectMode ? (
           <DirectGenerationSettings
             mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
             hasReferenceImages={hasReferenceImages}
           />
         ) : null}
-      </div>
-      <div className="flex shrink-0 items-center justify-end gap-1.5">
         {isAgentMode ? <ChatModelPreferences /> : null}
         {isWorking ? (
           <button
