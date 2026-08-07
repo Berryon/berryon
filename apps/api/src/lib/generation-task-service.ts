@@ -5,7 +5,8 @@ import type {
   GenerateVideo,
   GenerationTaskMetadata,
 } from "@repo/shared";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { RUNNING_TASK_CANCEL_AFTER_MS } from "@repo/shared";
+import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
@@ -275,7 +276,16 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
         and(
           eq(generationTasks.userId, input.userId),
           inArray(generationTasks.id, input.taskIds),
-          inArray(generationTasks.status, ["queued", "running"]),
+          or(
+            eq(generationTasks.status, "queued"),
+            and(
+              eq(generationTasks.status, "running"),
+              lte(
+                generationTasks.startedAt,
+                new Date(now.getTime() - RUNNING_TASK_CANCEL_AFTER_MS),
+              ),
+            ),
+          ),
         ),
       )
       .returning()

@@ -37,7 +37,7 @@ describe("generation-tasks cancel route", () => {
     await cleanupDatabase();
   });
 
-  it("cancels queued and running tasks owned by the current user and refunds reserved credits", async () => {
+  it("cancels queued and stale running tasks, rejects running tasks inside the 3-minute window", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
     const testUser = await createTestUser({
@@ -50,7 +50,8 @@ describe("generation-tasks cancel route", () => {
     const otherProject = await createTestProject(otherUser.id);
 
     const queuedTaskId = randomUUID();
-    const runningTaskId = randomUUID();
+    const staleRunningTaskId = randomUUID();
+    const freshRunningTaskId = randomUUID();
     const foreignQueuedTaskId = randomUUID();
 
     await db.insert(generationTasks).values([
@@ -70,14 +71,14 @@ describe("generation-tasks cancel route", () => {
         attemptCount: 0,
       },
       {
-        id: runningTaskId,
+        id: staleRunningTaskId,
         projectId: testProject.id,
         userId: testUser.id,
         type: "video_generate",
         status: "running",
         priority: 0,
         requestPayload: {
-          prompt: "leave-running",
+          prompt: "cancel-stale-running",
           model: "veo-3.1-fast-generate-preview",
           projectId: testProject.id,
         },
@@ -87,7 +88,27 @@ describe("generation-tasks cancel route", () => {
         creditsFromPermanent: 60,
         creditsReservationStatus: "reserved",
         attemptCount: 1,
-        startedAt: new Date("2026-03-22T00:00:00.000Z"),
+        startedAt: new Date(Date.now() - 60 * 60 * 1000),
+      },
+      {
+        id: freshRunningTaskId,
+        projectId: testProject.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "running",
+        priority: 0,
+        requestPayload: {
+          prompt: "keep-fresh-running",
+          model: "nano-banana-2",
+          projectId: testProject.id,
+        },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 40,
+        creditsFromPermanent: 40,
+        creditsReservationStatus: "reserved",
+        attemptCount: 1,
+        startedAt: new Date(Date.now() - 60 * 1000),
       },
       {
         id: foreignQueuedTaskId,
@@ -115,7 +136,7 @@ describe("generation-tasks cancel route", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        taskIds: [queuedTaskId, runningTaskId, foreignQueuedTaskId],
+        taskIds: [queuedTaskId, staleRunningTaskId, freshRunningTaskId, foreignQueuedTaskId],
       }),
     });
 
@@ -130,7 +151,7 @@ describe("generation-tasks cancel route", () => {
       creditsReservationStatus: "refunded",
     });
     expect(json.data.tasks[1]).toMatchObject({
-      id: runningTaskId,
+      id: staleRunningTaskId,
       status: "cancelled",
       creditsReservationStatus: "refunded",
     });
@@ -143,13 +164,22 @@ describe("generation-tasks cancel route", () => {
     expect(cancelledTask.creditsReservationStatus).toBe("refunded");
     expect(cancelledTask.finishedAt).not.toBeNull();
 
-    const [runningTask] = await db
+    const [staleRunningTask] = await db
       .select()
       .from(generationTasks)
-      .where(eq(generationTasks.id, runningTaskId));
-    expect(runningTask.status).toBe("cancelled");
-    expect(runningTask.creditsReservationStatus).toBe("refunded");
-    expect(runningTask.finishedAt).not.toBeNull();
+      .where(eq(generationTasks.id, staleRunningTaskId));
+    expect(staleRunningTask.status).toBe("cancelled");
+    expect(staleRunningTask.creditsReservationStatus).toBe("refunded");
+    expect(staleRunningTask.finishedAt).not.toBeNull();
+
+    // A running task inside the 3-minute window must not be cancelled server-side.
+    const [freshRunningTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, freshRunningTaskId));
+    expect(freshRunningTask.status).toBe("running");
+    expect(freshRunningTask.creditsReservationStatus).toBe("reserved");
+    expect(freshRunningTask.finishedAt).toBeNull();
 
     const [foreignTask] = await db
       .select()
@@ -171,7 +201,7 @@ describe("generation-tasks cancel route", () => {
     expect(refundRecords).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ metadata: expect.objectContaining({ taskId: queuedTaskId }) }),
-        expect.objectContaining({ metadata: expect.objectContaining({ taskId: runningTaskId }) }),
+        expect.objectContaining({ metadata: expect.objectContaining({ taskId: staleRunningTaskId }) }),
       ]),
     );
   });
