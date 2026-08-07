@@ -1,6 +1,15 @@
 import sharp from "sharp";
-import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
-import { ApimartApiError, ApimartTimeoutError } from "./apimart-image-adapter";
+import { APIMART_IMAGE_GENERATION_TIMEOUT_MS, APIMART_REQUEST_TIMEOUT_MS } from "@repo/shared";
+import {
+  ApimartApiError,
+  ApimartTimeoutError,
+  defaultProviderFetch,
+  fetchWithTimeout,
+  readTimedResponseBody,
+  readTimedResponseJson,
+  type ProviderFetch,
+  type ProviderFetchInit,
+} from "./apimart-provider-http";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -10,7 +19,8 @@ import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry"
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
-const DEFAULT_TIMEOUT_MS = 600_000;
+const DEFAULT_TIMEOUT_MS = APIMART_IMAGE_GENERATION_TIMEOUT_MS;
+const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
 const MIDJOURNEY_OUTPUT_COUNT = 4;
 
 const MIDJOURNEY_VERSIONS = {
@@ -48,46 +58,14 @@ interface ApimartTaskResponse {
   data?: ApimartTaskData;
 }
 
-type FetchInit = {
-  method?: string;
-  headers?: Record<string, string>;
-  body?: string;
-  dispatcher?: Dispatcher;
-};
-
-type FetchLike = (url: string, init?: FetchInit) => Promise<Response>;
-
 export interface ApimartMidjourneyAdapterOptions {
   apiKey: string;
   baseUrl?: string;
-  fetch?: FetchLike;
+  fetch?: ProviderFetch;
   pollIntervalMs?: number;
   timeoutMs?: number;
+  requestTimeoutMs?: number;
 }
-
-let proxyDispatcher: EnvHttpProxyAgent | undefined;
-let proxyDispatcherInitialized = false;
-
-function getProxyDispatcher(): EnvHttpProxyAgent | undefined {
-  if (!proxyDispatcherInitialized) {
-    proxyDispatcherInitialized = true;
-    const hasProxy = Boolean(
-      process.env.HTTPS_PROXY ||
-        process.env.https_proxy ||
-        process.env.HTTP_PROXY ||
-        process.env.http_proxy ||
-        process.env.ALL_PROXY ||
-        process.env.all_proxy,
-    );
-    proxyDispatcher = hasProxy ? new EnvHttpProxyAgent() : undefined;
-  }
-  return proxyDispatcher;
-}
-
-const defaultFetch: FetchLike = async (url, init) => {
-  const response = await undiciFetch(url, init as Parameters<typeof undiciFetch>[1]);
-  return response as unknown as Response;
-};
 
 function normalizeReference(image: string): string {
   if (image.startsWith("http://") || image.startsWith("https://") || image.startsWith("data:")) {
@@ -137,16 +115,6 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function parseJsonResponse(response: Response): Promise<unknown> {
-  const text = await response.text();
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new ApimartApiError(`APIMart returned non-JSON response: ${text.slice(0, 200)}`);
-  }
-}
-
 function getApiError(json: unknown): { code?: number; message: string; type?: string } | null {
   if (typeof json !== "object" || json === null || !("error" in json)) return null;
   const error = json.error;
@@ -170,22 +138,25 @@ function extractImageUrls(task: ApimartTaskData): string[] {
 
 export class ApimartMidjourneyAdapter {
   private readonly baseUrl: string;
-  private readonly fetch: FetchLike;
+  private readonly fetch: ProviderFetch;
   private readonly pollIntervalMs: number;
   private readonly timeoutMs: number;
+  private readonly requestTimeoutMs: number;
 
   constructor(private readonly options: ApimartMidjourneyAdapterOptions) {
     this.baseUrl = (options.baseUrl ?? APIMART_DEFAULT_BASE_URL).replace(/\/+$/, "");
-    this.fetch = options.fetch ?? defaultFetch;
+    this.fetch = options.fetch ?? defaultProviderFetch;
     this.pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   }
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
     const startTime = Date.now();
-    const taskId = await this.submit(buildApimartMidjourneyBody(params));
+    const deadlineMs = startTime + this.timeoutMs;
+    const taskId = await this.submit(buildApimartMidjourneyBody(params), deadlineMs);
     params.onProviderRequestId?.(taskId);
-    const task = await this.poll(taskId);
+    const task = await this.poll(taskId, deadlineMs);
     const imageUrls = extractImageUrls(task);
     if (imageUrls.length !== MIDJOURNEY_OUTPUT_COUNT) {
       throw new ApimartApiError(
@@ -193,33 +164,40 @@ export class ApimartMidjourneyAdapter {
       );
     }
     const images = await Promise.all(
-      imageUrls.map((url, index) => this.downloadImage(url, index, startTime)),
+      imageUrls.map((url, index) => this.downloadImage(url, index, startTime, deadlineMs)),
     );
     return { images, totalDurationMs: Date.now() - startTime, providerRequestId: taskId };
   }
 
-  private async submit(body: ApimartMidjourneyBody): Promise<string> {
-    const json = (await this.requestJson(`${this.baseUrl}/v1/midjourney/generations`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.options.apiKey}`,
-        "Content-Type": "application/json",
+  private async submit(body: ApimartMidjourneyBody, deadlineMs: number): Promise<string> {
+    const json = (await this.requestJson(
+      `${this.baseUrl}/v1/midjourney/generations`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.options.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    })) as ApimartSubmitResponse;
+      deadlineMs,
+    )) as ApimartSubmitResponse;
     const taskId = json.data?.[0]?.task_id;
     if (!taskId) throw new ApimartApiError("APIMart generation response did not include a task_id");
     return taskId;
   }
 
-  private async poll(taskId: string): Promise<ApimartTaskData> {
-    const deadline = Date.now() + this.timeoutMs;
+  private async poll(taskId: string, deadlineMs: number): Promise<ApimartTaskData> {
     const url = `${this.baseUrl}/v1/tasks/${encodeURIComponent(taskId)}?language=zh`;
-    while (Date.now() <= deadline) {
-      const json = (await this.requestJson(url, {
-        method: "GET",
-        headers: { Authorization: `Bearer ${this.options.apiKey}` },
-      })) as ApimartTaskResponse;
+    while (Date.now() <= deadlineMs) {
+      const json = (await this.requestJson(
+        url,
+        {
+          method: "GET",
+          headers: { Authorization: `Bearer ${this.options.apiKey}` },
+        },
+        deadlineMs,
+      )) as ApimartTaskResponse;
       const task = json.data;
       if (!task) throw new ApimartApiError(`APIMart status response omitted task data: ${taskId}`);
       if (task.status === "completed") return task;
@@ -237,7 +215,7 @@ export class ApimartMidjourneyAdapter {
       if (task.status && !["pending", "processing", "submitted"].includes(task.status)) {
         throw new ApimartApiError(`APIMart task ${taskId} returned unknown status: ${task.status}`);
       }
-      await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadline - Date.now())));
+      await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadlineMs - Date.now())));
     }
     throw new ApimartTimeoutError(
       `APIMart task ${taskId} timed out after ${this.timeoutMs}ms`,
@@ -248,16 +226,33 @@ export class ApimartMidjourneyAdapter {
     url: string,
     index: number,
     startTime: number,
+    deadlineMs: number,
   ): Promise<GenerateImageResult> {
-    const response = await this.fetch(url, {
-      method: "GET",
-      headers: { "User-Agent": "Berryon/1.0 (+apimart-download)", Accept: "image/*,*/*" },
-      dispatcher: getProxyDispatcher(),
-    });
+    const timed = await fetchWithTimeout(
+      this.fetch,
+      url,
+      {
+        method: "GET",
+        headers: { "User-Agent": "Berryon/1.0 (+apimart-download)", Accept: "image/*,*/*" },
+      },
+      {
+        requestTimeoutMs: this.requestTimeoutMs,
+        deadlineMs,
+        label: `APIMart Midjourney image download ${index}`,
+      },
+    );
+    const response = timed.response;
     if (!response.ok) {
+      timed.abort();
       throw new ApimartApiError(`Failed to download APIMart image ${index}: ${response.status}`);
     }
-    const imageData = Buffer.from(await response.arrayBuffer());
+    const imageData = Buffer.from(
+      await readTimedResponseBody(timed, {
+        requestTimeoutMs: this.requestTimeoutMs,
+        deadlineMs,
+        label: `APIMart Midjourney image download ${index}`,
+      }),
+    );
     const metadata = await sharp(imageData).metadata();
     if (!metadata.width || !metadata.height) {
       throw new ApimartApiError(`APIMart image ${index} did not contain readable dimensions`);
@@ -271,11 +266,24 @@ export class ApimartMidjourneyAdapter {
     };
   }
 
-  private async requestJson(url: string, init: FetchInit): Promise<unknown> {
+  private async requestJson(
+    url: string,
+    init: ProviderFetchInit,
+    deadlineMs: number,
+  ): Promise<unknown> {
     return withProviderRateLimitRetry(
       async () => {
-        const response = await this.fetch(url, { ...init, dispatcher: getProxyDispatcher() });
-        const json = await parseJsonResponse(response);
+        const timed = await fetchWithTimeout(this.fetch, url, init, {
+          requestTimeoutMs: this.requestTimeoutMs,
+          deadlineMs,
+          label: `APIMart Midjourney ${init.method ?? "GET"} ${new URL(url).pathname}`,
+        });
+        const response = timed.response;
+        const json = await readTimedResponseJson(timed, {
+          requestTimeoutMs: this.requestTimeoutMs,
+          deadlineMs,
+          label: `APIMart Midjourney ${init.method ?? "GET"} ${new URL(url).pathname}`,
+        });
         const apiError = getApiError(json);
         if (!response.ok || apiError) {
           const message =

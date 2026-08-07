@@ -3,6 +3,7 @@ import {
   ApimartImageGenerationAdapter,
   buildApimartImageGenerationBody,
 } from "./apimart-image-adapter";
+import type { ProviderFetchInit } from "./apimart-provider-http";
 
 describe("APIMart image adapter", () => {
   it("maps Berryon image params to APIMart generation body", () => {
@@ -185,10 +186,10 @@ describe("APIMart image adapter", () => {
 
   it("submits, polls status, downloads completed image URLs, and records task id", async () => {
     const downloadedImage = Buffer.from("apimart-image-bytes");
-    const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+    const fetchMock = vi.fn(async (url: string, init?: ProviderFetchInit) => {
       if (url === "https://api.apimart.ai/v1/images/generations") {
         expect(init?.method).toBe("POST");
-        expect(JSON.parse(init?.body ?? "{}")).toMatchObject({
+        expect(JSON.parse(typeof init?.body === "string" ? init.body : "{}")).toMatchObject({
           model: "gemini-3.1-flash-image-preview",
           prompt: "a neon city",
           size: "16:9",
@@ -268,9 +269,9 @@ describe("APIMart image adapter", () => {
   it("submits Seedream 5 Lite text-only batches with native APIMart n", async () => {
     const downloadedImage = Buffer.from("seedream-image-bytes");
     const submittedBodies: unknown[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+    const fetchMock = vi.fn(async (url: string, init?: ProviderFetchInit) => {
       if (url === "https://api.apimart.ai/v1/images/generations") {
-        submittedBodies.push(JSON.parse(init?.body ?? "{}"));
+        submittedBodies.push(JSON.parse(typeof init?.body === "string" ? init.body : "{}"));
         return new Response(
           JSON.stringify({
             code: 200,

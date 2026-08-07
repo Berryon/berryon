@@ -5,6 +5,7 @@ import {
   buildApimartMidjourneyBody,
   canApimartMidjourneyExecuteModel,
 } from "./apimart-midjourney-adapter";
+import type { ProviderFetchInit } from "./apimart-provider-http";
 
 describe("APIMart Midjourney adapter", () => {
   it.each([
@@ -92,10 +93,10 @@ describe("APIMart Midjourney adapter", () => {
         .toBuffer(),
     ]);
     const urls = imageBuffers.map((_, index) => `https://upload.apimart.ai/mj-${index}.png`);
-    const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+    const fetchMock = vi.fn(async (url: string, init?: ProviderFetchInit) => {
       if (url === "https://api.apimart.ai/v1/midjourney/generations") {
         expect(init?.method).toBe("POST");
-        expect(JSON.parse(init?.body ?? "{}")).toEqual({
+        expect(JSON.parse(typeof init?.body === "string" ? init.body : "{}")).toEqual({
           prompt: "architectural concept",
           size: "4:3",
           version: "8.1",
