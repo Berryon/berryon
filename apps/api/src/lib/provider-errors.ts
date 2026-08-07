@@ -68,6 +68,13 @@ export function getProviderTaskFailure(
   error: unknown,
   options: ProviderTaskFailureOptions,
 ): ProviderTaskFailure {
+  if (isApimartTimeoutError(error)) {
+    return {
+      errorCode: ERROR_CODES.TIMEOUT,
+      errorMessage: error.message,
+    };
+  }
+
   if (isProviderContentPolicyError(error)) {
     return {
       errorCode: ERROR_CODES.PROVIDER_CONTENT_POLICY,
@@ -81,4 +88,12 @@ export function getProviderTaskFailure(
     : ERROR_CODES.PROVIDER_EXECUTION_FAILED;
 
   return { errorCode, errorMessage };
+}
+
+function isApimartTimeoutError(error: unknown): error is Error {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === "ApimartTimeoutError"
+  );
 }

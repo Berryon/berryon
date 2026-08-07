@@ -107,6 +107,9 @@ export function parseRetryAfterMs(
 }
 
 export function isRetryableProviderError(error: unknown): boolean {
+  if (isApimartTimeoutError(error)) {
+    return false;
+  }
   return getErrorChain(error).some((candidate) => {
     const record = getErrorRecord(candidate);
     const status = readStatus(record);
@@ -118,6 +121,14 @@ export function isRetryableProviderError(error: unknown): boolean {
       RETRYABLE_MESSAGE_PARTS.some((part) => message.includes(part))
     );
   });
+}
+
+function isApimartTimeoutError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === "ApimartTimeoutError"
+  );
 }
 
 export function isProviderRateLimitError(error: unknown): boolean {
