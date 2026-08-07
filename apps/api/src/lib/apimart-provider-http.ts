@@ -58,6 +58,8 @@ export interface TimedResponse {
   response: Response;
   /** Physically abort the in-flight request or body read. */
   abort: () => void;
+  /** Absolute deadline shared by the headers and body phases of this request. */
+  requestDeadlineMs: number;
 }
 
 export interface RequestTimeBudget {
@@ -70,10 +72,6 @@ export interface RequestTimeBudget {
 
 function remainingBudget(budget: RequestTimeBudget): number {
   return budget.deadlineMs - Date.now();
-}
-
-function clampToBudget(ms: number, budget: RequestTimeBudget): number {
-  return Math.max(0, Math.min(ms, remainingBudget(budget)));
 }
 
 function isAbortLike(error: unknown): boolean {
@@ -104,7 +102,11 @@ export async function fetchWithTimeout(
   }
 
   const controller = new AbortController();
-  const timeoutMs = clampToBudget(budget.requestTimeoutMs, budget);
+  const requestDeadlineMs = Math.min(
+    Date.now() + Math.max(0, budget.requestTimeoutMs),
+    budget.deadlineMs,
+  );
+  const timeoutMs = Math.max(0, requestDeadlineMs - Date.now());
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -117,6 +119,7 @@ export async function fetchWithTimeout(
     return {
       response,
       abort: () => controller.abort(),
+      requestDeadlineMs,
     };
   } catch (error) {
     clearTimeout(timer);
@@ -129,9 +132,12 @@ export async function fetchWithTimeout(
 
 function withBodyDeadline<T>(read: Promise<T>, timeoutMs: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new ApimartTimeoutError(`${label} timed out after ${timeoutMs}ms`));
-    }, Math.max(0, timeoutMs));
+    const timer = setTimeout(
+      () => {
+        reject(new ApimartTimeoutError(`${label} timed out after ${timeoutMs}ms`));
+      },
+      Math.max(0, timeoutMs),
+    );
 
     read.then(
       (value) => {
@@ -146,23 +152,36 @@ function withBodyDeadline<T>(read: Promise<T>, timeoutMs: number, label: string)
   });
 }
 
-async function readTimed(timed: TimedResponse, budget: RequestTimeBudget, read: () => Promise<unknown>) {
+async function readTimed(
+  timed: TimedResponse,
+  budget: RequestTimeBudget,
+  read: () => Promise<unknown>,
+) {
   const remaining = remainingBudget(budget);
   if (remaining <= 0) {
     timed.abort();
     throw new ApimartTimeoutError(`${budget.label} timed out before response body read`);
   }
 
-  const bodyTimeoutMs = clampToBudget(budget.requestTimeoutMs, budget);
+  const bodyTimeoutMs = Math.max(
+    0,
+    Math.min(
+      timed.requestDeadlineMs - Date.now(),
+      budget.requestTimeoutMs,
+      remainingBudget(budget),
+    ),
+  );
+  if (bodyTimeoutMs <= 0) {
+    timed.abort();
+    throw new ApimartTimeoutError(`${budget.label} timed out before response body read`);
+  }
   try {
     return await withBodyDeadline(read(), bodyTimeoutMs, budget.label);
   } catch (error) {
     timed.abort();
     if (error instanceof ApimartTimeoutError) throw error;
     if (isAbortLike(error)) {
-      throw new ApimartTimeoutError(
-        `${budget.label} was aborted while reading the response body`,
-      );
+      throw new ApimartTimeoutError(`${budget.label} was aborted while reading the response body`);
     }
     throw error;
   }

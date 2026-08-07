@@ -1,13 +1,13 @@
-import { APIMART_VIDEO_GENERATION_TIMEOUT_MS } from "@repo/shared";
+import { APIMART_REQUEST_TIMEOUT_MS, APIMART_VIDEO_GENERATION_TIMEOUT_MS } from "@repo/shared";
 import {
   ApimartApiError,
   ApimartTimeoutError,
+  type ProviderFetch,
+  type ProviderFetchInit,
   defaultProviderFetch,
   fetchWithTimeout,
   readTimedResponseBody,
   readTimedResponseJson,
-  type ProviderFetch,
-  type ProviderFetchInit,
 } from "./apimart-provider-http";
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./gemini-ai";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
@@ -15,7 +15,7 @@ import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry"
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_TIMEOUT_MS = APIMART_VIDEO_GENERATION_TIMEOUT_MS;
-const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
 
 interface ApimartVideoModelConfig {
   model: string;
@@ -445,10 +445,7 @@ export class ApimartVideoGenerationAdapter {
     };
   }
 
-  private async pollTask(
-    taskId: string,
-    deadlineMs: number,
-  ): Promise<ApimartTaskResponse["data"]> {
+  private async pollTask(taskId: string, deadlineMs: number): Promise<ApimartTaskResponse["data"]> {
     const statusUrl = `${this.baseUrl}/v1/tasks/${encodeURIComponent(taskId)}?language=zh`;
 
     while (Date.now() <= deadlineMs) {
@@ -481,9 +478,7 @@ export class ApimartVideoGenerationAdapter {
       await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadlineMs - Date.now())));
     }
 
-    throw new ApimartTimeoutError(
-      `APIMart task ${taskId} timed out after ${this.timeoutMs}ms`,
-    );
+    throw new ApimartTimeoutError(`APIMart task ${taskId} timed out after ${this.timeoutMs}ms`);
   }
 
   private async requestJson(

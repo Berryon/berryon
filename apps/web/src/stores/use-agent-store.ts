@@ -276,6 +276,25 @@ function persistDirectGenerationPreferences(projectId: string | null, state: Age
   });
 }
 
+function getDefaultDirectGenerationState() {
+  const imageDefaults = clampImageParamsForModel(DEFAULT_MODEL, {});
+  const videoDefaults = clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {});
+  return {
+    directImageModel: DEFAULT_MODEL,
+    directVideoModel: DEFAULT_VIDEO_MODEL,
+    directImageAspectRatio: imageDefaults.aspectRatio,
+    directImageSize: imageDefaults.imageSize,
+    directImageCount: imageDefaults.numberOfImages,
+    directImageQuality: imageDefaults.quality,
+    directImageWidth: imageDefaults.width,
+    directImageHeight: imageDefaults.height,
+    directMidjourneyOptions: imageDefaults.midjourneyOptions,
+    directVideoAspectRatio: videoDefaults.videoAspectRatio,
+    directVideoDuration: videoDefaults.videoDuration,
+    directVideoResolution: videoDefaults.videoResolution,
+  };
+}
+
 export const useAgentStore = create<AgentState>()((set, get) => ({
   isOpen: false,
   isWorking: false,
@@ -303,18 +322,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   // Direct generation (non-agent) state, hydrated from per-project prefs on first access.
   // Defaults mirror the shared default generation params; setDirect* actions persist
   // per-project through writeDirectGenerationPreferences.
-  directImageModel: DEFAULT_MODEL,
-  directVideoModel: DEFAULT_VIDEO_MODEL,
-  directImageAspectRatio: clampImageParamsForModel(DEFAULT_MODEL, {}).aspectRatio,
-  directImageSize: clampImageParamsForModel(DEFAULT_MODEL, {}).imageSize,
-  directImageCount: clampImageParamsForModel(DEFAULT_MODEL, {}).numberOfImages,
-  directImageQuality: clampImageParamsForModel(DEFAULT_MODEL, {}).quality,
-  directImageWidth: undefined,
-  directImageHeight: undefined,
-  directMidjourneyOptions: clampImageParamsForModel(DEFAULT_MODEL, {}).midjourneyOptions,
-  directVideoAspectRatio: clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {}).videoAspectRatio,
-  directVideoDuration: clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {}).videoDuration,
-  directVideoResolution: clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {}).videoResolution,
+  ...getDefaultDirectGenerationState(),
 
   setEditor: (editor) => set({ editorRef: editor }),
   setSelectedShapeInfo: (info) => set({ selectedShapeInfo: info }),
@@ -537,7 +545,10 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   hydrateDirectGenerationPreferences: (projectId) => {
     if (!projectId) return;
     const preferences = readDirectGenerationPreferences().byProject[projectId];
-    if (!preferences) return;
+    if (!preferences) {
+      set(getDefaultDirectGenerationState());
+      return;
+    }
 
     let imageModel: ImageModelConfig | undefined;
     let videoModel: VideoModelConfig | undefined;
@@ -546,9 +557,13 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       videoModel = getVideoModelConfig(preferences.video.modelId as VideoModel);
     } catch {
       // Unknown/corrupt model id in storage — fall back to defaults.
+      set(getDefaultDirectGenerationState());
       return;
     }
-    if (!imageModel || !videoModel) return;
+    if (!imageModel || !videoModel) {
+      set(getDefaultDirectGenerationState());
+      return;
+    }
 
     const imageClamped = clampImageParamsForModel(imageModel, {
       aspectRatio: preferences.image.aspectRatio,

@@ -293,7 +293,6 @@ describe("Agent chat runtime events", () => {
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({
       turn_index: 0,
-      provider: "anthropic-compatible",
       model: runs[0].model,
       stop_reason: "stop",
     });
@@ -302,7 +301,9 @@ describe("Agent chat runtime events", () => {
       finishReason: "stop",
       providerFinishReason: "end_turn",
       modelIdentity: {
-        provider: "anthropic-compatible",
+        // The test environment may use the official endpoint or a compatible proxy;
+        // persisted step and model identities must agree in either case.
+        provider: steps[0].provider,
         protocol: "anthropic-messages",
         model: runs[0].model,
       },

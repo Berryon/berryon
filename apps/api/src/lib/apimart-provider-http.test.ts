@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ApimartTimeoutError,
+  type ProviderFetch,
+  type ProviderFetchInit,
   fetchWithTimeout,
   readTimedResponseBody,
   readTimedResponseJson,
-  type ProviderFetch,
-  type ProviderFetchInit,
 } from "./apimart-provider-http";
 
 const budget = (deadlineMs: number) => ({
@@ -25,7 +25,12 @@ describe("APIMart provider HTTP timeouts", () => {
       },
     });
     const fetchFn: ProviderFetch = async () => new Response(stalled);
-    const timed = await fetchWithTimeout(fetchFn, "https://provider.example/x", {}, budget(Date.now() + 60_000));
+    const timed = await fetchWithTimeout(
+      fetchFn,
+      "https://provider.example/x",
+      {},
+      budget(Date.now() + 60_000),
+    );
 
     await expect(
       readTimedResponseBody(timed, {
@@ -34,6 +39,52 @@ describe("APIMart provider HTTP timeouts", () => {
         label: "stalled-body",
       }),
     ).rejects.toThrow(ApimartTimeoutError);
+  });
+
+  it("enforces the request ceiling across headers and body reads", async () => {
+    vi.useFakeTimers();
+    try {
+      const stalled = new ReadableStream({
+        start(controller) {
+          void controller;
+        },
+      });
+      const fetchFn: ProviderFetch = (_, init) =>
+        new Promise((resolve, reject) => {
+          const headerTimer = setTimeout(() => resolve(new Response(stalled)), 40);
+          init?.signal?.addEventListener("abort", () => {
+            clearTimeout(headerTimer);
+            reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+          });
+        });
+      const deadlineMs = Date.now() + 1_000;
+      const timedRequest = fetchWithTimeout(
+        fetchFn,
+        "https://provider.example/x",
+        {},
+        { requestTimeoutMs: 50, deadlineMs, label: "request" },
+      );
+
+      await vi.advanceTimersByTimeAsync(40);
+      const timed = await timedRequest;
+      let outcome: "pending" | "rejected" = "pending";
+      const read = readTimedResponseBody(timed, {
+        requestTimeoutMs: 50,
+        deadlineMs,
+        label: "request-body",
+      });
+      void read.then(
+        () => undefined,
+        () => {
+          outcome = "rejected";
+        },
+      );
+
+      await vi.advanceTimersByTimeAsync(10);
+      expect(outcome).toBe("rejected");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rejects with a timeout when the request deadline is already exhausted", async () => {
@@ -54,7 +105,12 @@ describe("APIMart provider HTTP timeouts", () => {
         }
       });
     await expect(
-      fetchWithTimeout(fetchFn, "https://provider.example/x", {}, { ...budget(Date.now() + 60_000), requestTimeoutMs: 30 }),
+      fetchWithTimeout(
+        fetchFn,
+        "https://provider.example/x",
+        {},
+        { ...budget(Date.now() + 60_000), requestTimeoutMs: 30 },
+      ),
     ).rejects.toThrow(ApimartTimeoutError);
   });
 
@@ -64,7 +120,12 @@ describe("APIMart provider HTTP timeouts", () => {
         status: 200,
         headers: { "content-type": "application/json" },
       });
-    const timed = await fetchWithTimeout(fetchFn, "https://provider.example/x", {}, budget(Date.now() + 60_000));
+    const timed = await fetchWithTimeout(
+      fetchFn,
+      "https://provider.example/x",
+      {},
+      budget(Date.now() + 60_000),
+    );
     const json = await readTimedResponseJson(timed, budget(Date.now() + 60_000));
     expect(json).toEqual({ code: 200, data: [{ task_id: "t-1" }] });
   });
