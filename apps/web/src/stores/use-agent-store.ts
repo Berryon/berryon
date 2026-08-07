@@ -298,7 +298,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   chatImageModels: [DEFAULT_MODEL],
   chatVideoModels: [DEFAULT_VIDEO_MODEL],
   chatAutoModel: true,
-  chatComposerMode: "agent",
+  chatComposerMode: "generate-image",
 
   // Direct generation (non-agent) state, hydrated from per-project prefs on first access.
   // Defaults mirror the shared default generation params; setDirect* actions persist

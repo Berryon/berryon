@@ -100,13 +100,13 @@ function ChatPanelExpanded() {
           if (mode === "agent" || mode === "generate-image" || mode === "generate-video") {
             setChatComposerMode(mode, projectId);
           } else {
-            setChatComposerMode("agent", projectId);
+            setChatComposerMode("generate-image", projectId);
           }
         } catch {
-          setChatComposerMode("agent", projectId);
+          setChatComposerMode("generate-image", projectId);
         }
       } else {
-        setChatComposerMode("agent", projectId);
+        setChatComposerMode("generate-image", projectId);
       }
       hydrateDirectGenerationPreferences(projectId);
       hydrateAgentModelPreferences(projectId);
