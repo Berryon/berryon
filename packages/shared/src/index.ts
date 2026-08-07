@@ -84,3 +84,6 @@ export * from "./lib/quote-credits";
 
 // GPT Image 2 validation
 export * from "./lib/gpt-image-2-validation";
+
+// Generation timeout windows (shared by API worker and web cancel UI)
+export * from "./config/generation-timeouts";
