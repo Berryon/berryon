@@ -1,11 +1,12 @@
 import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
-import { ApimartApiError } from "./apimart-image-adapter";
+import { ApimartApiError, ApimartTimeoutError } from "./apimart-image-adapter";
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./gemini-ai";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
-const DEFAULT_TIMEOUT_MS = 1_200_000;
+const DEFAULT_TIMEOUT_MS = 720_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
 interface ApimartVideoModelConfig {
   model: string;
@@ -118,6 +119,7 @@ type FetchInit = {
   headers?: Record<string, string>;
   body?: FormData | string;
   dispatcher?: Dispatcher;
+  signal?: AbortSignal;
 };
 
 type FetchLike = (url: string, init?: FetchInit) => Promise<Response>;
@@ -128,6 +130,7 @@ export interface ApimartVideoGenerationAdapterOptions {
   fetch?: FetchLike;
   pollIntervalMs?: number;
   timeoutMs?: number;
+  requestTimeoutMs?: number;
 }
 
 type ResolvedVideoMedia = {
@@ -332,11 +335,13 @@ export class ApimartVideoGenerationAdapter {
   private readonly fetch: FetchLike;
   private readonly pollIntervalMs: number;
   private readonly timeoutMs: number;
+  private readonly requestTimeoutMs: number;
   constructor(private readonly options: ApimartVideoGenerationAdapterOptions) {
     this.baseUrl = normalizeBaseUrl(options.baseUrl || APIMART_DEFAULT_BASE_URL);
     this.fetch = options.fetch || defaultFetch;
     this.pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   }
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
     const startTime = Date.now();
@@ -470,13 +475,33 @@ export class ApimartVideoGenerationAdapter {
       await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadline - Date.now())));
     }
 
-    throw new ApimartApiError(`APIMart task ${taskId} timed out after ${this.timeoutMs}ms`);
+    throw new ApimartTimeoutError(
+      `APIMart task ${taskId} timed out after ${this.timeoutMs}ms`,
+    );
   }
 
   private async requestJson(url: string, init: FetchInit): Promise<unknown> {
     return withProviderRateLimitRetry(
       async () => {
-        const response = await this.fetch(url, { ...init, dispatcher: getProxyDispatcher() });
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), this.requestTimeoutMs);
+        let response: Response;
+        try {
+          response = await this.fetch(url, {
+            ...init,
+            dispatcher: getProxyDispatcher(),
+            signal: controller.signal,
+          });
+        } catch (error) {
+          if (controller.signal.aborted) {
+            throw new ApimartTimeoutError(
+              `APIMart request timed out after ${this.requestTimeoutMs}ms: ${url}`,
+            );
+          }
+          throw error;
+        } finally {
+          clearTimeout(timeout);
+        }
         const json = await parseJsonResponse(response);
         const apiError = getApiError(json);
         if (!response.ok || apiError) {

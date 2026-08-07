@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
-import { ApimartApiError } from "./apimart-image-adapter";
+import { ApimartApiError, ApimartTimeoutError } from "./apimart-image-adapter";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -239,7 +239,9 @@ export class ApimartMidjourneyAdapter {
       }
       await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadline - Date.now())));
     }
-    throw new ApimartApiError(`APIMart task ${taskId} timed out after ${this.timeoutMs}ms`);
+    throw new ApimartTimeoutError(
+      `APIMart task ${taskId} timed out after ${this.timeoutMs}ms`,
+    );
   }
 
   private async downloadImage(

@@ -10,7 +10,8 @@ const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const APIMART_NANO_BANANA_2_MODEL = "gemini-3.1-flash-image-preview";
 const APIMART_NANO_BANANA_PRO_MODEL = "gemini-3-pro-image-preview";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
-const DEFAULT_TIMEOUT_MS = 600_000;
+const DEFAULT_TIMEOUT_MS = 360_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
 const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "0.5K": 512,
@@ -94,6 +95,7 @@ type FetchInit = {
   headers?: Record<string, string>;
   body?: string;
   dispatcher?: Dispatcher;
+  signal?: AbortSignal;
 };
 
 type FetchLike = (url: string, init?: FetchInit) => Promise<Response>;
@@ -111,12 +113,20 @@ export class ApimartApiError extends Error {
   }
 }
 
+export class ApimartTimeoutError extends ApimartApiError {
+  constructor(message: string) {
+    super(message);
+    this.name = "ApimartTimeoutError";
+  }
+}
+
 export interface ApimartImageGenerationAdapterOptions {
   apiKey: string;
   baseUrl?: string;
   fetch?: FetchLike;
   pollIntervalMs?: number;
   timeoutMs?: number;
+  requestTimeoutMs?: number;
 }
 
 function getProxyEnv(): boolean {
@@ -313,12 +323,14 @@ export class ApimartImageGenerationAdapter {
   private readonly fetch: FetchLike;
   private readonly pollIntervalMs: number;
   private readonly timeoutMs: number;
+  private readonly requestTimeoutMs: number;
 
   constructor(private readonly options: ApimartImageGenerationAdapterOptions) {
     this.baseUrl = normalizeBaseUrl(options.baseUrl || APIMART_DEFAULT_BASE_URL);
     this.fetch = options.fetch || defaultFetch;
     this.pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   }
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
@@ -394,7 +406,9 @@ export class ApimartImageGenerationAdapter {
       await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadline - Date.now())));
     }
 
-    throw new ApimartApiError(`APIMart task ${taskId} timed out after ${this.timeoutMs}ms`);
+    throw new ApimartTimeoutError(
+      `APIMart task ${taskId} timed out after ${this.timeoutMs}ms`,
+    );
   }
 
   private async downloadImage(
@@ -427,7 +441,25 @@ export class ApimartImageGenerationAdapter {
   private async requestJson(url: string, init: FetchInit): Promise<unknown> {
     return withProviderRateLimitRetry(
       async () => {
-        const response = await this.fetch(url, { ...init, dispatcher: getProxyDispatcher() });
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), this.requestTimeoutMs);
+        let response: Response;
+        try {
+          response = await this.fetch(url, {
+            ...init,
+            dispatcher: getProxyDispatcher(),
+            signal: controller.signal,
+          });
+        } catch (error) {
+          if (controller.signal.aborted) {
+            throw new ApimartTimeoutError(
+              `APIMart request timed out after ${this.requestTimeoutMs}ms: ${url}`,
+            );
+          }
+          throw error;
+        } finally {
+          clearTimeout(timeout);
+        }
         const json = await parseJsonResponse(response);
         const apiError = getApiError(json);
         if (!response.ok || apiError) {
