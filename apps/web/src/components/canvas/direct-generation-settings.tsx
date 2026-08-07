@@ -1,3 +1,4 @@
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { MediaMode } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -10,7 +11,6 @@ import type {
   VideoAspectRatio,
   VideoResolution,
 } from "@repo/shared";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
@@ -31,7 +31,6 @@ export function DirectGenerationSettings({
   hasReferenceImages?: boolean;
 }) {
   const { t } = useTranslation("canvas");
-  const [open, setOpen] = useState(false);
   const projectId = useAIStore((s) => s.projectId);
 
   const directImageModel = useAgentStore((s) => s.directImageModel);
@@ -73,76 +72,81 @@ export function DirectGenerationSettings({
           .join(" · ");
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className={`flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
-          open ? "bg-accent text-foreground" : ""
-        }`}
-        aria-label={t(
-          mediaMode === "video" ? "chat.directVideoSettings" : "chat.directImageSettings",
-        )}
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground"
+          aria-label={t(
+            mediaMode === "video" ? "chat.directVideoSettings" : "chat.directImageSettings",
+          )}
+        >
+          <SlidersIcon className="h-3.5 w-3.5 shrink-0" />
+          <span className="max-w-[96px] truncate">{summary}</span>
+          <CaretDownIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        side="top"
+        sideOffset={8}
+        collisionPadding={16}
+        className="z-[250] max-h-[min(70vh,34rem)] w-72 overflow-y-auto rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
-        <SlidersIcon className="h-3.5 w-3.5 shrink-0" />
-        <span className="max-w-[96px] truncate">{summary}</span>
-        <CaretDownIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
-      </button>
-      {open ? (
-        <div className="absolute bottom-full right-0 z-[300] mb-3 w-72">
-          <div className="mb-2 flex justify-end">
-            <ModelSelect
-              placement="bottom"
-              surface="solid"
-              hideMediaTabs
-              mediaMode={mediaMode}
-              currentModel={directImageModel}
-              currentVideoModel={directVideoModel}
-              onModelChange={(model) => setDirectImageModel(model, projectId)}
-              onVideoModelChange={(model) => setDirectVideoModel(model, projectId)}
-              onMediaModeChange={() => {}}
-            />
-          </div>
-          <SettingsPanel
-            align="right"
-            placement="bottom"
+        <div className="border-b border-border/70 p-2.5">
+          <ModelSelect
+            className="w-full"
+            placement="top"
             surface="solid"
+            hideMediaTabs
             mediaMode={mediaMode}
-            imageSettingsProps={{
-              currentModel: directImageModel,
-              aspectRatio: directImageAspectRatio,
-              setAspectRatio: (ratio: AspectRatio) => setDirectImageAspectRatio(ratio, projectId),
-              imageSize: directImageSize,
-              setImageSize: (size: ImageSize) => setDirectImageSize(size, projectId),
-              numberOfImages: directImageCount,
-              setNumberOfImages: (count: number) => setDirectImageCount(count, projectId),
-              quality: directImageQuality,
-              setQuality: (quality: ImageQuality | undefined) =>
-                setDirectImageQuality(quality, projectId),
-              width: directImageWidth,
-              height: directImageHeight,
-              setDimensions: (width, height) => setDirectImageDimensions(width, height, projectId),
-              setWidth: (width) => setDirectImageDimensions(width, directImageHeight, projectId),
-              setHeight: (height) => setDirectImageDimensions(directImageWidth, height, projectId),
-              midjourneyOptions: directMidjourneyOptions,
-              setMidjourneyOptions: (options: MidjourneyOptions) =>
-                setDirectMidjourneyOptions(options, projectId),
-              hasReferenceImages,
-            }}
-            videoSettingsProps={{
-              currentVideoModel: directVideoModel,
-              videoAspectRatio: directVideoAspectRatio,
-              setVideoAspectRatio: (ratio: VideoAspectRatio) =>
-                setDirectVideoAspectRatio(ratio, projectId),
-              videoDuration: directVideoDuration,
-              setVideoDuration: (duration: number) => setDirectVideoDuration(duration, projectId),
-              videoResolution: directVideoResolution,
-              setVideoResolution: (resolution: VideoResolution) =>
-                setDirectVideoResolution(resolution, projectId),
-            }}
+            currentModel={directImageModel}
+            currentVideoModel={directVideoModel}
+            onModelChange={(model) => setDirectImageModel(model, projectId)}
+            onVideoModelChange={(model) => setDirectVideoModel(model, projectId)}
+            onMediaModeChange={() => {}}
           />
         </div>
-      ) : null}
-    </div>
+        <SettingsPanel
+          embedded
+          align="right"
+          placement="bottom"
+          surface="solid"
+          mediaMode={mediaMode}
+          imageSettingsProps={{
+            currentModel: directImageModel,
+            aspectRatio: directImageAspectRatio,
+            setAspectRatio: (ratio: AspectRatio) => setDirectImageAspectRatio(ratio, projectId),
+            imageSize: directImageSize,
+            setImageSize: (size: ImageSize) => setDirectImageSize(size, projectId),
+            numberOfImages: directImageCount,
+            setNumberOfImages: (count: number) => setDirectImageCount(count, projectId),
+            quality: directImageQuality,
+            setQuality: (quality: ImageQuality | undefined) =>
+              setDirectImageQuality(quality, projectId),
+            width: directImageWidth,
+            height: directImageHeight,
+            setDimensions: (width, height) => setDirectImageDimensions(width, height, projectId),
+            setWidth: (width) => setDirectImageDimensions(width, directImageHeight, projectId),
+            setHeight: (height) => setDirectImageDimensions(directImageWidth, height, projectId),
+            midjourneyOptions: directMidjourneyOptions,
+            setMidjourneyOptions: (options: MidjourneyOptions) =>
+              setDirectMidjourneyOptions(options, projectId),
+            hasReferenceImages,
+          }}
+          videoSettingsProps={{
+            currentVideoModel: directVideoModel,
+            videoAspectRatio: directVideoAspectRatio,
+            setVideoAspectRatio: (ratio: VideoAspectRatio) =>
+              setDirectVideoAspectRatio(ratio, projectId),
+            videoDuration: directVideoDuration,
+            setVideoDuration: (duration: number) => setDirectVideoDuration(duration, projectId),
+            videoResolution: directVideoResolution,
+            setVideoResolution: (resolution: VideoResolution) =>
+              setDirectVideoResolution(resolution, projectId),
+          }}
+        />
+      </PopoverContent>
+    </Popover>
   );
 }
