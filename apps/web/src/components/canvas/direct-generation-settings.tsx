@@ -1,7 +1,7 @@
 import type { MediaMode } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, SlidersIcon } from "@phosphor-icons/react";
 import type {
   AspectRatio,
   ImageQuality,
@@ -13,25 +13,25 @@ import type {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ModelSelect } from "./model-select";
-import { ImageSettings, VideoSettings } from "./settings-panel";
+import { SettingsPanel } from "./settings-panel";
 
 /**
- * Persistent settings block for direct (non-agent) image/video generation.
- * Rendered inline inside the agent composer when the composer mode is
- * generate-image / generate-video. All state lives in useAgentStore and is
- * persisted per project through writeDirectGenerationPreferences.
+ * Direct (non-agent) image/video generation settings.
+ *
+ * Rendered as a compact control-row trigger (like the canvas action bar
+ * settings button) so it never expands the composer height. The popover
+ * reuses SettingsPanel from the canvas; all state lives in useAgentStore
+ * and is persisted per project through writeDirectGenerationPreferences.
  */
 export function DirectGenerationSettings({
   mediaMode,
   hasReferenceImages = false,
-  defaultExpanded = true,
 }: {
   mediaMode: MediaMode;
   hasReferenceImages?: boolean;
-  defaultExpanded?: boolean;
 }) {
   const { t } = useTranslation("canvas");
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [open, setOpen] = useState(false);
   const projectId = useAIStore((s) => s.projectId);
 
   const directImageModel = useAgentStore((s) => s.directImageModel);
@@ -59,73 +59,89 @@ export function DirectGenerationSettings({
   const setDirectVideoDuration = useAgentStore((s) => s.setDirectVideoDuration);
   const setDirectVideoResolution = useAgentStore((s) => s.setDirectVideoResolution);
 
+  const summary =
+    mediaMode === "video"
+      ? [directVideoAspectRatio, directVideoResolution, `${directVideoDuration}s`]
+          .filter(Boolean)
+          .join(" · ")
+      : [
+          directImageAspectRatio,
+          directImageSize,
+          directImageCount > 1 ? `x${directImageCount}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
   return (
-    <div className="border-t border-border/80 px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setExpanded((value) => !value)}
-          className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          {expanded ? (
-            <CaretUpIcon className="h-3 w-3 shrink-0" />
-          ) : (
-            <CaretDownIcon className="h-3 w-3 shrink-0" />
-          )}
-          {t(mediaMode === "video" ? "chat.directVideoSettings" : "chat.directImageSettings")}
-        </button>
-        <ModelSelect
-          placement="bottom"
-          surface="solid"
-          hideMediaTabs
-          mediaMode={mediaMode}
-          currentModel={directImageModel}
-          currentVideoModel={directVideoModel}
-          onModelChange={(model) => setDirectImageModel(model, projectId)}
-          onVideoModelChange={(model) => setDirectVideoModel(model, projectId)}
-          onMediaModeChange={() => {}}
-        />
-      </div>
-      {expanded ? (
-        mediaMode === "video" ? (
-          <VideoSettings
-            currentVideoModel={directVideoModel}
-            videoAspectRatio={directVideoAspectRatio}
-            setVideoAspectRatio={(ratio: VideoAspectRatio) =>
-              setDirectVideoAspectRatio(ratio, projectId)
-            }
-            videoDuration={directVideoDuration}
-            setVideoDuration={(duration: number) => setDirectVideoDuration(duration, projectId)}
-            videoResolution={directVideoResolution}
-            setVideoResolution={(resolution: VideoResolution) =>
-              setDirectVideoResolution(resolution, projectId)
-            }
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className={`flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+          open ? "bg-accent text-foreground" : ""
+        }`}
+        aria-label={t(
+          mediaMode === "video" ? "chat.directVideoSettings" : "chat.directImageSettings",
+        )}
+      >
+        <SlidersIcon className="h-3.5 w-3.5 shrink-0" />
+        <span className="max-w-[96px] truncate">{summary}</span>
+        <CaretDownIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+      </button>
+      {open ? (
+        <div className="absolute bottom-full right-0 z-[300] mb-3 w-72">
+          <div className="mb-2 flex justify-end">
+            <ModelSelect
+              placement="bottom"
+              surface="solid"
+              hideMediaTabs
+              mediaMode={mediaMode}
+              currentModel={directImageModel}
+              currentVideoModel={directVideoModel}
+              onModelChange={(model) => setDirectImageModel(model, projectId)}
+              onVideoModelChange={(model) => setDirectVideoModel(model, projectId)}
+              onMediaModeChange={() => {}}
+            />
+          </div>
+          <SettingsPanel
+            align="right"
+            placement="bottom"
+            surface="solid"
+            mediaMode={mediaMode}
+            imageSettingsProps={{
+              currentModel: directImageModel,
+              aspectRatio: directImageAspectRatio,
+              setAspectRatio: (ratio: AspectRatio) => setDirectImageAspectRatio(ratio, projectId),
+              imageSize: directImageSize,
+              setImageSize: (size: ImageSize) => setDirectImageSize(size, projectId),
+              numberOfImages: directImageCount,
+              setNumberOfImages: (count: number) => setDirectImageCount(count, projectId),
+              quality: directImageQuality,
+              setQuality: (quality: ImageQuality | undefined) =>
+                setDirectImageQuality(quality, projectId),
+              width: directImageWidth,
+              height: directImageHeight,
+              setDimensions: (width, height) => setDirectImageDimensions(width, height, projectId),
+              setWidth: (width) => setDirectImageDimensions(width, directImageHeight, projectId),
+              setHeight: (height) => setDirectImageDimensions(directImageWidth, height, projectId),
+              midjourneyOptions: directMidjourneyOptions,
+              setMidjourneyOptions: (options: MidjourneyOptions) =>
+                setDirectMidjourneyOptions(options, projectId),
+              hasReferenceImages,
+            }}
+            videoSettingsProps={{
+              currentVideoModel: directVideoModel,
+              videoAspectRatio: directVideoAspectRatio,
+              setVideoAspectRatio: (ratio: VideoAspectRatio) =>
+                setDirectVideoAspectRatio(ratio, projectId),
+              videoDuration: directVideoDuration,
+              setVideoDuration: (duration: number) => setDirectVideoDuration(duration, projectId),
+              videoResolution: directVideoResolution,
+              setVideoResolution: (resolution: VideoResolution) =>
+                setDirectVideoResolution(resolution, projectId),
+            }}
           />
-        ) : (
-          <ImageSettings
-            currentModel={directImageModel}
-            aspectRatio={directImageAspectRatio}
-            setAspectRatio={(ratio: AspectRatio) => setDirectImageAspectRatio(ratio, projectId)}
-            imageSize={directImageSize}
-            setImageSize={(size: ImageSize) => setDirectImageSize(size, projectId)}
-            numberOfImages={directImageCount}
-            setNumberOfImages={(count: number) => setDirectImageCount(count, projectId)}
-            quality={directImageQuality}
-            setQuality={(quality: ImageQuality | undefined) =>
-              setDirectImageQuality(quality, projectId)
-            }
-            width={directImageWidth}
-            height={directImageHeight}
-            setDimensions={(width, height) => setDirectImageDimensions(width, height, projectId)}
-            setWidth={(width) => setDirectImageDimensions(width, directImageHeight, projectId)}
-            setHeight={(height) => setDirectImageDimensions(directImageWidth, height, projectId)}
-            midjourneyOptions={directMidjourneyOptions}
-            setMidjourneyOptions={(options: MidjourneyOptions) =>
-              setDirectMidjourneyOptions(options, projectId)
-            }
-            hasReferenceImages={hasReferenceImages}
-          />
-        )
+        </div>
       ) : null}
     </div>
   );

@@ -6,10 +6,12 @@ import { useTranslation } from "react-i18next";
 import { ComposerReferenceMenu } from "./chat-composer-references";
 import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";
+import { DirectGenerationSettings } from "./direct-generation-settings";
 import { PromptLibraryPopover } from "./prompt-library-popover";
 
 interface ComposerControlRowProps {
   currentPrompt: string;
+  hasReferenceImages: boolean;
   referenceDisabled: boolean;
   canUseSelectedCanvasImages: boolean;
   onInsertMentionTrigger: () => void;
@@ -25,6 +27,7 @@ interface ComposerControlRowProps {
 
 export function ComposerControlRow({
   currentPrompt,
+  hasReferenceImages,
   referenceDisabled,
   canUseSelectedCanvasImages,
   onInsertMentionTrigger,
@@ -40,6 +43,8 @@ export function ComposerControlRow({
   const projectId = useAIStore((s) => s.projectId);
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const isAgentMode = chatComposerMode === "agent";
+  const isDirectMode =
+    chatComposerMode === "generate-image" || chatComposerMode === "generate-video";
   const { t } = useTranslation("canvas");
 
   return (
@@ -69,6 +74,12 @@ export function ComposerControlRow({
           variant="composer"
           className="h-8 max-w-[132px] rounded-full bg-muted/70 px-2.5 text-xs"
         />
+        {isDirectMode ? (
+          <DirectGenerationSettings
+            mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
+            hasReferenceImages={hasReferenceImages}
+          />
+        ) : null}
       </div>
       <div className="flex shrink-0 items-center justify-end gap-1.5">
         {isAgentMode ? <ChatModelPreferences /> : null}

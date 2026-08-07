@@ -34,7 +34,6 @@ import {
   getSelectedCanvasReferenceImages,
 } from "./chat-composer-references";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
-import { DirectGenerationSettings } from "./direct-generation-settings";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
 
@@ -543,14 +542,9 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
             onSubmit={() => void handleSend()}
           />
         </div>
-        {chatComposerMode === "generate-image" || chatComposerMode === "generate-video" ? (
-          <DirectGenerationSettings
-            mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
-            hasReferenceImages={document.references.length > 0}
-          />
-        ) : null}
         <ComposerControlRow
           currentPrompt={document.text}
+          hasReferenceImages={document.references.length > 0}
           referenceDisabled={
             composerDisabled ||
             !projectId ||
