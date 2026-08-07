@@ -293,7 +293,7 @@ describe("Agent chat runtime events", () => {
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({
       turn_index: 0,
-      provider: "anthropic",
+      provider: "anthropic-compatible",
       model: runs[0].model,
       stop_reason: "stop",
     });
@@ -302,7 +302,7 @@ describe("Agent chat runtime events", () => {
       finishReason: "stop",
       providerFinishReason: "end_turn",
       modelIdentity: {
-        provider: "anthropic",
+        provider: "anthropic-compatible",
         protocol: "anthropic-messages",
         model: runs[0].model,
       },
