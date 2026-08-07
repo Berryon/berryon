@@ -139,7 +139,10 @@ function TaskRow({
     setIsMutating(true);
 
     try {
-      await cancelTasks([task.id]);
+      const cancelled = await cancelTasks([task.id]);
+      if (!cancelled.some((item) => item.id === task.id)) {
+        toast.warning(t("rail.taskCenter.cancelUnavailable"));
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("rail.taskActions.requestFailed"));
     } finally {

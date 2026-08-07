@@ -18,6 +18,7 @@ export const taskCenter = {
   loadingMore: "Loading...",
   retryRequested: "Regeneration started",
   cancelRequested: "Task cancelled",
+  cancelUnavailable: "Task already finished or cannot be cancelled right now",
   deleteSuccess: "Task deleted",
   deleteUnavailable: "Only completed, failed, or cancelled tasks can be deleted.",
   deleteConfirm: {

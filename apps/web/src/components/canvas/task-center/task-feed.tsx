@@ -263,8 +263,12 @@ function TaskFeedCard({
         await retryTasks([task.id]);
         toast.success(t("rail.taskCenter.retryRequested"));
       } else if (canCancel) {
-        await cancelTasks([task.id]);
-        toast.success(t("rail.taskCenter.cancelRequested"));
+        const cancelled = await cancelTasks([task.id]);
+        if (cancelled.some((item) => item.id === task.id)) {
+          toast.success(t("rail.taskCenter.cancelRequested"));
+        } else {
+          toast.warning(t("rail.taskCenter.cancelUnavailable"));
+        }
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("rail.taskActions.requestFailed"));

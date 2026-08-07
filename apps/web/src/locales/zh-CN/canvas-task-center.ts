@@ -18,6 +18,7 @@ export const taskCenter = {
   loadingMore: "加载中...",
   retryRequested: "已开始重新生成",
   cancelRequested: "已取消任务",
+  cancelUnavailable: "任务已完成或当前无法取消",
   deleteSuccess: "已删除任务",
   deleteUnavailable: "只能删除已完成、失败或已取消的任务。",
   deleteConfirm: {
