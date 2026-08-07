@@ -4,6 +4,7 @@ import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
+import { clampImageParamsForModel } from "@/lib/generation-params";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -332,10 +333,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
           });
         } else {
           const model = directImageModel;
-          task = await submitImageTask({
-            projectId,
-            prompt,
-            model: model.id,
+          const clamped = clampImageParamsForModel(model, {
             aspectRatio: directImageAspectRatio,
             imageSize: directImageSize,
             numberOfImages: directImageCount,
@@ -343,6 +341,18 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
             width: directImageWidth,
             height: directImageHeight,
             midjourneyOptions: directMidjourneyOptions,
+          });
+          task = await submitImageTask({
+            projectId,
+            prompt,
+            model: model.id,
+            aspectRatio: clamped.aspectRatio,
+            imageSize: clamped.imageSize,
+            numberOfImages: clamped.numberOfImages,
+            quality: clamped.quality,
+            width: clamped.width,
+            height: clamped.height,
+            midjourneyOptions: clamped.midjourneyOptions,
             referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
             moodboardId: activeMoodboardId ?? undefined,
           });

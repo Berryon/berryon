@@ -308,7 +308,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   directImageAspectRatio: clampImageParamsForModel(DEFAULT_MODEL, {}).aspectRatio,
   directImageSize: clampImageParamsForModel(DEFAULT_MODEL, {}).imageSize,
   directImageCount: clampImageParamsForModel(DEFAULT_MODEL, {}).numberOfImages,
-  directImageQuality: undefined,
+  directImageQuality: clampImageParamsForModel(DEFAULT_MODEL, {}).quality,
   directImageWidth: undefined,
   directImageHeight: undefined,
   directMidjourneyOptions: clampImageParamsForModel(DEFAULT_MODEL, {}).midjourneyOptions,
@@ -485,7 +485,21 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     persistDirectGenerationPreferences(projectId, get());
   },
   setDirectImageAspectRatio: (ratio, projectId) => {
-    set({ directImageAspectRatio: ratio });
+    const state = get();
+    const clamped = clampImageParamsForModel(state.directImageModel, {
+      aspectRatio: ratio,
+      imageSize: state.directImageSize,
+      numberOfImages: state.directImageCount,
+      quality: state.directImageQuality,
+      width: state.directImageWidth,
+      height: state.directImageHeight,
+      midjourneyOptions: state.directMidjourneyOptions,
+    });
+    set({
+      directImageAspectRatio: clamped.aspectRatio,
+      directImageWidth: clamped.width,
+      directImageHeight: clamped.height,
+    });
     persistDirectGenerationPreferences(projectId, get());
   },
   setDirectImageSize: (size, projectId) => {
