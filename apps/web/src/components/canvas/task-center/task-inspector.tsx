@@ -1,6 +1,7 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
+import { useTaskCancellable } from "@/hooks/use-task-cancellable";
 import type { PlacedBox } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
@@ -139,6 +140,7 @@ export function TaskInspector({
 }) {
   const { t } = useTranslation("canvas");
   const editor = useEditor();
+  const runningCancelEligible = useTaskCancellable(task ?? undefined);
   const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
   const [lastPlacedBox, setLastPlacedBox] = useState<PlacedBox | null>(null);
@@ -166,7 +168,7 @@ export function TaskInspector({
   const moodboard = task ? getTaskMoodboardSnapshot(task) : null;
   const errorMessage = task?.errorMessage ?? "";
   const canRetry = task?.status === "failed" || task?.status === "cancelled";
-  const canCancel = task?.status === "queued";
+  const canCancel = task?.status === "queued" || runningCancelEligible;
   const hasInspectorActions = Boolean(selectedResult) || canRetry;
 
   const copyText = async (text: string, message: string) => {

@@ -275,7 +275,7 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
         and(
           eq(generationTasks.userId, input.userId),
           inArray(generationTasks.id, input.taskIds),
-          eq(generationTasks.status, "queued"),
+          inArray(generationTasks.status, ["queued", "running"]),
         ),
       )
       .returning()

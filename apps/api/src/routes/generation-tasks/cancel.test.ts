@@ -37,7 +37,7 @@ describe("generation-tasks cancel route", () => {
     await cleanupDatabase();
   });
 
-  it("cancels only queued tasks owned by the current user and refunds reserved credits", async () => {
+  it("cancels queued and running tasks owned by the current user and refunds reserved credits", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
     const testUser = await createTestUser({
@@ -123,9 +123,14 @@ describe("generation-tasks cancel route", () => {
 
     const json: any = await res.json();
     expect(json.success).toBe(true);
-    expect(json.data.tasks).toHaveLength(1);
+    expect(json.data.tasks).toHaveLength(2);
     expect(json.data.tasks[0]).toMatchObject({
       id: queuedTaskId,
+      status: "cancelled",
+      creditsReservationStatus: "refunded",
+    });
+    expect(json.data.tasks[1]).toMatchObject({
+      id: runningTaskId,
       status: "cancelled",
       creditsReservationStatus: "refunded",
     });
@@ -142,8 +147,9 @@ describe("generation-tasks cancel route", () => {
       .select()
       .from(generationTasks)
       .where(eq(generationTasks.id, runningTaskId));
-    expect(runningTask.status).toBe("running");
-    expect(runningTask.creditsReservationStatus).toBe("reserved");
+    expect(runningTask.status).toBe("cancelled");
+    expect(runningTask.creditsReservationStatus).toBe("refunded");
+    expect(runningTask.finishedAt).not.toBeNull();
 
     const [foreignTask] = await db
       .select()
@@ -152,18 +158,21 @@ describe("generation-tasks cancel route", () => {
     expect(foreignTask.status).toBe("queued");
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(940);
+    expect(updatedUser.credits).toBe(1000);
 
-    const [refundRecord] = await db
+    const refundRecords = await db
       .select()
       .from(creditRecords)
       .where(eq(creditRecords.userId, testUser.id))
       .orderBy(desc(creditRecords.createdAt))
-      .limit(1);
-    expect(refundRecord.amount).toBe(50);
-    expect(refundRecord.metadata).toMatchObject({
-      taskId: queuedTaskId,
-      creditsReservationStatus: "refunded",
-    });
+      .limit(2);
+    const refundAmounts = refundRecords.map((record) => record.amount).sort((a, b) => a - b);
+    expect(refundAmounts).toEqual([50, 60]);
+    expect(refundRecords).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ metadata: expect.objectContaining({ taskId: queuedTaskId }) }),
+        expect.objectContaining({ metadata: expect.objectContaining({ taskId: runningTaskId }) }),
+      ]),
+    );
   });
 });

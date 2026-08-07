@@ -2,6 +2,7 @@ import { useConfirm } from "@/components/common/dialogs";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTaskCancellable } from "@/hooks/use-task-cancellable";
 import type { PlacedBox } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
@@ -196,6 +197,7 @@ function TaskFeedCard({
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
   const deleteTasks = useGenerationTaskStore((state) => state.deleteTasks);
   const confirm = useConfirm();
+  const runningCancelEligible = useTaskCancellable(task);
   const [lastPlacedBox, setLastPlacedBox] = useState<PlacedBox | null>(null);
   const [isMutating, setIsMutating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -213,7 +215,7 @@ function TaskFeedCard({
     defaultValue: getGenerationTaskStatusLabel(task.status),
   });
   const canRetry = task.status === "failed";
-  const canCancel = task.status === "queued";
+  const canCancel = task.status === "queued" || runningCancelEligible;
   const canDelete =
     task.status === "succeeded" || task.status === "failed" || task.status === "cancelled";
 
