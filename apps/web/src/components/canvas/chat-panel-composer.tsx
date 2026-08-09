@@ -136,7 +136,9 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     !isSubmitting &&
     !!projectId &&
     (hasComposerContent(document.content) || composerDraft.trim().length > 0);
-  const placeholderKey = getChatModePlaceholderKey(chatComposerMode, Boolean(selectedShapeInfo));
+  const hasModeSelection =
+    chatComposerMode === "agent" ? Boolean(selectedShapeInfo) : selectedCanvasReferences.length > 0;
+  const placeholderKey = getChatModePlaceholderKey(chatComposerMode, hasModeSelection);
 
   const handleDocumentChange = useCallback(
     (nextDocument: SerializedComposerDocument) => {

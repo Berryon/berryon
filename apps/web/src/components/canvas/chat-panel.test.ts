@@ -216,6 +216,8 @@ test("chat panel content offers mode-aware starter scenarios", () => {
   assert.match(source, /modeContent\.starterPromptKeys/);
   assert.match(source, /chat\.modeContent/);
   assert.match(composerSource, /getChatModePlaceholderKey/);
+  assert.match(composerSource, /chatComposerMode === "agent"/);
+  assert.match(composerSource, /selectedCanvasReferences\.length > 0/);
   assert.match(source, /setComposerDraft\(prompt\)/);
   assert.match(source, /data-agent-composer-input/);
   assert.doesNotMatch(source, /setSelectionRange/);
