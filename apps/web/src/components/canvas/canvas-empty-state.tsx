@@ -1,6 +1,8 @@
 import { getCurrentPageShapeCount, shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
+import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
+import type { ChatComposerMode } from "@/stores/use-agent-store";
 import {
   ArrowSquareOutIcon,
   ImageSquareIcon,
@@ -9,14 +11,15 @@ import {
   UploadSimpleIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import type { ComponentType, SVGProps } from "react";
+import type { CSSProperties, ComponentType, SVGProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
 import { AgentIcon } from "./agent-icon";
-import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
+import { openCanvasUploadPicker } from "./canvas-media-card";
 
 interface CanvasEmptyStateProps {
+  projectId: string;
   hydrated: boolean;
   suppressed: boolean;
 }
@@ -26,13 +29,18 @@ interface StarterCardProps {
   title: string;
   description: string;
   onClick: () => void;
+  active?: boolean;
 }
 
-function StarterCard({ icon: Icon, title, description, onClick }: StarterCardProps) {
+function StarterCard({ icon: Icon, title, description, onClick, active }: StarterCardProps) {
   return (
     <button
       type="button"
-      className="group flex min-h-36 flex-col rounded-2xl border border-border/80 bg-popover/[0.82] p-4 text-left shadow-sm backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:bg-popover hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      aria-pressed={active}
+      className={cn(
+        "group flex min-h-28 flex-col rounded-2xl border border-border/80 bg-popover/[0.82] p-4 text-left shadow-sm backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:bg-popover hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        active && "border-foreground/25 bg-popover shadow-md",
+      )}
       onClick={onClick}
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-border/70 bg-background/65 text-foreground transition-colors group-hover:bg-accent">
@@ -46,10 +54,12 @@ function StarterCard({ icon: Icon, title, description, onClick }: StarterCardPro
   );
 }
 
-export function CanvasEmptyState({ hydrated, suppressed }: CanvasEmptyStateProps) {
+export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmptyStateProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const isAgentOpen = useAgentStore((state) => state.isOpen);
+  const agentPanelWidth = useAgentStore((state) => state.agentPanelWidth);
+  const chatComposerMode = useAgentStore((state) => state.chatComposerMode);
   const [shapeCount, setShapeCount] = useState(() => getCurrentPageShapeCount(editor));
 
   const syncShapeCount = useCallback(() => {
@@ -65,12 +75,31 @@ export function CanvasEmptyState({ hydrated, suppressed }: CanvasEmptyStateProps
     if (hydrated) syncShapeCount();
   }, [hydrated, syncShapeCount]);
 
-  if (isAgentOpen || !shouldShowCanvasEmptyState({ shapeCount, hydrated, suppressed })) return null;
+  const openComposerMode = useCallback(
+    (mode: ChatComposerMode) => {
+      const agentStore = useAgentStore.getState();
+      agentStore.setChatComposerMode(mode, projectId);
+      agentStore.openPanel();
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>("[data-agent-composer-input]")?.focus();
+      });
+    },
+    [projectId],
+  );
+
+  if (!shouldShowCanvasEmptyState({ shapeCount, hydrated, suppressed })) return null;
+
+  const panelOffsetStyle = {
+    "--canvas-empty-agent-offset": isAgentOpen ? `${agentPanelWidth}px` : "0px",
+  } as CSSProperties;
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center overflow-y-auto px-6 py-6 sm:py-24">
+    <div
+      className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center overflow-y-auto px-6 py-6 sm:py-24 md:left-20 md:right-[var(--canvas-empty-agent-offset)]"
+      style={panelOffsetStyle}
+    >
       <div
-        className="pointer-events-auto my-auto w-full max-w-5xl overscroll-contain"
+        className="pointer-events-auto my-auto w-full max-w-3xl overscroll-contain"
         onWheel={(event) => {
           if (Math.abs(event.deltaX) > 0) {
             event.preventDefault();
@@ -92,24 +121,27 @@ export function CanvasEmptyState({ hydrated, suppressed }: CanvasEmptyStateProps
           </p>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
           <StarterCard
             icon={ImageSquareIcon}
             title={t("emptyState.actions.image.title")}
             description={t("emptyState.actions.image.description")}
-            onClick={() => createDraftMediaCard(editor, "image")}
+            active={chatComposerMode === "generate-image"}
+            onClick={() => openComposerMode("generate-image")}
           />
           <StarterCard
             icon={VideoCameraIcon}
             title={t("emptyState.actions.video.title")}
             description={t("emptyState.actions.video.description")}
-            onClick={() => createDraftMediaCard(editor, "video")}
+            active={chatComposerMode === "generate-video"}
+            onClick={() => openComposerMode("generate-video")}
           />
           <StarterCard
             icon={AgentIcon}
             title={t("emptyState.actions.agent.title")}
             description={t("emptyState.actions.agent.description")}
-            onClick={() => useAgentStore.getState().openPanel()}
+            active={chatComposerMode === "agent"}
+            onClick={() => openComposerMode("agent")}
           />
           <StarterCard
             icon={UploadSimpleIcon}

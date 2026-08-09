@@ -39,7 +39,7 @@ export const canvas = {
   emptyState: {
     eyebrow: "从这里开始",
     title: "你想创作什么？",
-    description: "选择一个起点，放到画布后每个细节都可以继续调整。",
+    description: "选择一种方式开始，之后仍然可以随时切换。",
     brandKitGuide: {
       title: "让之后的创作保持品牌一致",
       description: "先点左上角绑定品牌套件，再在右侧 Agent Chat 描述任务；绑定只影响新的创作。",
@@ -48,15 +48,15 @@ export const canvas = {
     actions: {
       image: {
         title: "生成图片",
-        description: "创建一张图片卡片，马上输入提示词。",
+        description: "切换到生图模式，描述主体、场景和风格。",
       },
       video: {
         title: "生成视频",
-        description: "创建一张视频卡片，设置你想要的动态。",
+        description: "切换到视频模式，描述镜头、动作和氛围。",
       },
       agent: {
-        title: "和 Agent 对话",
-        description: "说出任务，让 Agent 直接操作这张画布。",
+        title: "让 Agent 帮我",
+        description: "说出目标，让 Agent 规划并操作这张画布。",
       },
       upload: {
         title: "上传素材",

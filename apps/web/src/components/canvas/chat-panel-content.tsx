@@ -1,5 +1,11 @@
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
-import { ArrowDownIcon, ArrowRightIcon, CircleNotchIcon } from "@phosphor-icons/react";
+import {
+  ArrowDownIcon,
+  ArrowRightIcon,
+  CircleNotchIcon,
+  ImageIcon,
+  VideoCameraIcon,
+} from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,12 +13,18 @@ import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
 import { MessageBubble } from "./agent-message-bubble";
 import { AgentThinkingIndicator } from "./agent-thinking-indicator";
+import { CHAT_MODE_CONTENT } from "./chat-mode-content";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
-const STARTER_PROMPTS = ["campaign", "directions", "plan"] as const;
 const SCROLL_FOLLOW_THRESHOLD = 48;
 const LOAD_OLDER_THRESHOLD = 80;
+
+const EMPTY_STATE_ICONS = {
+  agent: AgentIcon,
+  image: ImageIcon,
+  video: VideoCameraIcon,
+} as const;
 
 interface ChatPanelContentProps {
   hasOlderMessages: boolean;
@@ -54,6 +66,7 @@ export function ChatPanelContent({
   const isWorking = useAgentStore((s) => s.isWorking);
   const editorRef = useAgentStore((s) => s.editorRef);
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
+  const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const chatScrollRequest = useAgentStore((s) => s.chatScrollRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -64,6 +77,8 @@ export function ChatPanelContent({
   const [isFollowEnabled, setIsFollowEnabled] = useState(false);
   const { t } = useTranslation("canvas");
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
+  const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
+  const EmptyStateIcon = EMPTY_STATE_ICONS[modeContent.contentKey];
   const lastMessage = chatHistory[chatHistory.length - 1];
   const showThinking = isWorking && !hasVisibleAssistantResponse(lastMessage);
   const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
@@ -155,10 +170,14 @@ export function ChatPanelContent({
     return (
       <div className="flex flex-1 overflow-y-auto px-4 py-6 text-muted-foreground">
         <div className="m-auto w-full max-w-sm text-center">
-          <AgentIcon className="mx-auto h-10 w-10 text-muted-foreground" />
+          <EmptyStateIcon className="mx-auto h-10 w-10 text-muted-foreground" />
           <div className="mt-3">
-            <p className="text-sm font-medium text-foreground">{t("chat.emptyTitle")}</p>
-            <p className="mt-1 text-xs">{t("chat.emptyDescription")}</p>
+            <p className="text-sm font-medium text-foreground">
+              {t(`chat.modeContent.${modeContent.contentKey}.emptyTitle`)}
+            </p>
+            <p className="mt-1 text-xs">
+              {t(`chat.modeContent.${modeContent.contentKey}.emptyDescription`)}
+            </p>
           </div>
 
           <div className="mt-6 text-left">
@@ -166,9 +185,13 @@ export function ChatPanelContent({
               {t("chat.starterLabel")}
             </p>
             <div className="mt-2 space-y-2">
-              {STARTER_PROMPTS.map((promptKey) => {
-                const title = t(`chat.starterPrompts.${promptKey}.title`);
-                const prompt = t(`chat.starterPrompts.${promptKey}.prompt`);
+              {modeContent.starterPromptKeys.map((promptKey) => {
+                const title = t(
+                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.title`,
+                );
+                const prompt = t(
+                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
+                );
                 return (
                   <button
                     type="button"

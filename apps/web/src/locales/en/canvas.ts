@@ -39,7 +39,7 @@ export const canvas = {
   emptyState: {
     eyebrow: "Start anywhere",
     title: "What would you like to create?",
-    description: "Choose a starting point. You can change every detail once it is on the canvas.",
+    description: "Choose a workflow to begin. You can switch modes at any time.",
     brandKitGuide: {
       title: "Keep new creations on brand",
       description:
@@ -49,15 +49,15 @@ export const canvas = {
     actions: {
       image: {
         title: "Generate an image",
-        description: "Add an image card and start with a prompt.",
+        description: "Switch to Image mode and describe the subject, setting, and style.",
       },
       video: {
         title: "Generate a video",
-        description: "Add a video card and choose how it should move.",
+        description: "Switch to Video mode and describe the camera, motion, and mood.",
       },
       agent: {
-        title: "Talk to Agent",
-        description: "Describe a task and let Agent work with the canvas.",
+        title: "Let Agent help",
+        description: "Share a goal and let Agent plan and work with the canvas.",
       },
       upload: {
         title: "Upload media",

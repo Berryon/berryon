@@ -15,21 +15,73 @@ export const chat = {
   },
   directImageSettings: "Image settings",
   directVideoSettings: "Video settings",
-  emptyTitle: "Start with a real task",
-  emptyDescription: "Choose an example, or describe your own idea below.",
   starterLabel: "Examples",
-  starterPrompts: {
-    campaign: {
-      title: "Create a campaign visual",
-      prompt: "Create a premium campaign visual for a new sparkling water brand.",
+  modeContent: {
+    agent: {
+      emptyTitle: "Start with a real task",
+      emptyDescription: "Choose an example, or describe what you want Agent to accomplish.",
+      placeholderDefault: "Describe a task, or @ reference something on the canvas…",
+      placeholderWithSelection: "Tell Agent what to do with the selected content…",
+      starterPrompts: {
+        campaign: {
+          title: "Create a campaign visual",
+          prompt: "Create a premium campaign visual for a new sparkling water brand.",
+        },
+        directions: {
+          title: "Explore visual directions",
+          prompt: "Give me three distinct visual directions for a social media launch campaign.",
+        },
+        plan: {
+          title: "Plan before creating",
+          prompt: "Ask me three questions, then help me plan a cohesive set of brand visuals.",
+        },
+      },
     },
-    directions: {
-      title: "Explore visual directions",
-      prompt: "Give me three distinct visual directions for a social media launch campaign.",
+    image: {
+      emptyTitle: "Describe the image you want",
+      emptyDescription: "Start with a concrete prompt. You can refine the result on the canvas.",
+      placeholderDefault: "Describe the subject, setting, and style, or @ add a reference image…",
+      placeholderWithSelection: "Describe how to regenerate from the selected image…",
+      starterPrompts: {
+        productVisual: {
+          title: "Create a product hero",
+          prompt:
+            "A premium sparkling water bottle surrounded by clear ice and fresh lime, crisp studio lighting, refined commercial photography.",
+        },
+        socialPoster: {
+          title: "Design a social launch poster",
+          prompt:
+            "A bold square launch poster for a summer skincare collection, warm sunlight, botanical shadows, clean editorial composition.",
+        },
+        referenceRestyle: {
+          title: "Restyle a reference image",
+          prompt:
+            "Keep the main subject from the reference image and restyle the scene as a cinematic midnight-blue campaign visual.",
+        },
+      },
     },
-    plan: {
-      title: "Plan before creating",
-      prompt: "Ask me three questions, then help me plan a cohesive set of brand visuals.",
+    video: {
+      emptyTitle: "Describe the video you want",
+      emptyDescription: "Be specific about the subject, motion, camera, and atmosphere.",
+      placeholderDefault: "Describe the camera, motion, and mood, or @ add a first frame…",
+      placeholderWithSelection: "Describe how the selected image should come to life…",
+      starterPrompts: {
+        productCamera: {
+          title: "Create a product camera move",
+          prompt:
+            "A perfume bottle on black glass, the camera slowly orbiting as soft highlights move across the surface, cinematic, 5 seconds.",
+        },
+        animateReference: {
+          title: "Bring a still image to life",
+          prompt:
+            "Animate the subject in the reference image with subtle natural movement and a gentle camera push-in.",
+        },
+        cinematicScene: {
+          title: "Create a cinematic scene",
+          prompt:
+            "A low-angle camera moving through a neon street at night, rain reflections, drifting mist, cinematic atmosphere.",
+        },
+      },
     },
   },
   selectedLabel: "Selected:",
@@ -38,8 +90,6 @@ export const chat = {
   removeSelectedContextItem: "Remove {{label}} from context",
   selectionSeparator: ", ",
   selectionMany: "{{labels}} and {{count}} items",
-  placeholderWithSelection: "Write an instruction with the selection, or @ reference an image…",
-  placeholderDefault: "Write an instruction, or @ reference an image…",
   composerHint: "Enter to send",
   composerHintNewline: "Shift+Enter for newline",
   addReference: "Add reference",

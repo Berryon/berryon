@@ -15,21 +15,67 @@ export const chat = {
   },
   directImageSettings: "图片参数",
   directVideoSettings: "视频参数",
-  emptyTitle: "从一个真实任务开始",
-  emptyDescription: "选择一个例子，或在下方直接说出你的想法。",
   starterLabel: "可以这样开始",
-  starterPrompts: {
-    campaign: {
-      title: "创建一张活动主视觉",
-      prompt: "为一个新上市的气泡水品牌创建一张有高级感的活动主视觉。",
+  modeContent: {
+    agent: {
+      emptyTitle: "从一个真实任务开始",
+      emptyDescription: "选择一个例子，或直接告诉 Agent 你想完成什么。",
+      placeholderDefault: "描述你想完成的任务，或用 @ 引用画布内容…",
+      placeholderWithSelection: "告诉 Agent 如何处理选中的内容…",
+      starterPrompts: {
+        campaign: {
+          title: "创建一张活动主视觉",
+          prompt: "为一个新上市的气泡水品牌创建一张有高级感的活动主视觉。",
+        },
+        directions: {
+          title: "探索不同视觉方向",
+          prompt: "为一次社交媒体新品发布提供 3 个差异明显的视觉方向。",
+        },
+        plan: {
+          title: "先梳理需求再创作",
+          prompt: "先问我 3 个问题，再帮我规划一组风格统一的品牌视觉。",
+        },
+      },
     },
-    directions: {
-      title: "探索不同视觉方向",
-      prompt: "为一次社交媒体新品发布提供 3 个差异明显的视觉方向。",
+    image: {
+      emptyTitle: "描述你想生成的图片",
+      emptyDescription: "从一个具体画面开始，生成后还可以在画布上继续调整。",
+      placeholderDefault: "描述画面主体、场景和风格，或用 @ 添加参考图…",
+      placeholderWithSelection: "描述如何基于选中图片重新生成…",
+      starterPrompts: {
+        productVisual: {
+          title: "创建产品主视觉",
+          prompt: "一瓶高级感气泡水置于透明冰块与新鲜青柠之间，清透棚拍光线，精致商业摄影。",
+        },
+        socialPoster: {
+          title: "设计新品社媒海报",
+          prompt: "为夏季护肤新品设计一张方形发布海报，暖阳、植物投影、干净的编辑式构图。",
+        },
+        referenceRestyle: {
+          title: "改造参考图风格",
+          prompt: "保留参考图中的主体，将场景重塑为电影感的深夜蓝品牌主视觉。",
+        },
+      },
     },
-    plan: {
-      title: "先梳理需求再创作",
-      prompt: "先问我 3 个问题，再帮我规划一组风格统一的品牌视觉。",
+    video: {
+      emptyTitle: "描述你想生成的视频",
+      emptyDescription: "说清主体、动作、镜头和氛围，效果会更稳定。",
+      placeholderDefault: "描述镜头、动作和氛围，或用 @ 添加首帧或参考图…",
+      placeholderWithSelection: "描述如何让选中画面自然动起来…",
+      starterPrompts: {
+        productCamera: {
+          title: "制作产品运镜",
+          prompt: "香水瓶置于黑色镜面上，镜头缓慢环绕，柔和高光从瓶身流过，电影感，5 秒。",
+        },
+        animateReference: {
+          title: "让静态画面动起来",
+          prompt: "让参考图中的主体产生细微自然动作，镜头缓慢向前推进。",
+        },
+        cinematicScene: {
+          title: "生成电影感场景",
+          prompt: "夜晚霓虹街道，低角度镜头向前推进，雨水反光与薄雾缓慢流动，电影感。",
+        },
+      },
     },
   },
   selectedLabel: "已选中:",
@@ -38,8 +84,6 @@ export const chat = {
   removeSelectedContextItem: "从上下文移除 {{label}}",
   selectionSeparator: "、",
   selectionMany: "{{labels}} 等 {{count}} 个",
-  placeholderWithSelection: "结合选中内容输入指令，或用 @ 引用图片…",
-  placeholderDefault: "输入指令，或用 @ 引用图片…",
   composerHint: "Enter 发送",
   composerHintNewline: "Shift+Enter 换行",
   addReference: "添加参考",

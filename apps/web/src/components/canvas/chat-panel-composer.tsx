@@ -35,6 +35,7 @@ import {
   getSelectedCanvasReferenceImages,
 } from "./chat-composer-references";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
+import { getChatModePlaceholderKey } from "./chat-mode-content";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
 
@@ -135,6 +136,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     !isSubmitting &&
     !!projectId &&
     (hasComposerContent(document.content) || composerDraft.trim().length > 0);
+  const placeholderKey = getChatModePlaceholderKey(chatComposerMode, Boolean(selectedShapeInfo));
 
   const handleDocumentChange = useCallback(
     (nextDocument: SerializedComposerDocument) => {
@@ -540,7 +542,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
             disabled={composerDisabled}
             mentionItems={mentionItems}
             getReferenceLabel={(index) => t("chat.referenceMentionLabel", { index })}
-            placeholder={`${selectedShapeInfo ? t("chat.placeholderWithSelection") : t("chat.placeholderDefault")} ${t("chat.composerHintNewline")}`}
+            placeholder={`${t(placeholderKey)} ${t("chat.composerHintNewline")}`}
             onChange={handleDocumentChange}
             onBlur={() => {
               captureCanvasSelectionRef.current = true;

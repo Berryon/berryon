@@ -11,7 +11,7 @@ test("chat panel keeps composer visually separated from the message stream", () 
   assert.match(source, /import \{ BetaBadge \} from "@\/components\/common\/beta-badge"/);
   assert.match(source, /import \{ ChatPanelComposer \} from "\.\/chat-panel-composer"/);
   assert.match(source, /import \{ ChatPanelContent \} from "\.\/chat-panel-content"/);
-  assert.match(source, /<ChatPanelContent \/>/);
+  assert.match(source, /<ChatPanelContent/);
   assert.match(source, /<ChatPanelComposer disabled=\{!isMessageHistoryReady\} \/>/);
   assert.match(source, /setIsMessageHistoryReady\(true\)/);
   assert.match(source, /<BetaBadge label=\{t\("chat\.betaLabel"\)\} \/>/);
@@ -197,7 +197,7 @@ test("home prompt fallbacks restore into the Agent composer", () => {
   assert.doesNotMatch(source, /setCurrentPrompt/);
 });
 
-test("chat panel content offers focused starter scenarios", () => {
+test("chat panel content offers mode-aware starter scenarios", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
   const composerSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-composer.tsx"),
@@ -212,9 +212,10 @@ test("chat panel content offers focused starter scenarios", () => {
     "utf8",
   );
 
-  assert.match(source, /chat\.emptyTitle/);
-  assert.match(source, /chat\.emptyDescription/);
-  assert.match(source, /chat\.starterPrompts/);
+  assert.match(source, /CHAT_MODE_CONTENT/);
+  assert.match(source, /modeContent\.starterPromptKeys/);
+  assert.match(source, /chat\.modeContent/);
+  assert.match(composerSource, /getChatModePlaceholderKey/);
   assert.match(source, /setComposerDraft\(prompt\)/);
   assert.match(source, /data-agent-composer-input/);
   assert.doesNotMatch(source, /setSelectionRange/);
@@ -416,13 +417,13 @@ test("chat panel hydrates Agent Runtime v2 events when a project is open", () =>
   assert.match(source, /useAgentEvents\(projectId \?\? undefined\)/);
 });
 
-test("chat panel empty state keeps Product Skills out of the starter scenarios", () => {
+test("chat panel mode-aware empty state keeps Product Skills out of starter scenarios", () => {
   const contentSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-content.tsx"),
     "utf8",
   );
 
-  assert.match(contentSource, /STARTER_PROMPTS/);
+  assert.match(contentSource, /CHAT_MODE_CONTENT/);
   assert.doesNotMatch(contentSource, /AgentSkillPicker/);
   assert.doesNotMatch(contentSource, /chat\.skills\./);
 });

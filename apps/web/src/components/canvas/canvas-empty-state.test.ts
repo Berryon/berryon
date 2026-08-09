@@ -7,12 +7,13 @@ test("empty canvas exposes four direct starter actions and Brand Kit guidance", 
   const source = readFileSync(resolve(import.meta.dirname, "canvas-empty-state.tsx"), "utf8");
   const canvasSource = readFileSync(resolve(import.meta.dirname, "tldraw-canvas.tsx"), "utf8");
 
-  assert.match(source, /lg:grid-cols-4/);
-  assert.match(source, /createDraftMediaCard\(editor, "image"\)/);
-  assert.match(source, /createDraftMediaCard\(editor, "video"\)/);
-  assert.match(source, /useAgentStore\.getState\(\)\.openPanel\(\)/);
+  assert.match(source, /openComposerMode\("generate-image"\)/);
+  assert.match(source, /openComposerMode\("generate-video"\)/);
+  assert.match(source, /openComposerMode\("agent"\)/);
   assert.match(source, /openCanvasUploadPicker\(editor\)/);
-  assert.match(source, /isAgentOpen/);
+  assert.match(source, /data-agent-composer-input/);
+  assert.match(source, /canvas-empty-agent-offset/);
+  assert.doesNotMatch(source, /isAgentOpen \|\|/);
   assert.match(source, /getFeatureGuideUrl\("empty_canvas"\)/);
   assert.match(source, /emptyState\.brandKitGuide\.description/);
   assert.match(canvasSource, /useAgentStore\.getState\(\)\.openPanel\(\)/);
