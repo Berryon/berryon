@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 
-const { reserveCredits, refundCredits } = await import("../credits-service");
+const { reserveCredits, refundCredits, settleReservation } = await import("../credits-service");
 
 async function insertTask(userId: string, opts?: { createdAt?: Date }): Promise<string> {
   const taskId = randomUUID();
@@ -216,5 +216,53 @@ describe("refundCredits", () => {
 
     expect(first).not.toBeNull();
     expect(second).toBeNull();
+  });
+});
+
+describe("settleReservation", () => {
+  beforeEach(async () => {
+    await cleanupDatabase();
+    vi.useRealTimers();
+  });
+
+  it("consumes the actual amount and returns the unused reservation with a clear reason", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const u = await createTestUser({
+      timezone: "UTC",
+      dailyBalance: 50,
+      permanentBalance: 100,
+      dailyGrantedAt: today,
+    });
+    const taskId = await insertTask(u.id);
+    await reserveCredits({ userId: u.id, amount: 78, type: "decompose", taskId });
+
+    await expect(
+      settleReservation({
+        taskId,
+        actualAmount: 42,
+        refundType: "decompose_refund",
+        metadata: { actualLayerCount: 9 },
+      }),
+    ).resolves.toEqual({ actualAmount: 42, refundedAmount: 36 });
+
+    const settledUser = await fetchUser(u.id);
+    expect(settledUser.credits).toBe(108);
+    expect(settledUser.dailyBalance).toBe(8);
+    expect(settledUser.permanentBalance).toBe(100);
+
+    const task = await fetchTask(taskId);
+    expect(task.creditsReserved).toBe(42);
+    expect(task.creditsReservationStatus).toBe("consumed");
+
+    const records = await db.select().from(creditRecords).where(eq(creditRecords.userId, u.id));
+    const returned = records.find((record) => record.type === "decompose_refund");
+    expect(returned?.amount).toBe(36);
+    expect(returned?.metadata).toMatchObject({
+      actualLayerCount: 9,
+      reservedAmount: 78,
+      actualAmount: 42,
+      refundedAmount: 36,
+      refundReason: "unused_layer_reservation",
+    });
   });
 });

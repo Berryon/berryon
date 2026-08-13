@@ -38,6 +38,12 @@ import {
   type ProviderAvailabilityService,
   getGenerationTaskProvider,
 } from "./image-provider-routing";
+import {
+  getLayerizeBillingFromPayload,
+  markComplimentaryReservationTx,
+  resolveLayerizeBillingForSubmissionTx,
+  withLayerizeBillingMetadata,
+} from "./layerize-billing";
 
 export {
   BACKEND_ACTIVE_TASK_LIMIT,
@@ -67,7 +73,7 @@ export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
   options?: { taskId?: string },
 ) {
-  const creditsToReserve = await getCreditsToReserve(input);
+  const standardCreditsToReserve = await getCreditsToReserve(input);
   const providerModel = getProviderModel(input);
   const { provider, registeredProvider } = getGenerationTaskProvider({
     taskType: input.type,
@@ -76,7 +82,7 @@ export async function submitGenerationTask(
   });
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
-  const requestPayload = buildRequestPayload(input);
+  const baseRequestPayload = buildRequestPayload(input);
   const taskId = options?.taskId ?? randomUUID();
   assertCanExecuteGenerationTaskProvider(input.aiService, {
     provider,
@@ -110,6 +116,16 @@ export async function submitGenerationTask(
       });
     }
 
+    const layerizeBilling =
+      input.type === "image_decompose"
+        ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
+        : null;
+    const creditsToReserve = layerizeBilling?.complimentary ? 0 : standardCreditsToReserve;
+    const requestPayload =
+      layerizeBilling && "operation" in baseRequestPayload
+        ? withLayerizeBillingMetadata(baseRequestPayload, layerizeBilling)
+        : baseRequestPayload;
+
     await tx.insert(generationTasks).values({
       id: taskId,
       projectId: input.projectId,
@@ -124,19 +140,25 @@ export async function submitGenerationTask(
     });
 
     if (!shouldAwaitSubmission) {
+      if (layerizeBilling?.complimentary) {
+        await markComplimentaryReservationTx(tx, taskId);
+      }
       try {
-        await reserveCreditsForTaskTx(tx, {
-          userId: input.userId,
-          taskId,
-          amount: creditsToReserve,
-          type: creditRecordType,
-          metadata: {
-            ...(input.projectId ? { projectId: input.projectId } : {}),
-            taskType: input.type,
-            provider,
-            providerModel,
-          },
-        });
+        if (creditsToReserve > 0) {
+          await reserveCreditsForTaskTx(tx, {
+            userId: input.userId,
+            taskId,
+            amount: creditsToReserve,
+            type: creditRecordType,
+            metadata: {
+              ...(input.projectId ? { projectId: input.projectId } : {}),
+              taskType: input.type,
+              provider,
+              providerModel,
+              ...(layerizeBilling ? { layerizeBilling } : {}),
+            },
+          });
+        }
       } catch (error) {
         if (error instanceof Error && error.message === "Insufficient credits") {
           throw new GenerationTaskSubmissionError(
@@ -295,17 +317,27 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
 
     const refundedTaskIds = new Set<string>();
     for (const task of updatedTasks) {
-      if (task.creditsReservationStatus === "reserved" && task.creditsReserved > 0) {
-        // refundCredits owns the status flip from 'reserved' → 'refunded'.
-        const refund = await refundCredits(
-          {
-            taskId: task.id,
-            refundType: getRefundCreditRecordTypeForTaskType(task.type),
-            refundReason: "task_cancelled",
-          },
-          tx,
-        );
-        if (refund) {
+      if (task.creditsReservationStatus === "reserved") {
+        if (task.creditsReserved > 0) {
+          // refundCredits owns the status flip from 'reserved' → 'refunded'.
+          const refund = await refundCredits(
+            {
+              taskId: task.id,
+              refundType: getLayerizeBillingFromPayload(task.requestPayload)
+                ? "decompose_refund"
+                : getRefundCreditRecordTypeForTaskType(task.type),
+              refundReason: "task_cancelled",
+            },
+            tx,
+          );
+          if (refund) {
+            refundedTaskIds.add(task.id);
+          }
+        } else {
+          await tx
+            .update(generationTasks)
+            .set({ creditsReservationStatus: "refunded" })
+            .where(eq(generationTasks.id, task.id));
           refundedTaskIds.add(task.id);
         }
       }

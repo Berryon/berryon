@@ -2,6 +2,18 @@ import { describe, expect, it } from "vitest";
 import { buildRequestPayload, getCreditsToReserve } from "./generation-task-pricing";
 
 describe("generation task pricing payload helpers", () => {
+  it("caps the user reservation for automatic layerize at 32 credits", async () => {
+    await expect(
+      getCreditsToReserve({
+        type: "image_decompose",
+        request: {
+          projectId: "11111111-1111-4111-8111-111111111111",
+          imageUrl: "https://img.berryon.art/source.png",
+        },
+      }),
+    ).resolves.toBe(32);
+  });
+
   it("reserves one fixed four-image Midjourney task even when the client requests one", async () => {
     await expect(
       getCreditsToReserve({

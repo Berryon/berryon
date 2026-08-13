@@ -1,4 +1,4 @@
-import { type AIProvider, findProviderForModel } from "@repo/shared";
+import { type AIProvider, type DecomposeProcessingMode, findProviderForModel } from "@repo/shared";
 import type {
   EditVideoParams,
   ExpandImageParams,
@@ -51,7 +51,12 @@ export class MockGeminiAIService implements IAIService {
   private _removeBgCalls: RemoveBackgroundParams[] = [];
   private _videoCalls: GenerateVideoParams[] = [];
   private _editVideoCalls: EditVideoParams[] = [];
-  private _decomposeCalls: Array<{ imageUrl: string }> = [];
+  private _decomposeCalls: Array<{
+    imageUrl: string;
+    numLayers?: number;
+    mode?: DecomposeProcessingMode;
+    strategy?: "seedream-layerize" | "qwen-layered";
+  }> = [];
   private _providerRequestId: string | null = null;
   private _decomposeResult: Awaited<ReturnType<IAIService["decomposeImage"]>> =
     DEFAULT_MOCK_DECOMPOSE_RESULT;
@@ -196,6 +201,8 @@ export class MockGeminiAIService implements IAIService {
   async decomposeImage(params: {
     imageUrl: string;
     numLayers?: number;
+    mode?: DecomposeProcessingMode;
+    strategy?: "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }) {
     const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
@@ -313,7 +320,11 @@ export class MockGeminiAIService implements IAIService {
   getEditVideoCalls(): EditVideoParams[] {
     return this._editVideoCalls;
   }
-  getDecomposeCalls(): Array<{ imageUrl: string }> {
+  getDecomposeCalls(): Array<{
+    imageUrl: string;
+    numLayers?: number;
+    mode?: DecomposeProcessingMode;
+  }> {
     return this._decomposeCalls;
   }
   setDecomposeResult(result: Awaited<ReturnType<IAIService["decomposeImage"]>>): void {

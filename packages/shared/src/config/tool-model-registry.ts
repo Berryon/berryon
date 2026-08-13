@@ -17,6 +17,7 @@ export type ToolModelCategory = "upscale" | "bg_remove" | "decompose" | "inpaint
 export type ToolModelId =
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
+  | "bytedance/seedream/v5/pro/layerize"
   | "qwen-image-layered"
   | "fal-ai/nano-banana-2/edit"
   | "fal-ai/flux-2-pro/outpaint";
@@ -42,10 +43,13 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
     category: "bg_remove",
     displayName: "Remove Background",
   },
-  // Decompose runs on Replicate's qwen-image-layered + Bria inpaint, but the
-  // worker dispatches it through the fal-task-runner pipeline, mirroring how
-  // upscale/bg_remove are routed. Provider is "fal" so canExecuteModel
-  // matches the task-runner ownership rather than the underlying API host.
+  "bytedance/seedream/v5/pro/layerize": {
+    id: "bytedance/seedream/v5/pro/layerize",
+    provider: "fal",
+    category: "decompose",
+    displayName: "Seedream 5 Pro Layerize",
+  },
+  // Retained as an explicit experimental fallback.
   "qwen-image-layered": {
     id: "qwen-image-layered",
     provider: "fal",

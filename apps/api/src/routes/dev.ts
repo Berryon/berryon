@@ -17,6 +17,7 @@ import { user } from "../db/schema";
 import { env } from "../env";
 import {
   DECOMPOSE_LAB_NUM_LAYERS,
+  DECOMPOSE_LAB_PROCESSING_MODES,
   DECOMPOSE_LAB_STRATEGIES,
   type DecomposeLabNumLayers,
   runDecomposeLabExperiment,
@@ -27,6 +28,7 @@ import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { requireAdmin } from "../middleware/admin";
 import { createEditTextLabRoute } from "./dev/edit-text-lab";
+import { createLayerAgentLabRoute } from "./dev/layer-agent-lab";
 
 type DevPlanStateResult = {
   userId: string;
@@ -90,6 +92,7 @@ const decomposeLabRequestSchema = z.object({
       message: "numLayers must be an integer from 2 to 8",
     })
     .default(4),
+  processingMode: z.enum(DECOMPOSE_LAB_PROCESSING_MODES).default("fast"),
 });
 
 export async function applyDevPlanState(
@@ -222,6 +225,7 @@ const devRoute = new Hono()
       return ok(c, result);
     },
   )
+  .route("/layer-agent-lab", createLayerAgentLabRoute({ requireDevEnvironment }))
   .route("/edit-text-lab", createEditTextLabRoute({ requireDevEnvironment }));
 
 export default devRoute;

@@ -92,6 +92,11 @@ const AgentPanelLabPage = areDevLabsEnabled
 const DecomposeLabPage = areDevLabsEnabled
   ? lazy(() => import("./pages/dev/decompose-lab").then((m) => ({ default: m.DecomposeLabPage })))
   : null;
+const LayerAgentLabPage = areDevLabsEnabled
+  ? lazy(() =>
+      import("./pages/dev/layer-agent-lab").then((m) => ({ default: m.LayerAgentLabPage })),
+    )
+  : null;
 const EditTextLabPage = areDevLabsEnabled
   ? lazy(() => import("./pages/dev/edit-text-lab").then((m) => ({ default: m.EditTextLabPage })))
   : null;
@@ -308,6 +313,16 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingScreen />}>
                       <DecomposeLabPage />
+                    </Suspense>
+                  }
+                />
+              ) : null}
+              {LayerAgentLabPage ? (
+                <Route
+                  path="/dev/layer-agent-lab"
+                  element={
+                    <Suspense fallback={<LoadingScreen />}>
+                      <LayerAgentLabPage />
                     </Suspense>
                   }
                 />

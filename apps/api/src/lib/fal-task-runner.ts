@@ -1,4 +1,4 @@
-import type { EditVideo, LayerMetadata } from "@repo/shared";
+import type { EditVideo } from "@repo/shared";
 import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
@@ -10,6 +10,7 @@ import type {
   GenerateMultipleImagesResult,
   GenerateVideoResult,
 } from "./gemini-ai";
+import { uploadGeneratedImages } from "./generated-image-upload";
 import {
   finalizeGenerationTaskFailure,
   finalizeGenerationTaskSuccess,
@@ -84,60 +85,6 @@ interface CreateTaskRunnerOptions {
   >;
   providerConcurrency: number;
   logger?: Pick<Console, "log">;
-}
-
-async function uploadGeneratedImages(
-  task: ClaimedTaskExecutionPayload,
-  images: GenerateImageResult[],
-  r2Service: Pick<
-    IR2Service,
-    "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete"
-  >,
-) {
-  const uploadedImages: Array<{
-    r2Key: string;
-    r2Url: string;
-    width: number;
-    height: number;
-    fileSize: number;
-    mimeType: string;
-    layerMetadata?: LayerMetadata;
-  }> = [];
-
-  try {
-    for (const image of images) {
-      const key = task.projectId
-        ? r2Service.generateImageKey(task.userId, task.projectId)
-        : r2Service.generateProjectlessImageKey(task.userId, task.id);
-      const upload = await r2Service.upload({
-        key,
-        data: image.imageData,
-        contentType: image.mimeType,
-        metadata: {
-          userId: task.userId,
-          ...(task.projectId ? { projectId: task.projectId } : { taskId: task.id }),
-        },
-      });
-
-      uploadedImages.push({
-        r2Key: upload.key,
-        r2Url: upload.url,
-        width: image.width,
-        height: image.height,
-        fileSize: image.imageData.length,
-        mimeType: image.mimeType,
-        ...(image.layerMetadata ? { layerMetadata: image.layerMetadata } : {}),
-      });
-    }
-  } catch (error) {
-    await cleanupUploadedAssets(
-      uploadedImages.map((image) => image.r2Key),
-      r2Service,
-    );
-    throw error;
-  }
-
-  return uploadedImages;
 }
 
 async function uploadGeneratedVideo(
@@ -256,6 +203,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           if (tagged.operation === "decompose") {
             const pipeline = await options.aiService.decomposeImage({
               imageUrl: tagged.payload.imageUrl,
+              mode: tagged.payload.mode ?? "fast",
               onProviderRequestId: providerRequest.record,
             });
             providerRequest.record(pipeline.providerRequestId);
@@ -287,6 +235,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                     layerType: layer.type,
                     layerIndex: layer.index,
                     bbox: layer.bbox,
+                    decompositionStrategy: pipeline.strategy ?? "seedream-layerize",
+                    processingMode: tagged.payload.mode ?? "fast",
+                    ...(layer.quality ? { quality: layer.quality } : {}),
+                    ...(layer.name ? { name: layer.name } : {}),
+                    ...(layer.description ? { description: layer.description } : {}),
                   },
                 };
               }),

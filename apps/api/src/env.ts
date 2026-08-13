@@ -71,6 +71,10 @@ const envSchema = z.object({
   APIMART_BASE_URL: z.string().url().default("https://api.apimart.ai"),
   // Replicate API token (for Qwen-Image-Layered and other Replicate-hosted models)
   REPLICATE_API_TOKEN: z.string().optional(),
+  // Optional isolated LayerD service used by Decompose Lab. Keeping Python /
+  // PyTorch outside the main worker avoids inflating its cold start.
+  LAYERD_SERVICE_URL: optionalUrlEnv,
+  LAYERD_SERVICE_TOKEN: z.string().optional(),
   // Anthropic API key for AI Agent chat (direct or proxy)
   ANTHROPIC_API_KEY: z.string().optional(),
   // Actual model vendor when the transport uses the Anthropic Messages protocol

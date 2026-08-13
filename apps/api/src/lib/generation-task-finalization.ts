@@ -12,6 +12,7 @@ import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import { consumeReservation, refundCredits } from "./credits-service";
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
+import { isAutomaticLayerize, settleLayerizeSuccessTx } from "./layerize-finalization";
 import { grantQualifiedReferralRewardsForUser } from "./referral-service";
 
 interface UploadedImageAsset {
@@ -40,10 +41,12 @@ interface UploadedVideoAsset {
   resolution: string | null;
 }
 
-function getRefundCreditRecordTypeForTaskType(
-  type: (typeof generationTasks.$inferSelect)["type"],
+function getRefundCreditRecordTypeForTask(
+  task: Pick<typeof generationTasks.$inferSelect, "requestPayload" | "type">,
 ): CreditRecordType {
-  return type === "image_generate" ? "generation_refund" : "video_refund";
+  if (task.type !== "image_generate") return "video_refund";
+  const tagged = extractImageTaskPayload(task.requestPayload);
+  return tagged.operation === "decompose" ? "decompose_refund" : "generation_refund";
 }
 
 function getOperationLabel(
@@ -142,7 +145,16 @@ export async function finalizeGenerationTaskSuccess(
       const aspectRatio =
         tagged.operation === "generate" ? (tagged.payload.aspectRatio ?? null) : null;
       const imageSize = tagged.operation === "generate" ? (tagged.payload.imageSize ?? null) : null;
-      const creditsByImage = splitCreditsAcrossAssets(task.creditsReserved, input.images.length);
+      const automaticLayerize = isAutomaticLayerize(task, tagged);
+      const actualCredits = automaticLayerize
+        ? await settleLayerizeSuccessTx(tx, {
+            task,
+            tagged,
+            layerCount: input.images.length,
+          })
+        : task.creditsReserved;
+
+      const creditsByImage = splitCreditsAcrossAssets(actualCredits, input.images.length);
       const insertedImages = await tx
         .insert(aiImages)
         .values(
@@ -207,7 +219,9 @@ export async function finalizeGenerationTaskSuccess(
         throw new Error(`Task ${task.id} claim was lost before success finalization`);
       }
 
-      await consumeReservation(task.id, tx);
+      if (!automaticLayerize) {
+        await consumeReservation(task.id, tx);
+      }
       await grantQualifiedReferralRewardsForUser(task.userId, tx);
 
       await tx.insert(aiUsageHistory).values({
@@ -217,7 +231,7 @@ export async function finalizeGenerationTaskSuccess(
         operation: getOperationLabel(task.type, tagged),
         model: task.providerModel,
         provider: task.provider,
-        creditsCharged: task.creditsReserved,
+        creditsCharged: actualCredits,
         durationMs: input.durationMs,
         success: true,
       });
@@ -378,11 +392,17 @@ export async function finalizeGenerationTaskFailure(
       await refundCredits(
         {
           taskId: task.id,
-          refundType: getRefundCreditRecordTypeForTaskType(task.type),
+          refundType: getRefundCreditRecordTypeForTask(task),
           refundReason: "task_failed",
         },
         tx,
       );
+    }
+    if (task.creditsReservationStatus === "reserved" && task.creditsReserved === 0) {
+      await tx
+        .update(generationTasks)
+        .set({ creditsReservationStatus: "refunded" })
+        .where(eq(generationTasks.id, task.id));
     }
 
     // On failure we don't have requestPayload in scope (claim is pre-join);

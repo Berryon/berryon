@@ -1,11 +1,13 @@
 import {
   type EditVideo,
+  LAYERIZE_USER_CREDIT_CAP,
   type PlanTier,
   extractImageTaskPayload,
   extractVideoTaskPayload,
   quoteExpandCredits,
   quoteFixedOperationCredits,
   quoteImageCredits,
+  quoteLayerizeCredits,
   quoteUpscaleCredits,
   quoteVideoCredits,
   quoteVideoEditCredits,
@@ -98,7 +100,12 @@ async function quoteStoredGenerationTaskCredits(task: StoredGenerationTask) {
     }).finalCredits;
   }
   if (tagged.operation === "decompose") {
-    return quoteFixedOperationCredits("image-edit").finalCredits;
+    return tagged.metadata?.layerizeBilling?.complimentary
+      ? 0
+      : Math.min(
+          quoteLayerizeCredits({ mode: tagged.payload.mode }).finalCredits,
+          LAYERIZE_USER_CREDIT_CAP,
+        );
   }
   if (tagged.operation === "expand") {
     return quoteExpandCredits({

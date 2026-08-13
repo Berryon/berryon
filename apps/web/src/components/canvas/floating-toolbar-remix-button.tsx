@@ -23,7 +23,7 @@ export function FloatingToolbarRemixButton({
       data-canvas-remix-trigger
       onClick={onActivate}
       disabled={isChecking}
-      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
         isActive
           ? "bg-primary text-primary-foreground"
           : "bg-transparent text-foreground hover:bg-accent/80 disabled:cursor-wait disabled:text-muted-foreground"

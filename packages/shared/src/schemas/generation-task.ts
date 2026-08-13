@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decomposeProcessingModeSchema } from "./decompose-image";
 import { generationTaskRequestPayloadSchema } from "./generation-task-payload";
 
 export { generationTaskRequestPayloadSchema } from "./generation-task-payload";
@@ -32,12 +33,26 @@ export type GenerationTaskRequestPayload = z.infer<typeof generationTaskRequestP
 export const layerMetadataSchema = z.object({
   layerType: z.enum(["background", "subject"]),
   layerIndex: z.number().int().min(0),
+  decompositionStrategy: z
+    .enum(["seedream-layerize", "qwen-layered", "layerd", "gpt-reconstruction"])
+    .optional(),
+  processingMode: decomposeProcessingModeSchema.optional(),
+  name: z.string().optional(),
+  description: z.string().optional(),
   bbox: z.object({
     x: z.number().min(0).max(1),
     y: z.number().min(0).max(1),
     w: z.number().min(0).max(1),
     h: z.number().min(0).max(1),
   }),
+  quality: z
+    .object({
+      /** Visible alpha pixels divided by the cropped layer rectangle. */
+      alphaCoverage: z.number().min(0).max(1),
+      /** Cropped layer rectangle divided by the source canvas. */
+      bboxArea: z.number().min(0).max(1),
+    })
+    .optional(),
 });
 export type LayerMetadata = z.infer<typeof layerMetadataSchema>;
 

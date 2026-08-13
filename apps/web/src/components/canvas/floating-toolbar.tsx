@@ -13,7 +13,6 @@ import {
   SelectionForegroundIcon,
   SelectionIcon,
   SpinnerGapIcon,
-  StackSimpleIcon,
 } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useState } from "react";
@@ -26,6 +25,8 @@ import {
   createShapeId,
   useEditor,
 } from "tldraw";
+import { DecomposeToolbarAction } from "./decompose-toolbar-action";
+import { FloatingToolbarDivider } from "./floating-toolbar-divider";
 import { runDecompose } from "./floating-toolbar-handlers";
 import { FloatingToolbarRemixButton } from "./floating-toolbar-remix-button";
 import { FloatingToolbarVideoEditButton } from "./floating-toolbar-video-edit-button";
@@ -34,9 +35,7 @@ import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
 import type { CanvasRemixStatus } from "./use-canvas-remix-session";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
-
 type ToolbarShape = TLImageShape | TLVideoShape;
-
 interface FloatingToolbarProps {
   onStartCrop?: (shapeId: TLShapeId) => void;
   onStartExpand?: (shapeId: TLShapeId) => void;
@@ -378,120 +377,120 @@ export function FloatingToolbar({
         transform: "translateX(-50%)",
       }}
     >
-      <button
-        type="button"
-        onClick={handleCopy}
-        className={toolbarSecondaryButtonClassName}
-        title={isVideo ? t("floatingToolbar.duplicateVideo") : t("floatingToolbar.duplicateImage")}
-      >
-        <CopyIcon className="h-4 w-4" />
-        <span>{t("floatingToolbar.duplicate")}</span>
-      </button>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={handleCopy}
+          className={toolbarSecondaryButtonClassName}
+          title={
+            isVideo ? t("floatingToolbar.duplicateVideo") : t("floatingToolbar.duplicateImage")
+          }
+        >
+          <CopyIcon className="h-4 w-4" />
+          <span>{t("floatingToolbar.duplicate")}</span>
+        </button>
 
-      <MediaExportButton
-        isVideo={isVideo}
-        buttonClassName={toolbarSecondaryButtonClassName}
-        getSource={getSelectedExportSource}
-      />
+        <MediaExportButton
+          isVideo={isVideo}
+          buttonClassName={toolbarSecondaryButtonClassName}
+          getSource={getSelectedExportSource}
+        />
 
-      <button
-        type="button"
-        onClick={handleSaveToAssets}
-        disabled={isUploading || saveFromCanvas.isPending}
-        className={toolbarSecondaryButtonClassName}
-        title={t("floatingToolbar.saveToAssets")}
-      >
-        {saveFromCanvas.isPending ? (
-          <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-        ) : (
-          <FloppyDisk className="h-4 w-4" />
-        )}
-        <span>{t("floatingToolbar.saveToAssets")}</span>
-      </button>
+        <button
+          type="button"
+          onClick={handleSaveToAssets}
+          disabled={isUploading || saveFromCanvas.isPending}
+          className={toolbarSecondaryButtonClassName}
+          title={t("floatingToolbar.saveToAssets")}
+        >
+          {saveFromCanvas.isPending ? (
+            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+          ) : (
+            <FloppyDisk className="h-4 w-4" />
+          )}
+          <span>{t("floatingToolbar.saveToAssets")}</span>
+        </button>
+      </div>
 
-      {isVideo && <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} />}
-
-      {!isVideo && (
+      {isVideo ? (
         <>
-          <div className="h-5 w-px bg-border/80" />
+          <FloatingToolbarDivider />
+          <div className="flex items-center gap-1">
+            <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} />
+          </div>
+        </>
+      ) : (
+        <>
+          <FloatingToolbarDivider />
 
-          <FloatingToolbarRemixButton status={remixStatus} onActivate={onActivateRemix} />
+          <div className="flex items-center gap-1">
+            <FloatingToolbarRemixButton status={remixStatus} onActivate={onActivateRemix} />
 
-          <button
-            type="button"
-            onClick={handleAnnotationEdit}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            title={t("floatingToolbar.annotationEdit")}
-          >
-            <SelectionIcon className="h-4 w-4" />
-            <span>{t("floatingToolbar.annotationEdit")}</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleAnnotationEdit}
+              className={toolbarPrimaryButtonClassName}
+              title={t("floatingToolbar.annotationEdit")}
+            >
+              <SelectionIcon className="h-4 w-4" />
+              <span>{t("floatingToolbar.annotationEdit")}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleCrop}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            title={t("floatingToolbar.crop")}
-          >
-            <CropIcon className="h-4 w-4" />
-            <span>{t("floatingToolbar.crop")}</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleCrop}
+              className={toolbarPrimaryButtonClassName}
+              title={t("floatingToolbar.crop")}
+            >
+              <CropIcon className="h-4 w-4" />
+              <span>{t("floatingToolbar.crop")}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleExpand}
-            className={toolbarPrimaryButtonClassName}
-            title={t("floatingToolbar.selectExpand")}
-          >
-            <FrameCornersIcon className="h-4 w-4" />
-            <span>{t("floatingToolbar.expand")}</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleExpand}
+              className={toolbarPrimaryButtonClassName}
+              title={t("floatingToolbar.selectExpand")}
+            >
+              <FrameCornersIcon className="h-4 w-4" />
+              <span>{t("floatingToolbar.expand")}</span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={handleDecompose}
-            disabled={isUploading || isDecomposing}
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
-              isUploading || isDecomposing
-                ? "cursor-not-allowed text-muted-foreground"
-                : "bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            }`}
-            title={
-              isDecomposing
-                ? t("floatingToolbar.decomposing")
-                : isUploading
-                  ? t("floatingToolbar.decomposeUnavailableUploading")
-                  : t("floatingToolbar.decompose")
-            }
-          >
-            <StackSimpleIcon className="h-4 w-4" />
-            <span>{t("floatingToolbar.decompose")}</span>
-          </button>
+          <FloatingToolbarDivider />
 
-          <button
-            type="button"
-            onClick={handleRemoveBackground}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors bg-transparent text-foreground hover:bg-accent/80 hover:text-foreground"
-            title={`${t("floatingToolbar.removeBackgroundTitle")} · ${t(
-              "floatingToolbar.removeBackgroundCost",
-              {
-                count: quoteFixedOperationCredits("background-remove").finalCredits,
-              },
-            )}`}
-          >
-            <SelectionForegroundIcon className="h-4 w-4" />
-            <span>{t("floatingToolbar.removeBackground")}</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <DecomposeToolbarAction
+              isDecomposing={isDecomposing}
+              isUploading={isUploading}
+              onDecompose={handleDecompose}
+            />
 
-          <ToolbarDropdownButton
-            icon={<CornersOutIcon className="h-4 w-4" />}
-            label={t("floatingToolbar.upscale")}
-            options={getUpscaleOptions()}
-            onSelect={handleUpscale}
-            loading={isUpscaling}
-            buttonClassName={toolbarPrimaryButtonClassName}
-            title={t("floatingToolbar.selectUpscale")}
-          />
+            <button
+              type="button"
+              onClick={handleRemoveBackground}
+              className={toolbarPrimaryButtonClassName}
+              title={`${t("floatingToolbar.removeBackgroundTitle")} · ${t(
+                "floatingToolbar.removeBackgroundCost",
+                {
+                  count: quoteFixedOperationCredits("background-remove").finalCredits,
+                },
+              )}`}
+            >
+              <SelectionForegroundIcon className="h-4 w-4" />
+              <span>{t("floatingToolbar.removeBackground")}</span>
+            </button>
+
+            <ToolbarDropdownButton
+              icon={<CornersOutIcon className="h-4 w-4" />}
+              label={t("floatingToolbar.upscale")}
+              options={getUpscaleOptions()}
+              onSelect={handleUpscale}
+              loading={isUpscaling}
+              buttonClassName={toolbarPrimaryButtonClassName}
+              title={t("floatingToolbar.selectUpscale")}
+            />
+          </div>
         </>
       )}
     </div>

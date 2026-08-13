@@ -3,9 +3,9 @@
  * POST /ai-images/decompose
  *
  * Submits a decompose task to the generation queue and returns the created
- * task summary. The worker later runs Qwen-Image-Layered (via Replicate) +
- * Bria inpaint, uploads the layers to R2, and the finalized result appears
- * in aiImages + generation_tasks.results.
+ * task summary. The worker later runs Seedream 5 Pro Layerize on fal,
+ * uploads the returned layers to R2, and the finalized result appears in
+ * aiImages + generation_tasks.results.
  */
 
 import { zValidator } from "@hono/zod-validator";
@@ -16,16 +16,21 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
+import { getLayerizeBillingOfferStatus } from "../../lib/layerize-billing";
 import { getSessionOrMock } from "../../lib/mock-session";
-import { isReplicateConfigured } from "../../lib/replicate-decompose-adapter";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "./helpers";
 
-const decomposeRoute = new Hono().post(
-  "/",
-  zValidator("json", decomposeImageRequestSchema),
-  async (c) => {
+const decomposeRoute = new Hono()
+  .get("/offer", async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) {
+      return errors.unauthorized(c);
+    }
+    return ok(c, await getLayerizeBillingOfferStatus(session.user.id));
+  })
+  .post("/", zValidator("json", decomposeImageRequestSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);
@@ -33,7 +38,7 @@ const decomposeRoute = new Hono().post(
 
     const aiService = c.var.aiService;
 
-    if (!aiService.isConfigured() || !isReplicateConfigured()) {
+    if (!aiService.isConfigured()) {
       return errors.serviceUnavailable(c, "AI image decompose is not configured");
     }
 
@@ -72,7 +77,6 @@ const decomposeRoute = new Hono().post(
       const message = error instanceof Error ? error.message : "Failed to submit decompose task";
       return errors.internal(c, message);
     }
-  },
-);
+  });
 
 export default decomposeRoute;

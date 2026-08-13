@@ -162,7 +162,9 @@ export const settings = {
       upscale_refund: "Upscaling (Refund)",
       background_remove: "Background Removal",
       background_remove_refund: "Background Removal (Refund)",
-      decompose: "Layer Decomposition",
+      decompose: "Layer Split",
+      decompose_free: "Layer Split (First free)",
+      decompose_refund: "Layer Split (Refund)",
       video: "Video Generation",
       video_refund: "Video Generation (Refund)",
       manual_grant: "Credit Grant",
@@ -171,6 +173,16 @@ export const settings = {
       daily_expire: "Daily Credits Expired",
       subscription_grant: "Subscription Credits",
       subscription_expire: "Subscription Credits Expired",
+    },
+    decomposeDetails: {
+      reserved: "Temporary maximum reserved before processing",
+      settled: "{{count}} layers created; final charge: {{actual}} credits",
+      free: "{{count}} layers created at no charge; first-use benefit applied",
+      freeFallback: "First successful layer split at no charge",
+      returned:
+        "{{count}} layers created: {{actual}} credits charged and {{refunded}} unused credits returned",
+      returnedFallback: "Unused layer reservation returned after actual cost was calculated",
+      failed: "Fully returned because the layer split did not complete",
     },
   },
   storage: {

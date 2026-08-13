@@ -81,10 +81,76 @@ describe("runDecomposeLabExperiment", () => {
 
     expect(decomposeCalls).toEqual([{ imageUrl, numLayers: 6 }]);
     expect(result.numLayers).toBe(6);
+    expect(result.processingMode).toBe("fast");
     expect(result.results[0]).toMatchObject({
       strategy: "qwen-layered",
       status: "succeeded",
       providerRequestId: "fal-request-456",
+    });
+  });
+
+  it("forwards the explicit processing mode to Qwen", async () => {
+    const calls: Array<{ mode?: string }> = [];
+    const aiService = makePartialAiService({
+      async decomposeImage(params) {
+        calls.push({ mode: params.mode });
+        return {
+          totalDurationMs: 10,
+          layers: [
+            {
+              type: "background",
+              imageData: await makePng(8, 8, () => "#ffffff"),
+              mimeType: "image/png",
+              index: 0,
+              bbox: { x: 0, y: 0, w: 1, h: 1 },
+            },
+          ],
+        };
+      },
+    });
+
+    await runDecomposeLabExperiment({
+      imageUrl: "https://img.berryon.art/dev/decompose-lab/source.jpg",
+      strategies: ["qwen-layered"],
+      numLayers: 4,
+      processingMode: "quality",
+      aiService,
+    });
+
+    expect(calls).toEqual([{ mode: "quality" }]);
+  });
+
+  it("reports an unconfigured LayerD comparison without blocking Qwen", async () => {
+    const aiService = makePartialAiService({
+      async decomposeImage() {
+        return {
+          totalDurationMs: 10,
+          layers: [
+            {
+              type: "background",
+              imageData: await makePng(8, 8, () => "#ffffff"),
+              mimeType: "image/png",
+              index: 0,
+              bbox: { x: 0, y: 0, w: 1, h: 1 },
+            },
+          ],
+        };
+      },
+    });
+
+    const result = await runDecomposeLabExperiment({
+      imageUrl: "https://img.berryon.art/dev/decompose-lab/source.jpg",
+      strategies: ["qwen-layered", "layerd"],
+      numLayers: 4,
+      aiService,
+    });
+
+    expect(result.results.find((item) => item.strategy === "qwen-layered")?.status).toBe(
+      "succeeded",
+    );
+    expect(result.results.find((item) => item.strategy === "layerd")).toMatchObject({
+      status: "failed",
+      error: "LayerD service is not configured",
     });
   });
 

@@ -103,6 +103,11 @@ function LayerStrip({ layers }: { layers: LabLayer[] }) {
               <div className="mt-1 text-muted-foreground">
                 {layer.width} x {layer.height}
               </div>
+              {layer.quality ? (
+                <div className="mt-1 text-muted-foreground">
+                  alpha {(layer.quality.alphaCoverage * 100).toFixed(0)}%
+                </div>
+              ) : null}
             </div>
           </div>
         ))}
@@ -159,6 +164,16 @@ export function ResultPanel({ result }: { result: LabRunResult }) {
         </p>
       ) : null}
 
+      {result.timings ? (
+        <div className="mt-3 flex flex-wrap gap-2 text-muted-foreground text-xs">
+          {Object.entries(result.timings).map(([label, duration]) => (
+            <span key={label} className="rounded-md border border-border bg-background px-2 py-1">
+              {label}: {formatMs(duration)}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
       {result.error ? (
         <div className="mt-4 flex gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-red-200 text-sm">
           <WarningCircle className="mt-0.5 shrink-0" />
@@ -209,12 +224,14 @@ export function EvalSummary({ entries }: { entries: LabResultEntry[] }) {
               <th className="py-2 pr-3 text-left font-medium">Sample</th>
               <th className="px-3 py-2 text-left font-medium">Requested</th>
               <th className="px-3 py-2 text-left font-medium">Qwen</th>
+              <th className="px-3 py-2 text-left font-medium">LayerD</th>
               <th className="py-2 pl-3 text-left font-medium">Result</th>
             </tr>
           </thead>
           <tbody>
             {entries.map((entry) => {
               const qwen = entry.response.results.find((item) => item.strategy === "qwen-layered");
+              const layerd = entry.response.results.find((item) => item.strategy === "layerd");
               return (
                 <tr key={entry.id} className="border-border border-b last:border-0">
                   <td className="py-3 pr-3 font-medium">{entry.title}</td>
@@ -226,8 +243,13 @@ export function EvalSummary({ entries }: { entries: LabResultEntry[] }) {
                       ? `${qwen.status}, ${formatMs(qwen.durationMs)}, ${qwen.layers.length} layers`
                       : "-"}
                   </td>
+                  <td className="px-3 py-3 text-muted-foreground">
+                    {layerd
+                      ? `${layerd.status}, ${formatMs(layerd.durationMs)}, ${layerd.layers.length} layers`
+                      : "-"}
+                  </td>
                   <td className="py-3 pl-3 text-muted-foreground">
-                    {qwen?.status === "succeeded" ? "Succeeded" : "No successful run"}
+                    {entry.response.processingMode}
                   </td>
                 </tr>
               );

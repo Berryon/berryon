@@ -1,6 +1,7 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { api, unwrap } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CheckCircle, ImageSquare, Play, Stack, WarningCircle } from "@phosphor-icons/react";
@@ -12,6 +13,8 @@ import {
   type LabResponse,
   type LabResultEntry,
   type LabSample,
+  PROCESSING_MODES,
+  type ProcessingMode,
 } from "./decompose-lab-types";
 
 function getInitialSampleId() {
@@ -120,6 +123,8 @@ export function DecomposeLabPage() {
   const [isLoadingSamples, setIsLoadingSamples] = useState(false);
   const [selectedSampleId, setSelectedSampleId] = useState(getInitialSampleId);
   const [selectedNumLayers, setSelectedNumLayers] = useState<LabNumLayers>(4);
+  const [processingMode, setProcessingMode] = useState<ProcessingMode>("fast");
+  const [compareLayerD, setCompareLayerD] = useState(false);
   const [runsBySample, setRunsBySample] = useState<Record<string, LabResponse>>({});
   const [customImageUrl, setCustomImageUrl] = useState("");
   const [customRun, setCustomRun] = useState<LabResponse | null>(null);
@@ -178,9 +183,17 @@ export function DecomposeLabPage() {
   }, [customRun, runsBySample, samples]);
 
   const runImage = async (imageUrl: string) => {
+    const strategies = compareLayerD
+      ? (["seedream-layerize", "qwen-layered", "layerd"] as const)
+      : (["seedream-layerize", "qwen-layered"] as const);
     return (await unwrap(
       api.api.dev["decompose-lab"].run.$post({
-        json: { imageUrl, strategies: ["qwen-layered"], numLayers: selectedNumLayers },
+        json: {
+          imageUrl,
+          strategies: [...strategies],
+          numLayers: selectedNumLayers,
+          processingMode,
+        },
       }),
     )) as LabResponse;
   };
@@ -309,6 +322,39 @@ export function DecomposeLabPage() {
                 ))}
               </div>
             </div>
+            <div>
+              <div className="mb-2 text-muted-foreground text-sm">Processing budget</div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {PROCESSING_MODES.map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setProcessingMode(mode.id)}
+                    className={cn(
+                      "rounded-md border p-3 text-left transition-colors",
+                      processingMode === mode.id
+                        ? "border-primary/40 bg-primary/10"
+                        : "border-border bg-background hover:bg-muted/30",
+                    )}
+                  >
+                    <span className="block font-medium text-sm">{mode.label}</span>
+                    <span className="mt-1 block text-muted-foreground text-xs">{mode.detail}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label
+              className="flex items-center gap-2 text-sm"
+              htmlFor="decompose-lab-layerd-comparison"
+            >
+              <Switch
+                id="decompose-lab-layerd-comparison"
+                checked={compareLayerD}
+                onCheckedChange={setCompareLayerD}
+                aria-label="Run optional LayerD comparison in parallel"
+              />
+              <span>Run optional LayerD comparison in parallel</span>
+            </label>
             <label className="block" htmlFor="decompose-lab-custom-url">
               <span className="mb-1.5 block text-muted-foreground text-sm">Custom image URL</span>
               <Input

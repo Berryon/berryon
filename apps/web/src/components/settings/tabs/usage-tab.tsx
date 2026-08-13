@@ -57,7 +57,7 @@ export function UsageTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky top-0 z-10 w-[140px] bg-background">
+              <TableHead className="sticky top-0 z-10 w-[190px] bg-background">
                 {t("usage.columns.type")}
               </TableHead>
               <TableHead className="sticky top-0 z-10 bg-background">
@@ -94,27 +94,72 @@ export function UsageTab() {
               </TableRow>
             ) : (
               data?.records.map((record) => {
-                const isPositive = record.amount > 0;
                 const recordType = record.type as CreditRecordType;
+                const isPositive = record.amount > 0;
+                const isBenefit = isPositive || recordType === "decompose_free";
                 const label = t(`usage.recordTypes.${recordType}`, {
                   defaultValue: record.type,
                 });
                 const projectName = (record as typeof record & { projectName?: string | null })
                   .projectName;
+                const metadata = record.metadata as Record<string, unknown> | null;
+                const actualLayerCount =
+                  typeof metadata?.actualLayerCount === "number" ? metadata.actualLayerCount : null;
+                const actualAmount =
+                  typeof metadata?.actualAmount === "number" ? metadata.actualAmount : null;
+                const refundedAmount =
+                  typeof metadata?.refundedAmount === "number" ? metadata.refundedAmount : null;
+                const refundReason =
+                  typeof metadata?.refundReason === "string" ? metadata.refundReason : null;
+                let detail: string | null = null;
+                if (recordType === "decompose_free") {
+                  detail =
+                    actualLayerCount === null
+                      ? t("usage.decomposeDetails.freeFallback")
+                      : t("usage.decomposeDetails.free", { count: actualLayerCount });
+                } else if (recordType === "decompose") {
+                  detail =
+                    actualLayerCount === null || actualAmount === null
+                      ? t("usage.decomposeDetails.reserved")
+                      : t("usage.decomposeDetails.settled", {
+                          actual: actualAmount,
+                          count: actualLayerCount,
+                        });
+                } else if (recordType === "decompose_refund") {
+                  if (refundReason === "task_failed") {
+                    detail = t("usage.decomposeDetails.failed");
+                  } else {
+                    detail =
+                      actualLayerCount === null || actualAmount === null || refundedAmount === null
+                        ? t("usage.decomposeDetails.returnedFallback")
+                        : t("usage.decomposeDetails.returned", {
+                            actual: actualAmount,
+                            count: actualLayerCount,
+                            refunded: refundedAmount,
+                          });
+                  }
+                }
 
                 return (
                   <TableRow key={record.id}>
                     <TableCell>
-                      <Badge variant={isPositive ? "default" : "secondary"} className="text-xs">
-                        {label}
-                      </Badge>
+                      <div className="space-y-1">
+                        <Badge variant={isBenefit ? "default" : "secondary"} className="text-xs">
+                          {label}
+                        </Badge>
+                        {detail && (
+                          <p className="max-w-[220px] text-xs leading-4 text-muted-foreground">
+                            {detail}
+                          </p>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="max-w-[240px] truncate text-sm text-muted-foreground">
                       {projectName || "—"}
                     </TableCell>
                     <TableCell
                       className={`text-right font-mono text-sm font-medium ${
-                        isPositive ? "text-[#22C55E]" : "text-foreground"
+                        isBenefit ? "text-[#22C55E]" : "text-foreground"
                       }`}
                     >
                       {isPositive ? "+" : ""}

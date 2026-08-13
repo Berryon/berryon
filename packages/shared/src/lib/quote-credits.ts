@@ -14,9 +14,11 @@ import type {
   VideoResolution,
 } from "../schemas/ai-image";
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
+import type { DecomposeProcessingMode } from "../schemas/decompose-image";
 
 export type FixedOperationPricingId =
   | "image-edit"
+  | "image-layerize"
   | "image-expand"
   | "image-upscale"
   | "background-remove";
@@ -264,6 +266,33 @@ export function quoteFixedOperationCredits(operation: FixedOperationPricingId): 
   return buildQuote({
     profileId: profile.id,
     baseCredits: profile.baseCredits,
+  });
+}
+
+const SEEDREAM_LAYERIZE_1K_COST_PER_LAYER_USD = 0.03375;
+const SEEDREAM_LAYERIZE_2K_COST_PER_LAYER_USD = 0.0675;
+export const SEEDREAM_LAYERIZE_MAX_LAYERS = 17;
+/** Maximum credits charged to a user for one Layerize task. */
+export const LAYERIZE_USER_CREDIT_CAP = 32;
+
+export function quoteLayerizeCredits(input: {
+  layerCount?: number;
+  mode?: DecomposeProcessingMode;
+}): CreditQuote {
+  const profile = getPricingProfile("image-layerize");
+  const layerCount = Math.max(
+    1,
+    Math.min(SEEDREAM_LAYERIZE_MAX_LAYERS, input.layerCount ?? SEEDREAM_LAYERIZE_MAX_LAYERS),
+  );
+  const costPerLayer =
+    input.mode === "quality"
+      ? SEEDREAM_LAYERIZE_2K_COST_PER_LAYER_USD
+      : SEEDREAM_LAYERIZE_1K_COST_PER_LAYER_USD;
+  const credits = creditsFromUsdCost(costPerLayer * layerCount, profile.roundingUnit);
+
+  return buildQuote({
+    profileId: profile.id,
+    baseCredits: credits,
   });
 }
 

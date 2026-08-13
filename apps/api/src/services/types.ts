@@ -3,6 +3,7 @@
  * These interfaces allow for easy mocking in tests
  */
 
+import type { DecomposeProcessingMode } from "@repo/shared";
 import type {
   EditVideoParams,
   ExpandImageParams,
@@ -40,6 +41,8 @@ export interface IAIService {
   decomposeImage(params: {
     imageUrl: string;
     numLayers?: number;
+    mode?: DecomposeProcessingMode;
+    strategy?: "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }): Promise<{
     layers: Array<{
@@ -48,9 +51,21 @@ export interface IAIService {
       mimeType: string;
       index: number;
       bbox: { x: number; y: number; w: number; h: number };
+      quality?: {
+        alphaCoverage: number;
+        bboxArea: number;
+      };
+      name?: string;
+      description?: string;
     }>;
     totalDurationMs: number;
     providerRequestId?: string;
+    strategy?: "seedream-layerize" | "qwen-layered";
+    timings?: {
+      decompositionMs: number;
+      postprocessMs: number;
+      backgroundUpscaleMs: number;
+    };
   }>;
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
   editVideo(params: EditVideoParams): Promise<GenerateVideoResult>;

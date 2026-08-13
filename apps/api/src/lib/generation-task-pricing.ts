@@ -20,10 +20,12 @@ import type {
   UpscaleImageTaskPayload,
 } from "@repo/shared";
 import {
+  LAYERIZE_USER_CREDIT_CAP,
   getImageModelConfig,
   quoteExpandCredits,
   quoteFixedOperationCredits,
   quoteImageCredits,
+  quoteLayerizeCredits,
   quoteUpscaleCredits,
   quoteVideoCredits,
   quoteVideoEditCredits,
@@ -37,7 +39,7 @@ import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
 // the user's request — the route has no choice — so they're hard-coded here.
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
-export const DECOMPOSE_PROVIDER_MODEL = "qwen-image-layered";
+export const DECOMPOSE_PROVIDER_MODEL = "bytedance/seedream/v5/pro/layerize";
 export const EXPAND_MODEL_ID = getDefaultExpandModelId();
 
 export type SubmitGenerationTaskType =
@@ -70,8 +72,7 @@ export type SubmitGenerationRequest =
   | { type: "image_decompose"; request: DecomposeImageRequest; metadata?: GenerationTaskMetadata };
 
 export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
-  // upscale / bg_remove piggyback on "generation" credit records — they share
-  // the image finalize path and users see them as image operations.
+  if (type === "image_decompose") return "decompose";
   return type === "video_generate" || type === "video_edit" ? "video" : "generation";
 }
 
@@ -145,8 +146,10 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
   }
 
   if (input.type === "image_decompose") {
-    // decompose is priced like a generic image-edit op.
-    return quoteFixedOperationCredits("image-edit").finalCredits;
+    return Math.min(
+      quoteLayerizeCredits({ mode: input.request.mode }).finalCredits,
+      LAYERIZE_USER_CREDIT_CAP,
+    );
   }
 
   if (input.type === "image_expand") {
@@ -221,7 +224,11 @@ export function buildRequestPayload(
     };
   }
   if (input.type === "image_decompose") {
-    return { operation: "decompose", payload: input.request };
+    return {
+      operation: "decompose",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
+    };
   }
   if (input.type === "image_expand") {
     return {

@@ -238,6 +238,7 @@ async function executeRefund(
       balanceAfter,
       metadata: {
         taskId: params.taskId,
+        projectId: task.projectId,
         refundDaily,
         refundSubscription,
         refundPermanent,
@@ -292,6 +293,111 @@ export async function consumeReservation(taskId: string, tx?: CreditExecutor): P
     return;
   }
   await db.transaction(run);
+}
+
+/**
+ * Settle a reservation for a lower final amount and return the unused portion
+ * to the original credit pools. Intended for providers whose final price is
+ * only known after completion (for example, per-output layer billing).
+ */
+export async function settleReservation(
+  params: {
+    taskId: string;
+    actualAmount: number;
+    refundType: CreditRecordType;
+    metadata?: Record<string, unknown>;
+  },
+  tx?: CreditExecutor,
+): Promise<{ actualAmount: number; refundedAmount: number } | null> {
+  const run = async (executor: CreditExecutor) => {
+    const [task] = await executor
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, params.taskId))
+      .for("update");
+
+    if (!task || task.creditsReservationStatus !== "reserved") return null;
+
+    const actualAmount = Math.max(0, Math.min(task.creditsReserved, params.actualAmount));
+    const refundedAmount = task.creditsReserved - actualAmount;
+    if (refundedAmount === 0) {
+      await executor
+        .update(generationTasks)
+        .set({ creditsReservationStatus: "consumed" })
+        .where(eq(generationTasks.id, task.id));
+      return { actualAmount, refundedAmount };
+    }
+
+    await ensureDailyGranted(executor, task.userId);
+    const u = await ensureSubscriptionAllowance(executor, task.userId);
+
+    // Refund in reverse reservation order so the portion retained as the
+    // actual charge preserves the original daily-first spending policy.
+    const sourceRefundPermanent = Math.min(refundedAmount, task.creditsFromPermanent);
+    const afterPermanent = refundedAmount - sourceRefundPermanent;
+    const sourceRefundSubscription = Math.min(afterPermanent, task.creditsFromSubscription);
+    const sourceRefundDaily = afterPermanent - sourceRefundSubscription;
+    const reserveDateLocal = formatLocalDate(task.createdAt, u.timezone);
+    const todayLocal = formatLocalDate(new Date(), u.timezone);
+    const crossedDay = reserveDateLocal !== todayLocal;
+    const crossedSubscriptionPeriod = !isDateInCurrentSubscriptionPeriod(task.createdAt, u);
+    const refundDaily = crossedDay ? 0 : sourceRefundDaily;
+    const refundSubscription = crossedSubscriptionPeriod ? 0 : sourceRefundSubscription;
+    const refundPermanent =
+      sourceRefundPermanent +
+      (crossedDay ? sourceRefundDaily : 0) +
+      (crossedSubscriptionPeriod ? sourceRefundSubscription : 0);
+    const balanceBefore = u.credits;
+    const balanceAfter = balanceBefore + refundedAmount;
+
+    await executor
+      .update(user)
+      .set({
+        dailyBalance: u.daily_balance + refundDaily,
+        subscriptionBalance: u.subscription_balance + refundSubscription,
+        permanentBalance: u.permanent_balance + refundPermanent,
+        credits: balanceAfter,
+        updatedAt: new Date(),
+      })
+      .where(eq(user.id, task.userId));
+
+    await executor
+      .update(generationTasks)
+      .set({
+        creditsReserved: actualAmount,
+        creditsFromDaily: task.creditsFromDaily - sourceRefundDaily,
+        creditsFromSubscription: task.creditsFromSubscription - sourceRefundSubscription,
+        creditsFromPermanent: task.creditsFromPermanent - sourceRefundPermanent,
+        creditsReservationStatus: "consumed",
+      })
+      .where(eq(generationTasks.id, task.id));
+
+    await writeCreditRecord(executor, {
+      userId: task.userId,
+      type: params.refundType,
+      amount: refundedAmount,
+      balanceBefore,
+      balanceAfter,
+      metadata: {
+        ...(params.metadata ?? {}),
+        taskId: task.id,
+        reservedAmount: task.creditsReserved,
+        actualAmount,
+        refundedAmount,
+        refundDaily,
+        refundSubscription,
+        refundPermanent,
+        crossedDay,
+        crossedSubscriptionPeriod,
+        refundReason: "unused_layer_reservation",
+      },
+    });
+
+    return { actualAmount, refundedAmount };
+  };
+
+  if (tx) return run(tx);
+  return db.transaction(run);
 }
 
 /**

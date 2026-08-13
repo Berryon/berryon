@@ -1,7 +1,8 @@
-export type StrategyId = "qwen-layered";
+export type StrategyId = "seedream-layerize" | "qwen-layered" | "layerd";
 export type RunStatus = "succeeded" | "failed";
 export type LayerType = "background" | "subject";
 export type LabNumLayers = 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type ProcessingMode = "fast" | "quality";
 
 export type LabLayer = {
   id: string;
@@ -13,6 +14,10 @@ export type LabLayer = {
   width: number;
   height: number;
   areaPercent: number;
+  quality?: {
+    alphaCoverage: number;
+    bboxArea: number;
+  };
 };
 
 export type LabArtifact = {
@@ -35,11 +40,16 @@ export type LabRunResult = {
   providerRequestId?: string;
   error?: string;
   warnings?: string[];
+  timings?: Record<string, number>;
 };
 
 export type LabResponse = {
   imageUrl: string;
   numLayers: LabNumLayers;
+  processingMode: ProcessingMode;
+  capabilities: {
+    layerdConfigured: boolean;
+  };
   startedAt: string;
   totalDurationMs: number;
   results: LabRunResult[];
@@ -66,3 +76,11 @@ export type LabResultEntry = {
 };
 
 export const LAYER_OPTIONS: LabNumLayers[] = [2, 3, 4, 5, 6, 7, 8];
+export const PROCESSING_MODES: Array<{
+  id: ProcessingMode;
+  label: string;
+  detail: string;
+}> = [
+  { id: "fast", label: "Fast", detail: "Seedream automatic layers at 1K" },
+  { id: "quality", label: "Quality", detail: "Seedream automatic layers at 2K" },
+];

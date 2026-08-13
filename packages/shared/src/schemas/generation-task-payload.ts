@@ -96,10 +96,17 @@ export const generationTaskAgentOriginSchema = z.object({
 });
 export type GenerationTaskAgentOrigin = z.infer<typeof generationTaskAgentOriginSchema>;
 
+export const generationTaskLayerizeBillingSchema = z.object({
+  complimentary: z.boolean(),
+  userChargeCap: z.number().int().nonnegative(),
+});
+export type GenerationTaskLayerizeBilling = z.infer<typeof generationTaskLayerizeBillingSchema>;
+
 export const generationTaskMetadataSchema = z.object({
   marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
   agent: generationTaskAgentOriginSchema.optional(),
+  layerizeBilling: generationTaskLayerizeBillingSchema.optional(),
 });
 export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;
 
@@ -128,6 +135,7 @@ export type TaggedBgRemovePayload = z.infer<typeof taggedBgRemovePayloadSchema>;
 
 export const taggedDecomposePayloadSchema = z.object({
   operation: z.literal("decompose"),
+  metadata: generationTaskMetadataSchema.optional(),
   payload: decomposeImageRequestSchema,
 });
 export type TaggedDecomposePayload = z.infer<typeof taggedDecomposePayloadSchema>;

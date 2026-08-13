@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const decomposeProcessingModeSchema = z.enum(["fast", "quality"]);
+export type DecomposeProcessingMode = z.infer<typeof decomposeProcessingModeSchema>;
+
 /**
  * Request schema for POST /api/ai-images/decompose
  * Requires an R2 URL (not base64) so the backend can forward the URL
@@ -8,6 +11,11 @@ import { z } from "zod";
 export const decomposeImageRequestSchema = z.object({
   projectId: z.string().uuid(),
   imageUrl: z.string().url(),
+  /**
+   * Fast is the product default: automatic semantic layer planning at 1K
+   * with fast prompt enhancement. Quality requests the provider's 2K tier.
+   */
+  mode: decomposeProcessingModeSchema.optional(),
 });
 
 export type DecomposeImageRequest = z.infer<typeof decomposeImageRequestSchema>;

@@ -18,6 +18,7 @@ export type PricingProfileId =
   | "video-happy-horse"
   | "video-edit-happy-horse"
   | "image-edit"
+  | "image-layerize"
   | "image-expand"
   | "image-upscale"
   | "background-remove";
@@ -343,6 +344,14 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   "image-edit": {
     id: "image-edit",
     baseCredits: creditsFromUsdCost(0.08),
+    roundingUnit: 2,
+  },
+  // Seedream 5 Pro Layerize bills per generated layer. This profile describes
+  // provider-equivalent cost; product billing reserves at most 32 user credits,
+  // settles from the returned layer count, and sponsors any cost above the cap.
+  "image-layerize": {
+    id: "image-layerize",
+    baseCredits: creditsFromUsdCost(0.03375 * 17),
     roundingUnit: 2,
   },
   // Expand uses Flux 2 Pro Outpaint. The real quote is output-MP based in

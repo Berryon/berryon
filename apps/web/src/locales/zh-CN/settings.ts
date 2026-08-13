@@ -161,6 +161,8 @@ export const settings = {
       background_remove: "背景去除",
       background_remove_refund: "背景去除（退还）",
       decompose: "图层拆分",
+      decompose_free: "图层拆分（首次免费）",
+      decompose_refund: "图层拆分（退款）",
       video: "视频生成",
       video_refund: "视频生成（退还）",
       manual_grant: "手动赠送",
@@ -169,6 +171,16 @@ export const settings = {
       daily_expire: "每日算力过期",
       subscription_grant: "会员算力",
       subscription_expire: "会员算力过期",
+    },
+    decomposeDetails: {
+      reserved: "处理前暂时冻结的最高额度",
+      settled: "实际生成 {{count}} 个图层，最终扣 {{actual}} 算力",
+      free: "成功生成 {{count}} 个图层，已使用首次免费福利",
+      freeFallback: "首次成功拆分免费，未扣除算力",
+      returned:
+        "实际生成 {{count}} 个图层，最终扣 {{actual}} 算力；未使用的 {{refunded}} 算力已退还",
+      returnedFallback: "按实际图层数结算后，退回未使用的冻结额度",
+      failed: "图层拆分未完成，因此全额退回",
     },
   },
   storage: {

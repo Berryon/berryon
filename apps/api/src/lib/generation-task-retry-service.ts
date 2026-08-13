@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks } from "../db/schema";
@@ -14,6 +15,12 @@ import {
   reserveCreditsForTaskTx,
 } from "./generation-task-service-helpers";
 import type { ProviderAvailabilityService } from "./image-provider-routing";
+import {
+  getLayerizeBillingFromPayload,
+  markComplimentaryReservationTx,
+  resolveLayerizeBillingForSubmissionTx,
+  withLayerizeBillingMetadata,
+} from "./layerize-billing";
 
 export async function retryGenerationTasks(input: {
   userId: string;
@@ -62,11 +69,25 @@ export async function retryGenerationTasks(input: {
         });
       }
 
-      const { provider, creditsToReserve } = await prepareStoredGenerationTaskSubmission({
+      const prepared = await prepareStoredGenerationTaskSubmission({
         task,
         aiService: input.aiService,
         effectiveTier: plan.effectiveTier,
       });
+      const provider = prepared.provider;
+      const isLayerize = getLayerizeBillingFromPayload(task.requestPayload) !== null;
+      const layerizeBilling = isLayerize
+        ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
+        : null;
+      const creditsToReserve = layerizeBilling
+        ? layerizeBilling.complimentary
+          ? 0
+          : LAYERIZE_USER_CREDIT_CAP
+        : prepared.creditsToReserve;
+      const requestPayload =
+        layerizeBilling && "operation" in task.requestPayload
+          ? withLayerizeBillingMetadata(task.requestPayload, layerizeBilling)
+          : task.requestPayload;
       const taskId = randomUUID();
       const [insertedTask] = await tx
         .insert(generationTasks)
@@ -78,25 +99,29 @@ export async function retryGenerationTasks(input: {
           source: task.source,
           status: "queued",
           priority: plan.entitlements.queuePriority,
-          requestPayload: task.requestPayload,
+          requestPayload,
           provider,
           providerModel: task.providerModel,
         })
         .returning();
 
       try {
-        await reserveCreditsForTaskTx(tx, {
-          userId: input.userId,
-          taskId,
-          amount: creditsToReserve,
-          type: getCreditRecordTypeForTaskType(task.type),
-          metadata: {
-            ...(task.projectId ? { projectId: task.projectId } : {}),
-            taskType: task.type,
-            provider,
-            providerModel: task.providerModel,
-          },
-        });
+        if (creditsToReserve === 0 && layerizeBilling?.complimentary) {
+          await markComplimentaryReservationTx(tx, taskId);
+        } else {
+          await reserveCreditsForTaskTx(tx, {
+            userId: input.userId,
+            taskId,
+            amount: creditsToReserve,
+            type: layerizeBilling ? "decompose" : getCreditRecordTypeForTaskType(task.type),
+            metadata: {
+              ...(task.projectId ? { projectId: task.projectId } : {}),
+              taskType: task.type,
+              provider,
+              providerModel: task.providerModel,
+            },
+          });
+        }
       } catch (error) {
         if (error instanceof Error && error.message === "Insufficient credits") {
           throw new GenerationTaskSubmissionError(

@@ -17,6 +17,7 @@ import {
   finalizeDecomposeTask,
   finalizeFailedDecomposeTask,
 } from "./generation-task-finalize";
+import { refreshLayerizeOfferForTask } from "./generation-task-layerize-offer";
 import {
   type CanvasGenerationTask,
   type GenerationTaskStoreUpdate,
@@ -228,10 +229,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       return;
     }
 
-    let creditsMayHaveChanged = false;
-    // Capture terminal transitions so we can fire side effects exactly once
-    // per task (e.g. decompose finalization). We collect inside the setter
-    // (where we have both `prev` and `next`) and dispatch after.
+    let creditsMayHaveChanged = false; // Dispatch terminal side effects after the state update.
     const newlySucceeded: CanvasGenerationTask[] = [];
     const newlyFailed: CanvasGenerationTask[] = [];
 
@@ -239,10 +237,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       const next = new Map(state.tasks);
 
       for (const task of tasks) {
-        // Write guard: drop tasks that belong to a different project. This
-        // protects against stale network responses that resolve after the
-        // user has switched projects. When currentProjectId is null (initial
-        // load before setProjectId fires) we allow all tasks through.
+        // Drop stale responses from another project; allow all before a project is selected.
         if (state.currentProjectId && task.projectId !== state.currentProjectId) {
           console.warn("[generation-task-store] dropped task for non-current project", {
             taskId: task.id,
@@ -281,6 +276,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         const op = getTaskOperation(task);
         if (op === "decompose") {
           finalizeDecomposeTask(task, store);
+          refreshLayerizeOfferForTask(task);
         }
       }
     }
@@ -293,6 +289,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         // browseProjectTasks on page reload don't re-fire the toast.
         if (op === "decompose" && store.decomposeContext.has(task.id)) {
           finalizeFailedDecomposeTask(task, store);
+          refreshLayerizeOfferForTask(task);
         }
       }
     }
@@ -404,6 +401,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
       const task = json.data.task;
       get().upsertTasks([task]);
+      refreshLayerizeOfferForTask(task);
       return task;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:floatingToolbar.decomposeFailed")));
@@ -468,6 +466,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
       const tasks = json.data.tasks;
       get().upsertTasks(tasks);
+      tasks.forEach(refreshLayerizeOfferForTask);
       return tasks;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.cancelFailed")));
@@ -491,6 +490,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
       const tasks = json.data.tasks;
       get().upsertTasks(tasks);
+      tasks.forEach(refreshLayerizeOfferForTask);
       return tasks;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.retryFailed")));

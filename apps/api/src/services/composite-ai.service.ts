@@ -111,6 +111,8 @@ export class CompositeAIService implements IAIService {
   async decomposeImage(params: {
     imageUrl: string;
     numLayers?: number;
+    mode?: import("@repo/shared").DecomposeProcessingMode;
+    strategy?: "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }) {
     if (!this.fal) {

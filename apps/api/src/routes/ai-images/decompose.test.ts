@@ -60,9 +60,6 @@ function createTestApp(overrides?: {
 
 const imageUrl = "https://img.berryon.art/projects/p/images/orig.png";
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
-const originalReplicateApiToken = process.env.REPLICATE_API_TOKEN;
-const originalEnvReplicateApiToken = env.REPLICATE_API_TOKEN;
-
 describe("AI Image Decompose Route", () => {
   let testUser: { id: string; credits: number };
   let testProject: { id: string };
@@ -76,20 +73,6 @@ describe("AI Image Decompose Route", () => {
       dailyGrantedAt: TODAY_LOCAL,
     });
     testProject = await createTestProject(testUser.id);
-    process.env.REPLICATE_API_TOKEN = "replicate-test-token";
-  });
-
-  afterEach(() => {
-    if (originalReplicateApiToken === undefined) {
-      Reflect.deleteProperty(process.env, "REPLICATE_API_TOKEN");
-    } else {
-      process.env.REPLICATE_API_TOKEN = originalReplicateApiToken;
-    }
-    if (originalEnvReplicateApiToken === undefined) {
-      Reflect.deleteProperty(env, "REPLICATE_API_TOKEN");
-    } else {
-      env.REPLICATE_API_TOKEN = originalEnvReplicateApiToken;
-    }
   });
 
   describe("POST /decompose", () => {
@@ -112,7 +95,7 @@ describe("AI Image Decompose Route", () => {
         type: "image_generate",
         status: "queued",
         provider: "fal",
-        providerModel: "qwen-image-layered",
+        providerModel: "bytedance/seedream/v5/pro/layerize",
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -135,7 +118,7 @@ describe("AI Image Decompose Route", () => {
       });
     });
 
-    it("reserves 12 credits (image-edit pricing) on the submitted task", async () => {
+    it("submits the first layerize attempt without reserving credits", async () => {
       const { app } = createTestApp();
 
       const res = await app.request("/decompose", {
@@ -146,28 +129,67 @@ describe("AI Image Decompose Route", () => {
 
       expect(res.status).toBe(201);
       const json: AnyJson = await res.json();
-      expect(json.data.task.creditsReserved).toBe(12);
+      expect(json.data.task.creditsReserved).toBe(0);
       expect(json.data.task.creditsReservationStatus).toBe("reserved");
+      expect(json.data.task.requestPayload).toMatchObject({
+        metadata: {
+          layerizeBilling: {
+            complimentary: true,
+            userChargeCap: 0,
+          },
+        },
+      });
+    });
+
+    it("reserves at most 32 credits while another complimentary attempt is active", async () => {
+      const { app } = createTestApp();
+      const request = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      };
+
+      const first = await app.request("/decompose", request);
+      expect(first.status).toBe(201);
+
+      const second = await app.request("/decompose", request);
+      expect(second.status).toBe(201);
+      const json: AnyJson = await second.json();
+      expect(json.data.task.creditsReserved).toBe(32);
+      expect(json.data.task.requestPayload).toMatchObject({
+        metadata: {
+          layerizeBilling: {
+            complimentary: false,
+            userChargeCap: 32,
+          },
+        },
+      });
+    });
+
+    it("reports the complimentary offer status", async () => {
+      const { app } = createTestApp();
+      const available = await app.request("/decompose/offer");
+      expect(available.status).toBe(200);
+      await expect(available.json()).resolves.toMatchObject({
+        data: { complimentaryAvailable: true, userChargeCap: 32 },
+      });
+
+      await app.request("/decompose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
+      });
+
+      const claimed = await app.request("/decompose/offer");
+      await expect(claimed.json()).resolves.toMatchObject({
+        data: { complimentaryAvailable: false, userChargeCap: 32 },
+      });
     });
 
     it("returns 503 when AI service is not configured", async () => {
       const { aiService, r2Service } = createMockServices();
       aiService.setConfigured(false);
       const { app } = createTestApp({ aiService, r2Service });
-
-      const res = await app.request("/decompose", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId: testProject.id, imageUrl }),
-      });
-
-      expect(res.status).toBe(503);
-    });
-
-    it("returns 503 when Replicate is not configured", async () => {
-      Reflect.deleteProperty(process.env, "REPLICATE_API_TOKEN");
-      Reflect.deleteProperty(env, "REPLICATE_API_TOKEN");
-      const { app } = createTestApp();
 
       const res = await app.request("/decompose", {
         method: "POST",
@@ -222,7 +244,7 @@ describe("AI Image Decompose Route", () => {
           payload: { projectId: opts.projectId, imageUrl },
         },
         provider: "fal",
-        providerModel: "qwen-image-layered",
+        providerModel: "bytedance/seedream/v5/pro/layerize",
         creditsReserved: 8,
         creditsReservationStatus: "reserved",
         attemptCount: 1,
@@ -236,7 +258,7 @@ describe("AI Image Decompose Route", () => {
         status: "running",
         type: "image_generate",
         provider: "fal",
-        providerModel: "qwen-image-layered",
+        providerModel: "bytedance/seedream/v5/pro/layerize",
         providerTaskId: null,
         creditsReserved: 8,
         requestPayload: {
@@ -299,7 +321,7 @@ describe("AI Image Decompose Route", () => {
 
       // Provider was called exactly once with the route-supplied imageUrl.
       expect(aiService.getDecomposeCalls()).toHaveLength(1);
-      expect(aiService.getDecomposeCalls()[0]).toMatchObject({ imageUrl });
+      expect(aiService.getDecomposeCalls()[0]).toMatchObject({ imageUrl, mode: "fast" });
       // R2 received one upload per layer.
       expect(r2Service.getUploadCalls()).toHaveLength(3);
 
@@ -315,6 +337,8 @@ describe("AI Image Decompose Route", () => {
       expect(taskResults).toHaveLength(3);
       expect(taskResults?.[0]?.layerMetadata?.layerType).toBe("background");
       expect(taskResults?.[0]?.layerMetadata?.layerIndex).toBe(0);
+      expect(taskResults?.[0]?.layerMetadata?.decompositionStrategy).toBe("seedream-layerize");
+      expect(taskResults?.[0]?.layerMetadata?.processingMode).toBe("fast");
       expect(taskResults?.[1]?.layerMetadata?.layerType).toBe("subject");
       expect(taskResults?.[1]?.layerMetadata?.layerIndex).toBe(1);
       expect(taskResults?.[2]?.layerMetadata?.layerType).toBe("subject");
@@ -348,7 +372,7 @@ describe("AI Image Decompose Route", () => {
       expect(result).toEqual({
         status: "failed",
         errorCode: "DECOMPOSE_NO_SUBJECT",
-        errorMessage: "Qwen-Image-Layered returned no layers",
+        errorMessage: "Layer decomposition provider returned no layers",
       });
 
       const [finalTask] = await db

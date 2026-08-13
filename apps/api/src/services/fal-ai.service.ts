@@ -63,9 +63,14 @@ export class FalAIService implements IAIService {
   async decomposeImage(params: {
     imageUrl: string;
     numLayers?: number;
+    mode?: import("@repo/shared").DecomposeProcessingMode;
+    strategy?: "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }): ReturnType<IAIService["decomposeImage"]> {
-    const { decomposeImageViaFal } = await import("../lib/decompose");
+    const { decomposeImageViaFal, decomposeImageViaQwen } = await import("../lib/decompose");
+    if (params.strategy === "qwen-layered") {
+      return decomposeImageViaQwen(params);
+    }
     return decomposeImageViaFal(params);
   }
 

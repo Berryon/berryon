@@ -16,8 +16,11 @@ describe("generation task refund lifecycle", () => {
     accountId: string;
     projectId: string;
     providerModel: string;
+    reservedCredits?: number;
+    refundType?: "generation_refund" | "decompose_refund";
   }) {
     const db = getDb();
+    const reservedCredits = input.reservedCredits ?? 12;
 
     await db
       .update(generationTasks)
@@ -54,7 +57,7 @@ describe("generation task refund lifecycle", () => {
       .from(generationTasks)
       .where(eq(generationTasks.id, input.taskId));
     expect(storedTask.creditsReservationStatus).toBe("refunded");
-    expect(storedTask.creditsFromPermanent).toBe(12);
+    expect(storedTask.creditsFromPermanent).toBe(reservedCredits);
 
     const records = await db
       .select()
@@ -62,8 +65,12 @@ describe("generation task refund lifecycle", () => {
       .where(eq(creditRecords.userId, input.accountId))
       .orderBy(asc(creditRecords.createdAt));
     expect(records).toHaveLength(2);
-    expect(records.map((record) => record.amount)).toEqual([-12, 12]);
-    expect(records[1]?.type).toBe("generation_refund");
+    expect(records.map((record) => record.amount)).toEqual([-reservedCredits, reservedCredits]);
+    expect(records[1]?.type).toBe(input.refundType ?? "generation_refund");
+    expect(records[1]?.metadata).toMatchObject({
+      projectId: input.projectId,
+      refundReason: "task_failed",
+    });
   }
 
   it("refunds reserved credits after fal image generation failure", async () => {
@@ -120,13 +127,58 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    expect(task.creditsReserved).toBe(12);
+    expect(task.creditsReserved).toBe(0);
 
-    await expectFailedTaskRefunds({
-      taskId,
-      accountId: account.id,
+    const db = getDb();
+    await db
+      .update(generationTasks)
+      .set({
+        status: "running",
+        attemptCount: 1,
+        startedAt: new Date(),
+        heartbeatAt: new Date(),
+      })
+      .where(eq(generationTasks.id, taskId));
+
+    await finalizeGenerationTaskFailure(
+      {
+        id: taskId,
+        projectId: project.id,
+        userId: account.id,
+        type: "image_generate",
+        provider: "fal",
+        providerModel: "bytedance/seedream/v5/pro/layerize",
+        attemptCount: 1,
+      },
+      {
+        errorCode: "PROVIDER_CONTENT_POLICY",
+        errorMessage: "provider rejected the image",
+        durationMs: 250,
+      },
+    );
+
+    const [storedTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, taskId));
+    expect(storedTask.creditsReservationStatus).toBe("refunded");
+
+    const records = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, account.id));
+    expect(records).toHaveLength(0);
+
+    const retry = await submitGenerationTask({
+      type: "image_decompose",
+      userId: account.id,
       projectId: project.id,
-      providerModel: "qwen-image-layered",
+      aiService,
+      request: {
+        projectId: project.id,
+        imageUrl: "https://img.berryon.art/projects/p/images/orig.png",
+      },
     });
+    expect(retry.creditsReserved).toBe(0);
   });
 });
