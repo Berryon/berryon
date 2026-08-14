@@ -58,18 +58,18 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "Dismiss launch announcement",
-    eyebrow: "Layers, upgraded",
-    title: "Turn one finished image into editable layers",
+    eyebrow: "A NEW GENERATION OF SPLIT LAYERS · NOW LIVE",
+    title: "A stronger model for cleaner, smarter layers",
     description:
-      "Split a flat image into independently movable visual elements, with the layer count chosen automatically for each image.",
+      "Split Layers now runs on a stronger model. It chooses the layer count for each image, separates subjects, objects, and backgrounds more reliably, and keeps every layer ready to edit.",
     steps: {
       discover: {
         title: "Smart layer count",
         description: "Berryon finds the number of meaningful layers instead of forcing a preset.",
       },
       edit: {
-        title: "Ready to edit",
-        description: "Each returned element keeps its placement and can be moved on the canvas.",
+        title: "Cleaner separation",
+        description: "Subjects, objects, and backgrounds are easier to move and recombine.",
       },
       free: {
         title: "First split is free",
@@ -79,7 +79,7 @@ export const app = {
     billingNote:
       "After the free split, billing follows the number of layers created. We reserve 32 credits, return any unused amount, and never charge more than 32.",
     carousel: {
-      label: "Layerize feature preview",
+      label: "New Split Layers feature preview",
       previous: "Show previous image",
       next: "Show next image",
       goToSlide: "Show image {{number}}",

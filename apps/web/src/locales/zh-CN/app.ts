@@ -57,17 +57,18 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "关闭发布公告",
-    eyebrow: "图层能力升级",
-    title: "一张成图，拆成可以继续编辑的图层",
-    description: "把扁平图片拆成可以独立移动的视觉元素，并根据每张图的内容自动决定合理的图层数量。",
+    eyebrow: "新一代图层分离 · 已上线",
+    title: "更强模型，拆得更准、更干净",
+    description:
+      "我们换上了更强的分层模型。现在会根据画面自动决定该拆几层，更完整地分离人物、物体和背景，拆完就能继续编辑。",
     steps: {
       discover: {
         title: "自动判断图层数",
         description: "不再强制固定数量，而是识别图片里真正有意义的图层。",
       },
       edit: {
-        title: "拆完即可编辑",
-        description: "每个元素会保留原来的位置，可以直接在画布上独立移动。",
+        title: "分离更完整",
+        description: "人物、物体和背景拆得更干净，移动、重组都更顺手。",
       },
       free: {
         title: "首次成功免费",
@@ -77,7 +78,7 @@ export const app = {
     billingNote:
       "第一次拆分免费。之后每次会先扣 32 算力，完成后按实际拆出的图层数计费，多扣的算力会自动退回。一次最多扣 32 算力。",
     carousel: {
-      label: "图层升级功能预览",
+      label: "新一代图层分离功能预览",
       previous: "查看上一张图片",
       next: "查看下一张图片",
       goToSlide: "查看第 {{number}} 张图片",
