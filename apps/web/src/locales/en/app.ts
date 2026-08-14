@@ -58,34 +58,27 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "Dismiss launch announcement",
-    eyebrow: "A new Berryon workflow",
-    title: "Give Agent your brand once. Then describe what to create.",
-    description: "Brand Kits and Agent Chat now shape new work created on the canvas.",
+    eyebrow: "Layers, upgraded",
+    title: "Turn one finished image into editable layers",
+    description:
+      "Split a flat image into independently movable visual elements, with the layer count chosen automatically for each image.",
     steps: {
-      create: {
-        title: "Create a Brand Kit",
-        description: "Upload a brand guide or add your logo, colors, type, and design guidance.",
+      discover: {
+        title: "Smart layer count",
+        description: "Berryon finds the number of meaningful layers instead of forcing a preset.",
       },
-      bind: {
-        title: "Bind it to a canvas",
-        description: "Open a project and choose the Brand Kit from the top-left control.",
+      edit: {
+        title: "Ready to edit",
+        description: "Each returned element keeps its placement and can be moved on the canvas.",
       },
-      brief: {
-        title: "Brief Agent",
-        description: "Describe the task in Chat. The binding applies only to new creations.",
-      },
-    },
-    features: {
-      brandKits: {
-        title: "One kit, many canvases",
-        description: "Reuse a Brand Kit across projects. Updates guide new creations everywhere.",
-      },
-      agentChat: {
-        title: "Generation now starts in Chat",
-        description: "Agent combines the Brand Kit, conversation, and canvas references to work.",
+      free: {
+        title: "First split is free",
+        description: "Your first successful split costs 0 credits. Failed attempts stay free.",
       },
     },
+    billingNote:
+      "After the free split, billing follows the number of layers created. We reserve 32 credits, return any unused amount, and never charge more than 32.",
     gotIt: "Maybe later",
-    openBrandKits: "Set up a Brand Kit",
+    cta: "Try Split Layers",
   },
 } as const;

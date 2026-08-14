@@ -47,7 +47,9 @@ export function AppFrame({ children }: AppFrameProps) {
           )}
         >
           <AppHeader onOpenFeedback={handleOpenFeedback} />
-          <main className="flex-1 overflow-auto pt-3 lg:pt-0">{children ?? <Outlet />}</main>
+          <main data-release-campaign-ready className="flex-1 overflow-auto pt-3 lg:pt-0">
+            {children ?? <Outlet />}
+          </main>
         </div>
       </div>
       <FeedbackDialog open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />

@@ -392,6 +392,7 @@ export function TldrawCanvas({
   return (
     <div
       ref={setContainerElement}
+      data-release-campaign-ready
       className="berryon-workflow-canvas relative h-full w-full"
       style={canvasBackgroundStyle}
     >

@@ -57,34 +57,26 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "关闭发布公告",
-    eyebrow: "Berryon 工作流更新",
-    title: "把品牌交给 Agent，之后只需要说你想做什么",
-    description: "品牌套件与右侧 Agent Chat 现在共同决定画布中新创作的品牌方向。",
+    eyebrow: "图层能力升级",
+    title: "一张成图，拆成可以继续编辑的图层",
+    description: "把扁平图片拆成可以独立移动的视觉元素，并根据每张图的内容自动决定合理的图层数量。",
     steps: {
-      create: {
-        title: "创建品牌套件",
-        description: "上传品牌手册，或填写 Logo、颜色、字体与设计指南。",
+      discover: {
+        title: "自动判断图层数",
+        description: "不再强制固定数量，而是识别图片里真正有意义的图层。",
       },
-      bind: {
-        title: "绑定到画布",
-        description: "进入项目后，在左上角选择要使用的品牌套件。",
+      edit: {
+        title: "拆完即可编辑",
+        description: "每个元素会保留原来的位置，可以直接在画布上独立移动。",
       },
-      brief: {
-        title: "向 Agent 下达任务",
-        description: "在右侧 Chat 描述目标；绑定只影响之后的新创作。",
-      },
-    },
-    features: {
-      brandKits: {
-        title: "一套资料，多张画布",
-        description: "同一个品牌套件可以复用到多个项目，修改后同步影响新的创作。",
-      },
-      agentChat: {
-        title: "生成入口统一到 Chat",
-        description: "Agent 会结合品牌套件、当前对话和画布引用来完成任务。",
+      free: {
+        title: "首次成功免费",
+        description: "第一次成功拆分不扣算力；失败或取消后仍可免费重试。",
       },
     },
+    billingNote:
+      "免费体验后按实际生成的图层数结算：开始时暂时冻结 32 算力，未使用的差额自动退回，单次最终最多扣 32。",
     gotIt: "稍后再说",
-    openBrandKits: "设置品牌套件",
+    cta: "体验拆分图层",
   },
 } as const;

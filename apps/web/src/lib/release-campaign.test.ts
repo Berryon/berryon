@@ -5,6 +5,7 @@ import {
   MAX_SEEN_RELEASE_CAMPAIGNS,
   RELEASE_CAMPAIGN_STORAGE_KEY,
   getReleaseCampaignStorage,
+  isReleaseCampaignContentReady,
   markReleaseCampaignSeen,
   readSeenReleaseCampaignIds,
   shouldDismissReleaseCampaignAfterStorageChange,
@@ -36,10 +37,34 @@ function createMemoryStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-test("active release campaign teaches Brand Kits and Agent Chat", () => {
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-08-brand-kits-agent-chat");
-  assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, ["brand-kits", "agent-chat"]);
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.ctaHref, "/brand-kits");
+test("active release campaign announces automatic layer splitting", () => {
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-08-layerize");
+  assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, [
+    "automatic-layer-count",
+    "editable-layers",
+    "first-split-free",
+  ]);
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.ctaHref, "/canvas/new");
+});
+
+test("campaign presentation waits for real app content and the loading screen to clear", () => {
+  const documentLike = (selectors: Set<string>) => ({
+    querySelector(selector: string) {
+      return selectors.has(selector) ? {} : null;
+    },
+  });
+
+  assert.equal(isReleaseCampaignContentReady(documentLike(new Set())), false);
+  assert.equal(
+    isReleaseCampaignContentReady(
+      documentLike(new Set(["[data-release-campaign-ready]", '[aria-label="Loading Berryon"]'])),
+    ),
+    false,
+  );
+  assert.equal(
+    isReleaseCampaignContentReady(documentLike(new Set(["[data-release-campaign-ready]"]))),
+    true,
+  );
 });
 
 test("unseen campaign is visible and becomes hidden after marking it seen", () => {
