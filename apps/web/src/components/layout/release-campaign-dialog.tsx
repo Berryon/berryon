@@ -10,10 +10,10 @@ import {
   shouldDismissReleaseCampaignAfterStorageChange,
   shouldShowReleaseCampaign,
 } from "@/lib/release-campaign";
-import { ArrowRightIcon, GiftIcon, XIcon } from "@phosphor-icons/react";
+import { GiftIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { LayerizeEntryGuide } from "./layerize-entry-guide";
 
 const RELEASE_STEPS = ["discover", "edit", "free"] as const;
 
@@ -174,13 +174,13 @@ export function ReleaseCampaignDialog() {
             <p className="leading-5">{t("releaseCampaign.billingNote")}</p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild className="sm:min-w-44">
-              <Link to={ACTIVE_RELEASE_CAMPAIGN.ctaHref} onClick={dismiss}>
-                {t("releaseCampaign.cta")}
-                <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
+          <LayerizeEntryGuide
+            title={t("releaseCampaign.entryGuide.title")}
+            description={t("releaseCampaign.entryGuide.description")}
+            imageAlt={t("releaseCampaign.entryGuide.imageAlt")}
+          />
+
+          <div className="mt-5 flex justify-end">
             <Button variant="secondary" className="sm:min-w-32" onClick={dismiss}>
               {t("releaseCampaign.gotIt")}
             </Button>

@@ -78,7 +78,12 @@ export const app = {
     },
     billingNote:
       "After the free split, billing follows the number of layers created. We reserve 32 credits, return any unused amount, and never charge more than 32.",
-    gotIt: "Maybe later",
-    cta: "Try Split Layers",
+    entryGuide: {
+      title: "Where to find Split Layers",
+      description: "Select any image on the canvas, then use Split Layers in the toolbar above it.",
+      imageAlt:
+        "Berryon canvas with an image selected and the Split Layers control highlighted in the image toolbar",
+    },
+    gotIt: "Got it",
   },
 } as const;

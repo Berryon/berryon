@@ -44,7 +44,6 @@ test("active release campaign announces automatic layer splitting", () => {
     "editable-layers",
     "first-split-free",
   ]);
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.ctaHref, "/canvas/new");
 });
 
 test("campaign presentation waits for real app content and the loading screen to clear", () => {

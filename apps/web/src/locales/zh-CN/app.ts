@@ -76,7 +76,11 @@ export const app = {
     },
     billingNote:
       "免费体验后按实际生成的图层数结算：开始时暂时冻结 32 算力，未使用的差额自动退回，单次最终最多扣 32。",
-    gotIt: "稍后再说",
-    cta: "体验拆分图层",
+    entryGuide: {
+      title: "拆分图层入口在哪里？",
+      description: "在画布上选中任意图片，然后点击图片上方操作栏里的“拆分图层”。",
+      imageAlt: "Berryon 画布中选中一张图片，并在图片操作栏里框出拆分图层入口",
+    },
+    gotIt: "知道了",
   },
 } as const;
