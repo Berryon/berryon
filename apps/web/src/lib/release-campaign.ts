@@ -6,6 +6,7 @@ export const ACTIVE_RELEASE_CAMPAIGN = {
   id: "2026-08-layerize",
   features: ["automatic-layer-count", "editable-layers", "first-split-free"],
   heroSrc: "/release-campaign/2026-08-layerize/layerize-hero.webp",
+  entrySrc: "/release-campaign/2026-08-layerize/layerize-entry.webp",
 } as const;
 
 export function isReleaseCampaignContentReady(

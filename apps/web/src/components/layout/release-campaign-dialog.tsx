@@ -13,7 +13,7 @@ import {
 import { GiftIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LayerizeEntryGuide } from "./layerize-entry-guide";
+import { LayerizeHeroCarousel } from "./layerize-hero-carousel";
 
 const RELEASE_STEPS = ["discover", "edit", "free"] as const;
 
@@ -65,7 +65,11 @@ export function ReleaseCampaignDialog() {
     let revealTimer = 0;
     let revealScheduled = false;
     let heroReady = false;
-    const hero = new Image();
+    const releaseImages = [ACTIVE_RELEASE_CAMPAIGN.heroSrc, ACTIVE_RELEASE_CAMPAIGN.entrySrc].map(
+      () => new Image(),
+    );
+    const pendingImages = new Set(releaseImages);
+    const imageReadyHandlers = new Map<HTMLImageElement, () => void>();
     const observer = new MutationObserver(scheduleReveal);
 
     function scheduleReveal() {
@@ -86,14 +90,22 @@ export function ReleaseCampaignDialog() {
       });
     }
 
-    const markHeroReady = () => {
-      heroReady = true;
-      scheduleReveal();
+    const markImageReady = (image: HTMLImageElement) => {
+      if (!pendingImages.delete(image)) return;
+      if (pendingImages.size === 0) {
+        heroReady = true;
+        scheduleReveal();
+      }
     };
-    hero.addEventListener("load", markHeroReady, { once: true });
-    hero.addEventListener("error", markHeroReady, { once: true });
-    hero.src = ACTIVE_RELEASE_CAMPAIGN.heroSrc;
-    if (hero.complete) markHeroReady();
+    const imageSources = [ACTIVE_RELEASE_CAMPAIGN.heroSrc, ACTIVE_RELEASE_CAMPAIGN.entrySrc];
+    for (const [index, image] of releaseImages.entries()) {
+      const handleReady = () => markImageReady(image);
+      imageReadyHandlers.set(image, handleReady);
+      image.addEventListener("load", handleReady, { once: true });
+      image.addEventListener("error", handleReady, { once: true });
+      image.src = imageSources[index];
+      if (image.complete) handleReady();
+    }
 
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("load", scheduleReveal);
@@ -102,8 +114,12 @@ export function ReleaseCampaignDialog() {
     return () => {
       observer.disconnect();
       window.removeEventListener("load", scheduleReveal);
-      hero.removeEventListener("load", markHeroReady);
-      hero.removeEventListener("error", markHeroReady);
+      for (const image of releaseImages) {
+        const handleReady = imageReadyHandlers.get(image);
+        if (!handleReady) continue;
+        image.removeEventListener("load", handleReady);
+        image.removeEventListener("error", handleReady);
+      }
       window.cancelAnimationFrame(firstFrame);
       window.cancelAnimationFrame(secondFrame);
       window.clearTimeout(revealTimer);
@@ -130,17 +146,16 @@ export function ReleaseCampaignDialog() {
           <XIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
 
-        <div className="relative aspect-[2/1] overflow-hidden bg-muted">
-          <img
-            src={ACTIVE_RELEASE_CAMPAIGN.heroSrc}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
-            aria-hidden="true"
-          />
-        </div>
+        <LayerizeHeroCarousel
+          label={t("releaseCampaign.carousel.label")}
+          previousLabel={t("releaseCampaign.carousel.previous")}
+          nextLabel={t("releaseCampaign.carousel.next")}
+          goToSlideLabel={(slideNumber) =>
+            t("releaseCampaign.carousel.goToSlide", { number: slideNumber })
+          }
+          entryLabel={t("releaseCampaign.entryGuide.title")}
+          entryImageAlt={t("releaseCampaign.entryGuide.imageAlt")}
+        />
 
         <div className="px-6 pb-6 pt-5 sm:px-9 sm:pb-8 sm:pt-6">
           <div className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
@@ -173,12 +188,6 @@ export function ReleaseCampaignDialog() {
             <GiftIcon className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />
             <p className="leading-5">{t("releaseCampaign.billingNote")}</p>
           </div>
-
-          <LayerizeEntryGuide
-            title={t("releaseCampaign.entryGuide.title")}
-            description={t("releaseCampaign.entryGuide.description")}
-            imageAlt={t("releaseCampaign.entryGuide.imageAlt")}
-          />
 
           <div className="mt-5 flex justify-end">
             <Button variant="secondary" className="sm:min-w-32" onClick={dismiss}>
