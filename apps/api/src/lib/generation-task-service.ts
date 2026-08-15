@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type {
   DecomposeImageRequest,
+  DecomposeImageTaskPayload,
   EditVideo,
   GenerateVideo,
   GenerationTaskMetadata,
@@ -67,7 +68,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
-  | SubmitTaskCommon<"image_decompose", DecomposeImageRequest>;
+  | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,

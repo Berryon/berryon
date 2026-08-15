@@ -33,6 +33,7 @@ import {
   type ResolvedMarketingGenerationData,
   normalizeMarketingGenerationData,
 } from "./generation-prompts";
+import layerizeMarketingToolRoute from "./layerize";
 import {
   isImageGenerationMarketingTool,
   validateMarketingToolReferenceImages,
@@ -241,6 +242,7 @@ function getCanvasUrl(taskId: string, mediaId: string) {
 
 const marketingToolsRoute = new Hono()
   .route("/upload", marketingToolUploadRoute)
+  .route("/layerize", layerizeMarketingToolRoute)
   .post("/generate", zValidator("json", generateMarketingToolSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {

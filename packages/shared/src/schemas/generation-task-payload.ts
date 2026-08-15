@@ -19,7 +19,7 @@ import {
   removeBackgroundTaskPayloadSchema,
   upscaleImageTaskPayloadSchema,
 } from "./ai-image";
-import { decomposeImageRequestSchema } from "./decompose-image";
+import { decomposeImageTaskPayloadSchema } from "./decompose-image";
 import { editVideoSchema } from "./edit-video";
 
 export const generationTaskOperationSchema = z.enum([
@@ -136,7 +136,7 @@ export type TaggedBgRemovePayload = z.infer<typeof taggedBgRemovePayloadSchema>;
 export const taggedDecomposePayloadSchema = z.object({
   operation: z.literal("decompose"),
   metadata: generationTaskMetadataSchema.optional(),
-  payload: decomposeImageRequestSchema,
+  payload: decomposeImageTaskPayloadSchema,
 });
 export type TaggedDecomposePayload = z.infer<typeof taggedDecomposePayloadSchema>;
 

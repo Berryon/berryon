@@ -4,18 +4,27 @@ export const decomposeProcessingModeSchema = z.enum(["fast", "quality"]);
 export type DecomposeProcessingMode = z.infer<typeof decomposeProcessingModeSchema>;
 
 /**
- * Request schema for POST /api/ai-images/decompose
- * Requires an R2 URL (not base64) so the backend can forward the URL
- * directly to the decomposition provider without re-uploading the payload.
+ * Worker payload for an image decomposition task. Project ownership belongs
+ * to the task row, not the provider payload, which also lets projectless
+ * marketing tools reuse the same queue and billing path.
  */
-export const decomposeImageRequestSchema = z.object({
-  projectId: z.string().uuid(),
+export const decomposeImageTaskPayloadSchema = z.object({
   imageUrl: z.string().url(),
   /**
    * Fast is the product default: automatic semantic layer planning at 1K
    * with fast prompt enhancement. Quality requests the provider's 2K tier.
    */
   mode: decomposeProcessingModeSchema.optional(),
+});
+export type DecomposeImageTaskPayload = z.infer<typeof decomposeImageTaskPayloadSchema>;
+
+/**
+ * Request schema for POST /api/ai-images/decompose.
+ * Requires an R2 URL (not base64) so the backend can forward the URL
+ * directly to the decomposition provider without re-uploading the payload.
+ */
+export const decomposeImageRequestSchema = decomposeImageTaskPayloadSchema.extend({
+  projectId: z.string().uuid(),
 });
 
 export type DecomposeImageRequest = z.infer<typeof decomposeImageRequestSchema>;

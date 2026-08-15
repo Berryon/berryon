@@ -9,6 +9,7 @@
 import type {
   CreditRecordType,
   DecomposeImageRequest,
+  DecomposeImageTaskPayload,
   EditVideo,
   ExpandImageTaskPayload,
   GenerateImage,
@@ -69,7 +70,11 @@ export type SubmitGenerationRequest =
       metadata?: GenerationTaskMetadata;
     }
   | { type: "image_expand"; request: ExpandImageTaskRequest; metadata?: GenerationTaskMetadata }
-  | { type: "image_decompose"; request: DecomposeImageRequest; metadata?: GenerationTaskMetadata };
+  | {
+      type: "image_decompose";
+      request: DecomposeImageRequest | DecomposeImageTaskPayload;
+      metadata?: GenerationTaskMetadata;
+    };
 
 export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
   if (type === "image_decompose") return "decompose";
