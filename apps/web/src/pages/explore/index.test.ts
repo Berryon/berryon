@@ -7,7 +7,7 @@ const source = readFileSync(resolve(import.meta.dirname, "./index.tsx"), "utf8")
 
 test("explore page loads public categories", () => {
   assert.match(source, /useExploreCategories/);
-  assert.match(source, /categoryLabels/);
+  assert.match(source, /categoriesData\?\.categories/);
 });
 
 test("explore page resolves public category labels through i18n", () => {

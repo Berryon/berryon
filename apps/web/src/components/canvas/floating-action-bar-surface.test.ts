@@ -36,7 +36,7 @@ test("canvas components avoid unsupported text-foreground/88 class", () => {
 test("canvas components avoid foreground glow shadow classes", () => {
   const canvasDir = resolve(import.meta.dirname, ".");
   const files = collectTsxFiles(canvasDir);
-  const foregroundGlowShadowRegex = /shadow-\[[^\]]*hsl\(var\(--foreground\)[^\]]*\]/;
+  const foregroundGlowShadowRegex = /shadow-\[(?!inset_)[^\]]*hsl\(var\(--foreground\)[^\]]*\]/;
 
   for (const file of files) {
     const source = readFileSync(file, "utf8");

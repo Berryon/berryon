@@ -12,15 +12,9 @@ import {
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { GenerationTaskSubmittedAction } from "@repo/shared";
 import type { Editor } from "tldraw";
+import { getGenerationTaskPlaceholderIndexes } from "./generation-task-placeholder-indexes";
 
 const PLACEHOLDER_GAP = 24;
-
-export function getGenerationTaskPlaceholderIndexes(
-  action: GenerationTaskSubmittedAction,
-): number[] {
-  const outputCount = action.mediaType === "image" ? (action.outputCount ?? 1) : 1;
-  return Array.from({ length: outputCount }, (_, index) => index);
-}
 
 function getPlaceholderLayout(
   editor: Editor,

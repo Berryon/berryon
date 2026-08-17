@@ -41,8 +41,14 @@ test("resolved video placeholders preserve editable video metadata", () => {
   assert.match(updatePlaceholder, /duration:\s*currentMeta\.duration/);
   assert.match(updatePlaceholder, /resolution:\s*currentMeta\.resolution/);
   assert.match(updatePlaceholder, /sourceVideoUrl:\s*currentMeta\.sourceVideoUrl/);
-  assert.match(updatePlaceholder, /originalWidth:\s*currentMeta\.originalWidth \?\? w/);
-  assert.match(updatePlaceholder, /originalHeight:\s*currentMeta\.originalHeight \?\? h/);
+  assert.match(
+    updatePlaceholder,
+    /originalWidth:\s*metaOverride\?\.originalWidth \?\? currentMeta\.originalWidth \?\? w/,
+  );
+  assert.match(
+    updatePlaceholder,
+    /originalHeight:\s*metaOverride\?\.originalHeight \?\? currentMeta\.originalHeight \?\? h/,
+  );
 });
 
 test("info popover includes requested video resolution in the existing resolution row", () => {

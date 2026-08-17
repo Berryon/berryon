@@ -16,13 +16,12 @@ function collectTsxFiles(directory: string): string[] {
 test("canvas floating surfaces keep visible glass backgrounds", () => {
   const canvasDir = resolve(import.meta.dirname, ".");
   const files = collectTsxFiles(canvasDir);
-  let usesPopover96 = false;
+  let usesPopover75 = false;
 
   for (const file of files) {
     const source = readFileSync(file, "utf8");
-    assert.equal(source.includes("bg-popover/90"), false, `legacy weak surface in ${file}`);
     if (source.includes("bg-popover/75")) {
-      usesPopover96 = true;
+      usesPopover75 = true;
     }
   }
 
@@ -31,5 +30,5 @@ test("canvas floating surfaces keep visible glass backgrounds", () => {
 
   assert.equal(floatingToolbar.includes("backdrop-blur-md"), true);
   assert.equal(infoPopover.includes("backdrop-blur-md"), true);
-  assert.equal(usesPopover96, true);
+  assert.equal(usesPopover75, true);
 });

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import type { Editor } from "tldraw";
-import { getGenerationTaskPlaceholderIndexes } from "./image-actions";
+import { getGenerationTaskPlaceholderIndexes } from "./generation-task-placeholder-indexes";
 import { executeArrangeShapes } from "./shape-actions";
 
 const actionExecutorDir = resolve(import.meta.dirname);
