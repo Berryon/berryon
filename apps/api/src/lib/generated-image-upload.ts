@@ -1,7 +1,7 @@
 import type { LayerMetadata } from "@repo/shared";
 import type { IR2Service } from "../services/types";
-import type { GenerateImageResult } from "./gemini-ai";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+import type { GenerateImageResult } from "./generation-types";
 
 const IMAGE_UPLOAD_CONCURRENCY = 4;
 

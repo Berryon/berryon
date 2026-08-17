@@ -5,11 +5,6 @@ import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
 import type { TaskExecutionResult } from "../worker/execute-task";
 import { DecomposeNoSubjectError } from "./decompose";
-import type {
-  GenerateImageResult,
-  GenerateMultipleImagesResult,
-  GenerateVideoResult,
-} from "./gemini-ai";
 import { uploadGeneratedImages } from "./generated-image-upload";
 import {
   finalizeGenerationTaskFailure,
@@ -17,6 +12,11 @@ import {
 } from "./generation-task-finalization";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
 import { logImageGenerationProviderRequest } from "./generation-task-worker-logging";
+import type {
+  GenerateImageResult,
+  GenerateMultipleImagesResult,
+  GenerateVideoResult,
+} from "./generation-types";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";

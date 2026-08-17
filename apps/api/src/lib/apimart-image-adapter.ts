@@ -13,7 +13,7 @@ import type {
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
-} from "./gemini-ai";
+} from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
@@ -300,7 +300,9 @@ export class ApimartImageGenerationAdapter {
 
     const dimensions = calculateDimensions(params);
     const images = await Promise.all(
-      imageUrls.map((url, index) => this.downloadImage(url, dimensions, startTime, index, deadlineMs)),
+      imageUrls.map((url, index) =>
+        this.downloadImage(url, dimensions, startTime, index, deadlineMs),
+      ),
     );
 
     return {
@@ -329,10 +331,7 @@ export class ApimartImageGenerationAdapter {
     return parseSubmittedTaskId(json);
   }
 
-  private async pollTask(
-    taskId: string,
-    deadlineMs: number,
-  ): Promise<ApimartTaskResponse["data"]> {
+  private async pollTask(taskId: string, deadlineMs: number): Promise<ApimartTaskResponse["data"]> {
     const statusUrl = `${this.baseUrl}/v1/tasks/${encodeURIComponent(taskId)}?language=zh`;
 
     while (Date.now() <= deadlineMs) {
@@ -365,9 +364,7 @@ export class ApimartImageGenerationAdapter {
       await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadlineMs - Date.now())));
     }
 
-    throw new ApimartTimeoutError(
-      `APIMart task ${taskId} timed out after ${this.timeoutMs}ms`,
-    );
+    throw new ApimartTimeoutError(`APIMart task ${taskId} timed out after ${this.timeoutMs}ms`);
   }
 
   private async downloadImage(

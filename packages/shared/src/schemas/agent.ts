@@ -8,7 +8,6 @@ export const AGENT_RUN_STATUSES = [
   "failed",
   "cancelled",
   "limit_reached",
-  "waiting_for_confirmation",
 ] as const;
 
 export const agentRunStatusSchema = z.enum(AGENT_RUN_STATUSES);
@@ -307,7 +306,6 @@ export const agentToolCallEventSchema = agentEventBaseSchema.extend({
     input: z.unknown().optional(),
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
-    requiresConfirmation: z.boolean().optional(),
     taskId: z.string().optional(),
   }),
 });
@@ -327,7 +325,6 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     taskStatus: generationTaskStatusSchema.optional(),
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
-    requiresConfirmation: z.boolean().optional(),
   }),
 });
 
@@ -364,35 +361,6 @@ export const agentGenerationOverridesSchema = z.object({
   videoModelIds: z.array(videoModelSchema).max(MAX_AGENT_GENERATION_MODEL_PREFERENCES).optional(),
 });
 
-export const agentConfirmationRequestEventSchema = agentEventBaseSchema.extend({
-  type: z.literal("confirmation_request"),
-  payload: z.object({
-    confirmationId: z.string(),
-    status: z.enum(["pending", "confirmed", "cancelled"]).optional(),
-    message: z.string(),
-    title: z.string().optional(),
-    confirmLabel: z.string().optional(),
-    cancelLabel: z.string().optional(),
-    destructive: z.boolean().optional(),
-    estimatedCredits: z.number().nonnegative().optional(),
-    estimatedCreditsRange: z
-      .object({
-        min: z.number().nonnegative(),
-        max: z.number().nonnegative(),
-      })
-      .optional(),
-    costEstimateKind: z.enum(["exact", "bounded"]).optional(),
-    toolCallId: z.string().optional(),
-    toolName: z.string().optional(),
-    toolInput: z.unknown().optional(),
-    generationOverrides: agentGenerationOverridesSchema.optional(),
-  }),
-});
-
-export const agentConfirmationDecisionSchema = z.object({
-  confirmationId: z.string().uuid(),
-});
-
 export const agentErrorEventSchema = agentEventBaseSchema.extend({
   type: z.literal("error"),
   payload: z.object({
@@ -417,7 +385,6 @@ export const agentEventSchema = z.discriminatedUnion("type", [
   agentToolStatusEventSchema,
   agentMediaResultEventSchema,
   agentCanvasChangeEventSchema,
-  agentConfirmationRequestEventSchema,
   agentErrorEventSchema,
   agentSuggestionEventSchema,
 ]);
@@ -458,8 +425,6 @@ export type AgentToolCallEvent = z.infer<typeof agentToolCallEventSchema>;
 export type AgentToolStatusEvent = z.infer<typeof agentToolStatusEventSchema>;
 export type AgentMediaResultEvent = z.infer<typeof agentMediaResultEventSchema>;
 export type AgentCanvasChangeEvent = z.infer<typeof agentCanvasChangeEventSchema>;
-export type AgentConfirmationRequestEvent = z.infer<typeof agentConfirmationRequestEventSchema>;
-export type AgentConfirmationDecision = z.infer<typeof agentConfirmationDecisionSchema>;
 export type AgentErrorEvent = z.infer<typeof agentErrorEventSchema>;
 export type AgentSuggestionEvent = z.infer<typeof agentSuggestionEventSchema>;
 export type AgentEvent = z.infer<typeof agentEventSchema>;

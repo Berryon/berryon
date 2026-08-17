@@ -151,7 +151,6 @@ test("Agent Run status variants preserve failure and in-progress emphasis", asyn
     "failed",
     "cancelled",
     "limit_reached",
-    "waiting_for_confirmation",
   ];
 
   assert.deepEqual(
@@ -162,7 +161,6 @@ test("Agent Run status variants preserve failure and in-progress emphasis", asyn
       ["failed", "destructive"],
       ["cancelled", "outline"],
       ["limit_reached", "secondary"],
-      ["waiting_for_confirmation", "secondary"],
     ],
   );
 });

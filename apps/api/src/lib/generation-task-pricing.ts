@@ -34,7 +34,7 @@ import {
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { getDefaultExpandModelId } from "./expand-model";
-import { getImageSizeFromBuffer, resolveImageToBuffer } from "./imagen-upscale";
+import { getImageSizeFromBuffer, resolveImageToBuffer } from "./image-buffer";
 
 // Provider model IDs for upscale / bg-remove / decompose. These don't come from
 // the user's request — the route has no choice — so they're hard-coded here.

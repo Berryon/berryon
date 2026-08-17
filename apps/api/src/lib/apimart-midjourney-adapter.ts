@@ -1,20 +1,20 @@
-import sharp from "sharp";
 import { APIMART_IMAGE_GENERATION_TIMEOUT_MS, APIMART_REQUEST_TIMEOUT_MS } from "@repo/shared";
+import sharp from "sharp";
 import {
   ApimartApiError,
   ApimartTimeoutError,
+  type ProviderFetch,
+  type ProviderFetchInit,
   defaultProviderFetch,
   fetchWithTimeout,
   readTimedResponseBody,
   readTimedResponseJson,
-  type ProviderFetch,
-  type ProviderFetchInit,
 } from "./apimart-provider-http";
 import type {
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
-} from "./gemini-ai";
+} from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
@@ -217,9 +217,7 @@ export class ApimartMidjourneyAdapter {
       }
       await sleep(Math.min(this.pollIntervalMs, Math.max(0, deadlineMs - Date.now())));
     }
-    throw new ApimartTimeoutError(
-      `APIMart task ${taskId} timed out after ${this.timeoutMs}ms`,
-    );
+    throw new ApimartTimeoutError(`APIMart task ${taskId} timed out after ${this.timeoutMs}ms`);
   }
 
   private async downloadImage(

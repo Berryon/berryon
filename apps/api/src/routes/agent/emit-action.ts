@@ -12,7 +12,6 @@ export type {
   EmitActionContext,
   GenerationOverrides,
   SSEStream,
-  ToolConfirmationRequest,
   ToolExecutionStatus,
 } from "./tool-execution";
 
@@ -53,7 +52,6 @@ export async function prepareToolAction(
     labelKey: definition?.renderHint.labelKey,
     mutatesCanvas: definition?.mutatesCanvas,
     costsCredits: definition?.costsCredits,
-    requiresConfirmation: definition?.requiresConfirmation,
   };
 
   if (allowedToolNames && !allowedToolNames.has(tool.name)) {

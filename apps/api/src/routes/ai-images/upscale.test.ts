@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `upscale-test-user-${randomUUID()}`;
@@ -34,7 +34,7 @@ import upscaleRoute from "./upscale";
 type AnyJson = any;
 
 function createTestApp(overrides?: {
-  aiService?: MockGeminiAIService;
+  aiService?: MockAIService;
   r2Service?: MockR2Service;
 }) {
   const { aiService, r2Service } = createMockServices();
@@ -139,7 +139,7 @@ describe("AI Image Upscale Route", () => {
     });
 
     it("returns 503 when AI service is not configured", async () => {
-      const aiService = new (await import("../../test/mocks")).MockGeminiAIService();
+      const aiService = new (await import("../../test/mocks")).MockAIService();
       aiService.setConfigured(false);
       const { app } = createTestApp({ aiService });
 

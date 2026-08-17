@@ -33,7 +33,6 @@ const CLEANUP_TABLES = [
   "payment_notifications",
   "stripe_webhook_events",
   "orders",
-  "posts",
   "projects",
   "brand_kits",
   "session",

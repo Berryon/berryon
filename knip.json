@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/cloudflare-redirect-worker.js"]
+    },
+    "apps/api": {
+      "entry": ["scripts/**/*.ts"]
+    }
+  }
+}

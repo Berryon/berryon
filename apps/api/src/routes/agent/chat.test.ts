@@ -63,6 +63,14 @@ function createTestApp() {
   return app;
 }
 
+function postChat(app: Hono, body: unknown) {
+  return app.request("/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 const brandContext = testBrandContext;
 
 describe("Agent Chat Route", () => {
@@ -97,46 +105,30 @@ describe("Agent Chat Route", () => {
       (getSessionOrMock as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       expect(res.status).toBe(401);
     });
 
     it("should return 400 for invalid request body", async () => {
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ invalid: true }),
-      });
+      const res = await postChat(app, { invalid: true });
 
       expect(res.status).toBe(400);
     });
 
     it("should return 400 for empty message", async () => {
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...validRequestBody, message: "" }),
-      });
+      const res = await postChat(app, { ...validRequestBody, message: "" });
 
       expect(res.status).toBe(400);
     });
 
     it("should return 404 for non-existent project", async () => {
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validRequestBody,
-          projectId: "00000000-0000-0000-0000-000000000000",
-        }),
+      const res = await postChat(app, {
+        ...validRequestBody,
+        projectId: "00000000-0000-0000-0000-000000000000",
       });
 
       expect(res.status).toBe(404);
@@ -147,11 +139,7 @@ describe("Agent Chat Route", () => {
       const otherProject = await createTestProject(otherUser.id);
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...validRequestBody, projectId: otherProject.id }),
-      });
+      const res = await postChat(app, { ...validRequestBody, projectId: otherProject.id });
 
       expect(res.status).toBe(403);
     });
@@ -160,11 +148,7 @@ describe("Agent Chat Route", () => {
       env.ANTHROPIC_API_KEY = "";
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       expect(res.status).toBe(503);
       const json = (await res.json()) as { error: { message: string } };
@@ -177,11 +161,7 @@ describe("Agent Chat Route", () => {
       );
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toContain("text/event-stream");
@@ -195,11 +175,7 @@ describe("Agent Chat Route", () => {
       mockMessagesStream.mockImplementationOnce(() =>
         createMockXMLStream("Preface before XML. <message>Structured reply.</message>"),
       );
-      const res = await createTestApp().request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(createTestApp(), validRequestBody);
       expect(await res.text()).not.toMatch(/<\/?message>/);
       const rows = (await getDb().execute(
         sql`SELECT content FROM "agent_messages" WHERE project_id = ${testProject.id} AND role = 'assistant'`,
@@ -216,11 +192,7 @@ describe("Agent Chat Route", () => {
       );
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       const text = await res.text();
       expect(text).toContain('event: message_delta\ndata: {"text":"第"}');
@@ -242,11 +214,7 @@ describe("Agent Chat Route", () => {
 
     it("persists only an R2-backed request snapshot reference", async () => {
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       expect(res.status).toBe(200);
       await res.text();
@@ -273,11 +241,7 @@ describe("Agent Chat Route", () => {
       mockUploadAgentLogJson.mockRejectedValueOnce(new Error("r2 unavailable"));
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       expect(res.status).toBe(200);
       expect(await res.text()).toContain("event: done");
@@ -300,11 +264,7 @@ describe("Agent Chat Route", () => {
       );
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       const text = await res.text();
       expect(text).toContain("event: message_delta");
@@ -326,11 +286,7 @@ describe("Agent Chat Route", () => {
       );
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       const text = await res.text();
       expect(text).toContain("event: message_delta");
@@ -341,11 +297,7 @@ describe("Agent Chat Route", () => {
 
     it("should pass system prompt with XML format docs and tools to Anthropic SDK", async () => {
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
       await res.text();
 
       expect(mockMessagesStream).toHaveBeenCalledTimes(1);
@@ -389,11 +341,7 @@ describe("Agent Chat Route", () => {
       );
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...validRequestBody, brandContext }),
-      });
+      const res = await postChat(app, { ...validRequestBody, brandContext });
 
       expect(res.status).toBe(200);
       const text = await res.text();
@@ -428,13 +376,9 @@ describe("Agent Chat Route", () => {
       );
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validRequestBody,
-          referenceImages: ["https://cdn.example.com/reference.png"],
-        }),
+      const res = await postChat(app, {
+        ...validRequestBody,
+        referenceImages: ["https://cdn.example.com/reference.png"],
       });
 
       expect(res.status).toBe(200);
@@ -451,17 +395,13 @@ describe("Agent Chat Route", () => {
 
     it("should handle empty canvas context", async () => {
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validRequestBody,
-          canvasContext: {
-            shapes: [],
-            selectedShapeIds: [],
-            viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
-          },
-        }),
+      const res = await postChat(app, {
+        ...validRequestBody,
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
       });
 
       expect(res.status).toBe(200);
@@ -480,11 +420,7 @@ describe("Agent Chat Route", () => {
       }));
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       expect(res.status).toBe(200);
       const text = await res.text();
@@ -506,11 +442,7 @@ describe("Agent Chat Route", () => {
       `);
 
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
       await res.text();
 
       const call = mockMessagesStream.mock.calls[0][0];
@@ -521,11 +453,7 @@ describe("Agent Chat Route", () => {
 
     it("should persist user and assistant messages to DB", async () => {
       const app = createTestApp();
-      const res = await app.request("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validRequestBody),
-      });
+      const res = await postChat(app, validRequestBody);
 
       await res.text();
 

@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { EditVideoParams } from "../lib/gemini-ai";
-import { MockGeminiAIService } from "../test/mocks";
+import type { EditVideoParams } from "../lib/generation-types";
+import { MockAIService } from "../test/mocks";
 import { CompositeAIService } from "./composite-ai.service";
 
 describe("CompositeAIService", () => {
   it("routes Nano Banana 2 image generation to APIMart when registered there", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
     const params = {
       prompt: "A studio product photo",
       model: "nano-banana-2",
@@ -21,14 +20,12 @@ describe("CompositeAIService", () => {
 
     expect(apimart.getGenerateCalls()).toEqual([params]);
     expect(fal.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("routes APIMart-registered image models to APIMart", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
 
     for (const model of [
       "nano-banana-pro",
@@ -50,14 +47,12 @@ describe("CompositeAIService", () => {
 
     expect(apimart.getGenerateCalls()).toHaveLength(5);
     expect(fal.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("routes Seedream 4.5 text-only multi-image generation to fal.ai", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
     const params = {
       prompt: "Three product angles",
       model: "seedream-4.5",
@@ -70,14 +65,12 @@ describe("CompositeAIService", () => {
 
     expect(fal.getGenerateCalls()).toEqual([params]);
     expect(apimart.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("routes Seedream 4.5 text-only multi-image single-result calls to fal.ai", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
     const params = {
       prompt: "Two product angles",
       model: "seedream-4.5",
@@ -90,15 +83,13 @@ describe("CompositeAIService", () => {
 
     expect(fal.getGenerateCalls()).toEqual([params]);
     expect(apimart.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("does not silently fall back to APIMart when Seedream 4.5 needs unconfigured fal.ai", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
     fal.setConfigured(false);
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const service = new CompositeAIService(fal, apimart);
 
     await expect(
       service.generateImages({
@@ -111,14 +102,12 @@ describe("CompositeAIService", () => {
     ).rejects.toThrow('Model "seedream-4.5" request requires fal.ai');
 
     expect(apimart.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("routes Seedream 4.5 single-image text-only generation to fal.ai", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
     const params = {
       prompt: "A studio product photo",
       model: "seedream-4.5",
@@ -131,14 +120,12 @@ describe("CompositeAIService", () => {
 
     expect(fal.getGenerateCalls()).toEqual([params]);
     expect(apimart.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("routes Seedream 4.5 reference-image multi-image generation to fal.ai", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
     const params = {
       prompt: "Generate two variations from this reference",
       model: "seedream-4.5",
@@ -152,14 +139,12 @@ describe("CompositeAIService", () => {
 
     expect(fal.getGenerateCalls()).toEqual([params]);
     expect(apimart.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("keeps Seedream 5 Lite text-only multi-image generation on APIMart", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
     const params = {
       prompt: "Three product angles",
       model: "seedream-5-lite",
@@ -172,16 +157,14 @@ describe("CompositeAIService", () => {
 
     expect(apimart.getGenerateCalls()).toEqual([params]);
     expect(fal.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("estimates Seedream 4.5 credits through the same fal.ai routing decision", () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
     fal.estimateCredits = () => 321;
     apimart.estimateCredits = () => 654;
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const service = new CompositeAIService(fal, apimart);
 
     expect(
       service.estimateCredits({
@@ -195,10 +178,9 @@ describe("CompositeAIService", () => {
   });
 
   it("keeps unknown image models fail-closed instead of falling back", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
 
     await expect(
       service.generateImages({
@@ -212,14 +194,12 @@ describe("CompositeAIService", () => {
 
     expect(apimart.getGenerateCalls()).toEqual([]);
     expect(fal.getGenerateCalls()).toEqual([]);
-    expect(vertex.getGenerateCalls()).toEqual([]);
   });
 
   it("routes APIMart-registered video models to APIMart", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
 
     for (const model of [
       "veo-3.1-fast-generate-preview",
@@ -243,14 +223,12 @@ describe("CompositeAIService", () => {
 
     expect(apimart.getVideoCalls()).toHaveLength(7);
     expect(fal.getVideoCalls()).toEqual([]);
-    expect(vertex.getVideoCalls()).toEqual([]);
   });
 
   it("routes video edits to APIMart Happy Horse by default", async () => {
-    const vertex = new MockGeminiAIService();
-    const fal = new MockGeminiAIService();
-    const apimart = new MockGeminiAIService();
-    const service = new CompositeAIService(vertex, fal, apimart);
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
     const params = {
       projectId: "00000000-0000-4000-8000-000000000000",
       prompt: "Add cinematic motion blur",
@@ -265,6 +243,5 @@ describe("CompositeAIService", () => {
 
     expect(apimart.getEditVideoCalls()).toEqual([params]);
     expect(fal.getEditVideoCalls()).toEqual([]);
-    expect(vertex.getEditVideoCalls()).toEqual([]);
   });
 });

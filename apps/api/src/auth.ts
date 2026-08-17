@@ -71,8 +71,8 @@ function buildEmailOtpEmail(otp: string): string {
  * Send email via Resend API
  */
 async function sendEmail(to: string, subject: string, html: string) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || "noreply@berryon.art";
+  const apiKey = env.RESEND_API_KEY;
+  const from = env.EMAIL_FROM;
 
   if (!apiKey) {
     console.error("❌ RESEND_API_KEY is not configured, cannot send auth email");

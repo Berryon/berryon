@@ -70,13 +70,7 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
   },
 };
 
-export function getToolModel(id: ToolModelId): ToolModelEntry {
-  return TOOL_MODEL_REGISTRY[id];
-}
-
 /** Non-throwing lookup against all tool models. */
 export function findToolModel(modelId: string): ToolModelEntry | undefined {
   return (TOOL_MODEL_REGISTRY as Record<string, ToolModelEntry | undefined>)[modelId];
 }
-
-export const TOOL_MODEL_IDS: ToolModelId[] = Object.keys(TOOL_MODEL_REGISTRY) as ToolModelId[];

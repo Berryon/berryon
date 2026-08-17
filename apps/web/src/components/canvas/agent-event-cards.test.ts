@@ -66,33 +66,8 @@ test("AgentEventCards renders media results and tool status from event data", as
   assert.match(html, /https:\/\/cdn\.berryon\.art\/result\.webp/);
 });
 
-test("AgentEventCards suppresses confirmation requests and renders canvas change and error states", async () => {
+test("AgentEventCards renders canvas change and error states", async () => {
   const html = await renderAgentEvents([
-    {
-      ...baseEvent,
-      id: "event-confirm",
-      type: "confirmation_request",
-      payload: {
-        confirmationId: "confirm-1",
-        title: "Delete old logo?",
-        message: "This will remove one canvas shape.",
-        destructive: true,
-        estimatedCredits: 8,
-        costEstimateKind: "exact",
-      },
-    },
-    {
-      ...baseEvent,
-      id: "event-confirm-bounded",
-      type: "confirmation_request",
-      payload: {
-        confirmationId: "confirm-2",
-        title: "Generate video?",
-        message: "The selected model is no longer available, so the agent can only show a range.",
-        estimatedCreditsRange: { min: 40, max: 160 },
-        costEstimateKind: "bounded",
-      },
-    },
     {
       ...baseEvent,
       id: "event-canvas",
@@ -114,10 +89,6 @@ test("AgentEventCards suppresses confirmation requests and renders canvas change
     },
   ]);
 
-  assert.doesNotMatch(html, /Delete old logo\?/);
-  assert.doesNotMatch(html, /This will remove one canvas shape/);
-  assert.doesNotMatch(html, /8 credits/);
-  assert.doesNotMatch(html, /40-160 credits/);
   assert.match(html, /Canvas updated/);
   assert.match(html, /Removed old logo/);
   assert.match(html, /Generation failed/);

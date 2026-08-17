@@ -1,0 +1,103 @@
+import type { EditVideo, ImageQuality, LayerMetadata, MidjourneyOptions } from "@repo/shared";
+
+export interface GenerateImageParams {
+  prompt: string;
+  negativePrompt?: string;
+  model?: string;
+  aspectRatio?: string;
+  imageSize?: "0.5K" | "1K" | "2K" | "3K" | "4K";
+  numberOfImages?: number;
+  referenceImages?: string[];
+  quality?: ImageQuality;
+  width?: number;
+  height?: number;
+  midjourneyOptions?: MidjourneyOptions;
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface GenerateImageResult {
+  imageData: Buffer;
+  width: number;
+  height: number;
+  mimeType: string;
+  durationMs: number;
+  layerMetadata?: LayerMetadata;
+}
+
+export interface GenerateMultipleImagesResult {
+  images: GenerateImageResult[];
+  totalDurationMs: number;
+  providerRequestId?: string;
+}
+
+export interface InpaintImageParams {
+  prompt: string;
+  imageData: string;
+  maskData: string;
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface ExpandImageParams {
+  prompt?: string;
+  imageData: string;
+  sourceWidth: number;
+  sourceHeight: number;
+  targetWidth: number;
+  targetHeight: number;
+  offsetX: number;
+  offsetY: number;
+  providerModel?: string;
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface RemoveBackgroundParams {
+  imageData: string;
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface RemoveBackgroundResult {
+  imageData: Buffer;
+  mimeType: "image/png";
+  width: number;
+  height: number;
+  durationMs: number;
+  providerRequestId?: string;
+}
+
+export interface GenerateVideoParams {
+  prompt: string;
+  model?: string;
+  aspectRatio?: string;
+  duration?: number;
+  referenceImages?: string[];
+  referenceImage?: string;
+  videoInputMode?: "first-frame" | "start-end" | "reference";
+  startImage?: string;
+  endImage?: string;
+  resolution?: "480p" | "720p" | "1080p";
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface GenerateVideoResult {
+  videoData: Buffer;
+  mimeType: string;
+  durationMs: number;
+  providerRequestId?: string;
+}
+
+export type EditVideoParams = EditVideo & {
+  onProviderRequestId?: (requestId: string) => void;
+};
+
+export interface UpscaleImageParams {
+  imageData: string;
+  upscaleFactor: "x2" | "x4";
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface UpscaleImageResult {
+  imageData: Buffer;
+  mimeType: string;
+  durationMs: number;
+  providerRequestId?: string;
+}

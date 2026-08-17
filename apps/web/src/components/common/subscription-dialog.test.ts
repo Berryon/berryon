@@ -106,10 +106,10 @@ test("selected capacity updates price, credits, output, concurrency, and storage
 
 test("annual and monthly choices still use shared list prices and early-bird math", () => {
   assert.match(planSource, /SUBSCRIPTION_BILLING_INTERVALS = \["monthly", "annual"\]/);
-  assert.match(planSource, /monthlyCredits: 2000/);
-  assert.match(planSource, /monthlyCredits: 6000/);
-  assert.match(planSource, /monthlyCredits: 10000/);
-  assert.match(planSource, /monthlyCredits: 24000/);
+  assert.match(planSource, /monthlyCredits: BERRYON_PLAN_ENTITLEMENTS\.starter\.monthlyCredits/);
+  assert.match(planSource, /monthlyCredits: BERRYON_PLAN_ENTITLEMENTS\.creator\.monthlyCredits/);
+  assert.match(planSource, /monthlyCredits: BERRYON_PLAN_ENTITLEMENTS\.pro\.monthlyCredits/);
+  assert.match(planSource, /monthlyCredits: BERRYON_PLAN_ENTITLEMENTS\.studio\.monthlyCredits/);
   assert.match(planSource, /BERRYON_EARLY_BIRD_DISCOUNT_PERCENT = 20/);
   assert.match(chooserSource, /SUBSCRIPTION_BILLING_INTERVALS\.map/);
   assert.match(chooserSource, /getSubscriptionListMonthlyPriceUsd/);

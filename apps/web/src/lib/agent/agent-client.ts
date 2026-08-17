@@ -20,24 +20,6 @@ interface SendMessageOptions {
   moodboardId?: string | null;
 }
 
-type ConfirmationDecision = "confirm" | "cancel";
-
-interface DecideAgentConfirmationOptions {
-  confirmationId: string;
-  decision: ConfirmationDecision;
-  editor?: Editor | null;
-}
-
-interface ConfirmationDecisionResponse {
-  success: boolean;
-  data: {
-    confirmationId: string;
-    status: "confirmed" | "cancelled";
-    streamEvents?: Array<{ event: string; data: string }>;
-  };
-  error?: { message?: string };
-}
-
 /**
  * Send a message to the agent and handle SSE response
  */
@@ -143,33 +125,6 @@ function toOptimisticMessageSegments(content: AgentComposerSegment[]): AgentMess
       })),
     };
   });
-}
-
-export async function decideAgentConfirmation({
-  confirmationId,
-  decision,
-  editor,
-}: DecideAgentConfirmationOptions): Promise<ConfirmationDecisionResponse["data"]> {
-  const response = await fetch(`${env.VITE_API_URL}/api/agent/confirmations/${decision}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ confirmationId }),
-  });
-  const json = (await response.json()) as ConfirmationDecisionResponse;
-  if (!response.ok || !json.success) {
-    throw new Error(json.error?.message || `Failed to ${decision} confirmation`);
-  }
-
-  if (editor) {
-    for (const event of json.data.streamEvents ?? []) {
-      processSSEEvent(`event: ${event.event}\ndata: ${event.data}`, editor, {
-        executeCanvasAction: executeAction,
-      });
-    }
-  }
-
-  return json.data;
 }
 
 /**

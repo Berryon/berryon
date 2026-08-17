@@ -94,7 +94,7 @@ function createMockDeleteStream() {
       role: "assistant",
       model: "claude-sonnet-4-6",
       content: [
-        { type: "text", text: "<message>I need your confirmation before deleting it.</message>" },
+        { type: "text", text: "<message>I will delete it now.</message>" },
         {
           type: "tool_use",
           id: "toolu_delete",
@@ -113,7 +113,7 @@ function createMockDeleteStream() {
         index: 0,
         delta: {
           type: "text_delta" as const,
-          text: "<message>I need your confirmation before deleting it.</message>",
+          text: "<message>I will delete it now.</message>",
         },
       };
       yield {
@@ -132,7 +132,7 @@ function createMockDeleteStream() {
   };
 }
 
-function createMockVideoConfirmationStream() {
+function createMockVideoStream() {
   return {
     finalMessage: vi.fn().mockResolvedValue({
       id: "msg-confirm-video",
@@ -140,7 +140,7 @@ function createMockVideoConfirmationStream() {
       role: "assistant",
       model: "claude-sonnet-4-6",
       content: [
-        { type: "text", text: "<message>I need your confirmation before generating it.</message>" },
+        { type: "text", text: "<message>I will generate it now.</message>" },
         {
           type: "tool_use",
           id: "toolu_video",
@@ -163,7 +163,7 @@ function createMockVideoConfirmationStream() {
         index: 0,
         delta: {
           type: "text_delta" as const,
-          text: "<message>I need your confirmation before generating it.</message>",
+          text: "<message>I will generate it now.</message>",
         },
       };
       yield {
@@ -267,7 +267,6 @@ describe("Agent chat runtime events", () => {
       labelKey: "canvas.agent.tools.selectShape",
       mutatesCanvas: true,
       costsCredits: false,
-      requiresConfirmation: false,
     });
     expect(events[3].payload).toMatchObject({
       toolCallId: "toolu_01",
@@ -276,7 +275,6 @@ describe("Agent chat runtime events", () => {
       labelKey: "canvas.agent.tools.selectShape",
       mutatesCanvas: true,
       costsCredits: false,
-      requiresConfirmation: false,
     });
 
     const steps = (await database.execute(sql`
@@ -374,7 +372,7 @@ describe("Agent chat runtime events", () => {
     });
   });
 
-  it("executes destructive tools without rendering a confirmation gate", async () => {
+  it("executes destructive tools directly", async () => {
     mockMessagesStream.mockImplementationOnce(() => createMockDeleteStream());
 
     const app = createTestApp();
@@ -413,7 +411,6 @@ describe("Agent chat runtime events", () => {
       ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
 
-    expect(events.map((event) => event.type)).not.toContain("confirmation_request");
     const deleteStatus = events.find(
       (event) => event.type === "tool_status" && event.payload.toolCallId === "toolu_delete",
     );
@@ -421,13 +418,12 @@ describe("Agent chat runtime events", () => {
       toolCallId: "toolu_delete",
       toolName: "delete_shape",
       status: "dispatched",
-      requiresConfirmation: false,
     });
     expect(events.map((event) => event.type)).not.toContain("canvas_change");
   });
 
-  it("submits high-cost generation without a confirmation request", async () => {
-    mockMessagesStream.mockImplementationOnce(() => createMockVideoConfirmationStream());
+  it("submits high-cost generation directly", async () => {
+    mockMessagesStream.mockImplementationOnce(() => createMockVideoStream());
 
     const app = createTestApp();
     const res = await app.request("/chat", {
@@ -459,12 +455,10 @@ describe("Agent chat runtime events", () => {
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
     const toolStatus = events.find((event) => event.type === "tool_status");
 
-    expect(events.map((event) => event.type)).not.toContain("confirmation_request");
     expect(toolStatus?.payload).toMatchObject({
       status: "pending",
       toolCallId: "toolu_video",
       toolName: "generate_video",
-      requiresConfirmation: false,
     });
   });
 });

@@ -9,7 +9,6 @@ export default defineConfig({
   schema: [
     "./src/db/schema.ts",
     "./src/db/schema-agent-messages.ts",
-    "./src/db/schema-invite-codes.ts",
     "./src/db/schema-assets.ts",
     "./src/db/schema-agent-runtime.ts",
     "./src/db/schema-brand-kits.ts",

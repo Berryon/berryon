@@ -2,13 +2,8 @@ import { ShineBorder } from "@/components/ui/shine-border";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { generateNameFromPrompt } from "@/lib/card-name-utils";
-import { clampImageParamsForModel } from "@/lib/generation-params";
-import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,10 +29,10 @@ import {
   getCanvasReferenceImages,
   getSelectedCanvasReferenceImages,
 } from "./chat-composer-references";
-import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
 import { getChatModePlaceholderKey } from "./chat-mode-content";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
+import { useChatDirectGenerationSend } from "./use-chat-direct-generation-send";
 
 const EMPTY_DOCUMENT: SerializedComposerDocument = {
   content: [],
@@ -69,24 +64,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     projectId ? (state.activeByProject[projectId] ?? null) : null,
   );
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
-  const directImageModel = useAgentStore((s) => s.directImageModel);
-  const directVideoModel = useAgentStore((s) => s.directVideoModel);
-  const directImageAspectRatio = useAgentStore((s) => s.directImageAspectRatio);
-  const directImageSize = useAgentStore((s) => s.directImageSize);
-  const directImageCount = useAgentStore((s) => s.directImageCount);
-  const directImageQuality = useAgentStore((s) => s.directImageQuality);
-  const directImageWidth = useAgentStore((s) => s.directImageWidth);
-  const directImageHeight = useAgentStore((s) => s.directImageHeight);
-  const directMidjourneyOptions = useAgentStore((s) => s.directMidjourneyOptions);
-  const directVideoAspectRatio = useAgentStore((s) => s.directVideoAspectRatio);
-  const directVideoDuration = useAgentStore((s) => s.directVideoDuration);
-  const directVideoResolution = useAgentStore((s) => s.directVideoResolution);
-  const addMessageSegments = useAgentStore((s) => s.addMessageSegments);
-  const addMessage = useAgentStore((s) => s.addMessage);
-  const addGenerationTaskToLastAssistant = useAgentStore((s) => s.addGenerationTaskToLastAssistant);
-  const submitImageTask = useGenerationTaskStore((s) => s.submitImageTask);
-  const submitVideoTask = useGenerationTaskStore((s) => s.submitVideoTask);
-  const bindTask = useGenerationTaskStore((s) => s.bindTask);
   const [document, setDocument] = useState(EMPTY_DOCUMENT);
   const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +76,11 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
+  const handleDirectGenerationSend = useChatDirectGenerationSend({
+    editor: canvasEditor,
+    projectId,
+    moodboardId: activeMoodboardId,
+  });
 
   const selectedCanvasReferences = useMemo(() => {
     if (!canvasEditor || !selectedShapeInfo) return [];
@@ -275,154 +257,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     captureCanvasSelectionRef.current = false;
     insertReferences(selectedCanvasReferences);
   }, [insertReferences, selectedCanvasReferences, t]);
-
-  const handleDirectGenerationSend = useCallback(
-    async (snapshot: SerializedComposerDocument) => {
-      if (!projectId || !canvasEditor) return false;
-      const prompt = extractGenerationPrompt(snapshot.content);
-      if (!prompt) return false;
-
-      const referenceImages = extractGenerationReferenceUrls(snapshot.references);
-      const isVideo = chatComposerMode === "generate-video";
-      const mediaType = isVideo ? "video" : "image";
-
-      // User message with reference chips, mirroring agent-mode optimistic rendering
-      const userSegments: Array<
-        { type: "text"; content: string } | { type: "references"; items: unknown[] }
-      > = [];
-      const textParts = snapshot.content.filter((s) => s.type === "text");
-      if (textParts.length > 0) {
-        userSegments.push({
-          type: "text",
-          content: textParts
-            .map((s) => (s.type === "text" ? s.content : ""))
-            .join("")
-            .trim(),
-        });
-      }
-      if (snapshot.references.length > 0) {
-        userSegments.push({
-          type: "references",
-          items: snapshot.references.map((reference, index) => ({
-            id: `composer:${reference.id}`,
-            source: "attached",
-            mediaType: "image",
-            url: reference.uploadedUrl || reference.url,
-            label: reference.label || `Reference ${index + 1}`,
-          })),
-        });
-      }
-
-      try {
-        let task:
-          | Awaited<ReturnType<typeof submitImageTask>>
-          | Awaited<ReturnType<typeof submitVideoTask>>;
-        if (isVideo) {
-          const model = directVideoModel;
-          const referenceLimit = model.maxReferenceImages ?? 1;
-          const limitedReferenceImages = referenceImages.slice(0, referenceLimit);
-          if (limitedReferenceImages.length < referenceImages.length) {
-            toast.info(t("actionBar.videoReferenceImagesTruncated", { count: referenceLimit }));
-          }
-          task = await submitVideoTask({
-            projectId,
-            prompt,
-            model: model.id,
-            aspectRatio: directVideoAspectRatio,
-            duration: directVideoDuration,
-            videoInputMode: limitedReferenceImages.length > 0 ? "reference" : "first-frame",
-            referenceImages: limitedReferenceImages.length > 0 ? limitedReferenceImages : undefined,
-            resolution: directVideoResolution,
-            moodboardId: activeMoodboardId ?? undefined,
-          });
-        } else {
-          const model = directImageModel;
-          const clamped = clampImageParamsForModel(model, {
-            aspectRatio: directImageAspectRatio,
-            imageSize: directImageSize,
-            numberOfImages: directImageCount,
-            quality: directImageQuality,
-            width: directImageWidth,
-            height: directImageHeight,
-            midjourneyOptions: directMidjourneyOptions,
-          });
-          task = await submitImageTask({
-            projectId,
-            prompt,
-            model: model.id,
-            aspectRatio: clamped.aspectRatio,
-            imageSize: clamped.imageSize,
-            numberOfImages: clamped.numberOfImages,
-            quality: clamped.quality,
-            width: clamped.width,
-            height: clamped.height,
-            midjourneyOptions: clamped.midjourneyOptions,
-            referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-            moodboardId: activeMoodboardId ?? undefined,
-          });
-        }
-
-        // Create placeholder on canvas
-        const placeholderAspectRatio = isVideo ? directVideoAspectRatio : directImageAspectRatio;
-        const generationModel = isVideo ? directVideoModel : directImageModel;
-        const shapeId = createPlaceholderShape(canvasEditor, {
-          taskId: task.id,
-          aspectRatio: placeholderAspectRatio,
-          modelId: generationModel.id,
-          modelName: generationModel.name,
-          prompt,
-          imageSize: directImageSize,
-          mediaType,
-          name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
-        });
-        bindTask(task, shapeId);
-        requestCanvasSave();
-
-        // Record in chat history
-        addMessageSegments("user", userSegments as never);
-        addMessage("assistant", "");
-        addGenerationTaskToLastAssistant({
-          taskId: task.id,
-          mediaType,
-          status: task.status,
-          prompt,
-          aspectRatio: placeholderAspectRatio,
-          name: generateNameFromPrompt(prompt, t("actionBar.imageCardName")),
-        });
-
-        return true;
-      } catch (error) {
-        console.error("Failed direct generation:", error);
-        toast.error(error instanceof Error ? error.message : t("actionBar.generateFailed"));
-        return false;
-      }
-    },
-    [
-      activeMoodboardId,
-      addGenerationTaskToLastAssistant,
-      addMessage,
-      addMessageSegments,
-      bindTask,
-      canvasEditor,
-      chatComposerMode,
-      directImageAspectRatio,
-      directImageCount,
-      directImageHeight,
-      directImageModel,
-      directImageQuality,
-      directImageSize,
-      directImageWidth,
-      directMidjourneyOptions,
-      directVideoAspectRatio,
-      directVideoDuration,
-      directVideoModel,
-      directVideoResolution,
-      projectId,
-      submitImageTask,
-      submitVideoTask,
-      t,
-    ],
-  );
 
   const handleSend = useCallback(async () => {
     if (isSubmitting) return;

@@ -4,4 +4,4 @@
  */
 
 export { cleanupDatabase, createTestUser, createTestProject, createTestSession } from "./setup";
-export { MockGeminiAIService, MockR2Service, createMockServices } from "./mocks";
+export { MockAIService, MockR2Service, createMockServices } from "./mocks";

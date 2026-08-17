@@ -83,14 +83,6 @@ function eventSummary(
         detail: event.payload.prompt ?? event.payload.name ?? event.payload.mediaId ?? null,
         status: "ready",
       };
-    case "confirmation_request":
-      return {
-        title: `${labels.confirmation_request} · ${
-          event.payload.toolName ?? event.payload.confirmationId
-        }`,
-        detail: event.payload.message,
-        status: event.payload.status ?? "pending",
-      };
     case "error":
       return { title: labels.error, detail: event.payload.message, status: "error" };
     case "suggestion":
@@ -119,7 +111,6 @@ export function AgentRunProcessView({
     tool_status: t("agentConversations.detail.process.toolResult"),
     canvas_change: t("agentConversations.detail.process.canvasChange"),
     media_result: t("agentConversations.detail.process.mediaResult"),
-    confirmation_request: t("agentConversations.detail.process.confirmation"),
     error: t("agentConversations.detail.process.error"),
     suggestion: t("agentConversations.detail.process.suggestion"),
   };

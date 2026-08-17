@@ -9,7 +9,7 @@ import { cancelGenerationTasks, submitGenerationTask } from "./generation-task-s
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 const aiService = {
   canExecuteModel: () => true,
-  canExecuteProvider: (provider: "fal" | "apimart" | "vertex") => provider === "fal",
+  canExecuteProvider: (provider: "fal" | "apimart") => provider === "fal",
 };
 
 function submitLayerize(userId: string, projectId: string, suffix: string) {

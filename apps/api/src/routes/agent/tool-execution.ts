@@ -41,27 +41,7 @@ export interface ToolExecutionStatus {
   taskId?: string;
   mutatesCanvas?: boolean;
   costsCredits?: boolean;
-  requiresConfirmation?: boolean;
   generationTask?: Omit<AgentMessageGenerationTaskSegment, "type">;
-}
-
-export interface ToolConfirmationRequest {
-  confirmationId: string;
-  toolCallId: string;
-  toolName: string;
-  toolInput: Record<string, unknown>;
-  generationOverrides?: GenerationOverrides;
-  message: string;
-  title?: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  destructive?: boolean;
-  estimatedCredits?: number;
-  estimatedCreditsRange?: {
-    min: number;
-    max: number;
-  };
-  costEstimateKind?: "exact" | "bounded";
 }
 
 export type AgentToolHandler = (

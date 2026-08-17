@@ -82,7 +82,7 @@ describe("generation-tasks cancel route", () => {
           model: "veo-3.1-fast-generate-preview",
           projectId: testProject.id,
         },
-        provider: "vertex",
+        provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
         creditsReserved: 60,
         creditsFromPermanent: 60,
@@ -201,7 +201,9 @@ describe("generation-tasks cancel route", () => {
     expect(refundRecords).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ metadata: expect.objectContaining({ taskId: queuedTaskId }) }),
-        expect.objectContaining({ metadata: expect.objectContaining({ taskId: staleRunningTaskId }) }),
+        expect.objectContaining({
+          metadata: expect.objectContaining({ taskId: staleRunningTaskId }),
+        }),
       ]),
     );
   });

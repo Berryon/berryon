@@ -10,8 +10,8 @@ import {
   isExpandModelId,
 } from "./expand-model";
 import { downloadFalFile, withRetry } from "./fal-ai-utils";
-import type { ExpandImageParams, GenerateImageResult } from "./gemini-ai";
-import { resolveImageToBuffer } from "./imagen-upscale";
+import type { ExpandImageParams, GenerateImageResult } from "./generation-types";
+import { resolveImageToBuffer } from "./image-buffer";
 
 const EXPAND_TIMEOUT_MS = 600_000;
 const MAX_EXPAND_PIXELS = 17_000_000;

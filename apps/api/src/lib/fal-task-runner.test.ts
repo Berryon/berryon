@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import { aiImages, generationTasks } from "../db/schema";
-import { MockGeminiAIService, MockR2Service } from "../test/mocks";
+import { MockAIService, MockR2Service } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
 import { createFalTaskRunner } from "./fal-task-runner";
 
@@ -39,7 +39,7 @@ describe("fal-task-runner", () => {
     });
 
     const runner = createFalTaskRunner({
-      aiService: new MockGeminiAIService(),
+      aiService: new MockAIService(),
       r2Service: new MockR2Service(),
       providerConcurrency: 1,
     });
@@ -79,7 +79,7 @@ describe("fal-task-runner", () => {
     const account = await createTestUser({ credits: 450 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
-    const aiService = new MockGeminiAIService();
+    const aiService = new MockAIService();
     const providerRequestId = "fal-request-123";
     await db.insert(generationTasks).values({
       id: taskId,
@@ -144,7 +144,7 @@ describe("fal-task-runner", () => {
     const account = await createTestUser({ credits: 450 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
-    const aiService = new MockGeminiAIService();
+    const aiService = new MockAIService();
     aiService.setFailure(true, "429 rate limit");
 
     await db.insert(generationTasks).values({
@@ -217,7 +217,7 @@ describe("fal-task-runner", () => {
     const account = await createTestUser({ credits: 450 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
-    const aiService = new MockGeminiAIService();
+    const aiService = new MockAIService();
 
     const requestPayload = {
       projectId: project.id,
@@ -278,7 +278,7 @@ describe("fal-task-runner", () => {
     const account = await createTestUser({ credits: 450 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
-    const aiService = new MockGeminiAIService();
+    const aiService = new MockAIService();
     aiService.setFailure(true, "timeout from provider");
 
     const requestPayload = {
@@ -400,7 +400,7 @@ describe("fal-task-runner", () => {
     });
 
     const runner = createFalTaskRunner({
-      aiService: new MockGeminiAIService(),
+      aiService: new MockAIService(),
       r2Service: new MockR2Service(),
       providerConcurrency: 1,
     });
@@ -461,7 +461,7 @@ describe("fal-task-runner", () => {
     });
 
     const runner = createFalTaskRunner({
-      aiService: new MockGeminiAIService(),
+      aiService: new MockAIService(),
       r2Service,
       providerConcurrency: 1,
     });

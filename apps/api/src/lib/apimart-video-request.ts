@@ -1,0 +1,190 @@
+import type { EditVideoParams, GenerateVideoParams } from "./generation-types";
+
+interface ApimartVideoModelConfig {
+  model: string;
+  aspectRatioField: "aspect_ratio" | "size";
+  autoAspectRatioValue?: string;
+  audioField?: "audio" | "generate_audio";
+  defaultResolution?: "480p" | "720p" | "1080p";
+  upperCaseResolution?: boolean;
+  mode?: "pro";
+  useImageWithRoles?: boolean;
+  useFirstLastFields?: boolean;
+  firstFrameField?: "first_frame_image";
+}
+
+const APIMART_VIDEO_MODEL_CONFIGS: Record<string, ApimartVideoModelConfig> = {
+  "veo-3.1-fast-generate-preview": {
+    model: "veo3.1-fast-official",
+    aspectRatioField: "aspect_ratio",
+    defaultResolution: "720p",
+    useFirstLastFields: true,
+  },
+  "veo-3.1-generate-preview": {
+    model: "veo3.1-quality-official",
+    aspectRatioField: "aspect_ratio",
+    defaultResolution: "720p",
+    useFirstLastFields: true,
+  },
+  "kling-v3-pro": {
+    model: "kling-v3",
+    aspectRatioField: "aspect_ratio",
+    mode: "pro",
+  },
+  "seedance-v1.5-pro": {
+    model: "doubao-seedance-1-5-pro",
+    aspectRatioField: "aspect_ratio",
+    audioField: "audio",
+    defaultResolution: "720p",
+    useImageWithRoles: true,
+  },
+  "seedance-2.0": {
+    model: "doubao-seedance-2.0",
+    aspectRatioField: "size",
+    autoAspectRatioValue: "adaptive",
+    audioField: "generate_audio",
+    defaultResolution: "720p",
+    useImageWithRoles: true,
+  },
+  "seedance-2.0-fast": {
+    model: "doubao-seedance-2.0-fast",
+    aspectRatioField: "size",
+    autoAspectRatioValue: "adaptive",
+    audioField: "generate_audio",
+    defaultResolution: "720p",
+    useImageWithRoles: true,
+  },
+  "happy-horse": {
+    model: "happyhorse-1.0",
+    aspectRatioField: "size",
+    defaultResolution: "1080p",
+    upperCaseResolution: true,
+    firstFrameField: "first_frame_image",
+  },
+};
+
+export interface ApimartVideoGenerationBody {
+  model: string;
+  prompt: string;
+  duration?: number;
+  aspect_ratio?: string;
+  size?: string;
+  resolution?: string;
+  mode?: string;
+  audio?: boolean;
+  generate_audio?: boolean;
+  image_urls?: string[];
+  image_with_roles?: Array<{ url: string; role: "first_frame" | "last_frame" }>;
+  first_frame_image?: string;
+  last_frame_image?: string;
+}
+
+export interface ApimartVideoEditBody {
+  model: string;
+  prompt: string;
+  video_url: string;
+  resolution?: string;
+  image_urls?: string[];
+}
+
+export type ResolvedVideoMedia = {
+  referenceImageUrls?: string[];
+  startImageUrl?: string;
+  endImageUrl?: string;
+};
+
+export type ResolvedVideoEditMedia = {
+  videoUrl: string;
+  referenceImageUrls?: string[];
+};
+
+function getModelConfig(modelId: string | undefined): ApimartVideoModelConfig {
+  const internalModel = modelId || "veo-3.1-fast-generate-preview";
+  const config = APIMART_VIDEO_MODEL_CONFIGS[internalModel];
+  if (!config) {
+    throw new Error(`Model ${internalModel} is not supported by APIMart video adapter`);
+  }
+  return config;
+}
+
+export function canApimartExecuteVideoModel(modelId: string): boolean {
+  return modelId in APIMART_VIDEO_MODEL_CONFIGS;
+}
+
+export function buildApimartVideoGenerationBody(
+  params: GenerateVideoParams,
+  media: ResolvedVideoMedia = {},
+): ApimartVideoGenerationBody {
+  const config = getModelConfig(params.model);
+  const body: ApimartVideoGenerationBody = {
+    model: config.model,
+    prompt: params.prompt,
+    duration: params.duration ?? 5,
+  };
+  const aspectRatio = params.aspectRatio || "16:9";
+  body[config.aspectRatioField] =
+    aspectRatio === "auto" && config.autoAspectRatioValue
+      ? config.autoAspectRatioValue
+      : aspectRatio;
+
+  const resolution = getVideoResolution(params.resolution, config);
+  if (resolution) body.resolution = resolution;
+  if (config.mode) body.mode = config.mode;
+  if (config.audioField) body[config.audioField] = true;
+  applyVideoMedia(body, config, media);
+  return body;
+}
+
+export function buildApimartVideoEditBody(
+  params: EditVideoParams,
+  media: ResolvedVideoEditMedia,
+): ApimartVideoEditBody {
+  const config = getModelConfig(params.model);
+  const body: ApimartVideoEditBody = {
+    model: config.model,
+    prompt: params.prompt,
+    video_url: media.videoUrl,
+    resolution: getVideoResolution(params.resolution, config),
+  };
+  if (media.referenceImageUrls?.length) body.image_urls = media.referenceImageUrls;
+  return body;
+}
+
+function applyVideoMedia(
+  body: ApimartVideoGenerationBody,
+  config: ApimartVideoModelConfig,
+  media: ResolvedVideoMedia,
+) {
+  if (media.startImageUrl) {
+    if (config.useFirstLastFields) {
+      body.first_frame_image = media.startImageUrl;
+      if (media.endImageUrl) body.last_frame_image = media.endImageUrl;
+      return;
+    }
+    if (config.useImageWithRoles && media.endImageUrl) {
+      body.image_with_roles = [
+        { url: media.startImageUrl, role: "first_frame" },
+        { url: media.endImageUrl, role: "last_frame" },
+      ];
+      return;
+    }
+    if (config.firstFrameField) {
+      body[config.firstFrameField] = media.startImageUrl;
+      return;
+    }
+    body.image_urls = media.endImageUrl
+      ? [media.startImageUrl, media.endImageUrl]
+      : [media.startImageUrl];
+    return;
+  }
+  if (media.referenceImageUrls?.length) body.image_urls = media.referenceImageUrls;
+}
+
+function getVideoResolution(
+  resolution: GenerateVideoParams["resolution"] | undefined,
+  config: ApimartVideoModelConfig,
+): string | undefined {
+  const value = resolution ?? config.defaultResolution;
+  if (!value) return undefined;
+  return config.upperCaseResolution ? value.toUpperCase() : value;
+}

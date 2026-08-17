@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import { generationTasks } from "../db/schema";
-import { MockGeminiAIService, MockR2Service } from "../test/mocks";
+import { MockAIService, MockR2Service } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
 import { createFalTaskRunner } from "./fal-task-runner";
 
@@ -13,7 +13,7 @@ describe("fal-task-runner expand", () => {
     const account = await createTestUser({ credits: 450 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
-    const aiService = new MockGeminiAIService();
+    const aiService = new MockAIService();
     const requestPayload = {
       operation: "expand",
       payload: {

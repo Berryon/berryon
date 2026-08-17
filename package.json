@@ -19,6 +19,11 @@
     "check:domain-artifacts": "npx tsx scripts/check-domain-artifacts.ts",
     "check:domain-cutover": "npx tsx scripts/check-domain-cutover.ts",
     "check:shape-meta": "npx tsx scripts/check-shape-meta.ts",
+    "check:dead-code": "knip --include files,dependencies,unlisted,unresolved",
+    "test:root": "node --import tsx --test scripts/**/*.test.ts",
+    "test:run": "pnpm test:root && pnpm --filter @repo/shared test:run && pnpm --filter @repo/web test:run && pnpm --filter @repo/marketing test:run && pnpm --filter @repo/worker test && pnpm --filter @repo/api test:run",
+    "typecheck": "pnpm --filter @repo/shared exec tsc --noEmit && pnpm --filter @repo/api exec tsc --noEmit && pnpm --filter @repo/web exec tsc --noEmit && pnpm --filter @repo/worker exec tsc --noEmit && pnpm --filter @repo/marketing exec astro check",
+    "quality": "pnpm check:lines && pnpm check:cdn-image && pnpm check:shape-meta && pnpm check:dead-code && pnpm lint && pnpm typecheck && pnpm test:run",
     "agent:eval": "pnpm --filter @repo/api agent:eval",
     "agent:eval:typecheck": "pnpm --filter @repo/api agent:eval:typecheck",
     "env:backup": "tsx scripts/env-1password.ts backup",
@@ -35,6 +40,7 @@
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
     "husky": "^9.1.7",
+    "knip": "6.32.2",
     "tsx": "^4.19.2",
     "turbo": "^2.3.3"
   },

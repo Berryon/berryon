@@ -231,20 +231,13 @@ test("useAgentStore clearHistory removes hydrated runtime events", () => {
   resetAgentStore();
   const event: AgentEvent = {
     ...baseEvent,
-    type: "confirmation_request",
+    type: "suggestion",
     payload: {
-      confirmationId: "66666666-6666-4666-8666-666666666666",
-      status: "pending",
-      toolCallId: "toolu_delete_logo",
-      toolName: "delete_shape",
-      toolInput: { shapeId: "shape:logo-old" },
-      title: "Confirm delete",
-      message: "Delete the old logo from the canvas?",
-      destructive: true,
+      text: "Try another composition.",
     },
   };
 
-  useAgentStore.getState().addMessage("assistant", "I need your confirmation.");
+  useAgentStore.getState().addMessage("assistant", "Try another composition.");
   useAgentStore.getState().hydrateAgentEvents([event]);
   useAgentStore.getState().clearHistory();
 

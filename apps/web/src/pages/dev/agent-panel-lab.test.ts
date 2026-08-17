@@ -14,14 +14,6 @@ test("Agent Panel Lab reuses shared fixtures and production render components", 
   assert.match(source, /getVisibleAgentEvents/);
 });
 
-test("Agent Panel Lab excludes confirmation flow from the current eval set", () => {
-  const source = readFileSync(resolve(import.meta.dirname, "agent-panel-lab.tsx"), "utf8");
-
-  assert.doesNotMatch(source, /id: "confirmation"/);
-  assert.doesNotMatch(source, /label: "Confirmation"/);
-  assert.doesNotMatch(source, /confirmationRequest/);
-});
-
 test("Agent Panel Lab keeps the core display eval scenarios visible", () => {
   const source = readFileSync(resolve(import.meta.dirname, "agent-panel-lab.tsx"), "utf8");
 

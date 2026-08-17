@@ -29,19 +29,15 @@ export interface PricingProfile {
   roundingUnit?: number;
   /**
    * Per-size credits table. When present, quoteImageCredits uses this
-   * directly (ignoring baseCredits/sizeMultipliers). Preferred over
-   * sizeMultipliers when size→cost is not a clean multiplier.
+   * directly instead of baseCredits.
    */
   sizeCreditsMatrix?: Partial<Record<ImageSize, number>>;
-  sizeMultipliers?: Partial<Record<ImageSize, number>>;
   /**
    * Per-duration credits table. When present, quoteVideoCredits uses this
-   * directly. Preferred over durationMultipliers when rounding distorts a
-   * clean per-second × duration relationship.
+   * directly.
    */
   durationCreditsMatrix?: Record<number, number>;
   resolutionDurationCreditsMatrix?: Partial<Record<VideoResolution, Record<number, number>>>;
-  durationMultipliers?: Partial<Record<number, number>>;
   /**
    * Precomputed (quality, aspectRatio) → per-image credits matrix. Used
    * by gpt-image-1.5.
@@ -255,9 +251,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     },
   },
   // veo-3.1-fast ($0.10/s). Per-duration credits follow the shared usage rate.
-  // DEPRECATED: Vertex provider is currently disabled in all environments
-  // and fal does not proxy veo. These rows stay so credits show up
-  // correctly if Vertex is ever re-enabled.
+  // Veo fast is currently supplied through APIMart.
   "video-fast": {
     id: "video-fast",
     baseCredits: creditsFromUsdCost(0.1), // per-second anchor

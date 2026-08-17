@@ -47,50 +47,6 @@ export const BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES = {
 
 export const GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR = 8;
 
-export type BerryonSubscriptionPlan = Readonly<{
-  id: PaidPlanTier;
-  tier: PaidPlanTier;
-  monthlyPriceUsd: number;
-  annualMonthlyPriceUsd: number;
-  monthlyCredits: number;
-  featured: boolean;
-}>;
-
-export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
-  {
-    id: "starter",
-    tier: "starter",
-    monthlyPriceUsd: 19,
-    annualMonthlyPriceUsd: 16,
-    monthlyCredits: 2000,
-    featured: false,
-  },
-  {
-    id: "creator",
-    tier: "creator",
-    monthlyPriceUsd: 45,
-    annualMonthlyPriceUsd: 35,
-    monthlyCredits: 6000,
-    featured: false,
-  },
-  {
-    id: "pro",
-    tier: "pro",
-    monthlyPriceUsd: 69,
-    annualMonthlyPriceUsd: 49,
-    monthlyCredits: 10000,
-    featured: true,
-  },
-  {
-    id: "studio",
-    tier: "studio",
-    monthlyPriceUsd: 159,
-    annualMonthlyPriceUsd: 119,
-    monthlyCredits: 24000,
-    featured: false,
-  },
-] as const;
-
 export const BERRYON_PLAN_ENTITLEMENTS = {
   free: {
     tier: "free",
@@ -139,6 +95,50 @@ export const BERRYON_PLAN_ENTITLEMENTS = {
 >;
 
 export type BerryonPlanEntitlements = (typeof BERRYON_PLAN_ENTITLEMENTS)[PlanTier];
+
+export type BerryonSubscriptionPlan = Readonly<{
+  id: PaidPlanTier;
+  tier: PaidPlanTier;
+  monthlyPriceUsd: number;
+  annualMonthlyPriceUsd: number;
+  monthlyCredits: number;
+  featured: boolean;
+}>;
+
+export const BERRYON_SUBSCRIPTION_PLANS: readonly BerryonSubscriptionPlan[] = [
+  {
+    id: "starter",
+    tier: "starter",
+    monthlyPriceUsd: 19,
+    annualMonthlyPriceUsd: 16,
+    monthlyCredits: BERRYON_PLAN_ENTITLEMENTS.starter.monthlyCredits,
+    featured: false,
+  },
+  {
+    id: "creator",
+    tier: "creator",
+    monthlyPriceUsd: 45,
+    annualMonthlyPriceUsd: 35,
+    monthlyCredits: BERRYON_PLAN_ENTITLEMENTS.creator.monthlyCredits,
+    featured: false,
+  },
+  {
+    id: "pro",
+    tier: "pro",
+    monthlyPriceUsd: 69,
+    annualMonthlyPriceUsd: 49,
+    monthlyCredits: BERRYON_PLAN_ENTITLEMENTS.pro.monthlyCredits,
+    featured: true,
+  },
+  {
+    id: "studio",
+    tier: "studio",
+    monthlyPriceUsd: 159,
+    annualMonthlyPriceUsd: 119,
+    monthlyCredits: BERRYON_PLAN_ENTITLEMENTS.studio.monthlyCredits,
+    featured: false,
+  },
+] as const;
 
 export function applyEarlyBirdDiscountCents(priceCents: number) {
   return Math.round((priceCents * (100 - BERRYON_EARLY_BIRD_DISCOUNT_PERCENT)) / 100);

@@ -66,7 +66,7 @@ export function ReleaseCampaignDialog() {
     let revealScheduled = false;
     let heroReady = false;
     const releaseImages = [ACTIVE_RELEASE_CAMPAIGN.heroSrc, ACTIVE_RELEASE_CAMPAIGN.entrySrc].map(
-      () => new Image(),
+      () => new Image(), // cdn-image-ok: local release campaign assets
     );
     const pendingImages = new Set(releaseImages);
     const imageReadyHandlers = new Map<HTMLImageElement, () => void>();

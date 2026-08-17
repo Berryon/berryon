@@ -11,7 +11,7 @@ export const agentToolRenderHintSchema = z
   .object({
     labelKey: z.string().min(1),
     icon: z.string().min(1).optional(),
-    resultCard: z.enum(["status", "media", "canvas", "confirmation", "none"]),
+    resultCard: z.enum(["status", "media", "canvas", "none"]),
   })
   .strict();
 
@@ -21,7 +21,6 @@ export const agentToolMetadataSchema = z
     execution: agentToolExecutionSchema,
     mutatesCanvas: z.boolean(),
     costsCredits: z.boolean(),
-    requiresConfirmation: z.boolean(),
     parallelSafe: z.boolean(),
     renderHint: agentToolRenderHintSchema,
   })

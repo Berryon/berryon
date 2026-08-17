@@ -15,8 +15,8 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
-} from "../lib/gemini-ai";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
+} from "../lib/generation-types";
+import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import type {
   PresignedUploadResult,
   R2HeadObjectResult,
@@ -73,9 +73,6 @@ export interface IAIService {
   isConfigured(): boolean;
   canExecuteModel(modelId: string): boolean;
 }
-
-/** @deprecated Use IAIService instead */
-export type IGeminiAIService = IAIService;
 
 /**
  * R2 Storage Service Interface

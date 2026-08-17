@@ -34,13 +34,6 @@ export const agentEvents = {
       arrange: "排列",
     },
   },
-  confirmation: {
-    title: "需要确认",
-    confirm: "确认",
-    cancel: "取消",
-    credits: "{{credits}} 算力",
-    creditRange: "{{min}}-{{max}} 算力",
-  },
   error: {
     title: "Agent 错误",
     retry: "重试",

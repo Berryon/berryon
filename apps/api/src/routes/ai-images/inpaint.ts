@@ -9,7 +9,7 @@ import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, aiUsageHistory } from "../../db/schema";
 import { spendCreditsDirect } from "../../lib/credits-service";
-import type { GenerateImageResult } from "../../lib/gemini-ai";
+import type { GenerateImageResult } from "../../lib/generation-types";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
 import { errors, ok } from "../../lib/response";
@@ -139,7 +139,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
       imageId: imageRecord.id,
       operation: "inpaint",
       model: DEFAULT_MODEL,
-      provider: "vertex",
+      provider: "fal",
       creditsCharged: creditsRequired,
       durationMs: inpaintResult.durationMs,
       success: true,

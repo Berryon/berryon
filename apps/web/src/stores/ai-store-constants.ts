@@ -11,11 +11,7 @@ export type ImageModel = ImageModelConfig;
 export type VideoModelOption = VideoModelConfig;
 
 export const IMAGE_MODELS = IMAGE_MODEL_LIST;
-// Hide vertex-backed models (veo) on the frontend — Vertex AI is currently
-// disabled in all environments and fal does not proxy veo, so these would
-// always 503 with MODEL_PROVIDER_UNAVAILABLE. Re-include when Vertex is
-// re-enabled.
-export const VIDEO_MODELS = VIDEO_MODEL_LIST.filter((m) => m.provider !== "vertex");
+export const VIDEO_MODELS = VIDEO_MODEL_LIST;
 export const DEFAULT_MODEL = IMAGE_MODELS[0];
 export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 

@@ -1,10 +1,7 @@
 # Berryon Architecture
 
-> **⚠️ Deprecated provider: Google Vertex AI.** Vertex is currently disabled in all environments
-> (no credentials provisioned). fal.ai is the sole active media-generation provider. Agent chat
-> uses the model-adapter boundary described below. Any mention of Vertex,
-> Imagen, or Veo below describes legacy code paths that remain in the tree but are not wired
-> up end-to-end and should not be targeted by new work.
+> Media generation routes through fal.ai and APIMart. Google Vertex AI execution and credentials
+> have been removed. Veo remains available through APIMart and is not a Vertex runtime path.
 
 ## System Overview
 
@@ -22,9 +19,9 @@
 │ R2 Storage   │                           │  │
 └─────────────┘                            │  │
                                            │  │
-┌─────────────┐   fal.ai             ◄─────┘  │
-│ AI Providers │   (image / video / inpaint)  │
-│ fal          │   Vertex: deprecated, off    │
+┌─────────────┐   fal.ai / APIMart   ◄─────┘  │
+│ AI Providers │   (image / video / editing)  │
+│              │                               │
 └─────────────┘                               │
                                               │
 ┌─────────────┐   Model protocol     ◄───────┘
@@ -184,16 +181,17 @@ Services are defined as interfaces for testability:
 ```
 apps/api/src/services/
 ├── types.ts           # IAIService, IR2Service interfaces
-├── gemini-ai.ts       # GeminiAIService (Google Vertex AI — DEPRECATED, disabled)
-├── fal-ai.ts          # FalAIService (fal.ai)
-├── composite-ai.ts    # CompositeAIService — routes by model ID
-└── r2.ts              # R2Service (Cloudflare R2 via AWS SDK v3)
+├── fal-ai.service.ts       # FalAIService
+├── apimart-ai.service.ts   # ApimartAIService
+├── composite-ai.service.ts # routes by model ID
+└── r2.service.ts           # R2Service (Cloudflare R2 via AWS SDK v3)
 ```
 
 **CompositeAIService** routes models to providers:
-- fal.ai models (`nano-banana-2`, `nano-banana-pro`, `seedream-4.5`, `seedream-5-lite`, `flux-2-pro`, `gpt-image-1.5`, `kling-v3-pro`, `seedance-v1.5-pro`) → `FalAIService`
-- ~~Vertex AI models (`veo-3.1-*`) → `GeminiAIService`~~ — **DEPRECATED**; Vertex is disabled, so these models currently return `MODEL_PROVIDER_UNAVAILABLE`.
-- ~~Inpaint and upscale always use Vertex~~ — **DEPRECATED** for the same reason; inpaint falls through to fal.ai (`nano-banana-2/edit`) when Vertex is unconfigured, and upscale is currently unavailable.
+- Registry entries with `provider: "fal"` route to `FalAIService`.
+- Registry entries with `provider: "apimart"` route to `ApimartAIService`, including Veo.
+- Inpaint, upscale, background removal, decomposition, and expand use explicit fal.ai tool-model
+  registry entries.
 
 **Injection via middleware** (`middleware/services.ts`):
 ```typescript
@@ -204,14 +202,18 @@ Singletons are lazy-initialized. Tests inject mocks via `servicesMiddleware({ ai
 
 ## Frontend State Management
 
-Three Zustand stores:
+Primary Zustand stores:
 
 **`useAIStore`** (main, with slice composition):
-- `generatingTasks: Map<string, GeneratingTask>` — tracks in-flight AI tasks
 - Model/settings state: `currentModel`, `aspectRatio`, `imageSize`, `numberOfImages`, `mediaMode`, video settings
 - Upload slice (composed in): `uploadTasks: Map`, presigned URL upload flow
-- Actions: `generateImage()`, `generateImages()`, `generateVideo()`, `inpaintImage()`, `upscaleImage()`
-- Constants: `MAX_CONCURRENT_TASKS = 5`, `MAX_CONCURRENT_UPLOADS = 3`
+- Canvas/project selection and reference-image picking state
+
+**`useGenerationTaskStore`** (queued generation):
+- `tasks: Map<string, GenerationTaskSummary>` — canonical client-side task status
+- Submits image, video, edit, upscale, background-removal, and decomposition tasks
+- Polls task status, binds tasks to canvas placeholders, and handles cancel/retry/delete
+- Owns operation-specific completion and failure handling
 
 **`useAgentStore`** (agent chat):
 - `isOpen`, `isWorking`, `chatHistory`, `lastExecutedActions`
@@ -252,30 +254,34 @@ Used during AI generation and uploads to show progress:
 
 `DEFAULT_MAX_IMAGE_SIZE = 320px`. A `sideEffects.registerAfterCreateHandler` scales down any new image/video shape exceeding this on creation.
 
-## AI Pipeline (Image Generation End-to-End)
+## AI Pipeline (Queued Generation End-to-End)
 
 ```
-Frontend: useAIStore.generateImages()
+Frontend: useGenerationTaskStore.submitImageTask()
   → POST /api/ai-images/generate
-  → checkAIRateLimit (10/hour sliding window)
   → verifyProjectAccess (ownership + soft-delete check)
-  → checkUserCredits (402 INSUFFICIENT_CREDITS if short)
-  → aiService.generateImages(params)
-      CompositeAIService routes by model → fal.ai (Vertex path deprecated)
-      Retry on 429 with exponential backoff (max 3, starting 2s)
-      120s timeout per call
-  → r2Service.upload(imageBuffer, key)
-  → db.transaction:
-      deductCredits → update user.credits + insert credit_records
-      INSERT ai_images (r2Key, r2Url, width, height, ...)
-      INSERT ai_usage_history (operation, model, durationMs, ...)
-  → return { image: { r2Url, id }, creditsUsed, creditsRemaining }
-Frontend: createPlaceholderShape → updatePlaceholderWithImage → requestCanvasSave
+  → quote and reserve credits
+  → INSERT generation_tasks(status = "queued")
+  → return GenerationTaskSummary
+Frontend: createPlaceholderShape() + bindTask()
+Worker package:
+  → apps/worker/src/index.ts validates env and calls apps/api/src/worker.ts
+  → GenerationTaskRepository.claimNextQueuedTask() atomically claims work
+  → executeTask() heartbeats while createFalTaskRunner() calls the provider
+  → upload result to R2
+  → finalize success/failure behind the task claim fence
+  → consume or refund the credit reservation
+Frontend polling:
+  → POST /api/generation-tasks/status
+  → update bound placeholder with image/video or surface failure
+  → requestCanvasSave()
 ```
 
-**Video:** Same pattern but uses `experimental_generateVideo`. 10-minute timeout. Uploads `.mp4`. Replaces image placeholder with video shape.
+**Video:** Uses the same queue and worker path, with model-specific provider timeouts. Successful
+results replace the bound placeholder with a video shape.
 
-**Inpainting:** Sends source image + mask as buffers. 60 credits hardcoded. _Originally Vertex-only; Vertex is deprecated and disabled, so `CompositeAIService` now falls through to fal.ai (`nano-banana-2/edit`) when `this.fal.isConfigured()`._
+**Inpainting/editing:** Sends source media and edit inputs through configured fal.ai tool-model
+routes.
 
 **Upload (user images):**
 1. `POST /api/ai-images/presign` → generates R2 key, returns `{ uploadUrl, key }`
@@ -341,7 +347,7 @@ stateful adapter session.
 |-------|----------------|
 | `lib/agent-model/anthropic-adapter.ts` | Anthropic Messages wire format and private native history |
 | `routes/agent/stream-turn-parser.ts` | Berryon's `<message>` text envelope |
-| `routes/agent/stream-turn.ts` | Tool validation, confirmation, execution, and SSE |
+| `routes/agent/stream-turn.ts` | Tool validation, execution, and SSE |
 | `routes/agent/agent-runtime.ts` | Multi-turn loop, termination, and persistence coordination |
 
 Visible text uses `<message>` tags. Every canvas or generation action uses a provider-neutral tool
@@ -349,8 +355,8 @@ definition derived from its runtime Zod input schema. The Anthropic adapter proj
 to strict `tool_use`; another protocol implements only a new adapter and factory branch. The runtime,
 SSE, canvas handlers, and Eval runner do not translate whole Anthropic/OpenAI message histories.
 
-Tools are validated with Zod before confirmation or dispatch. Invalid and unknown calls never reach
-a handler, and tool feedback is correlated by tool-call ID.
+Tools are validated with Zod before dispatch. Invalid and unknown calls never reach a handler, and
+tool feedback is correlated by tool-call ID.
 
 ### Agent Request Lifecycle
 
@@ -365,7 +371,7 @@ a handler, and tool feedback is correlated by tool-call ID.
 4. Run up to 20 model turns through one stateful adapter session and execute tools:
    - Stream neutral text deltas and collect complete canonical tool calls
    - Parse the `<message>` envelope without reading provider wire events
-   - Validate every tool input before confirmation or execution
+   - Validate every tool input before execution
    - Emit SSE events: `message_delta`, `action`, `generate_image_start/result/error`
    - Send exact-ID canonical tool results back to the same session when the finish reason is
      `tool_calls`

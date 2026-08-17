@@ -67,10 +67,7 @@ test("running task becomes cancellable at or past 3 minutes", () => {
 test("running cancel window flips after the running task crosses 3 minutes", () => {
   const task = makeTask();
   assert.equal(isRunningCancelEligible(task, NOW), false);
-  assert.equal(
-    isRunningCancelEligible(task, NOW + RUNNING_CANCEL_AFTER_MS),
-    true,
-  );
+  assert.equal(isRunningCancelEligible(task, NOW + RUNNING_CANCEL_AFTER_MS), true);
 });
 
 test("queued tasks are cancellable, missing tasks are not", () => {

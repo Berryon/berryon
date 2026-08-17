@@ -5,7 +5,7 @@ import { reconcileAgentGenerationTaskOutcomeTx } from "../../lib/agent-generatio
 import type { AgentModelIdentity, AgentModelUsage } from "../../lib/agent-model/types";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 import type { ContextBudgetTelemetry } from "./context-budget";
-import type { ToolConfirmationRequest, ToolExecutionStatus } from "./emit-action";
+import type { ToolExecutionStatus } from "./emit-action";
 import type { TurnResult } from "./stream-turn";
 import { getAgentToolDefinition } from "./tool-registry";
 
@@ -91,11 +91,7 @@ function buildTurnEventRows(base: AgentEventBase, turnResult: TurnResult): Agent
   const statusByToolCallId = new Map(
     turnResult.toolStatuses.map((status) => [status.toolCallId, status] as const),
   );
-  const confirmationByToolCallId = new Map(
-    turnResult.confirmationRequests.map((request) => [request.toolCallId, request] as const),
-  );
   const correlatedStatusIds = new Set<string>();
-  const correlatedConfirmationIds = new Set<string>();
 
   for (const tool of turnResult.toolUseBlocks) {
     const definition = getAgentToolDefinition(tool.name);
@@ -109,7 +105,6 @@ function buildTurnEventRows(base: AgentEventBase, turnResult: TurnResult): Agent
         input: tool.input,
         mutatesCanvas: definition?.mutatesCanvas,
         costsCredits: definition?.costsCredits,
-        requiresConfirmation: definition?.requiresConfirmation,
       },
     });
 
@@ -120,21 +115,10 @@ function buildTurnEventRows(base: AgentEventBase, turnResult: TurnResult): Agent
     }
     const canvasChange = buildCanvasChangePayload(tool, status);
     if (canvasChange) rows.push({ ...base, type: "canvas_change", payload: canvasChange });
-
-    const confirmation = confirmationByToolCallId.get(tool.toolUseId);
-    if (confirmation) {
-      rows.push(buildConfirmationEvent(base, confirmation));
-      correlatedConfirmationIds.add(confirmation.toolCallId);
-    }
   }
 
   for (const status of turnResult.toolStatuses) {
     if (!correlatedStatusIds.has(status.toolCallId)) rows.push(buildToolStatusEvent(base, status));
-  }
-  for (const confirmation of turnResult.confirmationRequests) {
-    if (!correlatedConfirmationIds.has(confirmation.toolCallId)) {
-      rows.push(buildConfirmationEvent(base, confirmation));
-    }
   }
   return rows;
 }
@@ -154,33 +138,6 @@ function buildToolStatusEvent(base: AgentEventBase, status: ToolExecutionStatus)
       taskId: status.taskId,
       mutatesCanvas: status.mutatesCanvas,
       costsCredits: status.costsCredits,
-      requiresConfirmation: status.requiresConfirmation,
-    },
-  };
-}
-
-function buildConfirmationEvent(
-  base: AgentEventBase,
-  request: ToolConfirmationRequest,
-): AgentEventInsert {
-  return {
-    ...base,
-    type: "confirmation_request",
-    payload: {
-      confirmationId: request.confirmationId,
-      status: "pending",
-      toolCallId: request.toolCallId,
-      toolName: request.toolName,
-      toolInput: request.toolInput,
-      generationOverrides: request.generationOverrides,
-      title: request.title,
-      message: request.message,
-      confirmLabel: request.confirmLabel,
-      cancelLabel: request.cancelLabel,
-      destructive: request.destructive,
-      estimatedCredits: request.estimatedCredits,
-      estimatedCreditsRange: request.estimatedCreditsRange,
-      costEstimateKind: request.costEstimateKind,
     },
   };
 }

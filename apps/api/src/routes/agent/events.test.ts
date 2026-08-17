@@ -120,35 +120,6 @@ describe("Agent Events Route", () => {
     }
   });
 
-  it("returns confirmation request events as schema-valid display contract data", async () => {
-    const run = await createAgentRun(testProject.id, testUser.id);
-    await createAgentEvent({
-      runId: run.id,
-      projectId: testProject.id,
-      userId: testUser.id,
-      type: "confirmation_request",
-      payload: agentDisplayEventFixtures.confirmationRequest.payload,
-    });
-
-    const app = createTestApp();
-    const res = await app.request(`/events?projectId=${testProject.id}`);
-    expect(res.status).toBe(200);
-
-    const json = (await res.json()) as {
-      success: boolean;
-      data: { events: AgentEvent[] };
-    };
-    expect(json.data.events).toHaveLength(1);
-    expect(json.data.events[0]).toMatchObject({
-      type: "confirmation_request",
-      payload: {
-        confirmationId: agentDisplayEventFixtures.confirmationRequest.payload.confirmationId,
-        status: "pending",
-      },
-    });
-    expect(() => agentEventSchema.parse(json.data.events[0])).not.toThrow();
-  });
-
   it("returns repeated canvas action events without collapsing the raw event stream", async () => {
     const run = await createAgentRun(testProject.id, testUser.id);
     for (const event of agentDisplayEventFixtures.repeatedCanvasActions) {

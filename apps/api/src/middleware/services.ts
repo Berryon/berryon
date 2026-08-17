@@ -7,7 +7,6 @@ import type { MiddlewareHandler } from "hono";
 import { createApimartAIService } from "../services/apimart-ai.service";
 import { CompositeAIService } from "../services/composite-ai.service";
 import { createFalAIService } from "../services/fal-ai.service";
-import { createGeminiAIService } from "../services/gemini-ai.service";
 import { createR2Service } from "../services/r2.service";
 import type { IAIService, IR2Service } from "../services/types";
 
@@ -17,10 +16,9 @@ let defaultR2Service: IR2Service | null = null;
 
 export function getDefaultAIService(): IAIService {
   if (!defaultAIService) {
-    const vertexService = createGeminiAIService();
     const falService = createFalAIService();
     const apimartService = createApimartAIService();
-    defaultAIService = new CompositeAIService(vertexService, falService, apimartService);
+    defaultAIService = new CompositeAIService(falService, apimartService);
   }
   return defaultAIService;
 }

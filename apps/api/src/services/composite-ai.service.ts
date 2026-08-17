@@ -19,9 +19,9 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
-} from "../lib/gemini-ai";
+} from "../lib/generation-types";
+import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import { shouldUseFalForSeedream45 } from "../lib/image-provider-routing";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
 import type { IAIService } from "./types";
 
 // Model IDs wired for each tool operation. Sourced from the registry so
@@ -31,7 +31,7 @@ const BG_REMOVE_TOOL_MODEL_ID = "bria-rmbg-2.0";
 const INPAINT_TOOL_MODEL_ID = "fal-ai/nano-banana-2/edit";
 
 // Default models used when a caller omits the `model` field on image/video
-// params. Matches the legacy defaults inside gemini-ai.ts / fal-ai.ts so
+// params. Matches the legacy defaults inside generation-types.ts / fal-ai.ts so
 // routing stays consistent after this refactor.
 const DEFAULT_IMAGE_MODEL = "nano-banana-2";
 const DEFAULT_VIDEO_MODEL = "kling-v3-pro";
@@ -39,7 +39,6 @@ const DEFAULT_VIDEO_EDIT_MODEL = "happy-horse";
 
 export class CompositeAIService implements IAIService {
   constructor(
-    private vertex: IAIService,
     private fal: IAIService | null,
     private apimart: IAIService | null = null,
   ) {}
@@ -68,12 +67,7 @@ export class CompositeAIService implements IAIService {
       }
       return this.apimart;
     }
-    if (!this.vertex.isConfigured()) {
-      throw new Error(
-        `Model "${modelId}" requires Vertex AI, but GOOGLE_VERTEX_PROJECT is not configured`,
-      );
-    }
-    return this.vertex;
+    throw new Error(`Model "${modelId}" is registered to an unsupported provider`);
   }
 
   private resolveForImageRequest(params: GenerateImageParams): IAIService {
@@ -154,11 +148,7 @@ export class CompositeAIService implements IAIService {
   }
 
   isConfigured(): boolean {
-    return (
-      this.vertex.isConfigured() ||
-      (this.fal?.isConfigured() ?? false) ||
-      (this.apimart?.isConfigured() ?? false)
-    );
+    return (this.fal?.isConfigured() ?? false) || (this.apimart?.isConfigured() ?? false);
   }
 
   canExecuteModel(modelId: string): boolean {
@@ -166,12 +156,11 @@ export class CompositeAIService implements IAIService {
     if (!provider) return false;
     if (provider === "fal") return this.fal?.canExecuteModel(modelId) ?? false;
     if (provider === "apimart") return this.apimart?.canExecuteModel(modelId) ?? false;
-    return this.vertex.canExecuteModel(modelId);
+    return false;
   }
 
-  canExecuteProvider(provider: "vertex" | "fal" | "apimart"): boolean {
+  canExecuteProvider(provider: "fal" | "apimart"): boolean {
     if (provider === "fal") return this.fal?.isConfigured() ?? false;
-    if (provider === "apimart") return this.apimart?.isConfigured() ?? false;
-    return this.vertex.isConfigured();
+    return this.apimart?.isConfigured() ?? false;
   }
 }

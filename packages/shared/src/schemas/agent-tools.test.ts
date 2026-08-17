@@ -16,7 +16,6 @@ describe("agent tool schemas", () => {
       execution: "server",
       mutatesCanvas: true,
       costsCredits: true,
-      requiresConfirmation: false,
       parallelSafe: false,
       renderHint: {
         labelKey: "canvas.agent.tools.generateImage",
@@ -38,7 +37,6 @@ describe("agent tool schemas", () => {
       execution: "client",
       mutatesCanvas: true,
       costsCredits: false,
-      requiresConfirmation: false,
       parallelSafe: false,
       renderHint: {
         labelKey: "canvas.agent.tools.moveShape",
@@ -66,7 +64,6 @@ describe("agent tool schemas", () => {
         execution: "workflow",
         mutatesCanvas: false,
         costsCredits: false,
-        requiresConfirmation: false,
         parallelSafe: true,
         renderHint: { labelKey: "canvas.agent.tools.bad", resultCard: "status" },
       }),

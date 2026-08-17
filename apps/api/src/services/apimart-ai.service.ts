@@ -35,8 +35,8 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
-} from "../lib/gemini-ai";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
+} from "../lib/generation-types";
+import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import type { IAIService } from "./types";
 
 /**

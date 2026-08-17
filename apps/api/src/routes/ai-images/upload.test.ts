@@ -4,7 +4,7 @@
  */
 
 import { MAX_UPLOAD_SIZE } from "@repo/shared";
-import type { ApiFailure, ApiSuccess, UploadImageResponse } from "@repo/shared";
+import type { ApiFailure, ApiSuccess } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,16 @@ import { aiImages } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+
+interface UploadImageResponse {
+  id: string;
+  r2Url: string;
+  width: number;
+  height: number;
+  fileSize: number;
+  mimeType: string;
+  originalFileName: string;
+}
 
 type UploadResponse = ApiSuccess<UploadImageResponse> | ApiFailure;
 

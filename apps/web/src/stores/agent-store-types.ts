@@ -1,0 +1,154 @@
+import type {
+  ActionStatus,
+  AgentAction,
+  AgentEvent,
+  AgentGenerationOverrides,
+  AgentMessageBrandKitSegment,
+  AgentMessageGenerationTaskSegment,
+  AgentMessageSegment,
+  AspectRatio,
+  ImageModelConfig,
+  ImageQuality,
+  ImageSize,
+  MidjourneyOptions,
+  VideoAspectRatio,
+  VideoModelConfig,
+  VideoResolution,
+} from "@repo/shared";
+import type { Editor } from "tldraw";
+import type { MediaMode } from "./ai-store-constants";
+
+export type MessageSegment = AgentMessageSegment;
+export type GenerationTaskSegmentInput = Omit<AgentMessageGenerationTaskSegment, "type">;
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  segments: MessageSegment[];
+  timestamp: number;
+}
+
+export interface SelectedShapeItem {
+  id: string;
+  type: string;
+  label: string;
+  thumbnailUrl?: string;
+}
+
+export type SelectedShapeInfo = {
+  count: number;
+  items: SelectedShapeItem[];
+};
+
+export type GenerationOverrides = AgentGenerationOverrides;
+export type ChatComposerMode = "agent" | "generate-image" | "generate-video";
+
+export interface AgentState {
+  isOpen: boolean;
+  isWorking: boolean;
+  agentPanelWidth: number;
+  chatHistory: ChatMessage[];
+  composerDraft: string;
+  selectedSkillId: string | null;
+  chatScrollRequest: number;
+  activeRunId: string | null;
+  agentEventsByRunId: Record<string, AgentEvent[]>;
+  lastExecutedActions: AgentAction[];
+  abortController: AbortController | null;
+  editorRef: Editor | null;
+  selectedShapeInfo: SelectedShapeInfo | null;
+  chatMediaMode: MediaMode;
+  chatImageModel: ImageModelConfig;
+  chatVideoModel: VideoModelConfig;
+  chatImageModels: ImageModelConfig[];
+  chatVideoModels: VideoModelConfig[];
+  chatAutoModel: boolean;
+  chatComposerMode: ChatComposerMode;
+  directImageModel: ImageModelConfig;
+  directVideoModel: VideoModelConfig;
+  directImageAspectRatio: AspectRatio;
+  directImageSize: ImageSize;
+  directImageCount: number;
+  directImageQuality: ImageQuality | undefined;
+  directImageWidth: number | undefined;
+  directImageHeight: number | undefined;
+  directMidjourneyOptions: MidjourneyOptions;
+  directVideoAspectRatio: VideoAspectRatio;
+  directVideoDuration: number;
+  directVideoResolution: VideoResolution | undefined;
+  setEditor: (editor: Editor | null) => void;
+  setSelectedShapeInfo: (info: SelectedShapeInfo | null) => void;
+  setChatMediaMode: (mode: MediaMode, projectId: string | null) => void;
+  setChatImageModel: (model: ImageModelConfig, projectId: string | null) => void;
+  setChatVideoModel: (model: VideoModelConfig, projectId: string | null) => void;
+  setChatImageModelEnabled: (
+    model: ImageModelConfig,
+    enabled: boolean,
+    projectId: string | null,
+  ) => void;
+  setChatVideoModelEnabled: (
+    model: VideoModelConfig,
+    enabled: boolean,
+    projectId: string | null,
+  ) => void;
+  setChatAutoModel: (auto: boolean, projectId: string | null) => void;
+  getChatGenerationOverrides: () => GenerationOverrides | undefined;
+  setChatComposerMode: (mode: ChatComposerMode, projectId: string | null) => void;
+  hydrateAgentModelPreferences: (projectId: string | null) => void;
+  setDirectImageModel: (model: ImageModelConfig, projectId: string | null) => void;
+  setDirectVideoModel: (model: VideoModelConfig, projectId: string | null) => void;
+  setDirectImageAspectRatio: (ratio: AspectRatio, projectId: string | null) => void;
+  setDirectImageSize: (size: ImageSize, projectId: string | null) => void;
+  setDirectImageCount: (count: number, projectId: string | null) => void;
+  setDirectImageQuality: (quality: ImageQuality | undefined, projectId: string | null) => void;
+  setDirectImageDimensions: (
+    width: number | undefined,
+    height: number | undefined,
+    projectId: string | null,
+  ) => void;
+  setDirectMidjourneyOptions: (options: MidjourneyOptions, projectId: string | null) => void;
+  setDirectVideoAspectRatio: (ratio: VideoAspectRatio, projectId: string | null) => void;
+  setDirectVideoDuration: (duration: number, projectId: string | null) => void;
+  setDirectVideoResolution: (resolution: VideoResolution, projectId: string | null) => void;
+  hydrateDirectGenerationPreferences: (projectId: string | null) => void;
+  togglePanel: () => void;
+  openPanel: () => void;
+  closePanel: () => void;
+  setAgentPanelWidth: (width: number) => void;
+  setComposerDraft: (draft: string) => void;
+  setSelectedSkillId: (skillId: string | null) => void;
+  requestChatScrollToBottom: () => void;
+  addMessage: (role: "user" | "assistant", content: string) => string;
+  addMessageSegments: (role: "user" | "assistant", segments: MessageSegment[]) => string;
+  appendToLastAssistant: (chunk: string) => void;
+  startTextSegment: () => void;
+  setWorking: (working: boolean) => void;
+  setAbortController: (controller: AbortController | null) => void;
+  clearHistory: () => void;
+  hydrateMessages: (messages: PersistedAgentMessage[]) => void;
+  prependOlderMessages: (messages: PersistedAgentMessage[]) => void;
+  appendNewerMessages: (messages: PersistedAgentMessage[]) => void;
+  hydrateAgentEvents: (events: AgentEvent[]) => void;
+  setActiveRunId: (runId: string) => void;
+  interrupt: () => void;
+  appendAgentEvent: (event: AgentEvent) => void;
+  updateAgentEvent: (event: AgentEvent) => void;
+  addExecutedAction: (action: AgentAction) => void;
+  clearExecutedActions: () => void;
+  addActionToLastAssistant: (action: ActionStatus) => void;
+  setLastAssistantBrandKit: (segment: AgentMessageBrandKitSegment) => void;
+  updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => boolean;
+  updateActionByTaskId: (taskId: string, updates: Partial<ActionStatus>) => void;
+  addGenerationTaskToLastAssistant: (segment: GenerationTaskSegmentInput) => void;
+  updateGenerationTaskByTaskId: (
+    taskId: string,
+    updates: Partial<Omit<GenerationTaskSegmentInput, "taskId">>,
+  ) => boolean;
+}
+
+export interface PersistedAgentMessage {
+  id: string;
+  role: string;
+  content: AgentMessageSegment[];
+  createdAt: string;
+}

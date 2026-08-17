@@ -56,13 +56,3 @@ export type CreditPackage = (typeof CREDIT_PACKAGES)[number];
 export function getCreditPackage(packageId: string): CreditPackage | undefined {
   return CREDIT_PACKAGES.find((pkg) => pkg.id === packageId);
 }
-
-/**
- * Helper to format price for display
- */
-export function formatPrice(cents: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(cents / 100);
-}

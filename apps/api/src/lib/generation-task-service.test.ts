@@ -25,7 +25,7 @@ function createTaskAiService(configuredProviders: { fal: boolean; apimart: boole
       }
       return configuredProviders.fal;
     },
-    canExecuteProvider(provider: "fal" | "apimart" | "vertex") {
+    canExecuteProvider(provider: "fal" | "apimart") {
       if (provider === "fal") return configuredProviders.fal;
       if (provider === "apimart") return configuredProviders.apimart;
       return false;

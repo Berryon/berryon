@@ -233,25 +233,6 @@ export const generateVideoSchema = z.preprocess(
 
 export type GenerateVideo = z.infer<typeof generateVideoSchema>;
 
-/**
- * Schema for outpainting an image
- * Outpainting extends an image beyond its original boundaries
- */
-export const outpaintDirectionSchema = z.enum(["top", "bottom", "left", "right", "all"]);
-
-export type OutpaintDirection = z.infer<typeof outpaintDirectionSchema>;
-
-export const outpaintImageSchema = z.object({
-  projectId: z.string().uuid(),
-  prompt: z.string().min(1, "Prompt is required"),
-  // Original image data (base64 string)
-  imageData: z.string().min(1, "Image data is required"),
-  // Direction to extend the image
-  direction: outpaintDirectionSchema,
-});
-
-export type OutpaintImage = z.infer<typeof outpaintImageSchema>;
-
 const EXPAND_MIN_DIMENSION = 64;
 const EXPAND_MAX_DIMENSION = 8192;
 const EXPAND_MAX_PIXELS = 17_000_000;
@@ -327,25 +308,6 @@ export const expandImageTaskPayloadSchema = expandImagePayloadBaseSchema
 export type ExpandImageTaskPayload = z.infer<typeof expandImageTaskPayloadSchema>;
 
 /**
- * AI image response type (for frontend display)
- */
-export interface AIImageResponse {
-  id: string;
-  source: ImageSource;
-  prompt?: string;
-  negativePrompt?: string;
-  model?: string;
-  aspectRatio?: string;
-  imageSize?: string;
-  originalFileName?: string;
-  r2Url: string;
-  width: number;
-  height: number;
-  creditsUsed: number;
-  createdAt: string;
-}
-
-/**
  * Maximum file size for image upload (20MB)
  */
 export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
@@ -402,19 +364,6 @@ export const confirmUploadSchema = z.object({
 });
 
 export type ConfirmUpload = z.infer<typeof confirmUploadSchema>;
-
-/**
- * Upload image response (legacy)
- */
-export interface UploadImageResponse {
-  id: string;
-  r2Url: string;
-  width: number;
-  height: number;
-  fileSize: number;
-  mimeType: string;
-  originalFileName: string;
-}
 
 /**
  * Presigned upload URL response

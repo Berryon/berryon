@@ -1,6 +1,6 @@
 import { type AIProvider, getProviderForModel } from "@repo/shared";
 import type { IAIService } from "../services/types";
-import type { GenerateImageParams } from "./gemini-ai";
+import type { GenerateImageParams } from "./generation-types";
 
 type ImageRoutingParams = Pick<GenerateImageParams, "model" | "numberOfImages" | "referenceImages">;
 

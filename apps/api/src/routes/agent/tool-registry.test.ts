@@ -14,7 +14,6 @@ const validDefinition = {
   execution: "server" as const,
   mutatesCanvas: true,
   costsCredits: true,
-  requiresConfirmation: false,
   parallelSafe: false,
   renderHint: {
     labelKey: "canvas.agent.tools.generateImage",
@@ -42,7 +41,6 @@ describe("agent tool registry contract", () => {
         execution: "server",
         mutatesCanvas: true,
         costsCredits: true,
-        requiresConfirmation: false,
         parallelSafe: false,
         renderHint: {
           labelKey: "canvas.agent.tools.generateImage",
@@ -71,12 +69,6 @@ describe("agent tool registry contract", () => {
     expect(agentToolRegistry.map((tool) => tool.name)).toEqual(expectedNames);
     expect(agentToolDefinitions.map((tool) => tool.name)).toEqual(expectedNames);
     expect((await buildAgentTools()).map((tool) => tool.name)).toEqual(expectedNames);
-  });
-
-  it("does not expose runtime confirmation gates in the current product flow", () => {
-    expect(agentToolRegistry.map((tool) => [tool.name, tool.requiresConfirmation])).toEqual(
-      agentToolRegistry.map((tool) => [tool.name, false]),
-    );
   });
 
   it("derives deterministic provider-neutral tool schemas from every Zod input", async () => {

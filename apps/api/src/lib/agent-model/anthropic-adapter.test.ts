@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { createAnthropicMessagesAdapter } from "./anthropic-adapter";
+import { hashProviderRequest } from "./anthropic-adapter.test-helpers";
 import type { AgentModelSessionRequest, AgentModelTurn } from "./types";
 
 interface FakeStream extends AsyncIterable<Anthropic.MessageStreamEvent> {}
@@ -488,21 +488,4 @@ function contentStop(index: number): Anthropic.MessageStreamEvent {
 
 function toolUse(id: string, name: string, input: unknown = {}): Anthropic.ToolUseBlock {
   return { type: "tool_use", id, name, input } as Anthropic.ToolUseBlock;
-}
-
-function hashProviderRequest(request: unknown): string {
-  return createHash("sha256").update(stableStringify(request)).digest("hex");
-}
-
-function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => stableStringify(item)).join(",")}]`;
-  }
-  const entries = Object.entries(value as Record<string, unknown>)
-    .filter(([, entryValue]) => entryValue !== undefined)
-    .sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey));
-  return `{${entries
-    .map(([key, entryValue]) => `${JSON.stringify(key)}:${stableStringify(entryValue)}`)
-    .join(",")}}`;
 }

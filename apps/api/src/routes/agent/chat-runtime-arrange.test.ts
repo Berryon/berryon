@@ -140,7 +140,7 @@ describe("Agent chat arrange runtime events", () => {
       .mockImplementation(() => createMockDoneStream());
   });
 
-  it("executes non-destructive arrange shapes directly without confirmation", async () => {
+  it("executes non-destructive arrange shapes directly", async () => {
     const app = createTestApp();
     const res = await app.request("/chat", {
       method: "POST",
@@ -180,7 +180,6 @@ describe("Agent chat arrange runtime events", () => {
       ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
 
-    expect(events.map((event) => event.type)).not.toContain("confirmation_request");
     const arrangeStatus = events.find(
       (event) => event.type === "tool_status" && event.payload.toolName === "arrange_shapes",
     );
@@ -188,7 +187,6 @@ describe("Agent chat arrange runtime events", () => {
       toolCallId: "toolu_arrange",
       toolName: "arrange_shapes",
       status: "dispatched",
-      requiresConfirmation: false,
     });
     expect(events.map((event) => event.type)).not.toContain("canvas_change");
   });

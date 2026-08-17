@@ -79,16 +79,12 @@ describe("admin Agent conversation inputs", () => {
     expect(adminAgentConversationListInputSchema.safeParse({ limit: 101 }).success).toBe(false);
   });
 
-  it.each([
-    "running",
-    "completed",
-    "failed",
-    "cancelled",
-    "limit_reached",
-    "waiting_for_confirmation",
-  ])("recognizes the %s status", (status) => {
-    expect(adminAgentConversationStatusSchema.parse(status)).toBe(status);
-  });
+  it.each(["running", "completed", "failed", "cancelled", "limit_reached"])(
+    "recognizes the %s status",
+    (status) => {
+      expect(adminAgentConversationStatusSchema.parse(status)).toBe(status);
+    },
+  );
 
   it("rejects unknown statuses", () => {
     expect(adminAgentConversationStatusSchema.safeParse("queued").success).toBe(false);

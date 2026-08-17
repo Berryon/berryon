@@ -28,7 +28,6 @@ import generationTasksRoute from "./routes/generation-tasks";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
-import postsRoute from "./routes/posts";
 import profilesRoute from "./routes/profiles";
 import projectsRoute from "./routes/projects";
 import referralRoute from "./routes/referral";
@@ -157,7 +156,6 @@ const app = baseApp
     const dbHealth = await checkDatabaseHealth();
     return c.json({ status: dbHealth.healthy ? "ok" : "degraded" }, dbHealth.healthy ? 200 : 503);
   })
-  .route("/api/posts", postsRoute)
   .route("/api/projects", projectsRoute)
   .route("/api/ai-images", aiImagesRoute)
   .route("/api/ai-videos", aiVideosRoute)

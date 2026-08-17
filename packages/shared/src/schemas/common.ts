@@ -42,12 +42,6 @@ export interface ApiFailure {
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 
 /**
- * Legacy ApiError type (for backward compatibility)
- * @deprecated Use ApiFailure instead
- */
-export type ApiError = ApiErrorDetail;
-
-/**
  * Pagination query parameters
  */
 export const paginationSchema = z.object({

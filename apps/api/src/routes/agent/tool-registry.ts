@@ -48,7 +48,6 @@ export function getAgentToolMetadata(
       execution: tool.execution,
       mutatesCanvas: tool.mutatesCanvas,
       costsCredits: tool.costsCredits,
-      requiresConfirmation: tool.requiresConfirmation,
       parallelSafe: tool.parallelSafe,
       renderHint: tool.renderHint,
     }),

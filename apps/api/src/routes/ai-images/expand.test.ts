@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { generationTasks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `expand-test-user-${randomUUID()}`;
@@ -33,7 +33,7 @@ import expandRoute from "./expand";
 type AnyJson = any;
 
 function createTestApp(overrides?: {
-  aiService?: MockGeminiAIService;
+  aiService?: MockAIService;
   r2Service?: MockR2Service;
 }) {
   const { aiService, r2Service } = createMockServices();

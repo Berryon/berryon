@@ -40,7 +40,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "server",
     mutatesCanvas: true,
     costsCredits: true,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.generateImage",
@@ -69,7 +68,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "server",
     mutatesCanvas: true,
     costsCredits: true,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.generateVideo",
@@ -97,7 +95,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "server",
     mutatesCanvas: true,
     costsCredits: true,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.createCharacter",
@@ -120,7 +117,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.createScript",
@@ -143,7 +139,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.updateScript",
@@ -162,7 +157,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.moveShape",
@@ -179,7 +173,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.deleteShape",
@@ -198,7 +191,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.selectShape",
@@ -228,7 +220,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: false,
     parallelSafe: false,
     renderHint: {
       labelKey: "canvas.agent.tools.arrangeShapes",

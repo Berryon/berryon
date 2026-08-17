@@ -1,21 +1,17 @@
 import { closeDatabase, getDb } from "./db";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
-import type { ClaimedTaskExecutionPayload } from "./lib/generation-task-repository";
 import {
   resolveFeishuPaymentNotificationConfig,
   runPaymentNotificationLoop,
 } from "./lib/payment-notifications/worker";
 import { getDefaultAIService, getDefaultR2Service } from "./middleware/services";
-import { type TaskExecutionResult, executeTask } from "./worker/execute-task";
+import { executeTask } from "./worker/execute-task";
 import { runWorkerLoop } from "./worker/loop";
 
-export interface WorkerEnv {
+interface WorkerEnv {
   DATABASE_URL: string;
   NODE_ENV: string;
-  GOOGLE_VERTEX_PROJECT?: string;
-  GOOGLE_VERTEX_LOCATION?: string;
-  GOOGLE_CREDENTIALS_BASE64?: string;
   FAL_KEY?: string;
   APIMART_API_KEY?: string;
   APIMART_BASE_URL?: string;
@@ -71,16 +67,6 @@ function waitForAbort(signal?: AbortSignal) {
 
     signal.addEventListener("abort", () => resolve(), { once: true });
   });
-}
-
-export function createPlaceholderTaskRunner() {
-  return async (
-    _task: ClaimedTaskExecutionPayload,
-    signal?: AbortSignal,
-  ): Promise<TaskExecutionResult> => {
-    await waitForAbort(signal);
-    return { status: "deferred" };
-  };
 }
 
 export async function startWorker(env: WorkerEnv) {

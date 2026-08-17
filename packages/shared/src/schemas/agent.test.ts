@@ -6,8 +6,6 @@ import {
   type AgentRunTerminalStatus,
   MAX_AGENT_COMPOSER_REFERENCES,
   agentComposerContentSchema,
-  agentConfirmationDecisionSchema,
-  agentConfirmationRequestEventSchema,
   agentMediaResultEventSchema,
   agentMessageSegmentSchema,
   agentRunStatusSchema,
@@ -32,7 +30,6 @@ describe("agent run status schema", () => {
       "failed",
       "cancelled",
       "limit_reached",
-      "waiting_for_confirmation",
     ]);
     expect(agentRunStatusSchema.options).toEqual(AGENT_RUN_STATUSES);
     expect(agentRunStatusSchema.safeParse("queued").success).toBe(false);
@@ -215,81 +212,5 @@ describe("agent event schemas", () => {
         },
       }),
     ).toThrow();
-  });
-
-  it("accepts confirmation request events with pending tool execution metadata", () => {
-    const parsed = agentConfirmationRequestEventSchema.parse({
-      ...baseEvent,
-      type: "confirmation_request",
-      payload: {
-        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
-        status: "pending",
-        toolCallId: "toolu_delete",
-        toolName: "delete_shape",
-        toolInput: { shapeId: "shape:danger" },
-        title: "Confirm delete",
-        message: "Delete shape shape:danger?",
-        destructive: true,
-      },
-    });
-
-    expect(parsed.type).toBe("confirmation_request");
-    expect(parsed.payload.status).toBe("pending");
-    expect(parsed.payload.toolName).toBe("delete_shape");
-  });
-
-  it("accepts exact and bounded credit estimate metadata on confirmation events", () => {
-    const exact = agentConfirmationRequestEventSchema.parse({
-      ...baseEvent,
-      id: "event-exact-cost",
-      type: "confirmation_request",
-      payload: {
-        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
-        status: "pending",
-        toolName: "generate_video",
-        message: "Generate this video?",
-        generationOverrides: {
-          imageModelId: "nano-banana-2",
-          videoModelId: "kling-v3-pro",
-          imageModelIds: ["gpt-image-2", "midjourney-v8.2"],
-          videoModelIds: ["seedance-2.0", "kling-v3-pro"],
-        },
-        estimatedCredits: 90,
-        costEstimateKind: "exact",
-      },
-    });
-    expect(exact.type).toBe("confirmation_request");
-    expect(exact.payload.estimatedCredits).toBe(90);
-    expect(exact.payload.costEstimateKind).toBe("exact");
-    expect(exact.payload.generationOverrides?.imageModelIds).toEqual([
-      "gpt-image-2",
-      "midjourney-v8.2",
-    ]);
-
-    const bounded = agentConfirmationRequestEventSchema.parse({
-      ...baseEvent,
-      id: "event-bounded-cost",
-      type: "confirmation_request",
-      payload: {
-        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
-        status: "pending",
-        toolName: "generate_image",
-        message: "Generate these images?",
-        estimatedCreditsRange: { min: 8, max: 48 },
-        costEstimateKind: "bounded",
-      },
-    });
-    expect(bounded.type).toBe("confirmation_request");
-    expect(bounded.payload.estimatedCreditsRange).toEqual({ min: 8, max: 48 });
-    expect(bounded.payload.costEstimateKind).toBe("bounded");
-  });
-
-  it("validates confirmation decision request bodies", () => {
-    expect(
-      agentConfirmationDecisionSchema.parse({
-        confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d",
-      }),
-    ).toEqual({ confirmationId: "3b13f7a0-cf08-4f71-9319-6d34da66c63d" });
-    expect(() => agentConfirmationDecisionSchema.parse({ confirmationId: "not-a-uuid" })).toThrow();
   });
 });

@@ -60,8 +60,6 @@ export const ASSET_STYLES: AssetStylePreset[] = [
   },
 ];
 
-export const DEFAULT_ASSET_STYLE = ASSET_STYLES[0];
-
 export function getAssetStyle(id: string): AssetStylePreset | undefined {
   return ASSET_STYLES.find((s) => s.id === id);
 }

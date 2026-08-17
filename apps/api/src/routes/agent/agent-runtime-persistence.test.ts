@@ -109,7 +109,6 @@ function createTurnResult(): TurnResult {
     status: "success" as const,
     mutatesCanvas: true,
     costsCredits: false,
-    requiresConfirmation: false,
   }));
   return {
     shouldContinue: true,
@@ -122,7 +121,6 @@ function createTurnResult(): TurnResult {
     rawText: "<message>First segment.</message><message>Second segment.</message>",
     toolUseBlocks,
     toolStatuses,
-    confirmationRequests: [],
     completion: {
       finishReason: "tool_calls",
       toolCalls: toolUseBlocks.map((tool) => ({

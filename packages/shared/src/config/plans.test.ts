@@ -42,6 +42,9 @@ describe("plan config", () => {
     expect(BERRYON_SUBSCRIPTION_PLANS.map((plan) => plan.monthlyCredits)).toEqual([
       2000, 6000, 10000, 24000,
     ]);
+    for (const plan of BERRYON_SUBSCRIPTION_PLANS) {
+      expect(plan.monthlyCredits).toBe(BERRYON_PLAN_ENTITLEMENTS[plan.tier].monthlyCredits);
+    }
     expect(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT).toBe(20);
     expect(BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT).toBe(20);
     expect(applyEarlyBirdDiscountUsd(45)).toBe(36);

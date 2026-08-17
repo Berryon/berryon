@@ -32,16 +32,6 @@ interface ClaimNextQueuedTaskOptions extends TimestampedOptions {
   staleAfterMs: number;
 }
 
-interface MarkSucceededOptions extends TimestampedOptions {
-  providerTaskId?: string | null;
-  providerRequestId?: string | null;
-}
-
-interface MarkFailedOptions extends TimestampedOptions {
-  errorCode?: string | null;
-  errorMessage?: string | null;
-}
-
 interface RequeueTaskOptions extends TimestampedOptions {
   errorCode?: string | null;
   errorMessage?: string | null;
@@ -144,40 +134,6 @@ export class GenerationTaskRepository {
     return task ?? null;
   }
 
-  async markSucceeded(claim: TaskClaimFence, options: MarkSucceededOptions = {}) {
-    const now = resolveNow(options.now);
-    const [task] = await this.database
-      .update(generationTasks)
-      .set({
-        status: "succeeded",
-        providerTaskId: options.providerTaskId,
-        providerRequestId: options.providerRequestId,
-        finishedAt: now,
-        updatedAt: now,
-      })
-      .where(byCurrentClaimFence(claim))
-      .returning();
-
-    return task ?? null;
-  }
-
-  async markFailed(claim: TaskClaimFence, options: MarkFailedOptions = {}) {
-    const now = resolveNow(options.now);
-    const [task] = await this.database
-      .update(generationTasks)
-      .set({
-        status: "failed",
-        errorCode: options.errorCode ?? null,
-        errorMessage: options.errorMessage ?? null,
-        finishedAt: now,
-        updatedAt: now,
-      })
-      .where(byCurrentClaimFence(claim))
-      .returning();
-
-    return task ?? null;
-  }
-
   async requeueTask(claim: TaskClaimFence, options: RequeueTaskOptions = {}) {
     const now = resolveNow(options.now);
     const nextAttemptAt =
@@ -195,21 +151,6 @@ export class GenerationTaskRepository {
         updatedAt: now,
       })
       .where(byCurrentClaimFence(claim))
-      .returning();
-
-    return task ?? null;
-  }
-
-  async cancelQueuedTask(taskId: string, options: TimestampedOptions = {}) {
-    const now = resolveNow(options.now);
-    const [task] = await this.database
-      .update(generationTasks)
-      .set({
-        status: "cancelled",
-        finishedAt: now,
-        updatedAt: now,
-      })
-      .where(and(eq(generationTasks.id, taskId), eq(generationTasks.status, "queued")))
       .returning();
 
     return task ?? null;

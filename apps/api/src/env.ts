@@ -31,7 +31,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   // Email delivery for passwordless auth
-  ZEABUR_EMAIL_API_KEY: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("noreply@berryon.art"),
   // Stripe keys are optional in development, required in production
   STRIPE_SECRET_KEY: z.string().optional(),
@@ -59,11 +59,6 @@ const envSchema = z.object({
     .string()
     .transform((v) => v === "true" || v === "1")
     .default("false"),
-  // Vertex AI configuration
-  GOOGLE_VERTEX_PROJECT: z.string().optional(),
-  GOOGLE_VERTEX_LOCATION: z.string().default("global"),
-  // Base64-encoded Google service account JSON (for production, alternative to ADC)
-  GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
   // fal.ai API key (for SeedDream, Flux, etc.)
   FAL_KEY: z.string().optional(),
   // APIMart API key/base URL (for async image/video supplier adapters)

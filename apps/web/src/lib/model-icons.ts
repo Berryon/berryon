@@ -19,9 +19,7 @@ interface IconSet {
   Color: ComponentType<{ size?: number | string; className?: string }>;
 }
 
-const PROVIDER_ICONS: Record<string, IconSet> = {
-  vertex: { Mono: Google, Color: Google.Color },
-};
+const DEFAULT_MODEL_ICON: IconSet = { Mono: Google, Color: Google.Color };
 
 // Model-specific overrides (when a model's icon differs from its provider)
 const MODEL_ICONS: Record<string, IconSet> = {
@@ -36,6 +34,8 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "midjourney-v8.2": { Mono: Midjourney, Color: Midjourney },
   "midjourney-v8.1": { Mono: Midjourney, Color: Midjourney },
   "midjourney-v7": { Mono: Midjourney, Color: Midjourney },
+  "veo-3.1-fast-generate-preview": { Mono: Google, Color: Google.Color },
+  "veo-3.1-generate-preview": { Mono: Google, Color: Google.Color },
   "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
@@ -47,10 +47,6 @@ const MODEL_ICONS: Record<string, IconSet> = {
  * Get the icon component for a model.
  * Checks model-specific overrides first, then falls back to provider icon.
  */
-export function getModelIcon(modelId: string, provider?: string): IconSet {
-  return (
-    MODEL_ICONS[modelId] ??
-    (provider ? PROVIDER_ICONS[provider] : undefined) ??
-    PROVIDER_ICONS.vertex
-  );
+export function getModelIcon(modelId: string, _provider?: string): IconSet {
+  return MODEL_ICONS[modelId] ?? DEFAULT_MODEL_ICON;
 }

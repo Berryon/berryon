@@ -34,13 +34,6 @@ export const agentEvents = {
       arrange: "Arranged",
     },
   },
-  confirmation: {
-    title: "Confirmation needed",
-    confirm: "Confirm",
-    cancel: "Cancel",
-    credits: "{{credits}} credits",
-    creditRange: "{{min}}-{{max}} credits",
-  },
   error: {
     title: "Agent error",
     retry: "Retry",

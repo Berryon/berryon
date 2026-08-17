@@ -10,35 +10,15 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
-} from "../lib/gemini-ai";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/imagen-upscale";
+} from "../lib/generation-types";
+import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
 import type { IAIService, IR2Service } from "../services/types";
+import { DEFAULT_MOCK_DECOMPOSE_RESULT } from "./mock-fixtures";
 
-const DEFAULT_MOCK_DECOMPOSE_RESULT: Awaited<ReturnType<IAIService["decomposeImage"]>> = {
-  layers: [
-    {
-      type: "background",
-      imageData: Buffer.from("mock-background"),
-      mimeType: "image/png",
-      index: 0,
-      bbox: { x: 0, y: 0, w: 1, h: 1 },
-    },
-    {
-      type: "subject",
-      imageData: Buffer.from("mock-subject-1"),
-      mimeType: "image/png",
-      index: 1,
-      bbox: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
-    },
-  ],
-  totalDurationMs: 2000,
-};
-
-export class MockGeminiAIService implements IAIService {
+export class MockAIService implements IAIService {
   private _isConfigured = true;
   private _providerConfigured: Record<AIProvider, boolean> = {
-    vertex: true,
     fal: true,
     apimart: true,
   };
@@ -279,7 +259,6 @@ export class MockGeminiAIService implements IAIService {
   setConfigured(configured: boolean): void {
     this._isConfigured = configured;
     this._providerConfigured = {
-      vertex: configured,
       fal: configured,
       apimart: configured,
     };
@@ -334,7 +313,6 @@ export class MockGeminiAIService implements IAIService {
   reset(): void {
     this._isConfigured = true;
     this._providerConfigured = {
-      vertex: true,
       fal: true,
       apimart: true,
     };
@@ -497,11 +475,11 @@ export class MockR2Service implements IR2Service {
 }
 
 export function createMockServices(): {
-  aiService: MockGeminiAIService;
+  aiService: MockAIService;
   r2Service: MockR2Service;
 } {
   return {
-    aiService: new MockGeminiAIService(),
+    aiService: new MockAIService(),
     r2Service: new MockR2Service(),
   };
 }

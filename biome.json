@@ -36,7 +36,6 @@
       ".turbo",
       "coverage",
       "drizzle",
-      "graphify-out",
       ".local",
       "apps/web/public/animations",
       "public/animations",

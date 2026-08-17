@@ -63,7 +63,6 @@ export function getAgentEventDisplayItems(events: AgentEvent[]): AgentEventDispl
 
 function toDisplayEvent(event: AgentEvent, hasCanvasChange: boolean): AgentDisplayEvent | null {
   if (event.type === "tool_call") return null;
-  if (event.type === "confirmation_request") return null;
 
   if (event.type === "tool_status" && shouldSuppressToolStatus(event, hasCanvasChange)) {
     return null;

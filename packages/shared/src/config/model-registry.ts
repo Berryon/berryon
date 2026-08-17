@@ -13,7 +13,7 @@ import type {
   VideoResolution,
 } from "../schemas/ai-image";
 
-export type AIProvider = "vertex" | "fal" | "apimart";
+export type AIProvider = "fal" | "apimart";
 
 export interface ImageModelConfig {
   id: AIModel;

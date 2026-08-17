@@ -387,7 +387,7 @@ describe("Edit Text Lab verification and run contracts", () => {
   });
 
   it("derives automaticPass from verification and outside-mask evidence", () => {
-    expect(editTextLabRunResponseSchema.parse(succeededRun).verification.automaticPass).toBe(true);
+    expect(editTextLabRunResponseSchema.parse(succeededRun).verification?.automaticPass).toBe(true);
     expect(
       editTextLabRunResponseSchema.safeParse({
         ...succeededRun,

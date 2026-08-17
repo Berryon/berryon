@@ -126,17 +126,6 @@ export const verification = pgTable("verification", {
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
-export const posts = pgTable("posts", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  title: text("title").notNull(),
-  content: text("content").notNull(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-});
-
 // Orders table — credit purchase transactions
 export const orders = pgTable("orders", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -319,7 +308,7 @@ export const aiUsageHistory = pgTable("ai_usage_history", {
   imageId: uuid("image_id").references(() => aiImages.id, { onDelete: "set null" }),
   operation: text("operation").notNull(), // text-to-image, image-upscale, background-remove
   model: text("model").notNull(),
-  provider: text("provider").notNull().default("vertex-ai"),
+  provider: text("provider").notNull().default("unknown"),
   inputTokens: integer("input_tokens"),
   outputTokens: integer("output_tokens"),
   creditsCharged: integer("credits_charged").notNull(),
@@ -383,7 +372,6 @@ export const referrals = pgTable("referrals", {
 });
 
 export const userRelations = relations(user, ({ many }) => ({
-  posts: many(posts),
   sessions: many(session),
   accounts: many(account),
   orders: many(orders),
@@ -396,12 +384,6 @@ export const userRelations = relations(user, ({ many }) => ({
   assets: many(assets),
   assetFolders: many(assetFolders),
   moodboards: many(moodboards),
-}));
-export const postsRelations = relations(posts, ({ one }) => ({
-  user: one(user, {
-    fields: [posts.userId],
-    references: [user.id],
-  }),
 }));
 export const sessionRelations = relations(session, ({ one }) => ({
   user: one(user, {

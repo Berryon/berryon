@@ -154,7 +154,7 @@ describe("execute-task", () => {
       userId: "user-1",
       status: "running" as const,
       type: "video_generate" as const,
-      provider: "vertex",
+      provider: "apimart",
       providerModel: "veo-3.1-fast-generate-preview",
       providerTaskId: "provider-123",
       creditsReserved: 200,

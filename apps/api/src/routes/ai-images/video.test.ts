@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `video-test-user-${randomUUID()}`;
@@ -36,7 +36,7 @@ const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
 function createTestApp(overrides?: {
-  aiService?: MockGeminiAIService;
+  aiService?: MockAIService;
   r2Service?: MockR2Service;
 }) {
   const { aiService, r2Service } = createMockServices();
@@ -320,7 +320,7 @@ describe("AI Video Generation Route", () => {
 
     it("rejects queueing video when the selected model provider is unavailable", async () => {
       const { app, aiService } = createTestApp();
-      (aiService as MockGeminiAIService).setProviderConfigured("apimart", false);
+      (aiService as MockAIService).setProviderConfigured("apimart", false);
 
       const res = await requestVideo(app, {
         projectId: testProject.id,

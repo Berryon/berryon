@@ -301,16 +301,6 @@ test("chat panel content renders Agent Runtime v2 event cards when a run is acti
   assert.doesNotMatch(source, /useAgentStore\.subscribe/);
 });
 
-test("chat panel does not wire confirmation cards into the user timeline", () => {
-  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-content.tsx"), "utf8");
-
-  assert.doesNotMatch(source, /decideAgentConfirmation/);
-  assert.doesNotMatch(source, /handleConfirmConfirmation/);
-  assert.doesNotMatch(source, /handleCancelConfirmation/);
-  assert.doesNotMatch(source, /onConfirmConfirmation/);
-  assert.doesNotMatch(source, /onCancelConfirmation/);
-});
-
 test("chat panel hides runtime-only event cards from the user-facing timeline", () => {
   const textEvent = {
     id: "event-text",
@@ -383,33 +373,6 @@ test("agent generation task cards preserve output ratios without cropping media"
   assert.match(source, /frameWidth="100%"/);
   assert.doesNotMatch(source, /animate-pulse bg-\[linear-gradient/);
   assert.match(source, /object-contain/);
-});
-
-test("chat panel suppresses confirmation events and keeps errors visible with chat history", () => {
-  const confirmationEvent = {
-    id: "event-confirmation",
-    runId: "run-1",
-    createdAt: "2026-05-31T10:02:00.000Z",
-    type: "confirmation_request",
-    payload: {
-      confirmationId: "confirm-1",
-      message: "Delete the selected shape?",
-      status: "pending",
-    },
-  } satisfies AgentEvent;
-  const errorEvent = {
-    id: "event-error",
-    runId: "run-1",
-    createdAt: "2026-05-31T10:03:00.000Z",
-    type: "error",
-    payload: {
-      message: "Generation failed",
-      retryable: true,
-    },
-  } satisfies AgentEvent;
-
-  assert.deepEqual(getVisibleAgentEvents([confirmationEvent, errorEvent], true), [errorEvent]);
-  assert.deepEqual(getVisibleAgentEvents([confirmationEvent], false), []);
 });
 
 test("chat panel hydrates Agent Runtime v2 events when a project is open", () => {

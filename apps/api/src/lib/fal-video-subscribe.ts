@@ -1,6 +1,6 @@
 import { fal } from "@fal-ai/client";
 import { downloadFalFile, withRetry } from "./fal-ai-utils";
-import type { GenerateVideoResult } from "./gemini-ai";
+import type { GenerateVideoResult } from "./generation-types";
 
 const VIDEO_GENERATE_TIMEOUT_MS = 1_200_000; // 20 minutes — fal video tasks frequently exceed 10min
 

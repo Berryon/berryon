@@ -138,15 +138,10 @@ export function quoteImageCredits(input: {
     });
   }
 
-  // Legacy size-multiplier path (unused after re-pricing but kept for
-  // backward compatibility if any profile still uses it).
-  const imageSize = input.imageSize ?? "1K";
-  const multiplier = profile.sizeMultipliers?.[imageSize] ?? 1;
-
   return buildQuote({
     profileId: binding.profileId,
     baseCredits: profile.baseCredits,
-    multiplier,
+    multiplier: 1,
     quantity: numberOfImages,
     creditsOverride: binding.creditsOverride,
   });
@@ -188,12 +183,10 @@ export function quoteVideoCredits(input: {
     });
   }
 
-  // Legacy duration-multiplier path.
-  const multiplier = profile.durationMultipliers?.[duration] ?? 1;
   return buildQuote({
     profileId: binding.profileId,
     baseCredits: profile.baseCredits,
-    multiplier,
+    multiplier: 1,
     creditsOverride: binding.creditsOverride,
   });
 }

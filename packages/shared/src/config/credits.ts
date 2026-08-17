@@ -37,28 +37,3 @@ export const CREDIT_RECORD_TYPES = [
 ] as const;
 
 export type CreditRecordType = (typeof CREDIT_RECORD_TYPES)[number];
-
-/** Human-readable labels for credit record types (English fallback) */
-export const CREDIT_RECORD_LABELS: Record<CreditRecordType, string> = {
-  signup_bonus: "Registration Bonus",
-  purchase: "Credit Purchase",
-  generation: "Image Generation",
-  generation_refund: "Image Generation (Refund)",
-  inpaint: "Inpainting",
-  inpaint_refund: "Inpainting (Refund)",
-  upscale: "Upscaling",
-  upscale_refund: "Upscaling (Refund)",
-  background_remove: "Background Removal",
-  background_remove_refund: "Background Removal (Refund)",
-  decompose: "Layer Decomposition",
-  decompose_free: "Layer Decomposition (First Successful Use Free)",
-  decompose_refund: "Layer Decomposition (Unused Reservation Returned)",
-  video: "Video Generation",
-  video_refund: "Video Generation (Refund)",
-  manual_grant: "Credit Grant",
-  referral: "Referral Reward",
-  daily_grant: "Daily Grant",
-  daily_expire: "Daily Credits Expired",
-  subscription_grant: "Subscription Credits",
-  subscription_expire: "Subscription Credits Expired",
-};

@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { agentEventSchema, agentMessageSegmentSchema } from "./agent";
-import {
-  agentDisplayEventFixtures,
-  agentDisplayMessageFixtures,
-  agentDisplaySunscreenFixtureUrl,
-} from "./agent-display-fixtures";
+import { agentDisplayEventFixtures, agentDisplayMessageFixtures } from "./agent-display-fixtures";
 
 describe("agent display contract fixtures", () => {
   it("keeps every message fixture schema-valid", () => {
@@ -22,7 +18,6 @@ describe("agent display contract fixtures", () => {
 
   it("keeps every event fixture schema-valid", () => {
     const fixtures = [
-      agentDisplayEventFixtures.confirmationRequest,
       agentDisplayEventFixtures.rawToolCall,
       agentDisplayEventFixtures.generationToolStatus,
       agentDisplayEventFixtures.mediaResult,
@@ -82,9 +77,9 @@ describe("agent display contract fixtures", () => {
       (segment) => segment.type === "generation_task",
     );
 
-    expect(agentDisplaySunscreenFixtureUrl).toMatch(/^data:image\/svg\+xml,/);
-    expect(imageTask?.results?.[0]?.url).toBe(agentDisplaySunscreenFixtureUrl);
-    expect(agentDisplayEventFixtures.mediaResult.payload.url).toBe(agentDisplaySunscreenFixtureUrl);
+    const fixtureUrl = imageTask?.results?.[0]?.url;
+    expect(fixtureUrl).toMatch(/^data:image\/svg\+xml,/);
+    expect(agentDisplayEventFixtures.mediaResult.payload.url).toBe(fixtureUrl);
   });
 
   it("models repeated canvas actions as runtime events", () => {

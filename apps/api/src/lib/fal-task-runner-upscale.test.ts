@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
 import { aiImages, generationTasks } from "../db/schema";
-import { MockGeminiAIService, MockR2Service } from "../test/mocks";
+import { MockAIService, MockR2Service } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
 import { createFalTaskRunner } from "./fal-task-runner";
 
@@ -50,7 +50,7 @@ describe("fal-task-runner upscale", () => {
       heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
     });
 
-    const aiService = new MockGeminiAIService();
+    const aiService = new MockAIService();
     vi.spyOn(aiService, "upscaleImage").mockResolvedValue({
       imageData: outputImage,
       mimeType: "image/png",
@@ -122,7 +122,7 @@ describe("fal-task-runner upscale", () => {
       heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
     });
 
-    const aiService = new MockGeminiAIService();
+    const aiService = new MockAIService();
     aiService.setFailure(true, "Internal Server Error");
     const runner = createFalTaskRunner({
       aiService,

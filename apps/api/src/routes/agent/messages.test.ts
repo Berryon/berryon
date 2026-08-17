@@ -103,8 +103,8 @@ async function insertRuntimeHistory(projectId: string, userId: string) {
     runId: run.id,
     projectId,
     userId,
-    type: "confirmation_request",
-    payload: agentDisplayEventFixtures.confirmationRequest.payload,
+    type: "suggestion",
+    payload: { text: "Continue refining the result." },
   });
 
   await db.insert(agentSteps).values({

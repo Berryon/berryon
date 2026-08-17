@@ -10,11 +10,7 @@ import type {
 } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
-import type {
-  EmitActionContext,
-  ToolConfirmationRequest,
-  ToolExecutionStatus,
-} from "./emit-action";
+import type { EmitActionContext, ToolExecutionStatus } from "./emit-action";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import {
   type AgentProtocolViolation,
@@ -23,8 +19,6 @@ import {
   detectGenerationIntent,
 } from "./protocol-guard";
 import { AgentTextStreamParser } from "./stream-turn-parser";
-import { buildToolConfirmationRequest } from "./tool-confirmation";
-import { getAgentToolDefinition } from "./tool-registry";
 import type { ToolUseAction, UntrustedToolUseCall } from "./tool-result";
 import { buildTurnAnomalies } from "./turn-anomalies";
 
@@ -76,7 +70,6 @@ export interface TurnResult {
   rawText: string;
   toolUseBlocks: ToolUseAction[];
   toolStatuses: ToolExecutionStatus[];
-  confirmationRequests: ToolConfirmationRequest[];
   protocolViolation?: AgentProtocolViolation | null;
   completion: AgentModelCompletion;
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
@@ -156,18 +149,16 @@ export async function streamAndEmitTurn({
     ? {
         toolUseBlocks: untrustedToolCalls.map(toPersistableToolUse),
         toolStatuses: [],
-        confirmationRequests: [],
         abortedAfterDispatch: false,
       }
     : await executeToolCalls(untrustedToolCalls, stream, turnCtx, allowedToolNames, abortSignal);
-  const { toolUseBlocks, toolStatuses, confirmationRequests, abortedAfterDispatch } = execution;
+  const { toolUseBlocks, toolStatuses, abortedAfterDispatch } = execution;
   const hasSubmittedAsyncGenerationTask = toolStatuses.some(
     (status) => status.status === "pending" && Boolean(status.generationTask),
   );
   const hasDispatchedClientAction = toolStatuses.some((status) => status.status === "dispatched");
   const shouldContinue =
     !protocolViolation &&
-    confirmationRequests.length === 0 &&
     !hasSubmittedAsyncGenerationTask &&
     !hasDispatchedClientAction &&
     !abortedAfterDispatch &&
@@ -233,7 +224,6 @@ export async function streamAndEmitTurn({
     rawText: textResult.rawText,
     toolUseBlocks,
     toolStatuses,
-    confirmationRequests,
     protocolViolation,
     completion,
     turnLogData,
@@ -265,12 +255,10 @@ async function executeToolCalls(
 ): Promise<{
   toolUseBlocks: ToolUseAction[];
   toolStatuses: ToolExecutionStatus[];
-  confirmationRequests: ToolConfirmationRequest[];
   abortedAfterDispatch: boolean;
 }> {
   const toolUseBlocks: ToolUseAction[] = [];
   const toolStatuses: ToolExecutionStatus[] = [];
-  const confirmationRequests: ToolConfirmationRequest[] = [];
   let abortedAfterDispatch = false;
 
   for (const tool of tools) {
@@ -285,37 +273,15 @@ async function executeToolCalls(
 
     const prepared = preparedResult.action;
     toolUseBlocks.push(prepared.tool);
-    const confirmationRequest = buildToolConfirmationRequest(prepared.tool, {
-      generationOverrides: ctx.generationOverrides,
-    });
-    if (!confirmationRequest) {
-      throwIfTurnAborted(abortSignal, stream);
-      toolStatuses.push(await emitPreparedToolAction(prepared, stream, ctx));
-      if (isTurnAborted(abortSignal, stream)) {
-        abortedAfterDispatch = true;
-        break;
-      }
-      continue;
+    throwIfTurnAborted(abortSignal, stream);
+    toolStatuses.push(await emitPreparedToolAction(prepared, stream, ctx));
+    if (isTurnAborted(abortSignal, stream)) {
+      abortedAfterDispatch = true;
+      break;
     }
-
-    const definition = getAgentToolDefinition(tool.name);
-    confirmationRequests.push(confirmationRequest);
-    toolStatuses.push({
-      toolCallId: tool.toolUseId,
-      toolName: tool.name,
-      status: "pending",
-      labelKey: definition?.renderHint.labelKey,
-      mutatesCanvas: definition?.mutatesCanvas,
-      costsCredits: definition?.costsCredits,
-      requiresConfirmation: true,
-    });
-    ctx.toolResultTexts.push({
-      toolCallId: tool.toolUseId,
-      text: `[${tool.name}] Waiting for user confirmation (${confirmationRequest.confirmationId}).`,
-    });
   }
 
-  return { toolUseBlocks, toolStatuses, confirmationRequests, abortedAfterDispatch };
+  return { toolUseBlocks, toolStatuses, abortedAfterDispatch };
 }
 
 function buildToolOnlyFallbackMessage(toolUseBlocks: UntrustedToolUseCall[]): string {

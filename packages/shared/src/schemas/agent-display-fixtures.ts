@@ -2,7 +2,7 @@ import type { AgentEvent, AgentMessageSegment } from "./agent";
 
 const RUN_ID = "run-display-contract";
 const CREATED_AT = "2026-06-01T04:00:00.000Z";
-export const agentDisplaySunscreenFixtureUrl = `data:image/svg+xml,${encodeURIComponent(`
+const agentDisplaySunscreenFixtureUrl = `data:image/svg+xml,${encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
   <rect width="1200" height="900" fill="#d9f1ff"/>
   <path d="M0 570c180-46 338-38 474 24 158 71 349 54 526 8 72-19 137-26 200-18v316H0z" fill="#f5d98d"/>
@@ -161,20 +161,6 @@ export const agentDisplayMessageFixtures = {
 } satisfies Record<string, AgentMessageSegment[]>;
 
 export const agentDisplayEventFixtures = {
-  confirmationRequest: {
-    ...eventBase("event-confirmation-request"),
-    type: "confirmation_request",
-    payload: {
-      confirmationId: "66666666-6666-4666-8666-666666666666",
-      status: "pending",
-      toolCallId: "toolu_delete_logo",
-      toolName: "delete_shape",
-      toolInput: { shapeId: "shape:logo-old" },
-      title: "确认删除",
-      message: "要删除画布上的旧 logo 吗？",
-      destructive: true,
-    },
-  },
   rawToolCall: {
     ...eventBase("event-tool-call"),
     type: "tool_call",
@@ -241,7 +227,6 @@ export const agentDisplayEventFixtures = {
     },
   ],
 } satisfies {
-  confirmationRequest: AgentEvent;
   rawToolCall: AgentEvent;
   generationToolStatus: AgentEvent;
   mediaResult: AgentEvent;

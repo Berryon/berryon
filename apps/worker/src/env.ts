@@ -3,10 +3,6 @@ import { z } from "zod";
 const workerEnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  // Google Vertex AI
-  GOOGLE_VERTEX_PROJECT: z.string().optional(),
-  GOOGLE_VERTEX_LOCATION: z.string().default("global"),
-  GOOGLE_CREDENTIALS_BASE64: z.string().optional(),
   // fal.ai
   FAL_KEY: z.string().optional(),
   // APIMart

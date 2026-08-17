@@ -15,7 +15,7 @@ import { env } from "../../env";
 import { createFalTaskRunner } from "../../lib/fal-task-runner";
 import type { ClaimedTaskExecutionPayload } from "../../lib/generation-task-repository";
 import { servicesMiddleware } from "../../middleware/services";
-import { type MockGeminiAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { type MockAIService, type MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `decompose-test-user-${randomUUID()}`;
@@ -38,7 +38,7 @@ import decomposeRoute from "./decompose";
 type AnyJson = any;
 
 function createTestApp(overrides?: {
-  aiService?: MockGeminiAIService;
+  aiService?: MockAIService;
   r2Service?: MockR2Service;
 }) {
   const { aiService, r2Service } = createMockServices();

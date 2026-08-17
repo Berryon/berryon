@@ -79,10 +79,7 @@ export async function runAgentRuntime({
   const allMessageTexts: string[] = [];
   const assistantSegments: AgentMessageSegment[] = [];
   let sessionError: string | undefined;
-  let finalRunStatus: Extract<
-    AgentRunStatus,
-    "completed" | "limit_reached" | "waiting_for_confirmation"
-  > = "completed";
+  let finalRunStatus: Extract<AgentRunStatus, "completed" | "limit_reached"> = "completed";
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let protocolRetryUsed = false;
   const clientAbort = new AbortController();
@@ -253,11 +250,6 @@ export async function runAgentRuntime({
         },
         "agent turn completed",
       );
-
-      if (turnResult.confirmationRequests.length > 0) {
-        finalRunStatus = "waiting_for_confirmation";
-        break;
-      }
 
       if (!turnResult.shouldContinue) break;
       if (turn === MAX_TURNS - 1) {

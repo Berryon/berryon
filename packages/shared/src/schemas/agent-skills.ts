@@ -28,7 +28,7 @@ export const agentSkillRenderHintSchema = z
   .object({
     labelKey: z.string().min(1),
     icon: z.string().min(1).optional(),
-    resultCard: z.enum(["media", "canvas", "summary", "confirmation", "none"]),
+    resultCard: z.enum(["media", "canvas", "summary", "none"]),
   })
   .strict();
 

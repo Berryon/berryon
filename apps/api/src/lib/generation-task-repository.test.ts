@@ -66,7 +66,7 @@ describe("generation-task-repository", () => {
           model: "veo-3.1-fast-generate-preview",
           projectId: project.id,
         },
-        provider: "vertex",
+        provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
         creditsReserved: 200,
         creditsReservationStatus: "reserved",
@@ -275,18 +275,6 @@ describe("generation-task-repository", () => {
     );
     expect(staleWorkerHeartbeat).toBeNull();
 
-    const staleWorkerSuccess = await repository.markSucceeded(
-      {
-        id: taskId,
-        attemptCount: 1,
-      },
-      {
-        now: new Date("2026-03-22T00:06:11.000Z"),
-        providerTaskId: "provider-stale",
-      },
-    );
-    expect(staleWorkerSuccess).toBeNull();
-
     const currentWorkerHeartbeat = await repository.updateHeartbeat(
       {
         id: taskId,
@@ -343,7 +331,7 @@ describe("generation-task-repository", () => {
     expect(storedTask?.attemptCount).toBe(1);
   });
 
-  it("updates terminal lifecycle transitions without task-5 provider semantics", async () => {
+  it("updates heartbeat and requeue lifecycle transitions", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
     const user = await createTestUser({ credits: 1000 });
@@ -362,7 +350,7 @@ describe("generation-task-repository", () => {
         model: "veo-3.1-fast-generate-preview",
         projectId: project.id,
       },
-      provider: "vertex",
+      provider: "fal",
       providerModel: "veo-3.1-fast-generate-preview",
       creditsReserved: 200,
       creditsReservationStatus: "reserved",
@@ -381,56 +369,6 @@ describe("generation-task-repository", () => {
     );
     expect(heartbeat?.heartbeatAt?.toISOString()).toBe(heartbeatAt.toISOString());
     expect(heartbeat?.status).toBe("running");
-
-    const succeededAt = new Date("2026-03-22T00:02:00.000Z");
-    const succeeded = await repository.markSucceeded(
-      {
-        id: runningTaskId,
-        attemptCount: 1,
-      },
-      {
-        now: succeededAt,
-        providerTaskId: "provider-finished",
-      },
-    );
-    expect(succeeded?.status).toBe("succeeded");
-    expect(succeeded?.providerTaskId).toBe("provider-finished");
-    expect(succeeded?.results).toBeNull();
-    expect(succeeded?.finishedAt?.toISOString()).toBe(succeededAt.toISOString());
-
-    const failedTaskId = randomUUID();
-    await db.insert(generationTasks).values({
-      id: failedTaskId,
-      projectId: project.id,
-      userId: user.id,
-      type: "image_generate",
-      status: "running",
-      priority: 0,
-      requestPayload: { prompt: "failing", model: "nano-banana-2", projectId: project.id },
-      provider: "fal",
-      providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved",
-      attemptCount: 1,
-      startedAt: new Date("2026-03-22T00:02:30.000Z"),
-      heartbeatAt: new Date("2026-03-22T00:02:30.000Z"),
-    });
-
-    const failedAt = new Date("2026-03-22T00:03:00.000Z");
-    const failed = await repository.markFailed(
-      {
-        id: failedTaskId,
-        attemptCount: 1,
-      },
-      {
-        now: failedAt,
-        errorCode: "WORKER_EXECUTION_ERROR",
-        errorMessage: "placeholder runner",
-      },
-    );
-    expect(failed?.status).toBe("failed");
-    expect(failed?.errorCode).toBe("WORKER_EXECUTION_ERROR");
-    expect(failed?.finishedAt?.toISOString()).toBe(failedAt.toISOString());
 
     const retryableTaskId = randomUUID();
     await db.insert(generationTasks).values({
@@ -466,26 +404,5 @@ describe("generation-task-repository", () => {
     expect(requeued?.heartbeatAt).toBeNull();
     expect(requeued?.errorCode).toBe("PROVIDER_RETRYABLE");
     expect(requeued?.nextAttemptAt?.toISOString()).toBe("2026-03-22T00:05:20.000Z");
-
-    const cancelledTaskId = randomUUID();
-    await db.insert(generationTasks).values({
-      id: cancelledTaskId,
-      projectId: project.id,
-      userId: user.id,
-      type: "image_generate",
-      status: "queued",
-      priority: 0,
-      requestPayload: { prompt: "cancel me", model: "nano-banana-2", projectId: project.id },
-      provider: "fal",
-      providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved",
-      attemptCount: 0,
-    });
-
-    const cancelledAt = new Date("2026-03-22T00:04:00.000Z");
-    const cancelled = await repository.cancelQueuedTask(cancelledTaskId, { now: cancelledAt });
-    expect(cancelled?.status).toBe("cancelled");
-    expect(cancelled?.finishedAt?.toISOString()).toBe(cancelledAt.toISOString());
   });
 });
