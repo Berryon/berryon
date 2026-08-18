@@ -98,13 +98,7 @@ function assertTaskCanPublish(
 }
 
 function taskHasMediaResult(task: GenerationTaskRow, mediaId: string) {
-  return (
-    task.results?.some((item) => item.mediaId === mediaId) ||
-    task.resultImageId === mediaId ||
-    task.resultVideoId === mediaId ||
-    task.resultImageIds?.includes(mediaId) ||
-    false
-  );
+  return task.results?.some((item) => item.mediaId === mediaId) ?? false;
 }
 
 async function getPublishRows(input: {

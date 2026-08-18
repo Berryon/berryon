@@ -316,7 +316,7 @@ describe("explore routes", () => {
     expect(detailJson.data.work.coverUrl).toBe(`https://img.berryon.art/${expectedPublishedKey}`);
   });
 
-  it("publishes legacy succeeded task results without canonical results JSON", async () => {
+  it("rejects an unbackfilled legacy task without canonical results JSON", async () => {
     currentSessionUserId = `explore-legacy-publish-user-${randomUUID()}`;
     const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
     const project = await createTestProject(user.id);
@@ -339,15 +339,9 @@ describe("explore routes", () => {
       }),
     });
 
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(400);
     const json: any = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data.work.assets[0]).toMatchObject({
-      generationTaskId: seeded.taskId,
-      mediaId: seeded.mediaId,
-      title: "Legacy frame",
-      url: expect.stringMatching(/^https:\/\/img\.berryon\.art\/explore\//),
-    });
+    expect(json.success).toBe(false);
   });
 
   it("rejects publishing another user's task", async () => {

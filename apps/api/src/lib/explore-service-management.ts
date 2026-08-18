@@ -189,23 +189,11 @@ export async function listExploreProjectMediaForWork(
 
 type GenerationTaskSnapshot = Pick<
   typeof generationTasks.$inferSelect,
-  | "id"
-  | "requestPayload"
-  | "provider"
-  | "providerModel"
-  | "resultImageId"
-  | "resultVideoId"
-  | "resultImageIds"
-  | "results"
+  "id" | "requestPayload" | "provider" | "providerModel" | "results"
 >;
 
 function taskMatchesMedia(task: GenerationTaskSnapshot, mediaId: string) {
-  return (
-    task.resultImageId === mediaId ||
-    task.resultVideoId === mediaId ||
-    task.resultImageIds?.includes(mediaId) ||
-    task.results?.some((result) => result.mediaId === mediaId)
-  );
+  return task.results?.some((result) => result.mediaId === mediaId) ?? false;
 }
 
 export async function updateExploreAssetsForWork(
@@ -257,9 +245,6 @@ export async function updateExploreAssetsForWork(
             requestPayload: generationTasks.requestPayload,
             provider: generationTasks.provider,
             providerModel: generationTasks.providerModel,
-            resultImageId: generationTasks.resultImageId,
-            resultVideoId: generationTasks.resultVideoId,
-            resultImageIds: generationTasks.resultImageIds,
             results: generationTasks.results,
           })
           .from(generationTasks)

@@ -64,14 +64,7 @@ function deriveAspectRatioFromDimensions(width: number, height: number): AspectR
 }
 
 function getTaskMediaIds(task: typeof generationTasks.$inferSelect): string[] {
-  const ids = [
-    ...(task.results?.map((result) => result.mediaId) ?? []),
-    task.resultImageId,
-    task.resultVideoId,
-    ...(task.resultImageIds ?? []),
-  ].filter((id): id is string => Boolean(id));
-
-  return [...new Set(ids)];
+  return [...new Set(task.results?.map((result) => result.mediaId) ?? [])];
 }
 
 function handleShowcaseError(c: Context, error: unknown) {

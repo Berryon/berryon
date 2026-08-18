@@ -1,0 +1,82 @@
+import type { AIProvider, VideoModel } from "@repo/shared";
+
+const APIMART_IMAGE_MODELS = [
+  "nano-banana-2",
+  "nano-banana-pro",
+  "seedream-5-lite",
+  "seedream-5-pro",
+  "flux-2-pro",
+  "gpt-image-1.5",
+  "gpt-image-2",
+] as const;
+
+const APIMART_MIDJOURNEY_MODELS = ["midjourney-v8.2", "midjourney-v8.1", "midjourney-v7"] as const;
+
+// Keep this as an explicit reviewed capability list. The shared model registry
+// describes provider ownership, but does not by itself prove that the
+// Cloudflare provider adapter supports every future APIMart model.
+const APIMART_VIDEO_MODELS = [
+  "veo-3.1-generate-preview",
+  "veo-3.1-fast-generate-preview",
+  "kling-v3-pro",
+  "seedance-v1.5-pro",
+  "seedance-2.0",
+  "seedance-2.0-fast",
+  "happy-horse",
+] as const satisfies readonly VideoModel[];
+
+const APIMART_VIDEO_EDIT_MODELS = ["happy-horse"] as const satisfies readonly VideoModel[];
+
+const apimartImageModels = new Set<string>(APIMART_IMAGE_MODELS);
+const apimartMidjourneyModels = new Set<string>(APIMART_MIDJOURNEY_MODELS);
+const apimartVideoModels = new Set<VideoModel>(APIMART_VIDEO_MODELS);
+const apimartVideoEditModels = new Set<VideoModel>(APIMART_VIDEO_EDIT_MODELS);
+
+function capabilityKey(operation: string, provider: AIProvider, providerModel: string): string {
+  return `${operation}:${provider}:${providerModel}`;
+}
+
+export const WORKFLOW_CAPABILITY_KEYS = [
+  capabilityKey("generate", "fal", "nano-banana-2"),
+  capabilityKey("generate", "fal", "seedream-4.5"),
+  ...APIMART_IMAGE_MODELS.map((model) => capabilityKey("generate", "apimart", model)),
+  ...APIMART_MIDJOURNEY_MODELS.map((model) => capabilityKey("generate", "apimart", model)),
+  capabilityKey("upscale", "fal", "fal-ai/seedvr/upscale/image"),
+  capabilityKey("bg_remove", "fal", "bria-rmbg-2.0"),
+  capabilityKey("expand", "fal", "fal-ai/flux-2-pro/outpaint"),
+  capabilityKey("decompose", "fal", "bytedance/seedream/v5/pro/layerize"),
+  ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
+  ...APIMART_VIDEO_EDIT_MODELS.map((model) => capabilityKey("video_edit", "apimart", model)),
+] as const;
+
+export function getWorkflowCapabilityProvider(input: {
+  taskType: string;
+  providerModel: string;
+  mediaInputCount?: number;
+}): AIProvider | null {
+  if (input.taskType === "image_decompose") return "fal";
+  if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {
+    return "fal";
+  }
+  if (input.taskType === "image_expand") {
+    return input.providerModel === "fal-ai/flux-2-pro/outpaint" ? "fal" : null;
+  }
+  if (input.taskType === "video_generate" || input.taskType === "video_edit") {
+    if (
+      !apimartVideoModels.has(input.providerModel as VideoModel) ||
+      (input.taskType === "video_edit" &&
+        !apimartVideoEditModels.has(input.providerModel as VideoModel))
+    ) {
+      return null;
+    }
+    return "apimart";
+  }
+  if (input.taskType !== "image_generate") return null;
+
+  if (input.providerModel === "nano-banana-2" && (input.mediaInputCount ?? 0) === 0) {
+    return "fal";
+  }
+  if (input.providerModel === "seedream-4.5") return "fal";
+  if (apimartMidjourneyModels.has(input.providerModel)) return "apimart";
+  return apimartImageModels.has(input.providerModel) ? "apimart" : null;
+}

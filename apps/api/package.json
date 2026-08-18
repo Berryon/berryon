@@ -31,6 +31,7 @@
     "db:studio": "drizzle-kit studio",
     "apimart:check-adapters": "tsx scripts/check-apimart-adapter-fixtures.ts",
     "apimart:smoke-live": "tsx scripts/smoke-apimart-live.ts",
+    "generation:cutover:audit": "tsx --import ./src/bootstrap.ts src/cli/generation-cutover-audit.ts",
     "brand-kit:lab": "tsx --import ./src/bootstrap.ts scripts/brand-kit-parser-lab.ts",
     "marketing:generate-assets": "tsx scripts/generate-marketing-assets.ts",
     "notify:release": "tsx --import ./src/bootstrap.ts scripts/notifications/send-release.ts",
