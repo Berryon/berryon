@@ -75,7 +75,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
           height: "100%",
           borderRadius: "0.75rem",
           overflow: "hidden",
-          background: "#1a1a1a",
+          background: "transparent",
           position: "relative",
         }}
       >
