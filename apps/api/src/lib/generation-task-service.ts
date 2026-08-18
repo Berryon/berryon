@@ -13,7 +13,13 @@ import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getGenerationExecutionEngine,
   getMigratedWorkflowProvider,
+  getWorkflowCapabilityProvider,
 } from "./generation-execution-engine";
+import {
+  GenerationInputStagingError,
+  type GenerationInputStagingOptions,
+  stageGenerationTaskInputs,
+} from "./generation-input-staging";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 export { cancelGenerationTasks } from "./generation-task-cancellation";
 import {
@@ -82,6 +88,7 @@ type SubmitGenerationTaskInput =
 type SubmitGenerationTaskOptions = {
   taskId?: string;
   idempotencyKey?: string;
+  stageInputUpload?: GenerationInputStagingOptions["upload"];
 };
 
 function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
@@ -107,7 +114,7 @@ function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly stri
     return [input.request.imageData];
   }
 
-  return undefined;
+  return [input.request.imageUrl];
 }
 
 async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, replayed: boolean) {
@@ -144,38 +151,15 @@ export async function submitGenerationTask(
   options?: SubmitGenerationTaskOptions,
 ) {
   const providerModel = getProviderModel(input);
-  const routedProvider = getGenerationTaskProvider({
-    taskType: input.type,
-    providerModel,
-    request: input.type === "image_generate" ? input.request : undefined,
-  });
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
   const taskId = options?.taskId ?? randomUUID();
-  const workflowMediaInputs = getWorkflowMediaInputs(input);
-  const executionEngine = constrainGenerationExecutionEngineToMigratedCapabilities({
-    engine: getGenerationExecutionEngine(input.userId),
-    taskType: input.type,
-    providerModel,
-    referenceImages: input.type === "image_generate" ? input.request.referenceImages : undefined,
-    mediaInputs: workflowMediaInputs,
-  });
-  const migratedProvider = getMigratedWorkflowProvider({
-    taskType: input.type,
-    providerModel,
-    referenceImages: input.type === "image_generate" ? input.request.referenceImages : undefined,
-    mediaInputs: workflowMediaInputs,
-  });
-  const provider =
-    executionEngine === "cloudflare_workflow" && migratedProvider
-      ? migratedProvider
-      : routedProvider.provider;
-  const registeredProvider = routedProvider.registeredProvider;
-  const idempotencyKey = getValidatedGenerationIdempotencyKey(
-    options?.idempotencyKey,
-    executionEngine,
-  );
+  const desiredExecutionEngine = getGenerationExecutionEngine(input.userId);
   const source = input.source ?? "ui";
+  const replayIdempotencyKey = getValidatedGenerationIdempotencyKey(
+    options?.idempotencyKey,
+    "legacy_worker",
+  );
   const replayIdentity = {
     projectId: input.projectId,
     source,
@@ -183,14 +167,14 @@ export async function submitGenerationTask(
     providerModel,
   };
 
-  if (idempotencyKey) {
+  if (replayIdempotencyKey) {
     const [existing] = await db
       .select()
       .from(generationTasks)
       .where(
         and(
           eq(generationTasks.userId, input.userId),
-          eq(generationTasks.idempotencyKey, idempotencyKey),
+          eq(generationTasks.idempotencyKey, replayIdempotencyKey),
         ),
       );
     if (existing) {
@@ -200,12 +184,67 @@ export async function submitGenerationTask(
   }
 
   const standardCreditsToReserve = await getCreditsToReserve(input);
-  const baseRequestPayload = buildRequestPayload(input);
+  const initialMediaInputs = getWorkflowMediaInputs(input);
+  const capabilityProvider =
+    desiredExecutionEngine === "cloudflare_workflow"
+      ? getWorkflowCapabilityProvider({
+          taskType: input.type,
+          providerModel,
+          mediaInputCount: initialMediaInputs?.length ?? 0,
+        })
+      : null;
+  const routedProvider = getGenerationTaskProvider({
+    taskType: input.type,
+    providerModel,
+    request: input.type === "image_generate" ? input.request : undefined,
+  });
+  const idempotencyKey = getValidatedGenerationIdempotencyKey(
+    options?.idempotencyKey,
+    capabilityProvider ? desiredExecutionEngine : "legacy_worker",
+  );
   assertCanExecuteGenerationTaskProvider(input.aiService, {
-    provider,
-    registeredProvider,
+    provider: capabilityProvider ?? routedProvider.provider,
+    registeredProvider: routedProvider.registeredProvider,
     providerModel,
   });
+
+  let preparedInput = input;
+  if (capabilityProvider) {
+    try {
+      preparedInput = await stageGenerationTaskInputs(input, {
+        upload: options?.stageInputUpload,
+      });
+    } catch (error) {
+      if (!(error instanceof GenerationInputStagingError)) throw error;
+      throw new GenerationTaskSubmissionError(
+        error.message,
+        400,
+        "GENERATION_INPUT_STAGING_FAILED",
+      );
+    }
+  }
+
+  const workflowMediaInputs = getWorkflowMediaInputs(preparedInput);
+  const executionEngine = constrainGenerationExecutionEngineToMigratedCapabilities({
+    engine: desiredExecutionEngine,
+    taskType: preparedInput.type,
+    providerModel,
+    referenceImages:
+      preparedInput.type === "image_generate" ? preparedInput.request.referenceImages : undefined,
+    mediaInputs: workflowMediaInputs,
+  });
+  const migratedProvider = getMigratedWorkflowProvider({
+    taskType: preparedInput.type,
+    providerModel,
+    referenceImages:
+      preparedInput.type === "image_generate" ? preparedInput.request.referenceImages : undefined,
+    mediaInputs: workflowMediaInputs,
+  });
+  const provider =
+    executionEngine === "cloudflare_workflow" && migratedProvider
+      ? migratedProvider
+      : routedProvider.provider;
+  const baseRequestPayload = buildRequestPayload(preparedInput);
 
   const createTask = () =>
     db.transaction(async (tx) => {

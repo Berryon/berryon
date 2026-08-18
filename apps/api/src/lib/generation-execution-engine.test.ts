@@ -64,8 +64,16 @@ describe("generation execution engine", () => {
         engine: "cloudflare_workflow",
         taskType: "image_decompose",
         providerModel: "bytedance/seedream/v5/pro/layerize",
+        mediaInputs: ["https://img.berryon.art/source.png"],
       }),
     ).toBe("cloudflare_workflow");
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_decompose",
+        providerModel: "bytedance/seedream/v5/pro/layerize",
+        mediaInputs: ["data:image/png;base64,AAAA"],
+      }),
+    ).toBeNull();
 
     for (const input of [
       {

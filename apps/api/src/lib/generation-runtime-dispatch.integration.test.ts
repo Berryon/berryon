@@ -8,6 +8,7 @@ import { createTestUser } from "../test/setup";
 vi.mock("./generation-execution-engine", () => ({
   getGenerationExecutionEngine: () => "cloudflare_workflow",
   getMigratedWorkflowProvider: () => "fal",
+  getWorkflowCapabilityProvider: () => "fal",
   constrainGenerationExecutionEngineToMigratedCapabilities: (input: {
     engine: "cloudflare_workflow";
   }) => input.engine,

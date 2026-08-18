@@ -1,30 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
-import { resolveRetryTaskRouting } from "./generation-task-retry-service";
+import {
+  resolveRetryTaskRouting,
+  retryRequiresDurableInput,
+} from "./generation-task-retry-service";
 
 describe("generation task retry routing", () => {
   it("reapplies the capability gate instead of copying the global engine blindly", () => {
-    expect(
-      resolveRetryTaskRouting(
-        {
-          type: "image_generate",
-          providerModel: "fal-ai/flux-2-pro/outpaint",
-          requestPayload: {
-            operation: "expand",
-            payload: {
-              imageData: "data:image/png;base64,AAAA",
-              sourceWidth: 100,
-              sourceHeight: 100,
-              targetWidth: 200,
-              targetHeight: 200,
-              offsetX: 50,
-              offsetY: 50,
-            },
-          },
+    const task = {
+      type: "image_generate" as const,
+      providerModel: "fal-ai/flux-2-pro/outpaint",
+      requestPayload: {
+        operation: "expand",
+        payload: {
+          imageData: "data:image/png;base64,AAAA",
+          sourceWidth: 100,
+          sourceHeight: 100,
+          targetWidth: 200,
+          targetHeight: 200,
+          offsetX: 50,
+          offsetY: 50,
         },
-        "cloudflare_workflow",
-      ),
-    ).toEqual({ executionEngine: "legacy_worker", migratedProvider: null });
+      },
+    };
+
+    expect(resolveRetryTaskRouting(task, "cloudflare_workflow")).toEqual({
+      executionEngine: "legacy_worker",
+      migratedProvider: null,
+    });
+    expect(retryRequiresDurableInput(task, "cloudflare_workflow")).toBe(true);
+    expect(retryRequiresDurableInput(task, "legacy_worker")).toBe(false);
   });
 
   it("routes URL-bound expand and video retries to their reviewed providers", () => {

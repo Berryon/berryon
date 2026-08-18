@@ -12,6 +12,7 @@ import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getGenerationExecutionEngine,
   getMigratedWorkflowProvider,
+  getWorkflowCapabilityProvider,
 } from "./generation-execution-engine";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
@@ -100,6 +101,26 @@ export function resolveRetryTaskRouting(
   };
 }
 
+export function retryRequiresDurableInput(
+  task: RetriedTask,
+  requestedExecutionEngine: ReturnType<typeof getGenerationExecutionEngine>,
+): boolean {
+  if (requestedExecutionEngine !== "cloudflare_workflow") return false;
+  const capability = getRetryCapability(task);
+  const capabilityProvider = getWorkflowCapabilityProvider({
+    taskType: capability.taskType,
+    providerModel: task.providerModel,
+    mediaInputCount: capability.mediaInputs?.length ?? capability.referenceImages?.length ?? 0,
+  });
+  if (!capabilityProvider) return false;
+  return (
+    getMigratedWorkflowProvider({
+      providerModel: task.providerModel,
+      ...capability,
+    }) === null
+  );
+}
+
 export async function retryGenerationTasks(input: {
   userId: string;
   taskIds: string[];
@@ -128,6 +149,14 @@ export async function retryGenerationTasks(input: {
       );
 
     if (tasksToRetry.length === 0) return [];
+
+    if (tasksToRetry.some((task) => retryRequiresDurableInput(task, requestedExecutionEngine))) {
+      throw new GenerationTaskSubmissionError(
+        "This legacy task contains inline media. Upload the media and submit a new command instead.",
+        400,
+        "GENERATION_INPUT_REUPLOAD_REQUIRED",
+      );
+    }
 
     const retryRouting = new Map(
       tasksToRetry.map(

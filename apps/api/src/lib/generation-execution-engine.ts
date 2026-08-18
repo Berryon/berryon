@@ -102,23 +102,48 @@ export function getMigratedWorkflowProvider(input: {
   referenceImages?: readonly string[];
   mediaInputs?: readonly string[];
 }): AIProvider | null {
-  if (input.taskType === "image_decompose") return "fal";
-
   const mediaInputs = input.mediaInputs ?? input.referenceImages;
+  const provider = getWorkflowCapabilityProvider({
+    taskType: input.taskType,
+    providerModel: input.providerModel,
+    mediaInputCount: mediaInputs?.length ?? 0,
+  });
+  if (!provider) return null;
+  if (input.taskType === "image_decompose") {
+    return mediaInputs?.length === 1 && allHttpUrls(mediaInputs) ? provider : null;
+  }
 
   if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {
     // Unlike text-only generation, these operations always have one source
     // image. Do not treat omitted media as an empty, valid input.
-    return mediaInputs?.length === 1 && allHttpUrls(mediaInputs) ? "fal" : null;
+    return mediaInputs?.length === 1 && allHttpUrls(mediaInputs) ? provider : null;
   }
   if (input.taskType === "image_expand") {
-    return input.providerModel === "fal-ai/flux-2-pro/outpaint" &&
-      mediaInputs?.length === 1 &&
-      allHttpUrls(mediaInputs)
-      ? "fal"
-      : null;
+    return mediaInputs?.length === 1 && allHttpUrls(mediaInputs) ? provider : null;
   }
 
+  if (input.taskType === "video_generate" || input.taskType === "video_edit") {
+    // Text-only video generation has no media to validate. Any supplied
+    // reference/frame/edit media must already be an ordinary HTTP(S) URL so
+    // the Workflow runtime never has to interpret browser-local data.
+    return allHttpUrls(mediaInputs) ? provider : null;
+  }
+
+  return allHttpUrls(mediaInputs) ? provider : null;
+}
+
+export function getWorkflowCapabilityProvider(input: {
+  taskType: string;
+  providerModel: string;
+  mediaInputCount?: number;
+}): AIProvider | null {
+  if (input.taskType === "image_decompose") return "fal";
+  if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {
+    return "fal";
+  }
+  if (input.taskType === "image_expand") {
+    return input.providerModel === "fal-ai/flux-2-pro/outpaint" ? "fal" : null;
+  }
   if (input.taskType === "video_generate" || input.taskType === "video_edit") {
     if (
       !APIMART_VIDEO_MODELS.has(input.providerModel as VideoModel) ||
@@ -127,25 +152,16 @@ export function getMigratedWorkflowProvider(input: {
     ) {
       return null;
     }
-
-    // Text-only video generation has no media to validate. Any supplied
-    // reference/frame/edit media must already be an ordinary HTTP(S) URL so
-    // the Workflow runtime never has to interpret browser-local data.
-    return allHttpUrls(mediaInputs) ? "apimart" : null;
+    return "apimart";
   }
-
   if (input.taskType !== "image_generate") return null;
 
-  if (input.providerModel === "nano-banana-2" && (!mediaInputs || mediaInputs.length === 0)) {
+  if (input.providerModel === "nano-banana-2" && (input.mediaInputCount ?? 0) === 0) {
     return "fal";
   }
-  if (input.providerModel === "seedream-4.5" && allHttpUrls(mediaInputs)) {
-    return "fal";
-  }
+  if (input.providerModel === "seedream-4.5") return "fal";
   if (APIMART_MIDJOURNEY_MODELS.has(input.providerModel)) {
-    return allHttpUrls(mediaInputs) ? "apimart" : null;
+    return "apimart";
   }
-  return APIMART_IMAGE_MODELS.has(input.providerModel) && allHttpUrls(mediaInputs)
-    ? "apimart"
-    : null;
+  return APIMART_IMAGE_MODELS.has(input.providerModel) ? "apimart" : null;
 }
