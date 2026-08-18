@@ -1,9 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
+import {
+  type EditVideo,
+  LAYERIZE_USER_CREDIT_CAP,
+  extractImageTaskPayload,
+  extractVideoTaskPayload,
+} from "@repo/shared";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { generationDispatchOutbox, generationTasks } from "../db/schema";
-import { getGenerationExecutionEngine } from "./generation-execution-engine";
+import {
+  constrainGenerationExecutionEngineToMigratedCapabilities,
+  getGenerationExecutionEngine,
+  getMigratedWorkflowProvider,
+} from "./generation-execution-engine";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
 import { addQueueMetadata } from "./generation-task-queue-metadata";
@@ -24,6 +33,73 @@ import {
   withLayerizeBillingMetadata,
 } from "./layerize-billing";
 
+type RetriedTask = Pick<
+  typeof generationTasks.$inferSelect,
+  "providerModel" | "requestPayload" | "type"
+>;
+
+export function getRetryCapability(task: RetriedTask): {
+  taskType: string;
+  referenceImages?: readonly string[];
+  mediaInputs?: readonly string[];
+} {
+  if (task.type === "video_generate") {
+    const request = extractVideoTaskPayload(task.requestPayload).payload;
+    return {
+      taskType: "video_generate",
+      mediaInputs: [
+        ...(request.referenceImages ?? []),
+        ...(request.startImage === undefined ? [] : [request.startImage]),
+        ...(request.endImage === undefined ? [] : [request.endImage]),
+      ],
+    };
+  }
+  if (task.type === "video_edit") {
+    const request = task.requestPayload as EditVideo;
+    return {
+      taskType: "video_edit",
+      mediaInputs: [request.videoUrl, ...(request.referenceImages ?? [])],
+    };
+  }
+
+  const tagged = extractImageTaskPayload(task.requestPayload);
+  if (tagged.operation === "generate") {
+    return {
+      taskType: "image_generate",
+      referenceImages: tagged.payload.referenceImages,
+      mediaInputs: tagged.payload.referenceImages,
+    };
+  }
+  if (tagged.operation === "upscale") {
+    return { taskType: "image_upscale", mediaInputs: [tagged.payload.imageData] };
+  }
+  if (tagged.operation === "bg_remove") {
+    return { taskType: "image_background_remove", mediaInputs: [tagged.payload.imageData] };
+  }
+  if (tagged.operation === "decompose") {
+    return { taskType: "image_decompose", mediaInputs: [tagged.payload.imageUrl] };
+  }
+  return { taskType: "image_expand", mediaInputs: [tagged.payload.imageData] };
+}
+
+export function resolveRetryTaskRouting(
+  task: RetriedTask,
+  requestedExecutionEngine: ReturnType<typeof getGenerationExecutionEngine>,
+) {
+  const capability = getRetryCapability(task);
+  return {
+    executionEngine: constrainGenerationExecutionEngineToMigratedCapabilities({
+      engine: requestedExecutionEngine,
+      providerModel: task.providerModel,
+      ...capability,
+    }),
+    migratedProvider: getMigratedWorkflowProvider({
+      providerModel: task.providerModel,
+      ...capability,
+    }),
+  };
+}
+
 export async function retryGenerationTasks(input: {
   userId: string;
   taskIds: string[];
@@ -31,14 +107,7 @@ export async function retryGenerationTasks(input: {
   aiService: ProviderAvailabilityService;
 }) {
   if (input.taskIds.length === 0) return [];
-  const executionEngine = getGenerationExecutionEngine(input.userId);
-  if (executionEngine === "cloudflare_workflow" && !input.retryRequestId) {
-    throw new GenerationTaskSubmissionError(
-      "Retry request ID is required for Cloudflare Workflow submissions",
-      400,
-      "IDEMPOTENCY_KEY_REQUIRED",
-    );
-  }
+  const requestedExecutionEngine = getGenerationExecutionEngine(input.userId);
 
   const insertedTasks = await db.transaction(async (tx) => {
     const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
@@ -59,6 +128,24 @@ export async function retryGenerationTasks(input: {
       );
 
     if (tasksToRetry.length === 0) return [];
+
+    const retryRouting = new Map(
+      tasksToRetry.map(
+        (task) => [task.id, resolveRetryTaskRouting(task, requestedExecutionEngine)] as const,
+      ),
+    );
+    if (
+      !input.retryRequestId &&
+      [...retryRouting.values()].some(
+        ({ executionEngine }) => executionEngine === "cloudflare_workflow",
+      )
+    ) {
+      throw new GenerationTaskSubmissionError(
+        "Retry request ID is required for Cloudflare Workflow submissions",
+        400,
+        "IDEMPOTENCY_KEY_REQUIRED",
+      );
+    }
 
     const idempotencyKeyBySourceTaskId = new Map(
       tasksToRetry.map((task) => [
@@ -118,12 +205,18 @@ export async function retryGenerationTasks(input: {
         });
       }
 
+      const routing = retryRouting.get(task.id);
+      if (!routing) throw new Error("retry routing was not prepared");
+      const { executionEngine, migratedProvider } = routing;
+      const providerOverride =
+        executionEngine === "cloudflare_workflow" ? (migratedProvider ?? undefined) : undefined;
       const prepared = await prepareStoredGenerationTaskSubmission({
         task,
         aiService: input.aiService,
         effectiveTier: plan.effectiveTier,
+        providerOverride,
       });
-      const provider = prepared.provider;
+      const provider = providerOverride ?? prepared.provider;
       const isLayerize = getLayerizeBillingFromPayload(task.requestPayload) !== null;
       const layerizeBilling = isLayerize
         ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)

@@ -26,6 +26,8 @@ interface WorkerEnv {
   GENERATION_TASK_STALE_AFTER_MS?: string;
   GENERATION_TASK_HEARTBEAT_INTERVAL_MS?: string;
   GENERATION_PROVIDER_CONCURRENCY?: string;
+  LEGACY_GENERATION_CLAIMS_ENABLED?: boolean;
+  LEGACY_PAYMENT_NOTIFICATIONS_ENABLED?: boolean;
   FEISHU_PAYMENT_WEBHOOK_URL?: string;
   FEISHU_PAYMENT_WEBHOOK_SECRET?: string;
 }
@@ -78,14 +80,8 @@ export async function startWorker(env: WorkerEnv) {
   const heartbeatIntervalMs = getNumberSetting(env, "GENERATION_TASK_HEARTBEAT_INTERVAL_MS", 5_000);
   const providerConcurrency = getNumberSetting(env, "GENERATION_PROVIDER_CONCURRENCY", 8);
 
-  const repository = new GenerationTaskRepository();
-  const aiService = getDefaultAIService();
-  const r2Service = getDefaultR2Service();
-  const runTask = createFalTaskRunner({
-    aiService,
-    r2Service,
-    providerConcurrency,
-  });
+  const generationClaimsEnabled = env.LEGACY_GENERATION_CLAIMS_ENABLED ?? true;
+  const paymentNotificationsEnabled = env.LEGACY_PAYMENT_NOTIFICATIONS_ENABLED ?? true;
   const controller = new AbortController();
   let shutdownSignal: string | null = null;
 
@@ -109,29 +105,43 @@ export async function startWorker(env: WorkerEnv) {
     database: getDatabaseLogTarget(env.DATABASE_URL),
     falConfigured: Boolean(env.FAL_KEY),
     apimartConfigured: Boolean(env.APIMART_API_KEY),
+    generationClaimsEnabled,
+    paymentNotificationsEnabled,
   });
 
-  const generationLoop = runWorkerLoop({
-    repository,
-    concurrency,
-    pollIntervalMs,
-    staleAfterMs,
-    signal: controller.signal,
-    executeTask: (task, { signal }) =>
-      executeTask(task, {
-        repository,
-        heartbeatIntervalMs,
-        signal,
-        runTask,
-      }),
-  });
-  const notificationLoop = runPaymentNotificationLoop({
-    config: resolveFeishuPaymentNotificationConfig(env),
-    signal: controller.signal,
-  }).catch(async (error) => {
-    console.error("[PaymentNotificationWorker] Supervisor contained a fatal loop error", error);
-    await waitForAbort(controller.signal);
-  });
+  const generationLoop = generationClaimsEnabled
+    ? (() => {
+        const repository = new GenerationTaskRepository();
+        const runTask = createFalTaskRunner({
+          aiService: getDefaultAIService(),
+          r2Service: getDefaultR2Service(),
+          providerConcurrency,
+        });
+        return runWorkerLoop({
+          repository,
+          concurrency,
+          pollIntervalMs,
+          staleAfterMs,
+          signal: controller.signal,
+          executeTask: (task, { signal }) =>
+            executeTask(task, {
+              repository,
+              heartbeatIntervalMs,
+              signal,
+              runTask,
+            }),
+        });
+      })()
+    : waitForAbort(controller.signal);
+  const notificationLoop = paymentNotificationsEnabled
+    ? runPaymentNotificationLoop({
+        config: resolveFeishuPaymentNotificationConfig(env),
+        signal: controller.signal,
+      }).catch(async (error) => {
+        console.error("[PaymentNotificationWorker] Supervisor contained a fatal loop error", error);
+        await waitForAbort(controller.signal);
+      })
+    : waitForAbort(controller.signal);
 
   try {
     await Promise.all([generationLoop, notificationLoop]);

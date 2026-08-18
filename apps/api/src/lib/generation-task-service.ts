@@ -12,6 +12,7 @@ import { generationDispatchOutbox, generationTasks } from "../db/schema";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getGenerationExecutionEngine,
+  getMigratedWorkflowProvider,
 } from "./generation-execution-engine";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 export { cancelGenerationTasks } from "./generation-task-cancellation";
@@ -83,6 +84,32 @@ type SubmitGenerationTaskOptions = {
   idempotencyKey?: string;
 };
 
+function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
+  if (input.type === "image_generate") return input.request.referenceImages;
+
+  if (input.type === "video_generate") {
+    return [
+      ...(input.request.referenceImages ?? []),
+      ...(input.request.startImage === undefined ? [] : [input.request.startImage]),
+      ...(input.request.endImage === undefined ? [] : [input.request.endImage]),
+    ];
+  }
+
+  if (input.type === "video_edit") {
+    return [input.request.videoUrl, ...(input.request.referenceImages ?? [])];
+  }
+
+  if (
+    input.type === "image_upscale" ||
+    input.type === "image_background_remove" ||
+    input.type === "image_expand"
+  ) {
+    return [input.request.imageData];
+  }
+
+  return undefined;
+}
+
 async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, replayed: boolean) {
   const [summary] = await addQueueMetadata([task]);
   appLogger.info(
@@ -125,14 +152,24 @@ export async function submitGenerationTask(
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
   const taskId = options?.taskId ?? randomUUID();
+  const workflowMediaInputs = getWorkflowMediaInputs(input);
   const executionEngine = constrainGenerationExecutionEngineToMigratedCapabilities({
     engine: getGenerationExecutionEngine(input.userId),
     taskType: input.type,
     providerModel,
     referenceImages: input.type === "image_generate" ? input.request.referenceImages : undefined,
+    mediaInputs: workflowMediaInputs,
+  });
+  const migratedProvider = getMigratedWorkflowProvider({
+    taskType: input.type,
+    providerModel,
+    referenceImages: input.type === "image_generate" ? input.request.referenceImages : undefined,
+    mediaInputs: workflowMediaInputs,
   });
   const provider =
-    executionEngine === "cloudflare_workflow" ? ("fal" as const) : routedProvider.provider;
+    executionEngine === "cloudflare_workflow" && migratedProvider
+      ? migratedProvider
+      : routedProvider.provider;
   const registeredProvider = routedProvider.registeredProvider;
   const idempotencyKey = getValidatedGenerationIdempotencyKey(
     options?.idempotencyKey,

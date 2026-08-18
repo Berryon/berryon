@@ -7,6 +7,26 @@ const baseEnv = {
 };
 
 describe("worker environment", () => {
+  it("keeps both legacy polling responsibilities enabled by default", () => {
+    expect(validateWorkerEnv(baseEnv)).toMatchObject({
+      LEGACY_GENERATION_CLAIMS_ENABLED: true,
+      LEGACY_PAYMENT_NOTIFICATIONS_ENABLED: true,
+    });
+  });
+
+  it("parses independent rollback-window polling controls", () => {
+    expect(
+      validateWorkerEnv({
+        ...baseEnv,
+        LEGACY_GENERATION_CLAIMS_ENABLED: "false",
+        LEGACY_PAYMENT_NOTIFICATIONS_ENABLED: "false",
+      }),
+    ).toMatchObject({
+      LEGACY_GENERATION_CLAIMS_ENABLED: false,
+      LEGACY_PAYMENT_NOTIFICATIONS_ENABLED: false,
+    });
+  });
+
   it("accepts a partial Feishu pair without aborting generation-worker startup", () => {
     expect(
       validateWorkerEnv({

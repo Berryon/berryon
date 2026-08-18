@@ -1,4 +1,5 @@
 import {
+  type AIProvider,
   type EditVideo,
   LAYERIZE_USER_CREDIT_CAP,
   type PlanTier,
@@ -32,6 +33,7 @@ export async function prepareStoredGenerationTaskSubmission(input: {
   task: StoredGenerationTask;
   aiService: ProviderAvailabilityService;
   effectiveTier: PlanTier;
+  providerOverride?: AIProvider;
 }) {
   const { task } = input;
   const imageRequest = (() => {
@@ -39,15 +41,16 @@ export async function prepareStoredGenerationTaskSubmission(input: {
     const tagged = extractImageTaskPayload(task.requestPayload);
     return tagged.operation === "generate" ? tagged.payload : undefined;
   })();
-  const { provider, registeredProvider } = getGenerationTaskProvider({
+  const routed = getGenerationTaskProvider({
     taskType: task.type,
     providerModel: task.providerModel,
     request: imageRequest,
   });
+  const provider = input.providerOverride ?? routed.provider;
 
   assertCanExecuteGenerationTaskProvider(input.aiService, {
     provider,
-    registeredProvider,
+    registeredProvider: routed.registeredProvider,
     providerModel: task.providerModel,
   });
   assertCanUseGenerationTaskModel({

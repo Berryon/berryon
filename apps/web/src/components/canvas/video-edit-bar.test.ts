@@ -21,7 +21,8 @@ test("video edit bar integration is wired through selection, store, and floating
 
   const store = read("stores/use-generation-task-store.ts");
   assert.match(store, /submitVideoEditTask/);
-  assert.match(store, /\["ai-images"\]\["edit-video"\]\.\$post/);
+  const submissions = read("lib/generation-task-submissions.ts");
+  assert.match(submissions, /\["ai-images"\]\["edit-video"\]\.\$post/);
 
   const floatingBar = read("components/canvas/floating-action-bar.tsx");
   assert.match(floatingBar, /<VideoEditBar/);

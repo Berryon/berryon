@@ -102,13 +102,14 @@ const envSchema = z
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_BUCKET: z.string().default("berryon-medias"),
     R2_CDN_DOMAIN: z.string().default("img.berryon.art"),
-    // Generation runtime migration. The default preserves the standalone Worker.
+    // Generation/payment runtime migration. The default preserves the standalone Worker.
     GENERATION_EXECUTION_ENGINE: z
       .enum(["legacy_worker", "cloudflare_workflow", "canary"])
       .default("legacy_worker"),
     // Comma-separated user ids routed to Workflows only when engine=canary.
     GENERATION_WORKFLOW_CANARY_USER_IDS: z.string().optional(),
-    // API-to-runtime dispatch configuration. Optional while the legacy Worker is active.
+    // Shared API-to-runtime dispatch configuration for generation and payment notifications.
+    // Optional while the legacy Worker is active.
     GENERATION_RUNTIME_URL: optionalUrlEnv,
     GENERATION_RUNTIME_SERVICE_TOKEN: optionalServiceTokenEnv,
     // Agent diagnostic log storage (request snapshots). Defaults to the media bucket

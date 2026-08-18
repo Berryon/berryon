@@ -1,5 +1,6 @@
 export * from "./idempotency";
 export * from "./fal-nano-banana";
+export * from "./fal-ordinary-images";
 export * from "./finalization";
 export * from "./keys";
 export * from "./lane";

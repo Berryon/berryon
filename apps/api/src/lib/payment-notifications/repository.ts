@@ -34,6 +34,14 @@ function byClaimFence(claim: PaymentNotificationClaimFence) {
 export class PaymentNotificationRepository {
   constructor(private readonly database: PaymentNotificationDatabase = db) {}
 
+  async findById(id: string): Promise<PaymentNotificationRecord | null> {
+    const [notification] = await this.database
+      .select()
+      .from(paymentNotifications)
+      .where(eq(paymentNotifications.id, id));
+    return notification ?? null;
+  }
+
   async enqueue(input: PaymentNotificationInput): Promise<{
     created: boolean;
     notification: PaymentNotificationRecord;

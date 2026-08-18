@@ -264,12 +264,17 @@ Frontend: useGenerationTaskStore.submitImageTask()
   → INSERT generation_tasks(status = "queued")
   → return GenerationTaskSummary
 Frontend: createPlaceholderShape() + bindTask()
-Worker package:
-  → apps/worker/src/index.ts validates env and calls apps/api/src/worker.ts
-  → GenerationTaskRepository.claimNextQueuedTask() atomically claims work
-  → executeTask() heartbeats while createFalTaskRunner() calls the provider
-  → upload result to R2
-  → finalize success/failure behind the task claim fence
+Cloudflare Workflow path:
+  → task + reservation + generation_dispatch_outbox commit atomically
+  → API best-effort dispatches one Workflow instance whose ID equals task ID
+  → scheduled recovery redispatches any pending outbox row
+  → Workflow acquires a PostgreSQL provider-lane lease through Hyperdrive
+  → one-shot provider submission, durable polling/sleeps, cancellation checks
+  → private media Container materializes deterministic R2 result keys
+  → PostgreSQL transaction finalizes assets, task, usage, Agent outcome, and credits
+Legacy overlap path:
+  → apps/worker claims only execution_engine = legacy_worker
+  → retained only for capabilities not yet admitted by the Workflow allowlist
   → consume or refund the credit reservation
 Frontend polling:
   → POST /api/generation-tasks/status
@@ -277,8 +282,9 @@ Frontend polling:
   → requestCanvasSave()
 ```
 
-**Video:** Uses the same queue and worker path, with model-specific provider timeouts. Successful
-results replace the bound placeholder with a video shape.
+**Video:** Uses the same public task contract. The Cloudflare runtime has explicit APIMart video
+adapters, bounded Container passthrough, and video-aware settlement; URL-only capability admission
+prevents hidden provider uploads inside the submission step.
 
 **Inpainting/editing:** Sends source media and edit inputs through configured fal.ai tool-model
 routes.
@@ -442,10 +448,13 @@ All credit changes go through `addCredits()` / `deductCredits()` in `lib/credits
 ### Owner Payment Notifications
 
 Stripe webhook transactions also insert a deduplicated `payment_notifications` outbox row for
-owner-visible payment events. The standalone Worker claims these rows with `FOR UPDATE SKIP LOCKED`,
-sends a signed interactive card to a private Feishu custom-bot webhook, and records retries or final
-delivery. Feishu latency or outages therefore do not extend Stripe webhook response time. See
-`docs/operations/payment-feishu-notifications.md` for configuration and rollout gates.
+owner-visible payment events. After commit, the API best-effort dispatches a separate Cloudflare
+Workflow whose ID equals the notification ID. Scheduled Hyperdrive recovery covers due or stale
+rows. Explicit Feishu rejection follows the bounded retry schedule; transport ambiguity is not
+resent automatically, which prevents duplicate owner alerts. Feishu latency or outages do not
+extend or roll back the Stripe business transaction. See
+`docs/operations/payment-feishu-notifications.md` and
+`docs/operations/cloudflare-generation-runtime.md`.
 
 ## Key Middleware
 

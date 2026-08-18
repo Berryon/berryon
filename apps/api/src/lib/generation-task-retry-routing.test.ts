@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
+import { resolveRetryTaskRouting } from "./generation-task-retry-service";
+
+describe("generation task retry routing", () => {
+  it("reapplies the capability gate instead of copying the global engine blindly", () => {
+    expect(
+      resolveRetryTaskRouting(
+        {
+          type: "image_generate",
+          providerModel: "fal-ai/flux-2-pro/outpaint",
+          requestPayload: {
+            operation: "expand",
+            payload: {
+              imageData: "data:image/png;base64,AAAA",
+              sourceWidth: 100,
+              sourceHeight: 100,
+              targetWidth: 200,
+              targetHeight: 200,
+              offsetX: 50,
+              offsetY: 50,
+            },
+          },
+        },
+        "cloudflare_workflow",
+      ),
+    ).toEqual({ executionEngine: "legacy_worker", migratedProvider: null });
+  });
+
+  it("routes URL-bound expand and video retries to their reviewed providers", () => {
+    expect(
+      resolveRetryTaskRouting(
+        {
+          type: "image_generate",
+          providerModel: "fal-ai/flux-2-pro/outpaint",
+          requestPayload: {
+            operation: "expand",
+            payload: {
+              imageData: "https://img.berryon.art/source.png",
+              sourceWidth: 100,
+              sourceHeight: 100,
+              targetWidth: 200,
+              targetHeight: 200,
+              offsetX: 50,
+              offsetY: 50,
+            },
+          },
+        },
+        "cloudflare_workflow",
+      ),
+    ).toEqual({ executionEngine: "cloudflare_workflow", migratedProvider: "fal" });
+
+    expect(
+      resolveRetryTaskRouting(
+        {
+          type: "video_edit",
+          providerModel: "happy-horse",
+          requestPayload: {
+            projectId: "00000000-0000-4000-8000-000000000001",
+            model: "happy-horse",
+            prompt: "Restyle the clip",
+            videoUrl: "https://img.berryon.art/source.mp4",
+            inputDuration: 5,
+            inputWidth: 1280,
+            inputHeight: 720,
+            resolution: "720p",
+          },
+        },
+        "cloudflare_workflow",
+      ),
+    ).toEqual({ executionEngine: "cloudflare_workflow", migratedProvider: "apimart" });
+  });
+
+  it("checks availability against the migrated provider before retrying", async () => {
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "image_generate",
+          providerModel: "nano-banana-2",
+          requestPayload: {
+            operation: "generate",
+            payload: {
+              prompt: "Retry with fal",
+              model: "nano-banana-2",
+              aspectRatio: "1:1",
+              imageSize: "1K",
+              numberOfImages: 1,
+            },
+          },
+        },
+        effectiveTier: "pro",
+        providerOverride: "fal",
+        aiService: {
+          canExecuteModel: () => false,
+          canExecuteProvider: (provider) => provider === "fal",
+        },
+      }),
+    ).resolves.toMatchObject({ provider: "fal" });
+  });
+});

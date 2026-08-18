@@ -11,6 +11,7 @@ import { user } from "../db/schema";
 import { ensureSubscriptionAllowance } from "../lib/credits-service";
 import type { CreditExecutor } from "../lib/credits-service";
 import {
+  type PaymentNotificationAfterCommit,
   type StripePaymentNotificationContext,
   enqueueStripePaymentNotification,
 } from "../lib/payment-notifications/enqueue";
@@ -190,7 +191,8 @@ export async function processStripeSubscription(
   subscription: Stripe.Subscription,
   notificationContext?: StripeSubscriptionNotificationContext,
 ): Promise<SubscriptionProcessResult> {
-  return db.transaction(async (tx) => {
+  let dispatchNotification: PaymentNotificationAfterCommit | undefined;
+  const result: SubscriptionProcessResult = await db.transaction(async (tx) => {
     const result = await syncStripeSubscription(tx, subscription);
     if (result.status === "skipped" || !notificationContext) return result;
 
@@ -204,18 +206,26 @@ export async function processStripeSubscription(
     const subscriptionEnded = notificationContext.eventType === "customer.subscription.deleted";
 
     if (wasCancellationScheduled || subscriptionEnded) {
-      await enqueueStripePaymentNotification(tx, result.userId, notificationContext, {
-        kind: wasCancellationScheduled
-          ? "subscription_cancellation_scheduled"
-          : "subscription_ended",
-        planTier: plan.tier,
-        billingInterval: plan.interval,
-        stripeSubscriptionId: subscription.id,
-      });
+      const enqueued = await enqueueStripePaymentNotification(
+        tx,
+        result.userId,
+        notificationContext,
+        {
+          kind: wasCancellationScheduled
+            ? "subscription_cancellation_scheduled"
+            : "subscription_ended",
+          planTier: plan.tier,
+          billingInterval: plan.interval,
+          stripeSubscriptionId: subscription.id,
+        },
+      );
+      dispatchNotification = enqueued.afterCommit;
     }
 
     return result;
   });
+  await dispatchNotification?.();
+  return result;
 }
 
 export async function processPaidSubscriptionInvoice(
@@ -256,7 +266,8 @@ export async function processPaidSubscriptionEntitlement(
   const { periodStart, periodEnd } = getSubscriptionPeriod(subscription);
   const subscriptionStatus = toSubscriptionStatus(subscription.status);
 
-  return db.transaction(async (tx) => {
+  let dispatchNotification: PaymentNotificationAfterCommit | undefined;
+  const result: InvoiceProcessResult = await db.transaction(async (tx) => {
     const subscriptionResult = await syncStripeSubscription(tx, subscription);
     if (subscriptionResult.status === "skipped") return subscriptionResult;
     if (!isEntitledSubscriptionStatus(subscriptionStatus)) {
@@ -286,20 +297,28 @@ export async function processPaidSubscriptionEntitlement(
         notificationContext.invoice.billing_reason === "subscription_create"
           ? "subscription_started"
           : "subscription_renewed";
-      await enqueueStripePaymentNotification(tx, subscriptionResult.userId, notificationContext, {
-        kind: notificationKind,
-        amount: notificationContext.invoice.amount_paid,
-        currency: notificationContext.invoice.currency,
-        planTier: plan.tier,
-        billingInterval: plan.interval,
-        credits: getPlanEntitlements(plan.tier).monthlyCredits,
-        stripeInvoiceId: notificationContext.invoice.id,
-        stripeSubscriptionId,
-      });
+      const enqueued = await enqueueStripePaymentNotification(
+        tx,
+        subscriptionResult.userId,
+        notificationContext,
+        {
+          kind: notificationKind,
+          amount: notificationContext.invoice.amount_paid,
+          currency: notificationContext.invoice.currency,
+          planTier: plan.tier,
+          billingInterval: plan.interval,
+          credits: getPlanEntitlements(plan.tier).monthlyCredits,
+          stripeInvoiceId: notificationContext.invoice.id,
+          stripeSubscriptionId,
+        },
+      );
+      dispatchNotification = enqueued.afterCommit;
     }
 
     return { status: "granted", userId: subscriptionResult.userId, stripeSubscriptionId };
   });
+  await dispatchNotification?.();
+  return result;
 }
 
 export async function processSubscriptionPaymentProblem(
@@ -335,7 +354,8 @@ export async function processSubscriptionPaymentProblem(
     return { status: "skipped", reason: "missing_user", stripeSubscriptionId };
   }
 
-  return db.transaction(async (tx) => {
+  let dispatchNotification: PaymentNotificationAfterCommit | undefined;
+  const result: InvoiceProcessResult = await db.transaction(async (tx) => {
     if (retrievedSubscription) {
       const syncResult = await syncStripeSubscription(tx, retrievedSubscription);
       if (syncResult.status === "skipped") return syncResult;
@@ -357,18 +377,26 @@ export async function processSubscriptionPaymentProblem(
         .from(user)
         .where(eq(user.id, subscriptionUser.id));
       const paidPlanTier = account && isPaidPlanTier(account.planTier) ? account.planTier : null;
-      await enqueueStripePaymentNotification(tx, subscriptionUser.id, notificationContext, {
-        kind: "subscription_payment_failed",
-        amount: invoice.amount_due,
-        currency: invoice.currency,
-        planTier: paidPlanTier,
-        billingInterval: account?.billingInterval ?? null,
-        credits: paidPlanTier ? getPlanEntitlements(paidPlanTier).monthlyCredits : null,
-        stripeInvoiceId: invoice.id,
-        stripeSubscriptionId,
-      });
+      const enqueued = await enqueueStripePaymentNotification(
+        tx,
+        subscriptionUser.id,
+        notificationContext,
+        {
+          kind: "subscription_payment_failed",
+          amount: invoice.amount_due,
+          currency: invoice.currency,
+          planTier: paidPlanTier,
+          billingInterval: account?.billingInterval ?? null,
+          credits: paidPlanTier ? getPlanEntitlements(paidPlanTier).monthlyCredits : null,
+          stripeInvoiceId: invoice.id,
+          stripeSubscriptionId,
+        },
+      );
+      dispatchNotification = enqueued.afterCommit;
     }
 
     return { status: "updated", userId: subscriptionUser.id, stripeSubscriptionId };
   });
+  await dispatchNotification?.();
+  return result;
 }

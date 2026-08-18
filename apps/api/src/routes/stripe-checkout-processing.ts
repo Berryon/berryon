@@ -5,6 +5,7 @@ import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { addPermanentCredits } from "../lib/credits-service";
 import {
+  type PaymentNotificationAfterCommit,
   type StripePaymentNotificationContext,
   enqueueStripePaymentNotification,
 } from "../lib/payment-notifications/enqueue";
@@ -57,7 +58,8 @@ export async function processPaidCheckoutSession(
   }
 
   const stripeCustomerId = getCheckoutSessionCustomerId(session);
-  return db.transaction(async (tx) => {
+  let dispatchNotification: PaymentNotificationAfterCommit | undefined;
+  const result: CheckoutProcessResult = await db.transaction(async (tx) => {
     if (stripeCustomerId) {
       await tx
         .update(user)
@@ -112,7 +114,7 @@ export async function processPaidCheckoutSession(
     );
 
     if (notificationContext) {
-      await enqueueStripePaymentNotification(tx, userId, notificationContext, {
+      const enqueued = await enqueueStripePaymentNotification(tx, userId, notificationContext, {
         kind: "credit_purchase_succeeded",
         amount: session.amount_total,
         currency: session.currency,
@@ -120,12 +122,15 @@ export async function processPaidCheckoutSession(
         credits,
         stripeSessionId: session.id,
       });
+      dispatchNotification = enqueued.afterCommit;
     }
 
     const prefix = existingOrder ? "Pending order completed" : "Order completed";
     console.log(`${prefix}: ${credits} credits added to user ${userId}`);
     return { status: "created", userId, credits, stripeSessionId: session.id };
   });
+  await dispatchNotification?.();
+  return result;
 }
 
 export async function processSubscriptionCheckoutSession(

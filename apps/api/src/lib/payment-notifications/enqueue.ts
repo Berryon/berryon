@@ -2,6 +2,11 @@ import type { PaidPlanTier, SubscriptionBillingInterval } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { user } from "../../db/schema";
 import { type PaymentNotificationDatabase, PaymentNotificationRepository } from "./repository";
+import {
+  type PaymentNotificationDispatchOptions,
+  type PaymentNotificationDispatchResult,
+  dispatchPendingPaymentNotification,
+} from "./runtime-dispatch";
 import { type PaymentNotificationKind, paymentNotificationPayloadSchema } from "./types";
 
 export type StripePaymentNotificationContext = {
@@ -23,12 +28,23 @@ export type PaymentNotificationDetails = {
   stripeSubscriptionId?: string | null;
 };
 
+export type PaymentNotificationAfterCommit = (
+  options?: PaymentNotificationDispatchOptions,
+) => Promise<PaymentNotificationDispatchResult>;
+
+export type EnqueuedPaymentNotification = Awaited<
+  ReturnType<PaymentNotificationRepository["enqueue"]>
+> & {
+  /** Invoke only after the surrounding business transaction has committed. */
+  afterCommit: PaymentNotificationAfterCommit;
+};
+
 export async function enqueueStripePaymentNotification(
   executor: PaymentNotificationDatabase,
   userId: string,
   context: StripePaymentNotificationContext,
   details: PaymentNotificationDetails,
-) {
+): Promise<EnqueuedPaymentNotification> {
   const [account] = await executor
     .select({ email: user.email })
     .from(user)
@@ -54,9 +70,14 @@ export async function enqueueStripePaymentNotification(
     stripeSubscriptionId: details.stripeSubscriptionId ?? null,
   });
 
-  return new PaymentNotificationRepository(executor).enqueue({
+  const result = await new PaymentNotificationRepository(executor).enqueue({
     dedupeKey: `stripe:${context.stripeEventId}:${details.kind}`,
     kind: details.kind,
     payload,
   });
+
+  return {
+    ...result,
+    afterCommit: (options) => dispatchPendingPaymentNotification(result.notification.id, options),
+  };
 }
