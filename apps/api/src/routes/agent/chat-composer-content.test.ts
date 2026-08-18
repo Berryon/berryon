@@ -121,6 +121,7 @@ describe("Agent chat ordered composer content", () => {
           ],
         }),
       }),
+      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
     );
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
     expect(firstLlmCall.messages.at(-1).content).toContain(
@@ -211,6 +212,7 @@ describe("Agent chat ordered composer content", () => {
       expect.objectContaining({
         request: expect.objectContaining({ model: "midjourney-v8.2" }),
       }),
+      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
     );
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
     expect(firstLlmCall.system[1].text).toContain(

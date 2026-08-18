@@ -13,7 +13,7 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit } from "./helpers";
+import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
 
 const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema), async (c) => {
   const session = await getSessionOrMock(c);
@@ -45,13 +45,16 @@ const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema),
   if (rateLimitError) return rateLimitError;
 
   try {
-    const task = await submitGenerationTask({
-      type: "video_edit",
-      userId: session.user.id,
-      projectId: data.projectId,
-      aiService,
-      request: data,
-    });
+    const task = await submitGenerationTask(
+      {
+        type: "video_edit",
+        userId: session.user.id,
+        projectId: data.projectId,
+        aiService,
+        request: data,
+      },
+      { idempotencyKey: getGenerationIdempotencyKey(c) },
+    );
 
     return ok(c, { task }, 201);
   } catch (error) {

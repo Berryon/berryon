@@ -60,22 +60,25 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
 
   try {
-    const task = await submitGenerationTask({
-      type: "image_generate",
-      userId: ctx.userId,
-      projectId: ctx.projectId,
-      aiService: ctx.aiService,
-      source: "agent",
-      request: {
+    const task = await submitGenerationTask(
+      {
+        type: "image_generate",
+        userId: ctx.userId,
         projectId: ctx.projectId,
-        prompt: compiled.prompt,
-        imageSize,
-        model,
-        referenceImages: compiled.referenceImages,
-        ...imageDefaults,
+        aiService: ctx.aiService,
+        source: "agent",
+        request: {
+          projectId: ctx.projectId,
+          prompt: compiled.prompt,
+          imageSize,
+          model,
+          referenceImages: compiled.referenceImages,
+          ...imageDefaults,
+        },
+        metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_image"),
       },
-      metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_image"),
-    });
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+    );
     const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
     await emitActionStatus(stream, "generate_image", "生成图片", "pending", {
@@ -148,22 +151,25 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
   });
 
   try {
-    const task = await submitGenerationTask({
-      type: "video_generate",
-      userId: ctx.userId,
-      projectId: ctx.projectId,
-      aiService: ctx.aiService,
-      source: "agent",
-      request: {
+    const task = await submitGenerationTask(
+      {
+        type: "video_generate",
+        userId: ctx.userId,
         projectId: ctx.projectId,
-        prompt: compiled.prompt,
-        aspectRatio: aspectRatio as "16:9",
-        model,
-        duration,
-        referenceImages: compiled.referenceImages,
+        aiService: ctx.aiService,
+        source: "agent",
+        request: {
+          projectId: ctx.projectId,
+          prompt: compiled.prompt,
+          aspectRatio: aspectRatio as "16:9",
+          model,
+          duration,
+          referenceImages: compiled.referenceImages,
+        },
+        metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_video"),
       },
-      metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_video"),
-    });
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+    );
     const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
     await emitActionStatus(stream, "generate_video", "生成视频", "pending", {
@@ -235,22 +241,30 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
   const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio);
 
   try {
-    const task = await submitGenerationTask({
-      type: "image_generate",
-      userId: ctx.userId,
-      projectId: ctx.projectId,
-      aiService: ctx.aiService,
-      source: "agent",
-      request: {
+    const task = await submitGenerationTask(
+      {
+        type: "image_generate",
+        userId: ctx.userId,
         projectId: ctx.projectId,
-        prompt: compiled.prompt,
-        imageSize: imageSize as "1K",
-        model,
-        referenceImages: compiled.referenceImages,
-        ...imageDefaults,
+        aiService: ctx.aiService,
+        source: "agent",
+        request: {
+          projectId: ctx.projectId,
+          prompt: compiled.prompt,
+          imageSize: imageSize as "1K",
+          model,
+          referenceImages: compiled.referenceImages,
+          ...imageDefaults,
+        },
+        metadata: buildAgentTaskMetadata(
+          compiled.metadata,
+          ctx,
+          tool.toolUseId,
+          "create_character",
+        ),
       },
-      metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "create_character"),
-    });
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+    );
     const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
     await emitActionStatus(stream, "create_character", "创建角色", "pending", {

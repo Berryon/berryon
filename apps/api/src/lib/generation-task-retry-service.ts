@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
-import { generationTasks } from "../db/schema";
+import { generationDispatchOutbox, generationTasks } from "../db/schema";
+import { getGenerationExecutionEngine } from "./generation-execution-engine";
 import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
 import { addQueueMetadata } from "./generation-task-queue-metadata";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
@@ -25,9 +26,18 @@ import {
 export async function retryGenerationTasks(input: {
   userId: string;
   taskIds: string[];
+  retryRequestId?: string;
   aiService: ProviderAvailabilityService;
 }) {
   if (input.taskIds.length === 0) return [];
+  const executionEngine = getGenerationExecutionEngine(input.userId);
+  if (executionEngine === "cloudflare_workflow" && !input.retryRequestId) {
+    throw new GenerationTaskSubmissionError(
+      "Retry request ID is required for Cloudflare Workflow submissions",
+      400,
+      "IDEMPOTENCY_KEY_REQUIRED",
+    );
+  }
 
   const insertedTasks = await db.transaction(async (tx) => {
     const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
@@ -49,19 +59,57 @@ export async function retryGenerationTasks(input: {
 
     if (tasksToRetry.length === 0) return [];
 
+    const idempotencyKeyBySourceTaskId = new Map(
+      tasksToRetry.map((task) => [
+        task.id,
+        input.retryRequestId ? `retry:${input.retryRequestId}:${task.id}` : null,
+      ]),
+    );
+    const idempotencyKeys = [...idempotencyKeyBySourceTaskId.values()].filter(
+      (key): key is string => key !== null,
+    );
+    const existingRetries =
+      idempotencyKeys.length === 0
+        ? []
+        : await tx
+            .select()
+            .from(generationTasks)
+            .where(
+              and(
+                eq(generationTasks.userId, input.userId),
+                inArray(generationTasks.idempotencyKey, idempotencyKeys),
+              ),
+            );
+    const existingByKey = new Map(
+      existingRetries.flatMap((task) =>
+        task.idempotencyKey ? [[task.idempotencyKey, task] as const] : [],
+      ),
+    );
+    const newTaskCount = tasksToRetry.filter((task) => {
+      const key = idempotencyKeyBySourceTaskId.get(task.id);
+      return !key || !existingByKey.has(key);
+    }).length;
+
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
     const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
-    if (activeTaskCount + tasksToRetry.length > activeTaskLimit) {
+    if (activeTaskCount + newTaskCount > activeTaskLimit) {
       throw createActiveGenerationLimitError({
         limit: activeTaskLimit,
         activeCount: activeTaskCount,
         upgradeAvailable: plan.effectiveTier !== "studio",
-        requestedCount: tasksToRetry.length,
+        requestedCount: newTaskCount,
       });
     }
 
     const retriedTasks: Array<typeof generationTasks.$inferSelect> = [];
     for (const task of tasksToRetry) {
+      const idempotencyKey = idempotencyKeyBySourceTaskId.get(task.id) ?? null;
+      const existing = idempotencyKey ? existingByKey.get(idempotencyKey) : null;
+      if (existing) {
+        retriedTasks.push(existing);
+        continue;
+      }
+
       if (task.projectId) {
         await assertProjectAccessTx(tx, {
           projectId: task.projectId,
@@ -102,6 +150,10 @@ export async function retryGenerationTasks(input: {
           requestPayload,
           provider,
           providerModel: task.providerModel,
+          idempotencyKey,
+          executionEngine,
+          workflowInstanceId: executionEngine === "cloudflare_workflow" ? taskId : null,
+          executionPhase: executionEngine === "cloudflare_workflow" ? "dispatching" : null,
         })
         .returning();
 
@@ -131,6 +183,13 @@ export async function retryGenerationTasks(input: {
           );
         }
         throw error;
+      }
+
+      if (executionEngine === "cloudflare_workflow") {
+        await tx.insert(generationDispatchOutbox).values({
+          taskId,
+          workflowInstanceId: taskId,
+        });
       }
 
       const [reservedTask] = await tx

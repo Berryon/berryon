@@ -75,6 +75,8 @@ export class GenerationTaskRepository {
         SELECT id
         FROM "generation_tasks"
         WHERE
+          execution_engine = 'legacy_worker'
+          AND
           deleted_at IS NULL
           AND (
             (

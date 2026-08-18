@@ -17,6 +17,20 @@ export const generationTaskStatusSchema = z.enum([
 ]);
 export type GenerationTaskStatus = z.infer<typeof generationTaskStatusSchema>;
 
+export const generationExecutionEngineSchema = z.enum(["legacy_worker", "cloudflare_workflow"]);
+export type GenerationExecutionEngine = z.infer<typeof generationExecutionEngineSchema>;
+
+export const generationExecutionPhaseSchema = z.enum([
+  "dispatching",
+  "waiting_lane",
+  "submitting",
+  "submission_unknown",
+  "waiting_provider",
+  "materializing",
+  "finalizing",
+]);
+export type GenerationExecutionPhase = z.infer<typeof generationExecutionPhaseSchema>;
+
 export const generationTaskCreditsReservationStatusSchema = z.enum([
   "pending",
   "reserved",
@@ -103,6 +117,7 @@ export type CancelGenerationTasks = z.infer<typeof cancelGenerationTasksSchema>;
 
 export const retryGenerationTasksSchema = z.object({
   taskIds: generationTaskIdsSchema,
+  requestId: z.string().uuid().optional(),
 });
 
 export type RetryGenerationTasks = z.infer<typeof retryGenerationTasksSchema>;
@@ -140,6 +155,10 @@ export const generationTaskSummarySchema = z.object({
   errorCode: z.string().min(1).nullable(),
   errorMessage: z.string().min(1).nullable(),
   attemptCount: z.number().int().nonnegative(),
+  executionEngine: generationExecutionEngineSchema.optional(),
+  executionPhase: generationExecutionPhaseSchema.nullable().optional(),
+  stateVersion: z.number().int().nonnegative().optional(),
+  cancellationRequestedAt: z.string().datetime({ offset: true }).nullable().optional(),
   queuePosition: z.number().int().nonnegative().nullable(),
   etaSeconds: z.number().int().nonnegative().nullable(),
   results: z.array(generationTaskResultSchema).nullable(),
@@ -155,6 +174,7 @@ export type GenerationTaskSummary = z.infer<typeof generationTaskSummarySchema>;
 export const generationTaskStatusUpdateSchema = generationTaskSummarySchema
   .omit({
     requestPayload: true,
+    cancellationRequestedAt: true,
     queuePosition: true,
     etaSeconds: true,
   })

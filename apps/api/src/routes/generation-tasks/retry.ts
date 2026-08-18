@@ -22,12 +22,13 @@ const retryRoute = new Hono().post(
       return errors.serviceUnavailable(c, "AI generation is not configured");
     }
 
-    const { taskIds } = c.req.valid("json");
+    const { requestId, taskIds } = c.req.valid("json");
 
     try {
       const tasks = await retryGenerationTasks({
         userId: session.user.id,
         taskIds,
+        retryRequestId: requestId,
         aiService,
       });
 

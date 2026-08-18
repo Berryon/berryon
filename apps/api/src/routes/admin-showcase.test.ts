@@ -69,7 +69,7 @@ describe("admin showcase routes", () => {
     expect(json.error.code).toBe("FORBIDDEN");
   });
 
-  it("submits an admin showcase generation task as an agent task", async () => {
+  it("submits an admin showcase generation task as a UI task", async () => {
     const user = await createTestUser({
       id: `admin-submit-${randomUUID()}`,
       email: "admin@example.com",
@@ -99,7 +99,7 @@ describe("admin showcase routes", () => {
       projectId: project.id,
       userId: user.id,
       status: "queued",
-      source: "agent",
+      source: "ui",
     });
 
     const [storedTask] = await getDb()
@@ -109,7 +109,7 @@ describe("admin showcase routes", () => {
     expect(storedTask).toMatchObject({
       projectId: project.id,
       userId: user.id,
-      source: "agent",
+      source: "ui",
       providerModel: "nano-banana-2",
     });
     expect(storedTask.requestPayload).toMatchObject({

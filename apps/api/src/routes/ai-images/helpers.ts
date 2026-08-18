@@ -27,6 +27,10 @@ export interface Session {
   user: SessionUser;
 }
 
+export function getGenerationIdempotencyKey(c: Context): string | undefined {
+  return c.req.header("idempotency-key");
+}
+
 /**
  * Check rate limit for AI generation
  * Returns error response if rate limited, null otherwise

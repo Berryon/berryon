@@ -36,9 +36,12 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
     setIsSubmitting(true);
 
     try {
-      const response = await api.api["ai-images"].expand.$post({
-        json: { projectId, imageData, ...geometry },
-      });
+      const response = await api.api["ai-images"].expand.$post(
+        {
+          json: { projectId, imageData, ...geometry },
+        },
+        { headers: { "Idempotency-Key": crypto.randomUUID() } },
+      );
       const json = await response.json();
       if (!json.success) {
         throw new Error(json.error?.message || t("floatingToolbar.expandFailed"));

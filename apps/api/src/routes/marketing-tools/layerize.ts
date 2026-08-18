@@ -52,22 +52,25 @@ const layerizeMarketingToolRoute = new Hono()
     if (rateLimitError) return rateLimitError;
 
     try {
-      const task = await submitGenerationTask({
-        type: "image_decompose",
-        userId: session.user.id,
-        projectId: null,
-        aiService,
-        source: "marketing_tool",
-        metadata: {
-          marketingTool: {
-            toolSlug: data.toolSlug,
+      const task = await submitGenerationTask(
+        {
+          type: "image_decompose",
+          userId: session.user.id,
+          projectId: null,
+          aiService,
+          source: "marketing_tool",
+          metadata: {
+            marketingTool: {
+              toolSlug: data.toolSlug,
+            },
+          },
+          request: {
+            imageUrl: data.imageUrl,
+            mode: data.mode,
           },
         },
-        request: {
-          imageUrl: data.imageUrl,
-          mode: data.mode,
-        },
-      });
+        { idempotencyKey: c.req.header("idempotency-key") },
+      );
 
       return ok(c, { task }, 201);
     } catch (error) {

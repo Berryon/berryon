@@ -168,27 +168,30 @@ const adminShowcaseRoute = new Hono()
     }
 
     try {
-      const task = await submitGenerationTask({
-        type: "image_generate",
-        userId: session.user.id,
-        projectId,
-        aiService,
-        source: "agent",
-        request: {
+      const task = await submitGenerationTask(
+        {
+          type: "image_generate",
+          userId: session.user.id,
           projectId,
-          prompt,
-          negativePrompt,
-          aspectRatio: requestAspectRatio,
-          imageSize,
-          model,
-          numberOfImages: imageCount,
-          referenceImages: data.referenceImages,
-          quality,
-          width: requestWidth,
-          height: requestHeight,
-          midjourneyOptions: data.midjourneyOptions,
+          aiService,
+          source: "ui",
+          request: {
+            projectId,
+            prompt,
+            negativePrompt,
+            aspectRatio: requestAspectRatio,
+            imageSize,
+            model,
+            numberOfImages: imageCount,
+            referenceImages: data.referenceImages,
+            quality,
+            width: requestWidth,
+            height: requestHeight,
+            midjourneyOptions: data.midjourneyOptions,
+          },
         },
-      });
+        { idempotencyKey: c.req.header("idempotency-key") },
+      );
 
       return ok(c, { task }, 201);
     } catch (error) {

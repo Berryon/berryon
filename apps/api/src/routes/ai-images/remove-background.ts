@@ -17,7 +17,7 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit } from "./helpers";
+import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
 
 const removeBackgroundRoute = new Hono().post(
   "/",
@@ -40,13 +40,16 @@ const removeBackgroundRoute = new Hono().post(
     if (rateLimitError) return rateLimitError;
 
     try {
-      const task = await submitGenerationTask({
-        type: "image_background_remove",
-        userId: session.user.id,
-        projectId: data.projectId,
-        aiService,
-        request: data,
-      });
+      const task = await submitGenerationTask(
+        {
+          type: "image_background_remove",
+          userId: session.user.id,
+          projectId: data.projectId,
+          aiService,
+          request: data,
+        },
+        { idempotencyKey: getGenerationIdempotencyKey(c) },
+      );
 
       return ok(c, { task }, 201);
     } catch (error) {

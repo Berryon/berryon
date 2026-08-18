@@ -1,3 +1,4 @@
+import { buildGenerationTaskMetric } from "../lib/generation-task-metrics";
 import type {
   ClaimedTaskExecutionPayload,
   GenerationTaskRepository,
@@ -35,6 +36,7 @@ interface ExecuteTaskOptions {
 
 export async function executeTask(task: ClaimedTaskExecutionPayload, options: ExecuteTaskOptions) {
   const logger = options.logger ?? console;
+  const executionStartedAt = Date.now();
   const claim = {
     id: task.id,
     attemptCount: task.attemptCount,
@@ -48,6 +50,7 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
   };
 
   logger.log("[Worker] Executing task", taskLogContext);
+  logger.log(JSON.stringify(buildGenerationTaskMetric("generation_task_started", taskLogContext)));
 
   const interval = setInterval(() => {
     void options.repository.updateHeartbeat(claim, { now: new Date() }).catch((error) => {
@@ -68,6 +71,14 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
 
     if (result.status === "succeeded") {
       logger.log("[Worker] Succeeded task", taskLogContext);
+      logger.log(
+        JSON.stringify(
+          buildGenerationTaskMetric("generation_task_succeeded", {
+            ...taskLogContext,
+            durationMs: Date.now() - executionStartedAt,
+          }),
+        ),
+      );
       return;
     }
 
@@ -77,6 +88,15 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
         errorCode: result.errorCode ?? "PROVIDER_EXECUTION_FAILED",
         errorMessage: result.errorMessage ?? "Task execution failed",
       });
+      logger.log(
+        JSON.stringify(
+          buildGenerationTaskMetric("generation_task_failed", {
+            ...taskLogContext,
+            durationMs: Date.now() - executionStartedAt,
+            errorCode: result.errorCode ?? "PROVIDER_EXECUTION_FAILED",
+          }),
+        ),
+      );
       return;
     }
 
@@ -85,6 +105,16 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
         ...taskLogContext,
         errorCode: result.errorCode ?? "PROVIDER_RETRYABLE",
       });
+      logger.log(
+        JSON.stringify(
+          buildGenerationTaskMetric("generation_task_retry_scheduled", {
+            ...taskLogContext,
+            durationMs: Date.now() - executionStartedAt,
+            errorCode: result.errorCode ?? "PROVIDER_RETRYABLE",
+            retryAfterMs: result.retryAfterMs ?? null,
+          }),
+        ),
+      );
       await options.repository.requeueTask(claim, {
         now: new Date(),
         errorCode: result.errorCode ?? "PROVIDER_RETRYABLE",
@@ -96,6 +126,14 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
 
     if (result.status === "deferred") {
       logger.log("[Worker] Deferred task", taskLogContext);
+      logger.log(
+        JSON.stringify(
+          buildGenerationTaskMetric("generation_task_deferred", {
+            ...taskLogContext,
+            durationMs: Date.now() - executionStartedAt,
+          }),
+        ),
+      );
     }
   } finally {
     clearInterval(interval);

@@ -1,6 +1,14 @@
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
+import {
+  submitBackgroundRemovalTask,
+  submitDecomposeTask,
+  submitImageTask,
+  submitUpscaleTask,
+  submitVideoEditTask,
+  submitVideoTask,
+} from "@/lib/generation-task-submissions";
 import { queryClient } from "@/lib/query-client";
 import type {
   DecomposeImageRequest,
@@ -297,16 +305,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
   submitImageTask: async (input) => {
     try {
-      const response = await api.api["ai-images"].generate.$post({
-        json: input,
-      });
-      const json = await response.json();
-
-      if (!json.success) {
-        throw new Error(json.error?.message || i18n.t("canvas:actionBar.generateFailed"));
-      }
-
-      const task = json.data.task;
+      const task = await submitImageTask(input);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -316,16 +315,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
   submitVideoTask: async (input) => {
     try {
-      const response = await api.api["ai-images"].video.$post({
-        json: input,
-      });
-      const json = await response.json();
-
-      if (!json.success) {
-        throw new Error(json.error?.message || i18n.t("canvas:actionBar.generateVideoFailed"));
-      }
-
-      const task = json.data.task;
+      const task = await submitVideoTask(input);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -335,16 +325,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
   submitVideoEditTask: async (input) => {
     try {
-      const response = await api.api["ai-images"]["edit-video"].$post({
-        json: input,
-      });
-      const json = await response.json();
-
-      if (!json.success) {
-        throw new Error(json.error?.message || i18n.t("canvas:actionBar.videoEdit.failed"));
-      }
-
-      const task = json.data.task;
+      const task = await submitVideoEditTask(input);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -354,14 +335,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
   submitUpscaleTask: async (input) => {
     try {
-      const response = await api.api["ai-images"].upscale.$post({ json: input });
-      const json = await response.json();
-
-      if (!json.success) {
-        throw new Error(json.error?.message || i18n.t("canvas:floatingToolbar.upscaleFailed"));
-      }
-
-      const task = json.data.task;
+      const task = await submitUpscaleTask(input);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -371,16 +345,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
   submitBgRemoveTask: async (input) => {
     try {
-      const response = await api.api["ai-images"]["remove-background"].$post({ json: input });
-      const json = await response.json();
-
-      if (!json.success) {
-        throw new Error(
-          json.error?.message || i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
-        );
-      }
-
-      const task = json.data.task;
+      const task = await submitBackgroundRemovalTask(input);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -392,14 +357,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
   submitDecomposeTask: async (input) => {
     try {
-      const response = await api.api["ai-images"].decompose.$post({ json: input });
-      const json = await response.json();
-
-      if (!json.success) {
-        throw new Error(json.error?.message || i18n.t("canvas:floatingToolbar.decomposeFailed"));
-      }
-
-      const task = json.data.task;
+      const task = await submitDecomposeTask(input);
       get().upsertTasks([task]);
       refreshLayerizeOfferForTask(task);
       return task;
@@ -480,7 +438,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
     try {
       const response = await api.api["generation-tasks"].retry.$post({
-        json: { taskIds },
+        json: { requestId: crypto.randomUUID(), taskIds },
       });
       const json = await response.json();
 

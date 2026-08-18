@@ -35,6 +35,10 @@ export function toSummary(
     errorCode: task.errorCode,
     errorMessage: task.errorMessage,
     attemptCount: task.attemptCount,
+    executionEngine: task.executionEngine,
+    executionPhase: task.executionPhase,
+    stateVersion: task.stateVersion,
+    cancellationRequestedAt: task.cancellationRequestedAt?.toISOString() ?? null,
     queuePosition: queueMetadata?.queuePosition ?? null,
     etaSeconds: queueMetadata?.etaSeconds ?? null,
     results: normalizeGenerationTaskResults(task.results),
@@ -51,7 +55,9 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
     return [];
   }
 
-  const queuedTasks = tasks.filter((task) => task.status === "queued");
+  const queuedTasks = tasks.filter(
+    (task) => task.status === "queued" && task.executionEngine === "legacy_worker",
+  );
   const queuedTaskIds = queuedTasks.map((task) => task.id);
   const queueMetadataById = new Map<
     string,
@@ -87,7 +93,9 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
             0
           ) AS eta_seconds
         FROM "generation_tasks"
-        WHERE status = 'queued' AND deleted_at IS NULL
+        WHERE status = 'queued'
+          AND execution_engine = 'legacy_worker'
+          AND deleted_at IS NULL
       )
       SELECT id, queue_position, eta_seconds
       FROM ordered_queue
@@ -110,7 +118,7 @@ export async function addQueueMetadata(tasks: Array<typeof generationTasks.$infe
   }
 
   return tasks.map((task) => {
-    if (task.status !== "queued") {
+    if (task.status !== "queued" || task.executionEngine !== "legacy_worker") {
       return toSummary(task);
     }
 

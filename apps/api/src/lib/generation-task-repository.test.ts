@@ -165,6 +165,89 @@ describe("generation-task-repository", () => {
     expect(delayedClaim?.nextAttemptAt).toBeNull();
   });
 
+  it("isolates legacy claims from queued and stale workflow tasks", async () => {
+    const db = getDb();
+    const repository = new GenerationTaskRepository(db);
+    const user = await createTestUser({ credits: 1000 });
+    const project = await createTestProject(user.id);
+    const queuedLegacyId = randomUUID();
+    const queuedWorkflowId = randomUUID();
+    const staleLegacyId = randomUUID();
+    const staleWorkflowId = randomUUID();
+    const now = new Date("2026-03-22T01:00:00.000Z");
+    const staleAt = new Date("2026-03-22T00:00:00.000Z");
+    const baseTask = {
+      projectId: project.id,
+      userId: user.id,
+      type: "image_generate" as const,
+      priority: 0,
+      requestPayload: { prompt: "boundary", model: "nano-banana-2", projectId: project.id },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsReservationStatus: "reserved" as const,
+    };
+
+    await db.insert(generationTasks).values([
+      {
+        ...baseTask,
+        id: queuedLegacyId,
+        status: "queued" as const,
+        createdAt: staleAt,
+        updatedAt: staleAt,
+      },
+      {
+        ...baseTask,
+        id: queuedWorkflowId,
+        status: "queued" as const,
+        executionEngine: "cloudflare_workflow" as const,
+        idempotencyKey: `queued-${queuedWorkflowId}`,
+        workflowInstanceId: `workflow-${queuedWorkflowId}`,
+        createdAt: new Date(staleAt.getTime() + 1_000),
+        updatedAt: new Date(staleAt.getTime() + 1_000),
+      },
+      {
+        ...baseTask,
+        id: staleLegacyId,
+        status: "running" as const,
+        attemptCount: 1,
+        startedAt: staleAt,
+        heartbeatAt: staleAt,
+        createdAt: new Date(staleAt.getTime() + 2_000),
+        updatedAt: staleAt,
+      },
+      {
+        ...baseTask,
+        id: staleWorkflowId,
+        status: "running" as const,
+        executionEngine: "cloudflare_workflow" as const,
+        idempotencyKey: `stale-${staleWorkflowId}`,
+        workflowInstanceId: `workflow-${staleWorkflowId}`,
+        attemptCount: 1,
+        startedAt: staleAt,
+        heartbeatAt: staleAt,
+        createdAt: new Date(staleAt.getTime() + 3_000),
+        updatedAt: staleAt,
+      },
+    ]);
+
+    const firstClaim = await repository.claimNextQueuedTask({ now, staleAfterMs: 60_000 });
+    const secondClaim = await repository.claimNextQueuedTask({ now, staleAfterMs: 60_000 });
+
+    expect([firstClaim?.id, secondClaim?.id].sort()).toEqual(
+      [queuedLegacyId, staleLegacyId].sort(),
+    );
+
+    const workflowTasks = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.executionEngine, "cloudflare_workflow"));
+
+    expect(workflowTasks).toHaveLength(2);
+    expect(workflowTasks.map((task) => task.status).sort()).toEqual(["queued", "running"]);
+    expect(workflowTasks.map((task) => task.attemptCount).sort()).toEqual([0, 1]);
+  });
+
   it("reclaims stale running tasks but leaves healthy running tasks alone", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);

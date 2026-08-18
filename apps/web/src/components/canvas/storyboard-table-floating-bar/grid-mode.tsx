@@ -98,17 +98,20 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         referenceImages = refImages.map((img) => img.src);
       }
 
-      const response = await api.api["ai-images"].generate.$post({
-        json: {
-          projectId,
-          prompt,
-          aspectRatio: "auto",
-          imageSize: "2K",
-          model: "nano-banana-2",
-          numberOfImages: 1,
-          referenceImages,
+      const response = await api.api["ai-images"].generate.$post(
+        {
+          json: {
+            projectId,
+            prompt,
+            aspectRatio: "auto",
+            imageSize: "2K",
+            model: "nano-banana-2",
+            numberOfImages: 1,
+            referenceImages,
+          },
         },
-      });
+        { headers: { "Idempotency-Key": crypto.randomUUID() } },
+      );
 
       const json = await response.json();
       if (!json.success) throw new Error(t("storyboardBar.generateGrid"));

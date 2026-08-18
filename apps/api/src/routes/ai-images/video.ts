@@ -15,7 +15,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit } from "./helpers";
+import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
 
 const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema), async (c) => {
   const session = await getSessionOrMock(c);
@@ -103,25 +103,28 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
   });
 
   try {
-    const task = await submitGenerationTask({
-      type: "video_generate",
-      userId: session.user.id,
-      projectId,
-      aiService,
-      request: {
+    const task = await submitGenerationTask(
+      {
+        type: "video_generate",
+        userId: session.user.id,
         projectId,
-        prompt: compiled.prompt,
-        aspectRatio,
-        model,
-        duration,
-        referenceImages: compiled.referenceImages,
-        videoInputMode,
-        startImage,
-        endImage,
-        resolution,
+        aiService,
+        request: {
+          projectId,
+          prompt: compiled.prompt,
+          aspectRatio,
+          model,
+          duration,
+          referenceImages: compiled.referenceImages,
+          videoInputMode,
+          startImage,
+          endImage,
+          resolution,
+        },
+        metadata: compiled.metadata,
       },
-      metadata: compiled.metadata,
-    });
+      { idempotencyKey: getGenerationIdempotencyKey(c) },
+    );
 
     return ok(c, { task }, 201);
   } catch (error) {

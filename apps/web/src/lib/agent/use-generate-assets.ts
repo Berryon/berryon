@@ -119,16 +119,19 @@ export function useGenerateAssets() {
       const imageModel = styleConfig?.defaultModel ?? "nano-banana-2";
       const generateOne = async (ph: { shapeId: string; asset: AssetItem }) => {
         try {
-          const response = await api.api["ai-images"].generate.$post({
-            json: {
-              projectId: projectId!,
-              prompt: ph.asset.prompt,
-              model: imageModel,
-              aspectRatio: ASPECT_RATIO,
-              imageSize: IMAGE_SIZE,
-              numberOfImages: 1,
+          const response = await api.api["ai-images"].generate.$post(
+            {
+              json: {
+                projectId: projectId!,
+                prompt: ph.asset.prompt,
+                model: imageModel,
+                aspectRatio: ASPECT_RATIO,
+                imageSize: IMAGE_SIZE,
+                numberOfImages: 1,
+              },
             },
-          });
+            { headers: { "Idempotency-Key": crypto.randomUUID() } },
+          );
           const json = await response.json();
           if (!json.success) throw new Error("Generation failed");
           // eslint-disable-next-line @typescript-eslint/no-explicit-any

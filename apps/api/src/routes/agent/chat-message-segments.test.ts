@@ -112,6 +112,7 @@ describe("Agent chat message segments", () => {
         }),
         source: "agent",
       }),
+      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
     );
 
     const database = getDb();
@@ -266,6 +267,7 @@ describe("Agent chat message segments", () => {
         }),
         source: "agent",
       }),
+      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
     );
     expect(sseEvents.find((event) => event.event === "action")?.data).toMatchObject({
       _type: "generation_task_submitted",

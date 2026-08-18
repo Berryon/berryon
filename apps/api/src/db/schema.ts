@@ -1,27 +1,19 @@
-import type {
-  GenerationTaskRequestPayload,
-  GenerationTaskResult,
-  PlanTier,
-  SubscriptionBillingInterval,
-  SubscriptionStatus,
-} from "@repo/shared";
+import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
-  check,
   date,
   index,
   integer,
   json,
   jsonb,
-  pgEnum,
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { createGenerationTaskSchema } from "./schema-generation-tasks";
 export * from "./schema-assets";
 export * from "./schema-agent-messages";
 export * from "./schema-agent-runtime";
@@ -215,89 +207,17 @@ export const aiImages = pgTable(
   ],
 );
 
-export const generationTaskTypeEnum = pgEnum("generation_task_type", [
-  "image_generate",
-  "video_generate",
-  "video_edit",
-]);
+const generationTaskSchema = createGenerationTaskSchema({ aiImages, projects, user });
 
-export const generationTaskStatusEnum = pgEnum("generation_task_status", [
-  "awaiting_submission",
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "cancelled",
-]);
-
-export const generationTaskCreditsReservationStatusEnum = pgEnum(
-  "generation_task_credits_reservation_status",
-  ["pending", "reserved", "consumed", "refunded", "failed"],
-);
-
-export const generationTasks = pgTable(
-  "generation_tasks",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    type: generationTaskTypeEnum("type").notNull(),
-    source: text("source").notNull().default("ui"),
-    status: generationTaskStatusEnum("status").notNull().default("queued"),
-    priority: integer("priority").notNull().default(0),
-    requestPayload: jsonb("request_payload").$type<GenerationTaskRequestPayload>().notNull(),
-    provider: text("provider").notNull(),
-    providerModel: text("provider_model").notNull(),
-    creditsReserved: integer("credits_reserved").notNull().default(0),
-    creditsFromDaily: integer("credits_from_daily").notNull().default(0),
-    creditsFromSubscription: integer("credits_from_subscription").notNull().default(0),
-    creditsFromPermanent: integer("credits_from_permanent").notNull().default(0),
-    creditsReservationStatus: generationTaskCreditsReservationStatusEnum(
-      "credits_reservation_status",
-    )
-      .notNull()
-      .default("pending"),
-    providerTaskId: text("provider_task_id"),
-    providerRequestId: text("provider_request_id"),
-    errorCode: text("error_code"),
-    errorMessage: text("error_message"),
-    attemptCount: integer("attempt_count").notNull().default(0),
-    nextAttemptAt: timestamp("next_attempt_at", { mode: "date", withTimezone: true }),
-    // Legacy result columns kept for compatibility; new code reads from `results` JSONB.
-    resultImageId: uuid("result_image_id").references(() => aiImages.id, {
-      onDelete: "set null",
-    }),
-    resultImageIds: text("result_image_ids").array(),
-    resultVideoId: uuid("result_video_id").references(() => aiImages.id, {
-      onDelete: "set null",
-    }),
-    resultUrls: text("result_urls").array(),
-    results: jsonb("results").$type<GenerationTaskResult[] | null>(),
-    startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
-    finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),
-    heartbeatAt: timestamp("heartbeat_at", { mode: "date", withTimezone: true }),
-    deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
-    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    index("generation_tasks_dequeue_idx")
-      .on(t.priority, t.nextAttemptAt, t.createdAt)
-      .where(sql`${t.status} = 'queued'`),
-    index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
-    index("generation_tasks_user_project_updated_idx")
-      .on(t.userId, t.projectId, t.updatedAt, t.id)
-      .where(sql`${t.deletedAt} IS NULL`),
-    index("generation_tasks_provider_request_id_idx").on(t.provider, t.providerRequestId),
-    uniqueIndex("generation_tasks_provider_task_id_unique").on(t.providerTaskId),
-    check(
-      "generation_tasks_request_payload_object_check",
-      sql`jsonb_typeof(${t.requestPayload}) = 'object'`,
-    ),
-  ],
-);
+export const {
+  generationTaskTypeEnum,
+  generationTaskStatusEnum,
+  generationTaskCreditsReservationStatusEnum,
+  generationTasks,
+  generationAttempts,
+  generationDispatchOutbox,
+  generationLaneLeases,
+} = generationTaskSchema;
 
 export const aiUsageHistory = pgTable("ai_usage_history", {
   id: uuid("id").primaryKey().defaultRandom(),

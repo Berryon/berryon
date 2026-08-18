@@ -22,7 +22,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit } from "./helpers";
+import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
 
 const DIMENSION_ASPECT_RATIOS: readonly AspectRatio[] = [
   "1:1",
@@ -150,34 +150,39 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   });
 
   try {
-    const task = await submitGenerationTask({
-      type: "image_generate",
-      userId: session.user.id,
-      projectId,
-      aiService,
-      request: {
+    const task = await submitGenerationTask(
+      {
+        type: "image_generate",
+        userId: session.user.id,
         projectId,
-        prompt: compiled.prompt,
-        negativePrompt: compiled.negativePrompt,
-        aspectRatio: requestAspectRatio,
-        imageSize,
-        model,
-        numberOfImages: imageCount,
-        referenceImages: compiled.referenceImages,
-        quality,
-        width: requestWidth,
-        height: requestHeight,
-        midjourneyOptions:
-          modelConfig.supportsRaw || modelConfig.supportsHd || modelConfig.supportsReferenceStrength
-            ? {
-                hd: Boolean(modelConfig.supportsHd && data.midjourneyOptions?.hd),
-                raw: Boolean(modelConfig.supportsRaw && data.midjourneyOptions?.raw),
-                referenceStrength: data.midjourneyOptions?.referenceStrength ?? 1,
-              }
-            : undefined,
+        aiService,
+        request: {
+          projectId,
+          prompt: compiled.prompt,
+          negativePrompt: compiled.negativePrompt,
+          aspectRatio: requestAspectRatio,
+          imageSize,
+          model,
+          numberOfImages: imageCount,
+          referenceImages: compiled.referenceImages,
+          quality,
+          width: requestWidth,
+          height: requestHeight,
+          midjourneyOptions:
+            modelConfig.supportsRaw ||
+            modelConfig.supportsHd ||
+            modelConfig.supportsReferenceStrength
+              ? {
+                  hd: Boolean(modelConfig.supportsHd && data.midjourneyOptions?.hd),
+                  raw: Boolean(modelConfig.supportsRaw && data.midjourneyOptions?.raw),
+                  referenceStrength: data.midjourneyOptions?.referenceStrength ?? 1,
+                }
+              : undefined,
+        },
+        metadata: compiled.metadata,
       },
-      metadata: compiled.metadata,
-    });
+      { idempotencyKey: getGenerationIdempotencyKey(c) },
+    );
 
     return ok(c, { task }, 201);
   } catch (error) {

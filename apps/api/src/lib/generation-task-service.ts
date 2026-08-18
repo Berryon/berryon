@@ -9,9 +9,16 @@ import type {
 import { RUNNING_TASK_CANCEL_AFTER_MS } from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../db";
-import { generationTasks } from "../db/schema";
+import { generationDispatchOutbox, generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import { refundCredits } from "./credits-service";
+import { getGenerationExecutionEngine } from "./generation-execution-engine";
+import {
+  assertIdempotentReplayMatches,
+  getValidatedGenerationIdempotencyKey,
+  isUniqueViolation,
+} from "./generation-task-idempotency";
+import { buildGenerationTaskMetric } from "./generation-task-metrics";
 import {
   type ExpandImageTaskRequest,
   type GenerateImageTaskRequest,
@@ -45,6 +52,7 @@ import {
   resolveLayerizeBillingForSubmissionTx,
   withLayerizeBillingMetadata,
 } from "./layerize-billing";
+import { appLogger } from "./logger";
 
 export {
   BACKEND_ACTIVE_TASK_LIMIT,
@@ -70,11 +78,35 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
+type SubmitGenerationTaskOptions = {
+  taskId?: string;
+  idempotencyKey?: string;
+};
+
+async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, replayed: boolean) {
+  const [summary] = await addQueueMetadata([task]);
+  appLogger.info(
+    buildGenerationTaskMetric("generation_task_submitted", {
+      taskId: task.id,
+      userId: task.userId,
+      projectId: task.projectId,
+      source: task.source,
+      status: task.status,
+      provider: task.provider,
+      providerModel: task.providerModel,
+      creditsReserved: task.creditsReserved,
+      executionEngine: task.executionEngine,
+      replayed,
+    }),
+    replayed ? "generation task submission replayed" : "generation task submitted",
+  );
+  return summary;
+}
+
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
-  options?: { taskId?: string },
+  options?: SubmitGenerationTaskOptions,
 ) {
-  const standardCreditsToReserve = await getCreditsToReserve(input);
   const providerModel = getProviderModel(input);
   const { provider, registeredProvider } = getGenerationTaskProvider({
     taskType: input.type,
@@ -83,105 +115,184 @@ export async function submitGenerationTask(
   });
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
-  const baseRequestPayload = buildRequestPayload(input);
   const taskId = options?.taskId ?? randomUUID();
+  const executionEngine = getGenerationExecutionEngine(input.userId);
+  const idempotencyKey = getValidatedGenerationIdempotencyKey(
+    options?.idempotencyKey,
+    executionEngine,
+  );
+  const source = input.source ?? "ui";
+  const replayIdentity = {
+    projectId: input.projectId,
+    source,
+    type: dbTaskType,
+    providerModel,
+  };
+
+  if (idempotencyKey) {
+    const [existing] = await db
+      .select()
+      .from(generationTasks)
+      .where(
+        and(
+          eq(generationTasks.userId, input.userId),
+          eq(generationTasks.idempotencyKey, idempotencyKey),
+        ),
+      );
+    if (existing) {
+      assertIdempotentReplayMatches(existing, replayIdentity);
+      return toSubmissionResponse(existing, true);
+    }
+  }
+
+  const standardCreditsToReserve = await getCreditsToReserve(input);
+  const baseRequestPayload = buildRequestPayload(input);
   assertCanExecuteGenerationTaskProvider(input.aiService, {
     provider,
     registeredProvider,
     providerModel,
   });
 
-  const task = await db.transaction(async (tx) => {
-    const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
-    assertCanUseGenerationTaskModel({
-      effectiveTier: plan.effectiveTier,
-      providerModel,
-    });
+  const createTask = () =>
+    db.transaction(async (tx) => {
+      if (idempotencyKey) {
+        const [existing] = await tx
+          .select()
+          .from(generationTasks)
+          .where(
+            and(
+              eq(generationTasks.userId, input.userId),
+              eq(generationTasks.idempotencyKey, idempotencyKey),
+            ),
+          );
+        if (existing) {
+          assertIdempotentReplayMatches(existing, replayIdentity);
+          return existing;
+        }
+      }
 
-    if (input.projectId) {
-      await assertProjectAccessTx(tx, {
+      const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
+      assertCanUseGenerationTaskModel({
+        effectiveTier: plan.effectiveTier,
+        providerModel,
+      });
+
+      if (input.projectId) {
+        await assertProjectAccessTx(tx, {
+          projectId: input.projectId,
+          userId: input.userId,
+        });
+      }
+
+      const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
+      const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
+
+      const shouldAwaitSubmission = input.source === "agent" && activeTaskCount >= activeTaskLimit;
+      if (!shouldAwaitSubmission && activeTaskCount >= activeTaskLimit) {
+        throw createActiveGenerationLimitError({
+          limit: activeTaskLimit,
+          activeCount: activeTaskCount,
+          upgradeAvailable: plan.effectiveTier !== "studio",
+        });
+      }
+
+      const layerizeBilling =
+        input.type === "image_decompose"
+          ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
+          : null;
+      const creditsToReserve = layerizeBilling?.complimentary ? 0 : standardCreditsToReserve;
+      const requestPayload =
+        layerizeBilling && "operation" in baseRequestPayload
+          ? withLayerizeBillingMetadata(baseRequestPayload, layerizeBilling)
+          : baseRequestPayload;
+
+      await tx.insert(generationTasks).values({
+        id: taskId,
         projectId: input.projectId,
         userId: input.userId,
+        type: dbTaskType,
+        source,
+        status: shouldAwaitSubmission ? "awaiting_submission" : "queued",
+        priority: plan.entitlements.queuePriority,
+        requestPayload: requestPayload as Record<string, unknown>,
+        provider,
+        providerModel,
+        idempotencyKey,
+        executionEngine,
+        workflowInstanceId: executionEngine === "cloudflare_workflow" ? taskId : null,
+        executionPhase:
+          executionEngine === "cloudflare_workflow" && !shouldAwaitSubmission
+            ? "dispatching"
+            : null,
       });
-    }
 
-    const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
-    const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
+      if (!shouldAwaitSubmission) {
+        if (layerizeBilling?.complimentary) {
+          await markComplimentaryReservationTx(tx, taskId);
+        }
+        try {
+          if (creditsToReserve > 0) {
+            await reserveCreditsForTaskTx(tx, {
+              userId: input.userId,
+              taskId,
+              amount: creditsToReserve,
+              type: creditRecordType,
+              metadata: {
+                ...(input.projectId ? { projectId: input.projectId } : {}),
+                taskType: input.type,
+                provider,
+                providerModel,
+                ...(layerizeBilling ? { layerizeBilling } : {}),
+              },
+            });
+          }
+        } catch (error) {
+          if (error instanceof Error && error.message === "Insufficient credits") {
+            throw new GenerationTaskSubmissionError(
+              "Insufficient credits to submit generation task",
+              402,
+              "INSUFFICIENT_CREDITS",
+            );
+          }
+          throw error;
+        }
 
-    const shouldAwaitSubmission = input.source === "agent" && activeTaskCount >= activeTaskLimit;
-    if (!shouldAwaitSubmission && activeTaskCount >= activeTaskLimit) {
-      throw createActiveGenerationLimitError({
-        limit: activeTaskLimit,
-        activeCount: activeTaskCount,
-        upgradeAvailable: plan.effectiveTier !== "studio",
-      });
-    }
-
-    const layerizeBilling =
-      input.type === "image_decompose"
-        ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
-        : null;
-    const creditsToReserve = layerizeBilling?.complimentary ? 0 : standardCreditsToReserve;
-    const requestPayload =
-      layerizeBilling && "operation" in baseRequestPayload
-        ? withLayerizeBillingMetadata(baseRequestPayload, layerizeBilling)
-        : baseRequestPayload;
-
-    await tx.insert(generationTasks).values({
-      id: taskId,
-      projectId: input.projectId,
-      userId: input.userId,
-      type: dbTaskType,
-      source: input.source ?? "ui",
-      status: shouldAwaitSubmission ? "awaiting_submission" : "queued",
-      priority: plan.entitlements.queuePriority,
-      requestPayload: requestPayload as Record<string, unknown>,
-      provider,
-      providerModel,
-    });
-
-    if (!shouldAwaitSubmission) {
-      if (layerizeBilling?.complimentary) {
-        await markComplimentaryReservationTx(tx, taskId);
-      }
-      try {
-        if (creditsToReserve > 0) {
-          await reserveCreditsForTaskTx(tx, {
-            userId: input.userId,
+        if (executionEngine === "cloudflare_workflow") {
+          await tx.insert(generationDispatchOutbox).values({
             taskId,
-            amount: creditsToReserve,
-            type: creditRecordType,
-            metadata: {
-              ...(input.projectId ? { projectId: input.projectId } : {}),
-              taskType: input.type,
-              provider,
-              providerModel,
-              ...(layerizeBilling ? { layerizeBilling } : {}),
-            },
+            workflowInstanceId: taskId,
           });
         }
-      } catch (error) {
-        if (error instanceof Error && error.message === "Insufficient credits") {
-          throw new GenerationTaskSubmissionError(
-            "Insufficient credits to submit generation task",
-            402,
-            "INSUFFICIENT_CREDITS",
-          );
-        }
-        throw error;
       }
-    }
 
-    const [taskRecord] = await tx
+      const [taskRecord] = await tx
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, taskId));
+
+      return taskRecord;
+    });
+
+  let task: typeof generationTasks.$inferSelect;
+  try {
+    task = await createTask();
+  } catch (error) {
+    if (!idempotencyKey || !isUniqueViolation(error)) throw error;
+    const [existing] = await db
       .select()
       .from(generationTasks)
-      .where(eq(generationTasks.id, taskId));
+      .where(
+        and(
+          eq(generationTasks.userId, input.userId),
+          eq(generationTasks.idempotencyKey, idempotencyKey),
+        ),
+      );
+    if (!existing) throw error;
+    assertIdempotentReplayMatches(existing, replayIdentity);
+    task = existing;
+  }
 
-    return taskRecord;
-  });
-
-  const [taskWithQueueMetadata] = await addQueueMetadata([task]);
-  return taskWithQueueMetadata;
+  return toSubmissionResponse(task, false);
 }
 
 export async function getGenerationTaskStatuses(input: {

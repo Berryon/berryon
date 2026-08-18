@@ -13,6 +13,7 @@
     "declarationMap": true,
     "outDir": "./dist",
     "paths": {
+      "@repo/generation-core": ["../../packages/generation-core/src/index.ts"],
       "@repo/shared": ["../../packages/shared/src/index.ts"]
     }
   },

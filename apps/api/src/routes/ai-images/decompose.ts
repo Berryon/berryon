@@ -20,7 +20,7 @@ import { getLayerizeBillingOfferStatus } from "../../lib/layerize-billing";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit } from "./helpers";
+import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
 
 const decomposeRoute = new Hono()
   .get("/offer", async (c) => {
@@ -61,13 +61,16 @@ const decomposeRoute = new Hono()
     }
 
     try {
-      const task = await submitGenerationTask({
-        type: "image_decompose",
-        userId: session.user.id,
-        projectId: data.projectId,
-        aiService,
-        request: data,
-      });
+      const task = await submitGenerationTask(
+        {
+          type: "image_decompose",
+          userId: session.user.id,
+          projectId: data.projectId,
+          aiService,
+          request: data,
+        },
+        { idempotencyKey: getGenerationIdempotencyKey(c) },
+      );
 
       return ok(c, { task }, 201);
     } catch (error) {

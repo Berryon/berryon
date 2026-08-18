@@ -1,0 +1,74 @@
+import { i18n } from "@/i18n";
+import { api } from "@/lib/api";
+import type {
+  ApiFailure,
+  ApiSuccess,
+  DecomposeImageRequest,
+  EditVideo,
+  GenerateImage,
+  GenerateVideo,
+  GenerationTaskSummary,
+  RemoveBackgroundImage,
+  UpscaleImage,
+} from "@repo/shared";
+
+function commandOptions() {
+  return {
+    headers: {
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+  };
+}
+
+async function readTask(
+  response: Response,
+  fallbackMessage: string,
+): Promise<GenerationTaskSummary> {
+  const json = (await response.json()) as ApiSuccess<{ task: GenerationTaskSummary }> | ApiFailure;
+  if (!json.success) {
+    throw new Error(json.error?.message || fallbackMessage);
+  }
+  return json.data.task;
+}
+
+export async function submitImageTask(input: GenerateImage) {
+  return readTask(
+    await api.api["ai-images"].generate.$post({ json: input }, commandOptions()),
+    i18n.t("canvas:actionBar.generateFailed"),
+  );
+}
+
+export async function submitVideoTask(input: GenerateVideo) {
+  return readTask(
+    await api.api["ai-images"].video.$post({ json: input }, commandOptions()),
+    i18n.t("canvas:actionBar.generateVideoFailed"),
+  );
+}
+
+export async function submitVideoEditTask(input: EditVideo) {
+  return readTask(
+    await api.api["ai-images"]["edit-video"].$post({ json: input }, commandOptions()),
+    i18n.t("canvas:actionBar.videoEdit.failed"),
+  );
+}
+
+export async function submitUpscaleTask(input: UpscaleImage) {
+  return readTask(
+    await api.api["ai-images"].upscale.$post({ json: input }, commandOptions()),
+    i18n.t("canvas:floatingToolbar.upscaleFailed"),
+  );
+}
+
+export async function submitBackgroundRemovalTask(input: RemoveBackgroundImage) {
+  return readTask(
+    await api.api["ai-images"]["remove-background"].$post({ json: input }, commandOptions()),
+    i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
+  );
+}
+
+export async function submitDecomposeTask(input: DecomposeImageRequest) {
+  return readTask(
+    await api.api["ai-images"].decompose.$post({ json: input }, commandOptions()),
+    i18n.t("canvas:floatingToolbar.decomposeFailed"),
+  );
+}

@@ -283,15 +283,18 @@ const marketingToolsRoute = new Hono()
     if (rateLimitError) return rateLimitError;
 
     try {
-      const task = await submitGenerationTask({
-        type: "image_generate",
-        userId: session.user.id,
-        projectId: null,
-        aiService,
-        source: "marketing_tool",
-        metadata: getMarketingTaskMetadata(generationData),
-        request: normalizeImageRequest(generationData),
-      });
+      const task = await submitGenerationTask(
+        {
+          type: "image_generate",
+          userId: session.user.id,
+          projectId: null,
+          aiService,
+          source: "marketing_tool",
+          metadata: getMarketingTaskMetadata(generationData),
+          request: normalizeImageRequest(generationData),
+        },
+        { idempotencyKey: c.req.header("idempotency-key") },
+      );
 
       return ok(c, { task }, 201);
     } catch (error) {
@@ -331,18 +334,21 @@ const marketingToolsRoute = new Hono()
     if (rateLimitError) return rateLimitError;
 
     try {
-      const task = await submitGenerationTask({
-        type: "image_upscale",
-        userId: session.user.id,
-        projectId: null,
-        aiService,
-        source: "marketing_tool",
-        metadata: getMarketingTaskMetadata(data),
-        request: {
-          imageData: data.imageUrl,
-          upscaleFactor: data.upscaleFactor,
+      const task = await submitGenerationTask(
+        {
+          type: "image_upscale",
+          userId: session.user.id,
+          projectId: null,
+          aiService,
+          source: "marketing_tool",
+          metadata: getMarketingTaskMetadata(data),
+          request: {
+            imageData: data.imageUrl,
+            upscaleFactor: data.upscaleFactor,
+          },
         },
-      });
+        { idempotencyKey: c.req.header("idempotency-key") },
+      );
 
       return ok(c, { task }, 201);
     } catch (error) {
@@ -385,17 +391,20 @@ const marketingToolsRoute = new Hono()
       if (rateLimitError) return rateLimitError;
 
       try {
-        const task = await submitGenerationTask({
-          type: "image_background_remove",
-          userId: session.user.id,
-          projectId: null,
-          aiService,
-          source: "marketing_tool",
-          metadata: getMarketingTaskMetadata(data),
-          request: {
-            imageData: data.imageUrl,
+        const task = await submitGenerationTask(
+          {
+            type: "image_background_remove",
+            userId: session.user.id,
+            projectId: null,
+            aiService,
+            source: "marketing_tool",
+            metadata: getMarketingTaskMetadata(data),
+            request: {
+              imageData: data.imageUrl,
+            },
           },
-        });
+          { idempotencyKey: c.req.header("idempotency-key") },
+        );
 
         return ok(c, { task }, 201);
       } catch (error) {
