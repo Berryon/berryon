@@ -61,6 +61,9 @@ describe("generation runtime schema", () => {
         submissionKey: "schema-test-submission",
         provider: task.provider,
         providerModel: task.providerModel,
+        providerEndpoint: "fal-ai/nano-banana-2",
+        inputFingerprint: "a".repeat(64),
+        providerDeadlineAt: new Date(Date.now() + 600_000),
         status: "prepared",
       })
       .returning();
@@ -115,6 +118,9 @@ describe("generation runtime schema", () => {
       submissionKey: "same-submission",
       provider: "fal",
       providerModel: "nano-banana-2",
+      providerEndpoint: "fal-ai/nano-banana-2",
+      inputFingerprint: "b".repeat(64),
+      providerDeadlineAt: new Date(Date.now() + 600_000),
       status: "prepared",
     });
 
@@ -125,6 +131,9 @@ describe("generation runtime schema", () => {
         submissionKey: "same-submission",
         provider: "fal",
         providerModel: "nano-banana-2",
+        providerEndpoint: "fal-ai/nano-banana-2",
+        inputFingerprint: "b".repeat(64),
+        providerDeadlineAt: new Date(Date.now() + 600_000),
         status: "prepared",
       }),
     ).rejects.toThrow();

@@ -40,7 +40,8 @@
       "apps/web/public/animations",
       "public/animations",
       "src/data/archive-prompts.generated.ts",
-      "apps/marketing/src/data/archive-prompts.generated.ts"
+      "apps/marketing/src/data/archive-prompts.generated.ts",
+      "**/worker-configuration.d.ts"
     ]
   }
 }

@@ -6,6 +6,9 @@ import { createTestUser } from "../test/setup";
 
 vi.mock("./generation-execution-engine", () => ({
   getGenerationExecutionEngine: () => "cloudflare_workflow",
+  constrainGenerationExecutionEngineToMigratedCapabilities: (input: {
+    engine: "cloudflare_workflow";
+  }) => input.engine,
 }));
 
 import { retryGenerationTasks, submitGenerationTask } from "./generation-task-service";
@@ -23,9 +26,9 @@ function submission(userId: string) {
     aiService,
     request: {
       prompt: "A stable command",
-      model: "seedream-4.5" as const,
+      model: "nano-banana-2" as const,
       aspectRatio: "1:1" as const,
-      imageSize: "2K" as const,
+      imageSize: "1K" as const,
       numberOfImages: 1,
     },
   };
@@ -137,14 +140,14 @@ describe("Cloudflare Workflow generation submission", () => {
         operation: "generate",
         payload: {
           prompt: "Retry this",
-          model: "seedream-4.5",
+          model: "nano-banana-2",
           aspectRatio: "1:1",
-          imageSize: "2K",
+          imageSize: "1K",
           numberOfImages: 1,
         },
       },
       provider: "fal",
-      providerModel: "seedream-4.5",
+      providerModel: "nano-banana-2",
       creditsReservationStatus: "refunded",
     });
     const retryRequestId = crypto.randomUUID();

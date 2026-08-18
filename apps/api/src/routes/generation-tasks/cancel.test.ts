@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { creditRecords, generationTasks, user } from "../../db/schema";
+import { creditRecords, generationDispatchOutbox, generationTasks, user } from "../../db/schema";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
@@ -206,5 +206,233 @@ describe("generation-tasks cancel route", () => {
         }),
       ]),
     );
+  });
+
+  it("cancels a queued Workflow task, refunds once, and leaves its outbox row", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-cancel-workflow-queued-${randomUUID()}`;
+    const account = await createTestUser({
+      id: currentSessionUserId,
+      credits: 950,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "image_generate",
+      status: "queued",
+      priority: 0,
+      requestPayload: { prompt: "workflow-cancel", model: "nano-banana-2" },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsFromPermanent: 50,
+      creditsReservationStatus: "reserved",
+      executionEngine: "cloudflare_workflow",
+      idempotencyKey: `cancel:${taskId}`,
+      workflowInstanceId: taskId,
+      executionPhase: "dispatching",
+      stateVersion: 4,
+    });
+    await db.insert(generationDispatchOutbox).values({
+      taskId,
+      workflowInstanceId: taskId,
+    });
+
+    const app = createTestApp();
+    const response = await app.request("/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: [taskId] }),
+    });
+    const json: any = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.data.tasks).toHaveLength(1);
+    expect(json.data.tasks[0]).toMatchObject({
+      id: taskId,
+      status: "cancelled",
+      creditsReservationStatus: "refunded",
+      stateVersion: 5,
+    });
+
+    const [cancelledTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, taskId));
+    expect(cancelledTask.status).toBe("cancelled");
+    expect(cancelledTask.finishedAt).not.toBeNull();
+    expect(cancelledTask.stateVersion).toBe(5);
+    expect(cancelledTask.creditsReservationStatus).toBe("refunded");
+
+    const [outbox] = await db
+      .select()
+      .from(generationDispatchOutbox)
+      .where(eq(generationDispatchOutbox.taskId, taskId));
+    expect(outbox.status).toBe("pending");
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(updatedUser.credits).toBe(1000);
+    expect(
+      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(1);
+
+    const repeatedResponse = await app.request("/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: [taskId] }),
+    });
+    const repeatedJson: any = await repeatedResponse.json();
+    expect(repeatedResponse.status).toBe(200);
+    expect(repeatedJson.data.tasks).toHaveLength(0);
+    expect(
+      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(1);
+  });
+
+  it("requests cancellation for a running Workflow without terminalizing or refunding", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-cancel-workflow-running-${randomUUID()}`;
+    const account = await createTestUser({
+      id: currentSessionUserId,
+      credits: 950,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "image_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: { prompt: "workflow-running-cancel", model: "nano-banana-2" },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 50,
+      creditsFromPermanent: 50,
+      creditsReservationStatus: "reserved",
+      executionEngine: "cloudflare_workflow",
+      idempotencyKey: `cancel:${taskId}`,
+      workflowInstanceId: taskId,
+      executionPhase: "waiting_provider",
+      stateVersion: 7,
+      startedAt: new Date(Date.now() - 60 * 60 * 1000),
+    });
+
+    const app = createTestApp();
+    const request = () =>
+      app.request("/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskIds: [taskId] }),
+      });
+
+    const firstResponse = await request();
+    const firstJson: any = await firstResponse.json();
+    expect(firstResponse.status).toBe(200);
+    expect(firstJson.data.tasks).toHaveLength(1);
+    expect(firstJson.data.tasks[0]).toMatchObject({
+      id: taskId,
+      status: "running",
+      creditsReservationStatus: "reserved",
+      stateVersion: 8,
+    });
+    expect(firstJson.data.tasks[0].cancellationRequestedAt).toEqual(expect.any(String));
+
+    const secondResponse = await request();
+    const secondJson: any = await secondResponse.json();
+    expect(secondResponse.status).toBe(200);
+    expect(secondJson.data.tasks).toHaveLength(1);
+    expect(secondJson.data.tasks[0]).toMatchObject({
+      id: taskId,
+      status: "running",
+      creditsReservationStatus: "reserved",
+      stateVersion: 8,
+      cancellationRequestedAt: firstJson.data.tasks[0].cancellationRequestedAt,
+    });
+
+    const [storedTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, taskId));
+    expect(storedTask.status).toBe("running");
+    expect(storedTask.finishedAt).toBeNull();
+    expect(storedTask.stateVersion).toBe(8);
+    expect(storedTask.creditsReservationStatus).toBe("reserved");
+    expect(storedTask.cancellationRequestedAt).not.toBeNull();
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(updatedUser.credits).toBe(950);
+    expect(
+      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(0);
+  });
+
+  it("leaves every terminal task immutable", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-cancel-terminal-${randomUUID()}`;
+    const account = await createTestUser({ id: currentSessionUserId, dailyGrantedAt: TODAY_LOCAL });
+    const project = await createTestProject(account.id);
+    const terminalTasks = [
+      { id: randomUUID(), status: "succeeded" as const, stateVersion: 3 },
+      { id: randomUUID(), status: "failed" as const, stateVersion: 5 },
+      { id: randomUUID(), status: "cancelled" as const, stateVersion: 9 },
+    ];
+    const finishedAt = new Date("2026-08-18T01:02:03.000Z");
+
+    await db.insert(generationTasks).values(
+      terminalTasks.map((task) => ({
+        id: task.id,
+        projectId: project.id,
+        userId: account.id,
+        type: "image_generate" as const,
+        status: task.status,
+        priority: 0,
+        requestPayload: { prompt: task.status, model: "nano-banana-2" },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReservationStatus: "refunded" as const,
+        executionEngine: "cloudflare_workflow" as const,
+        idempotencyKey: `cancel:${task.id}`,
+        workflowInstanceId: task.id,
+        finishedAt,
+        updatedAt: finishedAt,
+        stateVersion: task.stateVersion,
+      })),
+    );
+
+    const response = await createTestApp().request("/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: terminalTasks.map((task) => task.id) }),
+    });
+    const json: any = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.data.tasks).toHaveLength(0);
+
+    const storedTasks = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.userId, account.id));
+    expect(storedTasks).toHaveLength(3);
+    for (const task of terminalTasks) {
+      const stored = storedTasks.find((candidate) => candidate.id === task.id);
+      expect(stored).toMatchObject({
+        id: task.id,
+        status: task.status,
+        stateVersion: task.stateVersion,
+        creditsReservationStatus: "refunded",
+        cancellationRequestedAt: null,
+      });
+      expect(stored?.finishedAt?.toISOString()).toBe(finishedAt.toISOString());
+      expect(stored?.updatedAt.toISOString()).toBe(finishedAt.toISOString());
+    }
   });
 });

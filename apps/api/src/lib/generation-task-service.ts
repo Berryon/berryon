@@ -6,13 +6,15 @@ import type {
   GenerateVideo,
   GenerationTaskMetadata,
 } from "@repo/shared";
-import { RUNNING_TASK_CANCEL_AFTER_MS } from "@repo/shared";
-import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationDispatchOutbox, generationTasks } from "../db/schema";
-import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
-import { refundCredits } from "./credits-service";
-import { getGenerationExecutionEngine } from "./generation-execution-engine";
+import {
+  constrainGenerationExecutionEngineToMigratedCapabilities,
+  getGenerationExecutionEngine,
+} from "./generation-execution-engine";
+import { dispatchGenerationTask } from "./generation-runtime-dispatch";
+export { cancelGenerationTasks } from "./generation-task-cancellation";
 import {
   assertIdempotentReplayMatches,
   getValidatedGenerationIdempotencyKey,
@@ -29,7 +31,6 @@ import {
   getCreditsToReserve,
   getDbTaskType,
   getProviderModel,
-  getRefundCreditRecordTypeForTaskType,
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
@@ -47,7 +48,6 @@ import {
   getGenerationTaskProvider,
 } from "./image-provider-routing";
 import {
-  getLayerizeBillingFromPayload,
   markComplimentaryReservationTx,
   resolveLayerizeBillingForSubmissionTx,
   withLayerizeBillingMetadata,
@@ -103,12 +103,21 @@ async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, r
   return summary;
 }
 
+async function toSubmissionResponseAndDispatch(
+  task: typeof generationTasks.$inferSelect,
+  replayed: boolean,
+) {
+  const summary = await toSubmissionResponse(task, replayed);
+  await dispatchGenerationTask(task);
+  return summary;
+}
+
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
   options?: SubmitGenerationTaskOptions,
 ) {
   const providerModel = getProviderModel(input);
-  const { provider, registeredProvider } = getGenerationTaskProvider({
+  const routedProvider = getGenerationTaskProvider({
     taskType: input.type,
     providerModel,
     request: input.type === "image_generate" ? input.request : undefined,
@@ -116,7 +125,15 @@ export async function submitGenerationTask(
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
   const taskId = options?.taskId ?? randomUUID();
-  const executionEngine = getGenerationExecutionEngine(input.userId);
+  const executionEngine = constrainGenerationExecutionEngineToMigratedCapabilities({
+    engine: getGenerationExecutionEngine(input.userId),
+    taskType: input.type,
+    providerModel,
+    referenceImages: input.type === "image_generate" ? input.request.referenceImages : undefined,
+  });
+  const provider =
+    executionEngine === "cloudflare_workflow" ? ("fal" as const) : routedProvider.provider;
+  const registeredProvider = routedProvider.registeredProvider;
   const idempotencyKey = getValidatedGenerationIdempotencyKey(
     options?.idempotencyKey,
     executionEngine,
@@ -141,7 +158,7 @@ export async function submitGenerationTask(
       );
     if (existing) {
       assertIdempotentReplayMatches(existing, replayIdentity);
-      return toSubmissionResponse(existing, true);
+      return toSubmissionResponseAndDispatch(existing, true);
     }
   }
 
@@ -292,7 +309,7 @@ export async function submitGenerationTask(
     task = existing;
   }
 
-  return toSubmissionResponse(task, false);
+  return toSubmissionResponseAndDispatch(task, false);
 }
 
 export async function getGenerationTaskStatuses(input: {
@@ -390,75 +407,4 @@ export async function deleteGenerationTasks(input: { userId: string; taskIds: st
     .returning({ id: generationTasks.id });
 
   return rows.map((row) => row.id);
-}
-
-export async function cancelGenerationTasks(input: { userId: string; taskIds: string[] }) {
-  if (input.taskIds.length === 0) {
-    return [];
-  }
-
-  return db.transaction(async (tx) => {
-    const now = new Date();
-    const updatedTasks = await tx
-      .update(generationTasks)
-      .set({
-        status: "cancelled",
-        finishedAt: now,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(generationTasks.userId, input.userId),
-          inArray(generationTasks.id, input.taskIds),
-          or(
-            eq(generationTasks.status, "queued"),
-            and(
-              eq(generationTasks.status, "running"),
-              lte(
-                generationTasks.startedAt,
-                new Date(now.getTime() - RUNNING_TASK_CANCEL_AFTER_MS),
-              ),
-            ),
-          ),
-        ),
-      )
-      .returning()
-      .then((rows) =>
-        rows.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime()),
-      );
-
-    const refundedTaskIds = new Set<string>();
-    for (const task of updatedTasks) {
-      if (task.creditsReservationStatus === "reserved") {
-        if (task.creditsReserved > 0) {
-          // refundCredits owns the status flip from 'reserved' → 'refunded'.
-          const refund = await refundCredits(
-            {
-              taskId: task.id,
-              refundType: getLayerizeBillingFromPayload(task.requestPayload)
-                ? "decompose_refund"
-                : getRefundCreditRecordTypeForTaskType(task.type),
-              refundReason: "task_cancelled",
-            },
-            tx,
-          );
-          if (refund) {
-            refundedTaskIds.add(task.id);
-          }
-        } else {
-          await tx
-            .update(generationTasks)
-            .set({ creditsReservationStatus: "refunded" })
-            .where(eq(generationTasks.id, task.id));
-          refundedTaskIds.add(task.id);
-        }
-      }
-      await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
-    }
-    return updatedTasks.map((task) =>
-      toSummary(
-        refundedTaskIds.has(task.id) ? { ...task, creditsReservationStatus: "refunded" } : task,
-      ),
-    );
-  });
 }

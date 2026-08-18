@@ -4,6 +4,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { generationDispatchOutbox, generationTasks } from "../db/schema";
 import { getGenerationExecutionEngine } from "./generation-execution-engine";
+import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
 import { addQueueMetadata } from "./generation-task-queue-metadata";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
@@ -201,5 +202,6 @@ export async function retryGenerationTasks(input: {
     return retriedTasks;
   });
 
+  await Promise.all(insertedTasks.map((task) => dispatchGenerationTask(task)));
   return addQueueMetadata(insertedTasks);
 }

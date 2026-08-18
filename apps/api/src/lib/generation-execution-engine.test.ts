@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  constrainGenerationExecutionEngineToMigratedCapabilities,
   parseGenerationCanaryUserIds,
   resolveGenerationExecutionEngine,
 } from "./generation-execution-engine";
@@ -40,5 +41,35 @@ describe("generation execution engine", () => {
         canaryUserIds,
       }),
     ).toBe("legacy_worker");
+  });
+
+  it("keeps non-migrated capabilities on the legacy engine during canary", () => {
+    expect(
+      constrainGenerationExecutionEngineToMigratedCapabilities({
+        engine: "cloudflare_workflow",
+        taskType: "image_generate",
+        providerModel: "nano-banana-2",
+      }),
+    ).toBe("cloudflare_workflow");
+    for (const input of [
+      {
+        engine: "cloudflare_workflow" as const,
+        taskType: "video_generate",
+        providerModel: "kling-v3-pro",
+      },
+      {
+        engine: "cloudflare_workflow" as const,
+        taskType: "image_generate",
+        providerModel: "gpt-image-2",
+      },
+      {
+        engine: "cloudflare_workflow" as const,
+        taskType: "image_generate",
+        providerModel: "nano-banana-2",
+        referenceImages: ["https://img.berryon.art/reference.png"],
+      },
+    ]) {
+      expect(constrainGenerationExecutionEngineToMigratedCapabilities(input)).toBe("legacy_worker");
+    }
   });
 });

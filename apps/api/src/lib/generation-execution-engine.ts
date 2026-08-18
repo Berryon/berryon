@@ -38,3 +38,17 @@ export function getGenerationExecutionEngine(userId: string): GenerationExecutio
     canaryUserIds: parseGenerationCanaryUserIds(env.GENERATION_WORKFLOW_CANARY_USER_IDS),
   });
 }
+
+export function constrainGenerationExecutionEngineToMigratedCapabilities(input: {
+  engine: GenerationExecutionEngine;
+  taskType: string;
+  providerModel: string;
+  referenceImages?: readonly string[];
+}): GenerationExecutionEngine {
+  if (input.engine !== "cloudflare_workflow") return input.engine;
+  const isFirstMigratedSlice =
+    input.taskType === "image_generate" &&
+    input.providerModel === "nano-banana-2" &&
+    (!input.referenceImages || input.referenceImages.length === 0);
+  return isFirstMigratedSlice ? "cloudflare_workflow" : "legacy_worker";
+}

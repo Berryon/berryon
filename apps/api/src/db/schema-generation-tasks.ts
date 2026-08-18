@@ -165,6 +165,10 @@ export function createGenerationTaskSchema({
         "generation_tasks_workflow_identity_check",
         sql`${t.executionEngine} = 'legacy_worker' OR (${t.idempotencyKey} IS NOT NULL AND ${t.workflowInstanceId} IS NOT NULL)`,
       ),
+      check(
+        "generation_tasks_workflow_id_length_check",
+        sql`${t.workflowInstanceId} IS NULL OR char_length(${t.workflowInstanceId}) BETWEEN 1 AND 100`,
+      ),
       check("generation_tasks_state_version_check", sql`${t.stateVersion} >= 0`),
     ],
   );
@@ -180,8 +184,15 @@ export function createGenerationTaskSchema({
       submissionKey: text("submission_key").notNull(),
       provider: text("provider").notNull(),
       providerModel: text("provider_model").notNull(),
+      providerEndpoint: text("provider_endpoint").notNull(),
+      inputFingerprint: text("input_fingerprint").notNull(),
       status: text("status").$type<GenerationAttemptStatus>().notNull(),
       providerRequestId: text("provider_request_id"),
+      providerDeadlineAt: timestamp("provider_deadline_at", {
+        mode: "date",
+        withTimezone: true,
+      }).notNull(),
+      pollCount: integer("poll_count").notNull().default(0),
       errorCode: text("error_code"),
       errorMessage: text("error_message"),
       startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
@@ -201,6 +212,11 @@ export function createGenerationTaskSchema({
       uniqueIndex("generation_attempts_task_number_unique").on(t.taskId, t.number),
       uniqueIndex("generation_attempts_submission_key_unique").on(t.submissionKey),
       check("generation_attempts_number_check", sql`${t.number} > 0`),
+      check("generation_attempts_poll_count_check", sql`${t.pollCount} >= 0`),
+      check(
+        "generation_attempts_input_fingerprint_check",
+        sql`${t.inputFingerprint} ~ '^[0-9a-f]{64}$'`,
+      ),
       check(
         "generation_attempts_status_check",
         sql`${t.status} IN ('prepared', 'submitting', 'submitted', 'submission_unknown', 'waiting_provider', 'succeeded', 'failed', 'cancelled')`,
@@ -241,6 +257,10 @@ export function createGenerationTaskSchema({
       check(
         "generation_dispatch_outbox_status_check",
         sql`${t.status} IN ('pending', 'dispatched', 'dead')`,
+      ),
+      check(
+        "generation_dispatch_outbox_workflow_id_length_check",
+        sql`char_length(${t.workflowInstanceId}) BETWEEN 1 AND 100`,
       ),
       check("generation_dispatch_outbox_attempt_count_check", sql`${t.attemptCount} >= 0`),
     ],
