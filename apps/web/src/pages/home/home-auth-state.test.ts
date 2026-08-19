@@ -32,7 +32,10 @@ test("signed-out home does not render recent projects before community work", ()
     homeContentSource,
     /const shouldShowRecentProjects = isAuthenticated && recentProjects\.length > 0;/,
   );
-  assert.match(homeContentSource, /shouldShowRecentProjects && \(\s*<RecentProjectsSection/);
+  assert.match(
+    homeContentSource,
+    /shouldShowRecentProjects && (?:\(\s*)?<RecentProjectsSection\s+recentProjects=\{recentProjects\}/,
+  );
 });
 
 test("home hides canvas starter cases while the entrypoint is paused", () => {
