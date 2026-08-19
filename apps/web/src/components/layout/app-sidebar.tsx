@@ -173,7 +173,11 @@ export function AppSidebar({
                 asChild
                 className="h-11 w-full justify-start gap-2.5 rounded-xl px-4 text-sm [@media(max-height:520px)]:h-8"
               >
-                <Link to={ROUTES.HOME} state={navigationState} onClick={handleInternalNavigation}>
+                <Link
+                  to={ROUTES.CANVAS_NEW}
+                  state={navigationState}
+                  onClick={handleInternalNavigation}
+                >
                   <Plus aria-hidden={true} />
                   {t("sidebar.createProject")}
                 </Link>
@@ -205,7 +209,7 @@ export function AppSidebar({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Link
-                    to={ROUTES.HOME}
+                    to={ROUTES.CANVAS_NEW}
                     state={navigationState}
                     onClick={handleInternalNavigation}
                     aria-label={t("sidebar.createProject")}

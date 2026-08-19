@@ -51,6 +51,13 @@ test("app sidebar places Brand Kits directly after Projects", () => {
   assert.equal(zhCnApp.sidebar.brandKits, "品牌套件");
 });
 
+test("app sidebar create buttons open the dedicated new canvas route", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "app-sidebar.tsx"), "utf8");
+  const createRouteMatches = source.match(/to=\{ROUTES\.CANVAS_NEW\}/g) ?? [];
+
+  assert.equal(createRouteMatches.length, 2);
+});
+
 test("admin sidebar navigation is empty for non-admins and exact for admins", () => {
   assert.deepEqual(buildAdminSidebarNavItems({ isAdmin: false, title: "Admin" }), []);
   assert.deepEqual(buildAdminSidebarNavItems({ isAdmin: undefined, title: "Admin" }), []);

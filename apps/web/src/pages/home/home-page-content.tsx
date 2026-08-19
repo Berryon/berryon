@@ -257,23 +257,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     clearReferenceFiles();
   };
 
-  const handleCreateBlank = async () => {
-    if (!isAuthenticated) {
-      requireLogin();
-      return;
-    }
-
-    try {
-      const project = await createProject.mutateAsync({
-        name: t("home.untitled"),
-        isPublic: false,
-      });
-      navigate(getCanvasRoute(project.id));
-    } catch {
-      // Error is handled by the mutation
-    }
-  };
-
   const recentProjects = projectsData?.projects || [];
   const isCreatingProject = createProject.isPending;
   const shouldShowRecentProjects = isAuthenticated && recentProjects.length > 0;
@@ -312,13 +295,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onSelectRecipe={handleSelectRecipe}
       />
 
-      {shouldShowRecentProjects && (
-        <RecentProjectsSection
-          recentProjects={recentProjects}
-          onCreateBlank={handleCreateBlank}
-          isCreatingProject={isCreatingProject}
-        />
-      )}
+      {shouldShowRecentProjects && <RecentProjectsSection recentProjects={recentProjects} />}
     </>
   );
 }

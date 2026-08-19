@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { useCreateProject } from "@/hooks/use-projects";
 import { ROUTES, getCanvasRoute } from "@/lib/routes";
-import { ArrowLeft } from "@phosphor-icons/react";
-import { useEffect, useRef } from "react";
+import { ArrowClockwise, ArrowLeft, SpinnerGap } from "@phosphor-icons/react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -12,46 +12,77 @@ export function CanvasNewPage() {
   const navigate = useNavigate();
   const createProject = useCreateProject();
   const hasStartedRef = useRef(false);
+  const isMountedRef = useRef(false);
+  const activeAttemptRef = useRef(0);
 
   useEffect(() => {
-    if (hasStartedRef.current) return;
-    hasStartedRef.current = true;
-    let cancelled = false;
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
-    async function createCanvas() {
+  const createCanvas = useCallback(async () => {
+    const attempt = activeAttemptRef.current + 1;
+    activeAttemptRef.current = attempt;
+    createProject.reset();
+
+    try {
       const project = await createProject.mutateAsync({
         name: t("home.untitled"),
         isPublic: false,
       });
-      if (cancelled) return;
+      if (!isMountedRef.current || activeAttemptRef.current !== attempt) return;
       navigate(`${getCanvasRoute(project.id)}${location.search}`, { replace: true });
+    } catch {
+      // The mutation state renders the recoverable error UI.
     }
-
-    void createCanvas().catch(() => {
-      // The mutation state renders the error fallback.
-    });
-    return () => {
-      cancelled = true;
-    };
   }, [createProject, location.search, navigate, t]);
+
+  useEffect(() => {
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
+    void createCanvas();
+  }, [createCanvas]);
 
   if (createProject.isError) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-background">
-        <p className="text-destructive">{t("home.createCanvasFailed")}</p>
-        <Button asChild variant="outline">
-          <Link to={ROUTES.PROJECTS}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {t("canvas:page.backToProjects")}
-          </Link>
-        </Button>
+      <div className="flex h-full items-center justify-center bg-background px-6">
+        <div className="flex max-w-sm flex-col items-center text-center">
+          <p className="text-lg font-medium text-foreground">{t("home.createCanvasFailed")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t("home.createCanvasFailedDescription")}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button type="button" onClick={() => void createCanvas()}>
+              <ArrowClockwise aria-hidden={true} />
+              {t("home.retryCreateCanvas")}
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={ROUTES.PROJECTS}>
+                <ArrowLeft aria-hidden={true} />
+                {t("canvas:page.backToProjects")}
+              </Link>
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen items-center justify-center bg-background">
-      <div className="text-muted-foreground">{t("home.creating")}</div>
-    </div>
+    <output
+      className="flex h-full items-center justify-center bg-background px-6"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="flex max-w-sm flex-col items-center text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+          <SpinnerGap className="h-5 w-5 animate-spin text-foreground" aria-hidden={true} />
+        </div>
+        <p className="mt-5 text-lg font-medium text-foreground">{t("home.creatingCanvas")}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("home.creatingCanvasDescription")}</p>
+      </div>
+    </output>
   );
 }

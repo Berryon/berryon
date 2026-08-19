@@ -17,6 +17,11 @@ export const projects = {
     brandCanvasHint: "Set up a fixed Brand Kit first",
     createBrandCanvasFailed: "Failed to create brand canvas",
     createCanvasFailed: "Failed to create canvas",
+    createCanvasFailedDescription:
+      "We couldn't prepare the project. Check your connection and try again.",
+    creatingCanvas: "Creating your project...",
+    creatingCanvasDescription: "Preparing a blank canvas. You'll enter it automatically.",
+    retryCreateCanvas: "Try again",
     recentProjects: "Recent Projects",
     viewAll: "View all >",
     promptPlaceholder: "Describe what you want to create...",
