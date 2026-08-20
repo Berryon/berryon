@@ -6,13 +6,22 @@ import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { captureException } from "@/lib/sentry";
-import { Bug, Calculator, Chat, Robot, ShieldCheck, Users } from "@phosphor-icons/react";
+import {
+  Bug,
+  Calculator,
+  Chat,
+  ListBullets,
+  Robot,
+  ShieldCheck,
+  Users,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { AgentConversationsPanel } from "./agent-conversations-panel";
 import { FeedbackPanel } from "./feedback-panel";
 import { PricingPanel } from "./pricing-panel";
+import { TaskLogsPanel } from "./task-logs-panel";
 import { UsersPanel } from "./users-panel";
 
 function useAdminCheck(userId: string | undefined) {
@@ -98,6 +107,10 @@ export function AdminPage() {
             <Robot className="h-4 w-4" />
             {t("page.tabs.agentConversations")}
           </TabsTrigger>
+          <TabsTrigger value="task-logs" className="gap-2">
+            <ListBullets className="h-4 w-4" />
+            {t("page.tabs.taskLogs")}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" className="mt-6">
@@ -114,6 +127,10 @@ export function AdminPage() {
 
         <TabsContent value="agent-conversations" className="mt-6">
           <AgentConversationsPanel />
+        </TabsContent>
+
+        <TabsContent value="task-logs" className="mt-6">
+          <TaskLogsPanel />
         </TabsContent>
       </Tabs>
     </AppContentShell>
