@@ -1,20 +1,22 @@
 import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
-import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
-import { creditRecords, rewardEvents } from "../db/schema";
+import { creditRecords, rewardEvents, user } from "../db/schema";
 import { type CreditExecutor, addPermanentCredits } from "./credits-service";
+import {
+  canonicalizeEmailForReward,
+  getEmailDomain,
+  getSignupRewardEmailBlockReason,
+} from "./email-risk";
 import { getClientIp } from "./rate-limit";
 import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "./reward-event-service";
 
 const DAILY_SIGNUP_BONUS_IP_LIMIT = 3;
 const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 10;
 const ROLLING_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
+const NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS = 60 * 60 * 1000;
 
 function getCurrentUtcDayStart(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -53,17 +55,30 @@ async function hasEvaluatedSignupBonusEvent(
 async function lockUserForSignupBonusEvaluation(
   executor: CreditExecutor,
   userId: string,
-): Promise<void> {
-  await executor.execute(sql`
-    SELECT id
+): Promise<Date> {
+  const result = await executor.execute(sql`
+    SELECT id, created_at
     FROM "user"
     WHERE id = ${userId}
     FOR UPDATE
   `);
+  const [row] = result as unknown as Array<{ created_at: Date | string }>;
+  if (!row) throw new Error("User not found");
+  return row.created_at instanceof Date ? row.created_at : new Date(row.created_at);
 }
 
 async function lockSignupBonusIpCaps(executor: CreditExecutor, ipHash: string): Promise<void> {
   const lockKey = `signup_bonus_ip:${ipHash}`;
+  await executor.execute(sql`
+    SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
+  `);
+}
+
+async function lockSignupBonusEmailIdentity(
+  executor: CreditExecutor,
+  emailHash: string,
+): Promise<void> {
+  const lockKey = `signup_bonus_email:${emailHash}`;
   await executor.execute(sql`
     SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
   `);
@@ -83,12 +98,13 @@ async function findPendingSignupRewardEvent(input: {
           eq(rewardEvents.id, input.cookieEventId),
           eq(rewardEvents.type, "signup_bonus"),
           eq(rewardEvents.status, "pending"),
+          or(eq(rewardEvents.emailHash, input.emailHash), isNull(rewardEvents.emailHash)),
         ),
       )
       .returning();
 
     if (event) {
-      return { event, matchedCookie: true };
+      return event;
     }
   }
 
@@ -117,7 +133,48 @@ async function findPendingSignupRewardEvent(input: {
     )
     .returning();
 
-  return { event, matchedCookie: false };
+  return event;
+}
+
+async function findGrantedSignupBonusForEmail(
+  executor: CreditExecutor,
+  emailHash: string,
+): Promise<{ userId: string | null } | null> {
+  const [event] = await executor
+    .select({ userId: rewardEvents.userId })
+    .from(rewardEvents)
+    .where(
+      and(
+        eq(rewardEvents.type, "signup_bonus"),
+        eq(rewardEvents.status, "granted"),
+        eq(rewardEvents.emailHash, emailHash),
+      ),
+    )
+    .limit(1);
+
+  return event ?? null;
+}
+
+async function findHistoricalSignupBonusForEmail(
+  executor: CreditExecutor,
+  canonicalEmail: string,
+): Promise<{ userId: string } | null> {
+  const domain = getEmailDomain(canonicalEmail);
+  if (!domain) return null;
+
+  const domains = domain === "gmail.com" ? ["gmail.com", "googlemail.com"] : [domain];
+  const rows = await executor
+    .select({ userId: user.id, email: user.email })
+    .from(creditRecords)
+    .innerJoin(user, eq(user.id, creditRecords.userId))
+    .where(
+      and(
+        eq(creditRecords.type, "signup_bonus"),
+        inArray(sql<string>`lower(split_part(${user.email}, '@', 2))`, domains),
+      ),
+    );
+
+  return rows.find((row) => canonicalizeEmailForReward(row.email) === canonicalEmail) ?? null;
 }
 
 async function countGrantedSignupBonusesForIp(
@@ -159,53 +216,27 @@ async function blockSignupRewardEvent(input: {
     .where(eq(rewardEvents.id, input.eventId));
 }
 
-/**
- * Grants the promised permanent signup bonus at the actual user-creation boundary.
- *
- * The prepare/evaluate reward-event flow still records Turnstile/IP context when
- * available, but it must not be the only path to the product promise: every new
- * user should receive the permanent signup bonus exactly once.
- */
-export async function grantSignupBonusForNewUser(userId: string, email: string): Promise<void> {
-  try {
-    const emailHash = hashRewardIdentifier(normalizeEmail(email));
-
-    await db.transaction(async (tx) => {
-      await lockUserForSignupBonusEvaluation(tx, userId);
-      if (await hasSignupBonusCreditRecord(tx, userId)) return;
-
-      const { event } = await findPendingSignupRewardEvent({
-        executor: tx,
-        emailHash,
-      });
-
-      const metadata: Record<string, unknown> = { source: "user_create" };
-      if (event) {
-        metadata.rewardEventId = event.id;
-        if (event.ipHash) {
-          metadata.ipHash = event.ipHash;
-        }
-      }
-
-      await addPermanentCredits(userId, SIGNUP_BONUS_CREDITS, "signup_bonus", metadata, tx);
-
-      if (event) {
-        const grantTime = new Date();
-        await tx
-          .update(rewardEvents)
-          .set({
-            status: "granted",
-            userId,
-            amount: SIGNUP_BONUS_CREDITS,
-            qualifiedAt: grantTime,
-            updatedAt: grantTime,
-          })
-          .where(eq(rewardEvents.id, event.id));
-      }
-    });
-  } catch (error) {
-    console.error(`Failed to grant signup bonus for new user ${userId}:`, error);
+async function blockMissingSignupVerification(input: {
+  executor: CreditExecutor;
+  userId: string;
+  emailHash: string;
+  ipHash: string;
+  userCreatedAt: Date;
+}) {
+  if (Date.now() - input.userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) {
+    return;
   }
+
+  await input.executor.insert(rewardEvents).values({
+    type: "signup_bonus",
+    status: "blocked",
+    amount: 0,
+    userId: input.userId,
+    emailHash: input.emailHash,
+    ipHash: input.ipHash,
+    reason: "missing_signup_verification",
+    updatedAt: new Date(),
+  });
 }
 
 /**
@@ -222,68 +253,104 @@ export async function ensureSignupBonusEvaluated(
 ): Promise<void> {
   try {
     const cookieEventId = getCookie(c, SIGNUP_REWARD_EVENT_COOKIE);
-    const emailHash = hashRewardIdentifier(normalizeEmail(email));
+    const emailHash = hashRewardIdentifier(canonicalizeEmailForReward(email));
     const ip = getClientIp(c.req.raw.headers);
-    const ipHash = hashRewardIdentifier(ip);
+    const requestIpHash = hashRewardIdentifier(ip);
 
     await db.transaction(async (tx) => {
-      if (
+      const userCreatedAt = await lockUserForSignupBonusEvaluation(tx, userId);
+      const alreadyEvaluated =
         (await hasSignupBonusCreditRecord(tx, userId)) ||
-        (await hasEvaluatedSignupBonusEvent(tx, userId))
-      ) {
-        return;
-      }
+        (await hasEvaluatedSignupBonusEvent(tx, userId));
 
-      const { event } = await findPendingSignupRewardEvent({
+      const event = await findPendingSignupRewardEvent({
         executor: tx,
         cookieEventId,
         emailHash,
       });
 
+      if (alreadyEvaluated) {
+        if (event) {
+          await blockSignupRewardEvent({
+            executor: tx,
+            eventId: event.id,
+            userId,
+            ipHash: event.ipHash ?? requestIpHash,
+            reason: "signup_bonus_already_evaluated",
+          });
+        }
+        return;
+      }
+
       if (!event) {
-        return;
-      }
-
-      await lockSignupBonusIpCaps(tx, ipHash);
-
-      const now = new Date();
-      const todayStart = getCurrentUtcDayStart(now);
-      const weekStart = new Date(now.getTime() - ROLLING_WEEK_MS);
-      const dailyGrantCount = await countGrantedSignupBonusesForIp(tx, ipHash, todayStart);
-      if (dailyGrantCount >= DAILY_SIGNUP_BONUS_IP_LIMIT) {
-        await blockSignupRewardEvent({
+        await blockMissingSignupVerification({
           executor: tx,
-          eventId: event.id,
           userId,
-          ipHash,
-          reason: "ip_daily_limit",
+          emailHash,
+          ipHash: requestIpHash,
+          userCreatedAt,
         });
         return;
       }
 
-      const weeklyGrantCount = await countGrantedSignupBonusesForIp(tx, ipHash, weekStart);
-      if (weeklyGrantCount >= WEEKLY_SIGNUP_BONUS_IP_LIMIT) {
+      const eventIpHash = event.ipHash ?? requestIpHash;
+      await lockSignupBonusEmailIdentity(tx, emailHash);
+      await lockSignupBonusIpCaps(tx, eventIpHash);
+
+      const emailBlockReason = event.reason ?? getSignupRewardEmailBlockReason(email);
+      if (emailBlockReason) {
         await blockSignupRewardEvent({
           executor: tx,
           eventId: event.id,
           userId,
-          ipHash,
-          reason: "ip_weekly_limit",
+          ipHash: eventIpHash,
+          reason: emailBlockReason,
         });
         return;
       }
 
-      await lockUserForSignupBonusEvaluation(tx, userId);
+      const priorEmailGrant = await findGrantedSignupBonusForEmail(tx, emailHash);
+      const historicalEmailGrant = await findHistoricalSignupBonusForEmail(
+        tx,
+        canonicalizeEmailForReward(email),
+      );
       if (
-        (await hasSignupBonusCreditRecord(tx, userId)) ||
-        (await hasEvaluatedSignupBonusEvent(tx, userId))
+        (priorEmailGrant && priorEmailGrant.userId !== userId) ||
+        (historicalEmailGrant && historicalEmailGrant.userId !== userId)
       ) {
         await blockSignupRewardEvent({
           executor: tx,
           eventId: event.id,
           userId,
-          ipHash,
-          reason: "signup_bonus_already_granted",
+          ipHash: eventIpHash,
+          reason: "canonical_email_already_rewarded",
+        });
+        return;
+      }
+
+      const now = new Date();
+      const todayStart = getCurrentUtcDayStart(now);
+      const weekStart = new Date(now.getTime() - ROLLING_WEEK_MS);
+      const dailyGrantCount = await countGrantedSignupBonusesForIp(tx, eventIpHash, todayStart);
+      if (dailyGrantCount >= DAILY_SIGNUP_BONUS_IP_LIMIT) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          reason: "ip_daily_limit",
+        });
+        return;
+      }
+
+      const weeklyGrantCount = await countGrantedSignupBonusesForIp(tx, eventIpHash, weekStart);
+      if (weeklyGrantCount >= WEEKLY_SIGNUP_BONUS_IP_LIMIT) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          reason: "ip_weekly_limit",
         });
         return;
       }
@@ -294,7 +361,7 @@ export async function ensureSignupBonusEvaluated(
         userId,
         SIGNUP_BONUS_CREDITS,
         "signup_bonus",
-        { rewardEventId: event.id, ipHash },
+        { rewardEventId: event.id, ipHash: eventIpHash },
         tx,
       );
 
@@ -304,7 +371,8 @@ export async function ensureSignupBonusEvaluated(
           status: "granted",
           userId,
           amount: SIGNUP_BONUS_CREDITS,
-          ipHash,
+          emailHash,
+          ipHash: eventIpHash,
           qualifiedAt: grantTime,
           updatedAt: grantTime,
         })

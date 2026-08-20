@@ -36,6 +36,31 @@ describe("admin", () => {
       expect(result.users).toHaveLength(1);
       expect(result.users[0].name).toBe("Bob");
     });
+
+    it("should include exact plan, effective access, and ban state", async () => {
+      const testUser = await createTestUser({
+        name: "Past Due Creator",
+        email: "creator@test.com",
+        planTier: "creator",
+        subscriptionStatus: "past_due",
+        subscriptionBillingInterval: "annual",
+      });
+      const db = getDb();
+      await db.execute(sql`
+        UPDATE "user"
+        SET banned = TRUE, ban_reason = 'signup abuse'
+        WHERE id = ${testUser.id}
+      `);
+
+      const result = await getUsers(1, 10, "creator@test.com");
+
+      expect(result.users[0]).toMatchObject({
+        planTier: "creator",
+        subscriptionStatus: "past_due",
+        subscriptionBillingInterval: "annual",
+        banned: true,
+      });
+    });
   });
 
   describe("grantCredits", () => {

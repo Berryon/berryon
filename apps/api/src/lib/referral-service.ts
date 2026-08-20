@@ -6,10 +6,11 @@
 import { MAX_WEEKLY_REFERRAL_REWARDS, REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
 import { and, eq, gte, lt, sql, sum } from "drizzle-orm";
 import { db } from "../db";
-import { referrals, rewardEvents, user } from "../db/schema";
+import { creditRecords, generationTasks, referrals, rewardEvents, user } from "../db/schema";
 import { type CreditExecutor, addPermanentCredits } from "./credits-service";
 
 const REFERRAL_SIGNUP_APPLY_WINDOW_MS = 15 * 60 * 1000;
+const REFERRAL_QUALIFICATION_AGE_MS = 24 * 60 * 60 * 1000;
 
 function isWithinReferralSignupApplyWindow(userCreatedAt: Date, appliedAt: Date): boolean {
   return appliedAt.getTime() - userCreatedAt.getTime() <= REFERRAL_SIGNUP_APPLY_WINDOW_MS;
@@ -98,7 +99,11 @@ export async function applyReferral(referredUserId: string, referralCode: string
       throw new Error("Cannot refer yourself");
     }
 
-    await lockReferrerRewardCap(tx, referrer.id);
+    const signupRewardStatus = await getSignupRewardStatus(tx, referredUserId);
+    if (signupRewardStatus === "unresolved") {
+      throw new Error("Signup reward has not been evaluated");
+    }
+    const signupBonusBlocked = signupRewardStatus === "blocked";
 
     // Record the referral
     const [referral] = await tx
@@ -107,8 +112,10 @@ export async function applyReferral(referredUserId: string, referralCode: string
         referrerId: referrer.id,
         referredId: referredUserId,
         referrerCreditsAwarded: 0,
-        referredCreditsAwarded: REFERRED_REWARD,
-        referrerRewardStatus: "pending",
+        referredCreditsAwarded: signupBonusBlocked ? 0 : REFERRED_REWARD,
+        referrerRewardStatus: signupBonusBlocked ? "blocked" : "pending",
+        referrerRewardQualifiedAt: signupBonusBlocked ? now : null,
+        referrerRewardBlockedReason: signupBonusBlocked ? "signup_bonus_blocked" : null,
       })
       .returning();
 
@@ -122,16 +129,15 @@ export async function applyReferral(referredUserId: string, referralCode: string
       .set({ referredBy: referrer.id, updatedAt: now })
       .where(eq(user.id, referredUserId));
 
-    // Award credits to the referred user and immediately qualify the referrer reward.
-    await addPermanentCredits(
-      referredUserId,
-      REFERRED_REWARD,
-      "referral",
-      { referrerId: referrer.id },
-      tx,
-    );
-
-    await grantReferrerRewardForReferral(tx, referral, referredUserId, now);
+    if (!signupBonusBlocked) {
+      await addPermanentCredits(
+        referredUserId,
+        REFERRED_REWARD,
+        "referral",
+        { referrerId: referrer.id },
+        tx,
+      );
+    }
   });
 }
 
@@ -146,23 +152,25 @@ function getCurrentUtcWeekBounds(now: Date): { start: Date; end: Date } {
   return { start, end };
 }
 
-async function hasBlockedSignupBonus(
+async function getSignupRewardStatus(
   executor: CreditExecutor,
   referredUserId: string,
-): Promise<boolean> {
-  const [event] = await executor
-    .select({ id: rewardEvents.id })
-    .from(rewardEvents)
-    .where(
-      and(
-        eq(rewardEvents.userId, referredUserId),
-        eq(rewardEvents.type, "signup_bonus"),
-        eq(rewardEvents.status, "blocked"),
-      ),
-    )
+): Promise<"granted" | "blocked" | "unresolved"> {
+  const [creditRecord] = await executor
+    .select({ id: creditRecords.id })
+    .from(creditRecords)
+    .where(and(eq(creditRecords.userId, referredUserId), eq(creditRecords.type, "signup_bonus")))
     .limit(1);
+  if (creditRecord) return "granted";
 
-  return !!event;
+  const events = await executor
+    .select({ status: rewardEvents.status })
+    .from(rewardEvents)
+    .where(and(eq(rewardEvents.userId, referredUserId), eq(rewardEvents.type, "signup_bonus")));
+
+  if (events.some((event) => event.status === "granted")) return "granted";
+  if (events.some((event) => event.status === "blocked")) return "blocked";
+  return "unresolved";
 }
 
 async function getReferralCreditsAwardedThisWeek(
@@ -199,13 +207,15 @@ async function grantReferrerRewardForReferral(
   referredUserId: string,
   now: Date,
 ): Promise<void> {
-  if (await hasBlockedSignupBonus(executor, referredUserId)) {
+  const signupRewardStatus = await getSignupRewardStatus(executor, referredUserId);
+  if (signupRewardStatus !== "granted") {
     await executor
       .update(referrals)
       .set({
         referrerRewardStatus: "blocked",
         referrerRewardQualifiedAt: now,
-        referrerRewardBlockedReason: "signup_bonus_blocked",
+        referrerRewardBlockedReason:
+          signupRewardStatus === "blocked" ? "signup_bonus_blocked" : "signup_bonus_not_granted",
         referrerCreditsAwarded: 0,
       })
       .where(and(eq(referrals.id, referral.id), eq(referrals.referrerRewardStatus, "pending")));
@@ -284,6 +294,22 @@ async function executeGrantQualifiedReferralRewardsForUser(
     .limit(1);
 
   if (!referredUser) return;
+  if (now.getTime() - referredUser.createdAt.getTime() < REFERRAL_QUALIFICATION_AGE_MS) {
+    return;
+  }
+
+  const [successfulGeneration] = await executor
+    .select({ id: generationTasks.id })
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, referredUserId),
+        eq(generationTasks.status, "succeeded"),
+        eq(generationTasks.creditsReservationStatus, "consumed"),
+      ),
+    )
+    .limit(1);
+  if (!successfulGeneration) return;
 
   const eligibleReferrals: typeof pendingReferrals = [];
   for (const referral of pendingReferrals) {

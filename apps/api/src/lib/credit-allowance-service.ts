@@ -5,9 +5,9 @@ import {
   getPlanEntitlements,
 } from "@repo/shared";
 import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { db } from "../db";
-import { creditRecords, user } from "../db/schema";
+import { creditRecords, rewardEvents, user } from "../db/schema";
 import { formatLocalDate } from "./local-date";
 
 export type CreditExecutor = {
@@ -94,7 +94,21 @@ export async function ensureDailyGranted(
   if (u.daily_granted_at === todayLocal) return u;
 
   const expireAmount = u.daily_balance;
-  const grantAmount = DAILY_GRANT_CREDITS;
+  const [signupBonusRecord] = await executor
+    .select({ id: creditRecords.id })
+    .from(creditRecords)
+    .where(and(eq(creditRecords.userId, userId), eq(creditRecords.type, "signup_bonus")))
+    .limit(1);
+  const signupRewardEvents = await executor
+    .select({ status: rewardEvents.status })
+    .from(rewardEvents)
+    .where(and(eq(rewardEvents.userId, userId), eq(rewardEvents.type, "signup_bonus")));
+  const hasGrantedSignupReward =
+    !!signupBonusRecord || signupRewardEvents.some((event) => event.status === "granted");
+  const hasBlockedSignupReward = signupRewardEvents.some((event) => event.status === "blocked");
+  if (!hasGrantedSignupReward && !hasBlockedSignupReward) return u;
+
+  const grantAmount = hasBlockedSignupReward && !hasGrantedSignupReward ? 0 : DAILY_GRANT_CREDITS;
   const creditsBefore = u.credits;
   const creditsAfterExpire = creditsBefore - expireAmount;
   const creditsAfter = creditsAfterExpire + grantAmount;

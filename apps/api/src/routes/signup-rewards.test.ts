@@ -102,6 +102,49 @@ describe("signup rewards route", () => {
     expect(events[0].emailHash).not.toBe("Creator@Example.com");
   });
 
+  it("hashes Gmail aliases to the same reward identity", async () => {
+    mockedVerifyTurnstileToken.mockResolvedValue({
+      enabled: true,
+      success: true,
+    });
+
+    for (const email of ["John.Smith+berry@gmail.com", "j.o.h.n.s.m.i.t.h+second@googlemail.com"]) {
+      await createTestApp().request("/api/signup-rewards/prepare", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, turnstileToken: "valid-token" }),
+      });
+    }
+
+    const events = await getRewardEvents();
+    expect(events).toHaveLength(2);
+    expect(new Set(events.map((event) => event.emailHash))).toEqual(
+      new Set([hashRewardIdentifier("johnsmith@gmail.com")]),
+    );
+  });
+
+  it("records untrusted email domains for fail-closed reward evaluation", async () => {
+    mockedVerifyTurnstileToken.mockResolvedValue({
+      enabled: true,
+      success: true,
+    });
+
+    await createTestApp().request("/api/signup-rewards/prepare", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "creator@unknown-company.example",
+        turnstileToken: "valid-token",
+      }),
+    });
+
+    const [event] = await getRewardEvents();
+    expect(event).toMatchObject({
+      status: "pending",
+      reason: "untrusted_email_domain",
+    });
+  });
+
   it("returns bad request and creates no event for invalid Turnstile", async () => {
     mockedVerifyTurnstileToken.mockResolvedValue({
       enabled: true,

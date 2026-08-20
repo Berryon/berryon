@@ -3,7 +3,7 @@ import { DAILY_GRANT_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
-import { creditRecords, generationTasks, user } from "../../db/schema";
+import { creditRecords, generationTasks, rewardEvents, user } from "../../db/schema";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 
 const { reserveCredits, refundCredits, settleReservation } = await import("../credits-service");
@@ -178,6 +178,11 @@ describe("refundCredits", () => {
       dailyBalance: 100,
       permanentBalance: 0,
       dailyGrantedAt: "2026-04-22",
+    });
+    await db.insert(rewardEvents).values({
+      userId: u.id,
+      type: "signup_bonus",
+      status: "granted",
     });
     const taskId = await insertTask(u.id, { createdAt: new Date("2026-04-22T23:30:00Z") });
     await reserveCredits({ userId: u.id, amount: 50, type: "generation", taskId });

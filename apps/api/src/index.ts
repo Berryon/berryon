@@ -124,6 +124,7 @@ baseApp.use(
 // Must be applied before auth.handler, otherwise Better Auth processes the
 // request (and may hit the DB) before we get a chance to reject it.
 baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
+baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT));
 
 // Mount Better Auth routes (doesn't need RPC type inference)
 // Using wildcard pattern per Better Auth docs: https://www.better-auth.com/docs/integrations/hono

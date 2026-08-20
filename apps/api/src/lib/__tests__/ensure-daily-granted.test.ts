@@ -2,7 +2,7 @@ import { DAILY_GRANT_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
-import { creditRecords, user } from "../../db/schema";
+import { creditRecords, rewardEvents, user } from "../../db/schema";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 import { ensureDailyGranted } from "../credits-service";
 
@@ -25,8 +25,17 @@ describe("ensureDailyGranted", () => {
     return db.select().from(creditRecords).where(eq(creditRecords.userId, userId));
   }
 
+  async function markSignupRewardGranted(userId: string) {
+    await db.insert(rewardEvents).values({
+      userId,
+      type: "signup_bonus",
+      status: "granted",
+    });
+  }
+
   it("grants DAILY_GRANT_CREDITS on first call", async () => {
     const u = await createTestUser({ timezone: "UTC", dailyBalance: 0, permanentBalance: 0 });
+    await markSignupRewardGranted(u.id);
     await db.transaction((tx) => ensureDailyGranted(tx, u.id));
 
     const updated = await fetchUser(u.id);
@@ -42,11 +51,59 @@ describe("ensureDailyGranted", () => {
 
   it("is a no-op when already granted today", async () => {
     const u = await createTestUser({ timezone: "UTC" });
+    await markSignupRewardGranted(u.id);
     await db.transaction((tx) => ensureDailyGranted(tx, u.id));
     await db.transaction((tx) => ensureDailyGranted(tx, u.id));
 
     const records = await fetchRecords(u.id);
     expect(records).toHaveLength(1);
+  });
+
+  it("does not grant daily credits when the signup reward was blocked", async () => {
+    const u = await createTestUser({ timezone: "UTC", dailyBalance: 0, permanentBalance: 0 });
+    await db.insert(rewardEvents).values({
+      userId: u.id,
+      type: "signup_bonus",
+      status: "blocked",
+      reason: "untrusted_email_domain",
+    });
+
+    await db.transaction((tx) => ensureDailyGranted(tx, u.id));
+
+    const updated = await fetchUser(u.id);
+    expect(updated.dailyBalance).toBe(0);
+    expect(updated.credits).toBe(0);
+    expect(updated.dailyGrantedAt).not.toBeNull();
+    expect(await fetchRecords(u.id)).toHaveLength(0);
+  });
+
+  it("waits for signup reward evaluation before granting daily credits", async () => {
+    const pendingUser = await createTestUser({
+      timezone: "UTC",
+      dailyBalance: 0,
+      permanentBalance: 0,
+    });
+    const missingUser = await createTestUser({
+      timezone: "UTC",
+      dailyBalance: 0,
+      permanentBalance: 0,
+    });
+    await db.insert(rewardEvents).values({
+      userId: pendingUser.id,
+      type: "signup_bonus",
+      status: "pending",
+    });
+
+    await db.transaction((tx) => ensureDailyGranted(tx, pendingUser.id));
+    await db.transaction((tx) => ensureDailyGranted(tx, missingUser.id));
+
+    for (const userId of [pendingUser.id, missingUser.id]) {
+      const updated = await fetchUser(userId);
+      expect(updated.dailyBalance).toBe(0);
+      expect(updated.credits).toBe(0);
+      expect(updated.dailyGrantedAt).toBeNull();
+      expect(await fetchRecords(userId)).toHaveLength(0);
+    }
   });
 
   it("zeroes yesterday and grants today (with daily_expire record)", async () => {
@@ -56,6 +113,7 @@ describe("ensureDailyGranted", () => {
       permanentBalance: 20,
       dailyGrantedAt: "2020-01-01", // ancient date, definitely stale
     });
+    await markSignupRewardGranted(u.id);
 
     await db.transaction((tx) => ensureDailyGranted(tx, u.id));
 
@@ -83,6 +141,7 @@ describe("ensureDailyGranted", () => {
       permanentBalance: 10,
       dailyGrantedAt: "2020-01-01",
     });
+    await markSignupRewardGranted(u.id);
 
     await db.transaction((tx) => ensureDailyGrantedFresh(tx, u.id));
 
@@ -121,6 +180,8 @@ describe("ensureDailyGranted", () => {
       timezone: "UTC",
       dailyGrantedAt: "2026-04-22",
     });
+    await markSignupRewardGranted(shanghai.id);
+    await markSignupRewardGranted(utc.id);
 
     await db.transaction((tx) => ensureDailyGranted(tx, shanghai.id));
     await db.transaction((tx) => ensureDailyGranted(tx, utc.id));
@@ -133,6 +194,7 @@ describe("ensureDailyGranted", () => {
 
   it("serializes concurrent calls via FOR UPDATE", async () => {
     const u = await createTestUser({ timezone: "UTC" });
+    await markSignupRewardGranted(u.id);
     await Promise.all([
       db.transaction((tx) => ensureDailyGranted(tx, u.id)),
       db.transaction((tx) => ensureDailyGranted(tx, u.id)),

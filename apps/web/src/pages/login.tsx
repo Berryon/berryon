@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
+import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
@@ -61,6 +62,26 @@ export function LoginPage() {
     return token;
   }, [isTurnstileRequired]);
 
+  const prepareSignupReward = useCallback(
+    async (signupEmail?: string) => {
+      const turnstileToken = await getCaptchaToken();
+      const response = await api.api["signup-rewards"].prepare.$post({
+        json: {
+          ...(signupEmail ? { email: signupEmail } : {}),
+          ...(turnstileToken ? { turnstileToken } : {}),
+        },
+      });
+      if (!response.ok) {
+        throw new Error("Signup reward verification failed");
+      }
+
+      // Siteverify tokens are single-use. Reset before Better Auth requests
+      // its own independent captcha token.
+      turnstileRef.current?.reset();
+    },
+    [getCaptchaToken],
+  );
+
   // Already logged in — redirect
   if (!isPending && session) {
     return <Navigate to={from} replace />;
@@ -71,6 +92,7 @@ export function LoginPage() {
     setIsLoadingGoogle(true);
 
     try {
+      await prepareSignupReward();
       const captchaToken = await getCaptchaToken();
       await authClient.signIn.social({
         provider: "google",
@@ -97,6 +119,7 @@ export function LoginPage() {
     setError("");
     setIsSendingOtp(true);
     try {
+      await prepareSignupReward(trimmedEmail);
       const captchaToken = await getCaptchaToken();
       const result = await authClient.emailOtp.sendVerificationOtp({
         email: trimmedEmail,
@@ -114,6 +137,7 @@ export function LoginPage() {
         resetTurnstile();
         setIsSendingOtp(false);
       } else {
+        turnstileRef.current?.reset();
         setOtpSent(true);
         setOtpCode("");
         setIsSendingOtp(false);
@@ -180,7 +204,7 @@ export function LoginPage() {
                 ref={turnstileRef}
                 key={turnstileResetKey}
                 siteKey={env.VITE_TURNSTILE_SITE_KEY}
-                action="login"
+                action="signup"
                 execution="execute"
                 appearance="interaction-only"
                 onToken={handleTurnstileToken}
@@ -248,7 +272,7 @@ export function LoginPage() {
               ref={turnstileRef}
               key={turnstileResetKey}
               siteKey={env.VITE_TURNSTILE_SITE_KEY}
-              action="login"
+              action="signup"
               execution="execute"
               appearance="interaction-only"
               onToken={handleTurnstileToken}

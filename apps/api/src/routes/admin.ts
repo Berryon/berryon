@@ -5,6 +5,7 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
+import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
 import { count, desc, eq, ilike, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -31,6 +32,10 @@ export async function getUsers(
     name: string;
     email: string;
     credits: number;
+    planTier: PlanTier;
+    subscriptionStatus: SubscriptionStatus;
+    subscriptionBillingInterval: SubscriptionBillingInterval | null;
+    banned: boolean | null;
     createdAt: Date;
   }[];
   total: number;
@@ -41,13 +46,17 @@ export async function getUsers(
     ? or(ilike(user.name, `%${search}%`), ilike(user.email, `%${search}%`))
     : undefined;
 
-  const [users, [{ value: total }]] = await Promise.all([
+  const [userRows, [{ value: total }]] = await Promise.all([
     db
       .select({
         id: user.id,
         name: user.name,
         email: user.email,
         credits: user.credits,
+        planTier: user.planTier,
+        subscriptionStatus: user.subscriptionStatus,
+        subscriptionBillingInterval: user.subscriptionBillingInterval,
+        banned: user.banned,
         createdAt: user.createdAt,
       })
       .from(user)
@@ -58,7 +67,7 @@ export async function getUsers(
     db.select({ value: count() }).from(user).where(where),
   ]);
 
-  return { users, total };
+  return { users: userRows, total };
 }
 
 /**

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
+import { authAdminUserIds } from "../auth-admin-ids";
 
 type BrowserSession = {
   user: { id: string; email: string };
@@ -9,7 +10,7 @@ type BrowserSession = {
 
 type Dependencies = {
   getBrowserSession(headers: Headers): Promise<BrowserSession | null>;
-  findUserById(userId: string): Promise<{ id: string; email: string } | null>;
+  findUserById(userId: string): Promise<{ id: string; email: string; role: string | null } | null>;
   logLifecycle(data: Record<string, unknown>, message: string): void;
 };
 
@@ -20,7 +21,8 @@ const adminSession: BrowserSession = {
   session: { id: "admin-session" },
 };
 
-const target = { id: "target-1", email: "target@example.com" };
+const target = { id: "target-1", email: "target@example.com", role: null };
+const initialAuthAdminUserIds = [...authAdminUserIds];
 
 async function loadGuardFactory(): Promise<GuardFactory> {
   const modulePath = "./auth-admin";
@@ -55,15 +57,35 @@ async function createGuardedApp(dependencies: Dependencies) {
 
 afterEach(() => {
   process.env.ADMIN_EMAILS = undefined;
+  authAdminUserIds.splice(0, authAdminUserIds.length, ...initialAuthAdminUserIds);
 });
 
 describe("createAuthAdminGuard", () => {
-  it("hides every Better Auth admin route except impersonate and stop", async () => {
+  it("hides Better Auth admin routes outside the approved access actions", async () => {
     const app = await createGuardedApp(createDependencies());
 
     const response = await app.request("/api/auth/admin/set-role", { method: "POST" });
 
     expect(response.status).toBe(404);
+  });
+
+  it("allows configured admins to ban and unban non-admin users", async () => {
+    process.env.ADMIN_EMAILS = adminSession.user.email;
+    const app = await createGuardedApp(createDependencies());
+
+    for (const path of ["/api/auth/admin/ban-user", "/api/auth/admin/unban-user"]) {
+      const response = await app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: target.id, banReason: "abuse" }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        reached: true,
+        body: { userId: target.id },
+      });
+    }
   });
 
   it("allows an impersonated target session to reach stop", async () => {
@@ -140,11 +162,11 @@ describe("createAuthAdminGuard", () => {
 
   it("returns stable errors for self and configured-admin targets", async () => {
     process.env.ADMIN_EMAILS = `${adminSession.user.email},second-admin@example.com`;
-    const secondAdmin = { id: "admin-2", email: "second-admin@example.com" };
+    const secondAdmin = { id: "admin-2", email: "second-admin@example.com", role: null };
     const app = await createGuardedApp(
       createDependencies({
         findUserById: async (userId) => {
-          if (userId === adminSession.user.id) return adminSession.user;
+          if (userId === adminSession.user.id) return { ...adminSession.user, role: null };
           if (userId === secondAdmin.id) return secondAdmin;
           return null;
         },
@@ -180,6 +202,34 @@ describe("createAuthAdminGuard", () => {
     expect(await response.json()).toMatchObject({ body: { userId: target.id } });
   });
 
+  it.each([
+    ["role", { id: target.id, email: target.email, role: "user, admin" }],
+    ["configured id", { id: target.id, email: target.email, role: null }],
+  ])(
+    "protects %s admin targets from impersonation, ban, and unban",
+    async (kind, protectedTarget) => {
+      process.env.ADMIN_EMAILS = adminSession.user.email;
+      if (kind === "configured id") authAdminUserIds.push(target.id);
+      const app = await createGuardedApp(
+        createDependencies({ findUserById: async () => protectedTarget }),
+      );
+
+      for (const path of [
+        "/api/auth/admin/impersonate-user",
+        "/api/auth/admin/ban-user",
+        "/api/auth/admin/unban-user",
+      ]) {
+        const response = await app.request(path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ userId: target.id }),
+        });
+
+        expect(response.status).toBe(403);
+      }
+    },
+  );
+
   it("logs successful lifecycle events without request secrets", async () => {
     process.env.ADMIN_EMAILS = adminSession.user.email;
     const logs: Array<{ data: Record<string, unknown>; message: string }> = [];
@@ -209,6 +259,35 @@ describe("createAuthAdminGuard", () => {
       userAgent: "guard-test",
     });
     expect(JSON.stringify(logs)).not.toMatch(/cookie|secret-token|authorization/i);
+  });
+
+  it("logs successful ban lifecycle events", async () => {
+    process.env.ADMIN_EMAILS = adminSession.user.email;
+    const logs: Array<{ data: Record<string, unknown>; message: string }> = [];
+    const app = await createGuardedApp(
+      createDependencies({
+        logLifecycle: (data, message) => logs.push({ data, message }),
+      }),
+    );
+
+    await app.request("/api/auth/admin/ban-user", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "203.0.113.20",
+      },
+      body: JSON.stringify({ userId: target.id, banReason: "signup abuse" }),
+    });
+
+    expect(logs).toHaveLength(1);
+    expect(logs[0]?.data).toMatchObject({
+      event: "admin_user_banned",
+      actorUserId: adminSession.user.id,
+      targetUserId: target.id,
+      ip: "203.0.113.20",
+      banReason: "signup abuse",
+    });
+    expect(logs[0]?.data).not.toHaveProperty("userId");
   });
 
   it("does not log when Better Auth rejects the downstream request", async () => {

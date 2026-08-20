@@ -1,8 +1,8 @@
-import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
+import { REFERRED_REWARD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../db";
-import { creditRecords, referrals, user } from "../db/schema";
+import { creditRecords, referrals, rewardEvents, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
 import {
   applyReferral,
@@ -10,6 +10,14 @@ import {
   getReferralStats,
   setReferralCode,
 } from "./referral-service";
+
+async function markSignupRewardGranted(userId: string) {
+  await db.insert(rewardEvents).values({
+    userId,
+    type: "signup_bonus",
+    status: "granted",
+  });
+}
 
 describe("referral-service", () => {
   describe("generateReferralCode", () => {
@@ -38,17 +46,18 @@ describe("referral-service", () => {
   });
 
   describe("applyReferral", () => {
-    it("should award referred and referrer credits immediately", async () => {
+    it("should award referred credits and keep the referrer reward pending", async () => {
       const referrer = await createTestUser({ credits: 100 });
       await setReferralCode(referrer.id);
       const [referrerData] = await db.select().from(user).where(eq(user.id, referrer.id));
 
       const referred = await createTestUser({ credits: 0 });
+      await markSignupRewardGranted(referred.id);
 
       await applyReferral(referred.id, referrerData.referralCode!);
 
       const [updatedReferrer] = await db.select().from(user).where(eq(user.id, referrer.id));
-      expect(updatedReferrer.credits).toBe(100 + REFERRER_REWARD);
+      expect(updatedReferrer.credits).toBe(100);
 
       const [updatedReferred] = await db.select().from(user).where(eq(user.id, referred.id));
       expect(updatedReferred.credits).toBe(REFERRED_REWARD);
@@ -57,9 +66,9 @@ describe("referral-service", () => {
       expect(refs).toHaveLength(1);
       expect(refs[0].referrerId).toBe(referrer.id);
       expect(refs[0].referredId).toBe(referred.id);
-      expect(refs[0].referrerCreditsAwarded).toBe(REFERRER_REWARD);
+      expect(refs[0].referrerCreditsAwarded).toBe(0);
       expect(refs[0].referredCreditsAwarded).toBe(REFERRED_REWARD);
-      expect(refs[0].referrerRewardStatus).toBe("granted");
+      expect(refs[0].referrerRewardStatus).toBe("pending");
     });
 
     it("should throw for invalid referral code", async () => {
@@ -107,16 +116,35 @@ describe("referral-service", () => {
       expect(refs).toHaveLength(0);
       expect(referralCreditRecords).toHaveLength(0);
     });
+
+    it("should wait until the signup reward is evaluated", async () => {
+      const referrer = await createTestUser();
+      const referred = await createTestUser({ credits: 0 });
+      const code = await setReferralCode(referrer.id);
+
+      await expect(applyReferral(referred.id, code)).rejects.toThrow(
+        "Signup reward has not been evaluated",
+      );
+
+      const [updatedReferred] = await db.select().from(user).where(eq(user.id, referred.id));
+      expect(updatedReferred.referredBy).toBeNull();
+      expect(await db.select().from(referrals)).toHaveLength(0);
+      expect(
+        await db.select().from(creditRecords).where(eq(creditRecords.type, "referral")),
+      ).toHaveLength(0);
+    });
   });
 
   describe("getReferralStats", () => {
-    it("should return referral count and total credits earned immediately", async () => {
+    it("should count referrals while pending rewards remain unearned", async () => {
       const referrer = await createTestUser({ credits: 100 });
       await setReferralCode(referrer.id);
       const [referrerData] = await db.select().from(user).where(eq(user.id, referrer.id));
 
       const ref1 = await createTestUser({ credits: 0 });
       const ref2 = await createTestUser({ credits: 0 });
+      await markSignupRewardGranted(ref1.id);
+      await markSignupRewardGranted(ref2.id);
 
       await applyReferral(ref1.id, referrerData.referralCode!);
       await applyReferral(ref2.id, referrerData.referralCode!);
@@ -124,7 +152,7 @@ describe("referral-service", () => {
       const stats = await getReferralStats(referrer.id);
 
       expect(stats.totalReferrals).toBe(2);
-      expect(stats.totalCreditsEarned).toBe(REFERRER_REWARD * 2);
+      expect(stats.totalCreditsEarned).toBe(0);
       expect(stats.referralCode).toBe(referrerData.referralCode);
     });
 

@@ -3,6 +3,7 @@ import type { CookieOptions } from "hono/utils/cookie";
 import { db } from "../db";
 import { rewardEvents } from "../db/schema";
 import { env } from "../env";
+import { canonicalizeEmailForReward, getSignupRewardEmailBlockReason } from "./email-risk";
 import type { VerifyTurnstileTokenResult } from "./turnstile-service";
 
 export const SIGNUP_REWARD_EVENT_COOKIE = "berryon_signup_reward_event";
@@ -29,10 +30,6 @@ type CreatePendingSignupRewardEventInput = {
   turnstile: VerifyTurnstileTokenResult;
 };
 
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
 function buildTurnstileMetadata(turnstile: VerifyTurnstileTokenResult): Record<string, unknown> {
   const metadata: Record<string, unknown> = {
     enabled: turnstile.enabled,
@@ -56,13 +53,15 @@ export async function createPendingSignupRewardEvent({
   ip,
   turnstile,
 }: CreatePendingSignupRewardEventInput) {
+  const emailBlockReason = email ? getSignupRewardEmailBlockReason(email) : null;
   const [event] = await db
     .insert(rewardEvents)
     .values({
       type: "signup_bonus",
       status: "pending",
       amount: 0,
-      emailHash: email ? hashRewardIdentifier(normalizeEmail(email)) : null,
+      reason: emailBlockReason,
+      emailHash: email ? hashRewardIdentifier(canonicalizeEmailForReward(email)) : null,
       ipHash: hashRewardIdentifier(ip),
       turnstileAction: turnstile.action ?? null,
       turnstileHostname: turnstile.hostname ?? null,

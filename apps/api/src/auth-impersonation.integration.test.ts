@@ -1,6 +1,9 @@
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { auth } from "./auth";
 import { authAdminUserIds } from "./auth-admin-ids";
+import { db } from "./db";
+import { user } from "./db/schema";
 import app from "./index";
 import { createTestUser } from "./test/setup";
 
@@ -96,5 +99,50 @@ describe("admin impersonation lifecycle", () => {
     const restoredSession = await readSession(jar);
     expect(restoredSession?.user.id).toBe(admin.id);
     expect(readImpersonatedBy(restoredSession)).toBeNull();
+  });
+
+  it("revokes a banned user's sessions and allows sign-in again after unban", async () => {
+    const admin = await createTestUser({ email: "owner@example.com" });
+    const target = await createTestUser({ email: "abuser@example.com" });
+    process.env.ADMIN_EMAILS = admin.email;
+    authAdminUserIds.splice(0, authAdminUserIds.length, admin.id);
+    const adminJar = await signInWithOtp(admin.email);
+    const targetJar = await signInWithOtp(target.email);
+
+    const banResponse = await app.request("/api/auth/admin/ban-user", {
+      method: "POST",
+      headers: {
+        cookie: serializeCookies(adminJar),
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ userId: target.id, banReason: "signup abuse" }),
+    });
+
+    expect(banResponse.status).toBe(200);
+    expect(await readSession(targetJar)).toBeNull();
+    const [bannedUser] = await db.select().from(user).where(eq(user.id, target.id));
+    expect(bannedUser).toMatchObject({ banned: true, banReason: "signup abuse" });
+
+    const bannedOtp = await auth.api.createVerificationOTP({
+      body: { email: target.email, type: "sign-in" },
+    });
+    const bannedSignIn = await auth.api.signInEmailOTP({
+      body: { email: target.email, otp: bannedOtp },
+      asResponse: true,
+    });
+    expect(bannedSignIn.status).toBe(403);
+
+    const unbanResponse = await app.request("/api/auth/admin/unban-user", {
+      method: "POST",
+      headers: {
+        cookie: serializeCookies(adminJar),
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ userId: target.id }),
+    });
+
+    expect(unbanResponse.status).toBe(200);
+    const unbannedJar = await signInWithOtp(target.email);
+    expect((await readSession(unbannedJar))?.user.id).toBe(target.id);
   });
 });

@@ -8,16 +8,34 @@ import {
   updateUserTimezoneSchema,
 } from "@repo/shared";
 import { and, count, desc, eq, inArray, notInArray } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
+import { deleteCookie } from "hono/cookie";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
 import { getSubscriptionNextRefreshDate } from "../lib/credit-allowance-service";
 import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter";
 import { ensureDailyGranted, ensureSubscriptionAllowance } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
-import { grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
+import {
+  REFERRAL_ATTRIBUTION_COOKIE,
+  readReferralAttributionCookie,
+} from "../lib/referral-attribution";
+import { applyReferral, grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
 import { ensureSignupBonusEvaluated } from "../lib/signup-bonus-service";
+
+async function applySignupReferralAttribution(c: Context, userId: string) {
+  const referralCode = readReferralAttributionCookie(c.req.raw.headers);
+  if (!referralCode) return;
+
+  try {
+    await applyReferral(userId, referralCode);
+  } catch (error) {
+    console.error(`Failed to apply referral attribution for ${userId}:`, error);
+  } finally {
+    deleteCookie(c, REFERRAL_ATTRIBUTION_COOKIE, { path: "/" });
+  }
+}
 
 /**
  * Delete a user and all associated data.
@@ -68,6 +86,7 @@ const userRoute = new Hono()
     }
 
     await ensureSignupBonusEvaluated(c, session.user.id, session.user.email);
+    await applySignupReferralAttribution(c, session.user.id);
 
     // Lazy temporary-credit refresh, wrapped in its own tx.
     await db.transaction(async (tx) => {

@@ -4,10 +4,20 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { creditRecords, rewardEvents, user } from "../../db/schema";
-import { createTestUser } from "../../test/setup";
+import { createTestUser as createBaseTestUser } from "../../test/setup";
 import { addPermanentCredits } from "../credits-service";
+import { canonicalizeEmailForReward } from "../email-risk";
 import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "../reward-event-service";
-import { ensureSignupBonusEvaluated, grantSignupBonusForNewUser } from "../signup-bonus-service";
+import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
+
+function createTestUser(overrides?: Parameters<typeof createBaseTestUser>[0]) {
+  return createBaseTestUser({
+    ...overrides,
+    email:
+      overrides?.email ??
+      `signup-reward-${Date.now()}-${Math.random().toString(36).slice(2)}@gmail.com`,
+  });
+}
 
 function createTestApp(userId: string, email: string) {
   return new Hono().get("/evaluate", async (c) => {
@@ -26,7 +36,7 @@ async function createPendingSignupRewardEvent(input: {
       type: "signup_bonus",
       status: "pending",
       amount: 0,
-      emailHash: input.email ? hashRewardIdentifier(input.email.trim().toLowerCase()) : null,
+      emailHash: input.email ? hashRewardIdentifier(canonicalizeEmailForReward(input.email)) : null,
       ipHash: hashRewardIdentifier(input.ip ?? "203.0.113.10"),
     })
     .returning();
@@ -77,46 +87,35 @@ async function getSignupBonusRecords(userId: string) {
 }
 
 describe("ensureSignupBonusEvaluated", () => {
-  it("grants permanent signup bonus for a newly created user without a prepared event", async () => {
+  it("fails closed for a newly created user without a prepared event", async () => {
     const testUser = await createTestUser({
-      email: "new-direct@example.com",
+      email: "new-direct@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
 
-    await grantSignupBonusForNewUser(testUser.id, testUser.email);
-
-    expect(await getUserBalances(testUser.id)).toEqual({
-      credits: SIGNUP_BONUS_CREDITS,
-      permanentBalance: SIGNUP_BONUS_CREDITS,
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: { "cf-connecting-ip": "203.0.113.9" },
     });
 
-    const records = await getSignupBonusRecords(testUser.id);
-    expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
-  });
-
-  it("does not double-grant permanent signup bonus when new-user grant runs twice", async () => {
-    const testUser = await createTestUser({
-      email: "new-idempotent@example.com",
-      dailyBalance: 0,
+    expect(await getUserBalances(testUser.id)).toEqual({
+      credits: 0,
       permanentBalance: 0,
     });
 
-    await grantSignupBonusForNewUser(testUser.id, testUser.email);
-    await grantSignupBonusForNewUser(testUser.id, testUser.email);
-
-    expect(await getUserBalances(testUser.id)).toEqual({
-      credits: SIGNUP_BONUS_CREDITS,
-      permanentBalance: SIGNUP_BONUS_CREDITS,
+    const [event] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.userId, testUser.id));
+    expect(event).toMatchObject({
+      status: "blocked",
+      reason: "missing_signup_verification",
     });
-
-    const records = await getSignupBonusRecords(testUser.id);
-    expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
   });
 
   it("grants signup bonus once when a valid pending reward event exists and cookie is present", async () => {
     const testUser = await createTestUser({
-      email: "creator@example.com",
+      email: "creator@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
@@ -201,12 +200,12 @@ describe("ensureSignupBonusEvaluated", () => {
     }
 
     const firstUser = await createTestUser({
-      email: "first-ip-cap@example.com",
+      email: "first-ip-cap@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
     const secondUser = await createTestUser({
-      email: "second-ip-cap@example.com",
+      email: "second-ip-cap@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
@@ -393,7 +392,7 @@ describe("ensureSignupBonusEvaluated", () => {
       "granted",
     ]);
     const blockedEvent = events.find((event) => event.status === "blocked");
-    expect(blockedEvent?.reason).toBe("signup_bonus_already_granted");
+    expect(blockedEvent?.reason).toBe("signup_bonus_already_evaluated");
   });
 
   it("does not grant signup bonus when neither cookie nor email finds a pending event", async () => {
@@ -436,7 +435,11 @@ describe("ensureSignupBonusEvaluated", () => {
       .select()
       .from(rewardEvents)
       .where(eq(rewardEvents.id, event.id));
-    expect(updatedEvent.status).toBe("pending");
+    expect(updatedEvent).toMatchObject({
+      status: "blocked",
+      reason: "signup_bonus_already_evaluated",
+      userId: testUser.id,
+    });
   });
 
   it("is idempotent when user already has an evaluated signup bonus reward event", async () => {
@@ -465,6 +468,10 @@ describe("ensureSignupBonusEvaluated", () => {
       .select()
       .from(rewardEvents)
       .where(eq(rewardEvents.id, event.id));
-    expect(updatedEvent.status).toBe("pending");
+    expect(updatedEvent).toMatchObject({
+      status: "blocked",
+      reason: "signup_bonus_already_evaluated",
+      userId: testUser.id,
+    });
   });
 });

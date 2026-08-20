@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -19,7 +20,9 @@ import {
   CaretLeft,
   CaretRight,
   Gift,
+  LockOpen,
   MagnifyingGlass,
+  Prohibit,
   SignIn,
   Warning,
 } from "@phosphor-icons/react";
@@ -28,6 +31,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getImpersonationErrorKey } from "./admin-impersonation-error";
+import { AdminUserAccessDialog, type AdminUserAccessTarget } from "./admin-user-access-dialog";
 
 type ImpersonationTarget = {
   id: string;
@@ -49,6 +53,7 @@ export function UsersPanel() {
   const [grantDialogOpen, setGrantDialogOpen] = useState(false);
   const [grantUserName, setGrantUserName] = useState("");
   const [impersonationTarget, setImpersonationTarget] = useState<ImpersonationTarget | null>(null);
+  const [accessTarget, setAccessTarget] = useState<AdminUserAccessTarget | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: adminQueryKeys.usersList(userId, { page, search }),
@@ -144,6 +149,7 @@ export function UsersPanel() {
                   <th className="px-4 py-3 text-right font-medium">
                     {t("admin:users.table.credits")}
                   </th>
+                  <th className="px-4 py-3 text-left font-medium">{t("admin:users.table.tier")}</th>
                   <th className="px-4 py-3 text-left font-medium">
                     {t("admin:users.table.joined")}
                   </th>
@@ -153,23 +159,45 @@ export function UsersPanel() {
               <tbody>
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       {t("admin:users.loading")}
                     </td>
                   </tr>
                 ) : data?.users.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       {t("admin:users.empty")}
                     </td>
                   </tr>
                 ) : (
                   data?.users.map((u) => (
                     <tr key={u.id} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="px-4 py-3 font-medium">{u.name}</td>
+                      <td className="px-4 py-3 font-medium">
+                        <div className="flex items-center gap-2">
+                          <span>{u.name}</span>
+                          {u.banned && (
+                            <Badge variant="destructive">{t("admin:users.access.banned")}</Badge>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">{u.email}</td>
                       <td className="px-4 py-3 text-right font-mono">
                         {formatCount(u.credits, language)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge variant={u.planTier === "free" ? "outline" : "secondary"}>
+                            {u.planTier.toUpperCase()}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {t(`admin:users.plan.status.${u.subscriptionStatus}`)}
+                            {u.subscriptionBillingInterval
+                              ? ` · ${t(
+                                  `admin:users.plan.interval.${u.subscriptionBillingInterval}`,
+                                )}`
+                              : ""}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {formatDate(u.createdAt, language)}
@@ -180,7 +208,7 @@ export function UsersPanel() {
                             variant="ghost"
                             size="sm"
                             className="h-7 gap-1 text-xs"
-                            disabled={u.id === session?.user.id}
+                            disabled={u.id === session?.user.id || Boolean(u.banned)}
                             onClick={() =>
                               setImpersonationTarget({
                                 id: u.id,
@@ -191,6 +219,27 @@ export function UsersPanel() {
                           >
                             <SignIn className="h-3.5 w-3.5" />
                             {t("admin:users.impersonation.action")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={u.id === session?.user.id}
+                            onClick={() =>
+                              setAccessTarget({
+                                id: u.id,
+                                name: u.name || u.email,
+                                email: u.email,
+                                banned: Boolean(u.banned),
+                              })
+                            }
+                          >
+                            {u.banned ? (
+                              <LockOpen className="h-3.5 w-3.5" />
+                            ) : (
+                              <Prohibit className="h-3.5 w-3.5" />
+                            )}
+                            {u.banned ? t("admin:users.access.unban") : t("admin:users.access.ban")}
                           </Button>
                           <Button
                             variant="ghost"
@@ -339,6 +388,16 @@ export function UsersPanel() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AdminUserAccessDialog
+        target={accessTarget}
+        onOpenChange={(open) => {
+          if (!open) setAccessTarget(null);
+        }}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: adminQueryKeys.usersRoot(userId) });
+        }}
+      />
     </div>
   );
 }

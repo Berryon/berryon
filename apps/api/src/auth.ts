@@ -6,13 +6,6 @@ import { Resend } from "resend";
 import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
-import {
-  REFERRAL_ATTRIBUTION_COOKIE,
-  getClearReferralAttributionCookieOptions,
-  readReferralAttributionCookie,
-} from "./lib/referral-attribution";
-import { applyReferral } from "./lib/referral-service";
-import { grantSignupBonusForNewUser } from "./lib/signup-bonus-service";
 
 const AUTH_CAPTCHA_ENDPOINTS = ["/email-otp/send-verification-otp", "/sign-in/social"];
 
@@ -154,29 +147,6 @@ export const auth = betterAuth({
           env.MARKETING_URL,
         ],
   plugins: buildAuthPlugins(),
-  databaseHooks: {
-    user: {
-      create: {
-        after: async (user, context) => {
-          await grantSignupBonusForNewUser(user.id, user.email);
-
-          const referralCode = readReferralAttributionCookie(context?.headers);
-          if (!referralCode) return;
-
-          try {
-            await applyReferral(user.id, referralCode);
-            context?.setCookie(
-              REFERRAL_ATTRIBUTION_COOKIE,
-              "",
-              getClearReferralAttributionCookieOptions(),
-            );
-          } catch (error) {
-            console.error(`Failed to apply referral attribution for ${user.id}:`, error);
-          }
-        },
-      },
-    },
-  },
 });
 
 /**

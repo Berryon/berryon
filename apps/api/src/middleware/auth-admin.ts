@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Context, MiddlewareHandler } from "hono";
 import { z } from "zod";
 import { auth } from "../auth";
+import { authAdminUserIds } from "../auth-admin-ids";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { appLogger } from "../lib/logger";
@@ -9,9 +10,13 @@ import { isAdminEmail } from "./admin";
 
 const IMPERSONATE_PATH = "/api/auth/admin/impersonate-user";
 const STOP_PATH = "/api/auth/admin/stop-impersonating";
+const BAN_PATH = "/api/auth/admin/ban-user";
+const UNBAN_PATH = "/api/auth/admin/unban-user";
+const TARGET_ACTION_PATHS = new Set([IMPERSONATE_PATH, BAN_PATH, UNBAN_PATH]);
 
-const impersonateBodySchema = z.object({
+const targetActionBodySchema = z.object({
   userId: z.string().min(1),
+  banReason: z.unknown().optional(),
 });
 
 export type AuthAdminBrowserSession = {
@@ -21,7 +26,7 @@ export type AuthAdminBrowserSession = {
 
 export type AuthAdminDependencies = {
   getBrowserSession(headers: Headers): Promise<AuthAdminBrowserSession | null>;
-  findUserById(userId: string): Promise<{ id: string; email: string } | null>;
+  findUserById(userId: string): Promise<{ id: string; email: string; role: string | null } | null>;
   logLifecycle(data: Record<string, unknown>, message: string): void;
 };
 
@@ -31,7 +36,10 @@ function authError(c: Context, status: 400 | 401 | 403 | 404, code: string, mess
 
 function getRequestIp(headers: Headers): string | undefined {
   return (
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || undefined
+    headers.get("cf-connecting-ip") ||
+    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    headers.get("x-real-ip") ||
+    undefined
   );
 }
 
@@ -49,7 +57,7 @@ const productionDependencies: AuthAdminDependencies = {
   },
   findUserById: async (userId) => {
     const [targetUser] = await db
-      .select({ id: user.id, email: user.email })
+      .select({ id: user.id, email: user.email, role: user.role })
       .from(user)
       .where(eq(user.id, userId))
       .limit(1);
@@ -63,7 +71,7 @@ export function createAuthAdminGuard(
 ): MiddlewareHandler {
   return async (c, next) => {
     const path = c.req.path;
-    if (c.req.method !== "POST" || (path !== IMPERSONATE_PATH && path !== STOP_PATH)) {
+    if (c.req.method !== "POST" || (path !== STOP_PATH && !TARGET_ACTION_PATHS.has(path))) {
       return c.notFound();
     }
 
@@ -93,7 +101,7 @@ export function createAuthAdminGuard(
       return authError(c, 400, "BAD_REQUEST", "Invalid request body");
     }
 
-    const parsedBody = impersonateBodySchema.safeParse(body);
+    const parsedBody = targetActionBodySchema.safeParse(body);
     if (!parsedBody.success) {
       return authError(c, 400, "BAD_REQUEST", "A target user is required");
     }
@@ -108,30 +116,47 @@ export function createAuthAdminGuard(
 
     const targetUser = await dependencies.findUserById(parsedBody.data.userId);
     if (!targetUser) {
-      return authError(c, 404, "IMPERSONATION_TARGET_NOT_FOUND", "The target user was not found");
+      const code =
+        path === IMPERSONATE_PATH ? "IMPERSONATION_TARGET_NOT_FOUND" : "ADMIN_TARGET_NOT_FOUND";
+      return authError(c, 404, code, "The target user was not found");
     }
     if (targetUser.id === actorSession.user.id) {
-      return authError(c, 403, "IMPERSONATION_SELF_TARGET", "You cannot impersonate yourself");
+      const code = path === IMPERSONATE_PATH ? "IMPERSONATION_SELF_TARGET" : "ADMIN_SELF_TARGET";
+      return authError(c, 403, code, "You cannot target your own administrator account");
     }
-    if (isAdminEmail(targetUser.email)) {
-      return authError(
-        c,
-        403,
-        "IMPERSONATION_ADMIN_TARGET",
-        "You cannot impersonate another administrator",
-      );
+    if (
+      isAdminEmail(targetUser.email) ||
+      targetUser.role?.split(",").some((role) => role.trim() === "admin") ||
+      authAdminUserIds.includes(targetUser.id)
+    ) {
+      const code =
+        path === IMPERSONATE_PATH ? "IMPERSONATION_ADMIN_TARGET" : "ADMIN_TARGET_PROTECTED";
+      return authError(c, 403, code, "You cannot target another administrator");
     }
 
     await next();
     if (c.res.status < 400) {
+      let event = "admin_user_unbanned";
+      let message = "admin user unbanned";
+      if (path === IMPERSONATE_PATH) {
+        event = "admin_impersonation_started";
+        message = "admin impersonation started";
+      } else if (path === BAN_PATH) {
+        event = "admin_user_banned";
+        message = "admin user banned";
+      }
+
       dependencies.logLifecycle(
         {
-          event: "admin_impersonation_started",
+          event,
           actorUserId: actorSession.user.id,
           targetUserId: targetUser.id,
           ...getLifecycleContext(c.req.raw.headers),
+          ...(path === BAN_PATH && typeof parsedBody.data.banReason === "string"
+            ? { banReason: parsedBody.data.banReason }
+            : {}),
         },
-        "admin impersonation started",
+        message,
       );
     }
   };
