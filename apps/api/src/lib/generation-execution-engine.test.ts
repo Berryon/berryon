@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getMigratedWorkflowProvider,
-  parseGenerationCanaryUserIds,
   resolveGenerationExecutionEngine,
 } from "./generation-execution-engine";
 
@@ -25,21 +24,28 @@ describe("generation execution engine", () => {
     ).toBe("cloudflare_workflow");
   });
 
-  it("routes only allowlisted users in canary mode", () => {
-    const canaryUserIds = parseGenerationCanaryUserIds(" user-1, user-2 ,,");
-
+  it("routes only admin users to Workflows in canary mode", () => {
     expect(
       resolveGenerationExecutionEngine({
         mode: "canary",
-        userId: "user-2",
-        canaryUserIds,
+        userId: "admin-user",
+        isAdminUser: (userId) => userId === "admin-user",
       }),
     ).toBe("cloudflare_workflow");
     expect(
       resolveGenerationExecutionEngine({
         mode: "canary",
-        userId: "user-3",
-        canaryUserIds,
+        userId: "regular-user",
+        isAdminUser: (userId) => userId === "admin-user",
+      }),
+    ).toBe("legacy_worker");
+  });
+
+  it("keeps canary traffic on the legacy worker when no admin resolver is available", () => {
+    expect(
+      resolveGenerationExecutionEngine({
+        mode: "canary",
+        userId: "user-1",
       }),
     ).toBe("legacy_worker");
   });

@@ -6,6 +6,10 @@ import { getAdminEmails } from "./middleware/admin";
 
 export const authAdminUserIds: string[] = [];
 
+export function isAuthAdminUserId(userId: string): boolean {
+  return authAdminUserIds.includes(userId);
+}
+
 export async function initializeAuthAdminUserIds(): Promise<string[]> {
   const configuredEmails = [...getAdminEmails()];
 

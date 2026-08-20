@@ -106,8 +106,6 @@ const envSchema = z
     GENERATION_EXECUTION_ENGINE: z
       .enum(["legacy_worker", "cloudflare_workflow", "canary"])
       .default("legacy_worker"),
-    // Comma-separated user ids routed to Workflows only when engine=canary.
-    GENERATION_WORKFLOW_CANARY_USER_IDS: z.string().optional(),
     // Shared API-to-runtime dispatch configuration for generation and payment notifications.
     // Optional while the legacy Worker is active.
     GENERATION_RUNTIME_URL: optionalUrlEnv,

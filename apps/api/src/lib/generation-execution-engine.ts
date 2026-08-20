@@ -3,6 +3,7 @@ import {
   type GenerationExecutionEngine,
 } from "@repo/generation-core";
 import type { AIProvider } from "@repo/shared";
+import { isAuthAdminUserId } from "../auth-admin-ids";
 import { env } from "../env";
 import { getWorkflowCapabilityProvider } from "./generation-workflow-capabilities";
 
@@ -11,34 +12,23 @@ export { getWorkflowCapabilityProvider };
 export type { GenerationExecutionEngine };
 export type GenerationExecutionMode = GenerationExecutionEngine | "canary";
 
-export function parseGenerationCanaryUserIds(raw: string | undefined): ReadonlySet<string> {
-  if (!raw) return new Set();
-
-  return new Set(
-    raw
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean),
-  );
-}
-
 export function resolveGenerationExecutionEngine(input: {
   mode: GenerationExecutionMode;
   userId: string;
-  canaryUserIds?: ReadonlySet<string>;
+  isAdminUser?: (userId: string) => boolean;
 }): GenerationExecutionEngine {
   if (input.mode !== "canary") {
     return input.mode;
   }
 
-  return input.canaryUserIds?.has(input.userId) ? "cloudflare_workflow" : "legacy_worker";
+  return input.isAdminUser?.(input.userId) ? "cloudflare_workflow" : "legacy_worker";
 }
 
 export function getGenerationExecutionEngine(userId: string): GenerationExecutionEngine {
   return resolveGenerationExecutionEngine({
     mode: env.GENERATION_EXECUTION_ENGINE,
     userId,
-    canaryUserIds: parseGenerationCanaryUserIds(env.GENERATION_WORKFLOW_CANARY_USER_IDS),
+    isAdminUser: isAuthAdminUserId,
   });
 }
 

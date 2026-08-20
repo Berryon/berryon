@@ -39,6 +39,17 @@ describe("initializeAuthAdminUserIds", () => {
     expect(resolver.authAdminUserIds).toEqual([]);
   });
 
+  it("checks membership against the resolved admin ids", async () => {
+    const resolver = await loadResolver();
+
+    expect(resolver).not.toBeNull();
+    if (!resolver) return;
+    resolver.authAdminUserIds.push("admin-user");
+
+    expect(resolver.isAuthAdminUserId("admin-user")).toBe(true);
+    expect(resolver.isAuthAdminUserId("regular-user")).toBe(false);
+  });
+
   it("replaces ids across repeated initialization", async () => {
     const first = await createTestUser({ email: "first@example.com" });
     const second = await createTestUser({ email: "second@example.com" });
