@@ -6,6 +6,7 @@
  */
 
 import { env } from "@/env";
+import { generationCommandHeaders } from "@/lib/generation-ticket";
 import { useAgentStore } from "@/stores/use-agent-store";
 import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
@@ -52,19 +53,23 @@ export async function sendAgentMessage({
   store.addMessage("assistant", "");
 
   try {
+    const body = {
+      projectId,
+      content,
+      canvasContext,
+      generationOverrides,
+      ...(selectedSkillId ? { selectedSkillId } : {}),
+      ...(moodboardId ? { moodboardId } : {}),
+    };
     const response = await fetch(`${env.VITE_API_URL}/api/agent/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(await generationCommandHeaders("agent-chat", body)),
+      },
       credentials: "include",
       signal: abortController.signal,
-      body: JSON.stringify({
-        projectId,
-        content,
-        canvasContext,
-        generationOverrides,
-        ...(selectedSkillId ? { selectedSkillId } : {}),
-        ...(moodboardId ? { moodboardId } : {}),
-      }),
+      body: JSON.stringify(body),
     });
 
     if (!response.ok) {

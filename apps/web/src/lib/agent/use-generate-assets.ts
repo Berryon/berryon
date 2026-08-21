@@ -9,6 +9,7 @@
 import { env } from "@/env";
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { generationCommandHeaders } from "@/lib/generation-ticket";
 import {
   createPlaceholderShape,
   getPlaceholderDimensions,
@@ -28,8 +29,8 @@ interface GenerateAssetsParams {
 
 type AssetItem = { name: string; category: string; prompt: string };
 
-const ASPECT_RATIO = "1:1";
-const IMAGE_SIZE = "1K";
+const ASPECT_RATIO = "1:1" as const;
+const IMAGE_SIZE = "1K" as const;
 const GAP = 20;
 const GRID_COLS = 4;
 
@@ -119,18 +120,17 @@ export function useGenerateAssets() {
       const imageModel = styleConfig?.defaultModel ?? "nano-banana-2";
       const generateOne = async (ph: { shapeId: string; asset: AssetItem }) => {
         try {
+          const body = {
+            projectId: projectId!,
+            prompt: ph.asset.prompt,
+            model: imageModel,
+            aspectRatio: ASPECT_RATIO,
+            imageSize: IMAGE_SIZE,
+            numberOfImages: 1,
+          };
           const response = await api.api["ai-images"].generate.$post(
-            {
-              json: {
-                projectId: projectId!,
-                prompt: ph.asset.prompt,
-                model: imageModel,
-                aspectRatio: ASPECT_RATIO,
-                imageSize: IMAGE_SIZE,
-                numberOfImages: 1,
-              },
-            },
-            { headers: { "Idempotency-Key": crypto.randomUUID() } },
+            { json: body },
+            { headers: await generationCommandHeaders("image-generate", body) },
           );
           const json = await response.json();
           if (!json.success) throw new Error("Generation failed");

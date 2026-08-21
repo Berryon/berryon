@@ -1,6 +1,6 @@
-import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
+import { submitExpandTask } from "@/lib/generation-task-submissions";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { TFunction } from "i18next";
@@ -36,18 +36,7 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
     setIsSubmitting(true);
 
     try {
-      const response = await api.api["ai-images"].expand.$post(
-        {
-          json: { projectId, imageData, ...geometry },
-        },
-        { headers: { "Idempotency-Key": crypto.randomUUID() } },
-      );
-      const json = await response.json();
-      if (!json.success) {
-        throw new Error(json.error?.message || t("floatingToolbar.expandFailed"));
-      }
-
-      const task = json.data.task;
+      const task = await submitExpandTask({ projectId, imageData, ...geometry });
       upsertTasks([task]);
       const aspectRatio = `${geometry.targetWidth}:${geometry.targetHeight}`;
       const shapeId = createPlaceholderShape(editor, {

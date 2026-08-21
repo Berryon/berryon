@@ -16,6 +16,7 @@ import {
   hasValidPendingSignupRewardEvent,
 } from "./lib/reward-event-service";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
+import { requireGenerationTicket } from "./middleware/generation-ticket";
 import { rejectBlockedIp } from "./middleware/ip-block";
 import { ipRateLimit } from "./middleware/rate-limit";
 import { requestLogging } from "./middleware/request-logging";
@@ -32,6 +33,7 @@ import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
+import generationTicketsRoute from "./routes/generation-tickets";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
@@ -177,6 +179,27 @@ baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
 // Inject services into context for dependency injection
 baseApp.use("*", servicesMiddleware());
 
+const generationTicketRoutes = {
+  "/api/agent/chat": "agent-chat",
+  "/api/ai-images/decompose": "image-decompose",
+  "/api/ai-images/edit-video": "video-edit",
+  "/api/ai-images/expand": "image-expand",
+  "/api/ai-images/generate": "image-generate",
+  "/api/ai-images/remove-background": "image-remove-background",
+  "/api/ai-images/upscale": "image-upscale",
+  "/api/ai-images/video": "video-generate",
+  "/api/generation-tasks/retry": "tasks-retry",
+  "/api/generation-tasks/submit": "tasks-submit",
+  "/api/marketing-tools/generate": "marketing-generate",
+  "/api/marketing-tools/layerize": "marketing-layerize",
+  "/api/marketing-tools/remove-background": "marketing-remove-background",
+  "/api/marketing-tools/upscale": "marketing-upscale",
+} as const;
+
+for (const [path, action] of Object.entries(generationTicketRoutes)) {
+  baseApp.use(path, requireGenerationTicket(action));
+}
+
 /**
  * Main Hono application with chained routes for RPC type inference
  * IMPORTANT: Use chained .route() calls to preserve type information
@@ -204,6 +227,7 @@ const app = baseApp
   .route("/api/marketing-tools", marketingToolsRoute)
   .route("/api/brand-briefs", brandBriefsRoute)
   .route("/api/generation-tasks", generationTasksRoute)
+  .route("/api/generation-tickets", generationTicketsRoute)
   .route("/api/checkout", checkoutRoute)
   .route("/api/dev", devRoute)
   .route("/api/orders", ordersRoute)

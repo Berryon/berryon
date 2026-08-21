@@ -12,6 +12,18 @@ type TurnstileSiteverifyResponse = {
   "error-codes"?: string[];
 };
 
+function getExpectedHostnames(): Set<string> {
+  const hostnames = new Set(
+    (env.TURNSTILE_EXPECTED_HOSTNAME ?? "")
+      .split(",")
+      .map((hostname) => hostname.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  hostnames.add(new URL(env.FRONTEND_URL).hostname.toLowerCase());
+  hostnames.add(new URL(env.MARKETING_URL).hostname.toLowerCase());
+  return hostnames;
+}
+
 export type VerifyTurnstileTokenInput = {
   token: string;
   remoteIp?: string;
@@ -94,7 +106,10 @@ export async function verifyTurnstileToken({
     return result;
   }
 
-  if (env.TURNSTILE_EXPECTED_HOSTNAME && siteverify.hostname !== env.TURNSTILE_EXPECTED_HOSTNAME) {
+  if (
+    env.TURNSTILE_EXPECTED_HOSTNAME &&
+    !getExpectedHostnames().has(siteverify.hostname?.toLowerCase() ?? "")
+  ) {
     return {
       enabled: true,
       success: false,

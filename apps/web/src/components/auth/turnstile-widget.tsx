@@ -98,6 +98,52 @@ function loadTurnstileScript(): Promise<void> {
   return turnstileScriptPromise;
 }
 
+export async function executeTurnstileOnce(siteKey: string, action: string) {
+  if (!siteKey) return undefined;
+
+  await loadTurnstileScript();
+  const turnstile = window.turnstile;
+  if (!turnstile) throw new Error("Turnstile is not ready");
+
+  const container = document.createElement("div");
+  container.className = "fixed bottom-4 right-4 z-[9999]";
+  document.body.appendChild(container);
+
+  return new Promise<string>((resolve, reject) => {
+    let widgetId: string | null = null;
+    const cleanup = () => {
+      window.clearTimeout(timeoutId);
+      if (widgetId) turnstile.remove(widgetId);
+      container.remove();
+    };
+    const fail = (message: string) => {
+      cleanup();
+      reject(new Error(message));
+    };
+    const timeoutId = window.setTimeout(
+      () => fail("Turnstile verification timed out"),
+      TURNSTILE_EXECUTE_TIMEOUT_MS,
+    );
+
+    widgetId = turnstile.render(container, {
+      sitekey: siteKey,
+      action,
+      theme: "auto",
+      execution: "execute",
+      appearance: "interaction-only",
+      callback: (token) => {
+        cleanup();
+        resolve(token);
+      },
+      "expired-callback": () => fail("Turnstile verification expired"),
+      "error-callback": () => fail("Turnstile verification failed"),
+      "timeout-callback": () => fail("Turnstile verification timed out"),
+      "unsupported-callback": () => fail("Turnstile is not supported"),
+    });
+    turnstile.execute(widgetId);
+  });
+}
+
 export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(
   function TurnstileWidget(
     {

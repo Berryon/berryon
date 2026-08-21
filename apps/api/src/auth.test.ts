@@ -66,6 +66,14 @@ describe("auth email OTP", () => {
   });
 });
 
+describe("auth session", () => {
+  it("keeps users signed in for seven days", async () => {
+    const { auth } = await import("./auth");
+
+    expect(auth.options.session?.expiresIn).toBe(60 * 60 * 24 * 7);
+  });
+});
+
 describe("auth Google One Tap", () => {
   it("registers the One Tap callback plugin when Google auth is configured", async () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "google-client-id");

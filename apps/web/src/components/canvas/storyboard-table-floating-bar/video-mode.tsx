@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { generationCommandHeaders } from "@/lib/generation-ticket";
 import {
   createPlaceholderShape,
   getVideoPlaceholderDimensions,
@@ -153,18 +154,17 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
     if (refImages.length > 0) referenceImage = refImages[0].src;
     const referenceImages = referenceImage ? [referenceImage] : undefined;
     try {
+      const body = {
+        projectId,
+        prompt,
+        model: model.id as VideoModel,
+        aspectRatio,
+        duration,
+        referenceImages,
+      };
       const response = await api.api["ai-images"].video.$post(
-        {
-          json: {
-            projectId,
-            prompt,
-            model: model.id as VideoModel,
-            aspectRatio,
-            duration,
-            referenceImages,
-          },
-        },
-        { headers: { "Idempotency-Key": crypto.randomUUID() } },
+        { json: body },
+        { headers: await generationCommandHeaders("video-generate", body) },
       );
       const json = await response.json();
       if (!json.success) throw new Error(t("storyboardBar.generateVideo"));

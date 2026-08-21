@@ -130,6 +130,24 @@ describe("verifyTurnstileToken", () => {
     });
   });
 
+  it("accepts the configured app and marketing hostnames", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    process.env.TURNSTILE_EXPECTED_HOSTNAME = "berryon.art";
+    process.env.FRONTEND_URL = "https://app.berryon.art";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        json: vi.fn().mockResolvedValue({ success: true, hostname: "app.berryon.art" }),
+      }),
+    );
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "token" })).resolves.toMatchObject({
+      success: true,
+      hostname: "app.berryon.art",
+    });
+  });
+
   it("returns success false when the action does not match the expected action", async () => {
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
     vi.stubGlobal(

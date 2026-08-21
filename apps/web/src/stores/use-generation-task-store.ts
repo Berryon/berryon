@@ -9,6 +9,7 @@ import {
   submitVideoEditTask,
   submitVideoTask,
 } from "@/lib/generation-task-submissions";
+import { generationCommandHeaders } from "@/lib/generation-ticket";
 import { queryClient } from "@/lib/query-client";
 import type {
   DecomposeImageRequest,
@@ -437,9 +438,11 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
 
     try {
-      const response = await api.api["generation-tasks"].retry.$post({
-        json: { requestId: crypto.randomUUID(), taskIds },
-      });
+      const body = { requestId: crypto.randomUUID(), taskIds };
+      const response = await api.api["generation-tasks"].retry.$post(
+        { json: body },
+        { headers: await generationCommandHeaders("tasks-retry", body) },
+      );
       const json = await response.json();
 
       if (!json.success) {
