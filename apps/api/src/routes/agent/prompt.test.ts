@@ -86,7 +86,9 @@ describe("buildSystemPrompt", () => {
   it("should include role definition", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Berryon AI");
-    expect(prompt).toContain("Chinese");
+    expect(prompt).toContain("Match the language of the user's current request");
+    expect(prompt).toContain("explicitly asks for a different response language");
+    expect(prompt).not.toContain("Always respond in Chinese");
   });
 
   it("forbids promising generation without a tool call", () => {
@@ -177,14 +179,14 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Behavior Rules");
     expect(prompt).toContain("shape IDs");
-    expect(prompt).toContain("Chinese");
+    expect(prompt).toContain("response-language rule");
   });
 
   it("requires message text whenever the assistant calls a tool", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
 
     expect(prompt).toContain("Never return a tool call by itself");
-    expect(prompt).toContain("<message>我会生成一张产品主视觉。</message>");
+    expect(prompt).toContain("<message>I'll generate a product hero image.</message>");
     expect(prompt).toContain("then call generate_image");
     expect(prompt).toContain("then call delete_shape");
     expect(prompt).toContain("This also applies after receiving tool_result");
