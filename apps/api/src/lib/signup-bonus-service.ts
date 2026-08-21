@@ -4,11 +4,12 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
 import { creditRecords, rewardEvents, user } from "../db/schema";
+import { env } from "../env";
 import { type CreditExecutor, addPermanentCredits } from "./credits-service";
 import {
   canonicalizeEmailForReward,
   getEmailDomain,
-  getSignupRewardEmailBlockReason,
+  getRegistrationEmailBlockReason,
 } from "./email-risk";
 import { getClientIp } from "./rate-limit";
 import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "./reward-event-service";
@@ -17,6 +18,15 @@ const DAILY_SIGNUP_BONUS_IP_LIMIT = 3;
 const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 10;
 const ROLLING_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS = 60 * 60 * 1000;
+const SIGNUP_BONUS_COOLDOWN_MS = env.NODE_ENV === "production" ? 24 * 60 * 60 * 1000 : 0;
+
+export function isSignupBonusCooldownActive(
+  createdAt: Date,
+  now = new Date(),
+  cooldownMs = SIGNUP_BONUS_COOLDOWN_MS,
+): boolean {
+  return cooldownMs > 0 && now.getTime() - createdAt.getTime() < cooldownMs;
+}
 
 function getCurrentUtcDayStart(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -242,9 +252,8 @@ async function blockMissingSignupVerification(input: {
 /**
  * Evaluates a prepared signup bonus reward for the current request.
  *
- * This is intentionally fail-closed and non-throwing for auth/user flows:
- * users should still be able to create accounts and sign in even if reward
- * evaluation cannot grant credits.
+ * This is intentionally fail-closed and non-throwing for authenticated user
+ * flows: reward evaluation must not break an otherwise valid session.
  */
 export async function ensureSignupBonusEvaluated(
   c: Context,
@@ -293,11 +302,19 @@ export async function ensureSignupBonusEvaluated(
         return;
       }
 
+      if (isSignupBonusCooldownActive(event.createdAt)) {
+        await tx
+          .update(rewardEvents)
+          .set({ status: "pending", updatedAt: new Date() })
+          .where(eq(rewardEvents.id, event.id));
+        return;
+      }
+
       const eventIpHash = event.ipHash ?? requestIpHash;
       await lockSignupBonusEmailIdentity(tx, emailHash);
       await lockSignupBonusIpCaps(tx, eventIpHash);
 
-      const emailBlockReason = event.reason ?? getSignupRewardEmailBlockReason(email);
+      const emailBlockReason = event.reason ?? getRegistrationEmailBlockReason(email);
       if (emailBlockReason) {
         await blockSignupRewardEvent({
           executor: tx,

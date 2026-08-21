@@ -21,6 +21,8 @@ export const adminQueryKeys = {
   feedbackRoot: (userId: AdminIdentity) => [...identityRoot(userId), "feedback"] as const,
   feedbackList: (userId: AdminIdentity, params: { page: number; status?: string }) =>
     [...identityRoot(userId), "feedback", params] as const,
+  generationTasksRoot: (userId: AdminIdentity) =>
+    [...identityRoot(userId), "generation-tasks"] as const,
   generationTaskList: (userId: AdminIdentity, input: AdminGenerationTaskListInput) =>
     [...identityRoot(userId), "generation-tasks", "list", input] as const,
   generationTaskDetail: (userId: AdminIdentity, taskId: string | null) =>

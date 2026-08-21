@@ -86,6 +86,13 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
   impersonatedBy: text("impersonated_by"),
 });
+
+export const blockedIps = pgTable("blocked_ips", {
+  ipAddress: text("ip_address").primaryKey(),
+  blockedBy: text("blocked_by").notNull(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+});
+
 export const account = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),

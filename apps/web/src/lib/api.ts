@@ -94,7 +94,11 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       openSubscriptionDialog();
     } else if (isPaywallError(errorCode)) {
       openRechargeDialog("insufficient_credits");
-    } else if (response.status !== 401 && errorCode !== "UNAUTHORIZED") {
+    } else if (
+      response.status !== 401 &&
+      errorCode !== "UNAUTHORIZED" &&
+      errorCode !== "EMAIL_DOMAIN_NOT_ALLOWED"
+    ) {
       toast.error(errorMessage);
     }
 

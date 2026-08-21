@@ -247,6 +247,13 @@ export const admin = {
     banned: "Banned",
     joined: "Joined {{date}}",
     latestLoginIp: "Latest login IP",
+    ipBlock: {
+      block: "Block IP",
+      unblock: "Unblock IP",
+      blocked: "IP blocked",
+      unblocked: "IP unblocked",
+      failed: "Could not update IP block",
+    },
     outputCount: "{{count}} output(s)",
     providerIdCount: "{{count}} provider IDs",
     filters: {

@@ -242,6 +242,13 @@ export const admin = {
     banned: "已封禁",
     joined: "注册于 {{date}}",
     latestLoginIp: "最近登录 IP",
+    ipBlock: {
+      block: "封禁 IP",
+      unblock: "解封 IP",
+      blocked: "IP 已封禁",
+      unblocked: "IP 已解封",
+      failed: "无法更新 IP 封禁状态",
+    },
     outputCount: "{{count}} 个结果",
     providerIdCount: "{{count}} 个供应商 ID",
     filters: {

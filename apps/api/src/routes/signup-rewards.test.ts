@@ -5,6 +5,7 @@ import { db } from "../db";
 import { rewardEvents } from "../db/schema";
 import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "../lib/reward-event-service";
 import { verifyTurnstileToken } from "../lib/turnstile-service";
+import { createTestUser } from "../test/setup";
 import signupRewardsRoute from "./signup-rewards";
 
 vi.mock("../lib/turnstile-service", () => ({
@@ -91,15 +92,15 @@ describe("signup rewards route", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        email: "Creator@Example.com",
+        email: "Creator@Gmail.com",
         turnstileToken: "valid-token",
       }),
     });
 
     const events = await getRewardEvents();
     expect(events).toHaveLength(1);
-    expect(events[0].emailHash).toBe(hashRewardIdentifier("creator@example.com"));
-    expect(events[0].emailHash).not.toBe("Creator@Example.com");
+    expect(events[0].emailHash).toBe(hashRewardIdentifier("creator@gmail.com"));
+    expect(events[0].emailHash).not.toBe("Creator@Gmail.com");
   });
 
   it("hashes Gmail aliases to the same reward identity", async () => {
@@ -123,13 +124,13 @@ describe("signup rewards route", () => {
     );
   });
 
-  it("records untrusted email domains for fail-closed reward evaluation", async () => {
+  it("rejects untrusted domains before a new account can register", async () => {
     mockedVerifyTurnstileToken.mockResolvedValue({
       enabled: true,
       success: true,
     });
 
-    await createTestApp().request("/api/signup-rewards/prepare", {
+    const response = await createTestApp().request("/api/signup-rewards/prepare", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -138,11 +139,30 @@ describe("signup rewards route", () => {
       }),
     });
 
-    const [event] = await getRewardEvents();
-    expect(event).toMatchObject({
-      status: "pending",
-      reason: "untrusted_email_domain",
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "EMAIL_DOMAIN_NOT_ALLOWED" },
     });
+    await expect(getRewardEvents()).resolves.toHaveLength(0);
+    expect(mockedVerifyTurnstileToken).not.toHaveBeenCalled();
+  });
+
+  it("keeps existing accounts on legacy domains able to sign in", async () => {
+    mockedVerifyTurnstileToken.mockResolvedValue({ enabled: true, success: true });
+    await createTestUser({ email: "existing@legacy-company.example" });
+
+    const response = await createTestApp().request("/api/signup-rewards/prepare", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "existing@legacy-company.example",
+        turnstileToken: "valid-token",
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    await expect(getRewardEvents()).resolves.toHaveLength(1);
   });
 
   it("returns bad request and creates no event for invalid Turnstile", async () => {

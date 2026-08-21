@@ -1,4 +1,4 @@
-import { betterAuth } from "better-auth";
+import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin, captcha, oneTap } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
@@ -6,6 +6,7 @@ import { Resend } from "resend";
 import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
+import { REGISTRATION_EMAIL_DOMAIN_ERROR, getRegistrationEmailBlockReason } from "./lib/email-risk";
 
 const AUTH_CAPTCHA_ENDPOINTS = ["/email-otp/send-verification-otp", "/sign-in/social"];
 
@@ -146,6 +147,17 @@ export const auth = betterAuth({
           env.FRONTEND_URL,
           env.MARKETING_URL,
         ],
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (newUser) => {
+          if (getRegistrationEmailBlockReason(newUser.email)) {
+            throw new APIError("FORBIDDEN", { message: REGISTRATION_EMAIL_DOMAIN_ERROR });
+          }
+        },
+      },
+    },
+  },
   plugins: buildAuthPlugins(),
 });
 

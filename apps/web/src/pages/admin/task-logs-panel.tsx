@@ -29,9 +29,10 @@ import type {
   GenerationTaskSource,
   GenerationTaskStatus,
 } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { TaskLogDetailSheet } from "./task-log-detail-sheet";
 import { formatTaskDateTime, getTaskStatusVariant } from "./task-log-format";
 
@@ -82,6 +83,8 @@ function TaskRows({
   onRetry,
   onSelectTask,
   onSelectUser,
+  onToggleIp,
+  mutatingIp,
 }: {
   tasks: AdminGenerationTaskSummary[] | undefined;
   isLoading: boolean;
@@ -89,6 +92,8 @@ function TaskRows({
   onRetry: () => void;
   onSelectTask: (taskId: string) => void;
   onSelectUser: (email: string) => void;
+  onToggleIp: (ipAddress: string, blocked: boolean) => void;
+  mutatingIp: string | undefined;
 }) {
   const { t, i18n } = useTranslation("admin");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
@@ -160,9 +165,29 @@ function TaskRows({
                 date: formatTaskDateTime(task.user.createdAt, language),
               })}
             </p>
-            <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
-              {t("taskLogs.latestLoginIp")}: {task.user.latestLoginIp ?? "—"}
-            </p>
+            <div className="mt-1 flex items-center gap-1.5">
+              <p className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+                {t("taskLogs.latestLoginIp")}: {task.user.latestLoginIp ?? "—"}
+              </p>
+              {task.user.latestLoginIp ? (
+                <Button
+                  type="button"
+                  variant={task.user.latestLoginIpBlocked ? "outline" : "destructive"}
+                  size="sm"
+                  className="h-6 shrink-0 px-2 text-[11px]"
+                  disabled={mutatingIp === task.user.latestLoginIp}
+                  onClick={() =>
+                    onToggleIp(task.user.latestLoginIp!, task.user.latestLoginIpBlocked)
+                  }
+                >
+                  {t(
+                    task.user.latestLoginIpBlocked
+                      ? "taskLogs.ipBlock.unblock"
+                      : "taskLogs.ipBlock.block",
+                  )}
+                </Button>
+              ) : null}
+            </div>
           </div>
         </TableCell>
         <TableCell className="align-top">
@@ -222,6 +247,7 @@ function TaskRows({
 }
 
 export function TaskLogsPanel() {
+  const queryClient = useQueryClient();
   const { data: session } = useSession();
   const userId = session?.user.id;
   const { t, i18n } = useTranslation("admin");
@@ -243,6 +269,21 @@ export function TaskLogsPanel() {
     queryKey: adminQueryKeys.generationTaskList(userId, listInput),
     queryFn: () => unwrap(api.api.admin["generation-tasks"].list.$post({ json: listInput })),
     enabled: Boolean(userId),
+  });
+  const ipMutation = useMutation({
+    mutationFn: async ({ ipAddress, blocked }: { ipAddress: string; blocked: boolean }) => {
+      if (blocked) {
+        return unwrap(api.api.admin["ip-blocks"].unblock.$post({ json: { ipAddress } }));
+      }
+      return unwrap(api.api.admin["ip-blocks"].block.$post({ json: { ipAddress } }));
+    },
+    onSuccess: (_result, { blocked }) => {
+      toast.success(t(blocked ? "taskLogs.ipBlock.unblocked" : "taskLogs.ipBlock.blocked"));
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.generationTasksRoot(userId),
+      });
+    },
+    onError: () => toast.error(t("taskLogs.ipBlock.failed")),
   });
   const totalPages = Math.max(1, Math.ceil((data?.pagination.total ?? 0) / PAGE_SIZE));
 
@@ -363,6 +404,8 @@ export function TaskLogsPanel() {
                 onRetry={() => void refetch()}
                 onSelectTask={setSelectedTaskId}
                 onSelectUser={filterByUser}
+                onToggleIp={(ipAddress, blocked) => ipMutation.mutate({ ipAddress, blocked })}
+                mutatingIp={ipMutation.isPending ? ipMutation.variables?.ipAddress : undefined}
               />
             </TableBody>
           </Table>

@@ -8,7 +8,12 @@ import {
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
-import { session as authSession, generationAttempts, generationTasks } from "../db/schema";
+import {
+  session as authSession,
+  blockedIps,
+  generationAttempts,
+  generationTasks,
+} from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";
 import adminRoute from "./admin";
 
@@ -148,6 +153,10 @@ describe("POST /api/admin/generation-tasks/list", () => {
         ipAddress: "203.0.113.42",
         expiresAt: new Date("2026-08-22T01:00:00.000Z"),
       });
+    await getDb().insert(blockedIps).values({
+      ipAddress: "203.0.113.42",
+      blockedBy: "admin@example.com",
+    });
     const firstTask = await seedTask({
       userId: firstUser.id,
       projectId: firstProject.id,
@@ -195,6 +204,7 @@ describe("POST /api/admin/generation-tasks/list", () => {
       planTier: "creator",
       subscriptionStatus: "active",
       latestLoginIp: "203.0.113.42",
+      latestLoginIpBlocked: true,
     });
 
     const ipResponse = await post("/api/admin/generation-tasks/list", {

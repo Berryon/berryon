@@ -46,6 +46,24 @@ describe("auth email OTP", () => {
       storeOTP: "hashed",
     });
   });
+
+  it("rejects new users outside the public email provider allowlist", async () => {
+    const { auth } = await import("./auth");
+    const beforeCreate = auth.options.databaseHooks?.user?.create?.before;
+    const baseUser = {
+      id: "new-user",
+      name: "New User",
+      emailVerified: true,
+      image: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    await expect(
+      beforeCreate?.({ ...baseUser, email: "new@unknown-company.example" }),
+    ).rejects.toThrow("Please use a supported public email provider");
+    await expect(beforeCreate?.({ ...baseUser, email: "new@gmail.com" })).resolves.toBe(undefined);
+  });
 });
 
 describe("auth Google One Tap", () => {

@@ -11,6 +11,7 @@ import { resetDefaultServices } from "../middleware/services";
 
 // Tables that need cleanup between tests (in order to respect foreign keys)
 const CLEANUP_TABLES = [
+  "blocked_ips",
   "moodboard_items",
   "moodboards",
   "assets",

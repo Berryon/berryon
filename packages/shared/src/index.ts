@@ -63,6 +63,7 @@ export * from "./schemas/agent-skills";
 export * from "./schemas/agent-tools";
 export * from "./schemas/admin-agent-conversations";
 export * from "./schemas/admin-generation-tasks";
+export * from "./schemas/admin-ip-blocks";
 
 // Brand Brief schemas
 export * from "./schemas/brand-brief";

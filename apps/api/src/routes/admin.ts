@@ -17,6 +17,7 @@ import { errors, ok } from "../lib/response";
 import { isAdminEmail, requireAdmin } from "../middleware/admin";
 import adminAgentConversationsRoute from "./admin-agent-conversations";
 import adminGenerationTasksRoute from "./admin-generation-tasks";
+import adminIpBlocksRoute from "./admin-ip-blocks";
 
 // ── Exported service functions (for testing) ────────────────────────────
 
@@ -268,6 +269,7 @@ const adminRoute = new Hono()
     },
   )
   .route("/agent-conversations", adminAgentConversationsRoute)
-  .route("/generation-tasks", adminGenerationTasksRoute);
+  .route("/generation-tasks", adminGenerationTasksRoute)
+  .route("/ip-blocks", adminIpBlocksRoute);
 
 export default adminRoute;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canonicalizeEmailForReward, getSignupRewardEmailBlockReason } from "./email-risk";
+import { canonicalizeEmailForReward, getRegistrationEmailBlockReason } from "./email-risk";
 
-describe("email reward risk", () => {
+describe("registration email policy", () => {
   it("collapses Gmail dots, subaddresses, casing, and googlemail aliases", () => {
     const variants = [
       "John.Smith+berry@gmail.com",
@@ -28,13 +28,13 @@ describe("email reward risk", () => {
     );
   });
 
-  it("blocks known disposable domains from signup rewards", () => {
-    expect(getSignupRewardEmailBlockReason("bot@mailinator.com")).toBe("disposable_email_domain");
+  it("blocks known disposable domains", () => {
+    expect(getRegistrationEmailBlockReason("bot@mailinator.com")).toBe("disposable_email_domain");
   });
 
-  it("allows common mailbox providers and defers unknown domains", () => {
-    expect(getSignupRewardEmailBlockReason("creator@gmail.com")).toBeNull();
-    expect(getSignupRewardEmailBlockReason("creator@unknown-company.example")).toBe(
+  it("allows common mailbox providers and blocks unknown domains", () => {
+    expect(getRegistrationEmailBlockReason("creator@gmail.com")).toBeNull();
+    expect(getRegistrationEmailBlockReason("creator@unknown-company.example")).toBe(
       "untrusted_email_domain",
     );
   });

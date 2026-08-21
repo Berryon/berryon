@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
@@ -50,6 +50,10 @@ export function LoginPage() {
   }, [resetTurnstile, t]);
 
   const isLoading = isLoadingGoogle || isSendingOtp || isVerifyingOtp;
+  const getAuthError = (authError: unknown) =>
+    authError instanceof ApiError && authError.code === "EMAIL_DOMAIN_NOT_ALLOWED"
+      ? t("auth:unsupportedEmailDomain")
+      : t("common:errors.unexpected");
 
   const getCaptchaToken = useCallback(async () => {
     if (!isTurnstileRequired) return "";
@@ -105,8 +109,8 @@ export function LoginPage() {
             }
           : undefined,
       });
-    } catch {
-      setError(t("common:errors.unexpected"));
+    } catch (authError) {
+      setError(getAuthError(authError));
       resetTurnstile();
       setIsLoadingGoogle(false);
     }
@@ -142,8 +146,8 @@ export function LoginPage() {
         setOtpCode("");
         setIsSendingOtp(false);
       }
-    } catch {
-      setError(t("common:errors.unexpected"));
+    } catch (authError) {
+      setError(getAuthError(authError));
       resetTurnstile();
       setIsSendingOtp(false);
     }

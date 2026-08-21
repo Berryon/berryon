@@ -12,7 +12,13 @@ import { type SQL, and, asc, count, desc, eq, exists, ilike, inArray, or, sql } 
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db";
-import { session as authSession, generationAttempts, generationTasks, user } from "../db/schema";
+import {
+  session as authSession,
+  blockedIps,
+  generationAttempts,
+  generationTasks,
+  user,
+} from "../db/schema";
 import { appLogger } from "../lib/logger";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
@@ -60,6 +66,18 @@ const taskSelection = {
         AND ${authSession.ipAddress} IS NOT NULL
       ORDER BY ${authSession.createdAt} DESC
       LIMIT 1
+    )`,
+    latestLoginIpBlocked: sql<boolean>`EXISTS (
+      SELECT 1
+      FROM ${blockedIps}
+      WHERE ${blockedIps.ipAddress} = (
+        SELECT ${authSession.ipAddress}
+        FROM ${authSession}
+        WHERE ${authSession.userId} = ${user.id}
+          AND ${authSession.ipAddress} IS NOT NULL
+        ORDER BY ${authSession.createdAt} DESC
+        LIMIT 1
+      )
     )`,
   },
 };

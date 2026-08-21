@@ -35,6 +35,18 @@ describe("verifyTurnstileToken", () => {
     });
   });
 
+  it("fails closed in production when the expected hostname is missing", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "token" })).resolves.toEqual({
+      enabled: true,
+      success: false,
+      reason: "not_configured",
+    });
+  });
+
   it("posts secret, response, and remoteip to Siteverify on success", async () => {
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
     const fetchMock = vi.fn().mockResolvedValue({

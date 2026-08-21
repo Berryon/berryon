@@ -1,6 +1,6 @@
 import { isDisposableEmailDomain } from "disposable-email-domains-js";
 
-const DEFAULT_TRUSTED_SIGNUP_REWARD_DOMAINS = new Set([
+const TRUSTED_REGISTRATION_DOMAINS = new Set([
   "126.com",
   "163.com",
   "foxmail.com",
@@ -24,7 +24,10 @@ const DEFAULT_TRUSTED_SIGNUP_REWARD_DOMAINS = new Set([
 const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
 const MICROSOFT_CONSUMER_DOMAINS = new Set(["hotmail.com", "live.com", "msn.com", "outlook.com"]);
 
-export type SignupRewardEmailBlockReason = "disposable_email_domain" | "untrusted_email_domain";
+export type RegistrationEmailBlockReason = "disposable_email_domain" | "untrusted_email_domain";
+
+export const REGISTRATION_EMAIL_DOMAIN_ERROR =
+  "Please use a supported public email provider to create an account";
 
 function splitEmail(email: string): { local: string; domain: string } | null {
   const normalized = email.trim();
@@ -67,12 +70,12 @@ export function getEmailDomain(email: string): string | null {
   return splitEmail(email)?.domain ?? null;
 }
 
-export function getSignupRewardEmailBlockReason(
+export function getRegistrationEmailBlockReason(
   email: string,
-): SignupRewardEmailBlockReason | null {
+): RegistrationEmailBlockReason | null {
   const domain = getEmailDomain(email);
   if (!domain) return "untrusted_email_domain";
   if (isDisposableEmailDomain(domain)) return "disposable_email_domain";
-  if (!DEFAULT_TRUSTED_SIGNUP_REWARD_DOMAINS.has(domain)) return "untrusted_email_domain";
+  if (!TRUSTED_REGISTRATION_DOMAINS.has(domain)) return "untrusted_email_domain";
   return null;
 }

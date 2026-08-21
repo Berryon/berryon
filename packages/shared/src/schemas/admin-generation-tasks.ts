@@ -57,6 +57,7 @@ const adminGenerationTaskUserSchema = z.object({
   banned: z.boolean(),
   createdAt: isoDateTimeSchema,
   latestLoginIp: z.string().nullable(),
+  latestLoginIpBlocked: z.boolean(),
 });
 
 export const adminGenerationTaskSummarySchema = z.object({

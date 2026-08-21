@@ -57,7 +57,10 @@ export async function verifyTurnstileToken({
   remoteIp,
   expectedAction,
 }: VerifyTurnstileTokenInput): Promise<VerifyTurnstileTokenResult> {
-  if (!env.TURNSTILE_SECRET_KEY) {
+  if (
+    !env.TURNSTILE_SECRET_KEY ||
+    (env.NODE_ENV === "production" && !env.TURNSTILE_EXPECTED_HOSTNAME)
+  ) {
     if (env.NODE_ENV === "production") {
       return {
         enabled: true,
