@@ -7,16 +7,15 @@
  */
 
 import { env } from "@/env";
-import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { generationCommandHeaders } from "@/lib/generation-ticket";
+import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
   createPlaceholderShape,
   getPlaceholderDimensions,
   removePlaceholderShape,
-  updatePlaceholderWithImage,
 } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { getAssetStyle } from "@repo/shared";
 import { useCallback, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
@@ -38,6 +37,8 @@ export function useGenerateAssets() {
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
   const assetStyleId = useAIStore((s) => s.assetStyleId);
+  const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
+  const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generate = useCallback(
@@ -120,26 +121,34 @@ export function useGenerateAssets() {
       const imageModel = styleConfig?.defaultModel ?? "nano-banana-2";
       const generateOne = async (ph: { shapeId: string; asset: AssetItem }) => {
         try {
-          const body = {
+          const task = await submitImageTask({
             projectId: projectId!,
             prompt: ph.asset.prompt,
             model: imageModel,
             aspectRatio: ASPECT_RATIO,
             imageSize: IMAGE_SIZE,
             numberOfImages: 1,
-          };
-          const response = await api.api["ai-images"].generate.$post(
-            { json: body },
-            { headers: await generationCommandHeaders("image-generate", body) },
-          );
-          const json = await response.json();
-          if (!json.success) throw new Error("Generation failed");
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const data = json.data as any;
-          const imageUrl: string = "images" in data ? data.images[0].r2Url : data.image.r2Url;
-          const imageId: string = "images" in data ? data.images[0].id : data.image.id;
+          });
+          const shape = editor.getShape(ph.shapeId as TLShapeId);
+          if (!shape || shape.type !== "image") {
+            throw new Error("Placeholder was removed before generation started");
+          }
 
-          await updatePlaceholderWithImage(editor, ph.shapeId, imageUrl, imageId);
+          editor.updateShape({
+            id: ph.shapeId as TLShapeId,
+            type: "image",
+            meta: writeGenerationBinding(
+              { ...shape.meta, taskId: task.id },
+              {
+                version: 1,
+                taskId: task.id,
+                outputIndex: 0,
+                status: "pending",
+                mediaType: "image",
+              },
+            ),
+          });
+          bindTask(task, ph.shapeId);
         } catch (err) {
           console.error(`[useGenerateAssets] failed for ${ph.asset.name}:`, err);
           removePlaceholderShape(editor, ph.shapeId);
@@ -153,7 +162,7 @@ export function useGenerateAssets() {
         setIsGenerating(false);
       }
     },
-    [editor, projectId, isGenerating, assetStyleId],
+    [assetStyleId, bindTask, editor, isGenerating, projectId, submitImageTask],
   );
 
   return { generate, isGenerating };
