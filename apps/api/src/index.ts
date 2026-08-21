@@ -185,6 +185,7 @@ const generationTicketRoutes = {
   "/api/ai-images/edit-video": "video-edit",
   "/api/ai-images/expand": "image-expand",
   "/api/ai-images/generate": "image-generate",
+  "/api/ai-images/inpaint": "image-inpaint",
   "/api/ai-images/remove-background": "image-remove-background",
   "/api/ai-images/upscale": "image-upscale",
   "/api/ai-images/video": "video-generate",
