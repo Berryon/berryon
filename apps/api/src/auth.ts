@@ -1,14 +1,12 @@
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { admin, captcha, oneTap } from "better-auth/plugins";
+import { admin, oneTap } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { Resend } from "resend";
 import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
 import { REGISTRATION_EMAIL_DOMAIN_ERROR, getRegistrationEmailBlockReason } from "./lib/email-risk";
-
-const AUTH_CAPTCHA_ENDPOINTS = ["/email-otp/send-verification-otp", "/sign-in/social"];
 
 /**
  * Build social providers config based on available environment variables
@@ -82,19 +80,7 @@ async function sendEmail(to: string, subject: string, html: string) {
   }
 }
 
-function getTurnstileSecretKey(): string | undefined {
-  const secretKey = process.env.TURNSTILE_SECRET_KEY;
-  if (secretKey) return secretKey;
-
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("TURNSTILE_SECRET_KEY is required in production");
-  }
-
-  return undefined;
-}
-
 function buildAuthPlugins() {
-  const turnstileSecretKey = getTurnstileSecretKey();
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
 
   return [
@@ -103,15 +89,6 @@ function buildAuthPlugins() {
       impersonationSessionDuration: 30 * 60,
     }),
     ...(googleClientId ? [oneTap({ clientId: googleClientId })] : []),
-    ...(turnstileSecretKey
-      ? [
-          captcha({
-            provider: "cloudflare-turnstile",
-            secretKey: turnstileSecretKey,
-            endpoints: AUTH_CAPTCHA_ENDPOINTS,
-          }),
-        ]
-      : []),
     emailOTP({
       allowedAttempts: 3,
       expiresIn: 600, // 10 minutes

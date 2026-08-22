@@ -79,8 +79,7 @@ export function LoginPage() {
         throw new Error("Signup reward verification failed");
       }
 
-      // Siteverify tokens are single-use. Reset before Better Auth requests
-      // its own independent captcha token.
+      // Siteverify tokens are single-use. Reset for a later login attempt or resend.
       turnstileRef.current?.reset();
     },
     [getCaptchaToken],
@@ -97,17 +96,9 @@ export function LoginPage() {
 
     try {
       await prepareSignupReward();
-      const captchaToken = await getCaptchaToken();
       await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}${from}`,
-        fetchOptions: captchaToken
-          ? {
-              headers: {
-                "x-captcha-response": captchaToken,
-              },
-            }
-          : undefined,
       });
     } catch (authError) {
       setError(getAuthError(authError));
@@ -124,17 +115,9 @@ export function LoginPage() {
     setIsSendingOtp(true);
     try {
       await prepareSignupReward(trimmedEmail);
-      const captchaToken = await getCaptchaToken();
       const result = await authClient.emailOtp.sendVerificationOtp({
         email: trimmedEmail,
         type: "sign-in",
-        fetchOptions: captchaToken
-          ? {
-              headers: {
-                "x-captcha-response": captchaToken,
-              },
-            }
-          : undefined,
       });
       if (result.error) {
         setError(result.error.message || t("common:errors.unexpected"));

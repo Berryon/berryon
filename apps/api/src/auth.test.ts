@@ -5,28 +5,14 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("auth captcha protection", () => {
-  it("requires Turnstile on login-start endpoints only", async () => {
+describe("auth signup verification", () => {
+  it("does not repeat Turnstile after the verified signup preparation flow", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-turnstile-secret");
 
     const { auth } = await import("./auth");
-    const captchaPlugin = auth.options.plugins?.find((plugin) => plugin.id === "captcha");
+    const pluginIds = auth.options.plugins?.map((plugin) => String(plugin.id)) ?? [];
 
-    expect(captchaPlugin?.options).toMatchObject({
-      provider: "cloudflare-turnstile",
-      secretKey: "test-turnstile-secret",
-      endpoints: ["/email-otp/send-verification-otp", "/sign-in/social"],
-    });
-  });
-
-  it("keeps Turnstile optional outside production", async () => {
-    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
-    vi.stubEnv("NODE_ENV", "test");
-
-    const { auth } = await import("./auth");
-    const captchaPlugin = auth.options.plugins?.find((plugin) => plugin.id === "captcha");
-
-    expect(captchaPlugin).toBeUndefined();
+    expect(pluginIds).not.toContain("captcha");
   });
 });
 
