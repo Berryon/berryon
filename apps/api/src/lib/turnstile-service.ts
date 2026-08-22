@@ -69,10 +69,7 @@ export async function verifyTurnstileToken({
   remoteIp,
   expectedAction,
 }: VerifyTurnstileTokenInput): Promise<VerifyTurnstileTokenResult> {
-  if (
-    !env.TURNSTILE_SECRET_KEY ||
-    (env.NODE_ENV === "production" && !env.TURNSTILE_EXPECTED_HOSTNAME)
-  ) {
+  if (!env.TURNSTILE_SECRET_KEY) {
     if (env.NODE_ENV === "production") {
       return {
         enabled: true,
@@ -106,10 +103,7 @@ export async function verifyTurnstileToken({
     return result;
   }
 
-  if (
-    env.TURNSTILE_EXPECTED_HOSTNAME &&
-    !getExpectedHostnames().has(siteverify.hostname?.toLowerCase() ?? "")
-  ) {
+  if (!getExpectedHostnames().has(siteverify.hostname?.toLowerCase() ?? "")) {
     return {
       enabled: true,
       success: false,

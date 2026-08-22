@@ -35,15 +35,29 @@ describe("verifyTurnstileToken", () => {
     });
   });
 
-  it("fails closed in production when the expected hostname is missing", async () => {
+  it("uses the frontend URL as the production hostname when the optional override is missing", async () => {
     process.env.NODE_ENV = "production";
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    process.env.FRONTEND_URL = "https://app.berryon.art";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        json: vi.fn().mockResolvedValue({
+          success: true,
+          hostname: "app.berryon.art",
+          action: "signup",
+        }),
+      }),
+    );
     const { verifyTurnstileToken } = await importService();
 
-    await expect(verifyTurnstileToken({ token: "token" })).resolves.toEqual({
+    await expect(
+      verifyTurnstileToken({ token: "token", expectedAction: "signup" }),
+    ).resolves.toEqual({
       enabled: true,
-      success: false,
-      reason: "not_configured",
+      success: true,
+      hostname: "app.berryon.art",
+      action: "signup",
     });
   });
 
@@ -155,6 +169,7 @@ describe("verifyTurnstileToken", () => {
       vi.fn().mockResolvedValue({
         json: vi.fn().mockResolvedValue({
           success: true,
+          hostname: "berryon.art",
           action: "login",
         }),
       }),
