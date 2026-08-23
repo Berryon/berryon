@@ -421,21 +421,31 @@ export async function browseGenerationTasks(input: {
   projectId: string;
   size: number;
   cursor: string | null;
+  orderBy?: "updatedAt" | "createdAt";
+  directGenerationsOnly?: boolean;
 }) {
+  const orderColumn =
+    input.orderBy === "createdAt" ? generationTasks.createdAt : generationTasks.updatedAt;
   const conditions = [
     eq(generationTasks.userId, input.userId),
     eq(generationTasks.projectId, input.projectId),
     isNull(generationTasks.deletedAt),
   ];
+  if (input.directGenerationsOnly) {
+    conditions.push(eq(generationTasks.source, "ui"));
+    conditions.push(inArray(generationTasks.type, ["image_generate", "video_generate"]));
+    conditions.push(
+      sql`(${generationTasks.type} = 'video_generate' OR ${generationTasks.requestPayload}->>'operation' IS NULL OR ${generationTasks.requestPayload}->>'operation' = 'generate')`,
+    );
+  }
 
   if (input.cursor) {
     const separatorIndex = input.cursor.indexOf("|");
     if (separatorIndex > 0) {
-      const cursorUpdatedAt = input.cursor.slice(0, separatorIndex);
+      const cursorTimestamp = input.cursor.slice(0, separatorIndex);
       const cursorId = input.cursor.slice(separatorIndex + 1);
-      // (updatedAt, id) < (cursorUpdatedAt, cursorId) in DESC order
       conditions.push(
-        sql`(${generationTasks.updatedAt}, ${generationTasks.id}) < (${cursorUpdatedAt}::timestamptz, ${cursorId}::uuid)`,
+        sql`(${orderColumn}, ${generationTasks.id}) < (${cursorTimestamp}::timestamptz, ${cursorId}::uuid)`,
       );
     }
   }
@@ -445,7 +455,7 @@ export async function browseGenerationTasks(input: {
     .select()
     .from(generationTasks)
     .where(and(...conditions))
-    .orderBy(desc(generationTasks.updatedAt), desc(generationTasks.id))
+    .orderBy(desc(orderColumn), desc(generationTasks.id))
     .limit(input.size + 1);
 
   const hasMore = tasks.length > input.size;
@@ -454,8 +464,9 @@ export async function browseGenerationTasks(input: {
   const enriched = await addQueueMetadata(pageTasks);
 
   const lastTask = pageTasks[pageTasks.length - 1];
+  const lastTimestamp = input.orderBy === "createdAt" ? lastTask?.createdAt : lastTask?.updatedAt;
   const nextCursor =
-    hasMore && lastTask ? `${lastTask.updatedAt.toISOString()}|${lastTask.id}` : null;
+    hasMore && lastTask && lastTimestamp ? `${lastTimestamp.toISOString()}|${lastTask.id}` : null;
 
   return { tasks: enriched, nextCursor };
 }

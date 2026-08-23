@@ -42,6 +42,8 @@ describe("generation task schema contract", () => {
       projectId: "00000000-0000-0000-0000-000000000000",
       size: 20,
       cursor: null,
+      orderBy: "updatedAt",
+      directGenerationsOnly: false,
     });
 
     expect(

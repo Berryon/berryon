@@ -55,6 +55,20 @@ function toChatMessage(message: {
   };
 }
 
+function sortMessages(messages: ChatMessage[]) {
+  return messages.sort(
+    (left, right) => left.timestamp - right.timestamp || left.id.localeCompare(right.id),
+  );
+}
+
+function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
+  const byId = new Map(current.map((message) => [message.id, message]));
+  for (const message of incoming) {
+    if (!byId.has(message.id)) byId.set(message.id, message);
+  }
+  return sortMessages([...byId.values()]);
+}
+
 export const useAgentStore = create<AgentState>()((set, get) => ({
   isOpen: false,
   isWorking: false,
@@ -155,23 +169,17 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       agentEventsByRunId: {},
     }),
 
-  hydrateMessages: (messages) => set({ chatHistory: messages.map(toChatMessage) }),
+  hydrateMessages: (messages) => set({ chatHistory: sortMessages(messages.map(toChatMessage)) }),
 
   prependOlderMessages: (messages) =>
-    set((state) => {
-      const existingIds = new Set(state.chatHistory.map((message) => message.id));
-      const fresh = messages.filter((message) => !existingIds.has(message.id)).map(toChatMessage);
-      if (fresh.length === 0) return state;
-      return { chatHistory: [...fresh, ...state.chatHistory] };
-    }),
+    set((state) => ({
+      chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
+    })),
 
   appendNewerMessages: (messages) =>
-    set((state) => {
-      const existingIds = new Set(state.chatHistory.map((message) => message.id));
-      const fresh = messages.filter((message) => !existingIds.has(message.id)).map(toChatMessage);
-      if (fresh.length === 0) return state;
-      return { chatHistory: [...state.chatHistory, ...fresh] };
-    }),
+    set((state) => ({
+      chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
+    })),
 
   hydrateAgentEvents: (events) => {
     const eventsByRunId: Record<string, AgentEvent[]> = {};

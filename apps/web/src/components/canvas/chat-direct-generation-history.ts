@@ -1,0 +1,106 @@
+import type { PersistedAgentMessage } from "@/stores/agent-store-types";
+import {
+  type GenerationTaskSummary,
+  extractImageTaskPayload,
+  extractVideoTaskPayload,
+} from "@repo/shared";
+
+interface DirectGenerationDetails {
+  aspectRatio?: string;
+  prompt?: string;
+}
+
+function getDirectGenerationDetails(task: GenerationTaskSummary): DirectGenerationDetails | null {
+  try {
+    if (task.source !== "ui") return null;
+    if (task.type === "video_generate") {
+      const tagged = extractVideoTaskPayload(task.requestPayload);
+      return {
+        aspectRatio: tagged.payload.aspectRatio,
+        prompt: tagged.payload.prompt,
+      };
+    }
+    if (task.type !== "image_generate") return null;
+    const tagged = extractImageTaskPayload(task.requestPayload);
+    if (tagged.operation !== "generate") return null;
+    return {
+      aspectRatio: tagged.payload.aspectRatio,
+      prompt: tagged.payload.prompt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function toDirectGenerationMessages(
+  tasks: readonly GenerationTaskSummary[],
+  canvasPrompts: ReadonlyMap<string, string> = new Map(),
+): PersistedAgentMessage[] {
+  const messages: PersistedAgentMessage[] = [];
+
+  for (const task of tasks) {
+    const details = getDirectGenerationDetails(task);
+    if (!details) continue;
+    const userPrompt = canvasPrompts.get(task.id)?.trim();
+    const providerPrompt = details.prompt?.trim();
+    const createdAt = Date.parse(task.createdAt);
+    const assistantCreatedAt = Number.isNaN(createdAt)
+      ? task.createdAt
+      : new Date(createdAt + 1).toISOString();
+
+    if (userPrompt) {
+      messages.push({
+        id: `direct-generation:${task.id}:user`,
+        role: "user",
+        content: [{ type: "text", content: userPrompt }],
+        createdAt: task.createdAt,
+      });
+    }
+    messages.push({
+      id: `direct-generation:${task.id}:assistant`,
+      role: "assistant",
+      content: [
+        {
+          type: "generation_task",
+          taskId: task.id,
+          mediaType: task.type === "video_generate" ? "video" : "image",
+          status: task.status,
+          prompt: providerPrompt,
+          aspectRatio: details.aspectRatio,
+          results: task.results ?? undefined,
+          error: task.errorMessage ?? undefined,
+        },
+      ],
+      createdAt: assistantCreatedAt,
+    });
+  }
+
+  return messages;
+}
+
+export function mergeProjectActivityMessages(
+  ...groups: readonly PersistedAgentMessage[][]
+): PersistedAgentMessage[] {
+  const messages = new Map<string, PersistedAgentMessage>();
+  for (const group of groups) {
+    for (const message of group) messages.set(message.id, message);
+  }
+  return [...messages.values()].sort((left, right) => {
+    const timeDifference = Date.parse(left.createdAt) - Date.parse(right.createdAt);
+    return timeDifference || left.id.localeCompare(right.id);
+  });
+}
+
+export function collectCanvasTaskPrompts(
+  shapes: readonly { meta: unknown }[],
+): ReadonlyMap<string, string> {
+  const prompts = new Map<string, string>();
+  for (const shape of shapes) {
+    if (!shape.meta || typeof shape.meta !== "object" || Array.isArray(shape.meta)) continue;
+    const meta = shape.meta as Record<string, unknown>;
+    if (typeof meta.taskId === "string" && typeof meta.prompt === "string") {
+      prompts.set(meta.taskId, meta.prompt);
+    }
+  }
+  return prompts;
+}

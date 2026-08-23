@@ -4,7 +4,6 @@ import {
   type AgentMessagePageCursor,
   fetchAgentMessagePage,
   useAgentMessages,
-  useClearAgentMessages,
 } from "@/hooks/use-agent-messages";
 import { cn } from "@/lib/utils";
 import {
@@ -13,10 +12,16 @@ import {
   useAgentStore,
 } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { TrashIcon, XIcon } from "@phosphor-icons/react";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentIcon } from "./agent-icon";
+import {
+  collectCanvasTaskPrompts,
+  mergeProjectActivityMessages,
+  toDirectGenerationMessages,
+} from "./chat-direct-generation-history";
 import { ChatPanelComposer } from "./chat-panel-composer";
 import { ChatPanelContent } from "./chat-panel-content";
 
@@ -50,14 +55,12 @@ function ChatPanelExpanded() {
     prependOlderMessages,
     appendNewerMessages,
     requestChatScrollToBottom,
-    chatHistory,
     agentPanelWidth,
     setAgentPanelWidth,
   } = useAgentStore();
-  const hasAgentEvents = useAgentStore((s) =>
-    Object.values(s.agentEventsByRunId).some((events) => events.length > 0),
-  );
+  const editorRef = useAgentStore((s) => s.editorRef);
   const projectId = useAIStore((s) => s.projectId);
+  const browseProjectTasks = useGenerationTaskStore((s) => s.browseProjectTasks);
   const setChatComposerMode = useAgentStore((s) => s.setChatComposerMode);
   const hydrateDirectGenerationPreferences = useAgentStore(
     (s) => s.hydrateDirectGenerationPreferences,
@@ -66,15 +69,17 @@ function ChatPanelExpanded() {
   const { t } = useTranslation("canvas");
   const { data: dbPage, isError: isMessageHistoryError } = useAgentMessages(projectId ?? undefined);
   useAgentEvents(projectId ?? undefined);
-  const clearMutation = useClearAgentMessages(projectId ?? undefined);
-  // Track which projectId we last hydrated for
+  const activeProjectRef = useRef<string | null>(null);
   const hydratedProjectRef = useRef<string | null>(null);
+  const hydratingProjectRef = useRef<string | null>(null);
   const resizeDragRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [isMessageHistoryReady, setIsMessageHistoryReady] = useState(false);
   const [olderCursor, setOlderCursor] = useState<AgentMessagePageCursor | null>(null);
+  const [olderTaskCursor, setOlderTaskCursor] = useState<string | null>(null);
   const [newerCursor, setNewerCursor] = useState<AgentMessagePageCursor | null>(null);
   const [hasMoreOlder, setHasMoreOlder] = useState(false);
+  const [hasMoreOlderTasks, setHasMoreOlderTasks] = useState(false);
   const [hasMoreNewer, setHasMoreNewer] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const [isLoadingNewer, setIsLoadingNewer] = useState(false);
@@ -84,13 +89,17 @@ function ChatPanelExpanded() {
 
   // When projectId changes, clear store so new project's messages can hydrate
   useEffect(() => {
-    if (projectId && projectId !== hydratedProjectRef.current) {
+    if (projectId && projectId !== activeProjectRef.current) {
       clearHistory();
+      activeProjectRef.current = projectId;
       hydratedProjectRef.current = null;
+      hydratingProjectRef.current = null;
       setIsMessageHistoryReady(false);
       setOlderCursor(null);
+      setOlderTaskCursor(null);
       setNewerCursor(null);
       setHasMoreOlder(false);
+      setHasMoreOlderTasks(false);
       setHasMoreNewer(false);
       const savedMode = window.localStorage.getItem("berryon-chat-composer-mode");
       if (savedMode) {
@@ -119,58 +128,103 @@ function ChatPanelExpanded() {
     hydrateAgentModelPreferences,
   ]);
 
-  // Hydrate store from DB when we have messages for current project
+  // Rebuild the project timeline from durable Agent messages and generation tasks.
   useEffect(() => {
-    if (!projectId || hydratedProjectRef.current === projectId) return;
-    if (dbPage && dbPage.messages.length > 0) {
-      hydratedProjectRef.current = projectId;
-      hydrateMessages(dbPage.messages);
-      const first = dbPage.messages[0];
-      const last = dbPage.messages.at(-1);
-      setOlderCursor(first ? { createdAt: first.createdAt, id: first.id } : null);
-      setNewerCursor(last ? { createdAt: last.createdAt, id: last.id } : null);
-      setHasMoreOlder(dbPage.hasMore);
-      setHasMoreNewer(false);
-      requestChatScrollToBottom();
-      setIsMessageHistoryReady(true);
-    } else if (dbPage && dbPage.messages.length === 0) {
-      // DB returned empty — mark as hydrated to avoid re-checking
-      hydratedProjectRef.current = projectId;
-      setOlderCursor(null);
-      setNewerCursor(null);
-      setHasMoreOlder(false);
-      setHasMoreNewer(false);
-      requestChatScrollToBottom();
-      setIsMessageHistoryReady(true);
-    } else if (isMessageHistoryError) {
-      hydratedProjectRef.current = projectId;
-      setOlderCursor(null);
-      setNewerCursor(null);
-      setHasMoreOlder(false);
-      setHasMoreNewer(false);
-      requestChatScrollToBottom();
-      setIsMessageHistoryReady(true);
+    if (!projectId || (!dbPage && !isMessageHistoryError)) return;
+    if (hydratedProjectRef.current === projectId || hydratingProjectRef.current === projectId) {
+      return;
     }
-  }, [projectId, dbPage, hydrateMessages, isMessageHistoryError, requestChatScrollToBottom]);
+    hydratingProjectRef.current = projectId;
+
+    void browseProjectTasks(projectId, null, {
+      orderBy: "createdAt",
+      directGenerationsOnly: true,
+    })
+      .catch((error) => {
+        console.error("Failed to recover direct generation history", error);
+        return { tasks: [], nextCursor: null };
+      })
+      .then((taskPage) => {
+        if (activeProjectRef.current !== projectId) return;
+        const messagePage = dbPage ?? { messages: [], nextCursor: null, hasMore: false };
+        const canvasPrompts = collectCanvasTaskPrompts(editorRef?.getCurrentPageShapes() ?? []);
+        const directMessages = toDirectGenerationMessages(taskPage.tasks, canvasPrompts);
+        hydrateMessages(mergeProjectActivityMessages(messagePage.messages, directMessages));
+        const first = messagePage.messages[0];
+        const last = messagePage.messages.at(-1);
+        setOlderCursor(first ? { createdAt: first.createdAt, id: first.id } : null);
+        setOlderTaskCursor(taskPage.nextCursor);
+        setNewerCursor(last ? { createdAt: last.createdAt, id: last.id } : null);
+        setHasMoreOlder(messagePage.hasMore);
+        setHasMoreOlderTasks(Boolean(taskPage.nextCursor));
+        setHasMoreNewer(false);
+        hydratedProjectRef.current = projectId;
+        requestChatScrollToBottom();
+        setIsMessageHistoryReady(true);
+      })
+      .finally(() => {
+        if (hydratingProjectRef.current === projectId) {
+          hydratingProjectRef.current = null;
+        }
+      });
+  }, [
+    browseProjectTasks,
+    dbPage,
+    editorRef,
+    hydrateMessages,
+    isMessageHistoryError,
+    projectId,
+    requestChatScrollToBottom,
+  ]);
 
   const loadOlderMessages = useCallback(async () => {
-    if (!projectId || loadingOlderRef.current || !hasMoreOlder || !olderCursor) return;
+    const canLoadMessages = hasMoreOlder && Boolean(olderCursor);
+    const canLoadTasks = hasMoreOlderTasks && Boolean(olderTaskCursor);
+    if (!projectId || loadingOlderRef.current || (!canLoadMessages && !canLoadTasks)) return;
     loadingOlderRef.current = true;
     setIsLoadingOlder(true);
     try {
-      const page = await fetchAgentMessagePage(projectId, {
-        direction: "older",
-        cursor: olderCursor,
-      });
-      prependOlderMessages(page.messages);
-      setOlderCursor(page.nextCursor);
-      setHasMoreOlder(page.hasMore);
+      const [messagePage, taskPage] = await Promise.all([
+        canLoadMessages
+          ? fetchAgentMessagePage(projectId, { direction: "older", cursor: olderCursor })
+          : null,
+        canLoadTasks
+          ? browseProjectTasks(projectId, olderTaskCursor, {
+              orderBy: "createdAt",
+              directGenerationsOnly: true,
+            })
+          : null,
+      ]);
+      const canvasPrompts = collectCanvasTaskPrompts(editorRef?.getCurrentPageShapes() ?? []);
+      prependOlderMessages(
+        mergeProjectActivityMessages(
+          messagePage?.messages ?? [],
+          toDirectGenerationMessages(taskPage?.tasks ?? [], canvasPrompts),
+        ),
+      );
+      if (messagePage) {
+        setOlderCursor(messagePage.nextCursor);
+        setHasMoreOlder(messagePage.hasMore);
+      }
+      if (taskPage) {
+        setOlderTaskCursor(taskPage.nextCursor);
+        setHasMoreOlderTasks(Boolean(taskPage.nextCursor));
+      }
       setOlderMergeCount((count) => count + 1);
     } finally {
       loadingOlderRef.current = false;
       setIsLoadingOlder(false);
     }
-  }, [hasMoreOlder, olderCursor, prependOlderMessages, projectId]);
+  }, [
+    browseProjectTasks,
+    editorRef,
+    hasMoreOlder,
+    hasMoreOlderTasks,
+    olderCursor,
+    olderTaskCursor,
+    prependOlderMessages,
+    projectId,
+  ]);
 
   const loadNewerMessages = useCallback(async () => {
     if (!projectId || loadingNewerRef.current || !hasMoreNewer || !newerCursor) return;
@@ -190,15 +244,6 @@ function ChatPanelExpanded() {
     }
   }, [appendNewerMessages, hasMoreNewer, newerCursor, projectId]);
 
-  const handleClear = useCallback(() => {
-    clearHistory();
-    setOlderCursor(null);
-    setNewerCursor(null);
-    setHasMoreOlder(false);
-    setHasMoreNewer(false);
-    clearMutation.mutate();
-  }, [clearHistory, clearMutation]);
-  const canClearHistory = chatHistory.length > 0 || hasAgentEvents;
   const handleResizePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (event.button !== 0) return;
@@ -289,16 +334,6 @@ function ChatPanelExpanded() {
           <BetaBadge label={t("chat.betaLabel")} />
         </div>
         <div className="flex items-center gap-1">
-          {canClearHistory && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              aria-label={t("chat.clearHistory")}
-            >
-              <TrashIcon className="h-4 w-4" />
-            </button>
-          )}
           <button
             type="button"
             onClick={closePanel}
@@ -311,7 +346,7 @@ function ChatPanelExpanded() {
       </div>
 
       <ChatPanelContent
-        hasOlderMessages={hasMoreOlder}
+        hasOlderMessages={hasMoreOlder || hasMoreOlderTasks}
         hasNewerMessages={hasMoreNewer}
         isLoadingOlder={isLoadingOlder}
         isLoadingNewer={isLoadingNewer}

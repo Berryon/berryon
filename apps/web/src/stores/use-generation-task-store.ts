@@ -69,7 +69,14 @@ interface GenerationTaskStore {
   submitUpscaleTask: (input: UpscaleImage) => Promise<GenerationTaskSummary>;
   submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
   submitDecomposeTask: (input: DecomposeImageRequest) => Promise<GenerationTaskSummary>;
-  browseProjectTasks: (projectId: string, cursor?: string | null) => Promise<BrowseResult>;
+  browseProjectTasks: (
+    projectId: string,
+    cursor?: string | null,
+    options?: {
+      orderBy?: "updatedAt" | "createdAt";
+      directGenerationsOnly?: boolean;
+    },
+  ) => Promise<BrowseResult>;
   refreshTasks: (
     taskIds: string[],
     options?: { includePayload?: boolean },
@@ -367,10 +374,15 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  browseProjectTasks: async (projectId, cursor = null) => {
+  browseProjectTasks: async (projectId, cursor = null, options = {}) => {
     try {
       const response = await api.api["generation-tasks"].browse.$post({
-        json: { projectId, cursor: cursor ?? null },
+        json: {
+          projectId,
+          cursor: cursor ?? null,
+          orderBy: options.orderBy ?? "updatedAt",
+          directGenerationsOnly: options.directGenerationsOnly ?? false,
+        },
       });
       const json = await response.json();
 

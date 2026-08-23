@@ -87,7 +87,7 @@ test("useAgentStore hydrates persisted messages with stable ids and timestamps",
   assert.equal(state.chatHistory[0]!.segments[0]!.type, "text");
 });
 
-test("useAgentStore prepends older messages without duplicating ids", () => {
+test("useAgentStore merges paged messages chronologically without duplicating ids", () => {
   resetAgentStore();
   useAgentStore.getState().hydrateMessages([
     {
@@ -106,10 +106,10 @@ test("useAgentStore prepends older messages without duplicating ids", () => {
 
   useAgentStore.getState().prependOlderMessages([
     {
-      id: "db-message-0",
+      id: "direct-generation-message",
       role: "user",
       content: [{ type: "text", content: "First" }],
-      createdAt: "2026-01-01T00:00:00.000Z",
+      createdAt: "2026-01-01T00:01:30.000Z",
     },
     {
       id: "db-message-2",
@@ -121,7 +121,7 @@ test("useAgentStore prepends older messages without duplicating ids", () => {
 
   assert.deepEqual(
     useAgentStore.getState().chatHistory.map((message) => message.id),
-    ["db-message-0", "db-message-2", "db-message-3"],
+    ["db-message-2", "direct-generation-message", "db-message-3"],
   );
 });
 

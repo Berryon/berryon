@@ -98,6 +98,8 @@ export const browseGenerationTasksSchema = z.object({
   projectId: z.string().uuid(),
   size: z.number().int().positive().max(50).default(20),
   cursor: z.string().nullable().default(null),
+  orderBy: z.enum(["updatedAt", "createdAt"]).default("updatedAt"),
+  directGenerationsOnly: z.boolean().default(false),
 });
 
 export type BrowseGenerationTasks = z.infer<typeof browseGenerationTasksSchema>;

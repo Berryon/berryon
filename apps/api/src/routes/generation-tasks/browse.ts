@@ -14,12 +14,14 @@ const browseRoute = new Hono().post(
       return errors.unauthorized(c);
     }
 
-    const { projectId, size, cursor } = c.req.valid("json");
+    const { projectId, size, cursor, orderBy, directGenerationsOnly } = c.req.valid("json");
     const result = await browseGenerationTasks({
       userId: session.user.id,
       projectId,
       size,
       cursor,
+      orderBy,
+      directGenerationsOnly,
     });
 
     return ok(c, result);

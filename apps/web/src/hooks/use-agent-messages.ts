@@ -4,9 +4,8 @@
  */
 
 import { env } from "@/env";
-import { agentEventKeys } from "@/hooks/use-agent-events";
 import type { AgentMessageSegment } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 export const agentMessageKeys = {
   all: ["agent-messages"] as const,
@@ -68,38 +67,5 @@ export function useAgentMessages(projectId: string | undefined) {
     queryKey: agentMessageKeys.detail(projectId!),
     queryFn: () => fetchAgentMessagePage(projectId!),
     enabled: !!projectId,
-  });
-}
-
-/**
- * Clear all agent messages for a project
- */
-export function useClearAgentMessages(projectId: string | undefined) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async () => {
-      const res = await fetch(`${env.VITE_API_URL}/api/agent/messages?projectId=${projectId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      const json = (await res.json()) as { success: boolean; data: { deleted: number } };
-      if (!json.success) {
-        throw new Error("Failed to clear messages");
-      }
-      return json.data;
-    },
-    onSuccess: () => {
-      if (projectId) {
-        queryClient.setQueryData(agentMessageKeys.detail(projectId), {
-          messages: [],
-          nextCursor: null,
-          hasMore: false,
-        });
-        queryClient.setQueryData(agentEventKeys.detail(projectId), []);
-        queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
-        queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
-      }
-    },
   });
 }
