@@ -261,7 +261,7 @@ export function LoginPage() {
               siteKey={env.VITE_TURNSTILE_SITE_KEY}
               action="signup"
               execution="execute"
-              appearance="interaction-only"
+              appearance="always"
               onToken={handleTurnstileToken}
               onExpire={handleTurnstileExpire}
               onError={handleTurnstileError}
