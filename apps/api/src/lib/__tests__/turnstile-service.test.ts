@@ -9,6 +9,7 @@ async function importService() {
 
 function restoreEnv(): void {
   process.env = { ...originalEnv, NODE_ENV: "test" };
+  process.env.TURNSTILE_ENABLED = "true";
   process.env.TURNSTILE_SECRET_KEY = undefined;
   process.env.TURNSTILE_EXPECTED_HOSTNAME = undefined;
 }
@@ -22,6 +23,21 @@ describe("verifyTurnstileToken", () => {
   afterEach(() => {
     restoreEnv();
     vi.unstubAllGlobals();
+  });
+
+  it("skips Siteverify when Turnstile is disabled", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.TURNSTILE_ENABLED = "false";
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "" })).resolves.toEqual({
+      enabled: false,
+      success: true,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("returns success with enabled false when no secret is configured outside production", async () => {

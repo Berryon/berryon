@@ -128,7 +128,10 @@ baseApp.use(
   }),
 );
 
-baseApp.use("/api/*", rejectBlockedIp);
+baseApp.use("/api/*", async (c, next) => {
+  if (!env.TURNSTILE_ENABLED) return next();
+  return rejectBlockedIp(c, next);
+});
 
 // Strict per-IP rate limit on all auth endpoints.
 // Must be applied before auth.handler, otherwise Better Auth processes the
@@ -140,6 +143,7 @@ baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT
 baseApp.use("/api/auth/*", async (c, next) => {
   const path = c.req.path;
   const requiresSignupVerification =
+    env.TURNSTILE_ENABLED &&
     env.NODE_ENV === "production" &&
     (path === "/api/auth/email-otp/send-verification-otp" || path === "/api/auth/sign-in/social");
 
