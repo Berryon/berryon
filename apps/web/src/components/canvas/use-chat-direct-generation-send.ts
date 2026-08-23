@@ -4,11 +4,13 @@ import { clampImageParamsForModel } from "@/lib/generation-params";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import type { AgentMessageSegment } from "@repo/shared";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
 import type { SerializedComposerDocument } from "./chat-composer-document";
+import { getDirectGenerationDetails } from "./chat-direct-generation-history";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
 
 interface UseChatDirectGenerationSendOptions {
@@ -52,28 +54,6 @@ export function useChatDirectGenerationSend({
       const referenceImages = extractGenerationReferenceUrls(snapshot.references);
       const isVideo = mode === "generate-video";
       const mediaType = isVideo ? "video" : "image";
-      const textSegments = snapshot.content.filter((segment) => segment.type === "text");
-      const text = textSegments
-        .map((segment) => (segment.type === "text" ? segment.content : ""))
-        .join("")
-        .trim();
-      const userSegments: Array<
-        { type: "text"; content: string } | { type: "references"; items: unknown[] }
-      > = [];
-
-      if (textSegments.length > 0) userSegments.push({ type: "text", content: text });
-      if (snapshot.references.length > 0) {
-        userSegments.push({
-          type: "references",
-          items: snapshot.references.map((reference, index) => ({
-            id: `composer:${reference.id}`,
-            source: "attached",
-            mediaType: "image",
-            url: reference.uploadedUrl || reference.url,
-            label: reference.label || `Reference ${index + 1}`,
-          })),
-        });
-      }
 
       try {
         let task:
@@ -138,7 +118,11 @@ export function useChatDirectGenerationSend({
         bindTask(task, shapeId);
         requestCanvasSave();
 
-        addMessageSegments("user", userSegments as never);
+        const userSegments: AgentMessageSegment[] = [];
+        const references = getDirectGenerationDetails(task)?.references ?? [];
+        if (references.length > 0) userSegments.push({ type: "references", items: references });
+        userSegments.push({ type: "text", content: prompt });
+        addMessageSegments("user", userSegments);
         addMessage("assistant", "");
         addGenerationTask({
           taskId: task.id,

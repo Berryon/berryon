@@ -1,16 +1,37 @@
 import type { PersistedAgentMessage } from "@/stores/agent-store-types";
 import {
+  type AgentMessageSegment,
   type GenerationTaskSummary,
   extractImageTaskPayload,
   extractVideoTaskPayload,
 } from "@repo/shared";
 
+type DirectGenerationReferenceItem = Extract<
+  AgentMessageSegment,
+  { type: "references" }
+>["items"][number];
+
 interface DirectGenerationDetails {
   aspectRatio?: string;
   prompt?: string;
+  references: DirectGenerationReferenceItem[];
 }
 
-function getDirectGenerationDetails(task: GenerationTaskSummary): DirectGenerationDetails | null {
+function toReferenceItems(
+  taskId: string,
+  urls: readonly string[],
+): DirectGenerationReferenceItem[] {
+  return urls.map((url, index) => ({
+    id: `direct-generation:${taskId}:reference:${index}`,
+    source: "attached",
+    mediaType: "image",
+    url,
+  }));
+}
+
+export function getDirectGenerationDetails(
+  task: GenerationTaskSummary,
+): DirectGenerationDetails | null {
   try {
     if (task.source !== "ui") return null;
     if (task.type === "video_generate") {
@@ -18,6 +39,11 @@ function getDirectGenerationDetails(task: GenerationTaskSummary): DirectGenerati
       return {
         aspectRatio: tagged.payload.aspectRatio,
         prompt: tagged.payload.prompt,
+        references: toReferenceItems(task.id, [
+          ...(tagged.payload.referenceImages ?? []),
+          ...(tagged.payload.startImage ? [tagged.payload.startImage] : []),
+          ...(tagged.payload.endImage ? [tagged.payload.endImage] : []),
+        ]),
       };
     }
     if (task.type !== "image_generate") return null;
@@ -26,6 +52,7 @@ function getDirectGenerationDetails(task: GenerationTaskSummary): DirectGenerati
     return {
       aspectRatio: tagged.payload.aspectRatio,
       prompt: tagged.payload.prompt,
+      references: toReferenceItems(task.id, tagged.payload.referenceImages ?? []),
     };
   } catch {
     return null;
@@ -48,11 +75,16 @@ export function toDirectGenerationMessages(
       ? task.createdAt
       : new Date(createdAt + 1).toISOString();
 
-    if (userPrompt) {
+    const userContent: AgentMessageSegment[] = [];
+    if (details.references.length > 0) {
+      userContent.push({ type: "references", items: details.references });
+    }
+    if (userPrompt) userContent.push({ type: "text", content: userPrompt });
+    if (userContent.length > 0) {
       messages.push({
         id: `direct-generation:${task.id}:user`,
         role: "user",
-        content: [{ type: "text", content: userPrompt }],
+        content: userContent,
         createdAt: task.createdAt,
       });
     }

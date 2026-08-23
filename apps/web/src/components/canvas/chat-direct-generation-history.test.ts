@@ -64,17 +64,51 @@ test("restores the provider prompt on the direct generation task card", () => {
 });
 
 test("restores legacy UI tasks with the original prompt kept on the canvas", () => {
-  const legacy = task({ requestPayload: { prompt: "compiled legacy prompt" } });
+  const references = ["https://example.com/one.png", "https://example.com/two.png"];
+  const legacy = task({
+    requestPayload: {
+      prompt: "compiled legacy prompt",
+      referenceImages: references,
+    },
+  });
   const prompts = collectCanvasTaskPrompts([
     { meta: { taskId: legacy.id, prompt: "canvas prompt" } },
   ]);
-  assert.equal(toDirectGenerationMessages([legacy], prompts)[0]?.content[0]?.type, "text");
   const restored = toDirectGenerationMessages([legacy], prompts);
-  assert.deepEqual(restored[0]?.content, [{ type: "text", content: "canvas prompt" }]);
+  assert.deepEqual(
+    restored[0]?.content.map((segment) => segment.type),
+    ["references", "text"],
+  );
+  assert.deepEqual(
+    restored[0]?.content[0]?.type === "references"
+      ? restored[0].content[0].items.map((item) => item.url)
+      : [],
+    references,
+  );
+  assert.deepEqual(restored[0]?.content[1], { type: "text", content: "canvas prompt" });
   assert.equal(restored[1]?.content[0]?.type, "generation_task");
   if (restored[1]?.content[0]?.type === "generation_task") {
     assert.equal(restored[1].content[0].prompt, "compiled legacy prompt");
   }
+});
+
+test("restores video start and end frames even without a canvas prompt", () => {
+  const video = task({
+    type: "video_generate",
+    requestPayload: {
+      prompt: "video prompt",
+      startImage: "https://example.com/start.png",
+      endImage: "https://example.com/end.png",
+    },
+  });
+  const restored = toDirectGenerationMessages([video]);
+  assert.deepEqual(
+    restored[0]?.content[0]?.type === "references"
+      ? restored[0].content[0].items.map((item) => item.url)
+      : [],
+    ["https://example.com/start.png", "https://example.com/end.png"],
+  );
+  assert.equal(restored[1]?.content[0]?.type, "generation_task");
 });
 
 test("excludes Agent and non-generation UI tasks and keeps mixed history chronological", () => {
