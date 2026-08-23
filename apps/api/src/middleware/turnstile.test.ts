@@ -41,4 +41,16 @@ describe("requireTurnstile", () => {
 
     expect(allowed.status).toBe(200);
   });
+
+  it("returns service unavailable when Siteverify exhausts its retry budget", async () => {
+    vi.mocked(verifyTurnstileToken).mockResolvedValueOnce({
+      enabled: true,
+      success: false,
+      errorCodes: ["internal-error"],
+    });
+
+    const response = await app.request("/generate", { method: "POST" });
+
+    expect(response.status).toBe(503);
+  });
 });

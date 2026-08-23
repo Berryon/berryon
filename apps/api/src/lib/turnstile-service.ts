@@ -1,6 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { env } from "../env";
 
 const TURNSTILE_SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const TURNSTILE_SITEVERIFY_TIMEOUT_MS = 3_000;
+const TURNSTILE_SITEVERIFY_ATTEMPTS = 2;
 
 type TurnstileFailureReason = "not_configured" | "hostname_mismatch" | "action_mismatch";
 
@@ -64,6 +67,31 @@ function resultFromSiteverifyResponse(
   return result;
 }
 
+async function requestSiteverify(body: FormData): Promise<TurnstileSiteverifyResponse | null> {
+  for (let attempt = 0; attempt < TURNSTILE_SITEVERIFY_ATTEMPTS; attempt += 1) {
+    try {
+      const response = await fetch(TURNSTILE_SITEVERIFY_URL, {
+        method: "POST",
+        body,
+        signal: AbortSignal.timeout(TURNSTILE_SITEVERIFY_TIMEOUT_MS),
+      });
+      if (response.ok) {
+        const siteverify = (await response.json()) as TurnstileSiteverifyResponse;
+        if (!siteverify["error-codes"]?.includes("internal-error")) {
+          return siteverify;
+        }
+        if (attempt === TURNSTILE_SITEVERIFY_ATTEMPTS - 1) {
+          return siteverify;
+        }
+      }
+    } catch {
+      // Retry transport errors and invalid JSON with the same idempotency key.
+    }
+  }
+
+  return null;
+}
+
 export async function verifyTurnstileToken({
   token,
   remoteIp,
@@ -94,16 +122,20 @@ export async function verifyTurnstileToken({
   const body = new FormData();
   body.set("secret", env.TURNSTILE_SECRET_KEY);
   body.set("response", token);
+  body.set("idempotency_key", randomUUID());
 
   if (remoteIp) {
     body.set("remoteip", remoteIp);
   }
 
-  const response = await fetch(TURNSTILE_SITEVERIFY_URL, {
-    method: "POST",
-    body,
-  });
-  const siteverify = (await response.json()) as TurnstileSiteverifyResponse;
+  const siteverify = await requestSiteverify(body);
+  if (!siteverify) {
+    return {
+      enabled: true,
+      success: false,
+      errorCodes: ["internal-error"],
+    };
+  }
 
   const result = resultFromSiteverifyResponse(siteverify);
   if (!result.success) {

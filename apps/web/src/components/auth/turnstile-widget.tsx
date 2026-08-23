@@ -67,32 +67,34 @@ function loadTurnstileScript(): Promise<void> {
   }
 
   const existingScript = document.getElementById(TURNSTILE_SCRIPT_ID) as HTMLScriptElement | null;
-
-  if (existingScript) {
-    turnstileScriptPromise = new Promise((resolve, reject) => {
-      existingScript.addEventListener("load", () => resolve(), { once: true });
-      existingScript.addEventListener(
-        "error",
-        () => reject(new Error("Turnstile failed to load")),
-        {
-          once: true,
-        },
-      );
-    });
-    return turnstileScriptPromise;
-  }
-
-  turnstileScriptPromise = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
+  const script = existingScript ?? document.createElement("script");
+  if (!existingScript) {
     script.id = TURNSTILE_SCRIPT_ID;
     script.src = TURNSTILE_SCRIPT_SRC;
     script.async = true;
     script.defer = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Turnstile failed to load"));
-    document.head.appendChild(script);
+  }
+
+  const scriptPromise = new Promise<void>((resolve, reject) => {
+    script.addEventListener("load", () => resolve(), { once: true });
+    script.addEventListener("error", () => reject(new Error("Turnstile failed to load")), {
+      once: true,
+    });
   });
-  return turnstileScriptPromise;
+  const retryablePromise = scriptPromise.catch((error) => {
+    if (turnstileScriptPromise === retryablePromise) {
+      turnstileScriptPromise = null;
+    }
+    script.remove();
+    throw error;
+  });
+  turnstileScriptPromise = retryablePromise;
+
+  if (!existingScript) {
+    document.head.appendChild(script);
+  }
+
+  return retryablePromise;
 }
 
 export async function executeTurnstileOnce(siteKey: string, action: string) {
@@ -175,12 +177,13 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     );
 
     const reset = useCallback(() => {
+      rejectPendingExecution("Turnstile verification reset");
       tokenRef.current = "";
       const widgetId = widgetIdRef.current;
       if (widgetId && window.turnstile) {
         window.turnstile.reset(widgetId);
       }
-    }, []);
+    }, [rejectPendingExecution]);
 
     const handleToken = useCallback(
       (token: string) => {
@@ -215,6 +218,10 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
 
       await loadTurnstileScript();
 
+      if (containerRef.current !== container) {
+        throw new Error("Turnstile is not ready");
+      }
+
       if (!window.turnstile) {
         throw new Error("Turnstile failed to load");
       }
@@ -239,18 +246,16 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     }, [action, appearance, execution, handleExpire, handleFailure, handleToken, siteKey, theme]);
 
     useEffect(() => {
-      let cancelled = false;
-
-      readyPromiseRef.current = renderTurnstile().catch((error) => {
-        if (!cancelled) {
-          onError();
+      const readyPromise = renderTurnstile();
+      readyPromiseRef.current = readyPromise;
+      void readyPromise.catch(() => {
+        if (readyPromiseRef.current === readyPromise) {
+          readyPromiseRef.current = null;
         }
-        throw error;
       });
 
       return () => {
-        cancelled = true;
-        clearPendingExecution();
+        rejectPendingExecution("Turnstile verification cancelled");
         if (widgetIdRef.current && window.turnstile) {
           window.turnstile.remove(widgetIdRef.current);
           widgetIdRef.current = null;
@@ -258,7 +263,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         tokenRef.current = "";
         readyPromiseRef.current = null;
       };
-    }, [clearPendingExecution, onError, renderTurnstile]);
+    }, [rejectPendingExecution, renderTurnstile]);
 
     useImperativeHandle(
       ref,

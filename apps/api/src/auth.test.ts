@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const apiIndexSource = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -13,6 +16,10 @@ describe("auth signup verification", () => {
     const pluginIds = auth.options.plugins?.map((plugin) => String(plugin.id)) ?? [];
 
     expect(pluginIds).not.toContain("captcha");
+  });
+
+  it("only consumes a signup verification on POST", () => {
+    expect(apiIndexSource).toMatch(/env\.NODE_ENV === "production" &&\s*c\.req\.method === "POST"/);
   });
 });
 

@@ -19,3 +19,30 @@ test("Turnstile stays disabled by default while retaining the guarded integratio
   assert.match(generationHeadersSource, /"CF-Turnstile-Response": turnstileToken/);
   assert.doesNotMatch(generationHeadersSource, /generation-tickets|Generation-Ticket/);
 });
+
+test("a failed Turnstile script load can be retried", () => {
+  const loaderSource = widgetSource.slice(
+    widgetSource.indexOf("function loadTurnstileScript"),
+    widgetSource.indexOf("export async function executeTurnstileOnce"),
+  );
+
+  assert.match(loaderSource, /scriptPromise\.catch/);
+  assert.match(loaderSource, /turnstileScriptPromise = null/);
+  assert.match(loaderSource, /script\.remove\(\)/);
+});
+
+test("reset and unmount reject a pending Turnstile execution", () => {
+  const resetSource = widgetSource.slice(
+    widgetSource.indexOf("const reset = useCallback"),
+    widgetSource.indexOf("const handleToken = useCallback"),
+  );
+  const effectSource = widgetSource.slice(
+    widgetSource.indexOf("useEffect(() =>"),
+    widgetSource.indexOf("useImperativeHandle("),
+  );
+
+  assert.match(resetSource, /rejectPendingExecution\("Turnstile verification reset"\)/);
+  assert.match(effectSource, /void readyPromise\.catch/);
+  assert.match(effectSource, /rejectPendingExecution\("Turnstile verification cancelled"\)/);
+  assert.doesNotMatch(widgetSource, /["']retry["']\s*:/);
+});

@@ -12,6 +12,9 @@ export function requireTurnstile(expectedAction: string): MiddlewareHandler {
       remoteIp: getClientIp(c.req.raw.headers),
       expectedAction,
     });
+    if (result.errorCodes?.includes("internal-error")) {
+      return errors.serviceUnavailable(c, "Turnstile verification temporarily unavailable");
+    }
     if (!result.success) return errors.badRequest(c, "Turnstile verification failed");
 
     await next();

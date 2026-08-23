@@ -41,6 +41,9 @@ const signupRewardsRoute = new Hono().post(
       expectedAction: "signup",
     });
 
+    if (turnstile.errorCodes?.includes("internal-error")) {
+      return errors.serviceUnavailable(c, "Turnstile verification temporarily unavailable");
+    }
     if (!turnstile.success) {
       return errors.badRequest(c, "Invalid signup verification");
     }

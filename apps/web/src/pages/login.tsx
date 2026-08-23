@@ -45,9 +45,8 @@ export function LoginPage() {
   }, []);
 
   const handleTurnstileError = useCallback(() => {
-    resetTurnstile();
     setError(t("common:errors.unexpected"));
-  }, [resetTurnstile, t]);
+  }, [t]);
 
   const isLoading = isLoadingGoogle || isSendingOtp || isVerifyingOtp;
   const getAuthError = (authError: unknown) =>
@@ -98,10 +97,13 @@ export function LoginPage() {
 
     try {
       await prepareSignupReward();
-      await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}${from}`,
       });
+      if (result.error) {
+        throw new Error(result.error.message || t("common:errors.unexpected"));
+      }
     } catch (authError) {
       setError(getAuthError(authError));
       resetTurnstile();
@@ -227,6 +229,7 @@ export function LoginPage() {
             <Button
               variant="ghost"
               className="w-full"
+              disabled={isLoading}
               onClick={() => {
                 setOtpSent(false);
                 setEmail("");
@@ -263,7 +266,7 @@ export function LoginPage() {
               siteKey={env.VITE_TURNSTILE_SITE_KEY}
               action="signup"
               execution="execute"
-              appearance="interaction-only"
+              appearance="always"
               onToken={handleTurnstileToken}
               onExpire={handleTurnstileExpire}
               onError={handleTurnstileError}

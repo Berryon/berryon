@@ -183,6 +183,23 @@ describe("signup rewards route", () => {
     expect(events).toHaveLength(0);
   });
 
+  it("returns service unavailable and creates no event when Siteverify is unavailable", async () => {
+    mockedVerifyTurnstileToken.mockResolvedValue({
+      enabled: true,
+      success: false,
+      errorCodes: ["internal-error"],
+    });
+
+    const res = await createTestApp().request("/api/signup-rewards/prepare", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ turnstileToken: "token" }),
+    });
+
+    expect(res.status).toBe(503);
+    await expect(getRewardEvents()).resolves.toHaveLength(0);
+  });
+
   it("passes the client IP and signup action to Turnstile verification", async () => {
     mockedVerifyTurnstileToken.mockResolvedValue({
       enabled: true,

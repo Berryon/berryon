@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, lte, sql } from "drizzle-orm";
 import type { CookieOptions } from "hono/utils/cookie";
 import { db } from "../db";
 import { rewardEvents } from "../db/schema";
@@ -26,7 +26,7 @@ export function getSignupRewardEventCookieOptions(): CookieOptions {
   };
 }
 
-export async function hasValidPendingSignupRewardEvent(input: {
+export async function consumeValidPendingSignupRewardEvent(input: {
   eventId?: string | null;
   ip: string;
   email?: string;
@@ -36,8 +36,11 @@ export async function hasValidPendingSignupRewardEvent(input: {
 
   const now = input.now ?? new Date();
   const [event] = await db
-    .select({ id: rewardEvents.id, emailHash: rewardEvents.emailHash })
-    .from(rewardEvents)
+    .update(rewardEvents)
+    .set({
+      metadata: sql`coalesce(${rewardEvents.metadata}, '{}'::jsonb) || jsonb_build_object('authConsumedAt', ${now.toISOString()}::text)`,
+      updatedAt: now,
+    })
     .where(
       and(
         eq(rewardEvents.id, input.eventId),
@@ -46,15 +49,18 @@ export async function hasValidPendingSignupRewardEvent(input: {
         eq(rewardEvents.ipHash, hashRewardIdentifier(input.ip)),
         gte(rewardEvents.createdAt, new Date(now.getTime() - SIGNUP_REWARD_EVENT_MAX_AGE_MS)),
         lte(rewardEvents.createdAt, now),
+        input.email === undefined
+          ? undefined
+          : eq(
+              rewardEvents.emailHash,
+              hashRewardIdentifier(canonicalizeEmailForReward(input.email)),
+            ),
+        sql`${rewardEvents.metadata}->>'authConsumedAt' is null`,
       ),
     )
-    .limit(1);
+    .returning({ id: rewardEvents.id });
 
-  if (!event) return false;
-  return (
-    input.email === undefined ||
-    event.emailHash === hashRewardIdentifier(canonicalizeEmailForReward(input.email))
-  );
+  return Boolean(event);
 }
 
 type CreatePendingSignupRewardEventInput = {

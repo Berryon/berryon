@@ -13,7 +13,7 @@ import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT, getClientIp } from "./lib/rate-limit";
 import { errors } from "./lib/response";
 import {
   SIGNUP_REWARD_EVENT_COOKIE,
-  hasValidPendingSignupRewardEvent,
+  consumeValidPendingSignupRewardEvent,
 } from "./lib/reward-event-service";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { rejectBlockedIp } from "./middleware/ip-block";
@@ -145,6 +145,7 @@ baseApp.use("/api/auth/*", async (c, next) => {
   const requiresSignupVerification =
     env.TURNSTILE_ENABLED &&
     env.NODE_ENV === "production" &&
+    c.req.method === "POST" &&
     (path === "/api/auth/email-otp/send-verification-otp" || path === "/api/auth/sign-in/social");
 
   if (requiresSignupVerification) {
@@ -161,7 +162,7 @@ baseApp.use("/api/auth/*", async (c, next) => {
       }
     }
 
-    const isValid = await hasValidPendingSignupRewardEvent({
+    const isValid = await consumeValidPendingSignupRewardEvent({
       eventId: getCookie(c, SIGNUP_REWARD_EVENT_COOKIE),
       ip: getClientIp(c.req.raw.headers),
       email,

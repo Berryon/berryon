@@ -14,6 +14,13 @@ function restoreEnv(): void {
   process.env.TURNSTILE_EXPECTED_HOSTNAME = undefined;
 }
 
+function siteverifyResponse(body: object, ok = true) {
+  return {
+    ok,
+    json: vi.fn().mockResolvedValue(body),
+  };
+}
+
 describe("verifyTurnstileToken", () => {
   beforeEach(() => {
     restoreEnv();
@@ -57,13 +64,13 @@ describe("verifyTurnstileToken", () => {
     process.env.FRONTEND_URL = "https://app.berryon.art";
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        json: vi.fn().mockResolvedValue({
+      vi.fn().mockResolvedValue(
+        siteverifyResponse({
           success: true,
           hostname: "app.berryon.art",
           action: "signup",
         }),
-      }),
+      ),
     );
     const { verifyTurnstileToken } = await importService();
 
@@ -79,14 +86,14 @@ describe("verifyTurnstileToken", () => {
 
   it("posts secret, response, and remoteip to Siteverify on success", async () => {
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
-    const fetchMock = vi.fn().mockResolvedValue({
-      json: vi.fn().mockResolvedValue({
+    const fetchMock = vi.fn().mockResolvedValue(
+      siteverifyResponse({
         success: true,
         hostname: "berryon.art",
         action: "signup",
         challenge_ts: "2026-04-29T10:00:00.000Z",
       }),
-    });
+    );
     vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
 
@@ -114,19 +121,21 @@ describe("verifyTurnstileToken", () => {
     expect(body.get("secret")).toBe("secret-key");
     expect(body.get("response")).toBe("token");
     expect(body.get("remoteip")).toBe("203.0.113.10");
+    expect(body.get("idempotency_key")).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   });
 
   it("returns success false without throwing when Siteverify fails validation", async () => {
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: vi.fn().mockResolvedValue({
-          success: false,
-          "error-codes": ["invalid-input-response"],
-        }),
+    const fetchMock = vi.fn().mockResolvedValue(
+      siteverifyResponse({
+        success: false,
+        "error-codes": ["invalid-input-response"],
       }),
     );
+    vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
 
     await expect(verifyTurnstileToken({ token: "bad-token" })).resolves.toEqual({
@@ -134,6 +143,78 @@ describe("verifyTurnstileToken", () => {
       success: false,
       errorCodes: ["invalid-input-response"],
     });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a non-2xx response once", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(siteverifyResponse({}, false))
+      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "token" })).resolves.toMatchObject({
+      enabled: true,
+      success: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries invalid Siteverify JSON once", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: vi.fn().mockRejectedValue(new SyntaxError("Invalid JSON")),
+      })
+      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "token" })).resolves.toMatchObject({
+      enabled: true,
+      success: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries a Siteverify internal error once", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        siteverifyResponse({ success: false, "error-codes": ["internal-error"] }),
+      )
+      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "token" })).resolves.toMatchObject({
+      enabled: true,
+      success: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails closed after two transport failures with one idempotency key", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("network unavailable"));
+    vi.stubGlobal("fetch", fetchMock);
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(verifyTurnstileToken({ token: "token" })).resolves.toEqual({
+      enabled: true,
+      success: false,
+      errorCodes: ["internal-error"],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const firstBody = fetchMock.mock.calls[0][1].body as FormData;
+    const secondBody = fetchMock.mock.calls[1][1].body as FormData;
+    expect(secondBody.get("idempotency_key")).toBe(firstBody.get("idempotency_key"));
   });
 
   it("returns success false when the hostname does not match the expected hostname", async () => {
@@ -141,12 +222,12 @@ describe("verifyTurnstileToken", () => {
     process.env.TURNSTILE_EXPECTED_HOSTNAME = "berryon.art";
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        json: vi.fn().mockResolvedValue({
+      vi.fn().mockResolvedValue(
+        siteverifyResponse({
           success: true,
           hostname: "evil.example",
         }),
-      }),
+      ),
     );
     const { verifyTurnstileToken } = await importService();
 
@@ -166,9 +247,7 @@ describe("verifyTurnstileToken", () => {
     process.env.FRONTEND_URL = "https://app.berryon.art";
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        json: vi.fn().mockResolvedValue({ success: true, hostname: "app.berryon.art" }),
-      }),
+      vi.fn().mockResolvedValue(siteverifyResponse({ success: true, hostname: "app.berryon.art" })),
     );
     const { verifyTurnstileToken } = await importService();
 
@@ -182,13 +261,13 @@ describe("verifyTurnstileToken", () => {
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        json: vi.fn().mockResolvedValue({
+      vi.fn().mockResolvedValue(
+        siteverifyResponse({
           success: true,
           hostname: "berryon.art",
           action: "login",
         }),
-      }),
+      ),
     );
     const { verifyTurnstileToken } = await importService();
 
