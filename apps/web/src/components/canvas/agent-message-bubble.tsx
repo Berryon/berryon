@@ -5,11 +5,13 @@ import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
+  ArrowsOutIcon,
   CaretRightIcon,
   CheckCircleIcon,
   CircleNotchIcon,
   ClockIcon,
   CopyIcon,
+  DownloadSimpleIcon,
   FileTextIcon,
   ImageIcon,
   VideoCameraIcon,
@@ -20,6 +22,7 @@ import type {
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
 } from "@repo/shared";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -33,7 +36,8 @@ import {
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
 import { MediaPlaceholder } from "./media-placeholder";
-
+import { downloadTaskResult } from "./task-center/task-media-actions";
+import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
 type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
 type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];
 type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
@@ -41,7 +45,6 @@ type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
   | Extract<AgentMessageSegment, { type: "generation_task" }>
   | Extract<AgentMessageSegment, { type: "text" }>;
-
 function isVisibleAssistantSegment(
   segment: AgentMessageSegment,
 ): segment is VisibleAssistantSegment {
@@ -51,7 +54,6 @@ function isVisibleAssistantSegment(
     (segment.type === "text" && segment.content.trim().length > 0)
   );
 }
-
 function UserReferenceChip({ item }: { item: AgentMessageReferenceItem }) {
   const { t } = useTranslation("canvas");
   const label = item.label || t("chat.referenceImageLabel");
@@ -85,7 +87,6 @@ function UserReferenceChip({ item }: { item: AgentMessageReferenceItem }) {
     </span>
   );
 }
-
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const { t } = useTranslation("canvas");
@@ -207,9 +208,9 @@ function GenerationPromptPopover({ prompt }: { prompt: string }) {
     </Popover>
   );
 }
-
 function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskSegment }) {
   const { t } = useTranslation("canvas");
+  const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
   const isVideo = task.mediaType === "video";
   const isActive = task.status === "queued" || task.status === "running";
   const title = t(isVideo ? "chat.generationTask.videoTitle" : "chat.generationTask.imageTitle");
@@ -253,7 +254,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
             <div
               key={result.mediaId}
               className={cn(
-                "max-h-[320px] overflow-hidden rounded-[10px] border border-border/50 bg-background/70",
+                "group relative max-h-[320px] overflow-hidden rounded-[10px] border border-border/50 bg-background/70",
                 getAgentTaskResultTileClass(results.length, index),
               )}
               style={{ aspectRatio: getAgentTaskResultAspectRatio(result, task) }}
@@ -277,6 +278,30 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
                   decoding="async"
                 />
               )}
+              <div className="absolute right-1.5 top-1.5 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  title={t("rail.taskCenter.openPreview", { index: index + 1 })}
+                  aria-label={t("rail.taskCenter.openPreview", { index: index + 1 })}
+                  className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur hover:bg-accent"
+                  onClick={() => setPreviewMediaId(result.mediaId)}
+                >
+                  <ArrowsOutIcon className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  title={t("rail.preview.download")}
+                  aria-label={t("rail.preview.download")}
+                  className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur hover:bg-accent"
+                  onClick={() => void downloadTaskResult(result, index)}
+                >
+                  <DownloadSimpleIcon className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           ))}
         </div>
@@ -289,10 +314,17 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
       ) : null}
 
       {task.prompt ? <GenerationPromptPopover prompt={task.prompt} /> : null}
+      <TaskResultPreviewDialog
+        open={previewMediaId !== null}
+        results={results}
+        selectedMediaId={previewMediaId}
+        onOpenChange={(open) => !open && setPreviewMediaId(null)}
+        onSelectMedia={setPreviewMediaId}
+        onDownload={(result, index) => void downloadTaskResult(result, index)}
+      />
     </div>
   );
 }
-
 export function MessageBubble({ message }: { message: ChatMessage }) {
   const { t } = useTranslation("canvas");
   const isUser = message.role === "user";

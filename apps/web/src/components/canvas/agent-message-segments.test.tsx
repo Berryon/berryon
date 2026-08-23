@@ -127,6 +127,8 @@ test("assistant message renders generated image result inside the same message b
   assert.match(html, /data:image\/svg\+xml,/);
   assert.match(html, /object-contain/);
   assert.match(html, /aspect-ratio:1200 \/ 900/);
+  assert.match(html, /aria-label="Open result 1"/);
+  assert.match(html, /aria-label="Download"/);
   assert.doesNotMatch(html, /Generated image/);
 });
 
@@ -140,6 +142,7 @@ test("assistant message renders batch image outputs inside one task card", async
   assert.match(html, /col-span-2/);
   assert.equal((html.match(/data:image\/svg\+xml,/g) ?? []).length, 3);
   assert.equal((html.match(/aspect-ratio:1200 \/ 900/g) ?? []).length, 3);
+  assert.equal((html.match(/aria-label="Open result [123]"/g) ?? []).length, 3);
 });
 
 test("assistant message renders generation failure state inside the message bubble", async () => {

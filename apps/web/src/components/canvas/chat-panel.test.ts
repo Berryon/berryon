@@ -375,6 +375,8 @@ test("agent generation task cards preserve output ratios without cropping media"
   assert.match(source, /frameWidth="100%"/);
   assert.doesNotMatch(source, /animate-pulse bg-\[linear-gradient/);
   assert.match(source, /object-contain/);
+  assert.match(source, /TaskResultPreviewDialog/);
+  assert.match(source, /downloadTaskResult/);
 });
 
 test("chat panel hydrates Agent Runtime v2 events when a project is open", () => {
