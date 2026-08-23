@@ -60,21 +60,10 @@ function resolveApiUrl(): string {
 
 const apiUrl = resolveApiUrl();
 
-function resolveAppVersion(): string {
-  if (process.env.VITE_APP_VERSION) return process.env.VITE_APP_VERSION;
-
-  try {
-    return execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-      encoding: "utf-8",
-      timeout: 3000,
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return "dev";
-  }
-}
-
-const appVersion = resolveAppVersion();
+// Generated once per build and embedded in both the bundle and version.json.
+// This must not depend on Git metadata being available in the hosting environment.
+const builtAt = new Date().toISOString();
+const appVersion = builtAt;
 
 // Expose derived VITE_API_URL to client code via import.meta.env
 if (!process.env.VITE_API_URL) {
@@ -124,8 +113,7 @@ export default defineConfig(({ command }) => {
             source: `${JSON.stringify(
               {
                 version: appVersion,
-                commit: appVersion,
-                builtAt: new Date().toISOString(),
+                builtAt,
               },
               null,
               2,

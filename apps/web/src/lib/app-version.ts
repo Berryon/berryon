@@ -1,6 +1,5 @@
 export interface AppVersionManifest {
   version: string;
-  commit?: string;
   builtAt?: string;
 }
 

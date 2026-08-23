@@ -1,5 +1,6 @@
 import {
   APP_VERSION,
+  APP_VERSION_CHECK_INTERVAL_MS,
   type AppVersionManifest,
   buildAppVersionUrl,
   hasNewAppVersion,
@@ -101,12 +102,14 @@ export function UpdateNotifier() {
     }
 
     void checkForUpdate();
+    const intervalId = window.setInterval(checkForUpdate, APP_VERSION_CHECK_INTERVAL_MS);
     window.addEventListener("focus", checkForUpdate);
     window.addEventListener("online", checkForUpdate);
     document.addEventListener("visibilitychange", checkWhenVisible);
 
     return () => {
       abortControllerRef.current?.abort();
+      window.clearInterval(intervalId);
       window.removeEventListener("focus", checkForUpdate);
       window.removeEventListener("online", checkForUpdate);
       document.removeEventListener("visibilitychange", checkWhenVisible);
