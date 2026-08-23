@@ -8,4 +8,12 @@ describe("Turnstile rollback switch", () => {
     expect(source).toContain("if (!env.TURNSTILE_ENABLED) return next();");
     expect(source).toMatch(/requiresSignupVerification =\s+env\.TURNSTILE_ENABLED/);
   });
+
+  it("validates generation once before Cloudflare pre-clearance protects API commands", () => {
+    expect(source).toContain(
+      'baseApp.post("/api/turnstile/generation", requireTurnstile("generation")',
+    );
+    expect(source).not.toContain("const generationTurnstileRoutes =");
+    expect(source).toContain("const marketingGenerationTurnstileRoutes");
+  });
 });

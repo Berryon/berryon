@@ -10,20 +10,24 @@ const generationHeadersSource = readFileSync(
 );
 const envSource = readFileSync(resolve(import.meta.dirname, "../../env.ts"), "utf8");
 
-test("Turnstile stays disabled by default while retaining the guarded integration", () => {
+test("generation uses persistent pre-clearance instead of a token per command", () => {
   assert.match(widgetSource, /appearance: "interaction-only"/);
   assert.doesNotMatch(widgetSource, /setTimeout|verification timed out/);
+  assert.match(widgetSource, /generationClearancePromise/);
+  assert.match(widgetSource, /\/api\/turnstile\/generation/);
+  assert.match(widgetSource, /left-1\/2 top-1\/2/);
   assert.match(envSource, /VITE_TURNSTILE_ENABLED/);
   assert.match(envSource, /default\("false"\)/);
   assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_ENABLED/);
-  assert.match(generationHeadersSource, /"CF-Turnstile-Response": turnstileToken/);
+  assert.match(generationHeadersSource, /ensureGenerationTurnstileClearance/);
+  assert.doesNotMatch(generationHeadersSource, /CF-Turnstile-Response/);
   assert.doesNotMatch(generationHeadersSource, /generation-tickets|Generation-Ticket/);
 });
 
 test("a failed Turnstile script load can be retried", () => {
   const loaderSource = widgetSource.slice(
     widgetSource.indexOf("function loadTurnstileScript"),
-    widgetSource.indexOf("export async function executeTurnstileOnce"),
+    widgetSource.indexOf("async function verifyGenerationToken"),
   );
 
   assert.match(loaderSource, /scriptPromise\.catch/);

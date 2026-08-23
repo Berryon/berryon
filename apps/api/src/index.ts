@@ -10,7 +10,7 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT, getClientIp } from "./lib/rate-limit";
-import { errors } from "./lib/response";
+import { errors, ok } from "./lib/response";
 import {
   SIGNUP_REWARD_EVENT_COOKIE,
   consumeValidPendingSignupRewardEvent,
@@ -183,25 +183,18 @@ baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
 // Inject services into context for dependency injection
 baseApp.use("*", servicesMiddleware());
 
-const generationTurnstileRoutes = [
-  "/api/agent/chat",
-  "/api/ai-images/decompose",
-  "/api/ai-images/edit-video",
-  "/api/ai-images/expand",
-  "/api/ai-images/generate",
-  "/api/ai-images/inpaint",
-  "/api/ai-images/remove-background",
-  "/api/ai-images/upscale",
-  "/api/ai-images/video",
-  "/api/generation-tasks/retry",
-  "/api/generation-tasks/submit",
+baseApp.post("/api/turnstile/generation", requireTurnstile("generation"), (c) =>
+  ok(c, { verified: true }),
+);
+
+const marketingGenerationTurnstileRoutes = [
   "/api/marketing-tools/generate",
   "/api/marketing-tools/layerize",
   "/api/marketing-tools/remove-background",
   "/api/marketing-tools/upscale",
 ] as const;
 
-for (const path of generationTurnstileRoutes) {
+for (const path of marketingGenerationTurnstileRoutes) {
   baseApp.use(path, requireTurnstile("generation"));
 }
 

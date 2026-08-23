@@ -6,6 +6,7 @@ const TURNSTILE_SCRIPT_SRC =
 const TURNSTILE_SCRIPT_ID = "cloudflare-turnstile-script";
 
 let turnstileScriptPromise: Promise<void> | null = null;
+let generationClearancePromise: Promise<void> | null = null;
 
 type TurnstileRenderOptions = {
   sitekey: string;
@@ -97,44 +98,71 @@ function loadTurnstileScript(): Promise<void> {
   return retryablePromise;
 }
 
-export async function executeTurnstileOnce(siteKey: string, action: string) {
-  if (!siteKey) return undefined;
+async function verifyGenerationToken(apiUrl: string, token: string) {
+  const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
+    method: "POST",
+    credentials: "include",
+    headers: { "CF-Turnstile-Response": token },
+  });
+  if (!response.ok) throw new Error("Turnstile verification failed");
+}
+
+async function createGenerationClearance(siteKey: string, apiUrl: string) {
+  if (!siteKey) throw new Error("Turnstile is not configured");
 
   await loadTurnstileScript();
   const turnstile = window.turnstile;
   if (!turnstile) throw new Error("Turnstile is not ready");
 
   const container = document.createElement("div");
-  container.className = "fixed bottom-4 right-4 z-[9999]";
+  container.className = "fixed left-1/2 top-1/2 z-[9999] -translate-x-1/2 -translate-y-1/2";
   document.body.appendChild(container);
 
-  return new Promise<string>((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
     let widgetId: string | null = null;
+    let verified = false;
     const cleanup = () => {
       if (widgetId) turnstile.remove(widgetId);
       container.remove();
     };
     const fail = (message: string) => {
       cleanup();
+      generationClearancePromise = null;
       reject(new Error(message));
     };
 
     widgetId = turnstile.render(container, {
       sitekey: siteKey,
-      action,
+      action: "generation",
       theme: "auto",
       execution: "execute",
       appearance: "interaction-only",
       callback: (token) => {
-        cleanup();
-        resolve(token);
+        void verifyGenerationToken(apiUrl, token)
+          .then(() => {
+            if (!verified) {
+              verified = true;
+              resolve();
+            }
+          })
+          .catch(() => fail("Turnstile verification failed"));
       },
-      "expired-callback": () => fail("Turnstile verification expired"),
+      "expired-callback": () => undefined,
       "error-callback": () => fail("Turnstile verification failed"),
       "unsupported-callback": () => fail("Turnstile is not supported"),
     });
     turnstile.execute(widgetId);
   });
+}
+
+export function ensureGenerationTurnstileClearance(siteKey: string, apiUrl: string) {
+  if (!generationClearancePromise) {
+    generationClearancePromise = createGenerationClearance(siteKey, apiUrl).catch((error) => {
+      generationClearancePromise = null;
+      throw error;
+    });
+  }
+  return generationClearancePromise;
 }
 
 export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(

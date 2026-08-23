@@ -1,13 +1,12 @@
-import { executeTurnstileOnce } from "@/components/auth/turnstile-widget";
+import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { env } from "@/env";
 
 export async function generationCommandHeaders() {
-  const turnstileToken = env.VITE_TURNSTILE_ENABLED
-    ? await executeTurnstileOnce(env.VITE_TURNSTILE_SITE_KEY, "generation")
-    : undefined;
+  if (env.VITE_TURNSTILE_ENABLED) {
+    await ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL);
+  }
 
   return {
-    ...(turnstileToken ? { "CF-Turnstile-Response": turnstileToken } : {}),
     "Idempotency-Key": crypto.randomUUID(),
   };
 }
