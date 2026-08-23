@@ -1,4 +1,4 @@
-import type { EditVideo } from "@repo/shared";
+import type { AIProvider, EditVideo } from "@repo/shared";
 import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
@@ -83,7 +83,7 @@ interface CreateTaskRunnerOptions {
     IR2Service,
     "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete"
   >;
-  providerConcurrency: number;
+  providerConcurrency: Readonly<Record<AIProvider, number>>;
   logger?: Pick<Console, "log">;
 }
 
@@ -130,8 +130,18 @@ async function cleanupUploadedAssets(keys: string[], r2Service: Pick<IR2Service,
 }
 
 export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
-  const gate = new ConcurrencyGate(Math.max(1, options.providerConcurrency));
+  const providerGates: Record<AIProvider, ConcurrencyGate> = {
+    fal: new ConcurrencyGate(Math.max(1, options.providerConcurrency.fal)),
+    apimart: new ConcurrencyGate(Math.max(1, options.providerConcurrency.apimart)),
+  };
   const logger = options.logger ?? console;
+
+  const runProviderTask = <T>(task: ClaimedTaskExecutionPayload, fn: () => Promise<T>) => {
+    if (task.provider !== "fal" && task.provider !== "apimart") {
+      throw new Error(`Unsupported generation provider: ${task.provider ?? "missing"}`);
+    }
+    return providerGates[task.provider].run(fn);
+  };
 
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
     const startedAt = Date.now();
@@ -142,7 +152,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       let generation: GenerateMultipleImagesResult;
 
       try {
-        generation = await gate.run(async () => {
+        generation = await runProviderTask(task, async () => {
           if (tagged.operation === "upscale") {
             const result = await options.aiService.upscaleImage({
               imageData: tagged.payload.imageData,
@@ -323,7 +333,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       let generation: GenerateVideoResult;
 
       try {
-        generation = await gate.run(() =>
+        generation = await runProviderTask(task, () =>
           options.aiService.editVideo({
             ...request,
             onProviderRequestId: providerRequest.record,
@@ -387,7 +397,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
     let generation: GenerateVideoResult;
 
     try {
-      generation = await gate.run(() =>
+      generation = await runProviderTask(task, () =>
         options.aiService.generateVideo({
           ...request,
           onProviderRequestId: providerRequest.record,

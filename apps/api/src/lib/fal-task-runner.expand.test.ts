@@ -48,7 +48,7 @@ describe("fal-task-runner expand", () => {
     const runner = createFalTaskRunner({
       aiService,
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(

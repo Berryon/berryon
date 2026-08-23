@@ -25,7 +25,8 @@ interface WorkerEnv {
   GENERATION_WORKER_POLL_INTERVAL_MS?: string;
   GENERATION_TASK_STALE_AFTER_MS?: string;
   GENERATION_TASK_HEARTBEAT_INTERVAL_MS?: string;
-  GENERATION_PROVIDER_CONCURRENCY?: string;
+  FAL_PROVIDER_CONCURRENCY?: string;
+  APIMART_PROVIDER_CONCURRENCY?: string;
   LEGACY_GENERATION_CLAIMS_ENABLED?: boolean;
   LEGACY_PAYMENT_NOTIFICATIONS_ENABLED?: boolean;
   FEISHU_PAYMENT_WEBHOOK_URL?: string;
@@ -37,7 +38,8 @@ type NumberSettingKey =
   | "GENERATION_WORKER_POLL_INTERVAL_MS"
   | "GENERATION_TASK_STALE_AFTER_MS"
   | "GENERATION_TASK_HEARTBEAT_INTERVAL_MS"
-  | "GENERATION_PROVIDER_CONCURRENCY";
+  | "FAL_PROVIDER_CONCURRENCY"
+  | "APIMART_PROVIDER_CONCURRENCY";
 
 function getNumberSetting(env: WorkerEnv, name: NumberSettingKey, fallback: number) {
   const rawValue = env[name];
@@ -74,11 +76,16 @@ function waitForAbort(signal?: AbortSignal) {
 export async function startWorker(env: WorkerEnv) {
   getDb();
 
-  const concurrency = getNumberSetting(env, "GENERATION_WORKER_CONCURRENCY", 10);
+  const falProviderConcurrency = getNumberSetting(env, "FAL_PROVIDER_CONCURRENCY", 10);
+  const apimartProviderConcurrency = getNumberSetting(env, "APIMART_PROVIDER_CONCURRENCY", 500);
+  const concurrency = getNumberSetting(
+    env,
+    "GENERATION_WORKER_CONCURRENCY",
+    falProviderConcurrency + apimartProviderConcurrency,
+  );
   const pollIntervalMs = getNumberSetting(env, "GENERATION_WORKER_POLL_INTERVAL_MS", 2_000);
   const staleAfterMs = getNumberSetting(env, "GENERATION_TASK_STALE_AFTER_MS", 60_000);
   const heartbeatIntervalMs = getNumberSetting(env, "GENERATION_TASK_HEARTBEAT_INTERVAL_MS", 5_000);
-  const providerConcurrency = getNumberSetting(env, "GENERATION_PROVIDER_CONCURRENCY", 8);
 
   const generationClaimsEnabled = env.LEGACY_GENERATION_CLAIMS_ENABLED ?? true;
   const paymentNotificationsEnabled = env.LEGACY_PAYMENT_NOTIFICATIONS_ENABLED ?? true;
@@ -99,7 +106,7 @@ export async function startWorker(env: WorkerEnv) {
   process.once("SIGINT", () => requestShutdown("SIGINT"));
 
   console.log(
-    `[Worker] Starting with concurrency=${concurrency}, providerConcurrency=${providerConcurrency}, poll=${pollIntervalMs}ms, stale=${staleAfterMs}ms`,
+    `[Worker] Starting with concurrency=${concurrency}, falConcurrency=${falProviderConcurrency}, apimartConcurrency=${apimartProviderConcurrency}, poll=${pollIntervalMs}ms, stale=${staleAfterMs}ms`,
   );
   console.log("[Worker] Runtime configuration", {
     database: getDatabaseLogTarget(env.DATABASE_URL),
@@ -115,7 +122,10 @@ export async function startWorker(env: WorkerEnv) {
         const runTask = createFalTaskRunner({
           aiService: getDefaultAIService(),
           r2Service: getDefaultR2Service(),
-          providerConcurrency,
+          providerConcurrency: {
+            fal: falProviderConcurrency,
+            apimart: apimartProviderConcurrency,
+          },
         });
         return runWorkerLoop({
           repository,

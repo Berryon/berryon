@@ -41,7 +41,7 @@ describe("fal-task-runner", () => {
     const runner = createFalTaskRunner({
       aiService: new MockAIService(),
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(
@@ -109,7 +109,7 @@ describe("fal-task-runner", () => {
     const runner = createFalTaskRunner({
       aiService,
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await runner({
@@ -174,7 +174,7 @@ describe("fal-task-runner", () => {
     const runner = createFalTaskRunner({
       aiService,
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(
@@ -251,7 +251,7 @@ describe("fal-task-runner", () => {
     const runner = createFalTaskRunner({
       aiService,
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(
@@ -312,7 +312,7 @@ describe("fal-task-runner", () => {
     const runner = createFalTaskRunner({
       aiService,
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(
@@ -402,7 +402,7 @@ describe("fal-task-runner", () => {
     const runner = createFalTaskRunner({
       aiService: new MockAIService(),
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(
@@ -463,7 +463,7 @@ describe("fal-task-runner", () => {
     const runner = createFalTaskRunner({
       aiService: new MockAIService(),
       r2Service,
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(

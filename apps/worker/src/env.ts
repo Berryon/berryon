@@ -21,7 +21,8 @@ const workerEnvSchema = z.object({
   GENERATION_WORKER_POLL_INTERVAL_MS: z.string().optional(),
   GENERATION_TASK_STALE_AFTER_MS: z.string().optional(),
   GENERATION_TASK_HEARTBEAT_INTERVAL_MS: z.string().optional(),
-  GENERATION_PROVIDER_CONCURRENCY: z.string().optional(),
+  FAL_PROVIDER_CONCURRENCY: z.string().optional(),
+  APIMART_PROVIDER_CONCURRENCY: z.string().optional(),
   // Cutover controls. Keep the legacy process deployed during the rollback
   // window while disabling either polling responsibility independently.
   LEGACY_GENERATION_CLAIMS_ENABLED: z

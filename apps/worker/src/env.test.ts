@@ -27,6 +27,19 @@ describe("worker environment", () => {
     });
   });
 
+  it("passes provider-specific concurrency limits through to the API worker", () => {
+    expect(
+      validateWorkerEnv({
+        ...baseEnv,
+        FAL_PROVIDER_CONCURRENCY: "10",
+        APIMART_PROVIDER_CONCURRENCY: "500",
+      }),
+    ).toMatchObject({
+      FAL_PROVIDER_CONCURRENCY: "10",
+      APIMART_PROVIDER_CONCURRENCY: "500",
+    });
+  });
+
   it("accepts a partial Feishu pair without aborting generation-worker startup", () => {
     expect(
       validateWorkerEnv({

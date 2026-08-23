@@ -313,7 +313,7 @@ describe("AI Image Decompose Route", () => {
       const runner = createFalTaskRunner({
         aiService,
         r2Service,
-        providerConcurrency: 1,
+        providerConcurrency: { fal: 1, apimart: 1 },
       });
 
       const result = await runner(claimed);
@@ -365,7 +365,7 @@ describe("AI Image Decompose Route", () => {
       const runner = createFalTaskRunner({
         aiService,
         r2Service,
-        providerConcurrency: 1,
+        providerConcurrency: { fal: 1, apimart: 1 },
       });
 
       const result = await runner(claimed);

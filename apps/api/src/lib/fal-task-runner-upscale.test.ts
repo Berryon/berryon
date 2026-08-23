@@ -59,7 +59,7 @@ describe("fal-task-runner upscale", () => {
     const runner = createFalTaskRunner({
       aiService,
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(
@@ -127,7 +127,7 @@ describe("fal-task-runner upscale", () => {
     const runner = createFalTaskRunner({
       aiService,
       r2Service: new MockR2Service(),
-      providerConcurrency: 1,
+      providerConcurrency: { fal: 1, apimart: 1 },
     });
 
     await expect(
