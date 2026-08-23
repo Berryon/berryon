@@ -1,5 +1,6 @@
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
 import {
   submitBackgroundRemovalTask,
@@ -9,7 +10,6 @@ import {
   submitVideoEditTask,
   submitVideoTask,
 } from "@/lib/generation-task-submissions";
-import { generationCommandHeaders } from "@/lib/generation-ticket";
 import { queryClient } from "@/lib/query-client";
 import type {
   DecomposeImageRequest,
@@ -453,7 +453,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       const body = { requestId: crypto.randomUUID(), taskIds };
       const response = await api.api["generation-tasks"].retry.$post(
         { json: body },
-        { headers: await generationCommandHeaders("tasks-retry", body) },
+        { headers: await generationCommandHeaders() },
       );
       const json = await response.json();
 

@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
-import { generationCommandHeaders } from "@/lib/generation-ticket";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import type {
   ApiFailure,
   ApiSuccess,
@@ -29,7 +29,7 @@ export async function submitImageTask(input: GenerateImage) {
   return readTask(
     await api.api["ai-images"].generate.$post(
       { json: input },
-      { headers: await generationCommandHeaders("image-generate", input) },
+      { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:actionBar.generateFailed"),
   );
@@ -39,7 +39,7 @@ export async function submitVideoTask(input: GenerateVideo) {
   return readTask(
     await api.api["ai-images"].video.$post(
       { json: input },
-      { headers: await generationCommandHeaders("video-generate", input) },
+      { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:actionBar.generateVideoFailed"),
   );
@@ -49,7 +49,7 @@ export async function submitVideoEditTask(input: EditVideo) {
   return readTask(
     await api.api["ai-images"]["edit-video"].$post(
       { json: input },
-      { headers: await generationCommandHeaders("video-edit", input) },
+      { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:actionBar.videoEdit.failed"),
   );
@@ -59,7 +59,7 @@ export async function submitUpscaleTask(input: UpscaleImage) {
   return readTask(
     await api.api["ai-images"].upscale.$post(
       { json: input },
-      { headers: await generationCommandHeaders("image-upscale", input) },
+      { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:floatingToolbar.upscaleFailed"),
   );
@@ -69,7 +69,7 @@ export async function submitBackgroundRemovalTask(input: RemoveBackgroundImage) 
   return readTask(
     await api.api["ai-images"]["remove-background"].$post(
       { json: input },
-      { headers: await generationCommandHeaders("image-remove-background", input) },
+      { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
   );
@@ -79,7 +79,7 @@ export async function submitDecomposeTask(input: DecomposeImageRequest) {
   return readTask(
     await api.api["ai-images"].decompose.$post(
       { json: input },
-      { headers: await generationCommandHeaders("image-decompose", input) },
+      { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:floatingToolbar.decomposeFailed"),
   );
@@ -89,7 +89,7 @@ export async function submitExpandTask(input: ExpandImage) {
   return readTask(
     await api.api["ai-images"].expand.$post(
       { json: input },
-      { headers: await generationCommandHeaders("image-expand", input) },
+      { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:floatingToolbar.expandFailed"),
   );

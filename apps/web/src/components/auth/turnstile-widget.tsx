@@ -4,7 +4,6 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 
 const TURNSTILE_SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const TURNSTILE_SCRIPT_ID = "cloudflare-turnstile-script";
-const TURNSTILE_EXECUTE_TIMEOUT_MS = 20_000;
 
 let turnstileScriptPromise: Promise<void> | null = null;
 
@@ -17,7 +16,6 @@ type TurnstileRenderOptions = {
   callback: (token: string) => void;
   "expired-callback": () => void;
   "error-callback": () => void;
-  "timeout-callback": () => void;
   "unsupported-callback": () => void;
 };
 
@@ -57,7 +55,6 @@ type PendingExecution = {
   promise: Promise<string>;
   resolve: (token: string) => void;
   reject: (error: Error) => void;
-  timeoutId: number;
 };
 
 function loadTurnstileScript(): Promise<void> {
@@ -112,7 +109,6 @@ export async function executeTurnstileOnce(siteKey: string, action: string) {
   return new Promise<string>((resolve, reject) => {
     let widgetId: string | null = null;
     const cleanup = () => {
-      window.clearTimeout(timeoutId);
       if (widgetId) turnstile.remove(widgetId);
       container.remove();
     };
@@ -120,10 +116,6 @@ export async function executeTurnstileOnce(siteKey: string, action: string) {
       cleanup();
       reject(new Error(message));
     };
-    const timeoutId = window.setTimeout(
-      () => fail("Turnstile verification timed out"),
-      TURNSTILE_EXECUTE_TIMEOUT_MS,
-    );
 
     widgetId = turnstile.render(container, {
       sitekey: siteKey,
@@ -137,7 +129,6 @@ export async function executeTurnstileOnce(siteKey: string, action: string) {
       },
       "expired-callback": () => fail("Turnstile verification expired"),
       "error-callback": () => fail("Turnstile verification failed"),
-      "timeout-callback": () => fail("Turnstile verification timed out"),
       "unsupported-callback": () => fail("Turnstile is not supported"),
     });
     turnstile.execute(widgetId);
@@ -169,7 +160,6 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       const pending = pendingExecutionRef.current;
       if (!pending) return;
 
-      window.clearTimeout(pending.timeoutId);
       pendingExecutionRef.current = null;
     }, []);
 
@@ -242,7 +232,6 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         callback: handleToken,
         "expired-callback": handleExpire,
         "error-callback": handleFailure,
-        "timeout-callback": handleFailure,
         "unsupported-callback": handleFailure,
       });
 
@@ -296,16 +285,11 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
             resolvePending = resolve;
             rejectPending = reject;
           });
-          const timeoutId = window.setTimeout(() => {
-            rejectPendingExecution("Turnstile verification timed out");
-            onError();
-          }, TURNSTILE_EXECUTE_TIMEOUT_MS);
 
           pendingExecutionRef.current = {
             promise,
             resolve: resolvePending,
             reject: rejectPending,
-            timeoutId,
           };
 
           try {
@@ -323,7 +307,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         },
         reset,
       }),
-      [clearPendingExecution, onError, rejectPendingExecution, renderTurnstile, reset],
+      [clearPendingExecution, renderTurnstile, reset],
     );
 
     return (

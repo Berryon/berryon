@@ -1,7 +1,7 @@
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { generationCommandHeaders } from "@/lib/generation-ticket";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import {
   createPlaceholderShape,
   removePlaceholderShape,
@@ -110,7 +110,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
       };
       const response = await api.api["ai-images"].generate.$post(
         { json: body },
-        { headers: await generationCommandHeaders("image-generate", body) },
+        { headers: await generationCommandHeaders() },
       );
 
       const json = await response.json();

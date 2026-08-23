@@ -16,11 +16,11 @@ import {
   hasValidPendingSignupRewardEvent,
 } from "./lib/reward-event-service";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
-import { requireGenerationTicket } from "./middleware/generation-ticket";
 import { rejectBlockedIp } from "./middleware/ip-block";
 import { ipRateLimit } from "./middleware/rate-limit";
 import { requestLogging } from "./middleware/request-logging";
 import { servicesMiddleware } from "./middleware/services";
+import { requireTurnstile } from "./middleware/turnstile";
 import adminRoute from "./routes/admin";
 import adminShowcaseRoute from "./routes/admin-showcase";
 import agentRoute from "./routes/agent/index";
@@ -33,7 +33,6 @@ import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
 import generationTasksRoute from "./routes/generation-tasks";
-import generationTicketsRoute from "./routes/generation-tickets";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
@@ -179,26 +178,26 @@ baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
 // Inject services into context for dependency injection
 baseApp.use("*", servicesMiddleware());
 
-const generationTicketRoutes = {
-  "/api/agent/chat": "agent-chat",
-  "/api/ai-images/decompose": "image-decompose",
-  "/api/ai-images/edit-video": "video-edit",
-  "/api/ai-images/expand": "image-expand",
-  "/api/ai-images/generate": "image-generate",
-  "/api/ai-images/inpaint": "image-inpaint",
-  "/api/ai-images/remove-background": "image-remove-background",
-  "/api/ai-images/upscale": "image-upscale",
-  "/api/ai-images/video": "video-generate",
-  "/api/generation-tasks/retry": "tasks-retry",
-  "/api/generation-tasks/submit": "tasks-submit",
-  "/api/marketing-tools/generate": "marketing-generate",
-  "/api/marketing-tools/layerize": "marketing-layerize",
-  "/api/marketing-tools/remove-background": "marketing-remove-background",
-  "/api/marketing-tools/upscale": "marketing-upscale",
-} as const;
+const generationTurnstileRoutes = [
+  "/api/agent/chat",
+  "/api/ai-images/decompose",
+  "/api/ai-images/edit-video",
+  "/api/ai-images/expand",
+  "/api/ai-images/generate",
+  "/api/ai-images/inpaint",
+  "/api/ai-images/remove-background",
+  "/api/ai-images/upscale",
+  "/api/ai-images/video",
+  "/api/generation-tasks/retry",
+  "/api/generation-tasks/submit",
+  "/api/marketing-tools/generate",
+  "/api/marketing-tools/layerize",
+  "/api/marketing-tools/remove-background",
+  "/api/marketing-tools/upscale",
+] as const;
 
-for (const [path, action] of Object.entries(generationTicketRoutes)) {
-  baseApp.use(path, requireGenerationTicket(action));
+for (const path of generationTurnstileRoutes) {
+  baseApp.use(path, requireTurnstile("generation"));
 }
 
 /**
@@ -228,7 +227,6 @@ const app = baseApp
   .route("/api/marketing-tools", marketingToolsRoute)
   .route("/api/brand-briefs", brandBriefsRoute)
   .route("/api/generation-tasks", generationTasksRoute)
-  .route("/api/generation-tickets", generationTicketsRoute)
   .route("/api/checkout", checkoutRoute)
   .route("/api/dev", devRoute)
   .route("/api/orders", ordersRoute)

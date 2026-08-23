@@ -6,7 +6,7 @@
  */
 
 import { env } from "@/env";
-import { generationCommandHeaders } from "@/lib/generation-ticket";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { useAgentStore } from "@/stores/use-agent-store";
 import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
@@ -65,7 +65,7 @@ export async function sendAgentMessage({
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(await generationCommandHeaders("agent-chat", body)),
+        ...(await generationCommandHeaders()),
       },
       credentials: "include",
       signal: abortController.signal,

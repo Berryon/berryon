@@ -50,7 +50,6 @@ export * from "./schemas/feedback";
 
 // Generation task schemas
 export * from "./schemas/generation-task";
-export * from "./schemas/generation-ticket";
 export * from "./schemas/generation-task-payload";
 
 // Referral config

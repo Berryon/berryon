@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
-import { generationCommandHeaders } from "@/lib/generation-ticket";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { create } from "zustand";
 import type { EditMode } from "./ai-store-constants";
 import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
@@ -219,7 +219,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       const body = { projectId, prompt, imageData, maskData };
       const response = await api.api["ai-images"].inpaint.$post(
         { json: body },
-        { headers: await generationCommandHeaders("image-inpaint", body) },
+        { headers: await generationCommandHeaders() },
       );
 
       const json = await response.json();
