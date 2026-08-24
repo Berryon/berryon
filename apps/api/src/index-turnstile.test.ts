@@ -11,7 +11,7 @@ describe("Turnstile rollback switch", () => {
 
   it("validates generation once before Cloudflare pre-clearance protects API commands", () => {
     expect(source).toContain(
-      'baseApp.post("/api/turnstile/generation", requireTurnstile("generation")',
+      'baseApp.post("/api/turnstile/generation", requireTurnstile("generation", true)',
     );
     expect(source).not.toContain("const generationTurnstileRoutes =");
     expect(source).toContain("const marketingGenerationTurnstileRoutes");

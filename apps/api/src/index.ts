@@ -183,7 +183,7 @@ baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
 // Inject services into context for dependency injection
 baseApp.use("*", servicesMiddleware());
 
-baseApp.post("/api/turnstile/generation", requireTurnstile("generation"), (c) =>
+baseApp.post("/api/turnstile/generation", requireTurnstile("generation", true), (c) =>
   ok(c, { verified: true }),
 );
 

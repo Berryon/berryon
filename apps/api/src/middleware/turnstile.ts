@@ -3,7 +3,7 @@ import { getClientIp } from "../lib/rate-limit";
 import { errors } from "../lib/response";
 import { verifyTurnstileToken } from "../lib/turnstile-service";
 
-export function requireTurnstile(expectedAction: string): MiddlewareHandler {
+export function requireTurnstile(expectedAction: string, forceEnabled?: true): MiddlewareHandler {
   return async (c, next) => {
     if (c.req.method !== "POST") return next();
 
@@ -11,6 +11,7 @@ export function requireTurnstile(expectedAction: string): MiddlewareHandler {
       token: c.req.header("cf-turnstile-response") ?? "",
       remoteIp: getClientIp(c.req.raw.headers),
       expectedAction,
+      forceEnabled,
     });
     if (result.errorCodes?.includes("internal-error")) {
       return errors.serviceUnavailable(c, "Turnstile verification temporarily unavailable");

@@ -47,6 +47,21 @@ describe("verifyTurnstileToken", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("can verify a scoped flow while the global gate is disabled", async () => {
+    process.env.TURNSTILE_ENABLED = "false";
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { verifyTurnstileToken } = await importService();
+
+    await expect(
+      verifyTurnstileToken({ token: "token", forceEnabled: true }),
+    ).resolves.toMatchObject({ enabled: true, success: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("returns success with enabled false when no secret is configured outside production", async () => {
     const { verifyTurnstileToken } = await importService();
 

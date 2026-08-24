@@ -31,6 +31,7 @@ export type VerifyTurnstileTokenInput = {
   token: string;
   remoteIp?: string;
   expectedAction?: string;
+  forceEnabled?: true;
 };
 
 export type VerifyTurnstileTokenResult = {
@@ -96,8 +97,9 @@ export async function verifyTurnstileToken({
   token,
   remoteIp,
   expectedAction,
+  forceEnabled,
 }: VerifyTurnstileTokenInput): Promise<VerifyTurnstileTokenResult> {
-  if (!env.TURNSTILE_ENABLED) {
+  if (!env.TURNSTILE_ENABLED && !forceEnabled) {
     return {
       enabled: false,
       success: true,

@@ -31,6 +31,7 @@ describe("requireTurnstile", () => {
       token: "invalid-token",
       remoteIp: "203.0.113.42",
       expectedAction: "generation",
+      forceEnabled: undefined,
     });
 
     vi.mocked(verifyTurnstileToken).mockResolvedValueOnce({ enabled: true, success: true });

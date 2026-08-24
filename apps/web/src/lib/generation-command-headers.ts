@@ -25,7 +25,7 @@ async function isGenerationTurnstileCanaryUser() {
 }
 
 export async function generationCommandHeaders() {
-  if (env.VITE_TURNSTILE_ENABLED && (await isGenerationTurnstileCanaryUser())) {
+  if (env.VITE_TURNSTILE_SITE_KEY && (await isGenerationTurnstileCanaryUser())) {
     await ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL);
   }
 

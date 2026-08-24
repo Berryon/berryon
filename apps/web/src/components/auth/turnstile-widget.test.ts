@@ -8,7 +8,6 @@ const generationHeadersSource = readFileSync(
   resolve(import.meta.dirname, "../../lib/generation-command-headers.ts"),
   "utf8",
 );
-const envSource = readFileSync(resolve(import.meta.dirname, "../../env.ts"), "utf8");
 const userRouteSource = readFileSync(
   resolve(import.meta.dirname, "../../../../api/src/routes/user.ts"),
   "utf8",
@@ -20,9 +19,8 @@ test("admin generation uses persistent pre-clearance instead of a token per comm
   assert.match(widgetSource, /generationClearancePromise/);
   assert.match(widgetSource, /\/api\/turnstile\/generation/);
   assert.match(widgetSource, /left-1\/2 top-1\/2/);
-  assert.match(envSource, /VITE_TURNSTILE_ENABLED/);
-  assert.match(envSource, /default\("false"\)/);
-  assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_ENABLED/);
+  assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_SITE_KEY/);
+  assert.doesNotMatch(generationHeadersSource, /VITE_TURNSTILE_ENABLED/);
   assert.match(generationHeadersSource, /isGenerationTurnstileCanaryUser/);
   assert.match(generationHeadersSource, /return userData\.isAdmin/);
   assert.match(userRouteSource, /isAdmin: isAdminEmail\(session\.user\.email\)/);
