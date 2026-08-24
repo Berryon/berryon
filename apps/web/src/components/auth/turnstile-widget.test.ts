@@ -40,6 +40,16 @@ test("a failed Turnstile script load can be retried", () => {
   assert.match(loaderSource, /script\.remove\(\)/);
 });
 
+test("successful generation verification removes its temporary widget", () => {
+  const successStart = widgetSource.indexOf("void verifyGenerationToken");
+  const successSource = widgetSource.slice(
+    successStart,
+    widgetSource.indexOf('"expired-callback"', successStart),
+  );
+
+  assert.match(successSource, /verified = true;\s*cleanup\(\);\s*resolve\(\);/);
+});
+
 test("reset and unmount reject a pending Turnstile execution", () => {
   const resetSource = widgetSource.slice(
     widgetSource.indexOf("const reset = useCallback"),

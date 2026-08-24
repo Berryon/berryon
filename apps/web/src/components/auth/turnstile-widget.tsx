@@ -142,6 +142,7 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
           .then(() => {
             if (!verified) {
               verified = true;
+              cleanup();
               resolve();
             }
           })
