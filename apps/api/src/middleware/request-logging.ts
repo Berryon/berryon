@@ -3,6 +3,11 @@ import type { MiddlewareHandler } from "hono";
 import { appLogger } from "../lib/logger";
 
 const httpLogger = appLogger.child({ component: "http" });
+const quietSuccessPaths = new Set(["/__health", "/api/generation-tasks/status"]);
+
+function isRoutineSuccessfulRequest(method: string, path: string): boolean {
+  return method === "OPTIONS" || quietSuccessPaths.has(path);
+}
 
 export const requestLogging = (): MiddlewareHandler => {
   return async (c, next) => {
@@ -28,6 +33,8 @@ export const requestLogging = (): MiddlewareHandler => {
         httpLogger.error(logData, "http request completed");
       } else if (c.res.status >= 400) {
         httpLogger.warn(logData, "http request completed");
+      } else if (isRoutineSuccessfulRequest(logData.method, logData.path)) {
+        httpLogger.debug(logData, "http request completed");
       } else {
         httpLogger.info(logData, "http request completed");
       }

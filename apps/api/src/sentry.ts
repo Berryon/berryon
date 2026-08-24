@@ -18,7 +18,13 @@ export function initSentry(): void {
 
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
+    enableLogs: true,
     environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV,
+    integrations: [
+      Sentry.pinoIntegration({
+        log: { levels: ["warn", "error", "fatal"] },
+      }),
+    ],
     release: process.env.SENTRY_RELEASE,
     tracesSampleRate: parseSampleRate(process.env.SENTRY_TRACES_SAMPLE_RATE),
     sendDefaultPii: false,

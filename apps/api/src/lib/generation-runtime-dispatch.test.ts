@@ -56,16 +56,24 @@ describe("generation runtime dispatch", () => {
       reason: "task_not_queued_for_dispatch",
     });
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "generation_runtime_dispatch_warning",
+        reason: "task_not_queued_for_dispatch",
+      }),
+      "generation runtime dispatch deferred",
+    );
   });
 
   it("posts the stable task and workflow identity with the service token", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
+    const info = vi.fn();
     const warn = vi.fn();
 
     const result = await dispatchGenerationTask(workflowTask(), {
       config: runtimeConfig,
       fetchImpl,
+      info,
       timeoutMs: 50,
       warn,
     });
@@ -86,6 +94,15 @@ describe("generation runtime dispatch", () => {
       workflowInstanceId: "workflow-123",
     });
     expect(request.signal).toBeInstanceOf(AbortSignal);
+    expect(info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "generation_runtime_dispatch_result",
+        outcome: "dispatched",
+        httpStatus: 202,
+        durationMs: expect.any(Number),
+      }),
+      "generation runtime dispatch completed",
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 

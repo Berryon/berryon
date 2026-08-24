@@ -2,7 +2,7 @@ import type { generationTasks } from "../db/schema";
 import { type Env, env } from "../env";
 import { appLogger } from "./logger";
 
-const DEFAULT_DISPATCH_TIMEOUT_MS = 1_500;
+const DEFAULT_DISPATCH_TIMEOUT_MS = 5_000;
 const MAX_LOG_VALUE_LENGTH = 128;
 
 type DispatchableTask = Pick<
@@ -18,6 +18,7 @@ type RuntimeDispatchConfig = Pick<
 type WarningReason =
   | "missing_configuration"
   | "missing_workflow_identity"
+  | "task_not_queued_for_dispatch"
   | "http_error"
   | "timeout"
   | "request_failed";
@@ -41,6 +42,7 @@ export type GenerationRuntimeDispatchOptions = {
   config?: RuntimeDispatchConfig;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
+  info?: (fields: WarningFields, message: string) => void;
   warn?: (fields: WarningFields, message: string) => void;
 };
 
@@ -68,6 +70,7 @@ function logWarning(
   reason: WarningReason,
   options: GenerationRuntimeDispatchOptions,
   httpStatus?: number,
+  durationMs?: number,
 ) {
   const fields: WarningFields = {
     event: "generation_runtime_dispatch_warning",
@@ -79,9 +82,33 @@ function logWarning(
     reason,
     httpStatus,
     timeoutMs: options.timeoutMs ?? DEFAULT_DISPATCH_TIMEOUT_MS,
+    durationMs,
   };
   const warn = options.warn ?? ((warningFields, message) => appLogger.warn(warningFields, message));
   warn(fields, "generation runtime dispatch deferred");
+}
+
+function logResult(
+  task: DispatchableTask,
+  outcome: "dispatched" | "skipped",
+  options: GenerationRuntimeDispatchOptions,
+  fields: WarningFields,
+) {
+  const info = options.info ?? ((infoFields, message) => appLogger.info(infoFields, message));
+  info(
+    {
+      event: "generation_runtime_dispatch_result",
+      taskId: bounded(task.id),
+      workflowInstanceId: task.workflowInstanceId ? bounded(task.workflowInstanceId) : undefined,
+      executionEngine: task.executionEngine,
+      status: task.status,
+      executionPhase: task.executionPhase,
+      outcome,
+      timeoutMs: options.timeoutMs ?? DEFAULT_DISPATCH_TIMEOUT_MS,
+      ...fields,
+    },
+    "generation runtime dispatch completed",
+  );
 }
 
 export async function dispatchGenerationTask(
@@ -93,6 +120,12 @@ export async function dispatchGenerationTask(
   }
 
   if (!isDispatchableTask(task)) {
+    const reason = "task_not_queued_for_dispatch";
+    if (task.status === "queued") {
+      logWarning(task, reason, options);
+    } else {
+      logResult(task, "skipped", options, { reason });
+    }
     return { attempted: false, reason: "task_not_queued_for_dispatch" };
   }
 
@@ -113,6 +146,7 @@ export async function dispatchGenerationTask(
   const timeoutMs = Math.max(1, Math.floor(options.timeoutMs ?? DEFAULT_DISPATCH_TIMEOUT_MS));
   const endpoint = `${config.GENERATION_RUNTIME_URL.replace(/\/+$/, "")}/internal/dispatch`;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const startedAt = performance.now();
 
   try {
     const response = await fetchImpl(endpoint, {
@@ -129,7 +163,13 @@ export async function dispatchGenerationTask(
     });
 
     if (!response.ok) {
-      logWarning(task, "http_error", options, response.status);
+      logWarning(
+        task,
+        "http_error",
+        options,
+        response.status,
+        Math.round(performance.now() - startedAt),
+      );
       return {
         attempted: true,
         dispatched: false,
@@ -138,6 +178,11 @@ export async function dispatchGenerationTask(
       };
     }
 
+    logResult(task, "dispatched", options, {
+      httpStatus: response.status,
+      durationMs: Math.round(performance.now() - startedAt),
+    });
+
     return {
       attempted: true,
       dispatched: true,
@@ -145,7 +190,7 @@ export async function dispatchGenerationTask(
     };
   } catch (error) {
     const reason = isTimeoutError(error) ? "timeout" : "request_failed";
-    logWarning(task, reason, options);
+    logWarning(task, reason, options, undefined, Math.round(performance.now() - startedAt));
     return { attempted: true, dispatched: false, reason };
   }
 }
