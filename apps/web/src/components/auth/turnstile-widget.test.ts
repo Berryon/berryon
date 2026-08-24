@@ -9,8 +9,12 @@ const generationHeadersSource = readFileSync(
   "utf8",
 );
 const envSource = readFileSync(resolve(import.meta.dirname, "../../env.ts"), "utf8");
+const userRouteSource = readFileSync(
+  resolve(import.meta.dirname, "../../../../api/src/routes/user.ts"),
+  "utf8",
+);
 
-test("generation uses persistent pre-clearance instead of a token per command", () => {
+test("admin generation uses persistent pre-clearance instead of a token per command", () => {
   assert.match(widgetSource, /appearance: "interaction-only"/);
   assert.doesNotMatch(widgetSource, /setTimeout|verification timed out/);
   assert.match(widgetSource, /generationClearancePromise/);
@@ -19,6 +23,9 @@ test("generation uses persistent pre-clearance instead of a token per command", 
   assert.match(envSource, /VITE_TURNSTILE_ENABLED/);
   assert.match(envSource, /default\("false"\)/);
   assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_ENABLED/);
+  assert.match(generationHeadersSource, /isGenerationTurnstileCanaryUser/);
+  assert.match(generationHeadersSource, /return userData\.isAdmin/);
+  assert.match(userRouteSource, /isAdmin: isAdminEmail\(session\.user\.email\)/);
   assert.match(generationHeadersSource, /ensureGenerationTurnstileClearance/);
   assert.doesNotMatch(generationHeadersSource, /CF-Turnstile-Response/);
   assert.doesNotMatch(generationHeadersSource, /generation-tickets|Generation-Ticket/);

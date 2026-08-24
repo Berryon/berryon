@@ -23,6 +23,7 @@ import {
 import { applyReferral, grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
 import { ensureSignupBonusEvaluated } from "../lib/signup-bonus-service";
+import { isAdminEmail } from "../middleware/admin";
 
 async function applySignupReferralAttribution(c: Context, userId: string) {
   const referralCode = readReferralAttributionCookie(c.req.raw.headers);
@@ -138,6 +139,7 @@ const userRoute = new Hono()
 
     return ok(c, {
       ...userData,
+      isAdmin: isAdminEmail(session.user.email),
       dailyGrantAmount: DAILY_GRANT_CREDITS,
       plan: {
         tier: userData.planTier,
