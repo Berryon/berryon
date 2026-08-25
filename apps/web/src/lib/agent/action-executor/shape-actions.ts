@@ -2,7 +2,7 @@
  * Basic canvas shape manipulation actions
  */
 
-import { requestCanvasSave } from "@/lib/canvas-events";
+import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import type { Editor, createShapeId } from "tldraw";
 
 function getShapeByAgentId(editor: Editor, shapeId: string) {
@@ -11,10 +11,10 @@ function getShapeByAgentId(editor: Editor, shapeId: string) {
   return editor.getShape(`shape:${shapeId}` as ReturnType<typeof createShapeId>);
 }
 
-export function executeMoveShape(
+export async function executeMoveShape(
   action: { shapeId: string; x: number; y: number },
   editor: Editor,
-): boolean {
+): Promise<boolean> {
   try {
     const shape = getShapeByAgentId(editor, action.shapeId);
     if (!shape) {
@@ -28,7 +28,7 @@ export function executeMoveShape(
       x: action.x,
       y: action.y,
     });
-    requestCanvasSave();
+    await requestCanvasSaveAndWait();
     return true;
   } catch (err) {
     console.warn("[Agent] Failed to move shape:", err);
@@ -36,7 +36,10 @@ export function executeMoveShape(
   }
 }
 
-export function executeDeleteShape(action: { shapeId: string }, editor: Editor): boolean {
+export async function executeDeleteShape(
+  action: { shapeId: string },
+  editor: Editor,
+): Promise<boolean> {
   try {
     const shape = getShapeByAgentId(editor, action.shapeId);
     if (!shape) {
@@ -45,7 +48,7 @@ export function executeDeleteShape(action: { shapeId: string }, editor: Editor):
     }
 
     editor.deleteShape(shape.id);
-    requestCanvasSave();
+    await requestCanvasSaveAndWait();
     return true;
   } catch (err) {
     console.warn("[Agent] Failed to delete shape:", err);
@@ -73,10 +76,10 @@ export function executeSelectShape(action: { shapeIds: string[] }, editor: Edito
   }
 }
 
-export function executeArrangeShapes(
+export async function executeArrangeShapes(
   action: { layout: string; positions: { shapeId: string; x: number; y: number }[] },
   editor: Editor,
-): boolean {
+): Promise<boolean> {
   try {
     let updated = 0;
     for (const pos of action.positions) {
@@ -86,7 +89,7 @@ export function executeArrangeShapes(
       updated++;
     }
     if (updated === 0) return false;
-    requestCanvasSave();
+    await requestCanvasSaveAndWait();
     return true;
   } catch (err) {
     console.warn("[Agent] Failed to arrange shapes:", err);

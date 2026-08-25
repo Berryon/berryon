@@ -202,6 +202,41 @@ test("AgentEventCards groups repeated same-kind action events for display", asyn
   assert.doesNotMatch(html, /canvas\.agent\.tools/);
 });
 
+test("AgentEventCards shows only the final acknowledgement for one canvas tool call", () => {
+  const events: AgentEvent[] = [
+    {
+      ...baseEvent,
+      id: "event-dispatched",
+      type: "tool_status",
+      payload: {
+        toolCallId: "tool-call-1",
+        toolName: "move_shape",
+        status: "dispatched",
+        mutatesCanvas: true,
+      },
+    },
+    {
+      ...baseEvent,
+      id: "event-error",
+      type: "tool_status",
+      payload: {
+        toolCallId: "tool-call-1",
+        toolName: "move_shape",
+        status: "error",
+        error: "Canvas action or save failed",
+        mutatesCanvas: true,
+      },
+    },
+  ];
+
+  const displayItems = getAgentEventDisplayItems(events);
+  assert.equal(displayItems.length, 1);
+  assert.equal(displayItems[0].type, "tool_status");
+  if (displayItems[0].type === "tool_status") {
+    assert.equal(displayItems[0].event.payload.status, "error");
+  }
+});
+
 test("AgentEventCards localizes active generation limits without exposing backend copy", async () => {
   const html = await renderAgentEvents([
     {

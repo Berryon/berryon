@@ -5,6 +5,8 @@ import { processSSEEvent } from "./agent-sse-events";
 
 function resetAgentStore(): void {
   useAgentStore.setState({
+    activeProjectId: null,
+    activeRequestId: null,
     activeRunId: null,
     agentEventsByRunId: {},
     chatHistory: [],
@@ -38,6 +40,48 @@ test("processSSEEvent sets the active run id on run_started", () => {
   );
 
   assert.equal(useAgentStore.getState().activeRunId, "run-abc");
+});
+
+test("processSSEEvent ignores events from a stale project request", () => {
+  resetAgentStore();
+  useAgentStore.getState().beginRequest("project-b", "request-b", new AbortController());
+  useAgentStore.getState().addMessage("assistant", "");
+
+  processSSEEvent('event: message_delta\ndata: {"text":"project-a leak"}', fakeEditor, {
+    request: { projectId: "project-a", requestId: "request-a" },
+  });
+
+  assert.deepEqual(useAgentStore.getState().chatHistory[0].segments, [
+    { type: "text", content: "" },
+  ]);
+});
+
+test("processSSEEvent returns a correlated failure acknowledgement for a missing canvas target", async () => {
+  resetAgentStore();
+  const projectId = "11111111-1111-4111-8111-111111111111";
+  const runId = "22222222-2222-4222-8222-222222222222";
+  useAgentStore.getState().beginRequest(projectId, "request-1", new AbortController());
+
+  const ack = await processSSEEvent(
+    [
+      "event: action",
+      `data: {"_type":"move_shape","shapeId":"shape:missing","x":20,"y":30,"runId":"${runId}","projectId":"${projectId}","toolCallId":"tool-move"}`,
+    ].join("\n"),
+    fakeEditor,
+    {
+      request: { projectId, requestId: "request-1" },
+      executeCanvasAction: () => false,
+    },
+  );
+
+  assert.deepEqual(ack, {
+    runId,
+    projectId,
+    toolCallId: "tool-move",
+    success: false,
+    error: "Canvas action or save failed",
+  });
+  assert.deepEqual(useAgentStore.getState().lastExecutedActions, []);
 });
 
 test("processSSEEvent attaches the server-confirmed Brand Kit snapshot", () => {

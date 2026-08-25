@@ -167,10 +167,6 @@ test("buildCanvasContext enriches selected image and video metadata only", () =>
     mimeType: "image/webp",
     source: "ai-generated",
     mediaType: "image",
-    prompt: "editorial product image",
-    modelId: "nano-banana-2",
-    modelName: "Nano Banana 2",
-    imageId: "img_1",
     originalWidth: 1024,
     originalHeight: 768,
   });
@@ -235,17 +231,11 @@ test("buildCanvasContext keeps compact generation metadata for unselected AI med
     name: "worldcup-brazil.webp",
     source: "ai-generated",
     mediaType: "image",
-    prompt: "A candid live TV broadcast still for Brazil fans",
-    modelId: "gpt-image-2",
-    modelName: "GPT Image 2",
     aspectRatio: "16:9",
     originalWidth: 1536,
     originalHeight: 864,
     requestedWidth: 1536,
     requestedHeight: 864,
-    taskId: "task:worldcup-brazil",
-    outputIndex: 0,
-    mediaId: "media:brazil",
   });
 });
 

@@ -4,6 +4,7 @@
  */
 
 import { Hono } from "hono";
+import actionsRoute from "./actions";
 import chatRoute from "./chat";
 import eventsRoute from "./events";
 import expandScriptRoute from "./expand-script";
@@ -13,6 +14,7 @@ import messagesRoute from "./messages";
 
 const agentRoute = new Hono()
   .route("/chat", chatRoute)
+  .route("/actions", actionsRoute)
   .route("/events", eventsRoute)
   .route("/messages", messagesRoute)
   .route("/expand-script", expandScriptRoute)

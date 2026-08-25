@@ -89,8 +89,8 @@ type SubmitGenerationTaskOptions = {
   taskId?: string;
   idempotencyKey?: string;
   stageInputUpload?: GenerationInputStagingOptions["upload"];
+  deferSubmission?: boolean;
 };
-
 function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
   if (input.type === "image_generate") return input.request.referenceImages;
 
@@ -142,7 +142,7 @@ async function toSubmissionResponseAndDispatch(
   replayed: boolean,
 ) {
   const summary = await toSubmissionResponse(task, replayed);
-  await dispatchGenerationTask(task);
+  if (task.status === "queued") await dispatchGenerationTask(task);
   return summary;
 }
 
@@ -280,7 +280,9 @@ export async function submitGenerationTask(
       const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
       const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
 
-      const shouldAwaitSubmission = input.source === "agent" && activeTaskCount >= activeTaskLimit;
+      const shouldAwaitSubmission =
+        options?.deferSubmission === true ||
+        (input.source === "agent" && activeTaskCount >= activeTaskLimit);
       if (!shouldAwaitSubmission && activeTaskCount >= activeTaskLimit) {
         throw createActiveGenerationLimitError({
           limit: activeTaskLimit,

@@ -219,62 +219,15 @@ describe("Agent chat protocol guard", () => {
     expect(runs[0].status).toBe("completed");
   });
 
-  it("corrects a generation promise without a tool call and executes the real task", async () => {
-    const realTaskId = "44444444-4444-4444-8444-444444444444";
-    mockSubmitGenerationTask.mockResolvedValueOnce({ id: realTaskId });
-    mockMessagesStream
-      .mockImplementationOnce(() => createMockStreamWithTools("好，直接出。"))
-      .mockImplementationOnce(() =>
-        createMockStreamWithTools(
-          "<message>现在提交生成任务。</message>",
-          [
-            {
-              id: "toolu_promise_fix",
-              name: "generate_image",
-              input: { prompt: "Red circle on white poster", aspectRatio: "1:1" },
-            },
-          ],
-          "tool_use",
-        ),
-      );
-
-    const streamText = await (
-      await send(projectId, "开始出图啊，不要再说话了，去出图，去做出图的事情")
-    ).text();
-    expect(mockMessagesStream).toHaveBeenCalledTimes(2);
-    expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
-    expect(streamText).toContain(realTaskId);
-
-    const correctionCall = mockMessagesStream.mock.calls[1][0] as {
-      messages: Array<{ role: string; content: string | unknown[] }>;
-    };
-    expect(String(correctionCall.messages.at(-1)?.content)).toContain(
-      "explicitly requested image or video generation",
+  it("does not force paid generation when the model only answers in text", async () => {
+    mockMessagesStream.mockImplementationOnce(() =>
+      createMockStreamWithTools("<message>生成图片会消耗多少积分取决于所选模型。</message>"),
     );
 
-    const database = getDb();
-    const runs = (await database.execute(
-      sql`SELECT id, status FROM agent_runs WHERE project_id = ${projectId}`,
-    )) as unknown as Array<{ id: string; status: string }>;
-    expect(runs[0].status).toBe("completed");
-    const steps = (await database.execute(
-      sql`SELECT response_content FROM agent_steps WHERE run_id = ${runs[0].id} ORDER BY turn_index`,
-    )) as unknown as Array<{
-      response_content: { protocolViolation: string | null; anomalies: string[] };
-    }>;
-    expect(steps).toHaveLength(2);
-    expect(steps[0].response_content.protocolViolation).toBe("GENERATION_REQUESTED_WITHOUT_TOOL");
-  });
-
-  it("lets the corrected turn ask a clarifying question instead of forcing a tool", async () => {
-    mockMessagesStream
-      .mockImplementationOnce(() => createMockStreamWithTools("好，直接出。"))
-      .mockImplementationOnce(() => createMockStreamWithTools("你想生成什么主题的图片？"));
-
-    const streamText = await (await send(projectId, "帮我生成一张图片")).text();
-    expect(mockMessagesStream).toHaveBeenCalledTimes(2);
+    const streamText = await (await send(projectId, "生成图片会消耗多少积分？")).text();
+    expect(mockMessagesStream).toHaveBeenCalledTimes(1);
     expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
-    expect(streamText).toContain("什么主题");
+    expect(streamText).toContain("取决于所选模型");
 
     const runs = (await getDb().execute(
       sql`SELECT status FROM agent_runs WHERE project_id = ${projectId}`,

@@ -181,10 +181,11 @@ describe("agent chat server-side brand context", () => {
     expect(submitted.request.referenceImages).toEqual(["data:image/png;base64,abc"]);
 
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-    expect(firstLlmCall.system[1].text).toContain("Brand Context");
-    expect(firstLlmCall.system[1].text).toContain("Nova Labs");
-    expect(firstLlmCall.system[1].text).toContain("- Typography: Inter;");
-    expect(firstLlmCall.system[1].text).not.toContain("base64,abc");
+    const dynamicContext = firstLlmCall.messages.at(-1).content[0].text;
+    expect(dynamicContext).toContain("Brand Context");
+    expect(dynamicContext).toContain("Nova Labs");
+    expect(dynamicContext).toContain("- Typography: Inter;");
+    expect(dynamicContext).not.toContain("base64,abc");
 
     const assistantMessages = await db
       .select({ content: agentMessages.content })

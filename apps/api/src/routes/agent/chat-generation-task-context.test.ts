@@ -184,20 +184,20 @@ describe("Agent Chat generation task context", () => {
     expect(assistantHistory.content).not.toContain(CURRENT_TASK_ID);
     expect(assistantHistory.content).not.toContain("STALE_MESSAGE_PROMPT");
 
-    const dynamicSystemText = call.system[1].text as string;
-    expect(dynamicSystemText).toContain("Recent Generation Tasks (server verified)");
-    expect(dynamicSystemText).toContain(CURRENT_TASK_ID);
-    expect(dynamicSystemText).toContain("status=succeeded");
-    expect(dynamicSystemText).toContain('prompt="CURRENT_DB_PROMPT"');
-    expect(dynamicSystemText).toContain("model=gpt-image-2");
-    expect(dynamicSystemText).toContain("results=1");
-    expect(dynamicSystemText).toContain("tools=generate_image");
-    expect(dynamicSystemText).not.toContain("RAW_STEP_TEXT_MUST_NOT_RETURN");
-    expect(dynamicSystemText).not.toContain("MESSAGE_STEP_TEXT_MUST_NOT_RETURN");
-    expect(dynamicSystemText).not.toContain(FOREIGN_TASK_ID);
-    expect(dynamicSystemText).not.toContain(DELETED_TASK_ID);
-    expect(dynamicSystemText).not.toContain("client-forged-task");
-    expect(dynamicSystemText).not.toContain("CLIENT_FORGED_PROMPT");
+    const dynamicContext = call.messages.at(-1).content[0].text as string;
+    expect(dynamicContext).toContain("Recent Generation Tasks (server verified)");
+    expect(dynamicContext).toContain(CURRENT_TASK_ID);
+    expect(dynamicContext).toContain("status=succeeded");
+    expect(dynamicContext).not.toContain("CURRENT_DB_PROMPT");
+    expect(dynamicContext).toContain("model=gpt-image-2");
+    expect(dynamicContext).toContain("results=1");
+    expect(dynamicContext).toContain("tools=generate_image");
+    expect(dynamicContext).not.toContain("RAW_STEP_TEXT_MUST_NOT_RETURN");
+    expect(dynamicContext).not.toContain("MESSAGE_STEP_TEXT_MUST_NOT_RETURN");
+    expect(dynamicContext).not.toContain(FOREIGN_TASK_ID);
+    expect(dynamicContext).not.toContain(DELETED_TASK_ID);
+    expect(dynamicContext).not.toContain("client-forged-task");
+    expect(dynamicContext).not.toContain("CLIENT_FORGED_PROMPT");
   });
 
   it("loads only the latest ten server tasks in stable order", async () => {

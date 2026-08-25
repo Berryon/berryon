@@ -284,6 +284,7 @@ chatRoute.post("/", async (c) => {
   const sessionRequest = buildAgentSessionRequest({
     chatHistory,
     currentMessage: body.message,
+    persistedContent: body.persistedContent,
     canvasContext: body.canvasContext,
     tools: routeTools.length > 0 ? routeTools : agentTools,
     brandContext: brandContext ?? undefined,

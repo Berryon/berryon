@@ -3,14 +3,14 @@
  */
 
 import { i18n } from "@/i18n";
-import { requestCanvasSave } from "@/lib/canvas-events";
+import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import type { Editor, TLShapeId } from "tldraw";
 
-export function executeCreateScript(
+export async function executeCreateScript(
   action: { title?: string; content: string; position?: { x: number; y: number } },
   editor: Editor,
-): boolean {
+): Promise<boolean> {
   try {
     const viewport = editor.getViewportPageBounds();
     const DEFAULT_W = 400;
@@ -28,7 +28,7 @@ export function executeCreateScript(
         content: action.content,
       },
     });
-    requestCanvasSave();
+    await requestCanvasSaveAndWait();
     return true;
   } catch (err) {
     console.warn("[Agent] Failed to create script shape:", err);
@@ -36,21 +36,26 @@ export function executeCreateScript(
   }
 }
 
-export function executeUpdateScript(
+export async function executeUpdateScript(
   action: { shapeId: string; title?: string; content?: string },
   editor: Editor,
-): boolean {
+): Promise<boolean> {
   try {
+    const shape = editor.getShape(action.shapeId as TLShapeId);
+    if (!shape || shape.type !== SCRIPT_SHAPE_TYPE) {
+      console.warn("[Agent] Script shape not found for update:", action.shapeId);
+      return false;
+    }
     const updates: Record<string, unknown> = {};
     if (action.title !== undefined) updates.title = action.title;
     if (action.content !== undefined) updates.content = action.content;
     if (Object.keys(updates).length === 0) return true;
     editor.updateShape({
-      id: action.shapeId as TLShapeId,
+      id: shape.id,
       type: SCRIPT_SHAPE_TYPE,
       props: updates,
     });
-    requestCanvasSave();
+    await requestCanvasSaveAndWait();
     return true;
   } catch (err) {
     console.warn("[Agent] Failed to update script shape:", err);

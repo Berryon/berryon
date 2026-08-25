@@ -4,9 +4,6 @@ export interface TurnAnomalyInput {
   hasMessageTag: boolean;
   toolUseBlocks: Array<{ name: string }>;
   ttfcMs: number | null;
-  /** True when the turn ended without an explicit generation tool call despite
-   *  the original user message requesting generation. */
-  generationIntentIgnored?: boolean;
 }
 
 /**
@@ -32,14 +29,5 @@ export function buildTurnAnomalies(input: TurnAnomalyInput): string[] {
   if (input.rawText.length === 0 && input.toolUseBlocks.length === 0) {
     anomalies.push("EMPTY_RESPONSE");
   }
-  if (
-    input.generationIntentIgnored &&
-    !input.toolUseBlocks.some((tool) =>
-      ["generate_image", "generate_video", "create_character"].includes(tool.name),
-    )
-  ) {
-    anomalies.push("GENERATION_PROMPT_IGNORED");
-  }
-
   return anomalies;
 }

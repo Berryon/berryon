@@ -16,7 +16,6 @@ import {
   type AgentProtocolViolation,
   createServerClaimFilteringWriter,
   detectAgentProtocolViolation,
-  detectGenerationIntent,
 } from "./protocol-guard";
 import { AgentTextStreamParser } from "./stream-turn-parser";
 import type { ToolUseAction, UntrustedToolUseCall } from "./tool-result";
@@ -25,11 +24,11 @@ import { buildTurnAnomalies } from "./turn-anomalies";
 const streamLogger = appLogger.child({ component: "agent-stream-turn" });
 const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
   arrange_shapes: "I'll arrange the canvas elements.",
-  create_character: "I'll create a character.",
+  create_character: "I'll prepare a character image for confirmation.",
   create_script: "I'll create a script.",
   delete_shape: "I'll delete the element.",
-  generate_image: "I'll generate an image.",
-  generate_video: "I'll generate a video.",
+  generate_image: "I'll prepare an image generation for confirmation.",
+  generate_video: "I'll prepare a video generation for confirmation.",
   move_shape: "I'll move the element.",
   select_shape: "I'll select the element.",
   update_script: "I'll update the script.",
@@ -55,10 +54,6 @@ interface StreamAndEmitTurnInput {
   allowedToolNames: ReadonlySet<string>;
   toolResults?: AgentModelToolResult[];
   userMessage?: string;
-  /** Original user request used by the generation-promise guard; only set for the first turn. */
-  intentUserMessage?: string;
-  /** Force the provider's tool choice to a specific tool for this turn. */
-  toolChoiceOverride?: string;
   abortSignal?: AbortSignal;
 }
 
@@ -85,8 +80,6 @@ export async function streamAndEmitTurn({
   allowedToolNames,
   toolResults,
   userMessage,
-  intentUserMessage,
-  toolChoiceOverride,
   abortSignal,
 }: StreamAndEmitTurnInput): Promise<TurnResult> {
   const toolResultTexts: Array<{ toolCallId: string; text: string }> = [];
@@ -102,7 +95,6 @@ export async function streamAndEmitTurn({
   const modelTurn = session.streamTurn({
     toolResults,
     userMessage,
-    toolChoiceOverride,
     signal: abortSignal,
   });
 
@@ -124,7 +116,6 @@ export async function streamAndEmitTurn({
     rawText: textResult.rawText,
     stopReason: completion.providerFinishReason ?? completion.finishReason,
     toolNames: untrustedToolCalls.map((tool) => tool.name),
-    ...(intentUserMessage ? { userMessage: intentUserMessage } : {}),
   });
 
   if (!protocolViolation && textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {
@@ -227,14 +218,7 @@ export async function streamAndEmitTurn({
     protocolViolation,
     completion,
     turnLogData,
-    anomalies: buildTurnAnomalies({
-      ...turnLogData,
-      generationIntentIgnored:
-        protocolViolation === "GENERATION_REQUESTED_WITHOUT_TOOL" ||
-        (intentUserMessage !== undefined &&
-          detectGenerationIntent(intentUserMessage) &&
-          untrustedToolCalls.length === 0),
-    }),
+    anomalies: buildTurnAnomalies(turnLogData),
   };
 }
 

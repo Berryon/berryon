@@ -112,10 +112,10 @@ describe("Agent Chat Skill Runtime", () => {
 
     expect(mockMessagesStream).toHaveBeenCalledTimes(1);
     const call = mockMessagesStream.mock.calls[0][0];
-    expect(call.system).toHaveLength(3);
-    expect(call.system[2].text).toContain("Product Skill");
-    expect(call.system[2].text).toContain("logo_design");
-    expect(call.system[2].text).toContain("confidence: 1");
+    expect(call.system).toHaveLength(2);
+    expect(call.system[1].text).toContain("Product Skill");
+    expect(call.system[1].text).toContain("logo_design");
+    expect(call.system[1].text).toContain("confidence: 1");
   });
 
   it("lets low-confidence creative requests continue as normal chat", async () => {

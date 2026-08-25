@@ -139,12 +139,12 @@ export const chat = {
     viewPrompt: "查看完整 Prompt",
     failedFallback: "生成失败，请稍后重试",
     awaitingSubmission: {
-      title: "{{count}} 个任务待提交",
-      description: "这些方向已保存，尚未占用并行名额或算力。名额空出后可逐个提交。",
+      title: "确认 {{count}} 个生成任务",
+      description: "请先检查每个方向。只有你确认后才会扣除积分并占用并行名额。",
       promptFallback: "未命名生成方向",
-      submit: "提交",
-      submitting: "提交中",
-      submitted: "任务已提交",
+      submit: "确认并生成",
+      submitting: "确认中",
+      submitted: "已确认生成",
       submitFailed: "提交任务失败",
     },
     status: {

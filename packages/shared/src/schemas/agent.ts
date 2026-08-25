@@ -14,6 +14,12 @@ export const agentRunStatusSchema = z.enum(AGENT_RUN_STATUSES);
 
 // --- Individual action schemas (LLM-outputtable) ---
 
+const canvasActionCorrelationSchema = {
+  runId: z.string().uuid().optional(),
+  projectId: z.string().uuid().optional(),
+  toolCallId: z.string().min(1).optional(),
+};
+
 export const messageActionSchema = z.object({
   _type: z.literal("message"),
   text: z.string(),
@@ -21,6 +27,7 @@ export const messageActionSchema = z.object({
 
 export const moveShapeActionSchema = z.object({
   _type: z.literal("move_shape"),
+  ...canvasActionCorrelationSchema,
   shapeId: z.string(),
   x: z.number(),
   y: z.number(),
@@ -28,11 +35,13 @@ export const moveShapeActionSchema = z.object({
 
 export const deleteShapeActionSchema = z.object({
   _type: z.literal("delete_shape"),
+  ...canvasActionCorrelationSchema,
   shapeId: z.string(),
 });
 
 export const selectShapeActionSchema = z.object({
   _type: z.literal("select_shape"),
+  ...canvasActionCorrelationSchema,
   shapeIds: z.array(z.string()),
 });
 
@@ -56,6 +65,7 @@ export const createCharacterActionSchema = z.object({
 
 export const arrangeShapesActionSchema = z.object({
   _type: z.literal("arrange_shapes"),
+  ...canvasActionCorrelationSchema,
   layout: z.enum(["grid", "row", "column", "free"]),
   positions: z.array(
     z.object({
@@ -77,6 +87,7 @@ export const generateVideoActionSchema = z.object({
 
 export const createScriptActionSchema = z.object({
   _type: z.literal("create_script"),
+  ...canvasActionCorrelationSchema,
   title: z.string().optional(),
   content: z.string(),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
@@ -84,6 +95,7 @@ export const createScriptActionSchema = z.object({
 
 export const updateScriptActionSchema = z.object({
   _type: z.literal("update_script"),
+  ...canvasActionCorrelationSchema,
   shapeId: z.string(),
   title: z.string().optional(),
   content: z.string().optional(),

@@ -22,7 +22,10 @@ interface ExecuteContext {
  * Execute a single agent action on the canvas
  * Returns true if the action was executed successfully
  */
-export function executeAction(action: AgentAction, { editor }: ExecuteContext): boolean {
+export function executeAction(
+  action: AgentAction,
+  { editor }: ExecuteContext,
+): boolean | Promise<boolean> {
   switch (action._type) {
     case "message":
       // Message actions are handled by the SSE client, not the executor

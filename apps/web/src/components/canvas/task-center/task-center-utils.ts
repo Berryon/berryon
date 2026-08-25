@@ -1,3 +1,4 @@
+import { downloadFileWithFallback } from "@/lib/download-utils";
 import type { GenerationTaskSummary } from "@repo/shared";
 import type { TaskResult, TaskSelectionState } from "./task-center-types";
 
@@ -457,6 +458,10 @@ export function fileNameFor(result: TaskResult, index: number): string {
   if (urlTail.includes(".")) return urlTail;
   const ext = result.mediaType === "video" ? "mp4" : "png";
   return `${index + 1}.${ext}`;
+}
+
+export async function downloadTaskResult(result: TaskResult, index: number) {
+  await downloadFileWithFallback(result.url, fileNameFor(result, index));
 }
 
 export function shouldPreventHorizontalSwipeNavigation(deltaX: number, deltaY: number): boolean {

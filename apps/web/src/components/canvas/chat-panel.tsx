@@ -57,6 +57,7 @@ function ChatPanelExpanded() {
     requestChatScrollToBottom,
     agentPanelWidth,
     setAgentPanelWidth,
+    setActiveProject,
   } = useAgentStore();
   const editorRef = useAgentStore((s) => s.editorRef);
   const projectId = useAIStore((s) => s.projectId);
@@ -90,6 +91,7 @@ function ChatPanelExpanded() {
   // When projectId changes, clear store so new project's messages can hydrate
   useEffect(() => {
     if (projectId && projectId !== activeProjectRef.current) {
+      setActiveProject(projectId);
       clearHistory();
       activeProjectRef.current = projectId;
       hydratedProjectRef.current = null;
@@ -123,6 +125,7 @@ function ChatPanelExpanded() {
   }, [
     projectId,
     clearHistory,
+    setActiveProject,
     setChatComposerMode,
     hydrateDirectGenerationPreferences,
     hydrateAgentModelPreferences,

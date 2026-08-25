@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import type { Editor } from "tldraw";
 import { getGenerationTaskPlaceholderIndexes } from "./generation-task-placeholder-indexes";
+import { executeUpdateScript } from "./script-actions";
 import { executeArrangeShapes } from "./shape-actions";
 
 const actionExecutorDir = resolve(import.meta.dirname);
@@ -43,18 +44,23 @@ test("generation task submission creates one binding per provider output", () =>
   );
 });
 
-test("canvas mutation action modules request saves for persisted shape changes", () => {
+test("canvas mutation action modules wait for persisted shape changes", () => {
   const shapeActions = readFileSync(resolve(actionExecutorDir, "shape-actions.ts"), "utf8");
   const scriptActions = readFileSync(resolve(actionExecutorDir, "script-actions.ts"), "utf8");
+  const canvas = readFileSync(
+    resolve(actionExecutorDir, "../../../components/canvas/tldraw-canvas.tsx"),
+    "utf8",
+  );
 
-  assert.match(shapeActions, /executeMoveShape[\s\S]*requestCanvasSave\(\)/);
-  assert.match(shapeActions, /executeDeleteShape[\s\S]*requestCanvasSave\(\)/);
-  assert.match(shapeActions, /executeArrangeShapes[\s\S]*requestCanvasSave\(\)/);
-  assert.match(scriptActions, /executeCreateScript[\s\S]*requestCanvasSave\(\)/);
-  assert.match(scriptActions, /executeUpdateScript[\s\S]*requestCanvasSave\(\)/);
+  assert.match(shapeActions, /executeMoveShape[\s\S]*await requestCanvasSaveAndWait\(\)/);
+  assert.match(shapeActions, /executeDeleteShape[\s\S]*await requestCanvasSaveAndWait\(\)/);
+  assert.match(shapeActions, /executeArrangeShapes[\s\S]*await requestCanvasSaveAndWait\(\)/);
+  assert.match(scriptActions, /executeCreateScript[\s\S]*await requestCanvasSaveAndWait\(\)/);
+  assert.match(scriptActions, /executeUpdateScript[\s\S]*await requestCanvasSaveAndWait\(\)/);
+  assert.match(canvas, /onCanvasSaveRequest\(\(requestId\)[\s\S]*performSave\(false, requestId\)/);
 });
 
-test("arrange shapes resolves model-emitted ids without the tldraw shape prefix", () => {
+test("arrange shapes resolves model-emitted ids and waits for the matching save", async () => {
   const updates: Array<{ id: string; x: number; y: number }> = [];
   const shapes = new Map([
     ["shape:image-a", { id: "shape:image-a", type: "image", x: 0, y: 0 }],
@@ -63,6 +69,10 @@ test("arrange shapes resolves model-emitted ids without the tldraw shape prefix"
 
   const previousWindow = globalThis.window;
   globalThis.window = new EventTarget() as Window & typeof globalThis;
+  window.addEventListener("canvas:requestSave", (event) => {
+    const detail = (event as CustomEvent<{ requestId?: string }>).detail;
+    window.dispatchEvent(new CustomEvent("canvas:saved", { detail }));
+  });
 
   const editor = {
     getShape: (id: string) => shapes.get(id),
@@ -72,7 +82,7 @@ test("arrange shapes resolves model-emitted ids without the tldraw shape prefix"
   } as unknown as Editor;
 
   try {
-    const didArrange = executeArrangeShapes(
+    const didArrange = await executeArrangeShapes(
       {
         layout: "row",
         positions: [
@@ -91,4 +101,15 @@ test("arrange shapes resolves model-emitted ids without the tldraw shape prefix"
   } finally {
     globalThis.window = previousWindow;
   }
+});
+
+test("update script reports failure when the target shape does not exist", async () => {
+  const editor = { getShape: () => undefined } as unknown as Editor;
+
+  const didUpdate = await executeUpdateScript(
+    { shapeId: "shape:missing", content: "New content" },
+    editor,
+  );
+
+  assert.equal(didUpdate, false);
 });

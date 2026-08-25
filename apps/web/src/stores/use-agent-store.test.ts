@@ -28,6 +28,8 @@ function resetAgentStore(): void {
     composerDraft: "",
     selectedSkillId: null,
     chatScrollRequest: 0,
+    activeProjectId: null,
+    activeRequestId: null,
     lastExecutedActions: [],
     abortController: null,
     agentPanelWidth: AGENT_PANEL_DEFAULT_WIDTH,

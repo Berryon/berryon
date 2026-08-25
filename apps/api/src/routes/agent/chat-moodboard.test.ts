@@ -159,9 +159,10 @@ describe("Agent Chat moodboard context", () => {
     });
 
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-    expect(firstLlmCall.system[1].text).toContain("Moodboard Context");
-    expect(firstLlmCall.system[1].text).toContain("Editorial Glass");
-    expect(firstLlmCall.system[1].text).toContain("Reference image count: 1");
+    const dynamicContext = firstLlmCall.messages.at(-1).content[0].text;
+    expect(dynamicContext).toContain("Moodboard Context");
+    expect(dynamicContext).toContain("Editorial Glass");
+    expect(dynamicContext).toContain("Reference image count: 1");
   });
 
   it("rejects moodboards that do not belong to the current user", async () => {

@@ -51,6 +51,8 @@ export interface AgentState {
   composerDraft: string;
   selectedSkillId: string | null;
   chatScrollRequest: number;
+  activeProjectId: string | null;
+  activeRequestId: string | null;
   activeRunId: string | null;
   agentEventsByRunId: Record<string, AgentEvent[]>;
   lastExecutedActions: AgentAction[];
@@ -124,6 +126,10 @@ export interface AgentState {
   startTextSegment: () => void;
   setWorking: (working: boolean) => void;
   setAbortController: (controller: AbortController | null) => void;
+  setActiveProject: (projectId: string) => void;
+  beginRequest: (projectId: string, requestId: string, controller: AbortController) => void;
+  finishRequest: (requestId: string) => void;
+  isActiveRequest: (projectId: string, requestId: string) => boolean;
   clearHistory: () => void;
   hydrateMessages: (messages: PersistedAgentMessage[]) => void;
   prependOlderMessages: (messages: PersistedAgentMessage[]) => void;

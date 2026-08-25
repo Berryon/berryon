@@ -77,6 +77,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   composerDraft: "",
   selectedSkillId: null,
   chatScrollRequest: 0,
+  activeProjectId: null,
+  activeRequestId: null,
   activeRunId: null,
   agentEventsByRunId: {},
   lastExecutedActions: [],
@@ -160,6 +162,40 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   setAbortController: (controller) => set({ abortController: controller }),
 
+  setActiveProject: (projectId) => {
+    const state = get();
+    if (state.activeProjectId === projectId) return;
+    state.abortController?.abort();
+    set({
+      activeProjectId: projectId,
+      activeRequestId: null,
+      activeRunId: null,
+      abortController: null,
+      isWorking: false,
+    });
+  },
+
+  beginRequest: (projectId, requestId, controller) => {
+    get().abortController?.abort();
+    set({
+      activeProjectId: projectId,
+      activeRequestId: requestId,
+      activeRunId: null,
+      abortController: controller,
+      isWorking: true,
+    });
+  },
+
+  finishRequest: (requestId) => {
+    if (get().activeRequestId !== requestId) return;
+    set({ activeRequestId: null, abortController: null, isWorking: false });
+  },
+
+  isActiveRequest: (projectId, requestId) => {
+    const state = get();
+    return state.activeProjectId === projectId && state.activeRequestId === requestId;
+  },
+
   clearHistory: () =>
     set({
       chatHistory: [],
@@ -199,7 +235,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     const { abortController } = get();
     if (abortController) {
       abortController.abort();
-      set({ abortController: null, isWorking: false });
+      set({ abortController: null, activeRequestId: null, isWorking: false });
     }
   },
 

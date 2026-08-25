@@ -36,7 +36,7 @@ import {
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
 import { MediaPlaceholder } from "./media-placeholder";
-import { downloadTaskResult } from "./task-center/task-media-actions";
+import { downloadTaskResult } from "./task-center/task-center-utils";
 import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
 type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
 type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];

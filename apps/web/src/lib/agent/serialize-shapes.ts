@@ -118,9 +118,6 @@ function extractMediaSummary(
   addValue(out, "name", pickString(meta.name, assetProps.name));
   addValue(out, "source", pickString(meta.source));
   addValue(out, "mediaType", pickString(meta.mediaType) ?? mediaType);
-  addValue(out, "prompt", pickString(meta.prompt));
-  addValue(out, "modelId", pickString(meta.modelId));
-  addValue(out, "modelName", pickString(meta.modelName));
   addValue(out, "aspectRatio", pickString(meta.aspectRatio));
   addValue(out, "imageSize", pickString(meta.imageSize));
   addValue(out, "quality", pickString(meta.quality));
@@ -131,13 +128,6 @@ function extractMediaSummary(
   addValue(out, "originalHeight", pickNumber(meta.originalHeight, assetProps.h));
   addValue(out, "requestedWidth", pickNumber(meta.requestedWidth));
   addValue(out, "requestedHeight", pickNumber(meta.requestedHeight));
-
-  const generation = toRecordOrUndefined(meta.generation);
-  if (generation) {
-    addValue(out, "taskId", pickString(generation.taskId));
-    addValue(out, "outputIndex", pickNumber(generation.outputIndex));
-    addValue(out, "mediaId", pickString(generation.mediaId));
-  }
 
   return Object.keys(out).length > 0 ? out : null;
 }
@@ -162,13 +152,9 @@ function extractSelectedMediaProps(
   addValue(out, "mimeType", pickString(assetProps.mimeType));
   addValue(out, "source", pickString(meta.source));
   addValue(out, "mediaType", pickString(meta.mediaType) ?? mediaType);
-  addValue(out, "prompt", pickString(meta.prompt));
-  addValue(out, "modelId", pickString(meta.modelId));
-  addValue(out, "modelName", pickString(meta.modelName));
   addValue(out, "aspectRatio", pickString(meta.aspectRatio));
   addValue(out, "imageSize", pickString(meta.imageSize));
   addValue(out, "quality", pickString(meta.quality));
-  addValue(out, "imageId", pickString(meta.imageId));
   addValue(out, "duration", pickNumber(meta.duration));
   addValue(out, "resolution", pickString(meta.resolution));
   addValue(out, "sourceVideoUrl", pickString(meta.sourceVideoUrl));

@@ -174,11 +174,11 @@ test("assistant message groups awaiting generation tasks into one submission car
     },
   ]);
 
-  assert.match(html, /2 tasks awaiting submission/);
+  assert.match(html, /Confirm 2 generation tasks/);
   assert.match(html, /Editorial spa direction/);
   assert.match(html, /Gallery installation direction/);
-  assert.equal((html.match(/>Submit</g) ?? []).length, 2);
-  assert.equal((html.match(/2 tasks awaiting submission/g) ?? []).length, 1);
+  assert.equal((html.match(/>Confirm &amp; generate</g) ?? []).length, 2);
+  assert.equal((html.match(/Confirm 2 generation tasks/g) ?? []).length, 1);
 });
 
 test("assistant message renders generation submission errors inside the message bubble", async () => {

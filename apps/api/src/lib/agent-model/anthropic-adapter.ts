@@ -69,7 +69,7 @@ function createSession(
 ): AgentModelSession {
   const state: SessionState = {
     request,
-    messages: request.initialMessages.map((message) => ({ ...message })),
+    messages: request.initialMessages.map(toAnthropicMessage),
     active: false,
   };
 
@@ -86,7 +86,6 @@ function createSession(
           state,
           input.toolResults,
           input.userMessage,
-          input.toolChoiceOverride,
           input.signal,
           emitText,
         ),
@@ -101,6 +100,40 @@ function createSession(
       );
       return turn;
     },
+  };
+}
+
+function toAnthropicMessage(
+  message: AgentModelSessionRequest["initialMessages"][number],
+): Anthropic.MessageParam {
+  if (typeof message.content === "string") {
+    return { role: message.role, content: message.content };
+  }
+  return {
+    role: message.role,
+    content: message.content.map((block) => {
+      if (block.type === "text") return { type: "text", text: block.text };
+      const dataImage = parseDataImageUrl(block.url);
+      if (dataImage) {
+        return {
+          type: "image",
+          source: { type: "base64", media_type: dataImage.mediaType, data: dataImage.data },
+        };
+      }
+      return { type: "image", source: { type: "url", url: block.url } };
+    }),
+  };
+}
+
+function parseDataImageUrl(url: string): {
+  mediaType: "image/jpeg" | "image/png" | "image/gif" | "image/webp";
+  data: string;
+} | null {
+  const match = /^data:(image\/(?:jpeg|png|gif|webp));base64,([A-Za-z0-9+/=]+)$/.exec(url);
+  if (!match) return null;
+  return {
+    mediaType: match[1] as "image/jpeg" | "image/png" | "image/gif" | "image/webp",
+    data: match[2],
   };
 }
 
@@ -163,17 +196,11 @@ async function executeTurn(
   state: SessionState,
   toolResults: AgentModelToolResult[] | undefined,
   userMessage: string | undefined,
-  toolChoiceOverride: string | undefined,
   signal: AbortSignal | undefined,
   emitText: (text: string) => void,
 ): Promise<AgentModelCompletion> {
   const turnMessages = withTurnInput(state.messages, toolResults, userMessage);
-  const providerRequest = buildProviderRequest(
-    model,
-    state.request,
-    turnMessages,
-    toolChoiceOverride,
-  );
+  const providerRequest = buildProviderRequest(model, state.request, turnMessages);
   const requestHash = hashProviderRequest(providerRequest);
   const startedAt = performance.now();
   let firstChunkAt: number | null = null;
@@ -256,7 +283,6 @@ function buildProviderRequest(
   model: string,
   request: AgentModelSessionRequest,
   messages: Anthropic.MessageParam[],
-  toolChoiceOverride?: string,
 ): Anthropic.MessageCreateParamsStreaming {
   return {
     stream: true,
@@ -269,15 +295,13 @@ function buildProviderRequest(
     })),
     messages: messages.slice(),
     tools: toAnthropicTools(request.tools),
-    tool_choice: buildToolChoice(request, toolChoiceOverride),
+    tool_choice: buildToolChoice(request),
   };
 }
 
 function buildToolChoice(
   request: AgentModelSessionRequest,
-  toolChoiceOverride?: string,
 ): Anthropic.MessageCreateParamsStreaming["tool_choice"] {
-  if (toolChoiceOverride) return { type: "tool", name: toolChoiceOverride };
   if (request.requiredToolName) return { type: "tool", name: request.requiredToolName };
   if (request.disableParallelToolCalls) {
     return { type: "auto", disable_parallel_tool_use: true };

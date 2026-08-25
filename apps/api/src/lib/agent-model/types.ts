@@ -9,9 +9,13 @@ export interface AgentSystemBlock {
   cacheHint?: "ephemeral";
 }
 
+export type AgentModelContentBlock =
+  | { type: "text"; text: string }
+  | { type: "image"; url: string };
+
 export interface AgentTextMessage {
   role: "user" | "assistant";
-  content: string;
+  content: string | AgentModelContentBlock[];
 }
 
 export interface AgentModelToolInputSchema extends Record<string, unknown> {
@@ -81,8 +85,6 @@ export interface AgentModelSession {
   streamTurn: (input: {
     toolResults?: AgentModelToolResult[];
     userMessage?: string;
-    /** Force this turn's provider tool choice to the given tool name. */
-    toolChoiceOverride?: string;
     signal?: AbortSignal;
   }) => AgentModelTurn;
 }

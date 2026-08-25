@@ -15,11 +15,7 @@ import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
-import {
-  buildAgentProtocolCorrectionText,
-  detectGenerationIntent,
-  pickGenerationToolName,
-} from "./protocol-guard";
+import { buildAgentProtocolCorrectionText } from "./protocol-guard";
 import { type SSEStream, type TurnResult, streamAndEmitTurn } from "./stream-turn";
 import { buildToolResult } from "./tool-result";
 const MAX_TURNS = 20;
@@ -123,11 +119,6 @@ export async function runAgentRuntime({
     let pendingUserMessage: string | undefined;
     let modelMessageCount = request.initialMessages.length;
     const allowedToolNames = new Set(request.tools.map((tool) => tool.name));
-    const forcedGenerationTool = detectGenerationIntent(userMessage)
-      ? pickGenerationToolName(userMessage)
-      : null;
-    const forcedToolAvailable =
-      forcedGenerationTool !== null && allowedToolNames.has(forcedGenerationTool);
 
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       if (clientAbort.signal.aborted) {
@@ -149,8 +140,6 @@ export async function runAgentRuntime({
         allowedToolNames,
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
-        intentUserMessage: turn === 0 ? userMessage : undefined,
-        toolChoiceOverride: forcedToolAvailable ? forcedGenerationTool : undefined,
         abortSignal: clientAbort.signal,
       });
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
@@ -182,8 +171,6 @@ export async function runAgentRuntime({
           isError: true,
         }));
         pendingUserMessage = pendingToolResults.length === 0 ? correction : undefined;
-        // Keep forcing the generation tool on the correction retry so the model
-        // cannot weasel out of an explicit generation request a second time.
         modelMessageCount += 2;
         continue;
       }

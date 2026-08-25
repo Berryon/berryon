@@ -2,7 +2,7 @@ import { type Editor, type TLAssetId, type TLUiComponents, Tldraw, getSnapshot }
 import "tldraw/tldraw.css";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
-import { onCanvasSaveRequest } from "@/lib/canvas-events";
+import { notifyCanvasSaveError, notifyCanvasSaved, onCanvasSaveRequest } from "@/lib/canvas-events";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
@@ -209,30 +209,41 @@ export function TldrawCanvas({
   }, []);
 
   const performSave = useCallback(
-    async (showToast: boolean) => {
-      if (!editorRef.current) return;
+    async (showToast: boolean, requestId?: string) => {
+      if (!editorRef.current) {
+        notifyCanvasSaveError(new Error("Canvas editor is not ready"), requestId);
+        return;
+      }
       setSaveStatus("saving");
       try {
         const { document, session } = getSnapshot(editorRef.current.store);
         await onSave({ document, session });
         hasUnsavedChangesRef.current = false;
         setSaveStatus("saved");
+        notifyCanvasSaved(requestId);
         if (showToast) toast.success(t("page.saveSuccess"));
         savedStatusTimerRef.current = setTimeout(() => setSaveStatus("idle"), 2000);
-      } catch {
+      } catch (error) {
         setSaveStatus("idle");
+        notifyCanvasSaveError(
+          error instanceof Error ? error : new Error("Canvas save failed"),
+          requestId,
+        );
       }
     },
     [onSave, t],
   );
 
-  const handleSave = useCallback(() => {
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = null;
-    }
-    performSave(true);
-  }, [performSave]);
+  const handleSave = useCallback(
+    (requestId?: string) => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+      performSave(true, requestId);
+    },
+    [performSave],
+  );
 
   const scheduleAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
@@ -335,12 +346,12 @@ export function TldrawCanvas({
   }, []);
 
   useEffect(() => {
-    return onCanvasSaveRequest(() => {
+    return onCanvasSaveRequest((requestId) => {
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
       }
-      performSave(false);
+      performSave(false, requestId);
     });
   }, [performSave]);
 

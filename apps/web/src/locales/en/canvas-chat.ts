@@ -145,13 +145,13 @@ export const chat = {
     viewPrompt: "View full prompt",
     failedFallback: "Generation failed. Please try again later.",
     awaitingSubmission: {
-      title: "{{count}} tasks awaiting submission",
+      title: "Confirm {{count}} generation tasks",
       description:
-        "These directions are saved without using a concurrent slot or credits. Submit them individually when a slot is available.",
+        "Review each direction before submitting. Credits and a concurrent slot are used only after you confirm.",
       promptFallback: "Untitled generation direction",
-      submit: "Submit",
-      submitting: "Submitting",
-      submitted: "Task submitted",
+      submit: "Confirm & generate",
+      submitting: "Confirming",
+      submitted: "Generation confirmed",
       submitFailed: "Failed to submit task",
     },
     status: {

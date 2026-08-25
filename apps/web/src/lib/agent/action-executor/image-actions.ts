@@ -82,7 +82,7 @@ export function executeGenerationTaskSubmitted(
         userId: "",
         type: action.mediaType === "video" ? "video_generate" : "image_generate",
         source: "agent",
-        status: "queued",
+        status: action.status ?? "queued",
         priority: 0,
         requestPayload: {},
         provider: "",

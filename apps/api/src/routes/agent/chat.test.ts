@@ -302,15 +302,13 @@ describe("Agent Chat Route", () => {
 
       expect(mockMessagesStream).toHaveBeenCalledTimes(1);
       const call = mockMessagesStream.mock.calls[0][0];
-      // System should be an array of TextBlockParam with static + dynamic blocks
+      // Trusted system instructions stay separate from per-request canvas data.
       expect(Array.isArray(call.system)).toBe(true);
-      expect(call.system).toHaveLength(2);
+      expect(call.system).toHaveLength(1);
       expect(call.system[0].cache_control).toEqual({ type: "ephemeral" });
       // Static block now documents XML format
       expect(call.system[0].text).toContain("Response Format");
       expect(call.system[0].text).toContain("<message>");
-      // Dynamic block contains canvas info
-      expect(call.system[1].text).toContain("2 shapes");
       // Should include tools
       expect(call.tools).toBeDefined();
       expect(call.tools.length).toBeGreaterThan(0);
@@ -319,7 +317,8 @@ describe("Agent Chat Route", () => {
       expect(call.tool_choice).toEqual({ type: "auto", disable_parallel_tool_use: true });
       // Messages should include user message
       const lastMessage = call.messages[call.messages.length - 1];
-      expect(lastMessage.content).toContain("What do you see on my canvas?");
+      expect(lastMessage.content[0].text).toContain("2 shapes");
+      expect(lastMessage.content.at(-1).text).toContain("What do you see on my canvas?");
     });
 
     it("should ignore client brand context when the project has no server binding", async () => {
@@ -353,8 +352,9 @@ describe("Agent Chat Route", () => {
       expect(submitted.request.aspectRatio).toBe("16:9");
 
       const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-      expect(firstLlmCall.system[1].text).not.toContain("Brand Context");
-      expect(firstLlmCall.system[1].text).not.toContain("Nova Labs");
+      const dynamicContext = firstLlmCall.messages.at(-1).content[0].text;
+      expect(dynamicContext).not.toContain("Brand Context");
+      expect(dynamicContext).not.toContain("Nova Labs");
     });
 
     it("should attach explicit reference images to generated image requests", async () => {
@@ -389,8 +389,13 @@ describe("Agent Chat Route", () => {
       expect(submitted.request.referenceImages).toEqual(["https://cdn.example.com/reference.png"]);
 
       const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-      expect(firstLlmCall.system[1].text).toContain("User-Attached Reference Images");
-      expect(firstLlmCall.system[1].text).toContain("Count: 1");
+      const currentContent = firstLlmCall.messages.at(-1).content;
+      expect(currentContent[0].text).toContain("User-Attached Reference Images");
+      expect(currentContent[0].text).toContain("Count: 1");
+      expect(currentContent).toContainEqual({
+        type: "image",
+        source: { type: "url", url: "https://cdn.example.com/reference.png" },
+      });
     });
 
     it("should handle empty canvas context", async () => {

@@ -14,50 +14,82 @@ export const CANVAS_EVENTS = {
  * Request canvas to save immediately (silent save)
  * Call this after operations like upload complete, AI generation complete, etc.
  */
-export function requestCanvasSave() {
-  window.dispatchEvent(new CustomEvent(CANVAS_EVENTS.REQUEST_SAVE));
+export function requestCanvasSave(requestId?: string) {
+  window.dispatchEvent(new CustomEvent(CANVAS_EVENTS.REQUEST_SAVE, { detail: { requestId } }));
+}
+
+export function requestCanvasSaveAndWait(timeoutMs = 30_000): Promise<void> {
+  const requestId = crypto.randomUUID();
+  return new Promise((resolve, reject) => {
+    const cleanupSaved = onCanvasSaved((savedRequestId) => {
+      if (savedRequestId !== requestId) return;
+      cleanup();
+      resolve();
+    });
+    const cleanupError = onCanvasSaveError((error, failedRequestId) => {
+      if (failedRequestId !== requestId) return;
+      cleanup();
+      reject(error ?? new Error("Canvas save failed"));
+    });
+    const timeout = globalThis.setTimeout(() => {
+      cleanup();
+      reject(new Error("Canvas save confirmation timed out"));
+    }, timeoutMs);
+    const cleanup = () => {
+      globalThis.clearTimeout(timeout);
+      cleanupSaved();
+      cleanupError();
+    };
+    requestCanvasSave(requestId);
+  });
 }
 
 /**
  * Subscribe to canvas save request events
  * @returns Unsubscribe function
  */
-export function onCanvasSaveRequest(callback: () => void) {
-  window.addEventListener(CANVAS_EVENTS.REQUEST_SAVE, callback);
-  return () => window.removeEventListener(CANVAS_EVENTS.REQUEST_SAVE, callback);
+export function onCanvasSaveRequest(callback: (requestId?: string) => void) {
+  const handler = (event: Event) => {
+    callback((event as CustomEvent<{ requestId?: string }>).detail?.requestId);
+  };
+  window.addEventListener(CANVAS_EVENTS.REQUEST_SAVE, handler);
+  return () => window.removeEventListener(CANVAS_EVENTS.REQUEST_SAVE, handler);
 }
 
 /**
  * Notify that canvas was saved successfully
  */
-export function notifyCanvasSaved() {
-  window.dispatchEvent(new CustomEvent(CANVAS_EVENTS.SAVED));
+export function notifyCanvasSaved(requestId?: string) {
+  window.dispatchEvent(new CustomEvent(CANVAS_EVENTS.SAVED, { detail: { requestId } }));
 }
 
 /**
  * Subscribe to canvas saved events
  * @returns Unsubscribe function
  */
-export function onCanvasSaved(callback: () => void) {
-  window.addEventListener(CANVAS_EVENTS.SAVED, callback);
-  return () => window.removeEventListener(CANVAS_EVENTS.SAVED, callback);
+export function onCanvasSaved(callback: (requestId?: string) => void) {
+  const handler = (event: Event) => {
+    callback((event as CustomEvent<{ requestId?: string }>).detail?.requestId);
+  };
+  window.addEventListener(CANVAS_EVENTS.SAVED, handler);
+  return () => window.removeEventListener(CANVAS_EVENTS.SAVED, handler);
 }
 
 /**
  * Notify that canvas save failed
  */
-export function notifyCanvasSaveError(error?: Error) {
-  window.dispatchEvent(new CustomEvent(CANVAS_EVENTS.SAVE_ERROR, { detail: error }));
+export function notifyCanvasSaveError(error?: Error, requestId?: string) {
+  window.dispatchEvent(new CustomEvent(CANVAS_EVENTS.SAVE_ERROR, { detail: { error, requestId } }));
 }
 
 /**
  * Subscribe to canvas save error events
  * @returns Unsubscribe function
  */
-export function onCanvasSaveError(callback: (error?: Error) => void) {
+export function onCanvasSaveError(callback: (error?: Error, requestId?: string) => void) {
   const handler = (e: Event) => {
-    const customEvent = e as CustomEvent<Error | undefined>;
-    callback(customEvent.detail);
+    const detail = (e as CustomEvent<{ error?: Error; requestId?: string }>).detail;
+    callback(detail?.error, detail?.requestId);
   };
   window.addEventListener(CANVAS_EVENTS.SAVE_ERROR, handler);
   return () => window.removeEventListener(CANVAS_EVENTS.SAVE_ERROR, handler);

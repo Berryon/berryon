@@ -37,8 +37,21 @@ export function getAgentEventDisplayItems(events: AgentEvent[]): AgentEventDispl
   const items: AgentEventDisplayItem[] = [];
   const groupIndexByKey = new Map<string, number>();
   const hasCanvasChange = events.some((event) => event.type === "canvas_change");
+  const latestToolStatusByCallId = new Map<string, AgentToolStatusEvent>();
+  for (const event of events) {
+    if (event.type === "tool_status" && event.payload.toolCallId) {
+      latestToolStatusByCallId.set(event.payload.toolCallId, event);
+    }
+  }
 
   for (const event of events) {
+    if (
+      event.type === "tool_status" &&
+      event.payload.toolCallId &&
+      latestToolStatusByCallId.get(event.payload.toolCallId) !== event
+    ) {
+      continue;
+    }
     const displayEvent = toDisplayEvent(event, hasCanvasChange);
     if (!displayEvent) continue;
 

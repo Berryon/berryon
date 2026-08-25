@@ -1,5 +1,6 @@
 import type {
   AgentContextInput,
+  AgentMessageSegment,
   AgentTaskSummary,
   BrandContext,
   MoodboardContext,
@@ -23,6 +24,7 @@ import { type AgentChatHistoryMessage, buildMessages } from "./prompt-messages";
 interface BuildAgentSessionRequestInput {
   chatHistory: AgentChatHistoryMessage[];
   currentMessage: string;
+  persistedContent?: AgentMessageSegment[];
   canvasContext: AgentContextInput;
   tools: AgentModelTool[];
   brandContext?: BrandContext;
@@ -53,12 +55,11 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
   );
   return {
     request: buildAgentModelSessionRequest({
-      system: [
-        buildStaticSystemBlock(),
-        dynamicContext.block,
-        ...(input.additionalSystemBlocks ?? []),
-      ],
-      initialMessages: buildMessages(input.chatHistory, input.currentMessage, input.canvasContext),
+      system: [buildStaticSystemBlock(), ...(input.additionalSystemBlocks ?? [])],
+      initialMessages: buildMessages(input.chatHistory, input.currentMessage, input.canvasContext, {
+        currentContent: input.persistedContent,
+        dynamicContext: dynamicContext.block.text,
+      }),
       tools: input.tools,
     }),
     contextBudget: dynamicContext.budget.telemetry,

@@ -11,7 +11,15 @@ const BASE_REQUEST: AgentModelSessionRequest = {
     { text: "Stable instructions", cacheHint: "ephemeral" },
     { text: "Per-request context" },
   ],
-  initialMessages: [{ role: "user", content: "Arrange these shapes" }],
+  initialMessages: [
+    {
+      role: "user",
+      content: [
+        { type: "image", url: "https://cdn.berryon.art/product.webp" },
+        { type: "text", text: "Arrange these shapes" },
+      ],
+    },
+  ],
   tools: [
     {
       name: "move_shape",
@@ -62,7 +70,18 @@ describe("createAnthropicMessagesAdapter", () => {
         },
         { type: "text", text: "Per-request context" },
       ],
-      messages: [{ role: "user", content: "Arrange these shapes" }],
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "image",
+              source: { type: "url", url: "https://cdn.berryon.art/product.webp" },
+            },
+            { type: "text", text: "Arrange these shapes" },
+          ],
+        },
+      ],
       tools: [
         {
           name: "move_shape",
@@ -88,20 +107,6 @@ describe("createAnthropicMessagesAdapter", () => {
       .final();
 
     expect(requests[0].tool_choice).toEqual({ type: "tool", name: "move_shape" });
-  });
-
-  it("maps a per-turn toolChoiceOverride ahead of the request-level required tool", async () => {
-    const { client, requests } = createFakeClient([
-      createFakeStream([messageDelta("tool_use", {}), messageStop()]),
-    ]);
-    const adapter = createAnthropicMessagesAdapter({ client, model: "claude-test" });
-
-    await adapter
-      .createSession({ ...BASE_REQUEST, requiredToolName: "move_shape" })
-      .streamTurn({ toolChoiceOverride: "generate_image" })
-      .final();
-
-    expect(requests[0].tool_choice).toEqual({ type: "tool", name: "generate_image" });
   });
 
   it("appends a neutral correction message to the next provider turn", async () => {
@@ -233,7 +238,7 @@ describe("createAnthropicMessagesAdapter", () => {
       .final();
 
     expect(requests[1].messages).toEqual([
-      { role: "user", content: "Arrange these shapes" },
+      requests[0].messages[0],
       { role: "assistant", content: nativeContent },
       {
         role: "user",
@@ -259,7 +264,6 @@ describe("createAnthropicMessagesAdapter", () => {
       cacheReadInputTokens: 5,
       cacheWriteInputTokens: 3,
     });
-    expect(requests[0].messages).toEqual([{ role: "user", content: "Arrange these shapes" }]);
   });
 
   it.each([
@@ -382,7 +386,7 @@ describe("createAnthropicMessagesAdapter", () => {
     await expect(turn.final()).rejects.toMatchObject({ name: "AbortError" });
 
     await session.streamTurn({}).final();
-    expect(requests[1].messages).toEqual([{ role: "user", content: "Arrange these shapes" }]);
+    expect(requests[1].messages).toEqual([requests[0].messages[0]]);
   });
 });
 

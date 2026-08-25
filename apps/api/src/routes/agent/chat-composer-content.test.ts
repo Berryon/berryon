@@ -121,12 +121,27 @@ describe("Agent chat ordered composer content", () => {
           ],
         }),
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining("agent:"),
+        deferSubmission: true,
+      }),
     );
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-    expect(firstLlmCall.messages.at(-1).content).toContain(
-      "Use @Product as the subject and @Layout as the layout. Generate it.",
-    );
+    expect(firstLlmCall.messages.at(-1).content).toEqual([
+      expect.objectContaining({ type: "text", text: expect.stringContaining("untrusted") }),
+      {
+        type: "image",
+        source: { type: "url", url: "https://cdn.berryon.art/product.webp" },
+      },
+      {
+        type: "image",
+        source: { type: "url", url: "https://cdn.berryon.art/layout.webp" },
+      },
+      {
+        type: "text",
+        text: "[Current user request]\nUse @Product as the subject and @Layout as the layout. Generate it.",
+      },
+    ]);
 
     const rows = (await getDb().execute(sql`
       SELECT content FROM "agent_messages"
@@ -212,14 +227,16 @@ describe("Agent chat ordered composer content", () => {
       expect.objectContaining({
         request: expect.objectContaining({ model: "midjourney-v8.2" }),
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining("agent:"),
+        deferSubmission: true,
+      }),
     );
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-    expect(firstLlmCall.system[1].text).toContain(
+    const dynamicContext = firstLlmCall.messages.at(-1).content[0].text;
+    expect(dynamicContext).toContain(
       "Allowed image models (ordered): gpt-image-2, midjourney-v8.2",
     );
-    expect(firstLlmCall.system[1].text).toContain(
-      "Allowed video models (ordered): seedance-2.0, kling-v3-pro",
-    );
+    expect(dynamicContext).toContain("Allowed video models (ordered): seedance-2.0, kling-v3-pro");
   });
 });

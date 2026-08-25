@@ -11,7 +11,7 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
-import { processSSEEvent } from "./agent-sse-events";
+import { type CanvasActionAck, processSSEEvent } from "./agent-sse-events";
 import { buildCanvasContext } from "./serialize-shapes";
 
 interface SendMessageOptions {
@@ -38,11 +38,11 @@ export async function sendAgentMessage({
   // Get generation overrides from chat composer state
   const generationOverrides = store.getChatGenerationOverrides();
   const selectedSkillId = store.selectedSkillId;
+  const requestId = crypto.randomUUID();
 
   // Create abort controller for this request
   const abortController = new AbortController();
-  store.setAbortController(abortController);
-  store.setWorking(true);
+  store.beginRequest(projectId, requestId, abortController);
   store.clearExecutedActions();
   store.setSelectedSkillId(null);
 
@@ -89,9 +89,10 @@ export async function sendAgentMessage({
     }
 
     // Parse SSE stream
-    await parseSSEStream(response.body, abortController.signal, editor);
+    await parseSSEStream(response.body, abortController.signal, editor, { projectId, requestId });
     return true;
   } catch (err) {
+    if (!store.isActiveRequest(projectId, requestId)) return false;
     if (err instanceof DOMException && err.name === "AbortError") {
       // Request was intentionally aborted, not an error
       return false;
@@ -111,8 +112,7 @@ export async function sendAgentMessage({
     }
     return false;
   } finally {
-    store.setWorking(false);
-    store.setAbortController(null);
+    store.finishRequest(requestId);
   }
 }
 
@@ -139,10 +139,12 @@ async function parseSSEStream(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
   editor: Editor,
+  request: { projectId: string; requestId: string },
 ): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  const actionAcks: CanvasActionAck[] = [];
 
   try {
     while (true) {
@@ -160,15 +162,38 @@ async function parseSSEStream(
 
       for (const event of events) {
         if (!event.trim()) continue;
-        processSSEEvent(event, editor, { executeCanvasAction: executeAction });
+        const ack = await processSSEEvent(event, editor, {
+          executeCanvasAction: executeAction,
+          request,
+        });
+        if (ack) actionAcks.push(ack);
       }
     }
 
     // Process any remaining buffer
     if (buffer.trim()) {
-      processSSEEvent(buffer, editor, { executeCanvasAction: executeAction });
+      const ack = await processSSEEvent(buffer, editor, {
+        executeCanvasAction: executeAction,
+        request,
+      });
+      if (ack) actionAcks.push(ack);
     }
+    await Promise.all(actionAcks.map(postCanvasActionAck));
   } finally {
     reader.releaseLock();
+  }
+}
+
+async function postCanvasActionAck(ack: CanvasActionAck): Promise<void> {
+  try {
+    const response = await fetch(`${env.VITE_API_URL}/api/agent/actions/ack`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(ack),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  } catch (error) {
+    console.warn("[Agent] Failed to persist canvas action acknowledgement:", error);
   }
 }

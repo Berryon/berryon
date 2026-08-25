@@ -8,10 +8,20 @@ import { resolveAgentImageRequestDefaults } from "./generation-defaults";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
-async function emitCanvasAction(stream: SSEStream, action: Record<string, unknown>): Promise<void> {
+async function emitCanvasAction(
+  stream: SSEStream,
+  action: Record<string, unknown>,
+  ctx: Parameters<AgentToolHandler>[2],
+  toolCallId: string,
+): Promise<void> {
   await stream.writeSSE({
     event: "action",
-    data: JSON.stringify(action),
+    data: JSON.stringify({
+      ...action,
+      runId: ctx.runId,
+      projectId: ctx.projectId,
+      toolCallId,
+    }),
   });
 }
 
@@ -77,7 +87,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         },
         metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_image"),
       },
-      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}`, deferSubmission: true },
     );
     const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
@@ -168,7 +178,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         },
         metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_video"),
       },
-      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}`, deferSubmission: true },
     );
     const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
@@ -263,7 +273,7 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
           "create_character",
         ),
       },
-      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}`, deferSubmission: true },
     );
     const taskStatus = task.status === "awaiting_submission" ? "awaiting_submission" : "queued";
 
@@ -328,12 +338,17 @@ export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx)
 };
 
 export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) => {
-  await emitCanvasAction(stream, {
-    _type: "create_script",
-    title: String(tool.input.title || ""),
-    content: String(tool.input.content || ""),
-    position: tool.input.position as { x: number; y: number } | undefined,
-  });
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "create_script",
+      title: String(tool.input.title || ""),
+      content: String(tool.input.content || ""),
+      position: tool.input.position as { x: number; y: number } | undefined,
+    },
+    ctx,
+    tool.toolUseId,
+  );
   await emitActionStatus(
     stream,
     "create_script",
@@ -348,12 +363,17 @@ export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) =>
 };
 
 export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) => {
-  await emitCanvasAction(stream, {
-    _type: "update_script",
-    shapeId: String(tool.input.shapeId || ""),
-    title: tool.input.title != null ? String(tool.input.title) : undefined,
-    content: tool.input.content != null ? String(tool.input.content) : undefined,
-  });
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "update_script",
+      shapeId: String(tool.input.shapeId || ""),
+      title: tool.input.title != null ? String(tool.input.title) : undefined,
+      content: tool.input.content != null ? String(tool.input.content) : undefined,
+    },
+    ctx,
+    tool.toolUseId,
+  );
   await emitActionStatus(stream, "update_script", "更新脚本", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
@@ -363,12 +383,17 @@ export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) =>
 };
 
 export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
-  await emitCanvasAction(stream, {
-    _type: "move_shape",
-    shapeId: String(tool.input.shapeId || ""),
-    x: Number(tool.input.x ?? 0),
-    y: Number(tool.input.y ?? 0),
-  });
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "move_shape",
+      shapeId: String(tool.input.shapeId || ""),
+      x: Number(tool.input.x ?? 0),
+      y: Number(tool.input.y ?? 0),
+    },
+    ctx,
+    tool.toolUseId,
+  );
   await emitActionStatus(stream, "move_shape", "移动元素", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
@@ -378,10 +403,15 @@ export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
 };
 
 export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => {
-  await emitCanvasAction(stream, {
-    _type: "delete_shape",
-    shapeId: String(tool.input.shapeId || ""),
-  });
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "delete_shape",
+      shapeId: String(tool.input.shapeId || ""),
+    },
+    ctx,
+    tool.toolUseId,
+  );
   await emitActionStatus(stream, "delete_shape", "删除元素", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
@@ -391,10 +421,15 @@ export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => 
 };
 
 export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => {
-  await emitCanvasAction(stream, {
-    _type: "select_shape",
-    shapeIds: (tool.input.shapeIds as string[]) || [],
-  });
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "select_shape",
+      shapeIds: (tool.input.shapeIds as string[]) || [],
+    },
+    ctx,
+    tool.toolUseId,
+  );
   await emitActionStatus(stream, "select_shape", "选中元素", "dispatched");
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
@@ -404,12 +439,17 @@ export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => 
 };
 
 export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) => {
-  await emitCanvasAction(stream, {
-    _type: "arrange_shapes",
-    layout: String(tool.input.layout || "grid"),
-    gap: tool.input.gap != null ? Number(tool.input.gap) : undefined,
-    positions: (tool.input.positions as unknown[]) || [],
-  });
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "arrange_shapes",
+      layout: String(tool.input.layout || "grid"),
+      gap: tool.input.gap != null ? Number(tool.input.gap) : undefined,
+      positions: (tool.input.positions as unknown[]) || [],
+    },
+    ctx,
+    tool.toolUseId,
+  );
   await emitActionStatus(
     stream,
     "arrange_shapes",

@@ -113,14 +113,14 @@ function ToolStatusCard({
       </EventCard>
     );
   }
-  const icon =
-    event.payload.status === "pending" || event.payload.status === "retry" ? (
-      <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />
-    ) : event.payload.status === "success" || event.payload.status === "dispatched" ? (
-      <CheckCircleIcon className="h-3.5 w-3.5 text-[#22C55E]" />
-    ) : (
-      <WarningIcon className="h-3.5 w-3.5 text-destructive" />
-    );
+  let icon = <CursorClickIcon className="h-3.5 w-3.5" />;
+  if (event.payload.status === "pending" || event.payload.status === "retry") {
+    icon = <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />;
+  } else if (event.payload.status === "success") {
+    icon = <CheckCircleIcon className="h-3.5 w-3.5 text-[#22C55E]" />;
+  } else if (event.payload.status === "error") {
+    icon = <WarningIcon className="h-3.5 w-3.5 text-destructive" />;
+  }
 
   return (
     <EventCard

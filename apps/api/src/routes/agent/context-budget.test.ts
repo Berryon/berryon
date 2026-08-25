@@ -143,7 +143,6 @@ describe("buildContextBudget", () => {
     expect(budget.text).toContain("## Context Budget");
     expect(budget.text).toContain("## Selected Objects");
     expect(budget.text).toContain("shape:selected-image");
-    expect(budget.text).toContain("selected product hero");
     expect(budget.text).toContain("## Recent Generation Tasks (server verified)");
     expect(budget.text).toContain("task:1");
     expect(budget.text).toContain("New generation work must use the appropriate tool");
@@ -158,10 +157,10 @@ describe("buildContextBudget", () => {
     expect(budget.text).toContain("server-verified state override it");
     expect(budget.text).toContain("Image model: nano-banana-2");
     expect(budget.text).toContain("shape:recent-ai");
-    expect(budget.text).toContain("A candid live TV broadcast still for Argentina fans");
-    expect(budget.text).toContain("gpt-image-2");
     expect(budget.text).toContain("1536");
     expect(budget.text).not.toContain("do-not-send-full-unselected-prompt");
+    expect(budget.text).not.toContain("selected product hero");
+    expect(budget.text).not.toContain("A candid live TV broadcast still for Argentina fans");
     expect(budget.telemetry).toMatchObject({
       shapeCount: 3,
       selectedShapeCount: 1,

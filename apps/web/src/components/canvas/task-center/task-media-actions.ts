@@ -1,10 +1,6 @@
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import {
-  type FileToDownload,
-  downloadFileWithFallback,
-  downloadFilesAsZip,
-} from "@/lib/download-utils";
+import { type FileToDownload, downloadFilesAsZip } from "@/lib/download-utils";
 import {
   type PlacedBox,
   addImageFromUrl,
@@ -15,6 +11,8 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import type { Editor } from "tldraw";
 import type { TaskResult } from "./task-center-types";
 import { fileNameFor, slugifyFileName } from "./task-center-utils";
+
+export { downloadTaskResult } from "./task-center-utils";
 
 const ROW_PROBE_SIZE = 320;
 const ROW_GAP = 30;
@@ -85,10 +83,6 @@ export async function placeTaskResultOnCanvas(params: {
 
   requestCanvasSave();
   return placed;
-}
-
-export async function downloadTaskResult(result: TaskResult, index: number) {
-  await downloadFileWithFallback(result.url, fileNameFor(result, index));
 }
 
 export async function downloadAllTaskResults(params: {

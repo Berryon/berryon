@@ -72,7 +72,10 @@ describe("generation tool model preferences", () => {
         }),
         request: expect.objectContaining({ model: "midjourney-v8.2" }),
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining("agent:"),
+        deferSubmission: true,
+      }),
     );
   });
 
@@ -101,7 +104,10 @@ describe("generation tool model preferences", () => {
       expect.objectContaining({
         request: expect.objectContaining({ model: "gpt-image-2" }),
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining("agent:"),
+        deferSubmission: true,
+      }),
     );
   });
 
@@ -131,7 +137,10 @@ describe("generation tool model preferences", () => {
       expect.objectContaining({
         request: expect.objectContaining({ model: "seedance-2.0" }),
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining("agent:") }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining("agent:"),
+        deferSubmission: true,
+      }),
     );
   });
 

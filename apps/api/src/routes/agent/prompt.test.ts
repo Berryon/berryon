@@ -93,7 +93,7 @@ describe("buildSystemPrompt", () => {
 
   it("forbids promising generation without a tool call", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
-    expect(prompt).toContain("Never reply with a promise");
+    expect(prompt).toContain("Never claim generation has started");
     expect(prompt).toContain("ask one concise clarifying question");
   });
 
@@ -186,7 +186,9 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
 
     expect(prompt).toContain("Never return a tool call by itself");
-    expect(prompt).toContain("<message>I'll generate a product hero image.</message>");
+    expect(prompt).toContain(
+      "<message>I'll prepare a product hero image for your confirmation.</message>",
+    );
     expect(prompt).toContain("then call generate_image");
     expect(prompt).toContain("then call delete_shape");
     expect(prompt).toContain("This also applies after receiving tool_result");
@@ -224,7 +226,7 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Use references as mood and composition guidance");
     expect(prompt).toContain("Brand style: black and white cinematic workstation");
     expect(prompt).toContain("Do not repeat large brand settings");
-    expect(prompt).toContain("preserve the Brand Kit rules");
+    expect(prompt).toContain("follow the current request");
   });
 
   it("should include request model preferences in dynamic context", () => {
@@ -256,8 +258,8 @@ describe("buildMessages", () => {
     const messages = buildMessages([], "Hello!", emptyCanvasContext);
     expect(messages).toHaveLength(1);
     expect(messages[0].role).toBe("user");
-    expect(messages[0].content).toContain("Hello!");
-    expect(messages[0].content).toContain("[Canvas: empty]");
+    expect(messageText(messages[0].content)).toContain("Hello!");
+    expect(messageText(messages[0].content)).toContain("[Canvas: empty]");
   });
 
   it("should include canvas shape count in context note", () => {
@@ -269,7 +271,7 @@ describe("buildMessages", () => {
       ],
     };
     const messages = buildMessages([], "What's on my canvas?", ctx);
-    expect(messages[0].content).toContain("[Canvas: 2 shapes on canvas]");
+    expect(messageText(messages[0].content)).toContain("[Canvas: 2 shapes on canvas]");
   });
 
   it("should prepend chat history before current message", () => {
@@ -282,7 +284,7 @@ describe("buildMessages", () => {
     expect(messages[0]).toEqual({ role: "user", content: "Hi" });
     expect(messages[1]).toEqual({ role: "assistant", content: "Hello!" });
     expect(messages[2].role).toBe("user");
-    expect(messages[2].content).toContain("What do you see?");
+    expect(messageText(messages[2].content)).toContain("What do you see?");
   });
 
   it("should keep assistant text without replaying structured runtime segments", () => {
@@ -390,15 +392,15 @@ describe("buildMessages", () => {
       selectedShapeIds: ["shape:img1"],
     };
     const messages = buildMessages([], "移动这个", ctx);
-    expect(messages[0].content).toContain("[Selected:");
-    expect(messages[0].content).toContain("shape:img1");
+    expect(messageText(messages[0].content)).toContain("[Selected:");
+    expect(messageText(messages[0].content)).toContain("shape:img1");
     // Details are budgeted in the system block, not duplicated here.
-    expect(messages[0].content).not.toContain("example.com/img.png");
+    expect(messageText(messages[0].content)).not.toContain("example.com/img.png");
   });
 
   it("should not include selection note when nothing is selected", () => {
     const messages = buildMessages([], "Hello", emptyCanvasContext);
-    expect(messages[0].content).not.toContain("[Selected:");
+    expect(messageText(messages[0].content)).not.toContain("[Selected:");
   });
 
   it("should limit chat history to last 20 messages", () => {
@@ -435,6 +437,39 @@ describe("buildMessages", () => {
     );
 
     expect(messages[0].content).toHaveLength(24_000);
-    expect(messages[1].content).toContain("Latest");
+    expect(messageText(messages[1].content)).toContain("Latest");
+  });
+
+  it("provides current image references as visual blocks and keeps the request last", () => {
+    const messages = buildMessages([], "把瓶身改成蓝色", emptyCanvasContext, {
+      dynamicContext: "Old task prompt: Design the berryon.art Logo",
+      currentContent: [
+        {
+          type: "references",
+          items: [
+            {
+              id: "attached:1",
+              source: "attached",
+              mediaType: "image",
+              url: "https://cdn.berryon.art/product.webp",
+              label: "商品图",
+            },
+          ],
+        },
+        { type: "text", content: "把瓶身改成蓝色" },
+      ],
+    });
+
+    expect(messages.at(-1)?.content).toEqual([
+      expect.objectContaining({ type: "text", text: expect.stringContaining("untrusted") }),
+      { type: "image", url: "https://cdn.berryon.art/product.webp" },
+      { type: "text", text: "[Current user request]\n把瓶身改成蓝色" },
+    ]);
   });
 });
+
+function messageText(content: string | Array<{ type: string; text?: string }>): string {
+  return typeof content === "string"
+    ? content
+    : content.map((block) => block.text ?? "").join("\n");
+}

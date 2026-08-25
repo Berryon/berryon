@@ -12,17 +12,29 @@ const GENERATION_ACTION_STATUS_TYPES = new Set([
   "create_character",
 ]);
 
-type ExecuteCanvasAction = (action: AgentAction, context: { editor: Editor }) => boolean;
+type ExecuteCanvasAction = (
+  action: AgentAction,
+  context: { editor: Editor },
+) => boolean | Promise<boolean>;
+
+export interface CanvasActionAck {
+  runId: string;
+  projectId: string;
+  toolCallId: string;
+  success: boolean;
+  error?: string;
+}
 
 interface ProcessSSEEventOptions {
   executeCanvasAction?: ExecuteCanvasAction;
+  request?: { projectId: string; requestId: string };
 }
 
-export function processSSEEvent(
+export async function processSSEEvent(
   raw: string,
   editor: Editor,
   options: ProcessSSEEventOptions = {},
-): void {
+): Promise<CanvasActionAck | null> {
   let eventType = "";
   let data = "";
 
@@ -34,9 +46,15 @@ export function processSSEEvent(
     }
   }
 
-  if (!eventType || !data) return;
+  if (!eventType || !data) return null;
 
   const store = useAgentStore.getState();
+  if (
+    options.request &&
+    !store.isActiveRequest(options.request.projectId, options.request.requestId)
+  ) {
+    return null;
+  }
 
   switch (eventType) {
     case "brand_context": {
@@ -88,8 +106,25 @@ export function processSSEEvent(
             name: action.name,
           });
         }
-        options.executeCanvasAction?.(action, { editor });
-        store.addExecutedAction(action);
+        const success = (await options.executeCanvasAction?.(action, { editor })) ?? true;
+        if (
+          success &&
+          (!options.request ||
+            store.isActiveRequest(options.request.projectId, options.request.requestId))
+        ) {
+          store.addExecutedAction(action);
+        }
+        if ("runId" in action && "projectId" in action && "toolCallId" in action) {
+          if (action.runId && action.projectId && action.toolCallId) {
+            return {
+              runId: action.runId,
+              projectId: action.projectId,
+              toolCallId: action.toolCallId,
+              success,
+              ...(!success ? { error: "Canvas action or save failed" } : {}),
+            };
+          }
+        }
       } catch {
         // Skip malformed data
       }
@@ -145,4 +180,5 @@ export function processSSEEvent(
     case "done":
       break;
   }
+  return null;
 }
