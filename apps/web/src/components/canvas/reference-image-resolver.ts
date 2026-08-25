@@ -6,10 +6,11 @@ function isBlobUrl(value: string) {
 }
 
 function getLocalReferenceUploadRequiredMessage() {
-  return (
-    i18n.t("canvas:errors.localReferenceUploadRequired") ||
-    "Local reference image must be uploaded before generation."
-  );
+  const fallback = "Local reference image must be uploaded before generation.";
+  if (!i18n.isInitialized) return fallback;
+  return i18n.t("canvas:errors.localReferenceUploadRequired", {
+    defaultValue: fallback,
+  });
 }
 
 export function resolveReferenceImageUrls(refs: readonly RefImage[]): string[] {

@@ -31,13 +31,13 @@ jobs:
       BETTER_AUTH_URL: http://127.0.0.1:3000
       FRONTEND_URL: http://127.0.0.1:5173
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: pnpm
       - run: corepack pnpm@9.15.0 install --frozen-lockfile
       - run: corepack pnpm@9.15.0 quality
