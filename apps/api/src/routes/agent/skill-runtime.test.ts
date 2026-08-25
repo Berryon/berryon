@@ -1,34 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { inferRequiredAgentToolName, inferRequiredMediaToolName } from "./required-tool-intent";
 import { getProductSkillDefinition } from "./skill-registry";
 import { filterToolsForSkill, routeProductSkill } from "./skill-runtime";
 
 describe("product skill runtime router", () => {
-  it.each([
-    ["帮我画一张可爱的猫咪图片", "generate_image"],
-    ["生成一个海边的风景图片", "generate_image"],
-    ["Generate a square hero image for sunscreen.", "generate_image"],
-    ["请制作一个产品开箱视频", "generate_video"],
-    ["How do I generate an image?", undefined],
-    ["生成图片会消耗多少积分？", undefined],
-    ["先不要生成图片，只讨论方向", undefined],
-  ])("infers required media tools for explicit requests", (message, expected) => {
-    expect(inferRequiredMediaToolName(message)).toBe(expected);
-  });
-
-  it.each([
-    ["请创建一个标题为验收的脚本卡片", "create_script"],
-    ["修改选中的脚本正文", "update_script"],
-    ["删除选中的图片", "delete_shape"],
-    ["把选中的卡片移动到右边", "move_shape"],
-    ["把这些图片横向排列", "arrange_shapes"],
-    ["选中这个脚本卡片", "select_shape"],
-    ["如何创建脚本卡片？", undefined],
-    ["先不要删除选中的图片", undefined],
-  ])("infers required canvas tools for explicit requests", (message, expected) => {
-    expect(inferRequiredAgentToolName(message)).toBe(expected);
-  });
-
   it("routes explicit Skill chips deterministically", () => {
     const result = routeProductSkill({
       message: "随便写点什么",

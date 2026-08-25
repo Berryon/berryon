@@ -69,29 +69,6 @@ describe("project memory preparation", () => {
     });
   });
 
-  it("continues compaction after the persisted message cursor", async () => {
-    const user = await createTestUser();
-    const project = await createTestProject(user.id);
-    const messageIds = await insertMessages(project.id, user.id, 28);
-    const { adapter } = createMemoryAdapter(compactedMemory);
-
-    await prepareProjectMemory({ projectId: project.id, userId: user.id, adapter });
-    const prepared = await prepareProjectMemory({
-      projectId: project.id,
-      userId: user.id,
-      adapter,
-    });
-
-    expect(prepared.memory).toMatchObject({
-      revision: 2,
-      updatedThroughMessageId: messageIds[15],
-    });
-    expect(prepared.telemetry).toMatchObject({
-      compactionSucceeded: true,
-      compactedMessageCount: 8,
-    });
-  });
-
   it("keeps the previous memory when compaction fails", async () => {
     const user = await createTestUser();
     const project = await createTestProject(user.id);

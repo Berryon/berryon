@@ -125,10 +125,6 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set((s) => ({ chatHistory: [...s.chatHistory, message] }));
     return id;
   },
-  removeMessage: (messageId) =>
-    set((state) => ({
-      chatHistory: state.chatHistory.filter((message) => message.id !== messageId),
-    })),
 
   appendToLastAssistant: (chunk) => {
     set((s) => {
@@ -209,27 +205,19 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       agentEventsByRunId: {},
     }),
 
-  hydrateMessages: (projectId, messages) => {
-    if (get().activeProjectId !== projectId) return;
-    set({ chatHistory: sortMessages(messages.map(toChatMessage)) });
-  },
+  hydrateMessages: (messages) => set({ chatHistory: sortMessages(messages.map(toChatMessage)) }),
 
-  prependOlderMessages: (projectId, messages) => {
-    if (get().activeProjectId !== projectId) return;
+  prependOlderMessages: (messages) =>
     set((state) => ({
       chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
-    }));
-  },
+    })),
 
-  appendNewerMessages: (projectId, messages) => {
-    if (get().activeProjectId !== projectId) return;
+  appendNewerMessages: (messages) =>
     set((state) => ({
       chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
-    }));
-  },
+    })),
 
-  hydrateAgentEvents: (projectId, events) => {
-    if (get().activeProjectId !== projectId) return;
+  hydrateAgentEvents: (events) => {
     const eventsByRunId: Record<string, AgentEvent[]> = {};
     for (const event of events) {
       eventsByRunId[event.runId] = [...(eventsByRunId[event.runId] ?? []), event];

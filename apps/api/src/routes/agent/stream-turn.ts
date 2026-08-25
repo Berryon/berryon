@@ -54,7 +54,6 @@ interface StreamAndEmitTurnInput {
   allowedToolNames: ReadonlySet<string>;
   toolResults?: AgentModelToolResult[];
   userMessage?: string;
-  requiredToolName?: string;
   abortSignal?: AbortSignal;
 }
 
@@ -81,7 +80,6 @@ export async function streamAndEmitTurn({
   allowedToolNames,
   toolResults,
   userMessage,
-  requiredToolName,
   abortSignal,
 }: StreamAndEmitTurnInput): Promise<TurnResult> {
   const toolResultTexts: Array<{ toolCallId: string; text: string }> = [];
@@ -118,7 +116,6 @@ export async function streamAndEmitTurn({
     rawText: textResult.rawText,
     stopReason: completion.providerFinishReason ?? completion.finishReason,
     toolNames: untrustedToolCalls.map((tool) => tool.name),
-    requiredToolName,
   });
 
   if (!protocolViolation && textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {

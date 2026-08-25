@@ -1,20 +1,15 @@
 const GENERATION_TOOL_NAMES = new Set(["generate_image", "generate_video", "create_character"]);
 const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;
 const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
-const ACTION_CLAIM_WITHOUT_TOOL =
-  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:生成|创建|制作|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|画|写)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
 
 export type AgentProtocolViolation =
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
-  | "TOOL_USE_STOP_BUT_NO_TOOLS"
-  | "REQUIRED_TOOL_MISSING"
-  | "ACTION_CLAIM_WITHOUT_TOOL";
+  | "TOOL_USE_STOP_BUT_NO_TOOLS";
 
 export function detectAgentProtocolViolation(input: {
   rawText: string;
   stopReason: string;
   toolNames: string[];
-  requiredToolName?: string;
 }): AgentProtocolViolation | null {
   if (input.stopReason === "tool_use" && input.toolNames.length === 0) {
     return "TOOL_USE_STOP_BUT_NO_TOOLS";
@@ -24,12 +19,6 @@ export function detectAgentProtocolViolation(input: {
     !input.toolNames.some((name) => GENERATION_TOOL_NAMES.has(name))
   ) {
     return "SERVER_TASK_MARKER_WITHOUT_TOOL";
-  }
-  if (input.requiredToolName && !input.toolNames.includes(input.requiredToolName)) {
-    return "REQUIRED_TOOL_MISSING";
-  }
-  if (input.toolNames.length === 0 && ACTION_CLAIM_WITHOUT_TOOL.test(input.rawText)) {
-    return "ACTION_CLAIM_WITHOUT_TOOL";
   }
   return null;
 }
@@ -131,12 +120,6 @@ export function buildProtocolCorrectionContent(
 }
 
 export function buildAgentProtocolCorrectionText(violation: AgentProtocolViolation): string {
-  if (violation === "ACTION_CLAIM_WITHOUT_TOOL") {
-    return "[System correction: Your previous response promised an action but called no tool. Call the appropriate tool now, or explain that you cannot perform the action. Do not merely repeat the promise.]";
-  }
-  if (violation === "REQUIRED_TOOL_MISSING") {
-    return "[System correction: The provider ignored the required tool choice. Call the required tool now. Do not merely say that you will perform the action.]";
-  }
   if (violation === "TOOL_USE_STOP_BUT_NO_TOOLS") {
     return "[System correction: Your previous response ended with tool_use but contained no valid tool call. Re-evaluate the original request and return either a valid tool call or a normal text response.]";
   }

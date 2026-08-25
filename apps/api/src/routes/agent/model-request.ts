@@ -20,7 +20,6 @@ import {
   buildStaticSystemBlock,
 } from "./prompt";
 import { type AgentChatHistoryMessage, buildMessages } from "./prompt-messages";
-import { inferRequiredAgentToolName } from "./required-tool-intent";
 
 interface BuildAgentSessionRequestInput {
   chatHistory: AgentChatHistoryMessage[];
@@ -54,20 +53,15 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       projectMemory: input.projectMemory,
     },
   );
-  const request = buildAgentModelSessionRequest({
-    system: [buildStaticSystemBlock(), ...(input.additionalSystemBlocks ?? [])],
-    initialMessages: buildMessages(input.chatHistory, input.currentMessage, input.canvasContext, {
-      currentContent: input.persistedContent,
-      dynamicContext: dynamicContext.block.text,
-    }),
-    tools: input.tools,
-  });
-  const requiredToolName = inferRequiredAgentToolName(input.currentMessage);
-  if (requiredToolName && input.tools.some((tool) => tool.name === requiredToolName)) {
-    request.requiredToolName = requiredToolName;
-  }
   return {
-    request,
+    request: buildAgentModelSessionRequest({
+      system: [buildStaticSystemBlock(), ...(input.additionalSystemBlocks ?? [])],
+      initialMessages: buildMessages(input.chatHistory, input.currentMessage, input.canvasContext, {
+        currentContent: input.persistedContent,
+        dynamicContext: dynamicContext.block.text,
+      }),
+      tools: input.tools,
+    }),
     contextBudget: dynamicContext.budget.telemetry,
   };
 }

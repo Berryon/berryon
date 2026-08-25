@@ -45,10 +45,10 @@ export function useAgentEvents(projectId: string | undefined) {
   });
 
   useEffect(() => {
-    if (projectId && query.data) {
-      hydrateAgentEvents(projectId, query.data);
+    if (query.data) {
+      hydrateAgentEvents(query.data);
     }
-  }, [hydrateAgentEvents, projectId, query.data]);
+  }, [hydrateAgentEvents, query.data]);
 
   return query;
 }

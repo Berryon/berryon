@@ -23,7 +23,7 @@ test("reference insertion leaves editable space after every capsule", () => {
 });
 
 test("composer serialization preserves text and independent reference order", () => {
-  const editorJson = {
+  const result = serializeComposerDocument({
     type: "doc",
     content: [
       {
@@ -50,8 +50,7 @@ test("composer serialization preserves text and independent reference order", ()
         ],
       },
     ],
-  };
-  const result = serializeComposerDocument(editorJson);
+  });
 
   assert.deepEqual(result.content, [
     { type: "text", content: "Use " },
@@ -69,7 +68,6 @@ test("composer serialization preserves text and independent reference order", ()
     ["a", "b"],
   );
   assert.equal(hasComposerContent(result.content), true);
-  assert.deepEqual(result.editorJson, editorJson);
 });
 
 test("a reference-only composer document can be sent", () => {

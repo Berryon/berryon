@@ -123,39 +123,6 @@ describe("Agent chat protocol guard", () => {
     );
   });
 
-  it("retries when the provider ignores a required generation tool", async () => {
-    const realTaskId = "44444444-4444-4444-8444-444444444444";
-    mockSubmitGenerationTask.mockResolvedValueOnce({ id: realTaskId });
-    mockMessagesStream
-      .mockImplementationOnce(() =>
-        createMockStreamWithTools("<message>好的，我来生成。</message>"),
-      )
-      .mockImplementationOnce(() =>
-        createMockStreamWithTools(
-          "<message>准备图片生成。</message>",
-          [
-            {
-              id: "toolu_required",
-              name: "generate_image",
-              input: { prompt: "A minimal seaside landscape", aspectRatio: "1:1" },
-            },
-          ],
-          "tool_use",
-        ),
-      );
-
-    const streamText = await (await send(projectId, "生成一个海边的风景图片")).text();
-
-    expect(mockMessagesStream).toHaveBeenCalledTimes(2);
-    expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
-    expect(streamText).not.toContain("好的，我来生成");
-    expect(streamText).toContain(realTaskId);
-    const correctionCall = mockMessagesStream.mock.calls[1][0] as {
-      messages: Array<{ role: string; content: string | unknown[] }>;
-    };
-    expect(correctionCall.messages.at(-1)?.content).toContain("required tool");
-  });
-
   it.each([
     ["message envelope", "<message>[Generation task fake] image status=queued</message>"],
     ["plain text", "[Generation task fake] image status=queued"],

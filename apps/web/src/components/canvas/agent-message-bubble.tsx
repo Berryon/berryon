@@ -35,7 +35,6 @@ import {
   getAgentTaskResultGridClass,
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
-import { GenerationTaskResultImage } from "./generation-task-result-image";
 import { MediaPlaceholder } from "./media-placeholder";
 import { downloadTaskResult } from "./task-center/task-center-utils";
 import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
@@ -270,11 +269,13 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
                   aria-label={t("chat.generationTask.videoLabel")}
                 />
               ) : (
-                <GenerationTaskResultImage
+                <OptimizedCdnImage
+                  src={result.url}
+                  preset="preview"
                   alt={task.name ?? t("chat.generationTask.imageAlt")}
-                  index={index}
-                  result={result}
-                  taskId={task.taskId}
+                  className="h-full w-full bg-background object-contain"
+                  loading="lazy"
+                  decoding="async"
                 />
               )}
               <div className="absolute right-1.5 top-1.5 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">

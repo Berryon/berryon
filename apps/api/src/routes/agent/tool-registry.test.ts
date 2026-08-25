@@ -113,7 +113,7 @@ describe("agent tool registry contract", () => {
     const arrange = tools.get("arrange_shapes")?.inputSchema;
 
     expect(image).toMatchObject({
-      required: ["prompt"],
+      required: ["prompt", "aspectRatio"],
       properties: {
         prompt: { type: "string", description: expect.any(String) },
         aspectRatio: { type: "string", enum: expect.any(Array), description: expect.any(String) },
@@ -126,13 +126,13 @@ describe("agent tool registry contract", () => {
       },
     });
     expect(video).toMatchObject({
-      required: ["prompt"],
+      required: ["prompt", "aspectRatio", "duration"],
       properties: {
         aspectRatio: { enum: expect.any(Array), description: expect.any(String) },
         duration: { type: "integer", exclusiveMinimum: 0, description: expect.any(String) },
       },
     });
-    expect(character?.required).toEqual(["name", "imagePrompt"]);
+    expect(character?.required).toEqual(["name", "imagePrompt", "aspectRatio"]);
     expect(character?.properties).toMatchObject({
       description: { type: "string", description: expect.any(String) },
       tags: { type: "array", description: expect.any(String) },

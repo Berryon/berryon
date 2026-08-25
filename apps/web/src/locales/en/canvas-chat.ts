@@ -153,10 +153,6 @@ export const chat = {
       submitting: "Confirming",
       submitted: "Generation confirmed",
       submitFailed: "Failed to submit task",
-      cancel: "Cancel",
-      cancelling: "Cancelling",
-      cancelled: "Generation cancelled",
-      cancelFailed: "Failed to cancel task",
     },
     status: {
       awaiting_submission: "Awaiting submission",

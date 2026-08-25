@@ -101,7 +101,6 @@ async function cancelLegacyTask(
 ): Promise<GenerationTask | null> {
   const staleRunning = new Date(now.getTime() - RUNNING_TASK_CANCEL_AFTER_MS);
   const canCancel =
-    task.status === "awaiting_submission" ||
     task.status === "queued" ||
     (task.status === "running" &&
       task.startedAt !== null &&
@@ -122,7 +121,7 @@ async function cancelLegacyTask(
         eq(generationTasks.status, task.status),
         task.status === "running"
           ? lte(generationTasks.startedAt, staleRunning)
-          : eq(generationTasks.status, task.status),
+          : eq(generationTasks.status, "queued"),
       ),
     )
     .returning();

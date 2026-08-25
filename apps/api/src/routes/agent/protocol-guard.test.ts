@@ -19,7 +19,7 @@ describe("agent protocol guard", () => {
   it("accepts normal text and real generation tool calls", () => {
     expect(
       detectAgentProtocolViolation({
-        rawText: "<message>建议先确定版式与色彩方向。</message>",
+        rawText: "<message>我来生成。</message>",
         stopReason: "end_turn",
         toolNames: [],
       }),
@@ -31,23 +31,6 @@ describe("agent protocol guard", () => {
         toolNames: ["generate_image"],
       }),
     ).toBeNull();
-  });
-
-  it("rejects action promises that contain no tool call", () => {
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "<message>好的，我来创建验收脚本卡片。</message>",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "I'll arrange the selected images.",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
   });
 
   it("rejects tool_use stops without a parsed tool and strips task claim lines", () => {

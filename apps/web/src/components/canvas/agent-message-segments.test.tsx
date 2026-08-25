@@ -178,7 +178,6 @@ test("assistant message groups awaiting generation tasks into one submission car
   assert.match(html, /Editorial spa direction/);
   assert.match(html, /Gallery installation direction/);
   assert.equal((html.match(/>Confirm &amp; generate</g) ?? []).length, 2);
-  assert.equal((html.match(/>Cancel</g) ?? []).length, 2);
   assert.equal((html.match(/Confirm 2 generation tasks/g) ?? []).length, 1);
 });
 

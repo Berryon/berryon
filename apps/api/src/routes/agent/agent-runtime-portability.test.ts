@@ -173,57 +173,6 @@ describe("agent runtime model portability", () => {
       1,
     );
   });
-
-  it("fails a provider turn that exceeds the runtime deadline", async () => {
-    const adapter = createHangingAdapter();
-    const request: AgentModelSessionRequest = {
-      system: [],
-      initialMessages: [{ role: "user", content: "Take forever" }],
-      tools: [],
-      maxOutputTokens: 8192,
-      disableParallelToolCalls: false,
-    };
-    const { runId, userMessageId } = await startAgentRun({
-      projectId,
-      userId: "test-user-id",
-      model: adapter.identity.model,
-      selectedSkillId: null,
-      userMessage: {
-        text: "Take forever",
-        content: [{ type: "text", content: "Take forever" }],
-      },
-    });
-    const { aiService } = createMockServices();
-
-    await runAgentRuntime({
-      stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn() },
-      adapter,
-      request,
-      runId,
-      userMessageId,
-      projectId,
-      userId: "test-user-id",
-      userMessage: "Take forever",
-      aiService,
-      timeoutMs: 10,
-    });
-
-    const [run] = await db
-      .select({ status: agentRuns.status })
-      .from(agentRuns)
-      .where(eq(agentRuns.id, runId));
-    const events = await db
-      .select({ type: agentEvents.type, payload: agentEvents.payload })
-      .from(agentEvents)
-      .where(eq(agentEvents.runId, runId));
-    expect(run.status).toBe("failed");
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        type: "error",
-        payload: expect.objectContaining({ message: expect.stringContaining("timed out") }),
-      }),
-    );
-  });
 });
 
 function createPortableAdapter(
@@ -299,32 +248,6 @@ function createAbortDuringDispatchAdapter(): AgentModelAdapter {
           yield { type: "text_delta" as const, text: "<message>Moving both shapes.</message>" };
         },
       }),
-    }),
-  };
-}
-
-function createHangingAdapter(): AgentModelAdapter {
-  return {
-    identity: { provider: "hanging", protocol: "test", model: "hanging-model" },
-    createSession: () => ({
-      streamTurn: ({ signal }) => {
-        const completion = new Promise<AgentModelCompletion>((_resolve, reject) => {
-          const abort = () => reject(new DOMException("Aborted", "AbortError"));
-          if (signal?.aborted) abort();
-          else signal?.addEventListener("abort", abort, { once: true });
-        });
-        return {
-          final: () => completion,
-          [Symbol.asyncIterator]() {
-            return {
-              async next() {
-                await completion;
-                return { done: true as const, value: undefined };
-              },
-            };
-          },
-        };
-      },
     }),
   };
 }

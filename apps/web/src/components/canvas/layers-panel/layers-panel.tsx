@@ -8,13 +8,18 @@
  * / empty state), not the outer popover chrome.
  */
 
-import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
 import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
 import { LayerRow } from "./layer-row";
 import { useLayersList } from "./use-layers-list";
+
+// Clamp target zoom around the user's current zoom so click-to-focus feels
+// like a pan with minor zoom correction, not a viewport reset.
+const FOCUS_ZOOM_MIN = 0.5;
+const FOCUS_ZOOM_MAX = 1.5;
+const FOCUS_ANIMATION_MS = 220;
 
 interface LayersPanelProps {
   onClose?: () => void;
@@ -57,7 +62,17 @@ export function LayersPanel({ onClose }: LayersPanelProps = {}) {
   // dragged the canvas away.
   const handleSelectAndFocus = useCallback(
     (id: TLShapeId) => {
-      selectAndFocusCanvasShape(editor, id);
+      editor.run(() => {
+        editor.select(id);
+        const bounds = editor.getShapePageBounds(id);
+        if (!bounds) return;
+        const currentZoom = editor.getZoomLevel();
+        const targetZoom = Math.min(FOCUS_ZOOM_MAX, Math.max(FOCUS_ZOOM_MIN, currentZoom));
+        editor.zoomToBounds(bounds, {
+          targetZoom,
+          animation: { duration: FOCUS_ANIMATION_MS },
+        });
+      });
     },
     [editor],
   );

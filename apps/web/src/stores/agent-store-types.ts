@@ -122,7 +122,6 @@ export interface AgentState {
   requestChatScrollToBottom: () => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
   addMessageSegments: (role: "user" | "assistant", segments: MessageSegment[]) => string;
-  removeMessage: (messageId: string) => void;
   appendToLastAssistant: (chunk: string) => void;
   startTextSegment: () => void;
   setWorking: (working: boolean) => void;
@@ -132,10 +131,10 @@ export interface AgentState {
   finishRequest: (requestId: string) => void;
   isActiveRequest: (projectId: string, requestId: string) => boolean;
   clearHistory: () => void;
-  hydrateMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
-  prependOlderMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
-  appendNewerMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
-  hydrateAgentEvents: (projectId: string, events: AgentEvent[]) => void;
+  hydrateMessages: (messages: PersistedAgentMessage[]) => void;
+  prependOlderMessages: (messages: PersistedAgentMessage[]) => void;
+  appendNewerMessages: (messages: PersistedAgentMessage[]) => void;
+  hydrateAgentEvents: (events: AgentEvent[]) => void;
   setActiveRunId: (runId: string) => void;
   interrupt: () => void;
   appendAgentEvent: (event: AgentEvent) => void;

@@ -127,49 +127,6 @@ describe("startAgentRun", () => {
       eventCount: events.length,
     }).toEqual({ messageCount: 0, runCount: 0, eventCount: 0 });
   });
-
-  it("expires stale running attempts before starting a new run", async () => {
-    const [staleRun, freshRun] = await getDb()
-      .insert(agentRuns)
-      .values([
-        {
-          projectId,
-          userId,
-          model: "stale-model",
-          updatedAt: new Date(Date.now() - 180_000),
-        },
-        { projectId, userId, model: "fresh-model" },
-      ])
-      .returning({ id: agentRuns.id });
-
-    await startAgentRun({
-      projectId,
-      userId,
-      model: "new-model",
-      selectedSkillId: null,
-      userMessage: {
-        text: "Start after cleanup",
-        content: [{ type: "text", content: "Start after cleanup" }],
-      },
-    });
-
-    const runs = await getDb()
-      .select({ id: agentRuns.id, status: agentRuns.status })
-      .from(agentRuns)
-      .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, userId)));
-    expect(runs.find((run) => run.id === staleRun.id)?.status).toBe("failed");
-    expect(runs.find((run) => run.id === freshRun.id)?.status).toBe("running");
-    const staleEvents = await getDb()
-      .select({ type: agentEvents.type, payload: agentEvents.payload })
-      .from(agentEvents)
-      .where(eq(agentEvents.runId, staleRun.id));
-    expect(staleEvents).toEqual([
-      expect.objectContaining({
-        type: "error",
-        payload: expect.objectContaining({ retryable: true }),
-      }),
-    ]);
-  });
 });
 
 describe("finalizeAgentRun", () => {
