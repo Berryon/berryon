@@ -173,12 +173,38 @@ test("chat panel sticks to the latest message and offers a jump-to-bottom button
 
 test("chat panel composer guards direct generation against double submit", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+  const controlsSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-controls.tsx"),
+    "utf8",
+  );
 
   assert.match(source, /const \[isSubmitting, setIsSubmitting\] = useState\(false\)/);
   assert.match(source, /if \(isSubmitting\) return;/);
   assert.match(source, /!isSubmitting &&/);
   assert.match(source, /setIsSubmitting\(true\)/);
   assert.match(source, /finally \{[\s\S]*?setIsSubmitting\(false\)/);
+  assert.match(controlsSource, /SpinnerGapIcon/);
+  assert.match(controlsSource, /isSubmitting/);
+});
+
+test("direct generation shows the user message before submission and rolls it back on failure", () => {
+  const sendSource = readFileSync(
+    resolve(import.meta.dirname, "use-chat-direct-generation-send.ts"),
+    "utf8",
+  );
+  const composerSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
+
+  const optimisticMessageIndex = sendSource.indexOf(
+    'const userMessageId = addMessageSegments("user", userSegments)',
+  );
+  const imageSubmissionIndex = sendSource.indexOf("task = await submitImageTask");
+  assert.ok(optimisticMessageIndex >= 0);
+  assert.ok(imageSubmissionIndex > optimisticMessageIndex);
+  assert.match(sendSource, /removeMessage\(userMessageId\)/);
+  assert.match(composerSource, /composerEditorRef\.current\?\.restore\(snapshot\)/);
 });
 
 test("chat panel composer reuses the confirmed snapshot for direct generation", () => {

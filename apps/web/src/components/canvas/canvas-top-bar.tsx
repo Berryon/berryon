@@ -1,5 +1,7 @@
+import { preloadGenerationTurnstile } from "@/components/auth/turnstile-widget";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
+import { env } from "@/env";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
@@ -193,6 +195,11 @@ function CreditsBadge() {
     refetchOnWindowFocus: true,
     refetchOnMount: "always",
   });
+
+  useEffect(() => {
+    if (!userData?.isAdmin || !env.VITE_TURNSTILE_SITE_KEY) return;
+    void preloadGenerationTurnstile().catch(() => undefined);
+  }, [userData?.isAdmin]);
 
   return (
     <SurfaceButton

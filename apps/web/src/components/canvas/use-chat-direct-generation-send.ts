@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
 import type { SerializedComposerDocument } from "./chat-composer-document";
-import { getDirectGenerationDetails } from "./chat-direct-generation-history";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
 
 interface UseChatDirectGenerationSendOptions {
@@ -39,6 +38,8 @@ export function useChatDirectGenerationSend({
   const videoResolution = useAgentStore((state) => state.directVideoResolution);
   const addMessageSegments = useAgentStore((state) => state.addMessageSegments);
   const addMessage = useAgentStore((state) => state.addMessage);
+  const removeMessage = useAgentStore((state) => state.removeMessage);
+  const requestChatScrollToBottom = useAgentStore((state) => state.requestChatScrollToBottom);
   const addGenerationTask = useAgentStore((state) => state.addGenerationTaskToLastAssistant);
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
@@ -54,6 +55,22 @@ export function useChatDirectGenerationSend({
       const referenceImages = extractGenerationReferenceUrls(snapshot.references);
       const isVideo = mode === "generate-video";
       const mediaType = isVideo ? "video" : "image";
+      const userSegments: AgentMessageSegment[] = snapshot.content.map((segment) => {
+        if (segment.type === "text") return segment;
+        return {
+          type: "references",
+          items: segment.items.map((item) => ({
+            id: `composer:${item.id}`,
+            source: "attached",
+            mediaType: "image",
+            url: item.url,
+            label: item.label,
+          })),
+        };
+      });
+
+      const userMessageId = addMessageSegments("user", userSegments);
+      requestChatScrollToBottom();
 
       try {
         let task:
@@ -118,11 +135,6 @@ export function useChatDirectGenerationSend({
         bindTask(task, shapeId);
         requestCanvasSave();
 
-        const userSegments: AgentMessageSegment[] = [];
-        const references = getDirectGenerationDetails(task)?.references ?? [];
-        if (references.length > 0) userSegments.push({ type: "references", items: references });
-        userSegments.push({ type: "text", content: prompt });
-        addMessageSegments("user", userSegments);
         addMessage("assistant", "");
         addGenerationTask({
           taskId: task.id,
@@ -134,6 +146,7 @@ export function useChatDirectGenerationSend({
         });
         return true;
       } catch (error) {
+        removeMessage(userMessageId);
         console.error("Failed direct generation:", error);
         toast.error(error instanceof Error ? error.message : t("actionBar.generateFailed"));
         return false;
@@ -156,6 +169,8 @@ export function useChatDirectGenerationSend({
       mode,
       moodboardId,
       projectId,
+      removeMessage,
+      requestChatScrollToBottom,
       submitImageTask,
       submitVideoTask,
       t,

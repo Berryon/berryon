@@ -62,6 +62,15 @@ test("useAgentStore increments the chat scroll request on demand", () => {
   assert.equal(useAgentStore.getState().chatScrollRequest, initial + 1);
 });
 
+test("useAgentStore removes only the failed optimistic message", () => {
+  resetAgentStore();
+  const firstId = useAgentStore.getState().addMessage("user", "First");
+  const failedId = useAgentStore.getState().addMessage("user", "Failed");
+  useAgentStore.getState().removeMessage(failedId);
+  const remainingIds = useAgentStore.getState().chatHistory.map((message) => message.id);
+  assert.deepEqual(remainingIds, [firstId]);
+});
+
 test("useAgentStore hydrates persisted messages with stable ids and timestamps", () => {
   resetAgentStore();
 

@@ -98,6 +98,10 @@ function loadTurnstileScript(): Promise<void> {
   return retryablePromise;
 }
 
+export function preloadGenerationTurnstile() {
+  return loadTurnstileScript();
+}
+
 async function verifyGenerationToken(apiUrl: string, token: string) {
   const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
     method: "POST",

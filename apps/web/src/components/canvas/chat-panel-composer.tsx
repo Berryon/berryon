@@ -2,6 +2,7 @@ import { ShineBorder } from "@/components/ui/shine-border";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { onComposerReferenceRequest } from "@/lib/canvas-events";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
@@ -38,6 +39,7 @@ const EMPTY_DOCUMENT: SerializedComposerDocument = {
   content: [],
   text: "",
   references: [],
+  editorJson: { type: "doc", content: [{ type: "paragraph" }] },
 };
 
 function isFileDrag(types: readonly string[]) {
@@ -112,7 +114,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     );
   }, [canvasReferenceImages, document.references, t]);
   const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
-  const composerDisabled = disabled || isWorking || !canvasEditor;
+  const composerDisabled = disabled || isWorking || isSubmitting || !canvasEditor;
   const canSend =
     !composerDisabled &&
     !isSubmitting &&
@@ -281,7 +283,10 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
       setIsSubmitting(true);
       try {
         const sent = await handleDirectGenerationSend(snapshot);
-        if (!sent) return;
+        if (!sent) {
+          composerEditorRef.current?.restore(snapshot);
+          return;
+        }
         queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
       } finally {
         setIsSubmitting(false);
@@ -322,6 +327,14 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     lastPendingSelectionKeyRef.current = selectedCanvasReferenceKey;
     composerEditorRef.current?.replacePendingReferences(selectedCanvasReferences);
   }, [selectedCanvasReferenceKey, selectedCanvasReferences]);
+
+  useEffect(() => {
+    if (!canvasEditor) return;
+    return onComposerReferenceRequest((shapeId) => {
+      const reference = getCanvasReferenceImage(canvasEditor, shapeId);
+      if (reference) insertReferences([reference]);
+    });
+  }, [canvasEditor, insertReferences]);
 
   useEffect(() => {
     if (!canvasEditor || disabled) return;
@@ -405,6 +418,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
           onPickReferenceFromCanvas={handlePickReferenceFromCanvas}
           onUseSelectedCanvasReferences={handleUseSelectedCanvasReferences}
           isWorking={isWorking}
+          isSubmitting={isSubmitting}
           canSend={canSend}
           onSend={() => void handleSend()}
           onInterrupt={interrupt}

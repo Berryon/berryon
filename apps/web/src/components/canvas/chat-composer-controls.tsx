@@ -1,7 +1,7 @@
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { ArrowUpIcon, AtIcon, SquareIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon, AtIcon, SpinnerGapIcon, SquareIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ComposerReferenceMenu } from "./chat-composer-references";
 import { ChatModeSwitch } from "./chat-mode-switch";
@@ -20,6 +20,7 @@ interface ComposerControlRowProps {
   onPickReferenceFromCanvas: () => void;
   onUseSelectedCanvasReferences: () => void;
   isWorking: boolean;
+  isSubmitting: boolean;
   canSend: boolean;
   onSend: () => void;
   onInterrupt: () => void;
@@ -36,6 +37,7 @@ export function ComposerControlRow({
   onPickReferenceFromCanvas,
   onUseSelectedCanvasReferences,
   isWorking,
+  isSubmitting,
   canSend,
   onSend,
   onInterrupt,
@@ -50,7 +52,7 @@ export function ComposerControlRow({
   return (
     <div className="flex items-center justify-between gap-3 px-3 pb-3 pt-1">
       <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
-        <ChatModeSwitch disabled={isWorking} />
+        <ChatModeSwitch disabled={isWorking || isSubmitting} />
         <PromptLibraryPopover currentPrompt={currentPrompt} onInsertPrompt={onInsertPrompt} />
         <button
           type="button"
@@ -98,9 +100,17 @@ export function ComposerControlRow({
             onClick={onSend}
             disabled={!canSend}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:bg-muted disabled:text-foreground disabled:opacity-70"
-            aria-label={t("chat.sendMessage")}
+            aria-label={
+              isSubmitting
+                ? t("chat.generationTask.awaitingSubmission.submitting")
+                : t("chat.sendMessage")
+            }
           >
-            <ArrowUpIcon className="h-5 w-5" />
+            {isSubmitting ? (
+              <SpinnerGapIcon className="h-5 w-5 animate-spin" />
+            ) : (
+              <ArrowUpIcon className="h-5 w-5" />
+            )}
           </button>
         )}
       </div>

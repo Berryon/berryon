@@ -122,6 +122,7 @@ export interface AgentState {
   requestChatScrollToBottom: () => void;
   addMessage: (role: "user" | "assistant", content: string) => string;
   addMessageSegments: (role: "user" | "assistant", segments: MessageSegment[]) => string;
+  removeMessage: (messageId: string) => void;
   appendToLastAssistant: (chunk: string) => void;
   startTextSegment: () => void;
   setWorking: (working: boolean) => void;

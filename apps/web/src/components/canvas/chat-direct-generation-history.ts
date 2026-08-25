@@ -1,3 +1,4 @@
+import { readGenerationBinding } from "@/lib/generation-binding";
 import type { PersistedAgentMessage } from "@/stores/agent-store-types";
 import {
   type AgentMessageSegment,
@@ -27,6 +28,36 @@ function toReferenceItems(
     mediaType: "image",
     url,
   }));
+}
+
+interface GenerationResultShape {
+  id: string;
+  type: string;
+  meta: unknown;
+}
+
+export function findGenerationResultShapeId(
+  shapes: readonly GenerationResultShape[],
+  taskId: string,
+  mediaId: string,
+  outputIndex: number,
+): string | null {
+  for (const shape of shapes) {
+    if (shape.type !== "image") continue;
+    const binding = readGenerationBinding(shape.meta);
+    if (
+      binding?.taskId === taskId &&
+      (binding.mediaId === mediaId ||
+        (binding.mediaId === undefined && binding.outputIndex === outputIndex))
+    ) {
+      return shape.id;
+    }
+
+    if (!shape.meta || typeof shape.meta !== "object" || Array.isArray(shape.meta)) continue;
+    const meta = shape.meta as Record<string, unknown>;
+    if (meta.taskId === taskId && meta.imageId === mediaId) return shape.id;
+  }
+  return null;
 }
 
 export function getDirectGenerationDetails(

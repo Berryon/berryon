@@ -125,6 +125,10 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set((s) => ({ chatHistory: [...s.chatHistory, message] }));
     return id;
   },
+  removeMessage: (messageId) =>
+    set((state) => ({
+      chatHistory: state.chatHistory.filter((message) => message.id !== messageId),
+    })),
 
   appendToLastAssistant: (chunk) => {
     set((s) => {

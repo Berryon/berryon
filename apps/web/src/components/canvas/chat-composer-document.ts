@@ -6,6 +6,7 @@ export interface SerializedComposerDocument {
   content: AgentComposerSegment[];
   text: string;
   references: ComposerReferenceAttrs[];
+  editorJson: JSONContent;
 }
 
 export function buildComposerReferenceContent(attrs: ComposerReferenceAttrs[]): JSONContent[] {
@@ -37,6 +38,7 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
       )
       .join(""),
     references,
+    editorJson: doc,
   };
 }
 

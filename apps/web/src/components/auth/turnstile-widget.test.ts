@@ -8,6 +8,10 @@ const generationHeadersSource = readFileSync(
   resolve(import.meta.dirname, "../../lib/generation-command-headers.ts"),
   "utf8",
 );
+const canvasTopBarSource = readFileSync(
+  resolve(import.meta.dirname, "../canvas/canvas-top-bar.tsx"),
+  "utf8",
+);
 const userRouteSource = readFileSync(
   resolve(import.meta.dirname, "../../../../api/src/routes/user.ts"),
   "utf8",
@@ -22,11 +26,17 @@ test("admin generation uses persistent pre-clearance instead of a token per comm
   assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_SITE_KEY/);
   assert.doesNotMatch(generationHeadersSource, /VITE_TURNSTILE_ENABLED/);
   assert.match(generationHeadersSource, /isGenerationTurnstileCanaryUser/);
-  assert.match(generationHeadersSource, /return userData\.isAdmin/);
+  assert.match(generationHeadersSource, /queryClient\.getQueryData/);
+  assert.doesNotMatch(generationHeadersSource, /fetchQuery|api\.api\.user\.me/);
   assert.match(userRouteSource, /isAdmin: isAdminEmail\(session\.user\.email\)/);
   assert.match(generationHeadersSource, /ensureGenerationTurnstileClearance/);
+  assert.match(canvasTopBarSource, /preloadGenerationTurnstile/);
   assert.doesNotMatch(generationHeadersSource, /CF-Turnstile-Response/);
   assert.doesNotMatch(generationHeadersSource, /generation-tickets|Generation-Ticket/);
+});
+
+test("successful generation verification removes the Turnstile widget", () => {
+  assert.match(widgetSource, /verified = true;\s*cleanup\(\);\s*resolve\(\)/);
 });
 
 test("a failed Turnstile script load can be retried", () => {

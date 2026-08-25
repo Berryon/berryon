@@ -3,6 +3,7 @@ import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
   collectCanvasTaskPrompts,
+  findGenerationResultShapeId,
   mergeProjectActivityMessages,
   toDirectGenerationMessages,
 } from "./chat-direct-generation-history";
@@ -127,4 +128,32 @@ test("excludes Agent and non-generation UI tasks and keeps mixed history chronol
     mergeProjectActivityMessages([agent], direct).map((message) => message.id),
     [direct[0]?.id, agent.id],
   );
+});
+
+test("finds the canvas image bound to the clicked generation result", () => {
+  const shapes = [
+    {
+      id: "shape:first",
+      type: "image",
+      meta: {
+        generation: {
+          version: 1,
+          taskId: "task-1",
+          outputIndex: 0,
+          status: "succeeded",
+          mediaType: "image",
+          mediaId: "media-1",
+        },
+      },
+    },
+    {
+      id: "shape:second",
+      type: "image",
+      meta: { taskId: "task-1", imageId: "media-2" },
+    },
+  ];
+
+  assert.equal(findGenerationResultShapeId(shapes, "task-1", "media-1", 0), "shape:first");
+  assert.equal(findGenerationResultShapeId(shapes, "task-1", "media-2", 1), "shape:second");
+  assert.equal(findGenerationResultShapeId(shapes, "task-1", "missing", 2), null);
 });

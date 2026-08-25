@@ -6,6 +6,7 @@
 // Canvas event types
 export const CANVAS_EVENTS = {
   REQUEST_SAVE: "canvas:requestSave",
+  REQUEST_COMPOSER_REFERENCE: "canvas:requestComposerReference",
   SAVED: "canvas:saved",
   SAVE_ERROR: "canvas:saveError",
 } as const;
@@ -54,6 +55,18 @@ export function onCanvasSaveRequest(callback: (requestId?: string) => void) {
   };
   window.addEventListener(CANVAS_EVENTS.REQUEST_SAVE, handler);
   return () => window.removeEventListener(CANVAS_EVENTS.REQUEST_SAVE, handler);
+}
+
+export function requestComposerReference(shapeId: string) {
+  window.dispatchEvent(
+    new CustomEvent(CANVAS_EVENTS.REQUEST_COMPOSER_REFERENCE, { detail: shapeId }),
+  );
+}
+
+export function onComposerReferenceRequest(callback: (shapeId: string) => void) {
+  const handler = (event: Event) => callback((event as CustomEvent<string>).detail);
+  window.addEventListener(CANVAS_EVENTS.REQUEST_COMPOSER_REFERENCE, handler);
+  return () => window.removeEventListener(CANVAS_EVENTS.REQUEST_COMPOSER_REFERENCE, handler);
 }
 
 /**

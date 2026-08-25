@@ -22,6 +22,7 @@ export interface ChatComposerEditorHandle {
   insertReferences: (refs: RefImage[]) => void;
   insertText: (text: string) => void;
   replacePendingReferences: (refs: RefImage[]) => void;
+  restore: (document: SerializedComposerDocument) => void;
   updateReference: (id: string, patch: Partial<ComposerReferenceAttrs>) => void;
 }
 
@@ -207,6 +208,12 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             lastBlurSelectionRef.current,
             callbacksRef.current.getReferenceLabel,
           );
+        },
+        restore(document) {
+          if (!editor) return;
+          editor.commands.setContent(document.editorJson);
+          callbacksRef.current.onChange(document);
+          editor.commands.focus("end");
         },
         updateReference(id, patch) {
           if (!editor) return;
