@@ -152,7 +152,10 @@ function ChatPanelExpanded() {
         const messagePage = dbPage ?? { messages: [], nextCursor: null, hasMore: false };
         const canvasPrompts = collectCanvasTaskPrompts(editorRef?.getCurrentPageShapes() ?? []);
         const directMessages = toDirectGenerationMessages(taskPage.tasks, canvasPrompts);
-        hydrateMessages(mergeProjectActivityMessages(messagePage.messages, directMessages));
+        hydrateMessages(
+          projectId,
+          mergeProjectActivityMessages(messagePage.messages, directMessages),
+        );
         const first = messagePage.messages[0];
         const last = messagePage.messages.at(-1);
         setOlderCursor(first ? { createdAt: first.createdAt, id: first.id } : null);
@@ -198,8 +201,10 @@ function ChatPanelExpanded() {
             })
           : null,
       ]);
+      if (activeProjectRef.current !== projectId) return;
       const canvasPrompts = collectCanvasTaskPrompts(editorRef?.getCurrentPageShapes() ?? []);
       prependOlderMessages(
+        projectId,
         mergeProjectActivityMessages(
           messagePage?.messages ?? [],
           toDirectGenerationMessages(taskPage?.tasks ?? [], canvasPrompts),
@@ -238,7 +243,8 @@ function ChatPanelExpanded() {
         direction: "newer",
         cursor: newerCursor,
       });
-      appendNewerMessages(page.messages);
+      if (activeProjectRef.current !== projectId) return;
+      appendNewerMessages(projectId, page.messages);
       setNewerCursor(page.nextCursor);
       setHasMoreNewer(page.hasMore);
     } finally {

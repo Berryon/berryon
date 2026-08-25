@@ -17,6 +17,7 @@ const baseEvent = {
   runId: "run-1",
   createdAt: "2026-05-29T10:00:00.000Z",
 };
+const TEST_PROJECT_ID = "project-test";
 
 function resetAgentStore(): void {
   useAgentStore.setState({
@@ -28,7 +29,7 @@ function resetAgentStore(): void {
     composerDraft: "",
     selectedSkillId: null,
     chatScrollRequest: 0,
-    activeProjectId: null,
+    activeProjectId: TEST_PROJECT_ID,
     activeRequestId: null,
     lastExecutedActions: [],
     abortController: null,
@@ -74,7 +75,7 @@ test("useAgentStore removes only the failed optimistic message", () => {
 test("useAgentStore hydrates persisted messages with stable ids and timestamps", () => {
   resetAgentStore();
 
-  useAgentStore.getState().hydrateMessages([
+  useAgentStore.getState().hydrateMessages(TEST_PROJECT_ID, [
     {
       id: "db-message-1",
       role: "user",
@@ -100,7 +101,7 @@ test("useAgentStore hydrates persisted messages with stable ids and timestamps",
 
 test("useAgentStore merges paged messages chronologically without duplicating ids", () => {
   resetAgentStore();
-  useAgentStore.getState().hydrateMessages([
+  useAgentStore.getState().hydrateMessages(TEST_PROJECT_ID, [
     {
       id: "db-message-2",
       role: "user",
@@ -115,7 +116,7 @@ test("useAgentStore merges paged messages chronologically without duplicating id
     },
   ]);
 
-  useAgentStore.getState().prependOlderMessages([
+  useAgentStore.getState().prependOlderMessages(TEST_PROJECT_ID, [
     {
       id: "direct-generation-message",
       role: "user",
@@ -138,7 +139,7 @@ test("useAgentStore merges paged messages chronologically without duplicating id
 
 test("useAgentStore appends newer messages without duplicating ids", () => {
   resetAgentStore();
-  useAgentStore.getState().hydrateMessages([
+  useAgentStore.getState().hydrateMessages(TEST_PROJECT_ID, [
     {
       id: "db-message-1",
       role: "user",
@@ -147,7 +148,7 @@ test("useAgentStore appends newer messages without duplicating ids", () => {
     },
   ]);
 
-  useAgentStore.getState().appendNewerMessages([
+  useAgentStore.getState().appendNewerMessages(TEST_PROJECT_ID, [
     {
       id: "db-message-2",
       role: "assistant",
@@ -228,7 +229,7 @@ test("useAgentStore hydrates persisted agent events by run", () => {
     payload: { role: "assistant", text: "Latest run" },
   };
 
-  useAgentStore.getState().hydrateAgentEvents([firstRunEvent, secondRunEvent]);
+  useAgentStore.getState().hydrateAgentEvents(TEST_PROJECT_ID, [firstRunEvent, secondRunEvent]);
 
   const state = useAgentStore.getState();
   assert.equal(state.activeRunId, "run-2");
@@ -249,7 +250,7 @@ test("useAgentStore clearHistory removes hydrated runtime events", () => {
   };
 
   useAgentStore.getState().addMessage("assistant", "Try another composition.");
-  useAgentStore.getState().hydrateAgentEvents([event]);
+  useAgentStore.getState().hydrateAgentEvents(TEST_PROJECT_ID, [event]);
   useAgentStore.getState().clearHistory();
 
   const state = useAgentStore.getState();

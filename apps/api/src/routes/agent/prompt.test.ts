@@ -339,7 +339,9 @@ describe("buildMessages", () => {
     });
 
     expect(messages[0].role).toBe("assistant");
-    expect(messages[0].content).toBe("I will generate the image.");
+    expect(messages[0].content).toBe(
+      "I will generate the image.\n[Verified prior server action: generate_image request was prepared.]",
+    );
     expect(messages[0].content).not.toContain("task:worldcup-brazil");
     expect(messages[0].content).not.toContain("stale-id");
     expect(messages[0].content).not.toContain("Berryon");

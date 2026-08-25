@@ -19,6 +19,8 @@ import { buildAgentProtocolCorrectionText } from "./protocol-guard";
 import { type SSEStream, type TurnResult, streamAndEmitTurn } from "./stream-turn";
 import { buildToolResult } from "./tool-result";
 const MAX_TURNS = 20;
+const DEFAULT_RUNTIME_TIMEOUT_MS = 120_000;
+const RUNTIME_TIMEOUT_REASON = "agent_runtime_timeout";
 const runtimeLogger = appLogger.child({ component: "agent-runtime" });
 const TOOL_ACTION_LABELS: Record<string, string> = {
   arrange_shapes: "排列元素",
@@ -48,6 +50,7 @@ interface RunAgentRuntimeParams {
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
   contextBudget?: ContextBudgetTelemetry;
+  timeoutMs?: number;
 }
 
 export async function runAgentRuntime({
@@ -66,6 +69,7 @@ export async function runAgentRuntime({
   brandKitSnapshot,
   moodboardContext,
   contextBudget,
+  timeoutMs = DEFAULT_RUNTIME_TIMEOUT_MS,
 }: RunAgentRuntimeParams): Promise<void> {
   const sessionId = projectId;
   const startedAt = new Date().toISOString();
@@ -79,6 +83,11 @@ export async function runAgentRuntime({
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let protocolRetryUsed = false;
   const clientAbort = new AbortController();
+  const runtimeTimeout = setTimeout(
+    () => clientAbort.abort(RUNTIME_TIMEOUT_REASON),
+    Math.max(1, timeoutMs),
+  );
+  runtimeTimeout.unref?.();
   const systemPromptChars = request.system.reduce((total, block) => total + block.text.length, 0);
   stream.onAbort(() => {
     runtimeLogger.info(logCtx, "sse stream aborted by client");
@@ -140,6 +149,7 @@ export async function runAgentRuntime({
         allowedToolNames,
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
+        requiredToolName: request.requiredToolName,
         abortSignal: clientAbort.signal,
       });
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
@@ -277,7 +287,8 @@ export async function runAgentRuntime({
       runtimeLogger.warn({ err, ...logCtx }, "terminal SSE failed after run finalization");
     }
   } catch (err) {
-    if (clientAbort.signal.aborted) {
+    const timedOut = clientAbort.signal.reason === RUNTIME_TIMEOUT_REASON;
+    if (clientAbort.signal.aborted && !timedOut) {
       await finalizeAgentRun({
         runId,
         projectId,
@@ -289,7 +300,9 @@ export async function runAgentRuntime({
       });
       return;
     }
-    const message = err instanceof Error ? err.message : "Unknown error";
+    let message = "Unknown error";
+    if (timedOut) message = `Agent request timed out after ${timeoutMs}ms`;
+    else if (err instanceof Error) message = err.message;
     const failure = await failAgentRun({ runId, projectId, userId, message });
     if (failure.status === "deleted") {
       runtimeLogger.info(logCtx, "agent run deleted while persisting runtime state");
@@ -300,9 +313,12 @@ export async function runAgentRuntime({
     runtimeLogger.error({ err, ...logCtx }, "agent stream error");
     await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
   } finally {
+    clearTimeout(runtimeTimeout);
     const totalDurationMs = performance.now() - sessionStart;
     let status: AgentRunTerminalStatus;
-    if (clientAbort.signal.aborted) {
+    if (clientAbort.signal.reason === RUNTIME_TIMEOUT_REASON) {
+      status = "failed";
+    } else if (clientAbort.signal.aborted) {
       status = "cancelled";
     } else if (sessionError) {
       status = "failed";

@@ -20,7 +20,9 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Detailed image generation prompt in English. Describe the visual content, style, lighting, and composition.",
         ),
-      aspectRatio: imageAspectRatioSchema.describe("Aspect ratio for the generated image."),
+      aspectRatio: imageAspectRatioSchema
+        .optional()
+        .describe("Aspect ratio for the generated image. Omit to use 1:1."),
       numberOfImages: z
         .number()
         .int()
@@ -56,8 +58,15 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Detailed video prompt in English. Structure: scene environment → character state → action → camera movement → mood. Beat density: max 1 action per 2.5s (5s clip = max 2 beats). Leave first/last 0.5s as safety zones with no key actions.",
         ),
-      aspectRatio: videoAspectRatioSchema.describe("Aspect ratio for the generated video."),
-      duration: z.number().int().positive().describe("Video duration in seconds."),
+      aspectRatio: videoAspectRatioSchema
+        .optional()
+        .describe("Aspect ratio for the generated video. Omit to use 16:9."),
+      duration: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("Video duration in seconds. Omit to use 5 seconds."),
       modelId: z
         .string()
         .optional()
@@ -88,9 +97,9 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Character reference sheet prompt in English. Format: left half shows 3/4 face close-up with clear features, right half shows full-body turnaround (front/side/back views) on white background. Include clothing material, color, pattern, and accessory details.",
         ),
-      aspectRatio: imageAspectRatioSchema.describe(
-        "Aspect ratio for the reference image. Use 3:4 for character sheets.",
-      ),
+      aspectRatio: imageAspectRatioSchema
+        .optional()
+        .describe("Aspect ratio for the reference image. Omit to use 3:4."),
     }),
     execution: "server",
     mutatesCanvas: true,

@@ -180,7 +180,9 @@ describe("Agent Chat generation task context", () => {
     const assistantHistory = call.messages.find(
       (message: { role: string }) => message.role === "assistant",
     );
-    expect(assistantHistory.content).toBe("I will generate the first image.");
+    expect(assistantHistory.content).toBe(
+      "I will generate the first image.\n[Verified prior server action: generate_image request was prepared.]",
+    );
     expect(assistantHistory.content).not.toContain(CURRENT_TASK_ID);
     expect(assistantHistory.content).not.toContain("STALE_MESSAGE_PROMPT");
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { postCanvasActionAck } from "./agent-action-ack";
 import { processSSEEvent } from "./agent-sse-events";
 
 function resetAgentStore(): void {
@@ -18,6 +19,27 @@ function resetAgentStore(): void {
 
 const fakeEditor = {} as Parameters<typeof processSSEEvent>[1];
 const noOpExecuteAction = () => true;
+
+test("postCanvasActionAck retries transient failures before acknowledging success", async () => {
+  const originalFetch = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    return new Response(null, { status: attempts < 3 ? 503 : 200 });
+  };
+
+  try {
+    await postCanvasActionAck({
+      runId: "22222222-2222-4222-8222-222222222222",
+      projectId: "11111111-1111-4111-8111-111111111111",
+      toolCallId: "tool-move",
+      success: true,
+    });
+    assert.equal(attempts, 3);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test("processSSEEvent appends message deltas to the last assistant message", () => {
   resetAgentStore();

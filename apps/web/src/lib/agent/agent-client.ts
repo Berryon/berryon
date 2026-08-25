@@ -11,7 +11,8 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
-import { type CanvasActionAck, processSSEEvent } from "./agent-sse-events";
+import { postCanvasActionAck } from "./agent-action-ack";
+import { processSSEEvent } from "./agent-sse-events";
 import { buildCanvasContext } from "./serialize-shapes";
 
 interface SendMessageOptions {
@@ -144,7 +145,6 @@ async function parseSSEStream(
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  const actionAcks: CanvasActionAck[] = [];
 
   try {
     while (true) {
@@ -166,7 +166,7 @@ async function parseSSEStream(
           executeCanvasAction: executeAction,
           request,
         });
-        if (ack) actionAcks.push(ack);
+        if (ack) await postCanvasActionAck(ack);
       }
     }
 
@@ -176,24 +176,9 @@ async function parseSSEStream(
         executeCanvasAction: executeAction,
         request,
       });
-      if (ack) actionAcks.push(ack);
+      if (ack) await postCanvasActionAck(ack);
     }
-    await Promise.all(actionAcks.map(postCanvasActionAck));
   } finally {
     reader.releaseLock();
-  }
-}
-
-async function postCanvasActionAck(ack: CanvasActionAck): Promise<void> {
-  try {
-    const response = await fetch(`${env.VITE_API_URL}/api/agent/actions/ack`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(ack),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  } catch (error) {
-    console.warn("[Agent] Failed to persist canvas action acknowledgement:", error);
   }
 }

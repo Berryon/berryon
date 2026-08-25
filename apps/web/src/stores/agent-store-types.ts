@@ -132,10 +132,10 @@ export interface AgentState {
   finishRequest: (requestId: string) => void;
   isActiveRequest: (projectId: string, requestId: string) => boolean;
   clearHistory: () => void;
-  hydrateMessages: (messages: PersistedAgentMessage[]) => void;
-  prependOlderMessages: (messages: PersistedAgentMessage[]) => void;
-  appendNewerMessages: (messages: PersistedAgentMessage[]) => void;
-  hydrateAgentEvents: (events: AgentEvent[]) => void;
+  hydrateMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
+  prependOlderMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
+  appendNewerMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
+  hydrateAgentEvents: (projectId: string, events: AgentEvent[]) => void;
   setActiveRunId: (runId: string) => void;
   interrupt: () => void;
   appendAgentEvent: (event: AgentEvent) => void;

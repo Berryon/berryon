@@ -80,7 +80,7 @@ function formatHistoryMessageContent(
     return role === "assistant" ? stripServerGenerationTaskClaims(content) : content;
   }
 
-  return content
+  const text = content
     .map((segment) => {
       if (segment.type === "text") {
         return role === "assistant"
@@ -94,6 +94,17 @@ function formatHistoryMessageContent(
     })
     .filter((text) => text.trim().length > 0)
     .join("\n");
+  if (role !== "assistant") return text;
+
+  const verifiedTools = new Set(
+    content
+      .filter((segment) => segment.type === "generation_task")
+      .map((segment) => (segment.mediaType === "video" ? "generate_video" : "generate_image")),
+  );
+  const verifiedActions = [...verifiedTools].map(
+    (tool) => `[Verified prior server action: ${tool} request was prepared.]`,
+  );
+  return [text, ...verifiedActions].filter(Boolean).join("\n");
 }
 
 function formatReferencesHistorySegment(

@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, or } from "drizzle-orm";
 import { db } from "../../db";
 import { agentMessages } from "../../db/schema";
 import type {
@@ -139,7 +139,10 @@ async function loadUncompactedMessages(input: {
     ? await loadMessageCursor(input.projectId, input.userId, input.updatedThroughMessageId)
     : null;
   const afterCursor = cursor
-    ? sql`(${agentMessages.createdAt}, ${agentMessages.id}) > (${cursor.createdAt}, ${cursor.id})`
+    ? or(
+        gt(agentMessages.createdAt, cursor.createdAt),
+        and(eq(agentMessages.createdAt, cursor.createdAt), gt(agentMessages.id, cursor.id)),
+      )
     : undefined;
 
   return db

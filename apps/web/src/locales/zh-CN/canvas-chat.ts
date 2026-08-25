@@ -146,6 +146,10 @@ export const chat = {
       submitting: "确认中",
       submitted: "已确认生成",
       submitFailed: "提交任务失败",
+      cancel: "取消",
+      cancelling: "取消中",
+      cancelled: "已取消生成",
+      cancelFailed: "取消任务失败",
     },
     status: {
       awaiting_submission: "待提交",

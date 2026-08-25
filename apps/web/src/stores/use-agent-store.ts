@@ -209,19 +209,27 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       agentEventsByRunId: {},
     }),
 
-  hydrateMessages: (messages) => set({ chatHistory: sortMessages(messages.map(toChatMessage)) }),
+  hydrateMessages: (projectId, messages) => {
+    if (get().activeProjectId !== projectId) return;
+    set({ chatHistory: sortMessages(messages.map(toChatMessage)) });
+  },
 
-  prependOlderMessages: (messages) =>
+  prependOlderMessages: (projectId, messages) => {
+    if (get().activeProjectId !== projectId) return;
     set((state) => ({
       chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
-    })),
+    }));
+  },
 
-  appendNewerMessages: (messages) =>
+  appendNewerMessages: (projectId, messages) => {
+    if (get().activeProjectId !== projectId) return;
     set((state) => ({
       chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
-    })),
+    }));
+  },
 
-  hydrateAgentEvents: (events) => {
+  hydrateAgentEvents: (projectId, events) => {
+    if (get().activeProjectId !== projectId) return;
     const eventsByRunId: Record<string, AgentEvent[]> = {};
     for (const event of events) {
       eventsByRunId[event.runId] = [...(eventsByRunId[event.runId] ?? []), event];

@@ -1,5 +1,5 @@
 import type { AgentMessageSegment, AgentRunTerminalStatus } from "@repo/shared";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 
@@ -41,12 +41,40 @@ export type FinalizeAgentRunResult =
   | { status: "deleted" };
 
 export type FailAgentRunResult = { status: "failed" } | { status: "deleted" };
+const AGENT_RUN_STALE_AFTER_MS = 120_000;
 
 export async function startAgentRun(input: StartAgentRunInput) {
   const userMessageCreatedAt = new Date();
   const assistantMessageCreatedAt = new Date(userMessageCreatedAt.getTime() + 1);
 
   return db.transaction(async (tx) => {
+    const staleRuns = await tx
+      .update(agentRuns)
+      .set({ status: "failed", updatedAt: userMessageCreatedAt })
+      .where(
+        and(
+          eq(agentRuns.projectId, input.projectId),
+          eq(agentRuns.userId, input.userId),
+          eq(agentRuns.status, "running"),
+          lt(
+            agentRuns.updatedAt,
+            new Date(userMessageCreatedAt.getTime() - AGENT_RUN_STALE_AFTER_MS),
+          ),
+        ),
+      )
+      .returning({ id: agentRuns.id });
+    if (staleRuns.length > 0) {
+      await tx.insert(agentEvents).values(
+        staleRuns.map(({ id }) => ({
+          runId: id,
+          projectId: input.projectId,
+          userId: input.userId,
+          type: "error" as const,
+          payload: { message: "Agent run expired before completion", retryable: true },
+        })),
+      );
+    }
+
     const [userMessage] = await tx
       .insert(agentMessages)
       .values({
