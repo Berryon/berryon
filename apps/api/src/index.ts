@@ -210,9 +210,15 @@ const app = baseApp
   .get("/debug-sentry", () => {
     throw new Error("My first Sentry error!");
   })
-  // Unguessable health path. Zeabur probes TCP, not HTTP, so this is reserved
-  // for external monitoring (UptimeRobot / Better Stack) we may add later.
-  .get("/__health", async (c) => {
+  // Keep liveness independent from Postgres so frequent probes do not prevent Neon autosuspend.
+  .get("/__health", (c) => {
+    if (isShuttingDown) {
+      return c.json({ status: "shutting_down" }, 503);
+    }
+    return c.json({ status: "ok" });
+  })
+  // Use this separately for low-frequency database readiness monitoring.
+  .get("/__ready", async (c) => {
     if (isShuttingDown) {
       return c.json({ status: "shutting_down" }, 503);
     }
