@@ -153,7 +153,7 @@ test("assistant message renders generation failure state inside the message bubb
   assert.match(html, /生成服务暂时不可用，请稍后重试。/);
 });
 
-test("assistant message groups awaiting generation tasks into one submission card", async () => {
+test("assistant message renders legacy awaiting tasks without submission controls", async () => {
   const html = await renderAssistantMessage([
     { type: "text", content: "I saved the remaining directions." },
     {
@@ -174,12 +174,11 @@ test("assistant message groups awaiting generation tasks into one submission car
     },
   ]);
 
-  assert.match(html, /Confirm 2 generation tasks/);
+  assert.equal((html.match(/Not generated/g) ?? []).length, 2);
   assert.match(html, /Editorial spa direction/);
   assert.match(html, /Gallery installation direction/);
-  assert.equal((html.match(/>Confirm &amp; generate</g) ?? []).length, 2);
-  assert.equal((html.match(/>Cancel</g) ?? []).length, 2);
-  assert.equal((html.match(/Confirm 2 generation tasks/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /Confirm &amp; generate/);
+  assert.doesNotMatch(html, />Cancel</);
 });
 
 test("assistant message renders generation submission errors inside the message bubble", async () => {

@@ -144,22 +144,8 @@ export const chat = {
     videoLabel: "Generated video result",
     viewPrompt: "View full prompt",
     failedFallback: "Generation failed. Please try again later.",
-    awaitingSubmission: {
-      title: "Confirm {{count}} generation tasks",
-      description:
-        "Review each direction before submitting. Credits and a concurrent slot are used only after you confirm.",
-      promptFallback: "Untitled generation direction",
-      submit: "Confirm & generate",
-      submitting: "Confirming",
-      submitted: "Generation confirmed",
-      submitFailed: "Failed to submit task",
-      cancel: "Cancel",
-      cancelling: "Cancelling",
-      cancelled: "Generation cancelled",
-      cancelFailed: "Failed to cancel task",
-    },
     status: {
-      awaiting_submission: "Awaiting submission",
+      awaiting_submission: "Not generated",
       queued: "Queued",
       running: "Generating",
       succeeded: "Done",

@@ -279,7 +279,7 @@ export const admin = {
       status: "Status",
     },
     statuses: {
-      awaiting_submission: "Awaiting submission",
+      awaiting_submission: "Not generated (legacy)",
       queued: "Queued",
       running: "Running",
       succeeded: "Succeeded",

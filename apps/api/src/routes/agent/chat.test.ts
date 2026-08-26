@@ -88,7 +88,7 @@ describe("Agent Chat Route", () => {
       createMockXMLStream("<message>I can see your canvas!</message>"),
     );
     mockSubmitGenerationTask.mockReset();
-    mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context" });
+    mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context", status: "queued" });
     mockUploadAgentLogJson.mockReset();
     mockUploadAgentLogJson.mockImplementation(
       async ({ key, value }: { key: string; value: unknown }) => ({

@@ -137,7 +137,7 @@ describe("agent chat server-side brand context", () => {
     const project = await createTestProject("test-user-id");
     projectId = project.id;
     mockSubmitGenerationTask.mockReset();
-    mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context" });
+    mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context", status: "queued" });
     mockMessagesStream.mockReset();
     mockMessagesStream.mockImplementationOnce(createGenerationStream);
     mockMessagesStream.mockImplementationOnce(createDoneStream);

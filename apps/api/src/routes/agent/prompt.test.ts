@@ -91,9 +91,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).not.toContain("Always respond in Chinese");
   });
 
-  it("forbids promising generation without a tool call", () => {
+  it("requires an explicit request and forbids premature completion claims", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
-    expect(prompt).toContain("Never claim generation has started");
+    expect(prompt).toContain("Never claim generation is complete");
     expect(prompt).toContain("ask one concise clarifying question");
   });
 
@@ -192,10 +192,10 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
 
     expect(prompt).toContain("Never return a tool call by itself");
-    expect(prompt).toContain(
-      "<message>I'll prepare a product hero image for your confirmation.</message>",
-    );
+    expect(prompt).toContain("<message>I'll generate a product hero image.</message>");
     expect(prompt).toContain("then call generate_image");
+    expect(prompt).toContain("do not ask for a second confirmation");
+    expect(prompt).not.toContain("for your confirmation");
     expect(prompt).toContain("then call delete_shape");
     expect(prompt).toContain("This also applies after receiving tool_result");
     expect(prompt).toContain(

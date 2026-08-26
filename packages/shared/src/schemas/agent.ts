@@ -340,7 +340,6 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     attempt: z.number().int().positive().optional(),
     taskId: z.string().optional(),
     taskStatus: generationTaskStatusSchema.optional(),
-    submissionConfirmed: z.literal(true).optional(),
     creditsReserved: z.number().int().nonnegative().optional(),
     creditsReservationStatus: generationTaskCreditsReservationStatusSchema.optional(),
     mutatesCanvas: z.boolean().optional(),

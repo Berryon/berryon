@@ -100,11 +100,7 @@ export function ComposerControlRow({
             onClick={onSend}
             disabled={!canSend}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:bg-muted disabled:text-foreground disabled:opacity-70"
-            aria-label={
-              isSubmitting
-                ? t("chat.generationTask.awaitingSubmission.submitting")
-                : t("chat.sendMessage")
-            }
+            aria-label={t("chat.sendMessage")}
           >
             {isSubmitting ? (
               <SpinnerGapIcon className="h-5 w-5 animate-spin" />

@@ -53,6 +53,7 @@ export function createGenerationTaskSchema({
   ]);
 
   const generationTaskStatusEnum = pgEnum("generation_task_status", [
+    // Legacy database compatibility only. New tasks must start at queued.
     "awaiting_submission",
     "queued",
     "running",

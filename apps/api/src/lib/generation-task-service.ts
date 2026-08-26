@@ -89,7 +89,6 @@ type SubmitGenerationTaskOptions = {
   taskId?: string;
   idempotencyKey?: string;
   stageInputUpload?: GenerationInputStagingOptions["upload"];
-  deferSubmission?: boolean;
 };
 function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
   if (input.type === "image_generate") return input.request.referenceImages;
@@ -280,10 +279,7 @@ export async function submitGenerationTask(
       const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
       const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
 
-      const shouldAwaitSubmission =
-        options?.deferSubmission === true ||
-        (input.source === "agent" && activeTaskCount >= activeTaskLimit);
-      if (!shouldAwaitSubmission && activeTaskCount >= activeTaskLimit) {
+      if (activeTaskCount >= activeTaskLimit) {
         throw createActiveGenerationLimitError({
           limit: activeTaskLimit,
           activeCount: activeTaskCount,
@@ -307,7 +303,7 @@ export async function submitGenerationTask(
         userId: input.userId,
         type: dbTaskType,
         source,
-        status: shouldAwaitSubmission ? "awaiting_submission" : "queued",
+        status: "queued",
         priority: plan.entitlements.queuePriority,
         requestPayload: requestPayload as Record<string, unknown>,
         provider,
@@ -315,49 +311,44 @@ export async function submitGenerationTask(
         idempotencyKey,
         executionEngine,
         workflowInstanceId: executionEngine === "cloudflare_workflow" ? taskId : null,
-        executionPhase:
-          executionEngine === "cloudflare_workflow" && !shouldAwaitSubmission
-            ? "dispatching"
-            : null,
+        executionPhase: executionEngine === "cloudflare_workflow" ? "dispatching" : null,
       });
 
-      if (!shouldAwaitSubmission) {
-        if (layerizeBilling?.complimentary) {
-          await markComplimentaryReservationTx(tx, taskId);
-        }
-        try {
-          if (creditsToReserve > 0) {
-            await reserveCreditsForTaskTx(tx, {
-              userId: input.userId,
-              taskId,
-              amount: creditsToReserve,
-              type: creditRecordType,
-              metadata: {
-                ...(input.projectId ? { projectId: input.projectId } : {}),
-                taskType: input.type,
-                provider,
-                providerModel,
-                ...(layerizeBilling ? { layerizeBilling } : {}),
-              },
-            });
-          }
-        } catch (error) {
-          if (error instanceof Error && error.message === "Insufficient credits") {
-            throw new GenerationTaskSubmissionError(
-              "Insufficient credits to submit generation task",
-              402,
-              "INSUFFICIENT_CREDITS",
-            );
-          }
-          throw error;
-        }
-
-        if (executionEngine === "cloudflare_workflow") {
-          await tx.insert(generationDispatchOutbox).values({
+      if (layerizeBilling?.complimentary) {
+        await markComplimentaryReservationTx(tx, taskId);
+      }
+      try {
+        if (creditsToReserve > 0) {
+          await reserveCreditsForTaskTx(tx, {
+            userId: input.userId,
             taskId,
-            workflowInstanceId: taskId,
+            amount: creditsToReserve,
+            type: creditRecordType,
+            metadata: {
+              ...(input.projectId ? { projectId: input.projectId } : {}),
+              taskType: input.type,
+              provider,
+              providerModel,
+              ...(layerizeBilling ? { layerizeBilling } : {}),
+            },
           });
         }
+      } catch (error) {
+        if (error instanceof Error && error.message === "Insufficient credits") {
+          throw new GenerationTaskSubmissionError(
+            "Insufficient credits to submit generation task",
+            402,
+            "INSUFFICIENT_CREDITS",
+          );
+        }
+        throw error;
+      }
+
+      if (executionEngine === "cloudflare_workflow") {
+        await tx.insert(generationDispatchOutbox).values({
+          taskId,
+          workflowInstanceId: taskId,
+        });
       }
 
       const [taskRecord] = await tx

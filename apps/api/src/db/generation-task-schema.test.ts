@@ -9,7 +9,6 @@ import {
   removeBackgroundSchema,
   retryGenerationTasksSchema,
   statusGenerationTasksSchema,
-  submitAwaitingGenerationTasksSchema,
   submitGenerationTaskSchema,
   upscaleImageSchema,
 } from "@repo/shared";
@@ -92,14 +91,6 @@ describe("generation task schema contract", () => {
       }),
     ).toEqual({
       taskIds: ["00000000-0000-0000-0000-000000000003"],
-    });
-
-    expect(
-      submitAwaitingGenerationTasksSchema.parse({
-        taskIds: ["00000000-0000-0000-0000-000000000005"],
-      }),
-    ).toEqual({
-      taskIds: ["00000000-0000-0000-0000-000000000005"],
     });
 
     expect(

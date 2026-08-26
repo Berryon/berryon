@@ -273,7 +273,7 @@ export const admin = {
       status: "状态",
     },
     statuses: {
-      awaiting_submission: "等待提交",
+      awaiting_submission: "未生成（历史任务）",
       queued: "排队中",
       running: "运行中",
       succeeded: "成功",

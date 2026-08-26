@@ -23,7 +23,6 @@ vi.mock("./generation-runtime-dispatch", () => ({
 }));
 
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
-import { submitAwaitingGenerationTasks } from "./generation-task-awaiting-service";
 import { retryGenerationTasks, submitGenerationTask } from "./generation-task-service";
 
 const aiService = {
@@ -84,7 +83,7 @@ describe("generation runtime dispatch integration", () => {
     expect(stored.provider).toBe("fal");
   });
 
-  it("dispatches an awaiting Agent task when admission moves it to queued", async () => {
+  it("rejects an Agent task immediately when all concurrent slots are occupied", async () => {
     const db = getDb();
     const account = await createTestUser({ credits: 450 });
     const activeTaskIds = [randomUUID(), randomUUID()];
@@ -110,32 +109,13 @@ describe("generation runtime dispatch integration", () => {
       })),
     );
 
-    const deferred = await submitGenerationTask(imageSubmission(account.id, "agent"), {
-      idempotencyKey: randomUUID(),
-    });
-    expect(deferred.status).toBe("awaiting_submission");
-
     vi.mocked(dispatchGenerationTask).mockClear();
-    await db
-      .update(generationTasks)
-      .set({ status: "succeeded", finishedAt: new Date(), updatedAt: new Date() })
-      .where(eq(generationTasks.id, activeTaskIds[0]));
-
-    const [submitted] = await submitAwaitingGenerationTasks({
-      userId: account.id,
-      taskIds: [deferred.id],
-      aiService,
-    });
-
-    expect(submitted?.status).toBe("queued");
-    expect(vi.mocked(dispatchGenerationTask)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: deferred.id,
-        executionEngine: "cloudflare_workflow",
-        status: "queued",
-        executionPhase: "dispatching",
+    await expect(
+      submitGenerationTask(imageSubmission(account.id, "agent"), {
+        idempotencyKey: randomUUID(),
       }),
-    );
+    ).rejects.toMatchObject({ code: "ACTIVE_GENERATION_LIMIT_REACHED" });
+    expect(vi.mocked(dispatchGenerationTask)).not.toHaveBeenCalled();
   });
 
   it("dispatches an explicit Workflow retry after its clone transaction returns", async () => {

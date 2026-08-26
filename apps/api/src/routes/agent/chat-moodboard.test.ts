@@ -104,7 +104,10 @@ describe("Agent Chat moodboard context", () => {
     validRequestBody.projectId = testProject.id;
     mockMessagesStream.mockReset();
     mockSubmitGenerationTask.mockReset();
-    mockSubmitGenerationTask.mockResolvedValue({ id: "task-moodboard-context" });
+    mockSubmitGenerationTask.mockResolvedValue({
+      id: "task-moodboard-context",
+      status: "queued",
+    });
   });
 
   it("loads selected moodboard and compiles it into agent image generation", async () => {

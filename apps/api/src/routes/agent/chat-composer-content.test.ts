@@ -51,6 +51,7 @@ describe("Agent chat ordered composer content", () => {
     mockSubmitGenerationTask.mockReset();
     mockSubmitGenerationTask.mockResolvedValue({
       id: "88888888-8888-4888-8888-888888888888",
+      status: "queued",
     });
     mockMessagesStream.mockImplementationOnce(() =>
       createMockStreamWithTools(
@@ -123,7 +124,6 @@ describe("Agent chat ordered composer content", () => {
       }),
       expect.objectContaining({
         idempotencyKey: expect.stringContaining("agent:"),
-        deferSubmission: true,
       }),
     );
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
@@ -231,7 +231,6 @@ describe("Agent chat ordered composer content", () => {
       }),
       expect.objectContaining({
         idempotencyKey: expect.stringContaining("agent:"),
-        deferSubmission: true,
       }),
     );
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];

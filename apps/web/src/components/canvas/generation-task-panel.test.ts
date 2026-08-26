@@ -98,7 +98,7 @@ test("generation task error messages localize known provider error codes", () =>
 });
 
 test("status labels stay presentation-safe for the panel", () => {
-  assert.equal(getGenerationTaskStatusLabel("awaiting_submission"), "Awaiting submission");
+  assert.equal(getGenerationTaskStatusLabel("awaiting_submission"), "Not generated");
   assert.equal(getGenerationTaskStatusLabel("queued"), "Queued");
   assert.equal(getGenerationTaskStatusLabel("running"), "Running");
   assert.equal(getGenerationTaskStatusLabel("succeeded"), "Done");

@@ -35,7 +35,7 @@ const baseContext = {
 describe("generation tool model preferences", () => {
   beforeEach(() => {
     mockSubmitGenerationTask.mockReset();
-    mockSubmitGenerationTask.mockResolvedValue({ id: "task-1" });
+    mockSubmitGenerationTask.mockResolvedValue({ id: "task-1", status: "queued" });
     stream.writeSSE.mockClear();
     baseContext.toolResultTexts.length = 0;
   });
@@ -74,7 +74,6 @@ describe("generation tool model preferences", () => {
       }),
       expect.objectContaining({
         idempotencyKey: expect.stringContaining("agent:"),
-        deferSubmission: true,
       }),
     );
   });
@@ -106,7 +105,6 @@ describe("generation tool model preferences", () => {
       }),
       expect.objectContaining({
         idempotencyKey: expect.stringContaining("agent:"),
-        deferSubmission: true,
       }),
     );
   });
@@ -139,15 +137,14 @@ describe("generation tool model preferences", () => {
       }),
       expect.objectContaining({
         idempotencyKey: expect.stringContaining("agent:"),
-        deferSubmission: true,
       }),
     );
   });
 
-  it("emits an awaiting submission task instead of an error card when capacity is full", async () => {
+  it("emits a queued task immediately after submission", async () => {
     mockSubmitGenerationTask.mockResolvedValueOnce({
-      id: "task-awaiting",
-      status: "awaiting_submission",
+      id: "task-queued",
+      status: "queued",
     });
 
     const result = await handleGenerateImage(
@@ -162,15 +159,15 @@ describe("generation tool model preferences", () => {
 
     expect(result).toMatchObject({
       status: "pending",
-      taskId: "task-awaiting",
+      taskId: "task-queued",
       generationTask: {
-        taskId: "task-awaiting",
-        status: "awaiting_submission",
+        taskId: "task-queued",
+        status: "queued",
       },
     });
     expect(stream.writeSSE).toHaveBeenCalledWith({
       event: "action",
-      data: expect.stringContaining('"status":"awaiting_submission"'),
+      data: expect.stringContaining('"status":"queued"'),
     });
   });
 

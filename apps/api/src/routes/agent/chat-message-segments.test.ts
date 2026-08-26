@@ -59,7 +59,7 @@ describe("Agent chat message segments", () => {
   it("streams a generation task contract while persisting message-owned task data", async () => {
     const taskId = "33333333-3333-4333-8333-333333333333";
     const prompt = "Premium sunscreen bottle on a sunlit beach";
-    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
+    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId, status: "queued" });
     mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt));
     const res = await createTestApp().request("/chat", {
       method: "POST",
@@ -235,7 +235,7 @@ describe("Agent chat message segments", () => {
   it("normalizes GPT Image 2 dimensions for agent image tasks", async () => {
     const taskId = "77777777-7777-4777-8777-777777777777";
     const prompt = "Wide cinematic sunscreen campaign";
-    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
+    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId, status: "queued" });
     mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt, "16:9"));
 
     const res = await createTestApp().request("/chat", {
@@ -280,7 +280,7 @@ describe("Agent chat message segments", () => {
   it("persists generation task segments inside the assistant message", async () => {
     const taskId = "11111111-1111-4111-8111-111111111111";
     const prompt = "Premium sunscreen bottle on a sunlit beach";
-    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
+    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId, status: "queued" });
     mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt));
 
     const res = await createTestApp().request("/chat", {
@@ -370,7 +370,7 @@ describe("Agent chat message segments", () => {
   it("does not continue async generation submissions into stale waiting text", async () => {
     const taskId = "22222222-2222-4222-8222-222222222222";
     const prompt = "Premium sunscreen bottle on a sunlit beach";
-    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId });
+    mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId, status: "queued" });
     mockMessagesStream
       .mockImplementationOnce(() => createMockStreamWithImageToolOnly(prompt))
       .mockImplementationOnce(() => ({
@@ -417,7 +417,7 @@ describe("Agent chat message segments", () => {
     expect(streamText).not.toContain("图片任务已提交");
     expect(rows[0].content[0]).toEqual({
       type: "text",
-      content: "我来准备图片生成任务，供你确认。",
+      content: "我来生成图片。",
     });
     expect(rows[0].content).not.toContainEqual({
       type: "text",

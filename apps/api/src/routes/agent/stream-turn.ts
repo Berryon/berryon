@@ -25,22 +25,22 @@ import { buildTurnAnomalies } from "./turn-anomalies";
 const streamLogger = appLogger.child({ component: "agent-stream-turn" });
 const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
   arrange_shapes: "I'll arrange the canvas elements.",
-  create_character: "I'll prepare a character image for confirmation.",
+  create_character: "I'll generate the character image.",
   create_script: "I'll create a script.",
   delete_shape: "I'll delete the element.",
-  generate_image: "I'll prepare an image generation for confirmation.",
-  generate_video: "I'll prepare a video generation for confirmation.",
+  generate_image: "I'll generate the image.",
+  generate_video: "I'll generate the video.",
   move_shape: "I'll move the element.",
   select_shape: "I'll select the element.",
   update_script: "I'll update the script.",
 };
 const TOOL_ONLY_FALLBACK_MESSAGES_ZH: Record<string, string> = {
   arrange_shapes: "我来整理画布元素。",
-  create_character: "我来准备角色图片，供你确认。",
+  create_character: "我来生成角色图片。",
   create_script: "我来创建这张文字卡片。",
   delete_shape: "我来删除这个元素。",
-  generate_image: "我来准备图片生成任务，供你确认。",
-  generate_video: "我来准备视频生成任务，供你确认。",
+  generate_image: "我来生成图片。",
+  generate_video: "我来生成视频。",
   move_shape: "我来移动这个元素。",
   select_shape: "我来选中这个元素。",
   update_script: "我来更新这张文字卡片。",

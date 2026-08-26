@@ -10,7 +10,6 @@ import type {
   AgentModelSessionRequest,
   AgentModelToolCall,
   AgentModelToolResult,
-  AgentModelTurn,
   AgentModelUsage,
 } from "./types";
 

@@ -157,7 +157,6 @@ async function collectAuditReport(sql: postgres.Sql, args: AuditArguments, now: 
         LEFT JOIN generation_dispatch_outbox o ON o.task_id = t.id
         WHERE t.created_at >= ${args.windowStart}
           AND t.execution_engine = 'cloudflare_workflow'
-          AND t.status <> 'awaiting_submission'
           AND o.id IS NULL)
         AS workflow_tasks_missing_outbox,
       (SELECT count(*)::int FROM generation_tasks

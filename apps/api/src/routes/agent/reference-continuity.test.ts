@@ -58,7 +58,10 @@ describe("Agent reference continuity", () => {
     await createTestUser({ id: "test-user-id", credits: 1000 });
     mockMessagesStream.mockReset();
     mockSubmitGenerationTask.mockReset();
-    mockSubmitGenerationTask.mockResolvedValue({ id: "task-reference-continuity" });
+    mockSubmitGenerationTask.mockResolvedValue({
+      id: "task-reference-continuity",
+      status: "queued",
+    });
   });
 
   it("carries a prior reference only for continuity language", () => {

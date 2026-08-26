@@ -82,7 +82,7 @@ export async function resolveLayerizeBillingForSubmissionTx(
     .where(
       and(
         eq(generationTasks.userId, userId),
-        inArray(generationTasks.status, ["awaiting_submission", "queued", "running"]),
+        inArray(generationTasks.status, ["queued", "running"]),
         sql`${generationTasks.requestPayload}->'metadata'->'layerizeBilling'->>'complimentary' = 'true'`,
       ),
     )
@@ -127,7 +127,7 @@ async function activeComplimentaryTaskQuery(userId: string) {
     .where(
       and(
         eq(generationTasks.userId, userId),
-        inArray(generationTasks.status, ["awaiting_submission", "queued", "running"]),
+        inArray(generationTasks.status, ["queued", "running"]),
         sql`${generationTasks.requestPayload}->'metadata'->'layerizeBilling'->>'complimentary' = 'true'`,
       ),
     )

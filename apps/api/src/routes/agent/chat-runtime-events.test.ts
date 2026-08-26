@@ -422,7 +422,7 @@ describe("Agent chat runtime events", () => {
     expect(events.map((event) => event.type)).not.toContain("canvas_change");
   });
 
-  it("records a high-cost generation proposal", async () => {
+  it("records a high-cost generation submission", async () => {
     mockMessagesStream.mockImplementationOnce(() => createMockVideoStream());
 
     const app = createTestApp();
