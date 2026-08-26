@@ -27,6 +27,7 @@ describe("product skill runtime router", () => {
     ["把这些图片横向排列", "arrange_shapes"],
     ["选中这个脚本卡片", "select_shape"],
     ["帮我创建一个叫小白的门牙角色，带参考图", "create_character"],
+    ["请把第二个方向整理成一张放在画布上的创意说明，写清核心概念、色彩和构图", "create_script"],
     ["如何创建脚本卡片？", undefined],
     ["先不要删除选中的图片", undefined],
     ["把这三点和修订原则追加进产品定义", "update_script"],
