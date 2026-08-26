@@ -10,6 +10,10 @@ const COMPLETION_CLAIM_WITHOUT_TOOL =
 const TEXTUAL_TOOL_CALL =
   /(?:<tool\b[^>]*>\s*)?(?:call|调用)\s+(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|select_shape|update_script)\b/i;
 const INTERNAL_SHAPE_ID = /\bshape:[A-Za-z0-9_-]+\b/g;
+const INTERNAL_POSITION =
+  /[（(]?\s*(?:位置|坐标|position|coordinates?)\s*(?:为|是|[:：=]|at)?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
+const INTERNAL_MOVE_POSITION =
+  /((?:移动|挪|放置|排列))到\s*[（(]?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
 
 export type AgentProtocolViolation =
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
@@ -72,11 +76,22 @@ export function stripServerGenerationTaskClaims(text: string): string {
     )
     .join("\n")
     .replace(INTERNAL_SHAPE_ID, "该元素")
+    .replace(INTERNAL_POSITION, "")
+    .replace(INTERNAL_MOVE_POSITION, "$1完成")
     .trim();
 }
 
-export function containsInternalShapeId(text: string): boolean {
-  return /\bshape:[A-Za-z0-9_-]+\b/.test(text);
+export function containsInternalCanvasMetadata(text: string): boolean {
+  return (
+    /\bshape:[A-Za-z0-9_-]+\b/.test(text) ||
+    hasMatch(INTERNAL_POSITION, text) ||
+    hasMatch(INTERNAL_MOVE_POSITION, text)
+  );
+}
+
+function hasMatch(pattern: RegExp, text: string): boolean {
+  pattern.lastIndex = 0;
+  return pattern.test(text);
 }
 
 export function createServerClaimStreamFilter() {

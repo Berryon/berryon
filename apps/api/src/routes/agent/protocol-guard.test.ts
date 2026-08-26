@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildProtocolCorrectionContent,
+  containsInternalCanvasMetadata,
   detectAgentProtocolViolation,
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
@@ -79,6 +80,14 @@ describe("agent protocol guard", () => {
     expect(stripServerGenerationTaskClaims("清单已放在 shape:internal-123 右侧。")).toBe(
       "清单已放在 该元素 右侧。",
     );
+  });
+
+  it("removes tool-only canvas coordinates from assistant text", () => {
+    expect(stripServerGenerationTaskClaims("创意说明已落到画布左侧（位置0,0），按六块组织。")).toBe(
+      "创意说明已落到画布左侧，按六块组织。",
+    );
+    expect(stripServerGenerationTaskClaims("卡片已移动到 (-50, 410)。")).toBe("卡片已移动完成。");
+    expect(containsInternalCanvasMetadata("位置 x=0, y=320")).toBe(true);
   });
 
   it("rejects an unclosed message envelope", () => {

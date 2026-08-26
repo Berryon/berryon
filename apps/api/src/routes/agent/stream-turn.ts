@@ -14,7 +14,7 @@ import type { EmitActionContext, ToolExecutionStatus } from "./emit-action";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import {
   type AgentProtocolViolation,
-  containsInternalShapeId,
+  containsInternalCanvasMetadata,
   createServerClaimFilteringWriter,
   detectAgentProtocolViolation,
 } from "./protocol-guard";
@@ -139,7 +139,7 @@ export async function streamAndEmitTurn({
   await textStream.flush();
 
   if (!protocolViolation) {
-    if (containsInternalShapeId(textResult.rawText)) {
+    if (containsInternalCanvasMetadata(textResult.rawText)) {
       for (const text of textResult.messageTexts) {
         await stream.writeSSE({ event: "text_segment_start", data: "{}" });
         await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text }) });
