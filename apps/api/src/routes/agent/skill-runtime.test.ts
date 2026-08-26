@@ -19,6 +19,10 @@ describe("product skill runtime router", () => {
     ["先给我两个方向，别急着做图", undefined],
     ["现在只讨论，不要改图", undefined],
     ["再做一张同系列的包装正面", "generate_image"],
+    ["基于这张图再收敛一版，把建筑轮廓变成视觉中心", "generate_image"],
+    ["沿用当前效果图，把材质和边缘再精炼一下", "generate_image"],
+    ["先告诉我这张图哪里需要优化", undefined],
+    ["How should I refine the current image?", undefined],
   ])("infers required media tools for explicit requests", (message, expected) => {
     expect(inferRequiredMediaToolName(message)).toBe(expected);
   });
