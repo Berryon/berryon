@@ -417,7 +417,7 @@ describe("Agent chat message segments", () => {
     expect(streamText).not.toContain("图片任务已提交");
     expect(rows[0].content[0]).toEqual({
       type: "text",
-      content: "I'll prepare an image generation for confirmation.",
+      content: "我来准备图片生成任务，供你确认。",
     });
     expect(rows[0].content).not.toContainEqual({
       type: "text",

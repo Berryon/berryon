@@ -144,7 +144,7 @@ function createTestApp() {
 
 const validRequestBody = {
   projectId: "",
-  message: "Create 3 character cards",
+  message: "Complete the following canvas workflow.",
   canvasContext: {
     shapes: [],
     selectedShapeIds: [],
@@ -396,7 +396,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     expect(mockMessagesStream).toHaveBeenCalledTimes(2);
   });
 
-  it("should continue multiple tool results with matching ids and persist step metadata", async () => {
+  it("persists multiple dispatched actions but does not continue before canvas ACKs", async () => {
     const firstTurnContent: MockContentBlock[] = [
       { type: "text", text: "<message>Updating the canvas.</message>" },
       {
@@ -409,38 +409,17 @@ describe("Agent Chat - Multi-Turn Loop", () => {
         type: "tool_use",
         id: "toolu_select",
         name: "select_shape",
-        input: { shapeIds: "shape:1" as unknown as string[] },
+        input: { shapeIds: ["shape:1"] },
       },
     ];
-    const secondTurnContent: MockContentBlock[] = [
-      { type: "text", text: "<message>Done!</message>" },
-    ];
-    let callCount = 0;
-    mockMessagesStream.mockImplementation((...args: unknown[]) => {
-      callCount++;
-      if (callCount === 1) {
-        return createMockStreamWithContent(firstTurnContent, "tool_use", {
-          input_tokens: 111,
-          output_tokens: 222,
-          cache_creation_input_tokens: 7,
-          cache_read_input_tokens: 13,
-        });
-      }
-
-      const callArgs = args[0] as {
-        messages: Array<{ role: string; content: string | unknown[] }>;
-      };
-      const lastMessage = callArgs.messages[callArgs.messages.length - 1];
-      expect(lastMessage.role).toBe("user");
-      expect(lastMessage.content).toEqual([
-        expect.objectContaining({ type: "tool_result", tool_use_id: "toolu_move" }),
-        expect.objectContaining({ type: "tool_result", tool_use_id: "toolu_select" }),
-      ]);
-      return createMockStreamWithContent(secondTurnContent, "end_turn", {
-        input_tokens: 333,
-        output_tokens: 444,
-      });
-    });
+    mockMessagesStream.mockImplementationOnce(() =>
+      createMockStreamWithContent(firstTurnContent, "tool_use", {
+        input_tokens: 111,
+        output_tokens: 222,
+        cache_creation_input_tokens: 7,
+        cache_read_input_tokens: 13,
+      }),
+    );
 
     const app = createTestApp();
     const res = await app.request("/chat", {
@@ -449,13 +428,11 @@ describe("Agent Chat - Multi-Turn Loop", () => {
       body: JSON.stringify(validRequestBody),
     });
 
-    const text = await res.text();
-    expect(text).toContain("event: done");
-    expect(text).not.toContain("event: error");
+    await res.text();
 
     const database = getDb();
     const steps = (await database.execute(sql`
-      SELECT turn_index, model, request_hash, stop_reason, usage
+      SELECT turn_index, model, request_hash, stop_reason, usage, response_content
       FROM "agent_steps"
       WHERE run_id = (
         SELECT id FROM "agent_runs"
@@ -469,10 +446,17 @@ describe("Agent Chat - Multi-Turn Loop", () => {
       request_hash: string | null;
       stop_reason: string | null;
       usage: Record<string, unknown> | null;
+      response_content: {
+        toolUseBlocks: Array<{ toolUseId: string }>;
+      };
     }>;
-    expect(steps).toHaveLength(2);
-    expect(steps.map((step) => step.turn_index)).toEqual([0, 1]);
-    expect(steps.map((step) => step.stop_reason)).toEqual(["tool_calls", "stop"]);
+    expect(steps).toHaveLength(1);
+    expect(steps[0].turn_index).toBe(0);
+    expect(steps[0].stop_reason).toBe("tool_calls");
+    expect(steps[0].response_content.toolUseBlocks).toEqual([
+      expect.objectContaining({ toolUseId: "toolu_move" }),
+      expect.objectContaining({ toolUseId: "toolu_select" }),
+    ]);
     expect(steps[0].usage).toMatchObject({
       inputTokens: 111,
       outputTokens: 222,
@@ -480,10 +464,7 @@ describe("Agent Chat - Multi-Turn Loop", () => {
       cacheReadInputTokens: 13,
       estimatedContextTokens: expect.any(Number),
     });
-    expect(steps[1].usage).toMatchObject({ inputTokens: 333, outputTokens: 444 });
-    for (const step of steps) {
-      expect(step.model).toBeTruthy();
-      expect(step.request_hash).toMatch(/^[a-f0-9]{64}$/);
-    }
+    expect(steps[0].model).toBeTruthy();
+    expect(steps[0].request_hash).toMatch(/^[a-f0-9]{64}$/);
   });
 });
