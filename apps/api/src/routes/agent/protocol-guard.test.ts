@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAgentProtocolCorrectionText,
   buildProtocolCorrectionContent,
   containsInternalCanvasMetadata,
   detectAgentProtocolViolation,
+  getAgentProtocolCorrectionLimit,
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
 
@@ -115,6 +117,14 @@ describe("agent protocol guard", () => {
         'Keep this.\n[Generation task old-id] image status=queued prompt="old"\nKeep that.',
       ),
     ).toBe("Keep this.\nKeep that.");
+  });
+
+  it("gives ignored required tools more bounded retries with schema-specific guidance", () => {
+    expect(getAgentProtocolCorrectionLimit("REQUIRED_TOOL_MISSING")).toBe(5);
+    expect(getAgentProtocolCorrectionLimit("TEXTUAL_TOOL_CALL")).toBe(2);
+    expect(buildAgentProtocolCorrectionText("REQUIRED_TOOL_MISSING", "create_script")).toContain(
+      "string values for title and content",
+    );
   });
 
   it("returns matching error results when a rejected turn contained tools", () => {

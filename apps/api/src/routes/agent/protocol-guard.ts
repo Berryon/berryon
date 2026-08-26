@@ -3,6 +3,7 @@ const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;
 const VERIFIED_ACTION_MARKER = /\[Verified prior server action:[^\]\r\n]*\]/i;
 const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
 export const MAX_AGENT_PROTOCOL_CORRECTIONS = 2;
+export const MAX_REQUIRED_TOOL_CORRECTIONS = 5;
 const ACTION_CLAIM_WITHOUT_TOOL =
   /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:生成|创建|制作|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|画|写)|我(?:先)?把.{0,48}(?:追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
 const COMPLETION_CLAIM_WITHOUT_TOOL =
@@ -25,6 +26,12 @@ export type AgentProtocolViolation =
   | "COMPLETION_CLAIM_WITHOUT_TOOL"
   | "TEXTUAL_TOOL_CALL"
   | "MALFORMED_MESSAGE_ENVELOPE";
+
+export function getAgentProtocolCorrectionLimit(violation: AgentProtocolViolation): number {
+  return violation === "REQUIRED_TOOL_MISSING"
+    ? MAX_REQUIRED_TOOL_CORRECTIONS
+    : MAX_AGENT_PROTOCOL_CORRECTIONS;
+}
 
 export function detectAgentProtocolViolation(input: {
   rawText: string;
@@ -206,7 +213,11 @@ export function buildAgentProtocolCorrectionText(
   }
   if (violation === "REQUIRED_TOOL_MISSING") {
     const tool = requiredToolName ? ` "${requiredToolName}"` : "";
-    return `[System correction: The provider ignored the required tool choice. Call the required tool${tool} now. Do not merely say that you will perform the action.]`;
+    const inputHint =
+      requiredToolName === "create_script"
+        ? " Use string values for title and content; omit position unless it is a valid x/y object."
+        : "";
+    return `[System correction: The provider ignored the required tool choice. Return no prose-only answer. Call the required tool${tool} through the actual tool interface now.${inputHint}]`;
   }
   if (violation === "TOOL_USE_STOP_BUT_NO_TOOLS") {
     return "[System correction: Your previous response ended with tool_use but contained no valid tool call. Re-evaluate the original request and return either a valid tool call or a normal text response.]";

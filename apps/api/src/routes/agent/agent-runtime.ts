@@ -16,7 +16,10 @@ import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
-import { MAX_AGENT_PROTOCOL_CORRECTIONS, buildAgentProtocolCorrectionText } from "./protocol-guard";
+import {
+  buildAgentProtocolCorrectionText,
+  getAgentProtocolCorrectionLimit,
+} from "./protocol-guard";
 import {
   type SSEStream,
   type TurnResult,
@@ -183,7 +186,10 @@ export async function runAgentRuntime({
       });
 
       if (turnResult.protocolViolation) {
-        if (consecutiveProtocolCorrections >= MAX_AGENT_PROTOCOL_CORRECTIONS) {
+        if (
+          consecutiveProtocolCorrections >=
+          getAgentProtocolCorrectionLimit(turnResult.protocolViolation)
+        ) {
           throw new Error("Agent repeatedly returned an invalid action protocol");
         }
         consecutiveProtocolCorrections++;
