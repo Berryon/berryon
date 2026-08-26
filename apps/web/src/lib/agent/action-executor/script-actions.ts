@@ -37,7 +37,12 @@ export async function executeCreateScript(
 }
 
 export async function executeUpdateScript(
-  action: { shapeId: string; title?: string; content?: string },
+  action: {
+    shapeId: string;
+    title?: string;
+    content?: string;
+    mode?: "replace" | "append";
+  },
   editor: Editor,
 ): Promise<boolean> {
   try {
@@ -48,7 +53,13 @@ export async function executeUpdateScript(
     }
     const updates: Record<string, unknown> = {};
     if (action.title !== undefined) updates.title = action.title;
-    if (action.content !== undefined) updates.content = action.content;
+    if (action.content !== undefined) {
+      const existingContent = String((shape.props as { content?: unknown }).content ?? "");
+      updates.content =
+        action.mode === "append" && existingContent
+          ? `${existingContent}\n\n${action.content}`
+          : action.content;
+    }
     if (Object.keys(updates).length === 0) return true;
     editor.updateShape({
       id: shape.id,

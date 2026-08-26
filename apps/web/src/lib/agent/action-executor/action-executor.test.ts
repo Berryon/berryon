@@ -113,3 +113,39 @@ test("update script reports failure when the target shape does not exist", async
 
   assert.equal(didUpdate, false);
 });
+
+test("update script append mode preserves existing content", async () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = new EventTarget() as Window & typeof globalThis;
+  window.addEventListener("canvas:requestSave", (event) => {
+    const detail = (event as CustomEvent<{ requestId?: string }>).detail;
+    window.dispatchEvent(new CustomEvent("canvas:saved", { detail }));
+  });
+  let updatedContent = "";
+  const editor = {
+    getShape: () => ({
+      id: "shape:checklist",
+      type: "script",
+      props: { content: "Original checklist" },
+    }),
+    updateShape: (shape: { props: { content?: string } }) => {
+      updatedContent = shape.props.content ?? "";
+    },
+  } as unknown as Editor;
+
+  try {
+    const didUpdate = await executeUpdateScript(
+      {
+        shapeId: "shape:checklist",
+        content: "New response strategy",
+        mode: "append",
+      },
+      editor,
+    );
+
+    assert.equal(didUpdate, true);
+    assert.equal(updatedContent, "Original checklist\n\nNew response strategy");
+  } finally {
+    globalThis.window = previousWindow;
+  }
+});

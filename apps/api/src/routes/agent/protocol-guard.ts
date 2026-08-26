@@ -218,6 +218,8 @@ export function buildAgentProtocolCorrectionText(
         ' Use layout "free" and a positions array containing one {shapeId, x, y} object for every existing shape being arranged.',
       create_script:
         " Use string values for title and content; omit position unless it is a valid x/y object.",
+      update_script:
+        ' Use mode "append" and send only the new content when the user asked to preserve or append to existing text.',
     };
     const inputHint = requiredToolName ? (inputHints[requiredToolName] ?? "") : "";
     return `[System correction: The provider ignored the required tool choice. Return no prose-only answer. Call the required tool${tool} through the actual tool interface now.${inputHint}]`;

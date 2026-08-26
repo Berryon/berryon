@@ -136,7 +136,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "update_script",
     description:
-      "Update an existing script shape on the canvas. Can update title, content, or both.",
+      "Update an existing script shape on the canvas. Use mode append with only the new text when the user asks to append or preserve existing content; otherwise replace the supplied fields.",
     inputSchema: z.object({
       shapeId: z.string().describe("The shape ID of the script to update (e.g. 'shape:abc123')."),
       title: z.string().optional().describe("New title for the script. Omit to keep unchanged."),
@@ -144,6 +144,10 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .string()
         .optional()
         .describe("New content for the script. Omit to keep unchanged."),
+      mode: z
+        .enum(["replace", "append"])
+        .optional()
+        .describe("Use append to add content after the existing text without replacing it."),
     }),
     execution: "client",
     mutatesCanvas: true,

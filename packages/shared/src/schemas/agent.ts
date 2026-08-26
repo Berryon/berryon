@@ -99,6 +99,7 @@ export const updateScriptActionSchema = z.object({
   shapeId: z.string(),
   title: z.string().optional(),
   content: z.string().optional(),
+  mode: z.enum(["replace", "append"]).optional(),
 });
 
 // --- Server-to-client SSE action schemas ---

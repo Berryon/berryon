@@ -19,6 +19,7 @@ export interface EmitActionContext {
   referenceImages?: string[];
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;
+  updateScriptMode?: "append";
 }
 
 export interface ToolResultText {

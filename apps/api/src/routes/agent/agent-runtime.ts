@@ -20,6 +20,7 @@ import {
   buildAgentProtocolCorrectionText,
   getAgentProtocolCorrectionLimit,
 } from "./protocol-guard";
+import { inferUpdateScriptMode } from "./required-tool-intent";
 import {
   type SSEStream,
   type TurnResult,
@@ -112,7 +113,6 @@ export async function runAgentRuntime({
         data: JSON.stringify(brandKitSnapshot),
       });
     }
-
     await stream.writeSSE({
       event: "run_started",
       data: JSON.stringify({
@@ -133,6 +133,7 @@ export async function runAgentRuntime({
       referenceImages,
       brandContext,
       moodboardContext,
+      updateScriptMode: inferUpdateScriptMode(userMessage),
     };
 
     let pendingToolResults: AgentModelToolResult[] | undefined;

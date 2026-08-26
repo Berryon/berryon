@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { inferRequiredAgentToolName, inferRequiredMediaToolName } from "./required-tool-intent";
+import {
+  inferRequiredAgentToolName,
+  inferRequiredMediaToolName,
+  inferUpdateScriptMode,
+} from "./required-tool-intent";
 import { getProductSkillDefinition } from "./skill-registry";
 import { filterToolsForSkill, routeProductSkill } from "./skill-runtime";
 
@@ -40,6 +44,11 @@ describe("product skill runtime router", () => {
     ["把这三点和修订原则追加进产品定义", "update_script"],
   ])("infers required canvas tools for explicit requests", (message, expected) => {
     expect(inferRequiredAgentToolName(message)).toBe(expected);
+  });
+
+  it("forces append semantics when the user asks to preserve existing text", () => {
+    expect(inferUpdateScriptMode("把三点追加进清单，原来的内容不要删")).toBe("append");
+    expect(inferUpdateScriptMode("把清单改成三点")).toBeUndefined();
   });
 
   it("routes explicit Skill chips deterministically", () => {

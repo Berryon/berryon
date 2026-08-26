@@ -370,6 +370,7 @@ export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) =>
       shapeId: String(tool.input.shapeId || ""),
       title: tool.input.title != null ? String(tool.input.title) : undefined,
       content: tool.input.content != null ? String(tool.input.content) : undefined,
+      mode: ctx.updateScriptMode ?? (tool.input.mode === "append" ? "append" : undefined),
     },
     ctx,
     tool.toolUseId,
