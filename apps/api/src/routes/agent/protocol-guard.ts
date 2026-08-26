@@ -54,11 +54,11 @@ export function detectAgentProtocolViolation(input: {
   ) {
     return "MALFORMED_MESSAGE_ENVELOPE";
   }
-  if (TEXTUAL_TOOL_CALL.test(input.rawText)) {
-    return "TEXTUAL_TOOL_CALL";
-  }
   if (input.requiredToolName && !input.toolNames.includes(input.requiredToolName)) {
     return "REQUIRED_TOOL_MISSING";
+  }
+  if (TEXTUAL_TOOL_CALL.test(input.rawText)) {
+    return "TEXTUAL_TOOL_CALL";
   }
   if (input.toolNames.length === 0 && ACTION_CLAIM_WITHOUT_TOOL.test(input.rawText)) {
     return "ACTION_CLAIM_WITHOUT_TOOL";
@@ -213,10 +213,13 @@ export function buildAgentProtocolCorrectionText(
   }
   if (violation === "REQUIRED_TOOL_MISSING") {
     const tool = requiredToolName ? ` "${requiredToolName}"` : "";
-    const inputHint =
-      requiredToolName === "create_script"
-        ? " Use string values for title and content; omit position unless it is a valid x/y object."
-        : "";
+    const inputHints: Record<string, string> = {
+      arrange_shapes:
+        ' Use layout "free" and a positions array containing one {shapeId, x, y} object for every existing shape being arranged.',
+      create_script:
+        " Use string values for title and content; omit position unless it is a valid x/y object.",
+    };
+    const inputHint = requiredToolName ? (inputHints[requiredToolName] ?? "") : "";
     return `[System correction: The provider ignored the required tool choice. Return no prose-only answer. Call the required tool${tool} through the actual tool interface now.${inputHint}]`;
   }
   if (violation === "TOOL_USE_STOP_BUT_NO_TOOLS") {

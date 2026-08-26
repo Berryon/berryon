@@ -132,6 +132,17 @@ describe("agent protocol guard", () => {
     expect(buildAgentProtocolCorrectionText("REQUIRED_TOOL_MISSING", "create_script")).toContain(
       "string values for title and content",
     );
+    expect(buildAgentProtocolCorrectionText("REQUIRED_TOOL_MISSING", "arrange_shapes")).toContain(
+      'layout "free"',
+    );
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "我调用 arrange_shapes 工具来重新排布画布。",
+        stopReason: "end_turn",
+        toolNames: [],
+        requiredToolName: "arrange_shapes",
+      }),
+    ).toBe("REQUIRED_TOOL_MISSING");
   });
 
   it("returns matching error results when a rejected turn contained tools", () => {
