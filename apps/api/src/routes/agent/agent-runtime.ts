@@ -473,7 +473,9 @@ function buildModelToolResults(
 
 function buildAssistantActionSegments(statuses: ToolExecutionStatus[]): AgentMessageSegment[] {
   return statuses
-    .filter((status) => status.status === "error")
+    .filter(
+      (status) => status.status === "error" && status.errorCode !== "MODEL_TOOL_INPUT_INVALID",
+    )
     .map((status): AgentMessageSegment => {
       const action = {
         type: status.toolName,

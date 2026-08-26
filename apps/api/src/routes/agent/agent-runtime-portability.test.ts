@@ -70,7 +70,7 @@ describe("agent runtime model portability", () => {
         toolResults: [
           {
             toolCallId: "portable-call-1",
-            content: expect.stringContaining("[move_shape] Error: Invalid input"),
+            content: expect.stringContaining("Retry the same tool with schema-valid values"),
             isError: true,
           },
         ],

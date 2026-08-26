@@ -14,6 +14,8 @@ const INTERNAL_POSITION =
   /[（(]?\s*(?:位置|坐标|position|coordinates?)\s*(?:为|是|[:：=]|at)?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
 const INTERNAL_MOVE_POSITION =
   /((?:移动|挪|放置|排列))到\s*[（(]?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
+const INTERNAL_TOOL_ERROR_LINE =
+  /(?:参数|工具).{0,24}(?:格式|输入).{0,12}(?:错|错误|无效)|\b(?:invalid|malformed)\s+(?:tool\s+)?(?:input|arguments?)\b/i;
 
 export type AgentProtocolViolation =
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
@@ -72,7 +74,10 @@ export function stripServerGenerationTaskClaims(text: string): string {
   return text
     .split(/\r?\n/)
     .filter(
-      (line) => !SERVER_GENERATION_TASK_MARKER.test(line) && !VERIFIED_ACTION_MARKER.test(line),
+      (line) =>
+        !SERVER_GENERATION_TASK_MARKER.test(line) &&
+        !VERIFIED_ACTION_MARKER.test(line) &&
+        !INTERNAL_TOOL_ERROR_LINE.test(line),
     )
     .join("\n")
     .replace(INTERNAL_SHAPE_ID, "该元素")
@@ -85,7 +90,8 @@ export function containsInternalCanvasMetadata(text: string): boolean {
   return (
     /\bshape:[A-Za-z0-9_-]+\b/.test(text) ||
     hasMatch(INTERNAL_POSITION, text) ||
-    hasMatch(INTERNAL_MOVE_POSITION, text)
+    hasMatch(INTERNAL_MOVE_POSITION, text) ||
+    INTERNAL_TOOL_ERROR_LINE.test(text)
   );
 }
 

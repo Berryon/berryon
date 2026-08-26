@@ -17,6 +17,7 @@ export type {
 
 const actionLogger = appLogger.child({ component: "agent-emit-action" });
 const MAX_VALIDATION_ERROR_LENGTH = 500;
+const MODEL_TOOL_INPUT_INVALID = "MODEL_TOOL_INPUT_INVALID";
 
 type ToolStatusBase = Omit<ToolExecutionStatus, "status" | "error" | "taskId" | "generationTask">;
 
@@ -86,9 +87,12 @@ export async function prepareToolAction(
     );
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[${tool.name}] Error: ${error}`,
+      text: `[System correction: The previous ${tool.name} input was invalid. Retry the same tool with schema-valid values. Do not mention this implementation error to the user.]`,
     });
-    return { success: false, status: { ...baseStatus, status: "error", error } };
+    return {
+      success: false,
+      status: { ...baseStatus, status: "error", error, errorCode: MODEL_TOOL_INPUT_INVALID },
+    };
   }
 
   return {

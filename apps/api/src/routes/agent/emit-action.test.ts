@@ -43,13 +43,14 @@ describe("emitToolAction input validation", () => {
       toolCallId: "tool-invalid",
       toolName: "move_shape",
       status: "error",
+      errorCode: "MODEL_TOOL_INPUT_INVALID",
     });
     expect(result.error).toMatch(/^Invalid input for tool move_shape/);
     expect(result.error?.length).toBeLessThanOrEqual(500);
     expect(context.toolResultTexts).toEqual([
       {
         toolCallId: "tool-invalid",
-        text: expect.stringMatching(/^\[move_shape\] Error: Invalid input for tool move_shape/),
+        text: expect.stringContaining("Retry the same tool with schema-valid values"),
       },
     ]);
   });
@@ -163,7 +164,9 @@ describe("emitToolAction input validation", () => {
     await emitToolAction(invalidTool, stream, context);
     await emitToolAction(validTool, stream, context);
 
-    expect(buildToolResult(invalidTool, context.toolResultTexts)).toMatch(/^\[move_shape\] Error:/);
+    expect(buildToolResult(invalidTool, context.toolResultTexts)).toContain(
+      "Retry the same tool with schema-valid values",
+    );
     expect(buildToolResult(validTool, context.toolResultTexts)).toBe("Moved the valid shape");
   });
 });

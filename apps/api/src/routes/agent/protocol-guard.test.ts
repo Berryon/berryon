@@ -88,6 +88,8 @@ describe("agent protocol guard", () => {
     );
     expect(stripServerGenerationTaskClaims("卡片已移动到 (-50, 410)。")).toBe("卡片已移动完成。");
     expect(containsInternalCanvasMetadata("位置 x=0, y=320")).toBe(true);
+    expect(stripServerGenerationTaskClaims("参数格式错了，我修正一下重新创建。")).toBe("");
+    expect(containsInternalCanvasMetadata("Invalid tool input, retrying.")).toBe(true);
   });
 
   it("rejects an unclosed message envelope", () => {

@@ -27,6 +27,16 @@ test("chat history owns generation submission errors so the event feed does not 
       type: "tool_status",
       payload: { toolName: "move_shape", status: "error", error: "Shape not found" },
     },
+    {
+      ...baseEvent,
+      id: "model-input-error",
+      type: "tool_status",
+      payload: {
+        toolName: "create_script",
+        status: "error",
+        errorCode: "MODEL_TOOL_INPUT_INVALID",
+      },
+    },
   ];
 
   expectEventIds(getVisibleAgentEvents(events, true), ["canvas-error"]);
