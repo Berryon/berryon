@@ -1,18 +1,40 @@
 import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { createAnthropicMessagesAdapter } from "./anthropic-adapter";
+import { createOpenAIResponsesAdapter } from "./openai-responses-adapter";
 import type { AgentModelAdapter } from "./types";
 
 const DEFAULT_ANTHROPIC_ORIGIN = "https://api.anthropic.com";
+const DEEPSEEK_RESPONSES_ORIGIN = "https://api.deepseek.com";
+const DEEPSEEK_VISION_MODEL = "deepseek-v4-flash-vision-exp";
 const MODEL_REQUEST_TIMEOUT_MS = 180_000;
 
 export interface AgentModelFactoryEnv {
+  AGENT_MODEL_PROTOCOL?: "anthropic-messages" | "openai-responses";
   AGENT_MODEL_PROVIDER?: string;
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_BASE_URL?: string;
   ANTHROPIC_MODEL: string;
+  DEEPSEEK_API_KEY?: string;
 }
 
 export function createAgentModelAdapter(env: AgentModelFactoryEnv): AgentModelAdapter {
+  if (env.AGENT_MODEL_PROTOCOL === "openai-responses") {
+    if (!env.DEEPSEEK_API_KEY) {
+      throw new Error("[Agent Model] DEEPSEEK_API_KEY is required");
+    }
+    const client = new OpenAI({
+      apiKey: env.DEEPSEEK_API_KEY,
+      baseURL: DEEPSEEK_RESPONSES_ORIGIN,
+      timeout: MODEL_REQUEST_TIMEOUT_MS,
+    });
+    return createOpenAIResponsesAdapter({
+      client,
+      model: DEEPSEEK_VISION_MODEL,
+      provider: "deepseek",
+    });
+  }
+
   if (!env.ANTHROPIC_API_KEY) {
     throw new Error("[Agent Model] ANTHROPIC_API_KEY is required");
   }
@@ -29,7 +51,11 @@ export function createAgentModelAdapter(env: AgentModelFactoryEnv): AgentModelAd
   return createAnthropicMessagesAdapter({ client, model: env.ANTHROPIC_MODEL, provider });
 }
 
-export function formatAgentModelBaseURLForLogs(configuredBaseURL: string | undefined): string {
+export function formatAgentModelBaseURLForLogs(
+  configuredBaseURL: string | undefined,
+  protocol: AgentModelFactoryEnv["AGENT_MODEL_PROTOCOL"] = "anthropic-messages",
+): string {
+  if (protocol === "openai-responses") return DEEPSEEK_RESPONSES_ORIGIN;
   try {
     const url = new URL(normalizeBaseURL(configuredBaseURL));
     url.username = "";

@@ -78,12 +78,18 @@ const envSchema = z
     LAYERD_SERVICE_TOKEN: z.string().optional(),
     // Anthropic API key for AI Agent chat (direct or proxy)
     ANTHROPIC_API_KEY: z.string().optional(),
+    // Agent model transport. The default preserves the existing Anthropic-compatible path.
+    AGENT_MODEL_PROTOCOL: z
+      .enum(["anthropic-messages", "openai-responses"])
+      .default("anthropic-messages"),
     // Actual model vendor when the transport uses the Anthropic Messages protocol
     AGENT_MODEL_PROVIDER: z.string().optional(),
     // Anthropic API base URL (e.g. for proxies like minimaxi)
     ANTHROPIC_BASE_URL: z.string().url().optional(),
     // Claude model name for AI Agent chat
     ANTHROPIC_MODEL: z.string().default("claude-sonnet-4-6"),
+    // DeepSeek key for the experimental Responses + vision Agent path
+    DEEPSEEK_API_KEY: z.string().optional(),
     // Beta mode: enables invite code gate and daily credits
     BETA_MODE: z
       .string()

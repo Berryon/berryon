@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentModelAdapter } from "./types";
 
@@ -18,8 +19,28 @@ const createAnthropicMessagesAdapterMock = vi.hoisted(() =>
   ),
 );
 
+const createOpenAIResponsesAdapterMock = vi.hoisted(() =>
+  vi.fn(
+    ({
+      model,
+      provider = "openai",
+    }: {
+      client: OpenAI;
+      model: string;
+      provider?: string;
+    }): AgentModelAdapter => ({
+      identity: { provider, protocol: "openai-responses", model },
+      createSession: vi.fn(),
+    }),
+  ),
+);
+
 vi.mock("./anthropic-adapter", () => ({
   createAnthropicMessagesAdapter: createAnthropicMessagesAdapterMock,
+}));
+
+vi.mock("./openai-responses-adapter", () => ({
+  createOpenAIResponsesAdapter: createOpenAIResponsesAdapterMock,
 }));
 
 import { createAgentModelAdapter, formatAgentModelBaseURLForLogs } from "./factory";
@@ -32,6 +53,7 @@ const BASE_ENV = {
 describe("createAgentModelAdapter", () => {
   beforeEach(() => {
     createAnthropicMessagesAdapterMock.mockClear();
+    createOpenAIResponsesAdapterMock.mockClear();
   });
 
   afterEach(() => {
@@ -55,6 +77,30 @@ describe("createAgentModelAdapter", () => {
     expect(client.timeout).toBe(180_000);
     expect(model).toBe("claude-test");
     expect(provider).toBe("anthropic");
+  });
+
+  it("creates the exact DeepSeek vision model through the Responses transport", () => {
+    const adapter = createAgentModelAdapter({
+      ...BASE_ENV,
+      AGENT_MODEL_PROTOCOL: "openai-responses",
+      DEEPSEEK_API_KEY: "deepseek-test-key",
+    });
+
+    expect(adapter.identity).toEqual({
+      provider: "deepseek",
+      protocol: "openai-responses",
+      model: "deepseek-v4-flash-vision-exp",
+    });
+    expect(createAnthropicMessagesAdapterMock).not.toHaveBeenCalled();
+    expect(createOpenAIResponsesAdapterMock).toHaveBeenCalledOnce();
+
+    const { client, model, provider } = createOpenAIResponsesAdapterMock.mock.calls[0][0];
+    expect(client).toBeInstanceOf(OpenAI);
+    expect(client.apiKey).toBe("deepseek-test-key");
+    expect(client.baseURL).toBe("https://api.deepseek.com");
+    expect(client.timeout).toBe(180_000);
+    expect(model).toBe("deepseek-v4-flash-vision-exp");
+    expect(provider).toBe("deepseek");
   });
 
   it.each([
@@ -132,6 +178,17 @@ describe("createAgentModelAdapter", () => {
     expect(createAnthropicMessagesAdapterMock).not.toHaveBeenCalled();
   });
 
+  it("requires a DeepSeek key for the Responses transport", () => {
+    expect(() =>
+      createAgentModelAdapter({
+        ...BASE_ENV,
+        AGENT_MODEL_PROTOCOL: "openai-responses",
+        DEEPSEEK_API_KEY: undefined,
+      }),
+    ).toThrow("[Agent Model] DEEPSEEK_API_KEY is required");
+    expect(createOpenAIResponsesAdapterMock).not.toHaveBeenCalled();
+  });
+
   it("removes credentials, query parameters, and fragments from logged endpoints", () => {
     expect(
       formatAgentModelBaseURLForLogs(
@@ -139,5 +196,8 @@ describe("createAgentModelAdapter", () => {
       ),
     ).toBe("https://proxy.example/anthropic");
     expect(formatAgentModelBaseURLForLogs(undefined)).toBe("https://api.anthropic.com");
+    expect(formatAgentModelBaseURLForLogs(undefined, "openai-responses")).toBe(
+      "https://api.deepseek.com",
+    );
   });
 });

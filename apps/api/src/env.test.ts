@@ -14,4 +14,15 @@ describe("agent model environment", () => {
 
     expect(env.AGENT_MODEL_PROVIDER).toBe("minimax");
   });
+
+  it("accepts the OpenAI Responses transport for the Agent", async () => {
+    vi.stubEnv("AGENT_MODEL_PROTOCOL", "openai-responses");
+    vi.stubEnv("DEEPSEEK_API_KEY", "test-deepseek-key");
+    vi.resetModules();
+
+    const { env } = await import("./env");
+
+    expect(env.AGENT_MODEL_PROTOCOL).toBe("openai-responses");
+    expect(env.DEEPSEEK_API_KEY).toBe("test-deepseek-key");
+  });
 });
