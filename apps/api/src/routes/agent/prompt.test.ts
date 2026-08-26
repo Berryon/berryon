@@ -469,7 +469,12 @@ describe("buildMessages", () => {
     expect(messages.at(-1)?.content).toEqual([
       expect.objectContaining({ type: "text", text: expect.stringContaining("untrusted") }),
       { type: "image", url: "https://cdn.berryon.art/product.webp" },
-      { type: "text", text: "[Current user request]\n把瓶身改成蓝色" },
+      {
+        type: "text",
+        text: expect.stringMatching(
+          /Reference grounding for this turn[\s\S]*Ignore every visible object it does not name[\s\S]*\[Current user request\]\n把瓶身改成蓝色$/,
+        ),
+      },
     ]);
   });
 });

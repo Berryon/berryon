@@ -139,7 +139,9 @@ describe("Agent chat ordered composer content", () => {
       },
       {
         type: "text",
-        text: "[Current user request]\nUse @Product as the subject and @Layout as the layout. Generate it.",
+        text: expect.stringMatching(
+          /Reference grounding for this turn[\s\S]*\[Current user request\]\nUse @Product as the subject and @Layout as the layout\. Generate it\.$/,
+        ),
       },
     ]);
 

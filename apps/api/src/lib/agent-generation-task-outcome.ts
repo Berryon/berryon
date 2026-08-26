@@ -18,9 +18,7 @@ export type AgentTaskOutcomeReconciliation =
 export type AgentTaskConfirmationReconciliation =
   | "inserted"
   | "already_recorded"
-  | "not_agent_task"
-  | "not_confirmed"
-  | "run_missing";
+  | "not_agent_task";
 
 const TERMINAL_TASK_STATUSES = new Set(["succeeded", "failed", "cancelled"]);
 const generationTaskIdSchema = z.string().uuid();
@@ -46,7 +44,9 @@ export async function reconcileAgentGenerationTaskConfirmationTx(
     .limit(1);
 
   if (!task || task.source !== "agent") return "not_agent_task";
-  if (task.status !== "queued") return "not_confirmed";
+  if (task.status !== "queued") {
+    throw new Error(`Agent generation task ${task.id} is not queued after confirmation`);
+  }
 
   const origin = readAgentOrigin(task.requestPayload);
   if (!origin || !task.projectId) return "not_agent_task";
@@ -61,7 +61,9 @@ export async function reconcileAgentGenerationTaskConfirmationTx(
       ),
     )
     .limit(1);
-  if (!run) return "run_missing";
+  if (!run) {
+    throw new Error(`Agent generation task ${task.id} has no matching originating run`);
+  }
 
   const inserted = await tx
     .insert(agentEvents)

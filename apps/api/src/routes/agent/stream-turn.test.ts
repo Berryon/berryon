@@ -189,6 +189,59 @@ describe("streamAndEmitTurn provider boundary", () => {
     expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
   });
 
+  it("does not narrate or dispatch a second arrangement pass in the same user request", async () => {
+    const writeSSE = vi.fn();
+    const firstInput = {
+      layout: "free",
+      positions: [{ shapeId: "shape:1", x: 100, y: 100 }],
+    };
+    const revisedInput = {
+      layout: "free",
+      positions: [{ shapeId: "shape:1", x: 200, y: 200 }],
+    };
+    const result = await streamAndEmitTurn({
+      session: createSession(
+        {
+          finishReason: "tool_calls",
+          toolCalls: [
+            {
+              toolCallId: "call-repeat-arrange",
+              name: "arrange_shapes",
+              input: revisedInput,
+            },
+          ],
+        },
+        undefined,
+        "",
+      ),
+      identity,
+      stream: { aborted: false, writeSSE },
+      ctx: createContext(),
+      telemetry: { systemPromptChars: 10, messageCount: 3, toolCount: 1 },
+      allowedToolNames: new Set(["arrange_shapes"]),
+      priorToolSignatures: new Set([
+        buildToolActionSignature({ name: "arrange_shapes", input: firstInput }),
+      ]),
+    });
+
+    expect(result.messageTexts).toEqual([]);
+    expect(result.toolStatuses).toEqual([
+      expect.objectContaining({
+        toolCallId: "call-repeat-arrange",
+        status: "success",
+        duplicate: true,
+      }),
+    ]);
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("message_delta");
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
+    expect(
+      buildToolActionSignature({
+        name: "arrange_shapes",
+        input: { ...firstInput, positions: [{ shapeId: "shape:2", x: 100, y: 100 }] },
+      }),
+    ).not.toBe(buildToolActionSignature({ name: "arrange_shapes", input: firstInput }));
+  });
+
   it("records a completed handler and starts no later tool after abort during dispatch", async () => {
     const controller = new AbortController();
     const writeSSE = vi.fn(async (event: { event: string }) => {

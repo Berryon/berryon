@@ -137,8 +137,18 @@ export async function streamAndEmitTurn({
     requiredToolName,
     hasSuccessfulToolResult: toolResults?.some((result) => !result.isError),
   });
+  const repeatsOnlyCompletedActions =
+    untrustedToolCalls.length > 0 &&
+    untrustedToolCalls.every((tool) =>
+      priorToolSignatures?.has(buildToolActionSignature(toPersistableToolUse(tool))),
+    );
 
-  if (!protocolViolation && textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {
+  if (
+    !protocolViolation &&
+    !repeatsOnlyCompletedActions &&
+    textResult.messageTexts.length === 0 &&
+    untrustedToolCalls.length > 0
+  ) {
     const fallback = buildToolOnlyFallbackMessage(
       untrustedToolCalls,
       fallbackLanguageText ?? userMessage,
@@ -299,7 +309,7 @@ async function executeToolCalls(
     if (priorToolSignatures?.has(buildToolActionSignature(prepared.tool))) {
       ctx.toolResultTexts.push({
         toolCallId: prepared.tool.toolUseId,
-        text: `[${prepared.tool.name}] This identical action already succeeded in the current request.`,
+        text: `[${prepared.tool.name}] This action scope already succeeded in the current request; do not call it again.`,
       });
       toolStatuses.push({
         ...prepared.baseStatus,
@@ -320,6 +330,20 @@ async function executeToolCalls(
 }
 
 export function buildToolActionSignature(tool: Pick<ToolUseAction, "name" | "input">): string {
+  if (tool.name === "arrange_shapes") {
+    const positions = Array.isArray(tool.input.positions) ? tool.input.positions : [];
+    const shapeIds = positions
+      .flatMap((position) =>
+        position &&
+        typeof position === "object" &&
+        "shapeId" in position &&
+        typeof position.shapeId === "string"
+          ? [position.shapeId]
+          : [],
+      )
+      .sort();
+    return `${tool.name}:${JSON.stringify(shapeIds)}`;
+  }
   return `${tool.name}:${JSON.stringify(tool.input)}`;
 }
 

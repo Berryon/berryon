@@ -78,9 +78,19 @@ function buildCurrentMessageContent(
     }
   }
   for (const url of options.referenceImages ?? []) {
-    if (!includedImages.has(url)) blocks.push({ type: "image", url });
+    if (!includedImages.has(url)) {
+      blocks.push({ type: "image", url });
+      includedImages.add(url);
+    }
   }
-  blocks.push({ type: "text", text: `[Current user request]\n${currentMessage}` });
+  const referenceGrounding =
+    includedImages.size > 0
+      ? "[Reference grounding for this turn]\nThe current user request defines which subjects and objects are intended. Ignore every visible object it does not name as unrelated context: do not mention it or borrow its colors, style, identity, or features unless the request explicitly asks to use the overall scene.\n\n"
+      : "";
+  blocks.push({
+    type: "text",
+    text: `${referenceGrounding}[Current user request]\n${currentMessage}`,
+  });
   return blocks;
 }
 
