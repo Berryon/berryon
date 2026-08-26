@@ -20,7 +20,9 @@ import {
   buildStaticSystemBlock,
 } from "./prompt";
 import { type AgentChatHistoryMessage, buildMessages } from "./prompt-messages";
-import { inferRequiredAgentToolName } from "./required-tool-intent";
+import { forbidsMediaGeneration, inferRequiredAgentToolName } from "./required-tool-intent";
+
+const MEDIA_GENERATION_TOOLS = new Set(["create_character", "generate_image", "generate_video"]);
 
 interface BuildAgentSessionRequestInput {
   chatHistory: AgentChatHistoryMessage[];
@@ -54,6 +56,9 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       projectMemory: input.projectMemory,
     },
   );
+  const tools = forbidsMediaGeneration(input.currentMessage)
+    ? input.tools.filter((tool) => !MEDIA_GENERATION_TOOLS.has(tool.name))
+    : input.tools;
   const request = buildAgentModelSessionRequest({
     system: [buildStaticSystemBlock(), ...(input.additionalSystemBlocks ?? [])],
     initialMessages: buildMessages(input.chatHistory, input.currentMessage, input.canvasContext, {
@@ -61,12 +66,12 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       dynamicContext: dynamicContext.block.text,
       referenceImages: input.referenceImages,
     }),
-    tools: input.tools,
+    tools,
   });
   const requiredToolName = inferRequiredAgentToolName(input.currentMessage, {
     hasImageReferences: Boolean(input.referenceImages?.length),
   });
-  if (requiredToolName && input.tools.some((tool) => tool.name === requiredToolName)) {
+  if (requiredToolName && tools.some((tool) => tool.name === requiredToolName)) {
     request.requiredToolName = requiredToolName;
   }
   return {

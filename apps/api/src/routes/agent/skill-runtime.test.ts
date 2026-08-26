@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  forbidsMediaGeneration,
   inferRequiredAgentToolName,
   inferRequiredMediaToolName,
   inferUpdateScriptMode,
@@ -60,6 +61,15 @@ describe("product skill runtime router", () => {
   it("forces append semantics when the user asks to preserve existing text", () => {
     expect(inferUpdateScriptMode("把三点追加进清单，原来的内容不要删")).toBe("append");
     expect(inferUpdateScriptMode("把清单改成三点")).toBeUndefined();
+  });
+
+  it.each([
+    ["先给我两个方向，别急着做图", true],
+    ["Do not generate images yet. Compare three directions first.", true],
+    ["How should I refine the current image without changing it yet?", true],
+    ["Generate a square hero image now.", false],
+  ])("detects explicit media-generation vetoes", (message, expected) => {
+    expect(forbidsMediaGeneration(message)).toBe(expected);
   });
 
   it("routes explicit Skill chips deterministically", () => {
