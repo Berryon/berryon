@@ -5,6 +5,7 @@ import { db } from "../../db";
 import { agentEvents, agentRuns } from "../../db/schema";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 import actionsRoute from "./actions";
+import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -91,6 +92,15 @@ describe("Agent canvas action acknowledgement", () => {
       action: "move",
       shapeIds: ["shape:hero"],
     });
+    expect(
+      await waitForCanvasActionAcks({
+        runId,
+        projectId,
+        userId: "test-user-id",
+        toolCallIds: ["tool-move"],
+        timeoutMs: 100,
+      }),
+    ).toEqual(new Map([["tool-move", { status: "success" }]]));
   });
 
   it("rejects acknowledgements that are not correlated to a dispatched canvas tool", async () => {

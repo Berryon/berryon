@@ -37,6 +37,7 @@ describe("agent runtime model portability", () => {
       ],
       maxOutputTokens: 8192,
       disableParallelToolCalls: false,
+      requiredToolName: "move_shape",
     };
     const { runId, userMessageId } = await startAgentRun({
       projectId,
@@ -174,6 +175,105 @@ describe("agent runtime model portability", () => {
     );
   });
 
+  it("feeds confirmed canvas actions back into the model before the next tool", async () => {
+    const turnInputs: Array<{ toolResults?: AgentModelToolResult[] }> = [];
+    const adapter = createCanvasAckChainAdapter(turnInputs);
+    const request: AgentModelSessionRequest = {
+      system: [],
+      initialMessages: [{ role: "user", content: "Update, then move the script" }],
+      tools: [
+        { name: "update_script", description: "Update a script", inputSchema: { type: "object" } },
+        { name: "move_shape", description: "Move a shape", inputSchema: { type: "object" } },
+      ],
+      maxOutputTokens: 8192,
+      disableParallelToolCalls: true,
+      requiredToolName: "update_script",
+    };
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId: "test-user-id",
+      model: adapter.identity.model,
+      selectedSkillId: null,
+      userMessage: {
+        text: "Update, then move the script",
+        content: [{ type: "text", content: "Update, then move the script" }],
+      },
+    });
+    const pendingAcknowledgements: Promise<void>[] = [];
+    const writeSSE = vi.fn(async (event: { event: string; data: string }) => {
+      if (event.event !== "action") return;
+      const action = JSON.parse(event.data) as {
+        toolCallId: string;
+        _type: string;
+      };
+      pendingAcknowledgements.push(
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            void db
+              .insert(agentEvents)
+              .values({
+                runId,
+                projectId,
+                userId: "test-user-id",
+                type: "tool_status",
+                payload: {
+                  toolCallId: action.toolCallId,
+                  toolName: action._type,
+                  status: "success",
+                  mutatesCanvas: true,
+                  costsCredits: false,
+                },
+              })
+              .then(() => resolve());
+          }, 50);
+        }),
+      );
+    });
+    const { aiService } = createMockServices();
+
+    await runAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+      adapter,
+      request,
+      runId,
+      userMessageId,
+      projectId,
+      userId: "test-user-id",
+      userMessage: "Update, then move the script",
+      aiService,
+      waitForCanvasActionAcknowledgements: true,
+    });
+    await Promise.all(pendingAcknowledgements);
+
+    expect(turnInputs).toEqual([
+      {},
+      {
+        toolResults: [
+          {
+            toolCallId: "portable-update",
+            content: "[update_script] Canvas action succeeded",
+            isError: false,
+          },
+        ],
+      },
+      {
+        toolResults: [
+          {
+            toolCallId: "portable-move",
+            content: "[move_shape] Canvas action succeeded",
+            isError: false,
+          },
+        ],
+      },
+    ]);
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    expect(run.status).toBe("completed");
+    expect(writeSSE.mock.calls.filter(([event]) => event.event === "action")).toHaveLength(2);
+  });
+
   it("fails a provider turn that exceeds the runtime deadline", async () => {
     const adapter = createHangingAdapter();
     const request: AgentModelSessionRequest = {
@@ -299,6 +399,54 @@ function createAbortDuringDispatchAdapter(): AgentModelAdapter {
           yield { type: "text_delta" as const, text: "<message>Moving both shapes.</message>" };
         },
       }),
+    }),
+  };
+}
+
+function createCanvasAckChainAdapter(
+  inputs: Array<{ toolResults?: AgentModelToolResult[] }>,
+): AgentModelAdapter {
+  let turnIndex = 0;
+  return {
+    identity: { provider: "fake-openai", protocol: "fake-responses", model: "portable-model" },
+    createSession: () => ({
+      streamTurn(input) {
+        inputs.push(input.toolResults ? { toolResults: input.toolResults } : {});
+        const currentTurn = turnIndex++;
+        let toolCalls: AgentModelCompletion["toolCalls"] = [];
+        let text = "<message>Done.</message>";
+        if (currentTurn === 0) {
+          toolCalls = [
+            {
+              toolCallId: "portable-update",
+              name: "update_script",
+              input: { shapeId: "shape:1", content: "Updated" },
+            },
+          ];
+          text = "<message>Updating.</message>";
+        } else if (currentTurn === 1) {
+          toolCalls = [
+            {
+              toolCallId: "portable-move",
+              name: "move_shape",
+              input: { shapeId: "shape:1", x: 640, y: 320 },
+            },
+          ];
+          text = "<message>Moving.</message>";
+        }
+        return {
+          final: async () => ({
+            finishReason: toolCalls.length > 0 ? "tool_calls" : "stop",
+            toolCalls,
+            usage: null,
+            requestHash: String(currentTurn).repeat(64),
+            timing: { firstChunkMs: 1, totalMs: 2 },
+          }),
+          [Symbol.asyncIterator]: async function* () {
+            yield { type: "text_delta" as const, text };
+          },
+        };
+      },
     }),
   };
 }

@@ -50,6 +50,16 @@ describe("agent protocol guard", () => {
     ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
   });
 
+  it("rejects an unclosed message envelope", () => {
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "<message>Incomplete response",
+        stopReason: "end_turn",
+        toolNames: [],
+      }),
+    ).toBe("MALFORMED_MESSAGE_ENVELOPE");
+  });
+
   it("rejects tool_use stops without a parsed tool and strips task claim lines", () => {
     expect(
       detectAgentProtocolViolation({

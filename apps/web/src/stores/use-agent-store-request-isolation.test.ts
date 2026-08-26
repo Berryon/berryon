@@ -53,3 +53,37 @@ test("stale project hydration cannot populate the active project", () => {
   assert.deepEqual(useAgentStore.getState().chatHistory, []);
   assert.deepEqual(useAgentStore.getState().agentEventsByRunId, {});
 });
+
+test("rapid project switches reject every interleaved stale response", () => {
+  resetRequestState();
+
+  for (let index = 0; index < 100; index++) {
+    const activeProjectId = index % 2 === 0 ? "project-a" : "project-b";
+    const staleProjectId = activeProjectId === "project-a" ? "project-b" : "project-a";
+    useAgentStore.getState().setActiveProject(activeProjectId);
+
+    useAgentStore.getState().hydrateMessages(staleProjectId, [
+      {
+        id: `stale-message-${index}`,
+        role: "assistant",
+        content: [{ type: "text", content: `stale-${index}` }],
+        createdAt: `2026-08-26T00:00:${String(index % 60).padStart(2, "0")}.000Z`,
+      },
+    ]);
+    useAgentStore.getState().hydrateMessages(activeProjectId, [
+      {
+        id: `active-message-${index}`,
+        role: "assistant",
+        content: [{ type: "text", content: `active-${index}` }],
+        createdAt: `2026-08-26T00:01:${String(index % 60).padStart(2, "0")}.000Z`,
+      },
+    ]);
+
+    const state = useAgentStore.getState();
+    assert.equal(state.activeProjectId, activeProjectId);
+    assert.deepEqual(
+      state.chatHistory.map((message) => message.id),
+      [`active-message-${index}`],
+    );
+  }
+});

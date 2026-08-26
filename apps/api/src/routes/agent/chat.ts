@@ -370,6 +370,7 @@ chatRoute.post("/", async (c) => {
       brandKitSnapshot: brandApplication?.snapshot,
       moodboardContext: moodboardContext ?? undefined,
       contextBudget,
+      waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
     }),
   );
 });

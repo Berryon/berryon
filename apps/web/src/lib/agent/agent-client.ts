@@ -66,6 +66,7 @@ export async function sendAgentMessage({
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "X-Agent-Canvas-Action-Ack": "wait",
         ...(await generationCommandHeaders()),
       },
       credentials: "include",

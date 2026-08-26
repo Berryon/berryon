@@ -200,7 +200,12 @@ async function executeTurn(
   emitText: (text: string) => void,
 ): Promise<AgentModelCompletion> {
   const turnMessages = withTurnInput(state.messages, toolResults, userMessage);
-  const providerRequest = buildProviderRequest(model, state.request, turnMessages);
+  const providerRequest = buildProviderRequest(
+    model,
+    state.request,
+    turnMessages,
+    Boolean(toolResults?.length),
+  );
   const requestHash = hashProviderRequest(providerRequest);
   const startedAt = performance.now();
   let firstChunkAt: number | null = null;
@@ -283,6 +288,7 @@ function buildProviderRequest(
   model: string,
   request: AgentModelSessionRequest,
   messages: Anthropic.MessageParam[],
+  hasToolResults: boolean,
 ): Anthropic.MessageCreateParamsStreaming {
   return {
     stream: true,
@@ -294,15 +300,22 @@ function buildProviderRequest(
       ...(block.cacheHint === "ephemeral" ? { cache_control: { type: "ephemeral" as const } } : {}),
     })),
     messages: messages.slice(),
-    tools: toAnthropicTools(request.tools),
-    tool_choice: buildToolChoice(request),
+    tools: toAnthropicTools(
+      request.requiredToolName && !hasToolResults
+        ? request.tools.filter((tool) => tool.name === request.requiredToolName)
+        : request.tools,
+    ),
+    tool_choice: buildToolChoice(request, hasToolResults),
   };
 }
 
 function buildToolChoice(
   request: AgentModelSessionRequest,
+  hasToolResults: boolean,
 ): Anthropic.MessageCreateParamsStreaming["tool_choice"] {
-  if (request.requiredToolName) return { type: "tool", name: request.requiredToolName };
+  if (request.requiredToolName && !hasToolResults) {
+    return { type: "tool", name: request.requiredToolName };
+  }
   if (request.disableParallelToolCalls) {
     return { type: "auto", disable_parallel_tool_use: true };
   }

@@ -13,9 +13,10 @@ import { appLogger } from "../../lib/logger";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
+import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
-import { buildAgentProtocolCorrectionText } from "./protocol-guard";
+import { MAX_AGENT_PROTOCOL_CORRECTIONS, buildAgentProtocolCorrectionText } from "./protocol-guard";
 import { type SSEStream, type TurnResult, streamAndEmitTurn } from "./stream-turn";
 import { buildToolResult } from "./tool-result";
 const MAX_TURNS = 20;
@@ -50,6 +51,7 @@ interface RunAgentRuntimeParams {
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
   contextBudget?: ContextBudgetTelemetry;
+  waitForCanvasActionAcknowledgements?: boolean;
   timeoutMs?: number;
 }
 
@@ -69,6 +71,7 @@ export async function runAgentRuntime({
   brandKitSnapshot,
   moodboardContext,
   contextBudget,
+  waitForCanvasActionAcknowledgements = false,
   timeoutMs = DEFAULT_RUNTIME_TIMEOUT_MS,
 }: RunAgentRuntimeParams): Promise<void> {
   const sessionId = projectId;
@@ -81,7 +84,7 @@ export async function runAgentRuntime({
   let sessionError: string | undefined;
   let finalRunStatus: Extract<AgentRunStatus, "completed" | "limit_reached"> = "completed";
   let limitReason: "max_tokens" | "max_turns" | null = null;
-  let protocolRetryUsed = false;
+  let consecutiveProtocolCorrections = 0;
   const clientAbort = new AbortController();
   const runtimeTimeout = setTimeout(
     () => clientAbort.abort(RUNTIME_TIMEOUT_REASON),
@@ -126,6 +129,7 @@ export async function runAgentRuntime({
 
     let pendingToolResults: AgentModelToolResult[] | undefined;
     let pendingUserMessage: string | undefined;
+    let requiredToolName = request.requiredToolName;
     let modelMessageCount = request.initialMessages.length;
     const allowedToolNames = new Set(request.tools.map((tool) => tool.name));
 
@@ -149,7 +153,7 @@ export async function runAgentRuntime({
         allowedToolNames,
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
-        requiredToolName: request.requiredToolName,
+        requiredToolName,
         abortSignal: clientAbort.signal,
       });
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
@@ -171,9 +175,14 @@ export async function runAgentRuntime({
       });
 
       if (turnResult.protocolViolation) {
-        if (protocolRetryUsed) throw new Error("Agent returned an invalid action protocol twice");
-        protocolRetryUsed = true;
-        const correction = buildAgentProtocolCorrectionText(turnResult.protocolViolation);
+        if (consecutiveProtocolCorrections >= MAX_AGENT_PROTOCOL_CORRECTIONS) {
+          throw new Error("Agent repeatedly returned an invalid action protocol");
+        }
+        consecutiveProtocolCorrections++;
+        const correction = buildAgentProtocolCorrectionText(
+          turnResult.protocolViolation,
+          requiredToolName,
+        );
         runtimeLogger.warn({ ...logCtx, turn }, turnResult.protocolViolation);
         pendingToolResults = turnResult.toolUseBlocks.map((tool) => ({
           toolCallId: tool.toolUseId,
@@ -183,6 +192,13 @@ export async function runAgentRuntime({
         pendingUserMessage = pendingToolResults.length === 0 ? correction : undefined;
         modelMessageCount += 2;
         continue;
+      }
+      consecutiveProtocolCorrections = 0;
+      if (
+        requiredToolName &&
+        turnResult.toolUseBlocks.some((tool) => tool.name === requiredToolName)
+      ) {
+        requiredToolName = undefined;
       }
 
       allMessageTexts.push(...turnResult.messageTexts);
@@ -247,6 +263,42 @@ export async function runAgentRuntime({
         },
         "agent turn completed",
       );
+
+      const dispatchedToolCallIds = turnResult.toolStatuses
+        .filter((status) => status.status === "dispatched")
+        .map((status) => status.toolCallId);
+      if (waitForCanvasActionAcknowledgements && dispatchedToolCallIds.length > 0) {
+        const acknowledgementStartedAt = performance.now();
+        const acknowledgements = await waitForCanvasActionAcks({
+          runId,
+          projectId,
+          userId,
+          toolCallIds: dispatchedToolCallIds,
+          signal: clientAbort.signal,
+        });
+        if (!acknowledgements) {
+          runtimeLogger.warn(
+            { ...logCtx, turn, waitMs: Math.round(performance.now() - acknowledgementStartedAt) },
+            "canvas action acknowledgement timed out",
+          );
+          throw new Error("Canvas action acknowledgement timed out");
+        }
+        runtimeLogger.info(
+          {
+            ...logCtx,
+            turn,
+            waitMs: Math.round(performance.now() - acknowledgementStartedAt),
+            statuses: dispatchedToolCallIds.map(
+              (toolCallId) => acknowledgements.get(toolCallId)?.status,
+            ),
+          },
+          "canvas actions acknowledged",
+        );
+        pendingToolResults = buildModelToolResults(turnResult, acknowledgements);
+        pendingUserMessage = undefined;
+        modelMessageCount += 2;
+        continue;
+      }
 
       if (!turnResult.shouldContinue) break;
       if (turn === MAX_TURNS - 1) {
@@ -355,15 +407,31 @@ export async function runAgentRuntime({
   }
 }
 
-function buildModelToolResults(turnResult: TurnResult): AgentModelToolResult[] {
+function buildModelToolResults(
+  turnResult: TurnResult,
+  acknowledgements?: ReadonlyMap<string, CanvasActionAckResult>,
+): AgentModelToolResult[] {
   const statusByToolCallId = new Map(
     turnResult.toolStatuses.map((status) => [status.toolCallId, status] as const),
   );
-  return turnResult.toolUseBlocks.map((tool) => ({
-    toolCallId: tool.toolUseId,
-    content: buildToolResult(tool, turnResult.toolResultTexts),
-    isError: statusByToolCallId.get(tool.toolUseId)?.status === "error",
-  }));
+  return turnResult.toolUseBlocks.map((tool) => {
+    const acknowledgement = acknowledgements?.get(tool.toolUseId);
+    if (acknowledgement) {
+      const isError = acknowledgement.status === "error";
+      return {
+        toolCallId: tool.toolUseId,
+        content: isError
+          ? `[${tool.name}] Error: ${acknowledgement.error || "Canvas action failed"}`
+          : `[${tool.name}] Canvas action succeeded`,
+        isError,
+      };
+    }
+    return {
+      toolCallId: tool.toolUseId,
+      content: buildToolResult(tool, turnResult.toolResultTexts),
+      isError: statusByToolCallId.get(tool.toolUseId)?.status === "error",
+    };
+  });
 }
 
 function buildAssistantActionSegments(statuses: ToolExecutionStatus[]): AgentMessageSegment[] {

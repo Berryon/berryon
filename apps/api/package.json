@@ -36,6 +36,7 @@
     "marketing:generate-assets": "tsx scripts/generate-marketing-assets.ts",
     "notify:release": "tsx --import ./src/bootstrap.ts scripts/notifications/send-release.ts",
     "agent:eval": "tsx scripts/test-agent-flow.ts",
+    "agent:eval:sandbox": "tsx scripts/test-agent-sandbox.ts",
     "agent:eval:typecheck": "tsc -p tsconfig.agent-eval.json",
     "stripe:reconcile": "tsx --import ./src/bootstrap.ts scripts/reconcile-stripe-checkout.ts"
   },

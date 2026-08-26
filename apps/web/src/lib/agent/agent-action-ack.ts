@@ -3,7 +3,9 @@ import type { CanvasActionAck } from "./agent-sse-events";
 
 export async function postCanvasActionAck(ack: CanvasActionAck): Promise<void> {
   let lastError: unknown;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const retryDelaysMs = [0, 50, 100, 200, 400, 800];
+  for (const delayMs of retryDelaysMs) {
+    if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     try {
       const response = await fetch(`${env.VITE_API_URL}/api/agent/actions/ack`, {
         method: "POST",

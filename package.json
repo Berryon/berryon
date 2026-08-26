@@ -29,6 +29,7 @@
     "typecheck": "pnpm --filter @repo/generation-core typecheck && pnpm --filter @repo/shared exec tsc --noEmit && pnpm --filter @repo/generation-runtime build && pnpm --filter @repo/media-processor build && pnpm --filter @repo/media-processor build:container && pnpm --filter @repo/api exec tsc --noEmit && pnpm --filter @repo/web exec tsc --noEmit && pnpm --filter @repo/worker exec tsc --noEmit && pnpm --filter @repo/marketing exec astro check",
     "quality": "pnpm check:lines && pnpm check:cdn-image && pnpm check:shape-meta && pnpm check:generation-runtime-boundary && pnpm check:dead-code && pnpm lint && pnpm typecheck && pnpm test:run",
     "agent:eval": "pnpm --filter @repo/api agent:eval",
+    "agent:eval:sandbox": "pnpm --filter @repo/api agent:eval:sandbox",
     "agent:eval:typecheck": "pnpm --filter @repo/api agent:eval:typecheck",
     "generation:cutover:audit": "pnpm --filter @repo/api generation:cutover:audit",
     "seo:ga": "tsx scripts/ga-report.ts",

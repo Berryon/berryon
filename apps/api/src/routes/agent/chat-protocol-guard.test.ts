@@ -131,6 +131,9 @@ describe("Agent chat protocol guard", () => {
         createMockStreamWithTools("<message>好的，我来生成。</message>"),
       )
       .mockImplementationOnce(() =>
+        createMockStreamWithTools("<message>好的，立即生成。</message>"),
+      )
+      .mockImplementationOnce(() =>
         createMockStreamWithTools(
           "<message>准备图片生成。</message>",
           [
@@ -146,14 +149,15 @@ describe("Agent chat protocol guard", () => {
 
     const streamText = await (await send(projectId, "生成一个海边的风景图片")).text();
 
-    expect(mockMessagesStream).toHaveBeenCalledTimes(2);
+    expect(mockMessagesStream).toHaveBeenCalledTimes(3);
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
     expect(streamText).not.toContain("好的，我来生成");
     expect(streamText).toContain(realTaskId);
-    const correctionCall = mockMessagesStream.mock.calls[1][0] as {
+    const correctionCall = mockMessagesStream.mock.calls[2][0] as {
       messages: Array<{ role: string; content: string | unknown[] }>;
     };
     expect(correctionCall.messages.at(-1)?.content).toContain("required tool");
+    expect(correctionCall.messages.at(-1)?.content).toContain("generate_image");
   });
 
   it.each([
@@ -170,6 +174,30 @@ describe("Agent chat protocol guard", () => {
     expect(streamText).not.toContain("Generation task");
     expect(streamText).not.toContain("fake");
     expect(streamText).toContain("恢复为正常回复");
+  });
+
+  it("retries an unclosed message envelope without persisting partial text", async () => {
+    mockMessagesStream
+      .mockImplementationOnce(() =>
+        createMockStreamWithTools("<message>This partial answer must be discarded"),
+      )
+      .mockImplementationOnce(() =>
+        createMockStreamWithTools("<message>This complete answer is safe.</message>"),
+      );
+
+    const streamText = await (await send(projectId, "给我一个完整建议")).text();
+    const visibleText = [...streamText.matchAll(/event: message_delta\ndata: ({[^\n]+})/g)]
+      .map((match) => (JSON.parse(match[1]) as { text: string }).text)
+      .join("");
+
+    expect(mockMessagesStream).toHaveBeenCalledTimes(2);
+    expect(visibleText).not.toContain("partial answer");
+    expect(visibleText).toContain("complete answer");
+    const messages = (await getDb().execute(
+      sql`SELECT content FROM agent_messages WHERE project_id = ${projectId} AND role = 'assistant'`,
+    )) as unknown as Array<{ content: Array<Record<string, unknown>> }>;
+    expect(JSON.stringify(messages)).not.toContain("partial answer");
+    expect(JSON.stringify(messages)).toContain("complete answer");
   });
 
   it("pairs rejected tool calls with an error tool_result", async () => {
@@ -205,7 +233,7 @@ describe("Agent chat protocol guard", () => {
     ]);
   });
 
-  it("fails after a second protocol violation instead of completing", async () => {
+  it("fails after a third consecutive protocol violation instead of completing", async () => {
     mockMessagesStream
       .mockImplementationOnce(() =>
         createMockStreamWithTools(
@@ -214,10 +242,13 @@ describe("Agent chat protocol guard", () => {
       )
       .mockImplementationOnce(() =>
         createMockStreamWithTools("<message>仍在执行。</message>", [], "tool_use"),
+      )
+      .mockImplementationOnce(() =>
+        createMockStreamWithTools("<message>依然在执行。</message>", [], "tool_use"),
       );
 
     const streamText = await (await send(projectId, "直接生成一张海报")).text();
-    expect(mockMessagesStream).toHaveBeenCalledTimes(2);
+    expect(mockMessagesStream).toHaveBeenCalledTimes(3);
     expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
     expect(streamText).toContain("event: error");
     expect(streamText).not.toContain("正在生成");
@@ -231,7 +262,7 @@ describe("Agent chat protocol guard", () => {
     const steps = (await database.execute(
       sql`SELECT id FROM agent_steps WHERE run_id = ${runs[0].id}`,
     )) as unknown as unknown[];
-    expect(steps).toHaveLength(2);
+    expect(steps).toHaveLength(3);
     const messages = (await database.execute(
       sql`SELECT content FROM agent_messages WHERE project_id = ${projectId} AND role = 'assistant'`,
     )) as unknown as unknown[];
