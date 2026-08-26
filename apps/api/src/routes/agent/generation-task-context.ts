@@ -9,6 +9,10 @@ export async function loadRecentGenerationTaskSummaries(
   projectId: string,
   userId: string,
 ): Promise<AgentTaskSummary[]> {
+  return (await loadRecentGenerationTaskContext(projectId, userId)).summaries;
+}
+
+export async function loadRecentGenerationTaskContext(projectId: string, userId: string) {
   const rows = await db
     .select({
       id: generationTasks.id,
@@ -31,16 +35,24 @@ export async function loadRecentGenerationTaskSummaries(
     .orderBy(desc(generationTasks.updatedAt), desc(generationTasks.id))
     .limit(RECENT_GENERATION_TASK_LIMIT);
 
-  return rows.map((row) => ({
-    id: row.id,
-    type: row.type,
-    status: row.status,
-    source: row.source,
-    prompt: readTaskPrompt(row.requestPayload),
-    model: row.providerModel,
-    resultCount: row.results?.length ?? 0,
-    updatedAt: row.updatedAt.toISOString(),
-  }));
+  return {
+    summaries: rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      status: row.status,
+      source: row.source,
+      prompt: readTaskPrompt(row.requestPayload),
+      model: row.providerModel,
+      resultCount: row.results?.length ?? 0,
+      updatedAt: row.updatedAt.toISOString(),
+    })),
+    latestReferenceImages:
+      rows
+        .filter((row) => row.source === "agent" && row.status === "succeeded")
+        .map((row) => row.results?.filter((result) => result.mediaType === "image") ?? [])
+        .find((results) => results.length > 0)
+        ?.map((result) => result.url) ?? [],
+  };
 }
 
 function readTaskPrompt(value: unknown): string | undefined {

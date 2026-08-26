@@ -36,7 +36,7 @@ import { writeSessionLog } from "./agent-logger";
 import { startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import type { ContextBudgetTelemetry } from "./context-budget";
-import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
+import { loadRecentGenerationTaskContext } from "./generation-task-context";
 import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
 import { prepareProjectMemory } from "./project-memory";
@@ -240,11 +240,6 @@ chatRoute.post("/", async (c) => {
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
-  const referenceImages = resolveConversationReferenceImages(
-    body.referenceImages,
-    chatHistory,
-    body.message,
-  );
   const preparedMemory = await prepareProjectMemory({
     projectId: body.projectId,
     userId: session.user.id,
@@ -274,10 +269,17 @@ chatRoute.post("/", async (c) => {
     return errors.internal(c, "Failed to load Brand Kit");
   }
   const brandContext = brandApplication?.context ?? null;
-  const [recentSteps, taskSummaries] = await Promise.all([
+  const [recentSteps, generationTaskContext] = await Promise.all([
     loadRecentAgentStepSummaries(body.projectId, session.user.id),
-    loadRecentGenerationTaskSummaries(body.projectId, session.user.id),
+    loadRecentGenerationTaskContext(body.projectId, session.user.id),
   ]);
+  const taskSummaries = generationTaskContext.summaries;
+  const referenceImages = resolveConversationReferenceImages(
+    body.referenceImages,
+    chatHistory,
+    body.message,
+    generationTaskContext.latestReferenceImages,
+  );
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools();
   const routeTools = filterToolsForSkill(agentTools, skillRoute.skill);

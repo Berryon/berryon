@@ -88,9 +88,11 @@ export function resolveConversationReferenceImages(
   currentImages: string[] | undefined,
   chatHistory: AgentChatHistoryMessage[],
   currentMessage: string,
+  latestGeneratedImages: string[] = [],
 ): string[] {
   if (currentImages?.length) return currentImages;
   if (!hasReferenceContinuityIntent(currentMessage)) return [];
+  if (latestGeneratedImages.length > 0) return [...new Set(latestGeneratedImages)];
 
   for (let index = chatHistory.length - 1; index >= 0; index--) {
     const message = chatHistory[index];

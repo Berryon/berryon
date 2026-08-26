@@ -65,6 +65,11 @@ describe("Agent reference continuity", () => {
     expect(resolveConversationReferenceImages([], history, "按这个方向做一张产品效果图")).toEqual([
       "https://cdn.berryon.art/original-camera.webp",
     ]);
+    expect(
+      resolveConversationReferenceImages([], history, "基于这张图继续", [
+        "https://cdn.berryon.art/generated-product.webp",
+      ]),
+    ).toEqual(["https://cdn.berryon.art/generated-product.webp"]);
     expect(resolveConversationReferenceImages([], history, "另外做一张全新的咖啡海报")).toEqual([]);
     expect(
       resolveConversationReferenceImages(
@@ -108,6 +113,35 @@ describe("Agent reference continuity", () => {
           ${referenceContent("https://cdn.example.com/foreign-project.png")}::jsonb,
           TIMESTAMPTZ '2026-08-26 00:01:00+00')
     `);
+    await getDb().execute(sql`
+      INSERT INTO "generation_tasks"
+        (id, project_id, user_id, type, status, request_payload, provider, provider_model, source, results)
+      VALUES
+        (
+          '11111111-1111-4111-8111-111111111111',
+          ${project.id},
+          'test-user-id',
+          'image_generate',
+          'succeeded',
+          '{"prompt":"current project"}'::jsonb,
+          'apimart',
+          'gpt-image-2',
+          'agent',
+          '[{"mediaId":"33333333-3333-4333-8333-333333333333","url":"https://cdn.example.com/current-generated.png","mediaType":"image"}]'::jsonb
+        ),
+        (
+          '22222222-2222-4222-8222-222222222222',
+          ${foreignProject.id},
+          'test-user-id',
+          'image_generate',
+          'succeeded',
+          '{"prompt":"foreign project"}'::jsonb,
+          'apimart',
+          'gpt-image-2',
+          'agent',
+          '[{"mediaId":"44444444-4444-4444-8444-444444444444","url":"https://cdn.example.com/foreign-generated.png","mediaType":"image"}]'::jsonb
+        )
+    `);
     mockMessagesStream.mockImplementationOnce(() =>
       createMockStreamWithTools(
         "<message>按这个方向继续。</message>",
@@ -139,10 +173,13 @@ describe("Agent reference continuity", () => {
     await response.text();
 
     expect(mockSubmitGenerationTask.mock.calls[0][0].request.referenceImages).toEqual([
-      "https://cdn.example.com/current-project.png",
+      "https://cdn.example.com/current-generated.png",
     ]);
     expect(JSON.stringify(mockMessagesStream.mock.calls[0][0])).not.toContain(
       "foreign-project.png",
+    );
+    expect(JSON.stringify(mockMessagesStream.mock.calls[0][0])).not.toContain(
+      "foreign-generated.png",
     );
   });
 });
