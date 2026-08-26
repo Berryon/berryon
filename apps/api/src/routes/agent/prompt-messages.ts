@@ -110,7 +110,7 @@ export function resolveConversationReferenceImages(
 }
 
 function hasReferenceContinuityIntent(message: string): boolean {
-  return /(?:按|沿用|延续|基于|参考|同系列|保持|保留|刚才|当前|这张|这个方向)|\b(?:based on|same series|same style|continue|keep|current|previous|that direction)\b/i.test(
+  return /(?:按|沿用|沿着|延续|继续|基于|参考|同系列|保持|保留|刚才|当前|以当前|上一|前一|这张|这版|这个方向|在此基础上)|\b(?:based on|same series|same style|continue|keep|current|previous|last|that direction|another version|next version)\b/i.test(
     message,
   );
 }

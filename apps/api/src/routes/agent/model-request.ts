@@ -63,7 +63,9 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
     }),
     tools: input.tools,
   });
-  const requiredToolName = inferRequiredAgentToolName(input.currentMessage);
+  const requiredToolName = inferRequiredAgentToolName(input.currentMessage, {
+    hasImageReferences: Boolean(input.referenceImages?.length),
+  });
   if (requiredToolName && input.tools.some((tool) => tool.name === requiredToolName)) {
     request.requiredToolName = requiredToolName;
   }

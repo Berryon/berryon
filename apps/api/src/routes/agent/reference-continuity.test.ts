@@ -70,6 +70,11 @@ describe("Agent reference continuity", () => {
         "https://cdn.berryon.art/generated-product.webp",
       ]),
     ).toEqual(["https://cdn.berryon.art/generated-product.webp"]);
+    expect(
+      resolveConversationReferenceImages([], history, "沿着刚才的成品图继续，把边缘收干净", [
+        "https://cdn.berryon.art/generated-product.webp",
+      ]),
+    ).toEqual(["https://cdn.berryon.art/generated-product.webp"]);
     expect(resolveConversationReferenceImages([], history, "另外做一张全新的咖啡海报")).toEqual([]);
     expect(
       resolveConversationReferenceImages(
