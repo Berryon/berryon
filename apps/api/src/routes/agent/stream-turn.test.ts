@@ -40,6 +40,33 @@ describe("streamAndEmitTurn provider boundary", () => {
     expect(writeSSE.mock.calls.map(([event]) => event.event)).toContain("action");
   });
 
+  it("uses the current user's language for tool-only fallback text", async () => {
+    const result = await streamAndEmitTurn({
+      session: createSession(
+        {
+          finishReason: "tool_calls",
+          toolCalls: [
+            {
+              toolCallId: "call-create",
+              name: "create_script",
+              input: { title: "清单", content: "入口大屏" },
+            },
+          ],
+        },
+        undefined,
+        "",
+      ),
+      identity,
+      stream: { aborted: false, writeSSE: vi.fn() },
+      ctx: createContext(),
+      telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 1 },
+      allowedToolNames: new Set(["create_script"]),
+      fallbackLanguageText: "请创建一张落地清单",
+    });
+
+    expect(result.messageTexts).toEqual(["我来创建这张文字卡片。"]);
+  });
+
   it("does not execute partial tool calls after abort", async () => {
     const controller = new AbortController();
     const writeSSE = vi.fn();

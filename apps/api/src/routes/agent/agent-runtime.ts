@@ -159,6 +159,7 @@ export async function runAgentRuntime({
         allowedToolNames,
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
+        fallbackLanguageText: userMessage,
         requiredToolName,
         priorToolSignatures: completedToolSignatures,
         abortSignal: clientAbort.signal,

@@ -34,6 +34,17 @@ const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
   select_shape: "I'll select the element.",
   update_script: "I'll update the script.",
 };
+const TOOL_ONLY_FALLBACK_MESSAGES_ZH: Record<string, string> = {
+  arrange_shapes: "我来整理画布元素。",
+  create_character: "我来准备角色图片，供你确认。",
+  create_script: "我来创建这张文字卡片。",
+  delete_shape: "我来删除这个元素。",
+  generate_image: "我来准备图片生成任务，供你确认。",
+  generate_video: "我来准备视频生成任务，供你确认。",
+  move_shape: "我来移动这个元素。",
+  select_shape: "我来选中这个元素。",
+  update_script: "我来更新这张文字卡片。",
+};
 
 export type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
@@ -55,6 +66,7 @@ interface StreamAndEmitTurnInput {
   allowedToolNames: ReadonlySet<string>;
   toolResults?: AgentModelToolResult[];
   userMessage?: string;
+  fallbackLanguageText?: string;
   requiredToolName?: string;
   priorToolSignatures?: ReadonlySet<string>;
   abortSignal?: AbortSignal;
@@ -83,6 +95,7 @@ export async function streamAndEmitTurn({
   allowedToolNames,
   toolResults,
   userMessage,
+  fallbackLanguageText,
   requiredToolName,
   priorToolSignatures,
   abortSignal,
@@ -126,7 +139,10 @@ export async function streamAndEmitTurn({
   });
 
   if (!protocolViolation && textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {
-    const fallback = buildToolOnlyFallbackMessage(untrustedToolCalls);
+    const fallback = buildToolOnlyFallbackMessage(
+      untrustedToolCalls,
+      fallbackLanguageText ?? userMessage,
+    );
     await textStream.writeSSE({ event: "text_segment_start", data: "{}" });
     await textStream.writeSSE({
       event: "message_delta",
@@ -307,11 +323,18 @@ export function buildToolActionSignature(tool: Pick<ToolUseAction, "name" | "inp
   return `${tool.name}:${JSON.stringify(tool.input)}`;
 }
 
-function buildToolOnlyFallbackMessage(toolUseBlocks: UntrustedToolUseCall[]): string {
+function buildToolOnlyFallbackMessage(
+  toolUseBlocks: UntrustedToolUseCall[],
+  languageText?: string,
+): string {
+  const usesChinese = /[\u3400-\u9fff]/.test(languageText ?? "");
+  const messages = usesChinese ? TOOL_ONLY_FALLBACK_MESSAGES_ZH : TOOL_ONLY_FALLBACK_MESSAGES;
   if (toolUseBlocks.length === 1) {
-    return TOOL_ONLY_FALLBACK_MESSAGES[toolUseBlocks[0].name] ?? "I'll run this action.";
+    const message = messages[toolUseBlocks[0].name];
+    if (message) return message;
+    return usesChinese ? "我来执行这个操作。" : "I'll run this action.";
   }
-  return "I'll run these canvas actions.";
+  return usesChinese ? "我来执行这些画布操作。" : "I'll run these canvas actions.";
 }
 
 function createAbortError(): Error {
