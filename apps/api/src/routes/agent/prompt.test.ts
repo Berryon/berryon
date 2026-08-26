@@ -102,6 +102,8 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Never invent output quantity");
     expect(prompt).toContain("exactly N generation calls with one output each");
     expect(prompt).toContain("explicitly requests multiple variants");
+    expect(prompt).toContain("give exactly that many complete directions in the current reply");
+    expect(prompt).toContain("Do not replace the requested directions with a questionnaire");
   });
 
   it("should indicate empty canvas when no shapes", () => {
