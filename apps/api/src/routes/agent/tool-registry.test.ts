@@ -133,6 +133,16 @@ describe("agent tool registry contract", () => {
       },
     });
     expect(character?.required).toEqual(["name", "imagePrompt"]);
+    expect(
+      agentToolDefinitions
+        .find((definition) => definition.name === "generate_image")
+        ?.inputSchema.safeParse({ prompt: "A seaside", aspectRatio: "landscape" }),
+    ).toEqual(
+      expect.objectContaining({
+        success: true,
+        data: expect.objectContaining({ aspectRatio: "1:1" }),
+      }),
+    );
     expect(character?.properties).toMatchObject({
       description: { type: "string", description: expect.any(String) },
       tags: { type: "array", description: expect.any(String) },

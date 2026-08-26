@@ -1,15 +1,23 @@
 const GENERATION_TOOL_NAMES = new Set(["generate_image", "generate_video", "create_character"]);
 const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;
+const VERIFIED_ACTION_MARKER = /\[Verified prior server action:[^\]\r\n]*\]/i;
 const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
 export const MAX_AGENT_PROTOCOL_CORRECTIONS = 2;
 const ACTION_CLAIM_WITHOUT_TOOL =
-  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:生成|创建|制作|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|画|写)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
+  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:生成|创建|制作|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|画|写)|我(?:先)?把.{0,48}(?:追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
+const COMPLETION_CLAIM_WITHOUT_TOOL =
+  /(?:已|已经)(?:成功)?(?:重新)?(?:生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|放置|放在|完成)|\b(?:has|have|is|are)\s+been\s+(?:generated|created|added|updated|moved|deleted|removed|arranged|selected|completed)\b/i;
+const TEXTUAL_TOOL_CALL =
+  /(?:<tool\b[^>]*>\s*)?(?:call|调用)\s+(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|select_shape|update_script)\b/i;
+const INTERNAL_SHAPE_ID = /\bshape:[A-Za-z0-9_-]+\b/g;
 
 export type AgentProtocolViolation =
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
   | "TOOL_USE_STOP_BUT_NO_TOOLS"
   | "REQUIRED_TOOL_MISSING"
   | "ACTION_CLAIM_WITHOUT_TOOL"
+  | "COMPLETION_CLAIM_WITHOUT_TOOL"
+  | "TEXTUAL_TOOL_CALL"
   | "MALFORMED_MESSAGE_ENVELOPE";
 
 export function detectAgentProtocolViolation(input: {
@@ -17,6 +25,7 @@ export function detectAgentProtocolViolation(input: {
   stopReason: string;
   toolNames: string[];
   requiredToolName?: string;
+  hasSuccessfulToolResult?: boolean;
 }): AgentProtocolViolation | null {
   if (input.stopReason === "tool_use" && input.toolNames.length === 0) {
     return "TOOL_USE_STOP_BUT_NO_TOOLS";
@@ -32,11 +41,21 @@ export function detectAgentProtocolViolation(input: {
   ) {
     return "MALFORMED_MESSAGE_ENVELOPE";
   }
+  if (TEXTUAL_TOOL_CALL.test(input.rawText)) {
+    return "TEXTUAL_TOOL_CALL";
+  }
   if (input.requiredToolName && !input.toolNames.includes(input.requiredToolName)) {
     return "REQUIRED_TOOL_MISSING";
   }
   if (input.toolNames.length === 0 && ACTION_CLAIM_WITHOUT_TOOL.test(input.rawText)) {
     return "ACTION_CLAIM_WITHOUT_TOOL";
+  }
+  if (
+    input.toolNames.length === 0 &&
+    !input.hasSuccessfulToolResult &&
+    COMPLETION_CLAIM_WITHOUT_TOOL.test(input.rawText)
+  ) {
+    return "COMPLETION_CLAIM_WITHOUT_TOOL";
   }
   return null;
 }
@@ -48,9 +67,16 @@ function countOccurrences(text: string, marker: string): number {
 export function stripServerGenerationTaskClaims(text: string): string {
   return text
     .split(/\r?\n/)
-    .filter((line) => !SERVER_GENERATION_TASK_MARKER.test(line))
+    .filter(
+      (line) => !SERVER_GENERATION_TASK_MARKER.test(line) && !VERIFIED_ACTION_MARKER.test(line),
+    )
     .join("\n")
+    .replace(INTERNAL_SHAPE_ID, "该元素")
     .trim();
+}
+
+export function containsInternalShapeId(text: string): boolean {
+  return /\bshape:[A-Za-z0-9_-]+\b/.test(text);
 }
 
 export function createServerClaimStreamFilter() {
@@ -150,6 +176,12 @@ export function buildAgentProtocolCorrectionText(
   }
   if (violation === "ACTION_CLAIM_WITHOUT_TOOL") {
     return "[System correction: Your previous response promised an action but called no tool. Call the appropriate tool now, or explain that you cannot perform the action. Do not merely repeat the promise.]";
+  }
+  if (violation === "COMPLETION_CLAIM_WITHOUT_TOOL") {
+    return "[System correction: Your previous response claimed an action was completed, but no tool ran in this request. Call the appropriate tool now, or state clearly that no change was made.]";
+  }
+  if (violation === "TEXTUAL_TOOL_CALL") {
+    return "[System correction: Your previous response wrote a tool call as plain text. Use the provider's actual tool interface now. Do not expose tool names, shape IDs, protocol tags, or arguments in conversational text.]";
   }
   if (violation === "REQUIRED_TOOL_MISSING") {
     const tool = requiredToolName ? ` "${requiredToolName}"` : "";

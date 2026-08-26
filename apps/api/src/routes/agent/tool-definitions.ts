@@ -7,8 +7,8 @@ import {
   videoAspectRatios,
 } from "./tool-registry-models";
 
-const imageAspectRatioSchema = z.enum(imageAspectRatios as [string, ...string[]]);
-const videoAspectRatioSchema = z.enum(videoAspectRatios as [string, ...string[]]);
+const imageAspectRatioSchema = z.enum(imageAspectRatios as [string, ...string[]]).catch("1:1");
+const videoAspectRatioSchema = z.enum(videoAspectRatios as [string, ...string[]]).catch("16:9");
 
 export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({

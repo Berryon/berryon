@@ -6,9 +6,9 @@ type CanvasChangePayload = AgentCanvasChangeEvent["payload"];
 
 export function buildCanvasChangePayload(
   tool: ToolUseAction,
-  status: Pick<ToolExecutionStatus, "status"> | undefined,
+  status: Pick<ToolExecutionStatus, "status" | "duplicate"> | undefined,
 ): CanvasChangePayload | null {
-  if (status?.status !== "success") return null;
+  if (status?.status !== "success" || status.duplicate) return null;
 
   if (tool.name === "move_shape") {
     const shapeId = getString(tool.input.shapeId);

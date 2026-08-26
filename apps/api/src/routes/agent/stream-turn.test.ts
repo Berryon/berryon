@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentModelSession } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
-import { streamAndEmitTurn } from "./stream-turn";
+import { buildToolActionSignature, streamAndEmitTurn } from "./stream-turn";
 
 const identity = { provider: "fake-openai", protocol: "fake-responses", model: "test-model" };
 
@@ -136,6 +136,28 @@ describe("streamAndEmitTurn provider boundary", () => {
         toolCallId: "call-not-offered",
         text: "[move_shape] Error: Tool not available for this session: move_shape",
       },
+    ]);
+    expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
+  });
+
+  it("does not dispatch an identical action again in the same user request", async () => {
+    const writeSSE = vi.fn();
+    const input = { shapeId: "shape:1", x: 10, y: 20 };
+    const result = await streamAndEmitTurn({
+      session: createSession({
+        finishReason: "tool_calls",
+        toolCalls: [{ toolCallId: "call-repeat", name: "move_shape", input }],
+      }),
+      identity,
+      stream: { aborted: false, writeSSE },
+      ctx: createContext(),
+      telemetry: { systemPromptChars: 10, messageCount: 3, toolCount: 1 },
+      allowedToolNames: new Set(["move_shape"]),
+      priorToolSignatures: new Set([buildToolActionSignature({ name: "move_shape", input })]),
+    });
+
+    expect(result.toolStatuses).toEqual([
+      expect.objectContaining({ toolCallId: "call-repeat", status: "success", duplicate: true }),
     ]);
     expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
   });

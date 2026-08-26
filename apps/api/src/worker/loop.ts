@@ -101,7 +101,11 @@ export async function runWorkerLoop<TTask extends ClaimableTask = ClaimableTask>
     }
 
     if (!claimedAny && activeTasks.size > 0) {
-      await Promise.race([...activeTasks, waitForAbort(options.signal)]);
+      const waits: Promise<void>[] = [...activeTasks, waitForAbort(options.signal)];
+      if (activeTasks.size < options.concurrency) {
+        waits.push(sleep(options.pollIntervalMs, options.signal));
+      }
+      await Promise.race(waits);
     }
   }
 

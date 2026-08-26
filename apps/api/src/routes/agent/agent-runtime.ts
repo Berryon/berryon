@@ -17,7 +17,12 @@ import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-ac
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
 import { MAX_AGENT_PROTOCOL_CORRECTIONS, buildAgentProtocolCorrectionText } from "./protocol-guard";
-import { type SSEStream, type TurnResult, streamAndEmitTurn } from "./stream-turn";
+import {
+  type SSEStream,
+  type TurnResult,
+  buildToolActionSignature,
+  streamAndEmitTurn,
+} from "./stream-turn";
 import { buildToolResult } from "./tool-result";
 const MAX_TURNS = 20;
 const DEFAULT_RUNTIME_TIMEOUT_MS = 120_000;
@@ -132,6 +137,7 @@ export async function runAgentRuntime({
     let requiredToolName = request.requiredToolName;
     let modelMessageCount = request.initialMessages.length;
     const allowedToolNames = new Set(request.tools.map((tool) => tool.name));
+    const completedToolSignatures = new Set<string>();
 
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       if (clientAbort.signal.aborted) {
@@ -154,6 +160,7 @@ export async function runAgentRuntime({
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
         requiredToolName,
+        priorToolSignatures: completedToolSignatures,
         abortSignal: clientAbort.signal,
       });
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
@@ -294,11 +301,25 @@ export async function runAgentRuntime({
           },
           "canvas actions acknowledged",
         );
+        rememberCompletedToolSignatures(
+          completedToolSignatures,
+          turnResult,
+          (status) => acknowledgements.get(status.toolCallId)?.status === "success",
+        );
         pendingToolResults = buildModelToolResults(turnResult, acknowledgements);
         pendingUserMessage = undefined;
         modelMessageCount += 2;
         continue;
       }
+
+      rememberCompletedToolSignatures(
+        completedToolSignatures,
+        turnResult,
+        (status) =>
+          status.status === "pending" ||
+          status.status === "success" ||
+          (!waitForCanvasActionAcknowledgements && status.status === "dispatched"),
+      );
 
       if (!turnResult.shouldContinue) break;
       if (turn === MAX_TURNS - 1) {
@@ -404,6 +425,22 @@ export async function runAgentRuntime({
       turns: turnLogs,
       error: sessionError,
     });
+  }
+}
+
+function rememberCompletedToolSignatures(
+  signatures: Set<string>,
+  turnResult: TurnResult,
+  shouldRemember: (status: ToolExecutionStatus) => boolean,
+) {
+  const statusByCallId = new Map(
+    turnResult.toolStatuses.map((status) => [status.toolCallId, status] as const),
+  );
+  for (const tool of turnResult.toolUseBlocks) {
+    const status = statusByCallId.get(tool.toolUseId);
+    if (status && !status.duplicate && shouldRemember(status)) {
+      signatures.add(buildToolActionSignature(tool));
+    }
   }
 }
 

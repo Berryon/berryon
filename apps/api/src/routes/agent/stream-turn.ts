@@ -14,6 +14,7 @@ import type { EmitActionContext, ToolExecutionStatus } from "./emit-action";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import {
   type AgentProtocolViolation,
+  containsInternalShapeId,
   createServerClaimFilteringWriter,
   detectAgentProtocolViolation,
 } from "./protocol-guard";
@@ -55,6 +56,7 @@ interface StreamAndEmitTurnInput {
   toolResults?: AgentModelToolResult[];
   userMessage?: string;
   requiredToolName?: string;
+  priorToolSignatures?: ReadonlySet<string>;
   abortSignal?: AbortSignal;
 }
 
@@ -82,6 +84,7 @@ export async function streamAndEmitTurn({
   toolResults,
   userMessage,
   requiredToolName,
+  priorToolSignatures,
   abortSignal,
 }: StreamAndEmitTurnInput): Promise<TurnResult> {
   const toolResultTexts: Array<{ toolCallId: string; text: string }> = [];
@@ -119,6 +122,7 @@ export async function streamAndEmitTurn({
     stopReason: completion.providerFinishReason ?? completion.finishReason,
     toolNames: untrustedToolCalls.map((tool) => tool.name),
     requiredToolName,
+    hasSuccessfulToolResult: toolResults?.some((result) => !result.isError),
   });
 
   if (!protocolViolation && textResult.messageTexts.length === 0 && untrustedToolCalls.length > 0) {
@@ -135,7 +139,15 @@ export async function streamAndEmitTurn({
   await textStream.flush();
 
   if (!protocolViolation) {
-    for (const event of bufferedTextEvents) await stream.writeSSE(event);
+    if (containsInternalShapeId(textResult.rawText)) {
+      for (const text of textResult.messageTexts) {
+        await stream.writeSSE({ event: "text_segment_start", data: "{}" });
+        await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text }) });
+        await stream.writeSSE({ event: "text_segment_end", data: "{}" });
+      }
+    } else {
+      for (const event of bufferedTextEvents) await stream.writeSSE(event);
+    }
     throwIfTurnAborted(abortSignal, stream);
   }
 
@@ -145,7 +157,14 @@ export async function streamAndEmitTurn({
         toolStatuses: [],
         abortedAfterDispatch: false,
       }
-    : await executeToolCalls(untrustedToolCalls, stream, turnCtx, allowedToolNames, abortSignal);
+    : await executeToolCalls(
+        untrustedToolCalls,
+        stream,
+        turnCtx,
+        allowedToolNames,
+        priorToolSignatures,
+        abortSignal,
+      );
   const { toolUseBlocks, toolStatuses, abortedAfterDispatch } = execution;
   const hasSubmittedAsyncGenerationTask = toolStatuses.some(
     (status) => status.status === "pending" && Boolean(status.generationTask),
@@ -238,6 +257,7 @@ async function executeToolCalls(
   stream: SSEStream,
   ctx: EmitActionContext,
   allowedToolNames: ReadonlySet<string>,
+  priorToolSignatures?: ReadonlySet<string>,
   abortSignal?: AbortSignal,
 ): Promise<{
   toolUseBlocks: ToolUseAction[];
@@ -260,6 +280,18 @@ async function executeToolCalls(
 
     const prepared = preparedResult.action;
     toolUseBlocks.push(prepared.tool);
+    if (priorToolSignatures?.has(buildToolActionSignature(prepared.tool))) {
+      ctx.toolResultTexts.push({
+        toolCallId: prepared.tool.toolUseId,
+        text: `[${prepared.tool.name}] This identical action already succeeded in the current request.`,
+      });
+      toolStatuses.push({
+        ...prepared.baseStatus,
+        status: "success",
+        duplicate: true,
+      });
+      continue;
+    }
     throwIfTurnAborted(abortSignal, stream);
     toolStatuses.push(await emitPreparedToolAction(prepared, stream, ctx));
     if (isTurnAborted(abortSignal, stream)) {
@@ -269,6 +301,10 @@ async function executeToolCalls(
   }
 
   return { toolUseBlocks, toolStatuses, abortedAfterDispatch };
+}
+
+export function buildToolActionSignature(tool: Pick<ToolUseAction, "name" | "input">): string {
+  return `${tool.name}:${JSON.stringify(tool.input)}`;
 }
 
 function buildToolOnlyFallbackMessage(toolUseBlocks: UntrustedToolUseCall[]): string {

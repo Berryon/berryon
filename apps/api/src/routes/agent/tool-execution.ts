@@ -41,6 +41,7 @@ export interface ToolExecutionStatus {
   taskId?: string;
   mutatesCanvas?: boolean;
   costsCredits?: boolean;
+  duplicate?: boolean;
   generationTask?: Omit<AgentMessageGenerationTaskSegment, "type">;
 }
 

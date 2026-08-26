@@ -41,6 +41,7 @@ import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
 import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
+import { resolveConversationReferenceImages } from "./prompt-messages";
 import {
   buildProductSkillChoiceMessage,
   buildProductSkillSystemBlock,
@@ -239,6 +240,11 @@ chatRoute.post("/", async (c) => {
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
+  const referenceImages = resolveConversationReferenceImages(
+    body.referenceImages,
+    chatHistory,
+    body.message,
+  );
   const preparedMemory = await prepareProjectMemory({
     projectId: body.projectId,
     userId: session.user.id,
@@ -292,7 +298,7 @@ chatRoute.post("/", async (c) => {
     recentSteps,
     taskSummaries,
     moodboardContext: moodboardContext ?? undefined,
-    referenceImages: body.referenceImages,
+    referenceImages,
     projectMemory: preparedMemory.memory?.content,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
   });
@@ -365,7 +371,7 @@ chatRoute.post("/", async (c) => {
       userMessage: body.message,
       aiService: c.var.aiService,
       generationOverrides: body.generationOverrides,
-      referenceImages: body.referenceImages,
+      referenceImages,
       brandContext: brandContext ?? undefined,
       brandKitSnapshot: brandApplication?.snapshot,
       moodboardContext: moodboardContext ?? undefined,

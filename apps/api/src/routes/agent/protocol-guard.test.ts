@@ -50,6 +50,37 @@ describe("agent protocol guard", () => {
     ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
   });
 
+  it("rejects textual tool calls and unverified completion claims", () => {
+    expect(
+      detectAgentProtocolViolation({
+        rawText: '<message>我来更新。</message><tool> call update_script shapeId="shape:1"',
+        stopReason: "end_turn",
+        toolNames: [],
+      }),
+    ).toBe("TEXTUAL_TOOL_CALL");
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "产品图和包装图已重新排列。",
+        stopReason: "end_turn",
+        toolNames: [],
+      }),
+    ).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "脚本已经更新。",
+        stopReason: "end_turn",
+        toolNames: [],
+        hasSuccessfulToolResult: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("removes internal shape ids from assistant text", () => {
+    expect(stripServerGenerationTaskClaims("清单已放在 shape:internal-123 右侧。")).toBe(
+      "清单已放在 该元素 右侧。",
+    );
+  });
+
   it("rejects an unclosed message envelope", () => {
     expect(
       detectAgentProtocolViolation({

@@ -59,6 +59,7 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
     initialMessages: buildMessages(input.chatHistory, input.currentMessage, input.canvasContext, {
       currentContent: input.persistedContent,
       dynamicContext: dynamicContext.block.text,
+      referenceImages: input.referenceImages,
     }),
     tools: input.tools,
   });

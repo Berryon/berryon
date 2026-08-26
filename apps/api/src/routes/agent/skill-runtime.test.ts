@@ -12,6 +12,9 @@ describe("product skill runtime router", () => {
     ["How do I generate an image?", undefined],
     ["生成图片会消耗多少积分？", undefined],
     ["先不要生成图片，只讨论方向", undefined],
+    ["先给我两个方向，别急着做图", undefined],
+    ["现在只讨论，不要改图", undefined],
+    ["再做一张同系列的包装正面", "generate_image"],
   ])("infers required media tools for explicit requests", (message, expected) => {
     expect(inferRequiredMediaToolName(message)).toBe(expected);
   });
@@ -23,8 +26,10 @@ describe("product skill runtime router", () => {
     ["把选中的卡片移动到右边", "move_shape"],
     ["把这些图片横向排列", "arrange_shapes"],
     ["选中这个脚本卡片", "select_shape"],
+    ["帮我创建一个叫小白的门牙角色，带参考图", "create_character"],
     ["如何创建脚本卡片？", undefined],
     ["先不要删除选中的图片", undefined],
+    ["把这三点和修订原则追加进产品定义", "update_script"],
   ])("infers required canvas tools for explicit requests", (message, expected) => {
     expect(inferRequiredAgentToolName(message)).toBe(expected);
   });
