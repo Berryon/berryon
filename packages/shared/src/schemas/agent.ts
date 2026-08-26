@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
-import { generationTaskResultSchema, generationTaskStatusSchema } from "./generation-task";
+import {
+  generationTaskCreditsReservationStatusSchema,
+  generationTaskResultSchema,
+  generationTaskStatusSchema,
+} from "./generation-task";
 
 export const AGENT_RUN_STATUSES = [
   "running",
@@ -336,6 +340,9 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     attempt: z.number().int().positive().optional(),
     taskId: z.string().optional(),
     taskStatus: generationTaskStatusSchema.optional(),
+    submissionConfirmed: z.literal(true).optional(),
+    creditsReserved: z.number().int().nonnegative().optional(),
+    creditsReservationStatus: generationTaskCreditsReservationStatusSchema.optional(),
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
   }),

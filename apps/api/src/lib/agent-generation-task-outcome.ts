@@ -15,8 +15,79 @@ export type AgentTaskOutcomeReconciliation =
   | "origin_event_pending"
   | "run_missing";
 
+export type AgentTaskConfirmationReconciliation =
+  | "inserted"
+  | "already_recorded"
+  | "not_agent_task"
+  | "not_confirmed"
+  | "run_missing";
+
 const TERMINAL_TASK_STATUSES = new Set(["succeeded", "failed", "cancelled"]);
 const generationTaskIdSchema = z.string().uuid();
+
+export async function reconcileAgentGenerationTaskConfirmationTx(
+  tx: DbTransaction,
+  taskId: string,
+): Promise<AgentTaskConfirmationReconciliation> {
+  if (!generationTaskIdSchema.safeParse(taskId).success) return "not_agent_task";
+  const [task] = await tx
+    .select({
+      id: generationTasks.id,
+      projectId: generationTasks.projectId,
+      userId: generationTasks.userId,
+      source: generationTasks.source,
+      status: generationTasks.status,
+      requestPayload: generationTasks.requestPayload,
+      creditsReserved: generationTasks.creditsReserved,
+      creditsReservationStatus: generationTasks.creditsReservationStatus,
+    })
+    .from(generationTasks)
+    .where(eq(generationTasks.id, taskId))
+    .limit(1);
+
+  if (!task || task.source !== "agent") return "not_agent_task";
+  if (task.status !== "queued") return "not_confirmed";
+
+  const origin = readAgentOrigin(task.requestPayload);
+  if (!origin || !task.projectId) return "not_agent_task";
+  const [run] = await tx
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.id, origin.runId),
+        eq(agentRuns.projectId, task.projectId),
+        eq(agentRuns.userId, task.userId),
+      ),
+    )
+    .limit(1);
+  if (!run) return "run_missing";
+
+  const inserted = await tx
+    .insert(agentEvents)
+    .values({
+      id: buildTaskEventId("confirmation", task.id),
+      runId: origin.runId,
+      projectId: task.projectId,
+      userId: task.userId,
+      type: "tool_status",
+      payload: {
+        toolCallId: origin.toolCallId,
+        toolName: origin.toolName,
+        status: "dispatched",
+        taskId: task.id,
+        taskStatus: "queued",
+        submissionConfirmed: true,
+        creditsReserved: task.creditsReserved,
+        creditsReservationStatus: task.creditsReservationStatus,
+        costsCredits: true,
+      },
+    })
+    .onConflictDoNothing({ target: agentEvents.id })
+    .returning({ id: agentEvents.id });
+
+  return inserted.length > 0 ? "inserted" : "already_recorded";
+}
 
 export async function reconcileAgentGenerationTaskOutcomeTx(
   tx: DbTransaction,
@@ -71,7 +142,7 @@ export async function reconcileAgentGenerationTaskOutcomeTx(
     .limit(1);
   if (!originEvent) return "origin_event_pending";
 
-  const eventId = buildOutcomeEventId(task.id);
+  const eventId = buildTaskEventId("outcome", task.id);
   const inserted = await tx
     .insert(agentEvents)
     .values({
@@ -108,9 +179,9 @@ function readAgentOrigin(requestPayload: unknown) {
   return parsed.success ? parsed.data : null;
 }
 
-function buildOutcomeEventId(taskId: string): string {
+function buildTaskEventId(kind: "confirmation" | "outcome", taskId: string): string {
   const bytes = createHash("sha256")
-    .update(`agent-generation-task-outcome:v1:${taskId}`)
+    .update(`agent-generation-task-${kind}:v1:${taskId}`)
     .digest()
     .subarray(0, 16);
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
