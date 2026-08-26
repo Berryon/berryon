@@ -18,7 +18,7 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { BrandBrief, BrandContext } from "@repo/shared";
+import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
 import {
   type CSSProperties,
   useCallback,
@@ -164,6 +164,28 @@ const customShapeUtils = [
 ];
 
 const customTools = [StickyNoteTool];
+
+const canvasFontUrl = getBrandFont("noto-sans-sc")!.url;
+const canvasAssetUrls = {
+  fonts: {
+    tldraw_draw: canvasFontUrl,
+    tldraw_draw_bold: canvasFontUrl,
+    tldraw_draw_italic: canvasFontUrl,
+    tldraw_draw_italic_bold: canvasFontUrl,
+    tldraw_mono: canvasFontUrl,
+    tldraw_mono_bold: canvasFontUrl,
+    tldraw_mono_italic: canvasFontUrl,
+    tldraw_mono_italic_bold: canvasFontUrl,
+    tldraw_sans: canvasFontUrl,
+    tldraw_sans_bold: canvasFontUrl,
+    tldraw_sans_italic: canvasFontUrl,
+    tldraw_sans_italic_bold: canvasFontUrl,
+    tldraw_serif: canvasFontUrl,
+    tldraw_serif_bold: canvasFontUrl,
+    tldraw_serif_italic: canvasFontUrl,
+    tldraw_serif_italic_bold: canvasFontUrl,
+  },
+};
 
 export function TldrawCanvas({
   projectId,
@@ -408,6 +430,7 @@ export function TldrawCanvas({
       style={canvasBackgroundStyle}
     >
       <Tldraw
+        assetUrls={canvasAssetUrls}
         shapeUtils={customShapeUtils}
         tools={customTools}
         options={{ createTextOnCanvasDoubleClick: false }}
