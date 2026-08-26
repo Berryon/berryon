@@ -34,6 +34,13 @@ describe("agent protocol guard", () => {
         toolNames: ["generate_image"],
       }),
     ).toBeNull();
+    expect(
+      detectAgentProtocolViolation({
+        rawText: "<message>现在画面里需要人吗？确认后我再按选定方向生成图像。</message>",
+        stopReason: "end_turn",
+        toolNames: [],
+      }),
+    ).toBeNull();
   });
 
   it("rejects action promises that contain no tool call", () => {

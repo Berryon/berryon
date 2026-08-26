@@ -5,7 +5,7 @@ const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
 export const MAX_AGENT_PROTOCOL_CORRECTIONS = 2;
 export const MAX_REQUIRED_TOOL_CORRECTIONS = 5;
 const ACTION_CLAIM_WITHOUT_TOOL =
-  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:生成|创建|制作|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|画|写)|我(?:先)?把.{0,48}(?:追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
+  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:生成|创建|制作|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|画(?![面布])|写)|我(?:先)?把.{0,48}(?:追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
 const COMPLETION_CLAIM_WITHOUT_TOOL =
   /(?:已|已经)(?:成功)?(?:重新)?(?:生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|放置|放在|完成)|\b(?:has|have|is|are)\s+been\s+(?:generated|created|added|updated|moved|deleted|removed|arranged|selected|completed)\b/i;
 const TEXTUAL_TOOL_CALL =
