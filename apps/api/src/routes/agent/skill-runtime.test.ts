@@ -28,6 +28,8 @@ describe("product skill runtime router", () => {
     ["选中这个脚本卡片", "select_shape"],
     ["帮我创建一个叫小白的门牙角色，带参考图", "create_character"],
     ["请把第二个方向整理成一张放在画布上的创意说明，写清核心概念、色彩和构图", "create_script"],
+    ["请在主视觉旁边补一张落地清单，包含入口大屏、社交媒体横图、现场导视三项", "create_script"],
+    ["请在画布上放一张产品定义，写清相机识别特征", "create_script"],
     ["如何创建脚本卡片？", undefined],
     ["先不要删除选中的图片", undefined],
     ["把这三点和修订原则追加进产品定义", "update_script"],
