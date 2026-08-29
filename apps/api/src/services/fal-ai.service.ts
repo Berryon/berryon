@@ -67,11 +67,11 @@ export class FalAIService implements IAIService {
     strategy?: "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }): ReturnType<IAIService["decomposeImage"]> {
-    const { decomposeImageViaFal, decomposeImageViaQwen } = await import("../lib/decompose");
-    if (params.strategy === "qwen-layered") {
-      return decomposeImageViaQwen(params);
+    if (params.strategy !== "qwen-layered") {
+      throw new Error("Seedream layer decomposition is not supported by the fal.ai provider");
     }
-    return decomposeImageViaFal(params);
+    const { decomposeImageViaQwen } = await import("../lib/decompose");
+    return decomposeImageViaQwen(params);
   }
 
   async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {

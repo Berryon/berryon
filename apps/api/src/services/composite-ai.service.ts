@@ -109,10 +109,18 @@ export class CompositeAIService implements IAIService {
     strategy?: "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }) {
-    if (!this.fal) {
-      throw new Error("Layer decomposition requires fal.ai provider, which is not configured");
+    if (params.strategy === "qwen-layered") {
+      if (!this.fal?.isConfigured()) {
+        throw new Error("Qwen layer decomposition requires fal.ai, but FAL_KEY is not configured");
+      }
+      return this.fal.decomposeImage(params);
     }
-    return this.fal.decomposeImage(params);
+    if (!this.apimart?.isConfigured()) {
+      throw new Error(
+        "Seedream layer decomposition requires APIMart, but APIMART_API_KEY is not configured",
+      );
+    }
+    return this.apimart.decomposeImage(params);
   }
 
   estimateCredits(params: GenerateImageParams): number {

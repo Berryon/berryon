@@ -83,8 +83,8 @@ describe("marketing Layerize route", () => {
       userId: user.id,
       source: "marketing_tool",
       status: "queued",
-      provider: "fal",
-      providerModel: "bytedance/seedream/v5/pro/layerize",
+      provider: "apimart",
+      providerModel: "seedream-5-pro",
       creditsReserved: 0,
     });
     expect(json.data.task.requestPayload).toMatchObject({

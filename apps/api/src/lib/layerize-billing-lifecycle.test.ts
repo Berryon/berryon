@@ -9,7 +9,7 @@ import { cancelGenerationTasks, submitGenerationTask } from "./generation-task-s
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 const aiService = {
   canExecuteModel: () => true,
-  canExecuteProvider: (provider: "fal" | "apimart") => provider === "fal",
+  canExecuteProvider: (provider: "fal" | "apimart") => provider === "apimart",
 };
 
 function submitLayerize(userId: string, projectId: string, suffix: string) {
@@ -36,8 +36,8 @@ function buildStoredTaskInput(
     userId,
     status: "running" as const,
     type: "image_generate" as const,
-    provider: "fal" as const,
-    providerModel: "bytedance/seedream/v5/pro/layerize",
+    provider: "apimart" as const,
+    providerModel: "seedream-5-pro",
     providerTaskId: null,
     creditsReserved: task.creditsReserved,
     requestPayload: task.requestPayload,

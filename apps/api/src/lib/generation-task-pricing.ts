@@ -40,7 +40,7 @@ import { getImageSizeFromBuffer, resolveImageToBuffer } from "./image-buffer";
 // the user's request — the route has no choice — so they're hard-coded here.
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
-export const DECOMPOSE_PROVIDER_MODEL = "bytedance/seedream/v5/pro/layerize";
+export const DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
 export const EXPAND_MODEL_ID = getDefaultExpandModelId();
 
 export type SubmitGenerationTaskType =

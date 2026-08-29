@@ -44,7 +44,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("upscale", "fal", "fal-ai/seedvr/upscale/image"),
   capabilityKey("bg_remove", "fal", "bria-rmbg-2.0"),
   capabilityKey("expand", "fal", "fal-ai/flux-2-pro/outpaint"),
-  capabilityKey("decompose", "fal", "bytedance/seedream/v5/pro/layerize"),
+  capabilityKey("decompose", "apimart", "seedream-5-pro"),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
   ...APIMART_VIDEO_EDIT_MODELS.map((model) => capabilityKey("video_edit", "apimart", model)),
 ] as const;
@@ -54,7 +54,9 @@ export function getWorkflowCapabilityProvider(input: {
   providerModel: string;
   mediaInputCount?: number;
 }): AIProvider | null {
-  if (input.taskType === "image_decompose") return "fal";
+  if (input.taskType === "image_decompose") {
+    return input.providerModel === "seedream-5-pro" ? "apimart" : null;
+  }
   if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {
     return "fal";
   }

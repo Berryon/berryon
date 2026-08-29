@@ -17,7 +17,6 @@ export type ToolModelCategory = "upscale" | "bg_remove" | "decompose" | "inpaint
 export type ToolModelId =
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
-  | "bytedance/seedream/v5/pro/layerize"
   | "qwen-image-layered"
   | "fal-ai/nano-banana-2/edit"
   | "fal-ai/flux-2-pro/outpaint";
@@ -42,12 +41,6 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
     provider: "fal",
     category: "bg_remove",
     displayName: "Remove Background",
-  },
-  "bytedance/seedream/v5/pro/layerize": {
-    id: "bytedance/seedream/v5/pro/layerize",
-    provider: "fal",
-    category: "decompose",
-    displayName: "Seedream 5 Pro Layerize",
   },
   // Retained as an explicit experimental fallback.
   "qwen-image-layered": {

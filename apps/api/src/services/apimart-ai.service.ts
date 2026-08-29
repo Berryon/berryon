@@ -80,12 +80,18 @@ export class ApimartAIService implements IAIService {
     throw new Error("Background removal is not supported by the APIMart provider");
   }
 
-  async decomposeImage(_params: {
+  async decomposeImage(params: {
     imageUrl: string;
     numLayers?: number;
     mode?: import("@repo/shared").DecomposeProcessingMode;
-  }): Promise<never> {
-    throw new Error("Layer decomposition is not supported by the APIMart provider");
+    strategy?: "seedream-layerize" | "qwen-layered";
+    onProviderRequestId?: (requestId: string) => void;
+  }): ReturnType<IAIService["decomposeImage"]> {
+    if (params.strategy === "qwen-layered") {
+      throw new Error("Qwen layer decomposition is not supported by the APIMart provider");
+    }
+    const { decomposeImageViaApimart } = await import("../lib/decompose");
+    return decomposeImageViaApimart(params);
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {

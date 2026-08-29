@@ -38,3 +38,18 @@ describe("getProviderModel — image expand", () => {
     ).resolves.toBe(6);
   });
 });
+
+describe("getProviderModel — image decompose", () => {
+  it("uses the APIMart-owned Seedream model identity", () => {
+    expect(
+      getProviderModel({
+        type: "image_decompose",
+        request: {
+          projectId: "00000000-0000-4000-8000-000000000001",
+          imageUrl: "https://img.berryon.art/source.png",
+          mode: "fast",
+        },
+      }),
+    ).toBe("seedream-5-pro");
+  });
+});

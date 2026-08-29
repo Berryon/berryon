@@ -1,36 +1,91 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { normalizeSeedreamLayerizeOutput } from "./seedream-layerize-adapter";
+import {
+  buildSeedreamLayerizeBody,
+  normalizeSeedreamLayerizeOutput,
+  prepareLayerizeImageUrl,
+} from "./seedream-layerize-adapter";
 
 describe("normalizeSeedreamLayerizeOutput", () => {
+  it.each([
+    ["fast", "1K"],
+    ["quality", "2K"],
+  ] as const)("builds the documented APIMart %s request", (mode, size) => {
+    expect(
+      buildSeedreamLayerizeBody({
+        imageUrl: "https://img.berryon.art/source.png",
+        mode,
+      }),
+    ).toEqual({
+      model: "seedream-5-0-pro",
+      image_urls: ["https://img.berryon.art/source.png"],
+      layer_decomposition: true,
+      size,
+      output_format: "png",
+      nsfw_check: true,
+    });
+  });
+
+  it("keeps PNG/JPEG URLs direct and converts unsupported source formats to PNG", async () => {
+    const direct = "https://img.berryon.art/source.png?signature=private";
+    expect(await prepareLayerizeImageUrl(direct, Date.now() + 10_000)).toBe(direct);
+
+    const webp = await sharp({
+      create: {
+        width: 16,
+        height: 16,
+        channels: 4,
+        background: { r: 255, g: 0, b: 0, alpha: 1 },
+      },
+    })
+      .webp()
+      .toBuffer();
+    const converted = await prepareLayerizeImageUrl(
+      "https://img.berryon.art/source.webp",
+      Date.now() + 10_000,
+      async () => new Response(new Uint8Array(webp), { status: 200 }),
+    );
+
+    expect(converted).toMatch(/^data:image\/png;base64,/);
+    expect(Buffer.from(converted.split(",")[1], "base64").subarray(1, 4).toString()).toBe("PNG");
+  });
+
   it("sorts layers by z-index and preserves semantic placement metadata", () => {
     const layers = normalizeSeedreamLayerizeOutput({
-      layers: [
+      images: [
         {
-          image: { url: "https://fal.example/product.png", content_type: "image/png" },
-          z_index: 2,
-          bounding_box: {
-            absolute: [100, 120, 500, 620],
-            normalized: [100, 120, 500, 620],
-          },
-          name: "Product",
-          description: "The foreground product",
-        },
-        {
-          image: { url: "https://fal.example/background.png" },
-          z_index: 0,
-          bounding_box: null,
+          url: [
+            "https://upload.apimart.ai/product.png",
+            "https://upload.apimart.ai/background.jpeg",
+          ],
+          output_formats: ["png", "jpeg"],
+          layers: [
+            {
+              z_index: 2,
+              bounding_box: {
+                absolute: [100, 120, 500, 620],
+                normalized: [100, 120, 500, 620],
+              },
+              name: "Product",
+              description: "The foreground product",
+            },
+            {
+              z_index: 0,
+              bounding_box: null,
+            },
+          ],
         },
       ],
     });
 
     expect(layers).toEqual([
       {
-        url: "https://fal.example/background.png",
-        contentType: "image/png",
+        url: "https://upload.apimart.ai/background.jpeg",
+        contentType: "image/jpeg",
         zIndex: 0,
       },
       {
-        url: "https://fal.example/product.png",
+        url: "https://upload.apimart.ai/product.png",
         contentType: "image/png",
         zIndex: 2,
         boundingBox: {
@@ -46,14 +101,17 @@ describe("normalizeSeedreamLayerizeOutput", () => {
   it("drops malformed entries instead of creating unusable canvas layers", () => {
     expect(
       normalizeSeedreamLayerizeOutput({
-        layers: [
+        images: [
           {
-            image: { url: "" },
-            z_index: 0,
-          },
-          {
-            image: { url: "https://fal.example/layer.png" },
-            z_index: Number.NaN,
+            url: ["", "https://upload.apimart.ai/layer.png"],
+            layers: [
+              {
+                z_index: 0,
+              },
+              {
+                z_index: Number.NaN,
+              },
+            ],
           },
         ],
       }),

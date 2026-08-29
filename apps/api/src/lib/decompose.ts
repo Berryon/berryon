@@ -1,7 +1,7 @@
 /**
  * Layer decomposition pipeline.
  *
- * Product traffic uses Seedream 5 Pro Layerize on fal. It automatically
+ * Product traffic uses Seedream 5 Pro Layerize on APIMart. It automatically
  * chooses the semantic layer count and returns cropped transparent PNGs with
  * placement metadata. The older Qwen pipeline remains as an explicit lab
  * baseline while the new provider is evaluated.
@@ -278,7 +278,7 @@ function normalizedSeedreamBbox(
  * tells the canvas where to place each crop, so no alpha scan or extra
  * generation/upscale call is required.
  */
-export async function decomposeImageViaFal(params: {
+export async function decomposeImageViaApimart(params: {
   imageUrl: string;
   mode?: DecomposeProcessingMode;
   onProviderRequestId?: (requestId: string) => void;

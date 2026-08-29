@@ -38,7 +38,7 @@ describe("generation task refund lifecycle", () => {
         projectId: input.projectId,
         userId: input.accountId,
         type: "image_generate",
-        provider: "fal",
+        provider: "apimart",
         providerModel: input.providerModel,
         attemptCount: 1,
       },
@@ -147,7 +147,7 @@ describe("generation task refund lifecycle", () => {
         userId: account.id,
         type: "image_generate",
         provider: "fal",
-        providerModel: "bytedance/seedream/v5/pro/layerize",
+        providerModel: "seedream-5-pro",
         attemptCount: 1,
       },
       {

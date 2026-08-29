@@ -159,6 +159,33 @@ describe("CompositeAIService", () => {
     expect(fal.getGenerateCalls()).toEqual([]);
   });
 
+  it("routes production layer decomposition to APIMart and keeps Qwen lab on fal.ai", async () => {
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
+
+    await service.decomposeImage({
+      imageUrl: "https://img.berryon.art/source.png",
+      mode: "fast",
+    });
+    await service.decomposeImage({
+      imageUrl: "https://img.berryon.art/source.png",
+      mode: "quality",
+      strategy: "qwen-layered",
+    });
+
+    expect(apimart.getDecomposeCalls()).toEqual([
+      { imageUrl: "https://img.berryon.art/source.png", mode: "fast" },
+    ]);
+    expect(fal.getDecomposeCalls()).toEqual([
+      {
+        imageUrl: "https://img.berryon.art/source.png",
+        mode: "quality",
+        strategy: "qwen-layered",
+      },
+    ]);
+  });
+
   it("estimates Seedream 4.5 credits through the same fal.ai routing decision", () => {
     const fal = new MockAIService();
     const apimart = new MockAIService();

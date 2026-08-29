@@ -63,6 +63,11 @@ function allHttpUrls(values: readonly string[] | undefined): boolean {
   return values?.every(isHttpUrl) ?? true;
 }
 
+function isApimartLayerizeSource(value: string): boolean {
+  if (!isHttpUrl(value)) return false;
+  return /\.(?:png|jpe?g)$/i.test(new URL(value).pathname);
+}
+
 export function getMigratedWorkflowProvider(input: {
   taskType: string;
   providerModel: string;
@@ -77,7 +82,9 @@ export function getMigratedWorkflowProvider(input: {
   });
   if (!provider) return null;
   if (input.taskType === "image_decompose") {
-    return mediaInputs?.length === 1 && allHttpUrls(mediaInputs) ? provider : null;
+    return mediaInputs?.length === 1 && mediaInputs.every(isApimartLayerizeSource)
+      ? provider
+      : null;
   }
 
   if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {

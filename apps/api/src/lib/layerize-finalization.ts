@@ -71,7 +71,5 @@ export function isAutomaticLayerize(
   task: Pick<typeof generationTasks.$inferSelect, "providerModel">,
   tagged: TaggedImageTaskPayload,
 ) {
-  return (
-    tagged.operation === "decompose" && task.providerModel === "bytedance/seedream/v5/pro/layerize"
-  );
+  return tagged.operation === "decompose" && task.providerModel === "seedream-5-pro";
 }

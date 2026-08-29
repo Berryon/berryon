@@ -3,7 +3,7 @@
  * POST /ai-images/decompose
  *
  * Submits a decompose task to the generation queue and returns the created
- * task summary. The worker later runs Seedream 5 Pro Layerize on fal,
+ * task summary. The worker later runs Seedream 5 Pro Layerize on APIMart,
  * uploads the returned layers to R2, and the finalized result appears in
  * aiImages + generation_tasks.results.
  */
