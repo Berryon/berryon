@@ -8,7 +8,7 @@ const baseEvent = {
   createdAt: "2026-08-06T00:00:00.000Z",
 };
 
-test("chat history owns generation submission errors so the event feed does not duplicate them", () => {
+test("chat history owns user-facing status so the event feed cannot trail later turns", () => {
   const events: AgentEvent[] = [
     {
       ...baseEvent,
@@ -49,7 +49,7 @@ test("chat history owns generation submission errors so the event feed does not 
     },
   ];
 
-  expectEventIds(getVisibleAgentEvents(events, true), ["canvas-error"]);
+  expectEventIds(getVisibleAgentEvents(events, true), []);
   expectEventIds(getVisibleAgentEvents(events, false), ["generation-limit", "canvas-error"]);
 });
 

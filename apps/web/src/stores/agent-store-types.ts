@@ -20,10 +20,12 @@ import type { MediaMode } from "./ai-store-constants";
 
 export type MessageSegment = AgentMessageSegment;
 export type GenerationTaskSegmentInput = Omit<AgentMessageGenerationTaskSegment, "type">;
+export type ChatMessageMode = "agent" | "image" | "video";
 
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
+  mode: ChatMessageMode;
   segments: MessageSegment[];
   timestamp: number;
 }
@@ -120,8 +122,12 @@ export interface AgentState {
   setComposerDraft: (draft: string) => void;
   setSelectedSkillId: (skillId: string | null) => void;
   requestChatScrollToBottom: () => void;
-  addMessage: (role: "user" | "assistant", content: string) => string;
-  addMessageSegments: (role: "user" | "assistant", segments: MessageSegment[]) => string;
+  addMessage: (role: "user" | "assistant", content: string, mode?: ChatMessageMode) => string;
+  addMessageSegments: (
+    role: "user" | "assistant",
+    segments: MessageSegment[],
+    mode?: ChatMessageMode,
+  ) => string;
   removeMessage: (messageId: string) => void;
   appendToLastAssistant: (chunk: string) => void;
   startTextSegment: () => void;
@@ -156,6 +162,7 @@ export interface AgentState {
 export interface PersistedAgentMessage {
   id: string;
   role: string;
+  mode?: ChatMessageMode;
   content: AgentMessageSegment[];
   createdAt: string;
 }

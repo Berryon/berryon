@@ -24,6 +24,7 @@ test("Agent Panel Lab keeps the core display eval scenarios visible", () => {
     "Image queued",
     "Image running",
     "Image succeeded",
+    "Mixed mode ownership",
     "Image batch succeeded",
     "Generation failed",
     "Submit error",

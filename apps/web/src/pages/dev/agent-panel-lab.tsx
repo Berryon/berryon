@@ -4,7 +4,7 @@ import { AgentThinkingIndicator } from "@/components/canvas/agent-thinking-indic
 import { CanvasTopBar } from "@/components/canvas/canvas-top-bar";
 import { ChatPanel } from "@/components/canvas/chat-panel";
 import { getVisibleAgentEvents } from "@/components/canvas/chat-panel-visible-events";
-import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
+import { type ChatMessage, type ChatMessageMode, useAgentStore } from "@/stores/use-agent-store";
 import {
   type AgentEvent,
   type AgentMessageSegment,
@@ -24,19 +24,25 @@ type LabScenario = {
 
 const NOW = Date.parse("2026-06-01T04:00:00.000Z");
 
-function assistantMessage(id: string, segments: AgentMessageSegment[]): ChatMessage {
+function assistantMessage(
+  id: string,
+  segments: AgentMessageSegment[],
+  mode: ChatMessageMode = "agent",
+): ChatMessage {
   return {
     id,
     role: "assistant",
+    mode,
     segments,
     timestamp: NOW,
   };
 }
 
-function userMessage(id: string, content: string): ChatMessage {
+function userMessage(id: string, content: string, mode: ChatMessageMode = "agent"): ChatMessage {
   return {
     id,
     role: "user",
+    mode,
     segments: [{ type: "text", content }],
     timestamp: NOW,
   };
@@ -118,6 +124,43 @@ const LAB_SCENARIOS: LabScenario[] = [
       ),
     ],
     events: [agentDisplayEventFixtures.generationToolStatus, agentDisplayEventFixtures.mediaResult],
+  },
+  {
+    id: "mixed-mode-ownership",
+    label: "Mixed mode ownership",
+    description: "A completed Agent canvas inspection must not trail the newer direct image turn.",
+    messages: [
+      userMessage("user-inspect-canvas", "What is currently on the canvas?"),
+      assistantMessage("assistant-inspect-canvas", [
+        { type: "text", content: "The canvas currently contains three campaign images." },
+      ]),
+      userMessage("user-direct-image", "Generate a skincare ecommerce hero image.", "image"),
+      assistantMessage(
+        "assistant-direct-image",
+        agentDisplayMessageFixtures.imageGenerationSucceeded,
+        "image",
+      ),
+      userMessage("user-direct-video", "Animate the product into a short video.", "video"),
+      assistantMessage(
+        "assistant-direct-video",
+        agentDisplayMessageFixtures.videoGenerationSucceeded,
+        "video",
+      ),
+    ],
+    events: [
+      {
+        id: "event-read-canvas-success",
+        runId: "run-inspect-canvas",
+        createdAt: "2026-08-31T10:00:00.000Z",
+        type: "tool_status",
+        payload: {
+          toolCallId: "tool-read-canvas",
+          toolName: "read_canvas",
+          labelKey: "canvas.agent.tools.readCanvas",
+          status: "success",
+        },
+      },
+    ],
   },
   {
     id: "image-batch-succeeded",

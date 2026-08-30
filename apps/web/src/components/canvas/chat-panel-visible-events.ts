@@ -1,26 +1,16 @@
 import type { AgentEvent } from "@repo/shared";
 
-const GENERATION_TOOL_EVENT_NAMES = new Set([
-  "generate_image",
-  "generate_video",
-  "create_character",
-]);
-
 export function getVisibleAgentEvents(events: AgentEvent[], hasChatHistory: boolean): AgentEvent[] {
+  // Persisted messages own the user-facing timeline. Runtime events are only a
+  // recovery fallback when no message history exists; appending them after
+  // messages makes an older Agent run look attached to a newer direct generation.
+  if (hasChatHistory) return [];
+
   return events.filter((event) => {
     if (event.type === "tool_call") return false;
-    if (hasChatHistory && event.type === "text_segment") return false;
     if (event.type === "tool_status" && event.payload.errorCode?.startsWith("MODEL_")) {
       return false;
     }
-    if (
-      hasChatHistory &&
-      event.type === "tool_status" &&
-      GENERATION_TOOL_EVENT_NAMES.has(event.payload.toolName)
-    ) {
-      return false;
-    }
-    if (hasChatHistory && event.type === "media_result") return false;
     return true;
   });
 }

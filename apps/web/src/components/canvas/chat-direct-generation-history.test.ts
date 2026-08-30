@@ -52,6 +52,7 @@ function task(overrides: Partial<GenerationTaskSummary> = {}): GenerationTaskSum
 test("restores the provider prompt on the direct generation task card", () => {
   const restored = toDirectGenerationMessages([task()]);
   assert.equal(restored.length, 1);
+  assert.equal(restored[0]?.mode, "image");
   assert.deepEqual(restored[0]?.content[0], {
     type: "generation_task",
     taskId: "11111111-1111-4111-8111-111111111111",
@@ -103,6 +104,10 @@ test("restores video start and end frames even without a canvas prompt", () => {
     },
   });
   const restored = toDirectGenerationMessages([video]);
+  assert.deepEqual(
+    restored.map((message) => message.mode),
+    ["video", "video"],
+  );
   assert.deepEqual(
     restored[0]?.content[0]?.type === "references"
       ? restored[0].content[0].items.map((item) => item.url)

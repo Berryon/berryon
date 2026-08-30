@@ -69,7 +69,7 @@ export function useChatDirectGenerationSend({
         };
       });
 
-      const userMessageId = addMessageSegments("user", userSegments);
+      const userMessageId = addMessageSegments("user", userSegments, mediaType);
       requestChatScrollToBottom();
 
       try {
@@ -135,7 +135,7 @@ export function useChatDirectGenerationSend({
         bindTask(task, shapeId);
         requestCanvasSave();
 
-        addMessage("assistant", "");
+        addMessage("assistant", "", mediaType);
         addGenerationTask({
           taskId: task.id,
           mediaType,

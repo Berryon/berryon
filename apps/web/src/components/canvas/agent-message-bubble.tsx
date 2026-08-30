@@ -33,6 +33,7 @@ import {
   getAgentTaskResultGridClass,
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
+import { AgentMessageModeLabel } from "./agent-message-mode-label";
 import { GenerationTaskResultImage } from "./generation-task-result-image";
 import { GenerationTaskRetryButton } from "./generation-task-retry-button";
 import { MediaPlaceholder } from "./media-placeholder";
@@ -45,6 +46,7 @@ type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
   | Extract<AgentMessageSegment, { type: "generation_task" }>
   | Extract<AgentMessageSegment, { type: "text" }>;
+
 function isVisibleAssistantSegment(
   segment: AgentMessageSegment,
 ): segment is VisibleAssistantSegment {
@@ -339,7 +341,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
     if (!hasVisibleContent) return null;
 
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1">
         <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
           {message.segments.map((segment, segmentIndex) => {
             if (segment.type === "text") {
@@ -363,6 +365,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             return null;
           })}
         </div>
+        <AgentMessageModeLabel mode={message.mode} />
       </div>
     );
   }

@@ -198,7 +198,7 @@ test("direct generation shows the user message before submission and rolls it ba
   );
 
   const optimisticMessageIndex = sendSource.indexOf(
-    'const userMessageId = addMessageSegments("user", userSegments)',
+    'const userMessageId = addMessageSegments("user", userSegments, mediaType)',
   );
   const imageSubmissionIndex = sendSource.indexOf("task = await submitImageTask");
   assert.ok(optimisticMessageIndex >= 0);
@@ -329,7 +329,7 @@ test("chat panel content renders Agent Runtime v2 event cards when a run is acti
   assert.doesNotMatch(source, /useAgentStore\.subscribe/);
 });
 
-test("chat panel hides runtime-only event cards from the user-facing timeline", () => {
+test("chat panel does not append runtime events after persisted messages", () => {
   const textEvent = {
     id: "event-text",
     runId: "run-1",
@@ -356,9 +356,25 @@ test("chat panel hides runtime-only event cards from the user-facing timeline", 
     payload: { toolName: "arrange_shapes", status: "pending" },
   } satisfies AgentEvent;
 
-  assert.deepEqual(getVisibleAgentEvents([textEvent, toolCallEvent, toolEvent], true), [toolEvent]);
+  assert.deepEqual(getVisibleAgentEvents([textEvent, toolCallEvent, toolEvent], true), []);
   assert.deepEqual(getVisibleAgentEvents([textEvent, toolCallEvent], true), []);
   assert.deepEqual(getVisibleAgentEvents([textEvent, toolCallEvent], false), [textEvent]);
+});
+
+test("completed canvas inspection cannot trail a newer direct-generation turn", () => {
+  const readCanvasSuccess = {
+    id: "event-read-canvas",
+    runId: "run-agent",
+    createdAt: "2026-08-31T10:00:00.000Z",
+    type: "tool_status",
+    payload: {
+      toolCallId: "tool-read-canvas",
+      toolName: "read_canvas",
+      status: "success",
+    },
+  } satisfies AgentEvent;
+
+  assert.deepEqual(getVisibleAgentEvents([readCanvasSuccess], true), []);
 });
 
 test("chat panel keeps generation status and media results inside message-owned task cards", () => {

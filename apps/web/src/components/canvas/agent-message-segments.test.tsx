@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { ChatMessageMode } from "@/stores/agent-store-types";
 import { type AgentMessageSegment, agentDisplayMessageFixtures } from "@repo/shared";
 import { createInstance } from "i18next";
 import { createElement } from "react";
@@ -11,6 +12,7 @@ import { MessageBubble } from "./agent-message-bubble";
 async function renderMessage(
   role: "user" | "assistant",
   segments: AgentMessageSegment[],
+  mode: ChatMessageMode = "agent",
 ): Promise<string> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
@@ -36,6 +38,7 @@ async function renderMessage(
         message: {
           id: "message-fixture",
           role,
+          mode,
           segments,
           timestamp: Date.parse("2026-06-01T04:00:00.000Z"),
         },
@@ -51,6 +54,17 @@ function renderAssistantMessage(segments: AgentMessageSegment[]): Promise<string
 function renderUserMessage(segments: AgentMessageSegment[]): Promise<string> {
   return renderMessage("user", segments);
 }
+
+test("user message exposes its composer mode without relying on hover", async () => {
+  const html = await renderMessage(
+    "user",
+    [{ type: "text", content: "Generate a product image." }],
+    "image",
+  );
+
+  assert.match(html, /data-chat-message-mode="image"/);
+  assert.match(html, />Image</);
+});
 
 test("user message renders persisted reference chips", async () => {
   const html = await renderUserMessage([

@@ -101,6 +101,7 @@ export function toDirectGenerationMessages(
     if (!details) continue;
     const userPrompt = canvasPrompts.get(task.id)?.trim();
     const providerPrompt = details.prompt?.trim();
+    const mode = task.type === "video_generate" ? "video" : "image";
     const createdAt = Date.parse(task.createdAt);
     const assistantCreatedAt = Number.isNaN(createdAt)
       ? task.createdAt
@@ -115,6 +116,7 @@ export function toDirectGenerationMessages(
       messages.push({
         id: `direct-generation:${task.id}:user`,
         role: "user",
+        mode,
         content: userContent,
         createdAt: task.createdAt,
       });
@@ -122,11 +124,12 @@ export function toDirectGenerationMessages(
     messages.push({
       id: `direct-generation:${task.id}:assistant`,
       role: "assistant",
+      mode,
       content: [
         {
           type: "generation_task",
           taskId: task.id,
-          mediaType: task.type === "video_generate" ? "video" : "image",
+          mediaType: mode,
           status: task.status,
           prompt: providerPrompt,
           aspectRatio: details.aspectRatio,

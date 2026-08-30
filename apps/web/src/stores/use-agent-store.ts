@@ -17,7 +17,7 @@ import {
   readPersistedAgentPanelWidth,
 } from "./agent-panel-layout";
 import { createAgentPreferenceState } from "./agent-store-preferences";
-import type { AgentState, ChatMessage } from "./agent-store-types";
+import type { AgentState, ChatMessage, ChatMessageMode } from "./agent-store-types";
 
 export {
   AGENT_PANEL_DEFAULT_WIDTH,
@@ -30,6 +30,7 @@ export {
 export type {
   ChatComposerMode,
   ChatMessage,
+  ChatMessageMode,
   GenerationOverrides,
   GenerationTaskSegmentInput,
   MessageSegment,
@@ -44,12 +45,14 @@ function generateId(): string {
 function toChatMessage(message: {
   id: string;
   role: string;
+  mode?: ChatMessageMode;
   content: AgentMessageSegment[];
   createdAt: string;
 }): ChatMessage {
   return {
     id: message.id,
     role: message.role as "user" | "assistant",
+    mode: message.mode ?? "agent",
     segments: message.content,
     timestamp: Date.parse(message.createdAt) || Date.now(),
   };
@@ -103,22 +106,24 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   setSelectedSkillId: (skillId) => set({ selectedSkillId: skillId }),
   requestChatScrollToBottom: () => set((s) => ({ chatScrollRequest: s.chatScrollRequest + 1 })),
 
-  addMessage: (role, content) => {
+  addMessage: (role, content, mode = "agent") => {
     const id = generateId();
     const message: ChatMessage = {
       id,
       role,
+      mode,
       segments: [{ type: "text", content }],
       timestamp: Date.now(),
     };
     set((s) => ({ chatHistory: [...s.chatHistory, message] }));
     return id;
   },
-  addMessageSegments: (role, segments) => {
+  addMessageSegments: (role, segments, mode = "agent") => {
     const id = generateId();
     const message: ChatMessage = {
       id,
       role,
+      mode,
       segments,
       timestamp: Date.now(),
     };
