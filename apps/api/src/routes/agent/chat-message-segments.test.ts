@@ -65,6 +65,7 @@ describe("Agent chat message segments", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         message: "生成一个防晒品牌图片",
         canvasContext: {
@@ -166,6 +167,7 @@ describe("Agent chat message segments", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         message: "Use this prompt direction and make another country.",
         referenceImages: ["https://cdn.berryon.art/attached-reference.webp"],
@@ -242,6 +244,7 @@ describe("Agent chat message segments", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         message: "生成一张 16:9 的防晒品牌图片",
         canvasContext: {
@@ -287,6 +290,7 @@ describe("Agent chat message segments", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         message: "生成一个防晒品牌图片",
         canvasContext: {
@@ -331,6 +335,7 @@ describe("Agent chat message segments", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         message: "生成一个防晒品牌图片",
         canvasContext: {
@@ -391,6 +396,7 @@ describe("Agent chat message segments", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         message: "生成一个防晒品牌图片",
         canvasContext: {

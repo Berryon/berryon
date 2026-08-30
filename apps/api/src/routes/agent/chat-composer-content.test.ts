@@ -76,6 +76,7 @@ describe("Agent chat ordered composer content", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         content: [
           { type: "text", content: "Use " },
@@ -206,6 +207,7 @@ describe("Agent chat ordered composer content", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId: testProject.id,
         message: "Generate an editorial poster.",
         generationOverrides: {

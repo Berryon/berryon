@@ -203,6 +203,7 @@ describe("Agent chat runtime events", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId,
         message: "Select the image",
         canvasContext: {
@@ -332,6 +333,7 @@ describe("Agent chat runtime events", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId,
         message: "Try again",
         canvasContext: {
@@ -384,6 +386,7 @@ describe("Agent chat runtime events", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId,
         message: "Delete the selected shape",
         canvasContext: {
@@ -434,6 +437,7 @@ describe("Agent chat runtime events", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId,
         message: "Generate an 8 second video",
         generationOverrides: {

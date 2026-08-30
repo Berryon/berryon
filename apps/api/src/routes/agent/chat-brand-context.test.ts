@@ -155,6 +155,7 @@ describe("agent chat server-side brand context", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId,
         message: "Generate a branded hero",
         canvasContext: {
@@ -235,6 +236,7 @@ describe("agent chat server-side brand context", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId,
         message: "Generate a branded hero",
         canvasContext: {

@@ -143,6 +143,7 @@ function createTestApp() {
 }
 
 const validRequestBody = {
+  agentEngine: "legacy" as const,
   projectId: "",
   message: "Complete the following canvas workflow.",
   canvasContext: {

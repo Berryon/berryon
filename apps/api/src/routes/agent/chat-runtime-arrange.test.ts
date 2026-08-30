@@ -146,6 +146,7 @@ describe("Agent chat arrange runtime events", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentEngine: "legacy",
         projectId,
         message: "Arrange these images",
         canvasContext: {

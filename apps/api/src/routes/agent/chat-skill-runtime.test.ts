@@ -79,6 +79,7 @@ async function withEmptyAnthropicApiKey(callback: () => Promise<void>) {
 }
 
 const validRequestBody = {
+  agentEngine: "legacy" as const,
   projectId: "",
   message: "What do you see on my canvas?",
   canvasContext: {

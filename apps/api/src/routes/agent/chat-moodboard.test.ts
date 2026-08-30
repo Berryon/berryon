@@ -84,6 +84,7 @@ function createTestApp() {
 }
 
 const validRequestBody = {
+  agentEngine: "legacy" as const,
   projectId: "",
   message: "Generate with my current moodboard",
   canvasContext: {

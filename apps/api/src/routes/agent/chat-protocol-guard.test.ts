@@ -44,6 +44,7 @@ function send(projectId: string, message: string) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      agentEngine: "legacy",
       projectId,
       message,
       canvasContext: {
