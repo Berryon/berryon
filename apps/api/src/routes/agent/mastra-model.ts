@@ -4,6 +4,7 @@ import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/age
 
 export const AGENT_V2_MODELS = ["minimax-m3", "deepseek-v4-flash-vision"] as const;
 export type AgentV2Model = (typeof AGENT_V2_MODELS)[number];
+export const DEFAULT_AGENT_V2_MODEL: AgentV2Model = "deepseek-v4-flash-vision";
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 
 type AnthropicLanguageModel = ReturnType<ReturnType<typeof createAnthropic>["messages"]>;
@@ -61,11 +62,13 @@ export function hasImageInput(messages: AgentModelSessionRequest["initialMessage
   );
 }
 
-export function canUseAgentV2(input: {
-  nodeEnv: "development" | "production" | "test";
-  isAdmin: boolean;
-}): boolean {
-  return input.nodeEnv !== "production" || input.isAdmin;
+export function resolveAgentRuntimeSelection(input: {
+  agentEngine?: "legacy" | "mastra";
+  agentV2Model?: AgentV2Model;
+}): { engine: "legacy"; model: null } | { engine: "mastra"; model: AgentV2Model } {
+  const engine = input.agentEngine ?? "mastra";
+  if (engine === "legacy") return { engine, model: null };
+  return { engine, model: input.agentV2Model ?? DEFAULT_AGENT_V2_MODEL };
 }
 
 export function createMastraModel(

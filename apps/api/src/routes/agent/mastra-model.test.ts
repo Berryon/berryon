@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { canUseAgentV2, createMastraModel, getDeepSeekOptions } from "./mastra-model";
+import {
+  createMastraModel,
+  getDeepSeekOptions,
+  resolveAgentRuntimeSelection,
+} from "./mastra-model";
 
 const BASE_ENV = {
   AGENT_MODEL_PROTOCOL: "anthropic-messages" as const,
@@ -255,10 +259,20 @@ describe("createMastraModel", () => {
     expect(config.model.provider).toBe("deepseek.responses");
   });
 
-  it("allows V2 locally but restricts production to administrators", () => {
-    expect(canUseAgentV2({ nodeEnv: "development", isAdmin: false })).toBe(true);
-    expect(canUseAgentV2({ nodeEnv: "test", isAdmin: false })).toBe(true);
-    expect(canUseAgentV2({ nodeEnv: "production", isAdmin: true })).toBe(true);
-    expect(canUseAgentV2({ nodeEnv: "production", isAdmin: false })).toBe(false);
+  it("defaults omitted runtime selection to Mastra DeepSeek", () => {
+    expect(resolveAgentRuntimeSelection({})).toEqual({
+      engine: "mastra",
+      model: "deepseek-v4-flash-vision",
+    });
+    expect(resolveAgentRuntimeSelection({ agentEngine: "legacy" })).toEqual({
+      engine: "legacy",
+      model: null,
+    });
+    expect(
+      resolveAgentRuntimeSelection({ agentEngine: "mastra", agentV2Model: "minimax-m3" }),
+    ).toEqual({
+      engine: "mastra",
+      model: "minimax-m3",
+    });
   });
 });

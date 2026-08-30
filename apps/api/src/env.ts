@@ -82,7 +82,7 @@ const envSchema = z
     AGENT_MODEL_PROTOCOL: z
       .enum(["anthropic-messages", "openai-responses"])
       .default("anthropic-messages"),
-    // Independent V2 rollback switch. Do not couple an admin pilot to the public Agent transport.
+    // Independent V2 transport rollback switch. The legacy runtime keeps its own protocol.
     AGENT_V2_DEEPSEEK_PROTOCOL: z
       .enum(["openai-chat-completions", "openai-responses"])
       .default("openai-responses"),

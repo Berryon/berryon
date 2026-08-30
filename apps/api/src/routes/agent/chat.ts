@@ -30,7 +30,6 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
-import { isAdminEmail } from "../../middleware/admin";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
@@ -41,8 +40,8 @@ import { loadRecentGenerationTaskContext } from "./generation-task-context";
 import {
   AGENT_V2_MODELS,
   type MastraModelConfig,
-  canUseAgentV2,
   createMastraModel,
+  resolveAgentRuntimeSelection,
 } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadRecentAgentMessageHistory } from "./message-history";
@@ -243,14 +242,10 @@ chatRoute.post("/", async (c) => {
 
   let adapter: AgentModelAdapter | null = null;
   let mastraModel: MastraModelConfig | null = null;
-  if (body.agentEngine === "mastra") {
-    const allowed = canUseAgentV2({
-      nodeEnv: env.NODE_ENV,
-      isAdmin: isAdminEmail(session.user.email),
-    });
-    if (!allowed) return errors.forbidden(c, "Agent V2 is restricted to administrators");
+  const runtimeSelection = resolveAgentRuntimeSelection(body);
+  if (runtimeSelection.engine === "mastra") {
     try {
-      mastraModel = createMastraModel(body.agentV2Model ?? "minimax-m3", env);
+      mastraModel = createMastraModel(runtimeSelection.model, env);
     } catch (error) {
       chatLogger.warn({ err: error }, "Agent V2 model is not configured");
       return errors.serviceUnavailable(c, "Selected Agent V2 model is not configured");

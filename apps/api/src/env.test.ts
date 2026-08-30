@@ -26,7 +26,7 @@ describe("agent model environment", () => {
     expect(env.DEEPSEEK_API_KEY).toBe("test-deepseek-key");
   });
 
-  it("keeps the Agent V2 DeepSeek protocol independent from the public Agent", async () => {
+  it("keeps the Agent V2 DeepSeek protocol independent from the legacy runtime", async () => {
     vi.stubEnv("AGENT_MODEL_PROTOCOL", "anthropic-messages");
     vi.stubEnv("AGENT_V2_DEEPSEEK_PROTOCOL", "openai-chat-completions");
     vi.resetModules();
