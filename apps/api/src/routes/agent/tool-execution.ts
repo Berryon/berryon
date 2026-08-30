@@ -1,6 +1,8 @@
 import type {
+  AgentContextInput,
   AgentGenerationOverrides,
   AgentMessageGenerationTaskSegment,
+  AgentTaskSummary,
   BrandContext,
   MoodboardContext,
 } from "@repo/shared";
@@ -14,12 +16,22 @@ export interface EmitActionContext {
   runId: string;
   userId: string;
   projectId: string;
+  userMessage?: string;
   toolResultTexts: ToolResultText[];
   generationOverrides?: GenerationOverrides;
   referenceImages?: string[];
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;
   updateScriptMode?: "append";
+  canvasShapeIds?: ReadonlySet<string>;
+  canvasContext?: AgentContextInput;
+  taskSummaries?: AgentTaskSummary[];
+  enableCanvasHarness?: boolean;
+  trustedUserText?: string;
+  clearRequiredTool?: (toolName: string) => void;
+  beforeCanvasActionDispatch?: (tool: ToolUseAction) => Promise<void>;
+  exclusiveToolName?: string;
+  exclusiveShapeId?: string;
 }
 
 export interface ToolResultText {
@@ -39,6 +51,7 @@ export interface ToolExecutionStatus {
   error?: string;
   errorCode?: string;
   errorDetails?: Record<string, unknown>;
+  resultSummary?: Record<string, unknown>;
   taskId?: string;
   mutatesCanvas?: boolean;
   costsCredits?: boolean;

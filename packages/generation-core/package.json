@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "agent:eval:faults": "vitest run src/submission.test.ts --reporter=dot",
     "lint": "biome check .",
     "test": "vitest",
     "test:run": "vitest run",

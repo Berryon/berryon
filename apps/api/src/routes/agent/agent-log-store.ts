@@ -8,7 +8,7 @@
  * fetched on demand when an Admin opens Raw Data.
  */
 
-import { readR2Object, uploadAgentLogJson } from "../../lib/r2";
+import { deleteFromR2, readR2Object, uploadAgentLogJson } from "../../lib/r2";
 
 const AGENT_LOG_PREFIX = "agent-logs";
 
@@ -60,4 +60,8 @@ export async function loadAgentRequestSnapshot(
   } catch {
     return null;
   }
+}
+
+export async function deleteAgentRequestSnapshot(ref: AgentRequestSnapshotRef): Promise<void> {
+  await deleteFromR2(ref.r2Key);
 }

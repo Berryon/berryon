@@ -5,10 +5,20 @@
 import { i18n } from "@/i18n";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
-import type { Editor, TLShapeId } from "tldraw";
+import type { ScriptCommittedConstraints } from "@/lib/shapes/script/script-types";
+import { type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { getShapeByAgentId } from "./shape-actions";
 
 export async function executeCreateScript(
-  action: { title?: string; content: string; position?: { x: number; y: number } },
+  action: {
+    shapeId?: string;
+    title?: string;
+    content: string;
+    primaryArtifact?: string;
+    committedIdentity?: string;
+    committedConstraints?: ScriptCommittedConstraints;
+    position?: { x: number; y: number };
+  },
   editor: Editor,
 ): Promise<boolean> {
   try {
@@ -20,12 +30,18 @@ export async function executeCreateScript(
       y: viewport.y + viewport.h / 2,
     };
     editor.createShape({
+      id: action.shapeId ? (action.shapeId as TLShapeId) : createShapeId(),
       type: SCRIPT_SHAPE_TYPE,
       x: center.x - DEFAULT_W / 2,
       y: center.y - DEFAULT_H / 2,
       props: {
         title: action.title || i18n.t("canvas:defaults.script"),
         content: action.content,
+        ...(action.primaryArtifact ? { primaryArtifact: action.primaryArtifact } : {}),
+        ...(action.committedIdentity ? { committedIdentity: action.committedIdentity } : {}),
+        ...(action.committedConstraints
+          ? { committedConstraints: action.committedConstraints }
+          : {}),
       },
     });
     await requestCanvasSaveAndWait();
@@ -42,11 +58,13 @@ export async function executeUpdateScript(
     title?: string;
     content?: string;
     mode?: "replace" | "append";
+    committedIdentity?: string;
+    committedConstraints?: ScriptCommittedConstraints;
   },
   editor: Editor,
 ): Promise<boolean> {
   try {
-    const shape = editor.getShape(action.shapeId as TLShapeId);
+    const shape = getShapeByAgentId(editor, action.shapeId);
     if (!shape || shape.type !== SCRIPT_SHAPE_TYPE) {
       console.warn("[Agent] Script shape not found for update:", action.shapeId);
       return false;
@@ -59,6 +77,12 @@ export async function executeUpdateScript(
         action.mode === "append" && existingContent
           ? `${existingContent}\n\n${action.content}`
           : action.content;
+    }
+    if (action.committedIdentity !== undefined) {
+      updates.committedIdentity = action.committedIdentity;
+    }
+    if (action.committedConstraints !== undefined) {
+      updates.committedConstraints = action.committedConstraints;
     }
     if (Object.keys(updates).length === 0) return true;
     editor.updateShape({

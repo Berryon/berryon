@@ -2,9 +2,21 @@ import { inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { user } from "./db/schema";
 import { appLogger } from "./lib/logger";
-import { getAdminEmails } from "./middleware/admin";
 
 export const authAdminUserIds: string[] = [];
+
+export function getAdminEmails(): Set<string> {
+  return new Set(
+    (process.env.ADMIN_EMAILS || "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+export function isAdminEmail(email: string): boolean {
+  return getAdminEmails().has(email.toLowerCase());
+}
 
 export function isAuthAdminUserId(userId: string): boolean {
   return authAdminUserIds.includes(userId);

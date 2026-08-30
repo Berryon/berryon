@@ -95,13 +95,16 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Never claim generation is complete");
     expect(prompt).toContain("ask one concise clarifying question");
+    expect(prompt).toContain("Only a succeeded task with a real result produced a usable artifact");
+    expect(prompt).toContain("offer retry or proceeding without it");
+    expect(prompt).toContain("a layout-only request does not authorize generation");
   });
 
-  it("forbids inventing extra outputs for selected directions", () => {
+  it("forbids inventing extra outputs or canvas fixes", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Never invent output quantity");
     expect(prompt).toContain("exactly N generation calls with one output each");
-    expect(prompt).toContain("explicitly requests multiple variants");
+    expect(prompt).toContain("If no valid change satisfies every stated constraint");
     expect(prompt).toContain("give exactly that many complete directions in the current reply");
     expect(prompt).toContain("Do not replace the requested directions with a questionnaire");
     expect(prompt).toContain(
@@ -174,11 +177,21 @@ describe("buildSystemPrompt", () => {
   it("should include available actions", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Response Format");
-    expect(prompt).toContain("create_character");
+    expect(prompt).not.toContain("create_character");
     expect(prompt).toContain("move_shape");
     expect(prompt).toContain("delete_shape");
     expect(prompt).toContain("select_shape");
     expect(prompt).toContain("message");
+  });
+
+  it("requires an exact deliverable and separates reference changes from invariants", () => {
+    const prompt = buildSystemPrompt(emptyCanvasContext);
+    expect(prompt).toContain("Name the exact deliverable and intended use");
+    expect(prompt).toContain("materially different deliverables");
+    expect(prompt).toContain("commit to one primary artifact form");
+    expect(prompt).toContain("physical packshot");
+    expect(prompt).toContain("visually inspectable");
+    expect(prompt).not.toContain("more detail yields better results");
   });
 
   it("should include behavior rules", () => {

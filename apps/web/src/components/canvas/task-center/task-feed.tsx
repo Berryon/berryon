@@ -214,7 +214,7 @@ function TaskFeedCard({
   const statusLabel = t(`rail.taskStatuses.${task.status}`, {
     defaultValue: getGenerationTaskStatusLabel(task.status),
   });
-  const canRetry = task.status === "failed";
+  const canRetry = task.status === "failed" || task.status === "cancelled";
   const canCancel = task.status === "queued" || runningCancelEligible;
   const canDelete =
     task.status === "succeeded" || task.status === "failed" || task.status === "cancelled";

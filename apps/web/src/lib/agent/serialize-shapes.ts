@@ -1,9 +1,13 @@
-import { type AgentContext, type AgentContextShape, agentContextSchema } from "@repo/shared";
+import {
+  type AgentContext,
+  type AgentContextShape,
+  MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
+  agentContextSchema,
+} from "@repo/shared";
 import type { Editor } from "tldraw";
 
-const SCRIPT_CONTENT_MAX_LENGTH = 500;
-const SELECTED_SCRIPT_CONTENT_MAX_LENGTH = 2000;
 const STORYBOARD_ROWS_MAX_COUNT = 12;
+// ponytail: keep one request bounded; use server-backed content handles if 64k notes become real.
 
 export type SimpleShape = AgentContextShape;
 export type CanvasContext = AgentContext;
@@ -74,17 +78,29 @@ function extractRelevantProps(
       return isSelected
         ? extractSelectedMediaProps(editor, props, shape.meta, "video")
         : extractMediaSummary(editor, props, shape.meta, "video");
-    case "text":
-      return props.text ? { text: props.text } : null;
+    case "text": {
+      const text = typeof props.text === "string" ? props.text : "";
+      return text
+        ? {
+            text: text.slice(0, MAX_AGENT_CONTEXT_PROP_STRING_VALUE),
+            contentLength: text.length,
+          }
+        : null;
+    }
     case "script": {
       const content = typeof props.content === "string" ? props.content : "";
-      const maxLength = isSelected ? SELECTED_SCRIPT_CONTENT_MAX_LENGTH : SCRIPT_CONTENT_MAX_LENGTH;
       const result: Record<string, unknown> = {
         title: props.title || "",
-        // Truncate long scripts to avoid token bloat
-        content: truncateText(content, maxLength),
+        content: content.slice(0, MAX_AGENT_CONTEXT_PROP_STRING_VALUE),
+        contentLength: content.length,
       };
-      if (isSelected) result.contentLength = content.length;
+      addValue(result, "primaryArtifact", pickString(props.primaryArtifact));
+      addValue(result, "committedIdentity", pickString(props.committedIdentity));
+      addValue(
+        result,
+        "committedConstraints",
+        pickCommittedConstraints(props.committedConstraints),
+      );
       return result;
     }
     case "storyboard":
@@ -102,6 +118,7 @@ function extractMediaSummary(
   mediaType: "image" | "video",
 ): Record<string, unknown> | null {
   const meta = toRecord(metaInput);
+  const generation = toRecord(meta.generation);
   const assetId = pickString(props.assetId);
   const assetProps = assetId ? getAssetProps(editor, assetId) : {};
   const assetUrl =
@@ -128,6 +145,12 @@ function extractMediaSummary(
   addValue(out, "originalHeight", pickNumber(meta.originalHeight, assetProps.h));
   addValue(out, "requestedWidth", pickNumber(meta.requestedWidth));
   addValue(out, "requestedHeight", pickNumber(meta.requestedHeight));
+  addValue(out, "generatedAt", pickNumber(meta.generatedAt));
+  addValue(out, "generationTaskId", pickString(generation.taskId, meta.taskId));
+  addValue(out, "artifactIntent", pickString(meta.artifactIntent));
+  addValue(out, "supersededByShapeId", pickString(meta.supersededByShapeId));
+  const supersedesShapeIds = pickStringArray(meta.supersedesShapeIds);
+  if (supersedesShapeIds.length > 0) out.supersedesShapeIds = supersedesShapeIds;
 
   return Object.keys(out).length > 0 ? out : null;
 }
@@ -139,6 +162,7 @@ function extractSelectedMediaProps(
   mediaType: "image" | "video",
 ): Record<string, unknown> | null {
   const meta = toRecord(metaInput);
+  const generation = toRecord(meta.generation);
   const assetId = pickString(props.assetId);
   const assetProps = assetId ? getAssetProps(editor, assetId) : {};
   const out: Record<string, unknown> = {};
@@ -162,6 +186,11 @@ function extractSelectedMediaProps(
   addValue(out, "originalHeight", pickNumber(meta.originalHeight, assetProps.h));
   addValue(out, "requestedWidth", pickNumber(meta.requestedWidth));
   addValue(out, "requestedHeight", pickNumber(meta.requestedHeight));
+  addValue(out, "generationTaskId", pickString(generation.taskId, meta.taskId));
+  addValue(out, "artifactIntent", pickString(meta.artifactIntent));
+  addValue(out, "supersededByShapeId", pickString(meta.supersededByShapeId));
+  const supersedesShapeIds = pickStringArray(meta.supersedesShapeIds);
+  if (supersedesShapeIds.length > 0) out.supersedesShapeIds = supersedesShapeIds;
   return Object.keys(out).length > 0 ? out : null;
 }
 
@@ -240,6 +269,19 @@ function pickString(...values: unknown[]): string | undefined {
   return values.find((value): value is string => typeof value === "string" && value.length > 0);
 }
 
+function pickStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && item.length > 0)
+    : [];
+}
+
+function pickCommittedConstraints(value: unknown) {
+  const record = toRecord(value);
+  const preserve = pickStringArray(record.preserve);
+  const avoid = pickStringArray(record.avoid);
+  return preserve.length > 0 || avoid.length > 0 ? { preserve, avoid } : undefined;
+}
+
 function pickNumber(...values: unknown[]): number | undefined {
   return values.find(
     (value): value is number => typeof value === "number" && Number.isFinite(value),
@@ -257,8 +299,4 @@ function toRecord(value: unknown): Record<string, unknown> {
 function toRecordOrUndefined(value: unknown): Record<string, unknown> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   return value as Record<string, unknown>;
-}
-
-function truncateText(value: string, maxLength: number): string {
-  return value.length > maxLength ? `${value.slice(0, maxLength)}…` : value;
 }

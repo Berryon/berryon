@@ -26,7 +26,15 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db";
-import { agentEvents, agentMessages, agentRuns, agentSteps, projects, user } from "../db/schema";
+import {
+  agentEvents,
+  agentMessages,
+  agentRuns,
+  agentSteps,
+  generationTasks,
+  projects,
+  user,
+} from "../db/schema";
 import { loadAdminAgentGenerationEvidence } from "./admin-agent-conversation-generation-evidence";
 import { sanitizeAgentConversationValue } from "./admin-agent-conversation-sanitizer";
 import { isAgentRequestSnapshotRef, loadAgentRequestSnapshot } from "./agent/agent-log-store";
@@ -38,6 +46,7 @@ const listRunSelection = {
   id: agentRuns.id,
   status: agentRuns.status,
   model: agentRuns.model,
+  requestId: agentRuns.requestId,
   selectedSkillId: agentRuns.selectedSkillId,
   createdAt: agentRuns.createdAt,
   updatedAt: agentRuns.updatedAt,
@@ -111,9 +120,27 @@ function buildFilters(input: AdminAgentConversationListInput): SQL[] {
     const pattern = `%${input.search}%`;
     const searchFilter = or(
       sql`${agentRuns.id}::text ILIKE ${pattern}`,
+      ilike(agentRuns.requestId, pattern),
       ilike(user.name, pattern),
       ilike(user.email, pattern),
       ilike(projects.name, pattern),
+      sql`EXISTS (
+        SELECT 1 FROM ${agentEvents}
+        WHERE run_id = ${agentRuns.id}
+          AND (
+            payload ->> 'taskId' ILIKE ${pattern}
+            OR payload ->> 'errorCode' ILIKE ${pattern}
+            OR payload ->> 'code' ILIKE ${pattern}
+          )
+      )`,
+      sql`EXISTS (
+        SELECT 1 FROM ${generationTasks}
+        WHERE request_payload #>> '{metadata,agent,runId}' = ${agentRuns.id}::text
+          AND (
+            ${generationTasks.id}::text ILIKE ${pattern}
+            OR ${generationTasks.providerRequestId} ILIKE ${pattern}
+          )
+      )`,
     );
     if (searchFilter) filters.push(searchFilter);
   }
@@ -228,6 +255,7 @@ function buildSummary(
     id: row.id,
     status: agentRunStatusSchema.parse(row.status),
     model: row.model,
+    requestId: row.requestId,
     selectedSkillId: row.selectedSkillId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

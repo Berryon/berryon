@@ -13,6 +13,7 @@ interface StartAgentRunInput {
   projectId: string;
   userId: string;
   model: string;
+  requestId?: string;
   selectedSkillId: string | null;
   userMessage: PersistedMessageInput;
   assistantCompletion?: PersistedMessageInput;
@@ -34,6 +35,9 @@ interface FailAgentRunInput {
   projectId: string;
   userId: string;
   message: string;
+  code?: string;
+  retryable?: boolean;
+  assistantSegments?: AgentMessageSegment[];
 }
 
 export type FinalizeAgentRunResult =
@@ -112,6 +116,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
         assistantMessageId,
         selectedSkillId: input.selectedSkillId,
         model: input.model,
+        requestId: input.requestId,
         ...(input.requestSnapshot ? { requestSnapshot: input.requestSnapshot } : {}),
       })
       .returning({ id: agentRuns.id });
@@ -197,29 +202,43 @@ export async function finalizeAgentRun(
 }
 
 export async function failAgentRun(input: FailAgentRunInput): Promise<FailAgentRunResult> {
-  return db.transaction(async (tx) => {
-    const [existingRun] = await tx
-      .update(agentRuns)
-      .set({ status: "failed", updatedAt: new Date() })
-      .where(
-        and(
-          eq(agentRuns.id, input.runId),
-          eq(agentRuns.projectId, input.projectId),
-          eq(agentRuns.userId, input.userId),
-        ),
-      )
-      .returning({ id: agentRuns.id });
+  const finalization = await finalizeAgentRun({
+    runId: input.runId,
+    projectId: input.projectId,
+    userId: input.userId,
+    status: "failed",
+    assistantSegments: input.assistantSegments ?? [],
+  });
+  if (finalization.status === "deleted") return { status: "deleted" };
 
-    if (!existingRun) return { status: "deleted" };
-
-    await tx.insert(agentEvents).values({
+  const lastText = input.assistantSegments
+    ?.filter((segment) => segment.type === "text")
+    .at(-1)?.content;
+  const failureText = lastText === `Error: ${input.message}` ? lastText : undefined;
+  await db.insert(agentEvents).values([
+    ...(failureText
+      ? [
+          {
+            runId: input.runId,
+            projectId: input.projectId,
+            userId: input.userId,
+            type: "text_segment" as const,
+            payload: { role: "assistant" as const, text: failureText },
+          },
+        ]
+      : []),
+    {
       runId: input.runId,
       projectId: input.projectId,
       userId: input.userId,
       type: "error",
-      payload: { message: input.message, retryable: true },
-    });
+      payload: {
+        message: input.message,
+        ...(input.code ? { code: input.code } : {}),
+        retryable: input.retryable ?? true,
+      },
+    },
+  ]);
 
-    return { status: "failed" };
-  });
+  return { status: "failed" };
 }

@@ -11,6 +11,7 @@ import {
   safeUpdateShape,
 } from "../safe-tldraw";
 import { type ImageMeta, sanitizeMeta } from "./sanitize";
+import { buildSupersededShapeUpdates } from "./superseded-shapes";
 
 // Update placeholder shape with real image (from URL)
 export const updatePlaceholderWithImage = async (
@@ -64,6 +65,9 @@ export const updatePlaceholderWithImage = async (
     modelId: currentMeta.modelId,
     modelName: currentMeta.modelName,
     prompt: currentMeta.prompt,
+    artifactIntent: currentMeta.artifactIntent,
+    supersedesShapeIds: currentMeta.supersedesShapeIds,
+    supersededByShapeId: currentMeta.supersededByShapeId,
     aspectRatio: currentMeta.aspectRatio
       ? normalizeAspectRatio(currentMeta.aspectRatio)
       : currentMeta.aspectRatio,
@@ -92,7 +96,7 @@ export const updatePlaceholderWithImage = async (
       : newMeta;
 
   // Update shape with new asset and meta
-  safeUpdateShape(editor, {
+  const updated = safeUpdateShape(editor, {
     id: shapeId as TLShapeId,
     type: "image",
     props: {
@@ -100,6 +104,15 @@ export const updatePlaceholderWithImage = async (
     },
     meta: resolvedMeta,
   });
+  if (updated) {
+    for (const update of buildSupersededShapeUpdates(
+      editor,
+      currentMeta.supersedesShapeIds,
+      shapeId,
+    )) {
+      safeUpdateShape(editor, update);
+    }
+  }
 };
 
 // Update placeholder shape with video result.

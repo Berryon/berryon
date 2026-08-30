@@ -1,9 +1,11 @@
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
+import { requestCanvasSave } from "@/lib/canvas-events";
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor, useValue } from "tldraw";
+import { getExpandedScriptHeight } from "./script-auto-height";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 import "./script-editor/script-editor.css";
 import { useScriptEditor } from "./script-editor/use-script-editor";
@@ -20,6 +22,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState(title);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const previousContentRef = useRef(content);
 
   const isSelected = useValue(
     "isSelected",
@@ -85,6 +88,24 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     onUpdate: handleContentUpdate,
   });
 
+  useEffect(() => {
+    if (previousContentRef.current === content) return;
+    previousContentRef.current = content;
+    const frame = requestAnimationFrame(() => {
+      const element = contentRef.current;
+      if (!element) return;
+      const nextHeight = getExpandedScriptHeight(h, element.clientHeight, element.scrollHeight);
+      if (nextHeight === h) return;
+      tldrawEditor.updateShape<TLScriptShape>({
+        id: shape.id,
+        type: shape.type,
+        props: { h: nextHeight },
+      });
+      requestCanvasSave();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [content, h, shape.id, shape.type, tldrawEditor]);
+
   // Register/unregister tiptap editor in global map for toolbar access
   useEffect(() => {
     if (tiptapEditor) {
@@ -117,6 +138,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     >
       {/* Scene header — in-card, screenplay style */}
       <div
+        data-script-header
         className="shrink-0 border-b border-border/60 px-5 pb-2 pt-3"
         style={{ pointerEvents: "all" }}
         onPointerDown={(e) => e.stopPropagation()}
@@ -156,6 +178,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: content area only focuses the editor when clicking empty space */}
         <div
           ref={contentRef}
+          data-script-content
           className="h-full overflow-y-auto overscroll-contain px-5 py-4"
           onClick={(e) => {
             // Click on empty area (not on tiptap content) → focus editor at end

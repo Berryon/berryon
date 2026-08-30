@@ -10,6 +10,7 @@ import {
   agentMessageSegmentSchema,
   agentRunStatusSchema,
   agentToolStatusEventSchema,
+  committedConstraintsSchema,
 } from "./agent";
 
 const baseEvent = {
@@ -37,6 +38,16 @@ describe("agent run status schema", () => {
 });
 
 describe("agent event schemas", () => {
+  it("requires bounded non-empty committed constraints", () => {
+    expect(
+      committedConstraintsSchema.parse({
+        preserve: [" cobalt blue "],
+        avoid: [" pastel pink "],
+      }),
+    ).toEqual({ preserve: ["cobalt blue"], avoid: ["pastel pink"] });
+    expect(committedConstraintsSchema.safeParse({ preserve: [], avoid: [] }).success).toBe(false);
+  });
+
   it("validates ordered composer content with a request-wide reference limit", () => {
     expect(
       agentComposerContentSchema.parse([
@@ -178,6 +189,7 @@ describe("agent event schemas", () => {
         error: "Fallback server message",
         errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
         errorDetails: { limit: 2, activeCount: 2, upgradeAvailable: true },
+        resultSummary: { shapeCount: 1 },
       },
     });
 
@@ -187,6 +199,7 @@ describe("agent event schemas", () => {
     expect(event.payload).toMatchObject({
       errorCode: "ACTIVE_GENERATION_LIMIT_REACHED",
       errorDetails: { activeCount: 2 },
+      resultSummary: { shapeCount: 1 },
     });
   });
 

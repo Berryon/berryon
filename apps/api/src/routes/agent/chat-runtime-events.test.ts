@@ -357,7 +357,7 @@ describe("Agent chat runtime events", () => {
     }>;
     expect(runs).toHaveLength(1);
     expect(runs[0].status).toBe("failed");
-    expect(runs[0].assistant_message_id).toBeNull();
+    expect(runs[0].assistant_message_id).not.toBeNull();
 
     const events = (await database.execute(sql`
       SELECT type, payload
@@ -365,8 +365,12 @@ describe("Agent chat runtime events", () => {
       WHERE run_id = ${runs[0].id}
       ORDER BY sequence ASC
     `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
-    expect(events.map((event) => event.type)).toEqual(["text_segment", "error"]);
-    expect(events[1].payload).toMatchObject({
+    expect(events.map((event) => event.type)).toEqual(["text_segment", "text_segment", "error"]);
+    expect(events[1].payload).toEqual({
+      role: "assistant",
+      text: "Error: Provider disconnected",
+    });
+    expect(events[2].payload).toMatchObject({
       message: "Provider disconnected",
       retryable: true,
     });

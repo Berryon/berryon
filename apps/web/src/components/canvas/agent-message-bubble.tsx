@@ -34,6 +34,7 @@ import {
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
 import { GenerationTaskResultImage } from "./generation-task-result-image";
+import { GenerationTaskRetryButton } from "./generation-task-retry-button";
 import { MediaPlaceholder } from "./media-placeholder";
 import { downloadTaskResult } from "./task-center/task-center-utils";
 import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
@@ -212,6 +213,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
   const isVideo = task.mediaType === "video";
   const isActive = task.status === "queued" || task.status === "running";
+  const canRetry = task.status === "failed" || task.status === "cancelled";
   const title = t(isVideo ? "chat.generationTask.videoTitle" : "chat.generationTask.imageTitle");
   const statusLabel = t(`chat.generationTask.status.${task.status}`);
   const results = task.results ?? [];
@@ -309,6 +311,8 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
           {task.error || t("chat.generationTask.failedFallback")}
         </p>
       ) : null}
+
+      {canRetry ? <GenerationTaskRetryButton taskId={task.taskId} /> : null}
 
       {task.prompt ? <GenerationPromptPopover prompt={task.prompt} /> : null}
       <TaskResultPreviewDialog

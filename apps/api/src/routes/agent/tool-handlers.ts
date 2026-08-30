@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { type GenerationTaskMetadata, getVideoModelConfig } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
@@ -6,21 +7,23 @@ import {
 } from "../../lib/generation-task-service";
 import { resolveAgentImageRequestDefaults } from "./generation-defaults";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
+import { shouldPreserveArrangeShapeSizes } from "./required-tool-intent";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(
   stream: SSEStream,
   action: Record<string, unknown>,
   ctx: Parameters<AgentToolHandler>[2],
-  toolCallId: string,
+  tool: Parameters<AgentToolHandler>[0],
 ): Promise<void> {
+  await ctx.beforeCanvasActionDispatch?.(tool);
   await stream.writeSSE({
     event: "action",
     data: JSON.stringify({
       ...action,
       runId: ctx.runId,
       projectId: ctx.projectId,
-      toolCallId,
+      toolCallId: tool.toolUseId,
     }),
   });
 }
@@ -48,10 +51,12 @@ function buildAgentTaskMetadata(
   ctx: Parameters<AgentToolHandler>[2],
   toolCallId: string,
   toolName: string,
+  artifact?: GenerationTaskMetadata["agentArtifact"],
 ): GenerationTaskMetadata {
   return {
     ...metadata,
     agent: { runId: ctx.runId, toolCallId, toolName },
+    ...(artifact ? { agentArtifact: artifact } : {}),
   };
 }
 
@@ -68,6 +73,13 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
   const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
+  const artifactIntent =
+    typeof tool.input.artifactIntent === "string" ? tool.input.artifactIntent : undefined;
+  const supersedesShapeIds =
+    allowsArtifactSupersession(ctx.userMessage) && Array.isArray(tool.input.supersedesShapeIds)
+      ? tool.input.supersedesShapeIds.filter((id): id is string => typeof id === "string")
+      : [];
+  const artifact = artifactIntent ? { intent: artifactIntent, supersedesShapeIds } : undefined;
 
   try {
     const task = await submitGenerationTask(
@@ -85,7 +97,13 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
           referenceImages: compiled.referenceImages,
           ...imageDefaults,
         },
-        metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_image"),
+        metadata: buildAgentTaskMetadata(
+          compiled.metadata,
+          ctx,
+          tool.toolUseId,
+          "generate_image",
+          artifact,
+        ),
       },
       { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
     );
@@ -104,6 +122,8 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         prompt: compiled.prompt,
         aspectRatio: imageDefaults.aspectRatio,
         outputCount: imageDefaults.numberOfImages,
+        artifactIntent,
+        supersedesShapeIds,
       }),
     });
 
@@ -141,6 +161,13 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     };
   }
 };
+
+function allowsArtifactSupersession(userMessage: string | undefined) {
+  if (!userMessage) return false;
+  return /(?:精炼|修订|重做|替换|取代|迭代|改.{0,8}(?:一版|这版|当前版本|原图)|基于.{0,24}(?:再|新).{0,8}版)|\b(?:refine|revise|replace|redo|rework|iterate|new version|another version|updated version)\b/i.test(
+    userMessage,
+  );
+}
 
 export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) => {
   const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
@@ -228,114 +255,29 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
   }
 };
 
-export const handleCreateCharacter: AgentToolHandler = async (tool, stream, ctx) => {
-  const name = String(tool.input.name || "");
-  const compiled = compileGenerationContext({
-    prompt: String(tool.input.imagePrompt || ""),
-    referenceImages: ctx.referenceImages,
-    brandContext: ctx.brandContext,
-    moodboardContext: ctx.moodboardContext,
-    referenceLimit: 14,
-  });
-  const model = resolveAgentImageModel(undefined, ctx.generationOverrides);
-  const aspectRatio = String(tool.input.aspectRatio || "3:4");
-  const imageSize = "1K";
-  const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio);
-
-  try {
-    const task = await submitGenerationTask(
-      {
-        type: "image_generate",
-        userId: ctx.userId,
-        projectId: ctx.projectId,
-        aiService: ctx.aiService,
-        source: "agent",
-        request: {
-          projectId: ctx.projectId,
-          prompt: compiled.prompt,
-          imageSize: imageSize as "1K",
-          model,
-          referenceImages: compiled.referenceImages,
-          ...imageDefaults,
-        },
-        metadata: buildAgentTaskMetadata(
-          compiled.metadata,
-          ctx,
-          tool.toolUseId,
-          "create_character",
-        ),
-      },
-      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
-    );
-
-    await emitActionStatus(stream, "create_character", "创建角色", "pending", {
-      taskId: task.id,
-    });
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "generation_task_submitted",
-        taskId: task.id,
-        projectId: ctx.projectId,
-        mediaType: "image",
-        status: task.status,
-        prompt: compiled.prompt,
-        aspectRatio: imageDefaults.aspectRatio,
-        outputCount: imageDefaults.numberOfImages,
-        name,
-      }),
-    });
-
-    ctx.toolResultTexts.push({
-      toolCallId: tool.toolUseId,
-      text: `[create_character] taskId=${task.id} — Generation task submitted for character "${name}".`,
-    });
-    return {
-      status: "pending",
-      taskId: task.id,
-      generationTask: {
-        taskId: task.id,
-        mediaType: "image",
-        status: task.status,
-        prompt: compiled.prompt,
-        aspectRatio: imageDefaults.aspectRatio,
-        name,
-      },
-    };
-  } catch (error) {
-    const failure = getGenerationSubmissionFailure(
-      error,
-      "Failed to submit character generation task",
-    );
-    await emitActionStatus(stream, "create_character", "角色创建失败", "error", {
-      error: failure.message,
-      errorCode: failure.code,
-      errorDetails: failure.details,
-    });
-    ctx.toolResultTexts.push({
-      toolCallId: tool.toolUseId,
-      text: `[create_character] Error: ${failure.message}`,
-    });
-    return {
-      status: "error",
-      error: failure.message,
-      errorCode: failure.code,
-      errorDetails: failure.details,
-    };
-  }
-};
-
 export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) => {
+  const shapeId = `shape:${randomUUID()}`;
   await emitCanvasAction(
     stream,
     {
       _type: "create_script",
+      shapeId,
       title: String(tool.input.title || ""),
       content: String(tool.input.content || ""),
+      primaryArtifact:
+        typeof tool.input.primaryArtifact === "string" ? tool.input.primaryArtifact : undefined,
+      committedIdentity:
+        typeof tool.input.committedIdentity === "string" ? tool.input.committedIdentity : undefined,
+      committedConstraints:
+        tool.input.committedConstraints &&
+        typeof tool.input.committedConstraints === "object" &&
+        !Array.isArray(tool.input.committedConstraints)
+          ? tool.input.committedConstraints
+          : undefined,
       position: tool.input.position as { x: number; y: number } | undefined,
     },
     ctx,
-    tool.toolUseId,
+    tool,
   );
   await emitActionStatus(
     stream,
@@ -351,17 +293,26 @@ export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) =>
 };
 
 export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) => {
+  const append = ctx.updateScriptMode === "append" || tool.input.mode === "append";
   await emitCanvasAction(
     stream,
     {
       _type: "update_script",
       shapeId: String(tool.input.shapeId || ""),
-      title: tool.input.title != null ? String(tool.input.title) : undefined,
+      title: !append && tool.input.title != null ? String(tool.input.title) : undefined,
       content: tool.input.content != null ? String(tool.input.content) : undefined,
-      mode: ctx.updateScriptMode ?? (tool.input.mode === "append" ? "append" : undefined),
+      mode: append ? "append" : undefined,
+      committedIdentity:
+        typeof tool.input.committedIdentity === "string" ? tool.input.committedIdentity : undefined,
+      committedConstraints:
+        tool.input.committedConstraints &&
+        typeof tool.input.committedConstraints === "object" &&
+        !Array.isArray(tool.input.committedConstraints)
+          ? tool.input.committedConstraints
+          : undefined,
     },
     ctx,
-    tool.toolUseId,
+    tool,
   );
   await emitActionStatus(stream, "update_script", "更新脚本", "dispatched");
   ctx.toolResultTexts.push({
@@ -381,7 +332,7 @@ export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
       y: Number(tool.input.y ?? 0),
     },
     ctx,
-    tool.toolUseId,
+    tool,
   );
   await emitActionStatus(stream, "move_shape", "移动元素", "dispatched");
   ctx.toolResultTexts.push({
@@ -399,7 +350,7 @@ export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => 
       shapeId: String(tool.input.shapeId || ""),
     },
     ctx,
-    tool.toolUseId,
+    tool,
   );
   await emitActionStatus(stream, "delete_shape", "删除元素", "dispatched");
   ctx.toolResultTexts.push({
@@ -417,7 +368,7 @@ export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => 
       shapeIds: (tool.input.shapeIds as string[]) || [],
     },
     ctx,
-    tool.toolUseId,
+    tool,
   );
   await emitActionStatus(stream, "select_shape", "选中元素", "dispatched");
   ctx.toolResultTexts.push({
@@ -434,10 +385,12 @@ export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) =
       _type: "arrange_shapes",
       layout: String(tool.input.layout || "grid"),
       gap: tool.input.gap != null ? Number(tool.input.gap) : undefined,
+      fitContent: !shouldPreserveArrangeShapeSizes(ctx.userMessage ?? ""),
+      includeSuperseded: tool.input.includeSuperseded === true,
       positions: (tool.input.positions as unknown[]) || [],
     },
     ctx,
-    tool.toolUseId,
+    tool,
   );
   await emitActionStatus(
     stream,

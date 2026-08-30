@@ -42,7 +42,7 @@ export function useScriptEditor({ content, editable, onUpdate }: UseScriptEditor
     }
     const currentMarkdown = getMarkdown(editor);
     if (currentMarkdown !== content) {
-      editor.commands.setContent(content);
+      editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [editor, content]);
 

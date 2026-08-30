@@ -1,10 +1,18 @@
+import type { AgentToolDefinition } from "@repo/shared";
 import { zodSchema } from "ai";
 import type { AgentModelTool, AgentModelToolInputSchema } from "../../lib/agent-model/types";
-import { agentToolDefinitions } from "./tool-definitions";
+import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 
-export async function buildAgentTools(): Promise<AgentModelTool[]> {
+export async function buildAgentTools(
+  options: {
+    includeV2CanvasTools?: boolean;
+  } = {},
+): Promise<AgentModelTool[]> {
+  const definitions = options.includeV2CanvasTools
+    ? [...agentToolDefinitions, ...agentV2ToolDefinitions]
+    : agentToolDefinitions;
   return Promise.all(
-    agentToolDefinitions.map(async (tool) => ({
+    definitions.map(async (tool) => ({
       name: tool.name,
       description: tool.description,
       inputSchema: await buildInputSchema(tool.name, tool.inputSchema),
@@ -15,7 +23,7 @@ export async function buildAgentTools(): Promise<AgentModelTool[]> {
 
 async function buildInputSchema(
   toolName: string,
-  inputSchema: (typeof agentToolDefinitions)[number]["inputSchema"],
+  inputSchema: AgentToolDefinition["inputSchema"],
 ): Promise<AgentModelToolInputSchema> {
   const generated = await zodSchema(inputSchema).jsonSchema;
   if (!generated || typeof generated !== "object" || generated.type !== "object") {

@@ -121,10 +121,9 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
  */
 export async function deleteFromR2(key: string): Promise<void> {
   const client = getR2Client();
-  const config = getR2Config();
 
   const command = new DeleteObjectCommand({
-    Bucket: config.bucketName,
+    Bucket: resolveR2Bucket(key),
     Key: key,
   });
 

@@ -22,9 +22,11 @@ function collectVideoAspectRatios(): string[] {
 
 export function buildImageDescription(): string {
   const lines = [
-    "Generate an AI image and place it on the canvas. Call this tool immediately when the user asks to create, draw, or generate an image — an explicit generation request is a direct command, never defer it or promise it without calling this tool. Ask a clarifying question first only when critical details (subject, style, or format) are genuinely missing.",
+    "Generate an AI image and place it on the canvas. Call this tool immediately when the user asks to create, draw, or generate an image and the exact deliverable is resolved. Ask a clarifying question first when critical details are missing.",
     "",
-    'When the user attached reference images, they are automatically passed to the model as input images in the same order as they appear in the user message (the first attached image is input image 1, the second is input image 2, and so on). The prompt must describe only the requested change (what to add, remove, replace, or keep) and must refer to references positionally (e.g. "the first reference image", "the second reference image"). Never use @-label syntax in the prompt, and never re-describe content that already exists in a reference image (colors, materials, composition, subject details) — the image itself already preserves that content.',
+    'The prompt must name one exact deliverable and intended use. A reference such as "this", "that", "it", or "the direction" does not select one candidate when earlier discussion still contains two or more materially different deliverables. Never choose by list order or personal preference; ask which deliverable before calling this paid tool.',
+    "",
+    "When the user attached reference images, they are automatically passed to the model as input images in the same order as they appear in the user message (the first attached image is input image 1, the second is input image 2, and so on). Refer to each input positionally and state its role. Structure the prompt as exact deliverable and transformation, key details, requested changes, critical invariants, then composition and style. Never use @-label syntax. Do not restate every visible detail, but repeat critical invariants on revisions to prevent drift.",
     "",
     "Available image models:",
   ];

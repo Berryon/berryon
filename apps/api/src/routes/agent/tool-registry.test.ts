@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { agentToolDefinitions } from "./tool-definitions";
+import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 import { agentToolRegistry, defineAgentTool, getAgentToolMetadata } from "./tool-registry";
 import { buildAgentTools } from "./tools";
 
@@ -57,7 +57,6 @@ describe("agent tool registry contract", () => {
     const expectedNames = [
       "generate_image",
       "generate_video",
-      "create_character",
       "create_script",
       "update_script",
       "move_shape",
@@ -66,9 +65,13 @@ describe("agent tool registry contract", () => {
       "arrange_shapes",
     ];
 
-    expect(agentToolRegistry.map((tool) => tool.name)).toEqual(expectedNames);
+    expect(agentToolRegistry.map((tool) => tool.name)).toEqual([...expectedNames, "read_canvas"]);
     expect(agentToolDefinitions.map((tool) => tool.name)).toEqual(expectedNames);
     expect((await buildAgentTools()).map((tool) => tool.name)).toEqual(expectedNames);
+    expect(agentV2ToolDefinitions.map((tool) => tool.name)).toEqual(["read_canvas"]);
+    expect(
+      (await buildAgentTools({ includeV2CanvasTools: true })).map((tool) => tool.name),
+    ).toEqual([...expectedNames, "read_canvas"]);
   });
 
   it("derives deterministic provider-neutral tool schemas from every Zod input", async () => {
@@ -108,9 +111,9 @@ describe("agent tool registry contract", () => {
     const tools = new Map((await buildAgentTools()).map((tool) => [tool.name, tool]));
     const image = tools.get("generate_image")?.inputSchema;
     const video = tools.get("generate_video")?.inputSchema;
-    const character = tools.get("create_character")?.inputSchema;
     const script = tools.get("create_script")?.inputSchema;
-    const arrange = tools.get("arrange_shapes")?.inputSchema;
+    const arrangeTool = tools.get("arrange_shapes");
+    const arrange = arrangeTool?.inputSchema;
 
     expect(image).toMatchObject({
       required: ["prompt"],
@@ -132,7 +135,6 @@ describe("agent tool registry contract", () => {
         duration: { type: "integer", exclusiveMinimum: 0, description: expect.any(String) },
       },
     });
-    expect(character?.required).toEqual(["name", "imagePrompt"]);
     expect(
       agentToolDefinitions
         .find((definition) => definition.name === "generate_image")
@@ -143,10 +145,11 @@ describe("agent tool registry contract", () => {
         data: expect.objectContaining({ aspectRatio: "1:1" }),
       }),
     );
-    expect(character?.properties).toMatchObject({
-      description: { type: "string", description: expect.any(String) },
-      tags: { type: "array", description: expect.any(String) },
-    });
+    const imagePrompt = image?.properties?.prompt as { description?: string } | undefined;
+    expect(imagePrompt?.description).toContain("exact deliverable");
+    expect(imagePrompt?.description).toContain("observable category cues");
+    expect(imagePrompt?.description).toContain("visible structure");
+    expect(imagePrompt?.description).toContain("critical invariants");
     expect(script?.properties).toMatchObject({
       position: {
         type: "object",
@@ -169,10 +172,84 @@ describe("agent tool registry contract", () => {
             shapeId: { description: expect.any(String) },
             x: { description: expect.any(String) },
             y: { description: expect.any(String) },
+            w: { description: expect.any(String) },
+            h: { description: expect.any(String) },
           },
         },
       },
     });
+    expect(arrangeTool?.description).toContain("artifactIntent");
+    expect(arrangeTool?.description).toContain("exact reading order");
+    expect(arrangeTool?.description).toContain("omit w and h");
+    expect(arrangeTool?.description).toContain("compact, centered reading group");
+    expect(arrangeTool?.description).toContain(
+      "fitting script, text, and note cards to their current content",
+    );
+  });
+
+  it("rejects no-op script updates and duplicate arrange targets", () => {
+    const updateScript = agentToolDefinitions.find(
+      (definition) => definition.name === "update_script",
+    );
+    const arrangeShapes = agentToolDefinitions.find(
+      (definition) => definition.name === "arrange_shapes",
+    );
+
+    expect(
+      updateScript?.inputSchema.safeParse({ shapeId: "shape:script", mode: "append" }).success,
+    ).toBe(false);
+    expect(
+      arrangeShapes?.inputSchema.safeParse({
+        layout: "free",
+        positions: [
+          { shapeId: "shape:image", x: 0, y: 0 },
+          { shapeId: "shape:image", x: 100, y: 0 },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts absolute or relative move destinations, but not both", () => {
+    const moveShape = agentToolDefinitions.find((definition) => definition.name === "move_shape");
+
+    expect(moveShape?.inputSchema.safeParse({ shapeId: "shape:note", x: 10, y: 20 }).success).toBe(
+      true,
+    );
+    expect(
+      moveShape?.inputSchema.safeParse({
+        shapeId: "shape:note",
+        relative: {
+          referenceShapeIds: ["shape:product", "shape:packaging"],
+          side: "above",
+          align: "center",
+          gap: 80,
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      moveShape?.inputSchema.safeParse({
+        shapeId: "shape:note",
+        x: 10,
+        y: 20,
+        relative: {
+          referenceShapeIds: ["shape:product"],
+          side: "above",
+          align: "center",
+          gap: 80,
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      moveShape?.inputSchema.safeParse({
+        shapeId: "shape:note",
+        relative: {
+          referenceShapeIds: ["note"],
+          side: "above",
+          align: "center",
+          gap: 80,
+        },
+      }).success,
+    ).toBe(false);
   });
 
   it("registers executable handlers for every current tool", () => {

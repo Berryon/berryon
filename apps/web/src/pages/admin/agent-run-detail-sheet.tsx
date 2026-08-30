@@ -153,6 +153,14 @@ function RunSummary({
           <dt className="text-muted-foreground">{t("agentConversations.detail.duration")}</dt>
           <dd className="font-mono font-medium">{formatAgentDuration(detail.run.durationMs)}</dd>
         </div>
+        {detail.run.requestId ? (
+          <div>
+            <dt className="text-muted-foreground">{t("agentConversations.detail.requestId")}</dt>
+            <dd className="truncate font-mono font-medium" title={detail.run.requestId}>
+              {detail.run.requestId}
+            </dd>
+          </div>
+        ) : null}
       </dl>
       {prompt ? (
         <p className="line-clamp-2 text-sm leading-6" title={prompt}>

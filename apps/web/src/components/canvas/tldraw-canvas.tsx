@@ -7,6 +7,7 @@ import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
+import { getArtifactShapeVisibility } from "@/lib/image-assets/superseded-shapes";
 import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
 import { hasPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
@@ -217,6 +218,8 @@ export function TldrawCanvas({
     hasInitialPendingGenerationDraftRef.current,
   );
   const hasUnsavedChangesRef = useRef(false);
+  const changeVersionRef = useRef(0);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -231,27 +234,34 @@ export function TldrawCanvas({
   }, []);
 
   const performSave = useCallback(
-    async (showToast: boolean, requestId?: string) => {
-      if (!editorRef.current) {
-        notifyCanvasSaveError(new Error("Canvas editor is not ready"), requestId);
-        return;
-      }
-      setSaveStatus("saving");
-      try {
+    (showToast: boolean, requestId?: string) => {
+      const save = saveQueueRef.current.then(async () => {
+        if (!editorRef.current) {
+          notifyCanvasSaveError(new Error("Canvas editor is not ready"), requestId);
+          return;
+        }
+        const saveVersion = changeVersionRef.current;
         const { document, session } = getSnapshot(editorRef.current.store);
-        await onSave({ document, session });
-        hasUnsavedChangesRef.current = false;
-        setSaveStatus("saved");
-        notifyCanvasSaved(requestId);
-        if (showToast) toast.success(t("page.saveSuccess"));
-        savedStatusTimerRef.current = setTimeout(() => setSaveStatus("idle"), 2000);
-      } catch (error) {
-        setSaveStatus("idle");
-        notifyCanvasSaveError(
-          error instanceof Error ? error : new Error("Canvas save failed"),
-          requestId,
-        );
-      }
+        setSaveStatus("saving");
+        try {
+          await onSave({ document, session });
+          if (changeVersionRef.current === saveVersion) {
+            hasUnsavedChangesRef.current = false;
+          }
+          setSaveStatus("saved");
+          notifyCanvasSaved(requestId);
+          if (showToast) toast.success(t("page.saveSuccess"));
+          savedStatusTimerRef.current = setTimeout(() => setSaveStatus("idle"), 2000);
+        } catch (error) {
+          setSaveStatus("idle");
+          notifyCanvasSaveError(
+            error instanceof Error ? error : new Error("Canvas save failed"),
+            requestId,
+          );
+        }
+      });
+      saveQueueRef.current = save;
+      return save;
     },
     [onSave, t],
   );
@@ -282,6 +292,7 @@ export function TldrawCanvas({
 
       const unsubscribeChanges = editor.store.listen(
         () => {
+          changeVersionRef.current += 1;
           hasUnsavedChangesRef.current = true;
           scheduleAutoSave();
         },
@@ -315,10 +326,13 @@ export function TldrawCanvas({
           });
         }
 
-        // Resize oversized shapes to fit the max size
+        // Only tldraw's native upload flow arrives without a source marker.
+        // Persisted and app-created media already have deliberate dimensions.
+        if (meta?.source) return;
+
+        // Resize oversized native uploads to fit the max size
         const maxEdge = Math.max(w, h);
         if (maxEdge <= DEFAULT_MAX_IMAGE_SIZE) return;
-        if (meta?.source === "generating" || meta?.source === "decomposing") return;
         const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
         editor.updateShape({
           id: shape.id,
@@ -434,6 +448,7 @@ export function TldrawCanvas({
         shapeUtils={customShapeUtils}
         tools={customTools}
         options={{ createTextOnCanvasDoubleClick: false }}
+        getShapeVisibility={getArtifactShapeVisibility}
         components={{ InFrontOfTheCanvas, ...tldrawErrorComponents, ...uiComponents }}
         onMount={handleMount}
       >

@@ -37,6 +37,16 @@ test("chat history owns generation submission errors so the event feed does not 
         errorCode: "MODEL_TOOL_INPUT_INVALID",
       },
     },
+    {
+      ...baseEvent,
+      id: "model-semantic-error",
+      type: "tool_status",
+      payload: {
+        toolName: "arrange_shapes",
+        status: "error",
+        errorCode: "MODEL_SUPERSEDED_SHAPE",
+      },
+    },
   ];
 
   expectEventIds(getVisibleAgentEvents(events, true), ["canvas-error"]);

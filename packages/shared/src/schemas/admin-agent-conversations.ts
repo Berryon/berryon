@@ -71,6 +71,7 @@ export const adminAgentConversationSummarySchema = z.object({
   id: z.string().uuid(),
   status: agentRunStatusSchema,
   model: z.string().nullable(),
+  requestId: z.string().nullable().optional(),
   selectedSkillId: z.string().nullable(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,

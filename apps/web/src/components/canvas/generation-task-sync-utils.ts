@@ -1,5 +1,11 @@
 import { readGenerationBinding } from "@/lib/generation-binding";
-import type { AgentMediaResultEvent, GenerationTaskSummary } from "@repo/shared";
+import {
+  type AgentMediaResultEvent,
+  type GenerationTaskAgentOrigin,
+  type GenerationTaskSummary,
+  extractImageTaskPayload,
+  extractVideoTaskPayload,
+} from "@repo/shared";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 
 type ResolutionStatus = Extract<
@@ -33,6 +39,21 @@ export function getGenerationTaskPollDelayMs(consecutiveFailures: number): numbe
 
 const isVideoTask = (task: GenerationTaskSummary): boolean =>
   task.type === "video_generate" || task.type === "video_edit";
+
+export function getGenerationTaskAgentOrigin(
+  task: GenerationTaskSummary,
+): GenerationTaskAgentOrigin | null {
+  if (task.source !== "agent") return null;
+
+  try {
+    const tagged = isVideoTask(task)
+      ? extractVideoTaskPayload(task.requestPayload)
+      : extractImageTaskPayload(task.requestPayload);
+    return tagged.metadata?.agent ?? null;
+  } catch {
+    return null;
+  }
+}
 
 function getTaskOperation(task: GenerationTaskSummary): string | null {
   const payload = task.requestPayload;

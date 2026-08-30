@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
+import { agentContextSchema } from "@repo/shared";
 import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -15,6 +17,14 @@ const actionAckSchema = z.object({
   toolCallId: z.string().min(1),
   success: z.boolean(),
   error: z.string().max(500).optional(),
+  canvasContext: agentContextSchema.optional(),
+  canvasChange: z
+    .object({
+      action: z.enum(["create", "update", "delete"]),
+      shapeIds: z.array(z.string().min(1).max(4_000)).min(1).max(16),
+      taskId: z.string().uuid().optional(),
+    })
+    .optional(),
 });
 
 const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema), async (c) => {
@@ -56,14 +66,6 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
     if (row.type !== "tool_status") return false;
     return (row.payload as { toolCallId?: unknown }).toolCallId === input.toolCallId;
   });
-  const latestStatus = statuses.at(-1)?.payload as { status?: unknown } | undefined;
-  if (latestStatus?.status === "success" || latestStatus?.status === "error") {
-    return ok(c, { status: latestStatus.status });
-  }
-  if (latestStatus?.status !== "dispatched") {
-    return errors.badRequest(c, "Canvas action is not awaiting confirmation");
-  }
-
   const callPayload = toolCall.payload as {
     toolCallId: string;
     toolName: string;
@@ -71,41 +73,87 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
     input?: unknown;
     costsCredits?: boolean;
   };
-  const status = input.success ? "success" : "error";
-  await db.transaction(async (tx) => {
-    await tx.insert(agentEvents).values({
-      runId: input.runId,
-      projectId: input.projectId,
-      userId: session.user.id,
-      type: "tool_status",
-      payload: {
-        toolCallId: input.toolCallId,
-        toolName: callPayload.toolName,
-        status,
-        labelKey: callPayload.labelKey,
-        error: input.success ? undefined : input.error || "Canvas action failed",
-        mutatesCanvas: true,
-        costsCredits: callPayload.costsCredits,
-      },
-    });
-    if (!input.success) return;
+  if (input.canvasChange && !input.success) {
+    return errors.badRequest(c, "Failed actions cannot report a canvas change");
+  }
+  if (
+    input.canvasContext &&
+    (!input.success || !["move_shape", "arrange_shapes"].includes(callPayload.toolName))
+  ) {
+    return errors.badRequest(c, "Canvas observation does not match the dispatched tool");
+  }
+  const suppliedCanvasChange = validateCanvasChange(
+    input.canvasChange,
+    callPayload.toolName,
+    callPayload.toolCallId,
+    statuses,
+  );
+  if (input.canvasChange && !suppliedCanvasChange) {
+    return errors.badRequest(c, "Canvas change does not match the dispatched tool");
+  }
+  const derivedCanvasChange = input.success
+    ? buildCanvasChangePayload(
+        {
+          toolUseId: callPayload.toolCallId,
+          name: callPayload.toolName,
+          input: toRecord(callPayload.input),
+        },
+        { status: "success" },
+      )
+    : null;
+  const canvasChange = suppliedCanvasChange ?? derivedCanvasChange;
+  const latestStatus = statuses.at(-1)?.payload as { status?: unknown } | undefined;
+  const terminalStatus =
+    latestStatus?.status === "success" || latestStatus?.status === "error"
+      ? latestStatus.status
+      : null;
+  if (!terminalStatus && latestStatus?.status !== "dispatched") {
+    return errors.badRequest(c, "Canvas action is not awaiting confirmation");
+  }
 
-    const canvasChange = buildCanvasChangePayload(
-      {
-        toolUseId: callPayload.toolCallId,
-        name: callPayload.toolName,
-        input: toRecord(callPayload.input),
-      },
-      { status: "success" },
-    );
+  const status = terminalStatus ?? (input.success ? "success" : "error");
+  await db.transaction(async (tx) => {
+    if (!terminalStatus) {
+      await tx
+        .insert(agentEvents)
+        .values({
+          id: buildAckEventId("status", input.runId, input.toolCallId),
+          runId: input.runId,
+          projectId: input.projectId,
+          userId: session.user.id,
+          type: "tool_status",
+          payload: {
+            toolCallId: input.toolCallId,
+            toolName: callPayload.toolName,
+            status,
+            labelKey: callPayload.labelKey,
+            error: input.success ? undefined : input.error || "Canvas action failed",
+            mutatesCanvas: true,
+            costsCredits: callPayload.costsCredits,
+            canvasContext: input.success ? input.canvasContext : undefined,
+          },
+        })
+        .onConflictDoNothing({ target: agentEvents.id });
+    }
     if (canvasChange) {
-      await tx.insert(agentEvents).values({
-        runId: input.runId,
-        projectId: input.projectId,
-        userId: session.user.id,
-        type: "canvas_change",
-        payload: canvasChange,
-      });
+      await tx
+        .insert(agentEvents)
+        .values({
+          id: buildAckEventId(
+            "canvas",
+            input.runId,
+            input.toolCallId,
+            canvasChange.taskId ?? "",
+            canvasChange.action,
+            ...[...canvasChange.shapeIds].sort(),
+          ),
+          runId: input.runId,
+          projectId: input.projectId,
+          userId: session.user.id,
+          type: "canvas_change",
+          payload: canvasChange,
+        })
+        .onConflictDoNothing({ target: agentEvents.id });
     }
   });
 
@@ -116,6 +164,37 @@ function toRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+function validateCanvasChange(
+  change: z.infer<typeof actionAckSchema>["canvasChange"],
+  toolName: string,
+  toolCallId: string,
+  statuses: Array<{ payload: unknown }>,
+) {
+  if (!change) return null;
+  if (toolName === "create_script") {
+    return change.action === "create" && !change.taskId ? { ...change, toolCallId } : null;
+  }
+  if (toolName !== "generate_image" && toolName !== "generate_video") return null;
+  if (!change.taskId || (change.action !== "update" && change.action !== "delete")) return null;
+  const hasTask = statuses.some(
+    ({ payload }) =>
+      toRecord(payload).taskId === change.taskId &&
+      typeof toRecord(payload).toolCallId === "string",
+  );
+  return hasTask ? { ...change, toolCallId } : null;
+}
+
+function buildAckEventId(...parts: string[]): string {
+  const bytes = createHash("sha256")
+    .update(JSON.stringify(["agent-action-ack:v1", ...parts]))
+    .digest()
+    .subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export default actionsRoute;

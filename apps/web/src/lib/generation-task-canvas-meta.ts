@@ -34,6 +34,8 @@ interface TaskCanvasDetails {
   sourceVideoUrl?: string;
   outputCount: number;
   moodboard?: GenerationTaskMoodboardMetadata;
+  artifactIntent?: string;
+  supersedesShapeIds?: string[];
 }
 
 interface BuildCanvasMetaOptions {
@@ -77,6 +79,8 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
       resolution: typeof payload.resolution === "string" ? payload.resolution : undefined,
       outputCount: 1,
       moodboard: tagged.metadata?.moodboard,
+      artifactIntent: tagged.metadata?.agentArtifact?.intent,
+      supersedesShapeIds: tagged.metadata?.agentArtifact?.supersedesShapeIds,
     };
   }
 
@@ -122,6 +126,8 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
       midjourneyOptions: payload.midjourneyOptions,
       outputCount: payload.numberOfImages ?? 1,
       moodboard: tagged.metadata?.moodboard,
+      artifactIntent: tagged.metadata?.agentArtifact?.intent,
+      supersedesShapeIds: tagged.metadata?.agentArtifact?.supersedesShapeIds,
     };
   }
 
@@ -198,6 +204,10 @@ export function buildPlaceholderOptionsFromTask(
     imageSize: details.imageSize,
     mediaType: details.mediaType,
     source: "generating",
+    ...(details.artifactIntent ? { artifactIntent: details.artifactIntent } : {}),
+    ...(details.supersedesShapeIds?.length
+      ? { supersedesShapeIds: details.supersedesShapeIds }
+      : {}),
     ...(details.quality ? { quality: details.quality } : {}),
     ...(details.requestedWidth ? { requestedWidth: details.requestedWidth } : {}),
     ...(details.requestedHeight ? { requestedHeight: details.requestedHeight } : {}),
@@ -236,6 +246,8 @@ export function buildCanvasMetaFromTaskResult(
     resolution: details.resolution,
     sourceVideoUrl: details.sourceVideoUrl,
     moodboard: details.moodboard,
+    artifactIntent: details.artifactIntent,
+    supersedesShapeIds: details.supersedesShapeIds,
     generatedAt: Date.now(),
   });
 

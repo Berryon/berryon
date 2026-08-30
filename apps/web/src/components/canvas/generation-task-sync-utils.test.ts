@@ -5,6 +5,7 @@ import * as generationTaskSyncUtils from "./generation-task-sync-utils";
 import {
   collectPendingGenerationBindings,
   getAgentMediaResultEventsForTask,
+  getGenerationTaskAgentOrigin,
   getGenerationTaskResolutionToasts,
   getResultForBinding,
 } from "./generation-task-sync-utils";
@@ -275,6 +276,41 @@ test("getAgentMediaResultEventsForTask ignores non-agent or unresolved tasks", (
       "run-1",
     ),
     [],
+  );
+});
+
+test("getGenerationTaskAgentOrigin reads correlated image and video task metadata", () => {
+  const agent = {
+    runId: "22222222-2222-4222-8222-222222222222",
+    toolCallId: "tool-image",
+    toolName: "generate_image",
+  };
+  const imageTask = createTask(TASK_DONE, {
+    source: "agent",
+    requestPayload: {
+      operation: "generate",
+      metadata: { agent },
+      payload: { prompt: "Camera paperweight" },
+    },
+  });
+  const videoTask = createTask(TASK_SUCCEEDED, {
+    source: "agent",
+    type: "video_generate",
+    requestPayload: {
+      operation: "video_generate",
+      metadata: { agent: { ...agent, toolName: "generate_video" } },
+      payload: { prompt: "Slow orbit" },
+    },
+  });
+
+  assert.deepEqual(getGenerationTaskAgentOrigin(imageTask), agent);
+  assert.deepEqual(getGenerationTaskAgentOrigin(videoTask), {
+    ...agent,
+    toolName: "generate_video",
+  });
+  assert.equal(
+    getGenerationTaskAgentOrigin(createTask(TASK_FAILED, { source: "agent", requestPayload: {} })),
+    null,
   );
 });
 

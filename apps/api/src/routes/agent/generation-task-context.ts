@@ -18,10 +18,12 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
       id: generationTasks.id,
       type: generationTasks.type,
       status: generationTasks.status,
+      executionPhase: generationTasks.executionPhase,
       source: generationTasks.source,
       requestPayload: generationTasks.requestPayload,
       providerModel: generationTasks.providerModel,
       results: generationTasks.results,
+      errorCode: generationTasks.errorCode,
       updatedAt: generationTasks.updatedAt,
     })
     .from(generationTasks)
@@ -40,9 +42,12 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
       id: row.id,
       type: row.type,
       status: row.status,
+      executionPhase: row.executionPhase ?? undefined,
       source: row.source,
       prompt: readTaskPrompt(row.requestPayload),
+      artifactIntent: readTaskArtifactIntent(row.requestPayload),
       model: row.providerModel,
+      errorCode: row.errorCode ?? undefined,
       resultCount: row.results?.length ?? 0,
       updatedAt: row.updatedAt.toISOString(),
     })),
@@ -59,6 +64,13 @@ function readTaskPrompt(value: unknown): string | undefined {
   const payload = toRecord(value);
   const nestedPayload = toRecord(payload.payload);
   return pickString(payload.prompt, nestedPayload.prompt);
+}
+
+function readTaskArtifactIntent(value: unknown): string | undefined {
+  const payload = toRecord(value);
+  const metadata = toRecord(payload.metadata);
+  const artifact = toRecord(metadata.agentArtifact);
+  return pickString(artifact.intent);
 }
 
 function toRecord(value: unknown): Record<string, unknown> {

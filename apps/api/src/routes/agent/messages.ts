@@ -10,9 +10,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
 import { agentMessages, agentRuns, projectAgentMemories } from "../../db/schema";
+import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
+import { deleteAgentRequestSnapshot, isAgentRequestSnapshotRef } from "./agent-log-store";
 import {
   AGENT_MESSAGE_PAGE_LIMIT_MAX,
   type AgentMessagePageCursor,
@@ -50,6 +52,7 @@ const querySchema = z.object({
 });
 
 const messagesRoute = new Hono();
+const messagesLogger = appLogger.child({ component: "agent-messages" });
 
 // GET / — Fetch chat history for a project
 messagesRoute.get("/", async (c) => {
@@ -94,7 +97,7 @@ messagesRoute.delete("/", async (c) => {
     const deletedRuns = await tx
       .delete(agentRuns)
       .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, session.user.id)))
-      .returning({ id: agentRuns.id });
+      .returning({ id: agentRuns.id, requestSnapshot: agentRuns.requestSnapshot });
 
     const deletedMessages = await tx
       .delete(agentMessages)
@@ -104,10 +107,26 @@ messagesRoute.delete("/", async (c) => {
     return {
       deleted: deletedMessages.length,
       deletedRuns: deletedRuns.length,
+      requestSnapshots: deletedRuns
+        .map((run) => run.requestSnapshot)
+        .filter(isAgentRequestSnapshotRef),
     };
   });
 
-  return ok(c, result);
+  const deletions = await Promise.allSettled(
+    result.requestSnapshots.map(deleteAgentRequestSnapshot),
+  );
+  const failedSnapshotDeletes = deletions.filter(
+    (deletion) => deletion.status === "rejected",
+  ).length;
+  if (failedSnapshotDeletes > 0) {
+    messagesLogger.warn(
+      { projectId, failedSnapshotDeletes },
+      "failed to delete agent request snapshots",
+    );
+  }
+
+  return ok(c, { deleted: result.deleted, deletedRuns: result.deletedRuns });
 });
 
 function sanitizeStoredMessage<T extends { role: string; content: AgentMessageSegment[] }>(

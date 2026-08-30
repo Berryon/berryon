@@ -19,6 +19,8 @@ export interface PlaceholderOptions {
   modelId: string;
   modelName: string;
   prompt: string;
+  artifactIntent?: string;
+  supersedesShapeIds?: string[];
   imageSize: string;
   quality?: string;
   requestedWidth?: number;
@@ -41,6 +43,8 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
     modelId,
     modelName,
     prompt,
+    artifactIntent,
+    supersedesShapeIds,
     imageSize,
     quality,
     requestedWidth,
@@ -125,6 +129,8 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
       modelId,
       modelName,
       prompt,
+      artifactIntent,
+      supersedesShapeIds,
       aspectRatio: normalizedAspectRatio,
       imageSize,
       quality,

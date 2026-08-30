@@ -106,6 +106,67 @@ test("processSSEEvent returns a correlated failure acknowledgement for a missing
   assert.deepEqual(useAgentStore.getState().lastExecutedActions, []);
 });
 
+test("processSSEEvent returns the actual canvas after a successful layout action", async () => {
+  resetAgentStore();
+  const projectId = "11111111-1111-4111-8111-111111111111";
+  const runId = "22222222-2222-4222-8222-222222222222";
+  useAgentStore.getState().beginRequest(projectId, "request-1", new AbortController());
+  const editor = {
+    getCurrentPageShapes: () => [
+      { id: "shape:hero", type: "geo", x: 20, y: 30, props: {}, meta: {} },
+    ],
+    getShapeGeometry: () => ({ bounds: { w: 100, h: 100 } }),
+    getSelectedShapeIds: () => [],
+    getViewportPageBounds: () => ({ x: 0, y: 0, w: 1200, h: 800 }),
+  } as unknown as Parameters<typeof processSSEEvent>[1];
+
+  const ack = await processSSEEvent(
+    [
+      "event: action",
+      `data: {"_type":"move_shape","shapeId":"shape:hero","x":20,"y":30,"runId":"${runId}","projectId":"${projectId}","toolCallId":"tool-move"}`,
+    ].join("\n"),
+    editor,
+    {
+      request: { projectId, requestId: "request-1" },
+      executeCanvasAction: () => true,
+    },
+  );
+
+  assert.deepEqual(ack?.canvasContext?.shapes, [
+    { id: "shape:hero", type: "geo", x: 20, y: 30, w: 100, h: 100 },
+  ]);
+});
+
+test("processSSEEvent reports the server-assigned script shape id", async () => {
+  resetAgentStore();
+  const projectId = "11111111-1111-4111-8111-111111111111";
+  const runId = "22222222-2222-4222-8222-222222222222";
+  useAgentStore.getState().beginRequest(projectId, "request-1", new AbortController());
+
+  const ack = await processSSEEvent(
+    [
+      "event: action",
+      `data: {"_type":"create_script","shapeId":"shape:script","title":"Concept","content":"Camera paperweight","runId":"${runId}","projectId":"${projectId}","toolCallId":"tool-script"}`,
+    ].join("\n"),
+    fakeEditor,
+    {
+      request: { projectId, requestId: "request-1" },
+      executeCanvasAction: () => true,
+    },
+  );
+
+  assert.deepEqual(ack, {
+    runId,
+    projectId,
+    toolCallId: "tool-script",
+    success: true,
+    canvasChange: {
+      action: "create",
+      shapeIds: ["shape:script"],
+    },
+  });
+});
+
 test("processSSEEvent attaches the server-confirmed Brand Kit snapshot", () => {
   resetAgentStore();
   useAgentStore.getState().addMessage("assistant", "");

@@ -3,11 +3,11 @@ import {
   type AgentToolMetadata,
   agentToolMetadataSchema,
 } from "@repo/shared";
-import { agentToolDefinitions } from "./tool-definitions";
+import { handleReadCanvas } from "./canvas-harness";
+import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 import type { AgentToolHandler } from "./tool-execution";
 import {
   handleArrangeShapes,
-  handleCreateCharacter,
   handleCreateScript,
   handleDeleteShape,
   handleGenerateImage,
@@ -25,7 +25,6 @@ export type AgentRuntimeToolDefinition = AgentToolDefinition & {
 
 const handlersByName: Record<string, AgentToolHandler> = {
   arrange_shapes: handleArrangeShapes,
-  create_character: handleCreateCharacter,
   create_script: handleCreateScript,
   delete_shape: handleDeleteShape,
   generate_image: handleGenerateImage,
@@ -33,11 +32,13 @@ const handlersByName: Record<string, AgentToolHandler> = {
   move_shape: handleMoveShape,
   select_shape: handleSelectShape,
   update_script: handleUpdateScript,
+  read_canvas: handleReadCanvas,
 };
 
-export const agentToolRegistry: AgentRuntimeToolDefinition[] = agentToolDefinitions.map(
-  (definition) => ({ ...definition, handler: handlersByName[definition.name] }),
-);
+export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
+  ...agentToolDefinitions,
+  ...agentV2ToolDefinitions,
+].map((definition) => ({ ...definition, handler: handlersByName[definition.name] }));
 
 export function getAgentToolMetadata(
   tools: readonly AgentToolDefinition[] = agentToolDefinitions,

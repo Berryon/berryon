@@ -42,6 +42,7 @@ export interface AgentModelSessionRequest {
   maxOutputTokens: number;
   disableParallelToolCalls: boolean;
   requiredToolName?: string;
+  exclusiveToolName?: string;
 }
 
 export interface AgentModelToolResult {

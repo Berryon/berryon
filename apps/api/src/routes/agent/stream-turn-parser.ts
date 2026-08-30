@@ -102,7 +102,9 @@ export class AgentTextStreamParser {
 
     return {
       rawText: this.fullText,
-      messageTexts: messageTexts.map(stripServerGenerationTaskClaims).filter(Boolean),
+      messageTexts: messageTexts
+        .map((text) => stripServerGenerationTaskClaims(text))
+        .filter(Boolean),
       hasMessageTag: this.everEnteredMessage,
     };
   }

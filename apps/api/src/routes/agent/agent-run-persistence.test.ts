@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
-import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
+import { failAgentRun, finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 
 const FORCED_FAILURE_MODEL = "test-force-agent-run-start-failure";
 const FINALIZATION_FAILURE_MODEL = "test-force-agent-run-finalization-failure";
@@ -128,6 +128,26 @@ describe("startAgentRun", () => {
     }).toEqual({ messageCount: 0, runCount: 0, eventCount: 0 });
   });
 
+  it("persists the HTTP request ID on the Agent run", async () => {
+    const { runId } = await startAgentRun({
+      projectId,
+      userId,
+      model: "test-model",
+      requestId: "request-123",
+      selectedSkillId: null,
+      userMessage: {
+        text: "Trace this request",
+        content: [{ type: "text", content: "Trace this request" }],
+      },
+    });
+
+    const [run] = await getDb()
+      .select({ requestId: agentRuns.requestId })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    expect(run.requestId).toBe("request-123");
+  });
+
   it("expires stale running attempts before starting a new run", async () => {
     const [staleRun, freshRun] = await getDb()
       .insert(agentRuns)
@@ -244,6 +264,61 @@ describe("finalizeAgentRun", () => {
       .where(eq(agentRuns.id, unrelatedRun.id));
     expect(run.status).toBe("completed");
     expect(run.assistantMessageId).not.toBeNull();
+  });
+
+  it("persists a failed assistant response with the run", async () => {
+    const [failedRun] = await getDb()
+      .insert(agentRuns)
+      .values({ projectId, userId, model: "failed-response-model" })
+      .returning({ id: agentRuns.id });
+
+    await expect(
+      failAgentRun({
+        runId: failedRun.id,
+        projectId,
+        userId,
+        message: "Canvas action failed",
+        assistantSegments: [
+          { type: "text", content: "I couldn't update the canvas." },
+          { type: "text", content: "Error: Canvas action failed" },
+        ],
+      }),
+    ).resolves.toEqual({ status: "failed" });
+
+    const [run, messages, events] = await Promise.all([
+      getDb()
+        .select({ status: agentRuns.status, assistantMessageId: agentRuns.assistantMessageId })
+        .from(agentRuns)
+        .where(eq(agentRuns.id, failedRun.id)),
+      getDb()
+        .select({ content: agentMessages.content })
+        .from(agentMessages)
+        .where(eq(agentMessages.role, "assistant")),
+      getDb()
+        .select({ type: agentEvents.type, payload: agentEvents.payload })
+        .from(agentEvents)
+        .where(eq(agentEvents.runId, failedRun.id)),
+    ]);
+
+    expect(run).toEqual([{ status: "failed", assistantMessageId: expect.any(String) }]);
+    expect(messages).toEqual([
+      {
+        content: [
+          { type: "text", content: "I couldn't update the canvas." },
+          { type: "text", content: "Error: Canvas action failed" },
+        ],
+      },
+    ]);
+    expect(events).toEqual([
+      {
+        type: "text_segment",
+        payload: { role: "assistant", text: "Error: Canvas action failed" },
+      },
+      {
+        type: "error",
+        payload: { message: "Canvas action failed", retryable: true },
+      },
+    ]);
   });
 
   it("persists the assistant message after its linked user message despite clock skew", async () => {

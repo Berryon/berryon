@@ -39,4 +39,17 @@ describe("request logging", () => {
       "http request completed",
     );
   });
+
+  it("propagates the caller request ID through Hono context and the response", async () => {
+    const app = new Hono();
+    app.use("*", requestLogging());
+    app.get("/trace", (c) => c.json({ requestId: c.var.requestId }));
+
+    const response = await app.request("/trace", {
+      headers: { "x-request-id": "request-from-client" },
+    });
+
+    expect(response.headers.get("x-request-id")).toBe("request-from-client");
+    expect(await response.json()).toEqual({ requestId: "request-from-client" });
+  });
 });

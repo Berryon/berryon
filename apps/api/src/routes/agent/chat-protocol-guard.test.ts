@@ -265,8 +265,12 @@ describe("Agent chat protocol guard", () => {
     expect(steps).toHaveLength(3);
     const messages = (await database.execute(
       sql`SELECT content FROM agent_messages WHERE project_id = ${projectId} AND role = 'assistant'`,
-    )) as unknown as unknown[];
-    expect(messages).toHaveLength(0);
+    )) as unknown as Array<{ content: unknown }>;
+    expect(messages).toHaveLength(1);
+    expect(JSON.stringify(messages[0].content)).toContain(
+      "Error: Agent repeatedly returned an invalid action protocol",
+    );
+    expect(JSON.stringify(messages[0].content)).not.toContain("正在生成");
   });
 
   it("completes normal text-only advice without retrying", async () => {

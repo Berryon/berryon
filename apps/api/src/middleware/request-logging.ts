@@ -14,6 +14,7 @@ export const requestLogging = (): MiddlewareHandler => {
     const requestId = c.req.header("x-request-id") ?? randomUUID();
     const startedAt = performance.now();
 
+    c.set("requestId", requestId);
     c.header("x-request-id", requestId);
 
     try {
@@ -41,3 +42,9 @@ export const requestLogging = (): MiddlewareHandler => {
     }
   };
 };
+
+declare module "hono" {
+  interface ContextVariableMap {
+    requestId: string;
+  }
+}

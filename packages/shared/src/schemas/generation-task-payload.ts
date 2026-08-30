@@ -96,6 +96,12 @@ export const generationTaskAgentOriginSchema = z.object({
 });
 export type GenerationTaskAgentOrigin = z.infer<typeof generationTaskAgentOriginSchema>;
 
+export const generationTaskAgentArtifactSchema = z.object({
+  intent: z.string().min(1).max(160),
+  supersedesShapeIds: z.array(z.string().min(1).max(4_000)).max(6).default([]),
+});
+export type GenerationTaskAgentArtifact = z.infer<typeof generationTaskAgentArtifactSchema>;
+
 export const generationTaskLayerizeBillingSchema = z.object({
   complimentary: z.boolean(),
   userChargeCap: z.number().int().nonnegative(),
@@ -106,6 +112,7 @@ export const generationTaskMetadataSchema = z.object({
   marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
   agent: generationTaskAgentOriginSchema.optional(),
+  agentArtifact: generationTaskAgentArtifactSchema.optional(),
   layerizeBilling: generationTaskLayerizeBillingSchema.optional(),
 });
 export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;

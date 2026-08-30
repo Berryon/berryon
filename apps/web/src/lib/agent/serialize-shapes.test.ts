@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { agentContextSchema } from "@repo/shared";
+import { MAX_AGENT_CONTEXT_PROP_STRING_VALUE, agentContextSchema } from "@repo/shared";
 import type { Editor, TLShape } from "tldraw";
 import { buildCanvasContext, serializeShapesForAgent } from "./serialize-shapes";
 
@@ -66,7 +66,7 @@ test("serializeShapesForAgent includes native text props", () => {
     y: 21,
     w: 640,
     h: 180,
-    props: { text: "Launch Weekend" },
+    props: { text: "Launch Weekend", contentLength: 14 },
   });
 });
 
@@ -200,6 +200,10 @@ test("buildCanvasContext keeps compact generation metadata for unselected AI med
       requestedHeight: 864,
       originalWidth: 1536,
       originalHeight: 864,
+      generatedAt: 1_787_823_001_511,
+      artifactIntent: "refined final render",
+      supersedesShapeIds: ["shape:initial"],
+      supersededByShapeId: "shape:approved",
       generation: {
         version: 1,
         taskId: "task:worldcup-brazil",
@@ -236,6 +240,11 @@ test("buildCanvasContext keeps compact generation metadata for unselected AI med
     originalHeight: 864,
     requestedWidth: 1536,
     requestedHeight: 864,
+    generatedAt: 1_787_823_001_511,
+    generationTaskId: "task:worldcup-brazil",
+    artifactIntent: "refined final render",
+    supersededByShapeId: "shape:approved",
+    supersedesShapeIds: ["shape:initial"],
   });
 });
 
@@ -246,6 +255,12 @@ test("buildCanvasContext enriches selected script and storyboard props", () => {
     props: {
       title: "Launch Film",
       content: "A".repeat(620),
+      primaryArtifact: "clothbound hardcover notebook for a museum gift shop",
+      committedIdentity: "Museum Ledger",
+      committedConstraints: {
+        preserve: ["clothbound hardcover", "museum gift shop"],
+        avoid: ["plastic cover"],
+      },
       w: 420,
       h: 300,
     },
@@ -282,6 +297,21 @@ test("buildCanvasContext enriches selected script and storyboard props", () => {
 
   assert.equal((context.shapes[0].props as { content: string }).content.length, 620);
   assert.equal((context.shapes[0].props as { contentLength: number }).contentLength, 620);
+  assert.equal(
+    (context.shapes[0].props as { primaryArtifact: string }).primaryArtifact,
+    "clothbound hardcover notebook for a museum gift shop",
+  );
+  assert.equal(
+    (context.shapes[0].props as { committedIdentity: string }).committedIdentity,
+    "Museum Ledger",
+  );
+  assert.deepEqual(
+    (context.shapes[0].props as { committedConstraints: unknown }).committedConstraints,
+    {
+      preserve: ["clothbound hardcover", "museum gift shop"],
+      avoid: ["plastic cover"],
+    },
+  );
   assert.deepEqual(context.shapes[1].props, {
     title: "Opening shots",
     rowCount: 1,
@@ -300,4 +330,51 @@ test("buildCanvasContext enriches selected script and storyboard props", () => {
     characters: [{ shapeId: "shape:hero", name: "Hero", thumbnailUrl: "thumb.webp" }],
     refImageIds: ["shape:ref"],
   });
+});
+
+test("buildCanvasContext keeps ordinary script content available for explicit canvas reads", () => {
+  const content = "A".repeat(1323);
+  const context = buildCanvasContext(
+    makeEditor(
+      [
+        makeShape({
+          id: "shape:script",
+          type: "script",
+          props: { title: "Product definition", content, w: 400, h: 320 },
+        }),
+      ],
+      { selectedShapeIds: [] },
+    ),
+  );
+
+  assert.deepEqual(context.shapes[0].props, {
+    title: "Product definition",
+    content,
+    contentLength: content.length,
+  });
+});
+
+test("buildCanvasContext reports when a script exceeds the bounded read backing content", () => {
+  const content = "A".repeat(MAX_AGENT_CONTEXT_PROP_STRING_VALUE + 5);
+  const context = buildCanvasContext(
+    makeEditor(
+      [
+        makeShape({
+          id: "shape:script",
+          type: "script",
+          props: { title: "Long note", content, w: 400, h: 320 },
+        }),
+      ],
+      { selectedShapeIds: [] },
+    ),
+  );
+
+  assert.equal(
+    (context.shapes[0].props as { content: string }).content.length,
+    MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
+  );
+  assert.equal(
+    (context.shapes[0].props as { contentLength: number }).contentLength,
+    content.length,
+  );
 });

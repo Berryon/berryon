@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agentContextSchema } from "./agent-context";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
 import {
   generationTaskCreditsReservationStatusSchema,
@@ -23,6 +24,15 @@ const canvasActionCorrelationSchema = {
   projectId: z.string().uuid().optional(),
   toolCallId: z.string().min(1).optional(),
 };
+
+export const committedConstraintsSchema = z
+  .object({
+    preserve: z.array(z.string().trim().min(1).max(120)).max(12),
+    avoid: z.array(z.string().trim().min(1).max(120)).max(12),
+  })
+  .refine((constraints) => constraints.preserve.length > 0 || constraints.avoid.length > 0, {
+    message: "Provide at least one committed constraint.",
+  });
 
 export const messageActionSchema = z.object({
   _type: z.literal("message"),
@@ -71,14 +81,22 @@ export const arrangeShapesActionSchema = z.object({
   _type: z.literal("arrange_shapes"),
   ...canvasActionCorrelationSchema,
   layout: z.enum(["grid", "row", "column", "free"]),
+  fitContent: z.boolean().optional(),
   positions: z.array(
-    z.object({
-      shapeId: z.string(),
-      x: z.number(),
-      y: z.number(),
-    }),
+    z
+      .object({
+        shapeId: z.string(),
+        x: z.number(),
+        y: z.number(),
+        w: z.number().positive().optional(),
+        h: z.number().positive().optional(),
+      })
+      .refine((position) => (position.w === undefined) === (position.h === undefined), {
+        message: "Provide both w and h when resizing a shape.",
+      }),
   ),
   gap: z.number().optional(),
+  includeSuperseded: z.boolean().optional(),
 });
 
 export const generateVideoActionSchema = z.object({
@@ -92,8 +110,12 @@ export const generateVideoActionSchema = z.object({
 export const createScriptActionSchema = z.object({
   _type: z.literal("create_script"),
   ...canvasActionCorrelationSchema,
+  shapeId: z.string().optional(),
   title: z.string().optional(),
   content: z.string(),
+  primaryArtifact: z.string().min(1).max(160).optional(),
+  committedIdentity: z.string().min(1).max(120).optional(),
+  committedConstraints: committedConstraintsSchema.optional(),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });
 
@@ -104,6 +126,8 @@ export const updateScriptActionSchema = z.object({
   title: z.string().optional(),
   content: z.string().optional(),
   mode: z.enum(["replace", "append"]).optional(),
+  committedIdentity: z.string().min(1).max(120).optional(),
+  committedConstraints: committedConstraintsSchema.optional(),
 });
 
 // --- Server-to-client SSE action schemas ---
@@ -168,6 +192,8 @@ export const generationTaskSubmittedActionSchema = z.object({
   aspectRatio: z.string(),
   outputCount: z.number().int().min(1).max(4).optional(),
   name: z.string().optional(),
+  artifactIntent: z.string().min(1).max(160).optional(),
+  supersedesShapeIds: z.array(z.string()).max(6).optional(),
 });
 
 // --- Full action union (includes server-to-client events, for frontend types) ---
@@ -337,6 +363,7 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     error: z.string().optional(),
     errorCode: z.string().optional(),
     errorDetails: z.record(z.unknown()).optional(),
+    resultSummary: z.record(z.unknown()).optional(),
     attempt: z.number().int().positive().optional(),
     taskId: z.string().optional(),
     taskStatus: generationTaskStatusSchema.optional(),
@@ -344,6 +371,7 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     creditsReservationStatus: generationTaskCreditsReservationStatusSchema.optional(),
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
+    canvasContext: agentContextSchema.optional(),
   }),
 });
 
@@ -367,6 +395,8 @@ export const agentCanvasChangeEventSchema = agentEventBaseSchema.extend({
   payload: z.object({
     action: z.enum(["create", "update", "delete", "move", "select", "arrange"]),
     shapeIds: z.array(z.string()),
+    toolCallId: z.string().optional(),
+    taskId: z.string().optional(),
     summary: z.string().optional(),
   }),
 });

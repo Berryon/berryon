@@ -1,5 +1,6 @@
 import type { AgentSkillMetadata } from "@repo/shared";
 import type { AgentSystemBlock } from "../../lib/agent-model/types";
+import { forbidsMediaGeneration } from "./required-tool-intent";
 import {
   type ProductSkillDefinition,
   getProductSkillDefinition,
@@ -44,7 +45,7 @@ export function routeProductSkill({
   }
 
   const normalizedMessage = message.toLowerCase();
-  if (hasNoGenerationInstruction(normalizedMessage)) {
+  if (forbidsMediaGeneration(normalizedMessage)) {
     return { kind: "none", confidence: 0, candidates: [] };
   }
 
@@ -75,7 +76,7 @@ export function filterToolsForSkill<T extends { name: string }>(
 ): T[] {
   if (!skill) return [...tools];
   const allowed = new Set(skill.allowedTools);
-  return tools.filter((tool) => allowed.has(tool.name));
+  return tools.filter((tool) => tool.name === "read_canvas" || allowed.has(tool.name));
 }
 
 export function buildProductSkillSystemBlock(
@@ -138,12 +139,6 @@ function scoreSkill(skillId: string, message: string): number {
     default:
       return 0;
   }
-}
-
-function hasNoGenerationInstruction(message: string): boolean {
-  return /先不(?:要|用)生成|不要生成|不用生成|先别生成|别生成|不生成|不要生图|不用生图|先不生图|先别生图/.test(
-    message,
-  );
 }
 
 function scorePatterns(message: string, patterns: string[]): number {

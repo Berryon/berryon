@@ -374,6 +374,61 @@ describe("generation-tasks cancel route", () => {
     ).toHaveLength(0);
   });
 
+  it("terminally cancels a stale submission_unknown Workflow and refunds once", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-cancel-workflow-unknown-${randomUUID()}`;
+    const account = await createTestUser({
+      id: currentSessionUserId,
+      credits: 950,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "image_generate",
+      status: "running",
+      priority: 0,
+      requestPayload: { prompt: "unknown submission", model: "gpt-image-2" },
+      provider: "apimart",
+      providerModel: "gpt-image-2",
+      creditsReserved: 50,
+      creditsFromPermanent: 50,
+      creditsReservationStatus: "reserved",
+      executionEngine: "cloudflare_workflow",
+      idempotencyKey: `cancel:${taskId}`,
+      workflowInstanceId: taskId,
+      executionPhase: "submission_unknown",
+      stateVersion: 3,
+      startedAt: new Date(Date.now() - 4 * 60 * 1000),
+    });
+
+    const request = () =>
+      createTestApp().request("/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskIds: [taskId] }),
+      });
+    const response = await request();
+    const json: any = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.data.tasks[0]).toMatchObject({
+      id: taskId,
+      status: "cancelled",
+      executionPhase: null,
+      creditsReservationStatus: "refunded",
+      stateVersion: 4,
+    });
+    expect((await request()).status).toBe(200);
+    expect(
+      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(1);
+  });
+
   it("leaves every terminal task immutable", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-terminal-${randomUUID()}`;

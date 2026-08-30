@@ -6,4 +6,10 @@ export const scriptProps: RecordProps<TLScriptShape> = {
   h: T.number,
   title: T.string,
   content: T.string,
+  primaryArtifact: T.string.optional(),
+  committedIdentity: T.string.optional(),
+  committedConstraints: T.object({
+    preserve: T.arrayOf(T.string),
+    avoid: T.arrayOf(T.string),
+  }).optional(),
 };

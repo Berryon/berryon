@@ -34,6 +34,7 @@ export const agentRuns = pgTable(
     }),
     selectedSkillId: text("selected_skill_id"),
     model: text("model"),
+    requestId: text("request_id"),
     requestSnapshot: jsonb("request_snapshot").$type<
       Record<string, unknown> | { r2Key: string; size: number } | null
     >(),
@@ -46,6 +47,7 @@ export const agentRuns = pgTable(
     index("agent_runs_created_id_idx").on(table.createdAt, table.id),
     index("agent_runs_user_message_id_idx").on(table.userMessageId),
     index("agent_runs_assistant_message_id_idx").on(table.assistantMessageId),
+    index("agent_runs_request_id_idx").on(table.requestId),
   ],
 );
 

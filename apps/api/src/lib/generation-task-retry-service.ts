@@ -139,7 +139,7 @@ export async function retryGenerationTasks(input: {
         and(
           eq(generationTasks.userId, input.userId),
           inArray(generationTasks.id, input.taskIds),
-          eq(generationTasks.status, "failed"),
+          inArray(generationTasks.status, ["failed", "cancelled"]),
         ),
       )
       .orderBy(

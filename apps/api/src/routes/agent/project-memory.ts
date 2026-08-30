@@ -67,7 +67,7 @@ export interface PreparedProjectMemory {
 export async function prepareProjectMemory(input: {
   projectId: string;
   userId: string;
-  adapter: AgentModelAdapter;
+  adapter?: AgentModelAdapter;
   repository?: ProjectAgentMemoryRepository;
 }): Promise<PreparedProjectMemory> {
   const repository = input.repository ?? new ProjectAgentMemoryRepository();
@@ -81,6 +81,9 @@ export async function prepareProjectMemory(input: {
   if (messages.length < MEMORY_COMPACTION_TRIGGER) {
     return toPreparedMemory(existing);
   }
+  // ponytail: V2 reads stored memory without a legacy adapter; add Mastra compaction when its
+  // conversations routinely cross the compaction threshold.
+  if (!input.adapter) return toPreparedMemory(existing);
 
   const batch = messages.slice(0, MEMORY_COMPACTION_BATCH_SIZE);
   const startedAt = performance.now();

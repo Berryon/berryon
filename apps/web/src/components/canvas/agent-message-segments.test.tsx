@@ -151,6 +151,7 @@ test("assistant message renders generation failure state inside the message bubb
   assert.match(html, /Image generation/);
   assert.match(html, /Failed/);
   assert.match(html, /生成服务暂时不可用，请稍后重试。/);
+  assert.match(html, />Retry</);
 });
 
 test("assistant message renders legacy awaiting tasks without submission controls", async () => {

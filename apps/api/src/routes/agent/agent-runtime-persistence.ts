@@ -8,6 +8,7 @@ import type { ContextBudgetTelemetry } from "./context-budget";
 import type { ToolExecutionStatus } from "./emit-action";
 import type { TurnResult } from "./stream-turn";
 import { getAgentToolDefinition } from "./tool-registry";
+import type { ToolUseAction } from "./tool-result";
 
 type AgentEventPayload<TType extends AgentEvent["type"]> = Extract<
   AgentEvent,
@@ -22,6 +23,8 @@ interface PersistAgentTurnInput {
   identity: AgentModelIdentity;
   turnResult: TurnResult;
   contextBudget?: ContextBudgetTelemetry;
+  skipEventToolCallIds?: ReadonlySet<string>;
+  skipEvents?: boolean;
 }
 
 type AgentEventInsert = typeof agentEvents.$inferInsert;
@@ -35,8 +38,12 @@ export async function persistAgentTurn({
   identity,
   turnResult,
   contextBudget,
+  skipEventToolCallIds,
+  skipEvents = false,
 }: PersistAgentTurnInput): Promise<void> {
-  const eventRows = buildTurnEventRows({ runId, projectId, userId }, turnResult);
+  const eventRows = skipEvents
+    ? []
+    : buildTurnEventRows({ runId, projectId, userId }, turnResult, skipEventToolCallIds);
 
   await db.transaction(async (tx) => {
     await tx.insert(agentSteps).values({
@@ -47,11 +54,13 @@ export async function persistAgentTurn({
       responseContent: {
         rawText: turnResult.rawText,
         messageTexts: turnResult.messageTexts,
+        modelToolUseBlocks: turnResult.completion.toolCalls,
         toolUseBlocks: turnResult.toolUseBlocks,
         abortedAfterDispatch: turnResult.abortedAfterDispatch,
         finishReason: turnResult.completion.finishReason,
         providerFinishReason: turnResult.completion.providerFinishReason,
         protocolViolation: turnResult.protocolViolation,
+        processorCorrections: turnResult.processorCorrections,
         anomalies: turnResult.anomalies,
         modelIdentity: identity,
         contextBudget,
@@ -70,6 +79,21 @@ export async function persistAgentTurn({
   });
 }
 
+export async function persistAgentTurnEvents(input: {
+  runId: string;
+  projectId: string;
+  userId: string;
+  turnResult: TurnResult;
+  skipEventToolCallIds?: ReadonlySet<string>;
+}): Promise<void> {
+  const rows = buildTurnEventRows(
+    { runId: input.runId, projectId: input.projectId, userId: input.userId },
+    input.turnResult,
+    input.skipEventToolCallIds,
+  );
+  if (rows.length > 0) await db.insert(agentEvents).values(rows);
+}
+
 export async function writeAgentEvent<TType extends AgentEvent["type"]>(
   runId: string,
   projectId: string,
@@ -80,7 +104,47 @@ export async function writeAgentEvent<TType extends AgentEvent["type"]>(
   await db.insert(agentEvents).values({ runId, projectId, userId, type, payload });
 }
 
-function buildTurnEventRows(base: AgentEventBase, turnResult: TurnResult): AgentEventInsert[] {
+export async function persistCanvasDispatch(input: {
+  runId: string;
+  projectId: string;
+  userId: string;
+  tool: ToolUseAction;
+}) {
+  const definition = getAgentToolDefinition(input.tool.name);
+  const base = { runId: input.runId, projectId: input.projectId, userId: input.userId };
+  await db.insert(agentEvents).values([
+    {
+      ...base,
+      type: "tool_call",
+      payload: {
+        toolCallId: input.tool.toolUseId,
+        toolName: input.tool.name,
+        labelKey: definition?.renderHint.labelKey,
+        input: input.tool.input,
+        mutatesCanvas: definition?.mutatesCanvas,
+        costsCredits: definition?.costsCredits,
+      },
+    },
+    {
+      ...base,
+      type: "tool_status",
+      payload: {
+        toolCallId: input.tool.toolUseId,
+        toolName: input.tool.name,
+        status: "dispatched",
+        labelKey: definition?.renderHint.labelKey,
+        mutatesCanvas: definition?.mutatesCanvas,
+        costsCredits: definition?.costsCredits,
+      },
+    },
+  ]);
+}
+
+function buildTurnEventRows(
+  base: AgentEventBase,
+  turnResult: TurnResult,
+  skipToolCallIds?: ReadonlySet<string>,
+): AgentEventInsert[] {
   const rows: AgentEventInsert[] = turnResult.protocolViolation
     ? []
     : turnResult.messageTexts.map((text) => ({
@@ -94,6 +158,10 @@ function buildTurnEventRows(base: AgentEventBase, turnResult: TurnResult): Agent
   const correlatedStatusIds = new Set<string>();
 
   for (const tool of turnResult.toolUseBlocks) {
+    if (skipToolCallIds?.has(tool.toolUseId)) {
+      correlatedStatusIds.add(tool.toolUseId);
+      continue;
+    }
     const definition = getAgentToolDefinition(tool.name);
     rows.push({
       ...base,
@@ -118,7 +186,9 @@ function buildTurnEventRows(base: AgentEventBase, turnResult: TurnResult): Agent
   }
 
   for (const status of turnResult.toolStatuses) {
-    if (!correlatedStatusIds.has(status.toolCallId)) rows.push(buildToolStatusEvent(base, status));
+    if (!skipToolCallIds?.has(status.toolCallId) && !correlatedStatusIds.has(status.toolCallId)) {
+      rows.push(buildToolStatusEvent(base, status));
+    }
   }
   return rows;
 }
@@ -135,6 +205,7 @@ function buildToolStatusEvent(base: AgentEventBase, status: ToolExecutionStatus)
       error: status.error,
       errorCode: status.errorCode,
       errorDetails: status.errorDetails,
+      resultSummary: status.resultSummary,
       taskId: status.taskId,
       mutatesCanvas: status.mutatesCanvas,
       costsCredits: status.costsCredits,

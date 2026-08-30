@@ -45,6 +45,24 @@ const TOOL_ONLY_FALLBACK_MESSAGES_ZH: Record<string, string> = {
   select_shape: "我来选中这个元素。",
   update_script: "我来更新这张文字卡片。",
 };
+const TOOL_ONLY_COMPLETION_MESSAGES: Record<string, string> = {
+  arrange_shapes: "The canvas elements are arranged.",
+  create_character: "The character image is ready.",
+  create_script: "The script is created.",
+  delete_shape: "The element is deleted.",
+  move_shape: "The element is moved.",
+  select_shape: "The element is selected.",
+  update_script: "The script is updated.",
+};
+const TOOL_ONLY_COMPLETION_MESSAGES_ZH: Record<string, string> = {
+  arrange_shapes: "画布元素已整理。",
+  create_character: "角色图片已生成。",
+  create_script: "文字卡片已创建。",
+  delete_shape: "元素已删除。",
+  move_shape: "元素已移动。",
+  select_shape: "元素已选中。",
+  update_script: "文字卡片已更新。",
+};
 
 export type SSEStream = {
   writeSSE: (event: { event: string; data: string }) => Promise<void>;
@@ -81,6 +99,7 @@ export interface TurnResult {
   toolUseBlocks: ToolUseAction[];
   toolStatuses: ToolExecutionStatus[];
   protocolViolation?: AgentProtocolViolation | null;
+  processorCorrections?: string[];
   completion: AgentModelCompletion;
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
   anomalies: string[];
@@ -347,17 +366,26 @@ export function buildToolActionSignature(tool: Pick<ToolUseAction, "name" | "inp
   return `${tool.name}:${JSON.stringify(tool.input)}`;
 }
 
-function buildToolOnlyFallbackMessage(
+export function buildToolOnlyFallbackMessage(
   toolUseBlocks: UntrustedToolUseCall[],
   languageText?: string,
+  completed = false,
 ): string {
   const usesChinese = /[\u3400-\u9fff]/.test(languageText ?? "");
-  const messages = usesChinese ? TOOL_ONLY_FALLBACK_MESSAGES_ZH : TOOL_ONLY_FALLBACK_MESSAGES;
+  const messages = completed
+    ? usesChinese
+      ? TOOL_ONLY_COMPLETION_MESSAGES_ZH
+      : TOOL_ONLY_COMPLETION_MESSAGES
+    : usesChinese
+      ? TOOL_ONLY_FALLBACK_MESSAGES_ZH
+      : TOOL_ONLY_FALLBACK_MESSAGES;
   if (toolUseBlocks.length === 1) {
     const message = messages[toolUseBlocks[0].name];
     if (message) return message;
+    if (completed) return usesChinese ? "操作已完成。" : "The action is complete.";
     return usesChinese ? "我来执行这个操作。" : "I'll run this action.";
   }
+  if (completed) return usesChinese ? "画布操作已完成。" : "The canvas actions are complete.";
   return usesChinese ? "我来执行这些画布操作。" : "I'll run these canvas actions.";
 }
 

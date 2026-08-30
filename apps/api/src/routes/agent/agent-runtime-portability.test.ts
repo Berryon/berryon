@@ -83,7 +83,8 @@ describe("agent runtime model portability", () => {
         usage: agentSteps.usage,
       })
       .from(agentSteps)
-      .where(eq(agentSteps.runId, runId));
+      .where(eq(agentSteps.runId, runId))
+      .orderBy(agentSteps.turnIndex);
     expect(steps).toEqual([
       {
         provider: "fake-openai",

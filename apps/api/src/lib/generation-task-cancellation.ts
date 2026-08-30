@@ -1,7 +1,7 @@
 import { RUNNING_TASK_CANCEL_AFTER_MS } from "@repo/shared";
 import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../db";
-import { generationTasks } from "../db/schema";
+import { generationAttempts, generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import { refundCredits } from "./credits-service";
 import { getRefundCreditRecordTypeForTaskType } from "./generation-task-pricing";
@@ -71,6 +71,53 @@ async function cancelWorkflowTask(
   }
 
   if (task.status !== "running") return null;
+  if (task.executionPhase === "submission_unknown") {
+    const staleRunning = new Date(now.getTime() - RUNNING_TASK_CANCEL_AFTER_MS);
+    if (!task.startedAt || task.startedAt > staleRunning) return null;
+
+    const [updatedTask] = await tx
+      .update(generationTasks)
+      .set({
+        status: "cancelled",
+        executionPhase: null,
+        cancellationRequestedAt: now,
+        finishedAt: now,
+        stateVersion: sql`${generationTasks.stateVersion} + 1`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(generationTasks.id, task.id),
+          eq(generationTasks.executionEngine, "cloudflare_workflow"),
+          eq(generationTasks.status, "running"),
+          eq(generationTasks.executionPhase, "submission_unknown"),
+          eq(generationTasks.stateVersion, task.stateVersion),
+        ),
+      )
+      .returning();
+    if (!updatedTask) return null;
+
+    await tx
+      .update(generationAttempts)
+      .set({ status: "cancelled", finishedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(generationAttempts.taskId, task.id),
+          inArray(generationAttempts.status, [
+            "prepared",
+            "submitting",
+            "submitted",
+            "submission_unknown",
+            "waiting_provider",
+          ]),
+        ),
+      );
+    const wasReserved = await refundWorkflowReservation(tx, updatedTask);
+    return {
+      task: wasReserved ? { ...updatedTask, creditsReservationStatus: "refunded" } : updatedTask,
+      terminal: true,
+    };
+  }
   if (task.cancellationRequestedAt) return { task, terminal: false };
 
   const [updatedTask] = await tx

@@ -1,0 +1,369 @@
+import { createHash } from "node:crypto";
+import type { Agent, IterationCompleteContext } from "@mastra/core/agent";
+import type { AgentContextInput } from "@repo/shared";
+import type { ModelMessage } from "ai";
+import type {
+  AgentModelCompletion,
+  AgentModelFinishReason,
+  AgentModelIdentity,
+  AgentModelSessionRequest,
+  AgentModelUsage,
+} from "../../lib/agent-model/types";
+import {
+  type AgentVisibleTextBoundary,
+  requestsCanvasAlignment,
+  requestsExactCanvasCoordinates,
+  requestsExactCanvasDimensions,
+} from "./agent-visible-text";
+import type { ToolExecutionStatus } from "./emit-action";
+import {
+  createServerClaimFilteringWriter,
+  stripServerGenerationTaskClaims,
+} from "./protocol-guard";
+import { type SSEStream, type TurnResult, buildToolOnlyFallbackMessage } from "./stream-turn";
+import { AgentTextStreamParser, type AgentTextStreamResult } from "./stream-turn-parser";
+import type { ToolUseAction } from "./tool-result";
+import { buildTurnAnomalies } from "./turn-anomalies";
+
+export interface ToolRecord {
+  tool: ToolUseAction;
+  status: ToolExecutionStatus;
+  resultText: string;
+}
+
+export interface IterationSnapshot extends IterationCompleteContext {
+  durationMs: number;
+}
+
+export function buildMastraFallbackMessage(
+  toolRecords: ToolRecord[],
+  userMessage: string,
+  limitReason: "max_tokens" | "max_turns" | null,
+) {
+  if (limitReason === "max_tokens") {
+    return /[\u3400-\u9fff]/.test(userMessage)
+      ? "这次没有完成，模型输出达到上限。请重试。"
+      : "This request did not complete because the model reached its output limit. Please try again.";
+  }
+  if (toolRecords.length === 0) return null;
+  return buildToolOnlyFallbackMessage(
+    toolRecords.map((record) => record.tool),
+    userMessage,
+    toolRecords.every((record) => record.status.status === "success"),
+  );
+}
+
+type MastraStep = Awaited<ReturnType<Agent["generate"]>>["steps"][number];
+
+export async function buildTurnResult(input: {
+  identity: AgentModelIdentity;
+  request: AgentModelSessionRequest;
+  iteration: IterationSnapshot;
+  step: MastraStep | undefined;
+  toolRecords: ToolRecord[];
+  firstChunkMs: number | null;
+  processorCorrections?: string[];
+}): Promise<TurnResult> {
+  const textResult = await parseStepText(input.iteration.text);
+  const callIds = new Set(input.iteration.toolCalls.map((tool) => tool.id));
+  const records = input.toolRecords.filter((record) => callIds.has(record.tool.toolUseId));
+  const completion: AgentModelCompletion = {
+    finishReason: normalizeFinishReason(
+      input.iteration.finishReason,
+      input.iteration.toolCalls.length > 0,
+    ),
+    providerFinishReason: input.iteration.finishReason,
+    toolCalls: input.iteration.toolCalls.map((tool) => ({
+      toolCallId: tool.id,
+      name: tool.name,
+      input: tool.args,
+    })),
+    usage: normalizeUsage(input.step?.usage),
+    requestHash: hashRequest(input.step?.request.body),
+    timing: {
+      firstChunkMs: input.firstChunkMs,
+      totalMs: input.iteration.durationMs,
+    },
+  };
+  const turnLogData: TurnResult["turnLogData"] = {
+    model: input.identity.model,
+    systemPromptChars: input.request.system.reduce((sum, block) => sum + block.text.length, 0),
+    messageCount: input.request.initialMessages.length,
+    toolCount: input.request.tools.length,
+    rawText: input.iteration.text,
+    stopReason: completion.finishReason,
+    ttfcMs: completion.timing.firstChunkMs,
+    totalMs: completion.timing.totalMs,
+    hasMessageTag: textResult.hasMessageTag,
+    toolUseBlocks: completion.toolCalls.map((tool) => ({
+      name: tool.name,
+      inputKeys: Object.keys(
+        tool.input && typeof tool.input === "object" && !Array.isArray(tool.input)
+          ? tool.input
+          : {},
+      ),
+    })),
+    toolStatuses: records.map((record) => ({
+      name: record.status.toolName,
+      status: record.status.status,
+      taskId: record.status.taskId,
+      hasGenerationTask: Boolean(record.status.generationTask),
+      error: record.status.error,
+    })),
+    shouldContinue: false,
+  };
+  return {
+    shouldContinue: false,
+    abortedAfterDispatch: false,
+    messageTexts: textResult.messageTexts,
+    toolResultTexts: records.map((record) => ({
+      toolCallId: record.tool.toolUseId,
+      text: record.resultText,
+    })),
+    rawText: input.iteration.text,
+    toolUseBlocks: records.map((record) => record.tool),
+    toolStatuses: records.map((record) => record.status),
+    protocolViolation: null,
+    processorCorrections: input.processorCorrections,
+    completion,
+    turnLogData,
+    anomalies: buildTurnAnomalies({
+      ...turnLogData,
+      messageEnvelopeRequired: false,
+      processorRetry: input.iteration.finishReason === "retry",
+    }),
+  };
+}
+
+export function buildIterationSnapshots(
+  iterations: IterationSnapshot[],
+  steps: MastraStep[],
+): IterationSnapshot[] {
+  if (iterations.length > 0) return iterations;
+  return steps.map((step, index) => ({
+    iteration: index + 1,
+    text: step.text,
+    toolCalls: [],
+    toolResults: [],
+    isFinal: index === steps.length - 1,
+    finishReason: step.finishReason ?? "other",
+    runId: "",
+    agentId: "berryon-agent-v2",
+    agentName: "Berryon Agent V2",
+    messages: [],
+    durationMs: 0,
+  }));
+}
+
+export function toMastraMessages(
+  messages: AgentModelSessionRequest["initialMessages"],
+): ModelMessage[] {
+  return messages.map((message) => {
+    if (typeof message.content === "string")
+      return { role: message.role, content: message.content };
+    if (message.role === "assistant") {
+      return {
+        role: "assistant",
+        content: message.content
+          .filter((block) => block.type === "text")
+          .map((block) => ({ type: "text" as const, text: block.text })),
+      };
+    }
+    return {
+      role: "user",
+      content: message.content.map((block) =>
+        block.type === "text"
+          ? { type: "text" as const, text: block.text }
+          : { type: "image" as const, image: new URL(block.url) },
+      ),
+    };
+  });
+}
+
+export function normalizeFinishReason(
+  finishReason: string | undefined,
+  hasToolCalls: boolean,
+): AgentModelFinishReason {
+  if (hasToolCalls || finishReason === "tool-calls" || finishReason === "tool_calls") {
+    return "tool_calls";
+  }
+  if (finishReason === "stop") return "stop";
+  if (finishReason === "length" || finishReason === "max-tokens" || finishReason === "max_tokens") {
+    return "max_tokens";
+  }
+  return "other";
+}
+
+export async function streamFinalText(
+  text: string,
+  stream: SSEStream,
+  boundary: AgentVisibleTextBoundary,
+): Promise<AgentTextStreamResult> {
+  const bufferedEvents: Array<{ event: string; data: string }> = [];
+  const writer = createServerClaimFilteringWriter({
+    writeSSE: (event) => {
+      bufferedEvents.push(event);
+      return Promise.resolve();
+    },
+  });
+  const parser = new AgentTextStreamParser(writer);
+  const safeText = stripServerGenerationTaskClaims(
+    boundary.verifiedCompletionText ?? text,
+    boundary,
+  );
+  if (safeText) await parser.push(safeText);
+  const result = await parser.finish();
+  await writer.flush();
+  for (const event of bufferedEvents) await stream.writeSSE(event);
+  return result;
+}
+
+export function buildAgentVisibleTextBoundary(
+  canvasContext?: AgentContextInput,
+  userMessage = "",
+  toolRecords: ToolRecord[] = [],
+): AgentVisibleTextBoundary {
+  const canvasMutations = toolRecords.filter(({ status }) => status.mutatesCanvas === true);
+  const verifiedCompletionText =
+    canvasMutations.length > 0 && canvasMutations.every(({ status }) => status.status === "success")
+      ? buildVerifiedCanvasCompletion(canvasMutations, canvasContext, userMessage)
+      : undefined;
+  return {
+    internalShapeIds: canvasContext?.shapes.map((shape) => shape.id),
+    internalPositions: canvasContext?.shapes,
+    allowExactCoordinates: requestsExactCanvasCoordinates(userMessage),
+    allowExactDimensions: requestsExactCanvasDimensions(userMessage),
+    suppressUnrequestedAlignmentClaims:
+      !requestsCanvasAlignment(userMessage) &&
+      toolRecords.some(
+        ({ tool, status }) =>
+          status.status === "success" &&
+          (tool.name === "move_shape" || tool.name === "arrange_shapes"),
+      ),
+    verifiedCompletionText,
+  };
+}
+
+function buildVerifiedCanvasCompletion(
+  records: ToolRecord[],
+  canvasContext: AgentContextInput | undefined,
+  userMessage: string,
+): string {
+  if (records.length !== 1) {
+    return buildToolOnlyFallbackMessage(
+      records.map(({ tool }) => tool),
+      userMessage,
+      true,
+    );
+  }
+  const tool = records[0].tool;
+  const usesChinese = /[\u3400-\u9fff]/.test(userMessage);
+  const shapeId = typeof tool.input.shapeId === "string" ? tool.input.shapeId : undefined;
+  const shape = canvasContext?.shapes.find(
+    (candidate) => candidate.id === shapeId || candidate.id === `shape:${shapeId}`,
+  );
+
+  if (tool.name === "update_script") {
+    const content = typeof tool.input.content === "string" ? tool.input.content : undefined;
+    if (tool.input.mode === "append" && content && content.trim().length <= 80) {
+      return usesChinese
+        ? `已在文字卡片末尾追加「${content.trim()}」，前面的内容保持不变。`
+        : `Appended “${content.trim()}” to the text card; the existing content is unchanged.`;
+    }
+    const previous = readCanvasShapeText(shape);
+    const change = content && previous ? findSingleTextChange(previous, content) : null;
+    if (change?.kind === "append") {
+      return usesChinese
+        ? `已在文字卡片末尾追加「${change.text}」，前面的内容保持不变。`
+        : `Appended “${change.text}” to the text card; the existing content is unchanged.`;
+    }
+    if (change?.kind === "replace") {
+      return usesChinese
+        ? `已将文字卡片中的「${change.before}」改为「${change.after}」，其余内容保持不变。`
+        : `Changed “${change.before}” to “${change.after}” in the text card; the rest is unchanged.`;
+    }
+  }
+  if (tool.name === "delete_shape" && shape?.type === "image") {
+    const target = usesChinese && userMessage.includes("旧参考图") ? "旧参考图" : "指定图片";
+    return usesChinese
+      ? `已删除${target}，其他画布内容保持不变。`
+      : "Deleted the specified image; the rest of the canvas is unchanged.";
+  }
+  if (tool.name === "move_shape") {
+    const target = shape?.type === "script" ? "文字卡片" : "指定元素";
+    return usesChinese
+      ? `已移动${target}；其尺寸和内容保持不变，其他图形未改动。`
+      : `Moved the ${shape?.type === "script" ? "text card" : "specified element"}; its size and content, and all other shapes, are unchanged.`;
+  }
+  if (tool.name === "arrange_shapes") {
+    return usesChinese
+      ? "已整理指定画布元素；文字和图片内容保持不变。"
+      : "Arranged the specified canvas elements; text and image content are unchanged.";
+  }
+  return buildToolOnlyFallbackMessage([tool], userMessage, true);
+}
+
+function readCanvasShapeText(shape: AgentContextInput["shapes"][number] | undefined) {
+  if (!shape?.props) return null;
+  if (typeof shape.props.content === "string") return shape.props.content;
+  return typeof shape.props.text === "string" ? shape.props.text : null;
+}
+
+function findSingleTextChange(before: string, after: string) {
+  let prefix = 0;
+  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix])
+    prefix++;
+  let suffix = 0;
+  while (
+    suffix < before.length - prefix &&
+    suffix < after.length - prefix &&
+    before[before.length - suffix - 1] === after[after.length - suffix - 1]
+  ) {
+    suffix++;
+  }
+  const removed = before.slice(prefix, before.length - suffix);
+  const added = after.slice(prefix, after.length - suffix);
+  if (!removed && added && prefix === before.length && added.length <= 80) {
+    return { kind: "append" as const, text: added.trim() };
+  }
+  if (removed && added && removed.length <= 80 && added.length <= 80) {
+    return { kind: "replace" as const, before: removed, after: added };
+  }
+  return null;
+}
+
+export async function writeTextSegment(stream: SSEStream, text: string): Promise<void> {
+  await stream.writeSSE({ event: "text_segment_start", data: "{}" });
+  await stream.writeSSE({ event: "message_delta", data: JSON.stringify({ text }) });
+  await stream.writeSSE({ event: "text_segment_end", data: "{}" });
+}
+
+async function parseStepText(text: string): Promise<AgentTextStreamResult> {
+  const parser = new AgentTextStreamParser({ writeSSE: () => Promise.resolve() });
+  if (text) await parser.push(text);
+  return parser.finish();
+}
+
+function normalizeUsage(
+  usage:
+    | {
+        inputTokens?: number;
+        outputTokens?: number;
+        inputDetails?: { cacheRead?: number; cacheWrite?: number };
+      }
+    | undefined,
+): AgentModelUsage | null {
+  if (!usage) return null;
+  return {
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    cacheReadInputTokens: usage.inputDetails?.cacheRead,
+    cacheWriteInputTokens: usage.inputDetails?.cacheWrite,
+  };
+}
+
+function hashRequest(body: unknown): string {
+  return createHash("sha256")
+    .update(JSON.stringify(body ?? null))
+    .digest("hex");
+}

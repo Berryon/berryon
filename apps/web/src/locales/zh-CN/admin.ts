@@ -187,6 +187,7 @@ export const admin = {
       project: "项目",
       started: "开始时间",
       duration: "耗时",
+      requestId: "请求 ID",
       tabs: {
         overview: "概览",
         process: "过程",

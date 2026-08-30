@@ -33,6 +33,8 @@ import chatRoute from "./chat";
 const CURRENT_TASK_ID = "11111111-1111-4111-8111-111111111111";
 const FOREIGN_TASK_ID = "22222222-2222-4222-8222-222222222222";
 const DELETED_TASK_ID = "33333333-3333-4333-8333-333333333333";
+const FAILED_TASK_ID = "55555555-5555-4555-8555-555555555555";
+const UNKNOWN_TASK_ID = "66666666-6666-4666-8666-666666666666";
 
 function createTestApp() {
   const { aiService, r2Service } = createMockServices();
@@ -105,6 +107,48 @@ describe("Agent Chat generation task context", () => {
         provider: "apimart",
         providerModel: "gpt-image-2",
         deletedAt: new Date(),
+      },
+      {
+        id: FAILED_TASK_ID,
+        projectId: project.id,
+        userId: "task-context-user",
+        type: "image_generate",
+        source: "agent",
+        status: "failed",
+        requestPayload: {
+          operation: "generate",
+          metadata: {
+            agentArtifact: {
+              intent: "packaging front",
+              supersedesShapeIds: [],
+            },
+          },
+          payload: {
+            prompt: "FAILED_PACKAGING_PROMPT",
+            model: "gpt-image-2",
+          },
+        },
+        provider: "apimart",
+        providerModel: "gpt-image-2",
+        errorCode: "TIMEOUT",
+        errorMessage: "INTERNAL_PROVIDER_TASK_ID_MUST_NOT_RETURN",
+      },
+      {
+        id: UNKNOWN_TASK_ID,
+        projectId: project.id,
+        userId: "task-context-user",
+        type: "image_generate",
+        source: "agent",
+        status: "running",
+        executionPhase: "submission_unknown",
+        requestPayload: {
+          operation: "generate",
+          metadata: { agentArtifact: { intent: "packaging front" } },
+          payload: { prompt: "UNKNOWN_SUBMISSION_PROMPT", model: "gpt-image-2" },
+        },
+        provider: "apimart",
+        providerModel: "gpt-image-2",
+        errorCode: "provider_lookup_unsupported",
       },
     ]);
 
@@ -191,6 +235,13 @@ describe("Agent Chat generation task context", () => {
     expect(dynamicContext).not.toContain("CURRENT_DB_PROMPT");
     expect(dynamicContext).toContain("model=gpt-image-2");
     expect(dynamicContext).toContain("results=1");
+    expect(dynamicContext).toContain("Unavailable Generation Outputs (server verified)");
+    expect(dynamicContext).toContain("packaging front");
+    expect(dynamicContext).toContain("error=TIMEOUT");
+    expect(dynamicContext).toContain("phase=submission_unknown");
+    expect(dynamicContext).toContain("error=provider_lookup_unsupported");
+    expect(dynamicContext).not.toContain("FAILED_PACKAGING_PROMPT");
+    expect(dynamicContext).not.toContain("INTERNAL_PROVIDER_TASK_ID_MUST_NOT_RETURN");
     expect(dynamicContext).toContain("tools=generate_image");
     expect(dynamicContext).not.toContain("RAW_STEP_TEXT_MUST_NOT_RETURN");
     expect(dynamicContext).not.toContain("MESSAGE_STEP_TEXT_MUST_NOT_RETURN");

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { agentContextSchema } from "./agent-context";
+import {
+  MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
+  MAX_AGENT_CONTEXT_TOTAL_PROP_CHARS,
+  agentContextSchema,
+} from "./agent-context";
 
 describe("agent context schema", () => {
   it("validates the shared Agent Context contract", () => {
@@ -118,5 +122,55 @@ describe("agent context schema", () => {
         selectedShapeIds: ["shape:1"],
       }),
     ).toThrow(/at most 4000/);
+  });
+
+  it("bounds hidden canvas content without reducing the model-facing index budget", () => {
+    const base = {
+      selectedShapeIds: [] as string[],
+      viewportBounds: { x: 0, y: 0, w: 1280, h: 720 },
+    };
+    const content = "x".repeat(MAX_AGENT_CONTEXT_PROP_STRING_VALUE);
+
+    expect(
+      agentContextSchema.parse({
+        ...base,
+        shapes: [
+          { id: "shape:note", type: "script", x: 0, y: 0, w: 100, h: 100, props: { content } },
+        ],
+      }).shapes[0].props?.content,
+    ).toBe(content);
+    expect(() =>
+      agentContextSchema.parse({
+        ...base,
+        shapes: [
+          {
+            id: "shape:too-long",
+            type: "script",
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 100,
+            props: { content: `${content}x` },
+          },
+        ],
+      }),
+    ).toThrow(/at most 64000/);
+    expect(() =>
+      agentContextSchema.parse({
+        ...base,
+        shapes: Array.from(
+          { length: Math.floor(MAX_AGENT_CONTEXT_TOTAL_PROP_CHARS / content.length) + 1 },
+          (_, index) => ({
+            id: `shape:${index}`,
+            type: "script",
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 100,
+            props: { content },
+          }),
+        ),
+      }),
+    ).toThrow(/total at most 4000000/);
   });
 });

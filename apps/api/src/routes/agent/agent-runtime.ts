@@ -13,6 +13,7 @@ import { appLogger } from "../../lib/logger";
 import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
+import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
@@ -32,17 +33,6 @@ const MAX_TURNS = 20;
 const DEFAULT_RUNTIME_TIMEOUT_MS = 120_000;
 const RUNTIME_TIMEOUT_REASON = "agent_runtime_timeout";
 const runtimeLogger = appLogger.child({ component: "agent-runtime" });
-const TOOL_ACTION_LABELS: Record<string, string> = {
-  arrange_shapes: "排列元素",
-  create_character: "创建角色",
-  create_script: "创建脚本",
-  delete_shape: "删除元素",
-  generate_image: "生成图片",
-  generate_video: "生成视频",
-  move_shape: "移动元素",
-  select_shape: "选中元素",
-  update_script: "更新脚本",
-};
 type AgentRuntimeStream = SSEStream & { onAbort: (callback: () => void) => void };
 interface RunAgentRuntimeParams {
   stream: AgentRuntimeStream;
@@ -59,6 +49,7 @@ interface RunAgentRuntimeParams {
   brandContext?: EmitActionContext["brandContext"];
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
+  canvasShapeIds?: string[];
   contextBudget?: ContextBudgetTelemetry;
   waitForCanvasActionAcknowledgements?: boolean;
   timeoutMs?: number;
@@ -79,6 +70,7 @@ export async function runAgentRuntime({
   brandContext,
   brandKitSnapshot,
   moodboardContext,
+  canvasShapeIds,
   contextBudget,
   waitForCanvasActionAcknowledgements = false,
   timeoutMs = DEFAULT_RUNTIME_TIMEOUT_MS,
@@ -128,12 +120,15 @@ export async function runAgentRuntime({
       runId,
       userId,
       projectId,
+      userMessage,
       toolResultTexts: [],
       generationOverrides,
       referenceImages,
       brandContext,
       moodboardContext,
       updateScriptMode: inferUpdateScriptMode(userMessage),
+      canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
+      exclusiveToolName: request.exclusiveToolName,
     };
 
     let pendingToolResults: AgentModelToolResult[] | undefined;
@@ -168,7 +163,7 @@ export async function runAgentRuntime({
         priorToolSignatures: completedToolSignatures,
         abortSignal: clientAbort.signal,
       });
-      turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData));
+      turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData, turnResult.anomalies));
       if (turnResult.anomalies.length > 0) {
         runtimeLogger.warn(
           { ...logCtx, turn, anomalies: turnResult.anomalies },
@@ -384,7 +379,17 @@ export async function runAgentRuntime({
     let message = "Unknown error";
     if (timedOut) message = `Agent request timed out after ${timeoutMs}ms`;
     else if (err instanceof Error) message = err.message;
-    const failure = await failAgentRun({ runId, projectId, userId, message });
+    const failure = await failAgentRun({
+      runId,
+      projectId,
+      userId,
+      message,
+      assistantSegments: [
+        ...assistantSegments,
+        { type: "text", content: `Error: ${message}` },
+        ...(brandKitSnapshot ? [brandKitSnapshot] : []),
+      ],
+    });
     if (failure.status === "deleted") {
       runtimeLogger.info(logCtx, "agent run deleted while persisting runtime state");
       return;
@@ -477,23 +482,4 @@ function buildModelToolResults(
       isError: statusByToolCallId.get(tool.toolUseId)?.status === "error",
     };
   });
-}
-
-function buildAssistantActionSegments(statuses: ToolExecutionStatus[]): AgentMessageSegment[] {
-  return statuses
-    .filter(
-      (status) => status.status === "error" && status.errorCode !== "MODEL_TOOL_INPUT_INVALID",
-    )
-    .map((status): AgentMessageSegment => {
-      const action = {
-        type: status.toolName,
-        label: TOOL_ACTION_LABELS[status.toolName] ?? status.toolName,
-        status: "error" as const,
-        error: status.error,
-        errorCode: status.errorCode,
-        errorDetails: status.errorDetails,
-        taskId: status.taskId,
-      };
-      return { type: "action", action };
-    });
 }

@@ -78,6 +78,7 @@ export const canvas = {
       deleteShape: "Delete canvas item",
       selectShape: "Select canvas item",
       arrangeShapes: "Canvas arrangement",
+      readCanvas: "Inspect canvas",
     },
   },
   agentEvents,

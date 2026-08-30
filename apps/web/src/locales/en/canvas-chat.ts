@@ -4,6 +4,12 @@ export const chat = {
   sendMessage: "Send message",
   assistantName: "AI Assistant",
   betaLabel: "Beta",
+  agentCandidate: {
+    label: "Agent candidate",
+    "legacy-minimax": "Legacy · MiniMax",
+    "mastra-minimax": "Mastra · MiniMax",
+    "mastra-deepseek": "Mastra · DeepSeek",
+  },
   composerMode: {
     agent: "Agent",
     generateImage: "Image",

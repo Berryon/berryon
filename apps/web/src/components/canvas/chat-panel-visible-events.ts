@@ -10,7 +10,7 @@ export function getVisibleAgentEvents(events: AgentEvent[], hasChatHistory: bool
   return events.filter((event) => {
     if (event.type === "tool_call") return false;
     if (hasChatHistory && event.type === "text_segment") return false;
-    if (event.type === "tool_status" && event.payload.errorCode === "MODEL_TOOL_INPUT_INVALID") {
+    if (event.type === "tool_status" && event.payload.errorCode?.startsWith("MODEL_")) {
       return false;
     }
     if (

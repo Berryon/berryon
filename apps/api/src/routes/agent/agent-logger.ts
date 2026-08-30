@@ -239,13 +239,14 @@ export function createTurnLog(
   sessionId: string,
   turnIndex: number,
   partial: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">,
+  anomalies = buildTurnAnomalies(partial),
 ): TurnLog {
   return {
     sessionId,
     turnIndex,
     timestamp: new Date().toISOString(),
     ...partial,
-    anomalies: buildTurnAnomalies(partial),
+    anomalies,
   };
 }
 

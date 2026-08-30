@@ -12,27 +12,27 @@ export function buildCanvasChangePayload(
 
   if (tool.name === "move_shape") {
     const shapeId = getString(tool.input.shapeId);
-    return shapeId ? { action: "move", shapeIds: [shapeId] } : null;
+    return shapeId ? { action: "move", shapeIds: [shapeId], toolCallId: tool.toolUseId } : null;
   }
 
   if (tool.name === "delete_shape") {
     const shapeId = getString(tool.input.shapeId);
-    return shapeId ? { action: "delete", shapeIds: [shapeId] } : null;
+    return shapeId ? { action: "delete", shapeIds: [shapeId], toolCallId: tool.toolUseId } : null;
   }
 
   if (tool.name === "select_shape") {
     const shapeIds = getStringArray(tool.input.shapeIds);
-    return shapeIds.length > 0 ? { action: "select", shapeIds } : null;
+    return shapeIds.length > 0 ? { action: "select", shapeIds, toolCallId: tool.toolUseId } : null;
   }
 
   if (tool.name === "arrange_shapes") {
     const shapeIds = getPositionShapeIds(tool.input.positions);
-    return shapeIds.length > 0 ? { action: "arrange", shapeIds } : null;
+    return shapeIds.length > 0 ? { action: "arrange", shapeIds, toolCallId: tool.toolUseId } : null;
   }
 
   if (tool.name === "update_script") {
     const shapeId = getString(tool.input.shapeId);
-    return shapeId ? { action: "update", shapeIds: [shapeId] } : null;
+    return shapeId ? { action: "update", shapeIds: [shapeId], toolCallId: tool.toolUseId } : null;
   }
 
   return null;

@@ -171,6 +171,37 @@ describe("generation tool model preferences", () => {
     });
   });
 
+  it("only supersedes an artifact when the user explicitly requested a revision", async () => {
+    const input = {
+      prompt: "Restrained extension of the current product system",
+      aspectRatio: "1:1",
+      artifactIntent: "packaging front",
+      supersedesShapeIds: ["shape:product"],
+    };
+    await handleGenerateImage(
+      { toolUseId: "toolu_packaging", name: "generate_image", input },
+      stream,
+      { ...baseContext, userMessage: "再做一张同系列的包装正面。" } as any,
+    );
+    const packagingAction = stream.writeSSE.mock.calls.find(([event]) => event.event === "action");
+    expect(JSON.parse(packagingAction?.[0].data ?? "{}").supersedesShapeIds).toEqual([]);
+
+    stream.writeSSE.mockClear();
+    await handleGenerateImage(
+      {
+        toolUseId: "toolu_revision",
+        name: "generate_image",
+        input: { ...input, artifactIntent: "refined final product render" },
+      },
+      stream,
+      { ...baseContext, userMessage: "请基于当前效果图再精炼一版。" } as any,
+    );
+    const revisionAction = stream.writeSSE.mock.calls.find(([event]) => event.event === "action");
+    expect(JSON.parse(revisionAction?.[0].data ?? "{}").supersedesShapeIds).toEqual([
+      "shape:product",
+    ]);
+  });
+
   it("preserves an active-task limit code and parameters for the Agent UI", async () => {
     mockSubmitGenerationTask.mockRejectedValueOnce(
       new MockGenerationTaskSubmissionError(

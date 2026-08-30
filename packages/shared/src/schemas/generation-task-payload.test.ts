@@ -11,6 +11,10 @@ describe("extractImageTaskPayload", () => {
           toolCallId: "toolu_generate",
           toolName: "generate_image",
         },
+        agentArtifact: {
+          intent: "refined final render",
+          supersedesShapeIds: ["shape:initial"],
+        },
         moodboard: {
           id: "00000000-0000-4000-8000-000000000001",
           name: "Editorial Glass",
@@ -42,6 +46,10 @@ describe("extractImageTaskPayload", () => {
       runId: "00000000-0000-4000-8000-000000000003",
       toolCallId: "toolu_generate",
       toolName: "generate_image",
+    });
+    expect(tagged.metadata?.agentArtifact).toEqual({
+      intent: "refined final render",
+      supersedesShapeIds: ["shape:initial"],
     });
   });
 });

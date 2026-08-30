@@ -62,6 +62,8 @@ export function executeGenerationTaskSubmitted(
         imageSize: "1K",
         mediaType,
         name: action.name,
+        artifactIntent: action.artifactIntent,
+        supersedesShapeIds: action.supersedesShapeIds,
         position: {
           x: layout.x + outputIndex * (layout.width + PLACEHOLDER_GAP),
           y: layout.y + layout.height / 2,

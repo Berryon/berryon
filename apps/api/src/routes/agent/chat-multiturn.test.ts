@@ -425,7 +425,13 @@ describe("Agent Chat - Multi-Turn Loop", () => {
     const res = await app.request("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(validRequestBody),
+      body: JSON.stringify({
+        ...validRequestBody,
+        canvasContext: {
+          ...validRequestBody.canvasContext,
+          shapes: [{ id: "shape:1", type: "image", x: 0, y: 0, w: 100, h: 100 }],
+        },
+      }),
     });
 
     await res.text();

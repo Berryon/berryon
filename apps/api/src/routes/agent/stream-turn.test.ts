@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentModelSession } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
-import { buildToolActionSignature, streamAndEmitTurn } from "./stream-turn";
+import {
+  buildToolActionSignature,
+  buildToolOnlyFallbackMessage,
+  streamAndEmitTurn,
+} from "./stream-turn";
 
 const identity = { provider: "fake-openai", protocol: "fake-responses", model: "test-model" };
 
@@ -65,6 +69,22 @@ describe("streamAndEmitTurn provider boundary", () => {
     });
 
     expect(result.messageTexts).toEqual(["我来创建这张文字卡片。"]);
+  });
+
+  it("uses completed tense after a verified tool succeeds", () => {
+    expect(
+      buildToolOnlyFallbackMessage(
+        [
+          {
+            toolUseId: "call-update",
+            name: "update_script",
+            input: { shapeId: "shape:1", mode: "append", content: "交付检查" },
+          },
+        ],
+        "请追加交付检查",
+        true,
+      ),
+    ).toBe("文字卡片已更新。");
   });
 
   it("does not execute partial tool calls after abort", async () => {

@@ -191,6 +191,7 @@ export const admin = {
       project: "Project",
       started: "Started",
       duration: "Duration",
+      requestId: "Request ID",
       tabs: {
         overview: "Overview",
         process: "Process",

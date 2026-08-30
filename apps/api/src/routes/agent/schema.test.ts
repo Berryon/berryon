@@ -50,6 +50,20 @@ describe("agentActionSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("should parse create_script with a committed primary artifact", () => {
+    const result = agentActionSchema.parse({
+      _type: "create_script",
+      title: "Product definition",
+      content: "A complete definition.",
+      primaryArtifact: "clothbound hardcover notebook for a museum gift shop",
+    });
+
+    expect(result).toMatchObject({
+      _type: "create_script",
+      primaryArtifact: "clothbound hardcover notebook for a museum gift shop",
+    });
+  });
+
   it("should reject invalid _type", () => {
     const result = agentActionSchema.safeParse({
       _type: "unknown_action",
@@ -76,7 +90,7 @@ describe("agentActionSchema", () => {
       _type: "arrange_shapes",
       layout: "grid",
       positions: [
-        { shapeId: "shape:a", x: 0, y: 0 },
+        { shapeId: "shape:a", x: 0, y: 0, w: 480, h: 640 },
         { shapeId: "shape:b", x: 300, y: 0 },
         { shapeId: "shape:c", x: 0, y: 300 },
       ],
@@ -84,6 +98,15 @@ describe("agentActionSchema", () => {
     const result = agentActionSchema.safeParse(input);
     expect(result.success).toBe(true);
     expect(result.data).toEqual(input);
+  });
+
+  it("should reject arrange_shapes with an incomplete target size", () => {
+    const result = agentActionSchema.safeParse({
+      _type: "arrange_shapes",
+      layout: "row",
+      positions: [{ shapeId: "shape:a", x: 0, y: 0, w: 480 }],
+    });
+    expect(result.success).toBe(false);
   });
 
   it("should parse arrange_shapes with optional gap", () => {

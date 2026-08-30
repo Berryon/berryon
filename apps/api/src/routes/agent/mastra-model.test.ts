@@ -1,0 +1,264 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { canUseAgentV2, createMastraModel, getDeepSeekOptions } from "./mastra-model";
+
+const BASE_ENV = {
+  AGENT_MODEL_PROTOCOL: "anthropic-messages" as const,
+  AGENT_V2_DEEPSEEK_PROTOCOL: "openai-chat-completions" as const,
+  ANTHROPIC_API_KEY: "minimax-key",
+  ANTHROPIC_BASE_URL: "https://api.minimaxi.example/anthropic",
+  ANTHROPIC_MODEL: "MiniMax-M3",
+  DEEPSEEK_API_KEY: "deepseek-key",
+  DEEPSEEK_BASE_URL: "https://api.deepseek.example/v1/",
+  DEEPSEEK_MODEL: "deepseek-v4-flash-vision-exp",
+};
+
+describe("createMastraModel", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps MiniMax identity separate from its Anthropic-compatible protocol", () => {
+    const config = createMastraModel("minimax-m3", BASE_ENV);
+
+    expect(config.identity).toEqual({
+      provider: "minimax",
+      protocol: "anthropic-messages",
+      model: "MiniMax-M3",
+    });
+    expect(config.model.provider).toBe("minimax");
+    expect(config.model.modelId).toBe("MiniMax-M3");
+    expect(config.model.supportedUrls).toEqual({
+      "image/*": [expect.any(RegExp)],
+      "application/pdf": [expect.any(RegExp)],
+    });
+  });
+
+  it("keeps DeepSeek identity separate from its OpenAI-compatible protocol", () => {
+    const config = createMastraModel("deepseek-v4-flash-vision", BASE_ENV);
+
+    expect(config.identity).toEqual({
+      provider: "deepseek",
+      protocol: "openai-chat-completions",
+      model: "deepseek-v4-flash-vision-exp",
+    });
+    expect(config.model.provider).toBe("deepseek.chat");
+    expect(config.model.modelId).toBe("deepseek-v4-flash-vision-exp");
+    expect(config.model.supportedUrls).toEqual({
+      "image/*": [expect.any(RegExp)],
+    });
+  });
+
+  it("can route the same DeepSeek model through Responses without changing image URLs", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "response-1",
+          created_at: 1,
+          model: "deepseek-v4-flash-vision-exp",
+          output: [],
+          usage: {
+            input_tokens: 1,
+            input_tokens_details: { cached_tokens: 0 },
+            output_tokens: 1,
+            output_tokens_details: { reasoning_tokens: 0 },
+          },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const config = createMastraModel("deepseek-v4-flash-vision", {
+      ...BASE_ENV,
+      AGENT_V2_DEEPSEEK_PROTOCOL: "openai-responses",
+      DEEPSEEK_BASE_URL: "https://api.deepseek.com/v1/",
+    });
+
+    await config.model.doGenerate({
+      prompt: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Inspect this canvas image." },
+            {
+              type: "file",
+              data: new URL("https://img.berryon.art/project/final.webp"),
+              mediaType: "image/webp",
+            },
+          ],
+        },
+      ],
+      providerOptions: getDeepSeekOptions(undefined, "openai-responses", true),
+    });
+
+    expect(config.identity.protocol).toBe("openai-responses");
+    expect(config.model.provider).toBe("deepseek.responses");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.deepseek.com/responses");
+    const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(request.input[0].content).toContainEqual({
+      type: "input_image",
+      image_url: "https://img.berryon.art/project/final.webp",
+    });
+    expect(request.reasoning).toEqual({ effort: "none" });
+    expect(request.store).toBe(false);
+    expect(JSON.stringify(request)).not.toContain("base64");
+  });
+
+  it("sends DeepSeek image URLs through the final OpenAI-compatible request", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "completion-1",
+          created: 1,
+          model: "deepseek-v4-flash-vision-exp",
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: "Observed." },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const config = createMastraModel("deepseek-v4-flash-vision", BASE_ENV);
+
+    await config.model.doGenerate({
+      prompt: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Inspect this canvas image." },
+            {
+              type: "file",
+              data: new URL("https://img.berryon.art/project/final.webp"),
+              mediaType: "image/webp",
+            },
+          ],
+        },
+      ],
+      providerOptions: { openai: { reasoningEffort: "none" } },
+    });
+
+    const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(request.messages[0].content).toContainEqual({
+      type: "image_url",
+      image_url: { url: "https://img.berryon.art/project/final.webp" },
+    });
+    expect(request.thinking).toEqual({ type: "disabled" });
+    expect(request).not.toHaveProperty("reasoning_effort");
+    expect(JSON.stringify(request)).not.toContain("base64");
+  });
+
+  it("retries one transient DeepSeek remote-image download failure without converting to base64", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              message:
+                ".messages[1].image[0]: Failed to download image from https://img.berryon.art/project/final.webp",
+              type: "invalid_request_error",
+            },
+          }),
+          { status: 400, headers: { "content-type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: "completion-2",
+            created: 1,
+            model: "deepseek-v4-flash-vision-exp",
+            choices: [
+              {
+                index: 0,
+                message: { role: "assistant", content: "Observed after retry." },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const config = createMastraModel("deepseek-v4-flash-vision", BASE_ENV);
+
+    await config.model.doGenerate({
+      prompt: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Inspect this canvas image." },
+            {
+              type: "file",
+              data: new URL("https://img.berryon.art/project/final.webp"),
+              mediaType: "image/webp",
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(fetchMock.mock.calls.map((call) => call[1]?.body))).not.toContain(
+      "base64",
+    );
+  });
+
+  it("uses low reasoning for chat and disables it for deterministic tool work", () => {
+    expect(getDeepSeekOptions()).toEqual({ openai: { reasoningEffort: "low" } });
+    expect(getDeepSeekOptions("update_script")).toEqual({
+      openai: { reasoningEffort: "none" },
+    });
+    expect(getDeepSeekOptions("arrange_shapes")).toEqual({
+      openai: { reasoningEffort: "none" },
+    });
+    expect(getDeepSeekOptions(undefined, "openai-responses", true)).toEqual({
+      openai: {
+        forceReasoning: true,
+        reasoningEffort: "none",
+        store: false,
+      },
+    });
+  });
+
+  it("does not silently fall back when a selected endpoint is missing", () => {
+    expect(() =>
+      createMastraModel("deepseek-v4-flash-vision", {
+        ...BASE_ENV,
+        DEEPSEEK_API_KEY: undefined,
+      }),
+    ).toThrow("DeepSeek OpenAI-compatible endpoint is not configured");
+  });
+
+  it("uses the official DeepSeek endpoint when no override is configured", () => {
+    const config = createMastraModel("deepseek-v4-flash-vision", {
+      ...BASE_ENV,
+      DEEPSEEK_BASE_URL: undefined,
+    });
+
+    expect(config.model.provider).toBe("deepseek.chat");
+  });
+
+  it("defaults Agent V2 DeepSeek to Responses without changing the legacy protocol", () => {
+    const {
+      AGENT_MODEL_PROTOCOL: _legacyProtocol,
+      AGENT_V2_DEEPSEEK_PROTOCOL: _v2Protocol,
+      ...env
+    } = BASE_ENV;
+    const config = createMastraModel("deepseek-v4-flash-vision", env);
+
+    expect(config.identity.protocol).toBe("openai-responses");
+    expect(config.model.provider).toBe("deepseek.responses");
+  });
+
+  it("allows V2 locally but restricts production to administrators", () => {
+    expect(canUseAgentV2({ nodeEnv: "development", isAdmin: false })).toBe(true);
+    expect(canUseAgentV2({ nodeEnv: "test", isAdmin: false })).toBe(true);
+    expect(canUseAgentV2({ nodeEnv: "production", isAdmin: true })).toBe(true);
+    expect(canUseAgentV2({ nodeEnv: "production", isAdmin: false })).toBe(false);
+  });
+});

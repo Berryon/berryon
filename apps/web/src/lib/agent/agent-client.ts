@@ -12,6 +12,7 @@ import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
 import { postCanvasActionAck } from "./agent-action-ack";
+import { getAgentCandidateRequest, readAgentCandidate } from "./agent-candidate";
 import { processSSEEvent } from "./agent-sse-events";
 import { buildCanvasContext } from "./serialize-shapes";
 
@@ -59,6 +60,7 @@ export async function sendAgentMessage({
       content,
       canvasContext,
       generationOverrides,
+      ...getAgentCandidateRequest(readAgentCandidate()),
       ...(selectedSkillId ? { selectedSkillId } : {}),
       ...(moodboardId ? { moodboardId } : {}),
     };

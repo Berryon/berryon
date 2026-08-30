@@ -11,6 +11,8 @@ export const MAX_AGENT_CONTEXT_SHAPES = 500;
 export const MAX_AGENT_CONTEXT_SELECTED_IDS = 100;
 export const MAX_AGENT_CONTEXT_PROPS_KEYS = 100;
 export const MAX_AGENT_CONTEXT_STRING_VALUE = 4_000;
+export const MAX_AGENT_CONTEXT_PROP_STRING_VALUE = 64_000;
+export const MAX_AGENT_CONTEXT_TOTAL_PROP_CHARS = 4_000_000;
 export const MAX_AGENT_CONTEXT_ASSETS = 100;
 export const MAX_AGENT_CONTEXT_TASK_SUMMARIES = 50;
 
@@ -20,7 +22,16 @@ const agentContextPropsSchema = z
   .record(z.unknown())
   .refine((value) => Object.keys(value).length <= MAX_AGENT_CONTEXT_PROPS_KEYS, {
     message: `Shape props must have at most ${MAX_AGENT_CONTEXT_PROPS_KEYS} keys`,
-  });
+  })
+  .refine(
+    (value) =>
+      Object.values(value).every(
+        (item) => typeof item !== "string" || item.length <= MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
+      ),
+    {
+      message: `Shape prop strings must be at most ${MAX_AGENT_CONTEXT_PROP_STRING_VALUE} characters`,
+    },
+  );
 
 export const agentContextShapeSchema = z.object({
   id: agentContextStringSchema,
@@ -57,21 +68,43 @@ export const agentTaskSummarySchema = z.object({
   id: agentContextStringSchema,
   type: agentContextStringSchema,
   status: agentContextStringSchema,
+  executionPhase: agentContextStringSchema.optional(),
   source: agentContextStringSchema.optional(),
   prompt: agentContextStringSchema.optional(),
+  artifactIntent: agentContextStringSchema.optional(),
   model: agentContextStringSchema.optional(),
+  errorCode: agentContextStringSchema.optional(),
   resultCount: z.number().int().nonnegative().optional(),
   updatedAt: agentContextStringSchema.optional(),
 });
 
-export const agentContextSchema = z.object({
-  shapes: z.array(agentContextShapeSchema).max(MAX_AGENT_CONTEXT_SHAPES),
-  selectedShapeIds: z.array(agentContextStringSchema).max(MAX_AGENT_CONTEXT_SELECTED_IDS),
-  viewportBounds: agentViewportBoundsSchema,
-  brandKit: agentBrandKitSummarySchema.optional(),
-  assets: z.array(agentAssetMetadataSchema).max(MAX_AGENT_CONTEXT_ASSETS).default([]),
-  taskSummaries: z.array(agentTaskSummarySchema).max(MAX_AGENT_CONTEXT_TASK_SUMMARIES).default([]),
-});
+export const agentContextSchema = z
+  .object({
+    shapes: z.array(agentContextShapeSchema).max(MAX_AGENT_CONTEXT_SHAPES),
+    selectedShapeIds: z.array(agentContextStringSchema).max(MAX_AGENT_CONTEXT_SELECTED_IDS),
+    viewportBounds: agentViewportBoundsSchema,
+    brandKit: agentBrandKitSummarySchema.optional(),
+    assets: z.array(agentAssetMetadataSchema).max(MAX_AGENT_CONTEXT_ASSETS).default([]),
+    taskSummaries: z
+      .array(agentTaskSummarySchema)
+      .max(MAX_AGENT_CONTEXT_TASK_SUMMARIES)
+      .default([]),
+  })
+  .refine(
+    (value) =>
+      value.shapes.reduce<number>(
+        (total, shape) =>
+          total +
+          Object.values(shape.props ?? {}).reduce<number>(
+            (shapeTotal, item) => shapeTotal + (typeof item === "string" ? item.length : 0),
+            0,
+          ),
+        0,
+      ) <= MAX_AGENT_CONTEXT_TOTAL_PROP_CHARS,
+    {
+      message: `Canvas shape strings must total at most ${MAX_AGENT_CONTEXT_TOTAL_PROP_CHARS} characters`,
+    },
+  );
 
 export type AgentContext = z.infer<typeof agentContextSchema>;
 export type AgentContextInput = z.input<typeof agentContextSchema>;

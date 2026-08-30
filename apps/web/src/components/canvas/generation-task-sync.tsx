@@ -1,4 +1,5 @@
-import { requestCanvasSave } from "@/lib/canvas-events";
+import { postCanvasActionAck } from "@/lib/agent/agent-action-ack";
+import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { buildCanvasMetaFromTaskResult } from "@/lib/generation-task-canvas-meta";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
@@ -20,6 +21,7 @@ import { useShallow } from "zustand/react/shallow";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 import {
   collectPendingGenerationBindings,
+  getGenerationTaskAgentOrigin,
   getGenerationTaskPollDelayMs,
   getGenerationTaskResolutionToasts,
   getResultForBinding,
@@ -138,7 +140,12 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     const resolveTasks = async () => {
-      let didUpdateCanvas = false;
+      const canvasChanges: Array<{
+        task: (typeof tasks)[number];
+        action: "update" | "delete";
+        shapeIds: string[];
+      }> = [];
+      const resolvedTaskIds = new Set<string>();
       const pendingBindings = collectPendingGenerationBindings(editor.getCurrentPageShapes());
       const bindingsByTaskId = new Map<string, typeof pendingBindings>();
 
@@ -161,8 +168,12 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           for (const binding of bindings) {
             removePlaceholderShape(editor, binding.shapeId);
           }
-          clearTaskBindings(task.id);
-          didUpdateCanvas = true;
+          canvasChanges.push({
+            task,
+            action: "delete",
+            shapeIds: bindings.map((binding) => binding.shapeId),
+          });
+          resolvedTaskIds.add(task.id);
           continue;
         }
 
@@ -170,11 +181,13 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           continue;
         }
 
+        const updatedShapeIds: string[] = [];
+        const deletedShapeIds: string[] = [];
         for (const binding of bindings) {
           const result = getResultForBinding(task, binding);
           if (!result) {
             removePlaceholderShape(editor, binding.shapeId);
-            didUpdateCanvas = true;
+            deletedShapeIds.push(binding.shapeId);
             continue;
           }
 
@@ -206,19 +219,47 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
               resolvedMeta,
             );
           }
+          updatedShapeIds.push(binding.shapeId);
         }
 
-        clearTaskBindings(task.id);
-        didUpdateCanvas = true;
+        if (updatedShapeIds.length > 0) {
+          canvasChanges.push({ task, action: "update", shapeIds: updatedShapeIds });
+        }
+        if (deletedShapeIds.length > 0) {
+          canvasChanges.push({ task, action: "delete", shapeIds: deletedShapeIds });
+        }
+        resolvedTaskIds.add(task.id);
       }
 
-      if (didUpdateCanvas) {
-        requestCanvasSave();
+      if (canvasChanges.length === 0) return;
+
+      await requestCanvasSaveAndWait();
+      for (const taskId of resolvedTaskIds) {
+        clearTaskBindings(taskId);
+      }
+
+      for (const change of canvasChanges) {
+        const origin = getGenerationTaskAgentOrigin(change.task);
+        if (!origin) continue;
+
+        await postCanvasActionAck({
+          runId: origin.runId,
+          projectId,
+          toolCallId: origin.toolCallId,
+          success: true,
+          canvasChange: {
+            action: change.action,
+            shapeIds: change.shapeIds,
+            taskId: change.task.id,
+          },
+        });
       }
     };
 
-    void resolveTasks();
-  }, [clearTaskBindings, editor, tasks]);
+    void resolveTasks().catch((error) => {
+      console.error("Failed to persist generation results on canvas", error);
+    });
+  }, [clearTaskBindings, editor, projectId, tasks]);
 
   return null;
 }

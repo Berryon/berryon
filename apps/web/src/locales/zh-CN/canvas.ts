@@ -77,6 +77,7 @@ export const canvas = {
       deleteShape: "删除画布元素",
       selectShape: "选中画布元素",
       arrangeShapes: "整理画布",
+      readCanvas: "查看画布",
     },
   },
   agentEvents,

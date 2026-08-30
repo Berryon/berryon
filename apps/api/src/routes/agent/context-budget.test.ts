@@ -141,6 +141,7 @@ describe("buildContextBudget", () => {
 
     expect(budget.text.length).toBeLessThanOrEqual(2400);
     expect(budget.text).toContain("## Context Budget");
+    expect(budget.text).toContain("Call read_canvas without shapeIds");
     expect(budget.text).toContain("## Selected Objects");
     expect(budget.text).toContain("shape:selected-image");
     expect(budget.text).toContain("## Recent Generation Tasks (server verified)");
@@ -171,6 +172,39 @@ describe("buildContextBudget", () => {
     expect(budget.telemetry.estimatedInputTokens).toBeGreaterThan(0);
   });
 
+  it("keeps complete image URLs and text lengths in the canvas index", () => {
+    const assetUrl = `https://img.berryon.art/project/image.webp?signature=${"a".repeat(240)}`;
+    const budget = buildContextBudget({
+      canvasContext: {
+        ...emptyCanvasContext,
+        shapes: [
+          {
+            id: "shape:image",
+            type: "image",
+            x: 0,
+            y: 0,
+            w: 512,
+            h: 512,
+            props: { assetUrl },
+          },
+          {
+            id: "shape:note",
+            type: "script",
+            x: 540,
+            y: 0,
+            w: 400,
+            h: 320,
+            props: { title: "Launch plan", contentLength: 64_005 },
+          },
+        ],
+        selectedShapeIds: [],
+      },
+    });
+
+    expect(budget.text).toContain(assetUrl);
+    expect(budget.text).toContain('"contentLength":64005');
+  });
+
   it("keeps current server state when project memory reaches its schema limit", () => {
     const budget = buildContextBudget({
       canvasContext: {
@@ -197,6 +231,66 @@ describe("buildContextBudget", () => {
     expect(budget.text).toContain("server-task");
     expect(budget.text).toContain("## Project Memory");
     expect(budget.text.length).toBeLessThanOrEqual(12_000);
+  });
+
+  it("surfaces failed generation outputs as unmet dependencies", () => {
+    const budget = buildContextBudget({
+      canvasContext: emptyCanvasContext,
+      taskSummaries: [
+        {
+          id: "failed-packaging",
+          type: "image_generate",
+          status: "failed",
+          source: "agent",
+          prompt: "A restrained packaging front for the current product series",
+          errorCode: "TIMEOUT",
+          resultCount: 0,
+        },
+      ],
+    });
+
+    expect(budget.text).toContain("## Unavailable Generation Outputs (server verified)");
+    expect(budget.text).toContain("do not have a usable artifact yet");
+    expect(budget.text).toContain("error=TIMEOUT");
+    expect(budget.text).toContain("packaging front");
+    expect(budget.text).toContain("offer recovery before any dependent canvas action");
+  });
+
+  it("keeps a committed primary artifact in the unselected canvas summary", () => {
+    const budget = buildContextBudget({
+      canvasContext: {
+        ...emptyCanvasContext,
+        shapes: [
+          {
+            id: "shape:definition",
+            type: "script",
+            x: 0,
+            y: 0,
+            w: 400,
+            h: 320,
+            props: {
+              title: "Product definition",
+              content: "Long definition content is omitted from the compact summary.",
+              primaryArtifact: "clothbound hardcover notebook for a museum gift shop",
+              committedIdentity: "Museum Ledger",
+              committedConstraints: {
+                preserve: ["clothbound hardcover"],
+                avoid: ["plastic cover"],
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(budget.text).toContain(
+      '"primaryArtifact":"clothbound hardcover notebook for a museum gift shop"',
+    );
+    expect(budget.text).toContain('"committedIdentity":"Museum Ledger"');
+    expect(budget.text).toContain(
+      '"committedConstraints":{"preserve":["clothbound hardcover"],"avoid":["plastic cover"]}',
+    );
+    expect(budget.text).not.toContain("Long definition content");
   });
 
   it("writes ordered generation model allowlists into dynamic context", () => {

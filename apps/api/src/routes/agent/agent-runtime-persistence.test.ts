@@ -71,6 +71,18 @@ describe("agent runtime event persistence", () => {
     expect(events.filter((event) => event.type === "tool_status")).toHaveLength(2);
     expect(events.filter((event) => event.type === "canvas_change")).toHaveLength(2);
     expect(
+      events.find(
+        (event) =>
+          event.type === "tool_status" &&
+          (event.payload as { toolCallId?: string }).toolCallId === "call-1",
+      )?.payload,
+    ).toMatchObject({
+      resultSummary: {
+        shapeCount: 1,
+        shapes: [{ shapeId: "shape:1", type: "image", artifactIntent: "final product" }],
+      },
+    });
+    expect(
       events.filter((event) => event.type === "tool_call").map((event) => event.payload),
     ).toEqual(
       expect.arrayContaining([
@@ -85,8 +97,21 @@ describe("agent runtime event persistence", () => {
       .where(eq(agentSteps.runId, runId));
     const responseContent = step?.responseContent as {
       anomalies: string[];
+      modelToolUseBlocks: Array<{ input: Record<string, unknown> }>;
+      processorCorrections: string[];
+      toolUseBlocks: Array<{ input: Record<string, unknown> }>;
     } | null;
     expect(responseContent?.anomalies).toEqual([]);
+    expect(responseContent?.processorCorrections).toEqual(["REQUIRED_TOOL_MISSING"]);
+    expect(responseContent?.modelToolUseBlocks[0]?.input).toEqual({
+      shapeId: "shape:1",
+      relative: { placement: "above", targetShapeIds: ["shape:2"], gap: 32 },
+    });
+    expect(responseContent?.toolUseBlocks[0]?.input).toEqual({
+      shapeId: "shape:1",
+      x: 10,
+      y: 20,
+    });
   });
 });
 
@@ -103,12 +128,20 @@ function createTurnResult(): TurnResult {
       input: { shapeId: "shape:2", x: 30, y: 40 },
     },
   ];
-  const toolStatuses = toolUseBlocks.map((tool) => ({
+  const toolStatuses = toolUseBlocks.map((tool, index) => ({
     toolCallId: tool.toolUseId,
     toolName: tool.name,
     status: "success" as const,
     mutatesCanvas: true,
     costsCredits: false,
+    ...(index === 0
+      ? {
+          resultSummary: {
+            shapeCount: 1,
+            shapes: [{ shapeId: "shape:1", type: "image", artifactIntent: "final product" }],
+          },
+        }
+      : {}),
   }));
   return {
     shouldContinue: true,
@@ -121,13 +154,24 @@ function createTurnResult(): TurnResult {
     rawText: "<message>First segment.</message><message>Second segment.</message>",
     toolUseBlocks,
     toolStatuses,
+    processorCorrections: ["REQUIRED_TOOL_MISSING"],
     completion: {
       finishReason: "tool_calls",
-      toolCalls: toolUseBlocks.map((tool) => ({
-        toolCallId: tool.toolUseId,
-        name: tool.name,
-        input: tool.input,
-      })),
+      toolCalls: [
+        {
+          toolCallId: "call-1",
+          name: "move_shape",
+          input: {
+            shapeId: "shape:1",
+            relative: { placement: "above", targetShapeIds: ["shape:2"], gap: 32 },
+          },
+        },
+        {
+          toolCallId: "call-2",
+          name: "move_shape",
+          input: { shapeId: "shape:2", x: 30, y: 40 },
+        },
+      ],
       usage: { inputTokens: 10, outputTokens: 5 },
       requestHash: "e".repeat(64),
       timing: { firstChunkMs: 1, totalMs: 2 },

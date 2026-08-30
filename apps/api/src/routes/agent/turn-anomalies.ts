@@ -2,8 +2,10 @@ export interface TurnAnomalyInput {
   rawText: string;
   stopReason: string;
   hasMessageTag: boolean;
+  messageEnvelopeRequired?: boolean;
   toolUseBlocks: Array<{ name: string }>;
   ttfcMs: number | null;
+  processorRetry?: boolean;
 }
 
 /**
@@ -14,10 +16,14 @@ export interface TurnAnomalyInput {
 export function buildTurnAnomalies(input: TurnAnomalyInput): string[] {
   const anomalies: string[] = [];
 
-  if (!input.hasMessageTag && input.rawText.trim().length > 0) {
+  if (input.messageEnvelopeRequired !== false && !input.hasMessageTag && input.rawText.trim()) {
     anomalies.push("NO_MESSAGE_TAG");
   }
-  if (!input.hasMessageTag && input.toolUseBlocks.length > 0) {
+  if (
+    input.messageEnvelopeRequired !== false &&
+    !input.hasMessageTag &&
+    input.toolUseBlocks.length > 0
+  ) {
     anomalies.push("TOOL_USE_WITHOUT_MESSAGE");
   }
   if (input.stopReason === "tool_calls" && input.toolUseBlocks.length === 0) {
@@ -26,7 +32,9 @@ export function buildTurnAnomalies(input: TurnAnomalyInput): string[] {
   if (input.ttfcMs !== null && input.ttfcMs > 5000) {
     anomalies.push("SLOW_TTFC");
   }
-  if (input.rawText.length === 0 && input.toolUseBlocks.length === 0) {
+  if (input.processorRetry) {
+    anomalies.push("PROCESSOR_RETRY");
+  } else if (input.rawText.length === 0 && input.toolUseBlocks.length === 0) {
     anomalies.push("EMPTY_RESPONSE");
   }
   return anomalies;

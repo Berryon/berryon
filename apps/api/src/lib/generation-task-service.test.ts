@@ -144,7 +144,7 @@ describe("generation-task-service retry", () => {
   const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
   const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
-  it("retries Seedream 4.5 text-only multi-image tasks with fal provider routing", async () => {
+  it("retries a cancelled Seedream 4.5 text-only multi-image task with fal routing", async () => {
     const db = getDb();
     const account = await createTestUser({
       credits: 450,
@@ -160,7 +160,7 @@ describe("generation-task-service retry", () => {
       projectId: null,
       userId: account.id,
       type: "image_generate",
-      status: "failed",
+      status: "cancelled",
       priority: 0,
       requestPayload: {
         operation: "generate",

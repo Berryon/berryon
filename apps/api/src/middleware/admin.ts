@@ -4,29 +4,11 @@
  */
 
 import type { Context, Next } from "hono";
+import { isAdminEmail } from "../auth-admin-ids";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors } from "../lib/response";
 
-/**
- * Parse ADMIN_EMAILS env var into a Set of lowercase emails.
- */
-export function getAdminEmails(): Set<string> {
-  const raw = process.env.ADMIN_EMAILS || "";
-  if (!raw.trim()) return new Set();
-  return new Set(
-    raw
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
-
-/**
- * Check if an email is in the admin list.
- */
-export function isAdminEmail(email: string): boolean {
-  return getAdminEmails().has(email.toLowerCase());
-}
+export { getAdminEmails, isAdminEmail } from "../auth-admin-ids";
 
 /**
  * Middleware that requires admin access.

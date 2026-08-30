@@ -1,22 +1,90 @@
+import type { OutputProcessor } from "@mastra/core/processors";
+import { type AgentVisibleTextBoundary, stripKnownCanvasMetadata } from "./agent-visible-text";
+import {
+  type CommittedConstraintAnchor,
+  buildCommittedConstraintCorrection,
+  buildDefinitionArtifactCorrection,
+  buildExactListCorrection,
+  detectCommittedConstraintViolation,
+  detectDefinitionArtifactViolation,
+  detectExactListViolation,
+} from "./definition-tool-guard";
+import {
+  buildArtifactIntentCorrection,
+  buildGenerationIdentityContinuityCorrection,
+  buildGenerationProvenanceCorrection,
+  detectGenerationArtifactIntentViolation,
+  detectGenerationIdentityContinuityViolation,
+  detectGenerationProvenanceViolation,
+} from "./generation-tool-guard";
+
+export {
+  type GenerationArtifactIntentViolation,
+  type GenerationIdentityContinuityViolation,
+  type GenerationProvenanceViolation,
+  buildArtifactIntentCorrection,
+  buildGenerationIdentityContinuityCorrection,
+  buildGenerationProvenanceCorrection,
+  detectGenerationArtifactIntentViolation,
+  detectGenerationIdentityContinuityViolation,
+  detectGenerationProvenanceViolation,
+  extractCommittedIdentityAnchors,
+  groundGenerationIdentityContinuity,
+} from "./generation-tool-guard";
+export {
+  type CommittedConstraintAnchor,
+  type CommittedConstraintViolation,
+  buildCommittedConstraintCorrection,
+  type DefinitionArtifactViolation,
+  detectCommittedConstraintViolation,
+  buildDefinitionArtifactCorrection,
+  detectDefinitionArtifactViolation,
+  type ExactListViolation,
+  buildExactListCorrection,
+  detectExactListViolation,
+  extractCommittedConstraintAnchors,
+} from "./definition-tool-guard";
+
 const GENERATION_TOOL_NAMES = new Set(["generate_image", "generate_video", "create_character"]);
 const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;
 const VERIFIED_ACTION_MARKER = /\[Verified prior server action:[^\]\r\n]*\]/i;
 const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
+const NATIVE_TOOL_MARKUP = /<function_calls>|<invoke\b|]<]minimax\[>/i;
+const ARTIFACT_CLARIFICATION_STATE = "berryonArtifactClarificationRequired";
 export const MAX_AGENT_PROTOCOL_CORRECTIONS = 2;
 export const MAX_REQUIRED_TOOL_CORRECTIONS = 5;
 const ACTION_CLAIM_WITHOUT_TOOL =
-  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:生成|创建|制作|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|画(?![面布])|写)|我(?:先)?把.{0,48}(?:追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
+  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:读取|查看|检查|生成|创建|制作|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中|画(?![面布])|写)|我(?:来|先)?(?:把|将).{0,48}(?:读取|查看|检查|追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:read|inspect|check|generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
 const COMPLETION_CLAIM_WITHOUT_TOOL =
-  /(?:已|已经)(?:成功)?(?:重新)?(?:生成|创建|添加|更新|修改|移动|删除|移除|排列|整理|选择|选中|放置|放在|完成)|\b(?:has|have|is|are)\s+been\s+(?:generated|created|added|updated|moved|deleted|removed|arranged|selected|completed)\b/i;
+  /(?:已|已经)(?:成功)?(?:重新)?(?:(?:把|将).{0,24})?(?:生成|创建|添加|更新|修改|改(?:了|好|完)?|移动|删除|移除|排列|整理|选择|选中|放置|放在|完成)|\b(?:has|have|is|are)\s+been\s+(?:generated|created|added|updated|moved|deleted|removed|arranged|selected|completed)\b/i;
 const TEXTUAL_TOOL_CALL =
   /(?:<tool\b[^>]*>\s*)?(?:call|调用)\s+(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|select_shape|update_script)\b/i;
-const INTERNAL_SHAPE_ID = /\bshape:[A-Za-z0-9_-]+\b/g;
+const INTERNAL_SHAPE_ID = /\bshape:[A-Za-z0-9_-]+(?:(?:\.{3}|…)[A-Za-z0-9_-]+)?/g;
+const INTERNAL_CANVAS_SCHEMA_LABEL =
+  /[（(]\s*(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)\s*[）)]|`(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)`/g;
 const INTERNAL_POSITION =
   /[（(]?\s*(?:位置|坐标|position|coordinates?)\s*(?:为|是|[:：=]|at)?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
 const INTERNAL_MOVE_POSITION =
   /((?:移动|挪|放置|排列))到\s*[（(]?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
 const INTERNAL_TOOL_ERROR_LINE =
   /(?:参数|工具).{0,24}(?:格式|输入).{0,12}(?:错|错误|无效)|\b(?:invalid|malformed)\s+(?:tool\s+)?(?:input|arguments?)\b/i;
+const INTERNAL_TOOL_RUNTIME_ERROR_LINE =
+  /(?:superseded canvas shapes|not allowed for tool|MODEL_[A-Z_]+)/i;
+const INTERNAL_TOOL_NAME =
+  /\b(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|read_canvas|select_shape|update_script)\b/g;
+const INTERNAL_TOOL_NAME_TEST =
+  /\b(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|read_canvas|select_shape|update_script)\b/;
+const INTERNAL_TOOL_REFERENCE = new RegExp(
+  `(?:\\b(?:using|use|via|call)\\b|(?:使用|用|通过|调用))\\s*\`?${INTERNAL_TOOL_NAME.source}\`?\\s*`,
+  "gi",
+);
+const CHINESE_BACKTICKED_INTERNAL_TOOL_NAME = new RegExp(
+  `([\\u3400-\\u9fff])\\s*\`${INTERNAL_TOOL_NAME.source}\`\\s*(?=[\\u3400-\\u9fff])`,
+  "gi",
+);
+const BACKTICKED_INTERNAL_TOOL_NAME = new RegExp(`\`${INTERNAL_TOOL_NAME.source}\``, "gi");
+const AUTHORIZATION_DENIAL_AFTER_SUCCESS =
+  /(?:你|用户).{0,8}(?:并没有|没有|未|并未).{0,12}(?:明确)?(?:说|要求|同意|授权|确认).{0,24}(?:移|移动|修改|改动|执行|操作|这么做|这样做)|\byou\s+(?:did not|didn't|have not|haven't)\s+(?:explicitly\s+)?(?:ask|approve|authorize|confirm)\b/i;
 
 export type AgentProtocolViolation =
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
@@ -24,6 +92,7 @@ export type AgentProtocolViolation =
   | "REQUIRED_TOOL_MISSING"
   | "ACTION_CLAIM_WITHOUT_TOOL"
   | "COMPLETION_CLAIM_WITHOUT_TOOL"
+  | "SUCCESSFUL_ACTION_AUTHORIZATION_CONTRADICTION"
   | "TEXTUAL_TOOL_CALL"
   | "MALFORMED_MESSAGE_ENVELOPE";
 
@@ -33,6 +102,139 @@ export function getAgentProtocolCorrectionLimit(violation: AgentProtocolViolatio
     : MAX_AGENT_PROTOCOL_CORRECTIONS;
 }
 
+export function detectMastraProtocolViolation(
+  input: Parameters<typeof detectAgentProtocolViolation>[0],
+): AgentProtocolViolation | "NATIVE_TOOL_MARKUP" | null {
+  const violation = detectAgentProtocolViolation(input);
+  if (violation) return violation;
+  return input.toolNames.length === 0 && NATIVE_TOOL_MARKUP.test(input.rawText)
+    ? "NATIVE_TOOL_MARKUP"
+    : null;
+}
+
+export function buildMastraProtocolProcessor(input: {
+  getRequiredToolName: () => string | undefined;
+  getCommittedIdentityAnchors?: () => string[][];
+  getCommittedConstraintAnchors?: () => CommittedConstraintAnchor[];
+  hasSuccessfulToolResult?: () => boolean;
+  clearRequiredTool?: (toolName: string) => void;
+  preparatoryToolNames?: ReadonlySet<string>;
+  trustedUserText?: string;
+  violations: string[];
+}): OutputProcessor {
+  return {
+    id: "berryon-agent-protocol",
+    processOutputStep(args) {
+      const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
+      const definitionViolation = detectDefinitionArtifactViolation(
+        args.toolCalls,
+        input.trustedUserText,
+      );
+      if (definitionViolation) {
+        input.violations.push(definitionViolation);
+        args.abort(buildDefinitionArtifactCorrection(definitionViolation), {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      }
+      const constraintViolation = detectCommittedConstraintViolation(
+        args.toolCalls,
+        input.trustedUserText ?? "",
+        input.getCommittedConstraintAnchors?.() ?? [],
+      );
+      if (constraintViolation) {
+        input.violations.push(constraintViolation);
+        args.abort(buildCommittedConstraintCorrection(constraintViolation), {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      }
+      const exactListViolation = detectExactListViolation(
+        args.toolCalls,
+        input.trustedUserText ?? "",
+      );
+      if (exactListViolation) {
+        input.violations.push(exactListViolation);
+        args.abort(buildExactListCorrection(), {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      }
+      const provenanceViolation = detectGenerationProvenanceViolation(
+        args.toolCalls,
+        input.trustedUserText ?? "",
+      );
+      if (provenanceViolation) {
+        input.violations.push(provenanceViolation);
+        args.abort(buildGenerationProvenanceCorrection(), {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      }
+      const identityViolation = detectGenerationIdentityContinuityViolation(
+        args.toolCalls,
+        input.trustedUserText ?? "",
+        input.getCommittedIdentityAnchors?.() ?? [],
+      );
+      if (identityViolation === "AMBIGUOUS_COMMITTED_IDENTITY") {
+        input.violations.push(identityViolation);
+        args.abort(buildGenerationIdentityContinuityCorrection(identityViolation), {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      }
+      const artifactViolation = detectGenerationArtifactIntentViolation(args.toolCalls);
+      if (
+        args.state[ARTIFACT_CLARIFICATION_STATE] === true &&
+        toolNames.includes("generate_image")
+      ) {
+        input.clearRequiredTool?.("generate_image");
+        args.abort(buildArtifactIntentCorrection("AMBIGUOUS_ARTIFACT_INTENT"), {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      }
+      if (artifactViolation) {
+        input.violations.push(artifactViolation);
+        if (artifactViolation === "AMBIGUOUS_ARTIFACT_INTENT") {
+          args.state[ARTIFACT_CLARIFICATION_STATE] = true;
+          input.clearRequiredTool?.("generate_image");
+        }
+        args.abort(buildArtifactIntentCorrection(artifactViolation), {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      }
+      if (
+        input.getRequiredToolName() &&
+        toolNames.length > 0 &&
+        toolNames.every((toolName) => input.preparatoryToolNames?.has(toolName))
+      ) {
+        return args.messageList;
+      }
+      const violation = detectMastraProtocolViolation({
+        rawText: args.text ?? "",
+        stopReason: args.finishReason ?? "other",
+        toolNames,
+        requiredToolName: input.getRequiredToolName(),
+        hasSuccessfulToolResult: input.hasSuccessfulToolResult?.(),
+      });
+      if (!violation) return args.messageList;
+      input.violations.push(violation);
+      const correction =
+        violation === "NATIVE_TOOL_MARKUP"
+          ? "[System correction: Never write tool-call XML in text. Use the native tool provided by the API, or answer normally without claiming the action happened.]"
+          : buildAgentProtocolCorrectionText(violation, input.getRequiredToolName());
+      const correctionLimit =
+        violation === "NATIVE_TOOL_MARKUP"
+          ? MAX_AGENT_PROTOCOL_CORRECTIONS
+          : getAgentProtocolCorrectionLimit(violation);
+      args.abort(correction, { retry: args.retryCount < correctionLimit });
+      return args.messageList;
+    },
+  };
+}
+
 export function detectAgentProtocolViolation(input: {
   rawText: string;
   stopReason: string;
@@ -40,7 +242,10 @@ export function detectAgentProtocolViolation(input: {
   requiredToolName?: string;
   hasSuccessfulToolResult?: boolean;
 }): AgentProtocolViolation | null {
-  if (input.stopReason === "tool_use" && input.toolNames.length === 0) {
+  if (
+    ["tool_use", "tool-calls", "tool_calls"].includes(input.stopReason) &&
+    input.toolNames.length === 0
+  ) {
     return "TOOL_USE_STOP_BUT_NO_TOOLS";
   }
   if (
@@ -49,9 +254,9 @@ export function detectAgentProtocolViolation(input: {
   ) {
     return "SERVER_TASK_MARKER_WITHOUT_TOOL";
   }
-  if (
-    countOccurrences(input.rawText, "<message>") !== countOccurrences(input.rawText, "</message>")
-  ) {
+  const messageOpenCount = countOccurrences(input.rawText, "<message>");
+  const messageCloseCount = countOccurrences(input.rawText, "</message>");
+  if (messageOpenCount !== messageCloseCount) {
     return "MALFORMED_MESSAGE_ENVELOPE";
   }
   if (input.requiredToolName && !input.toolNames.includes(input.requiredToolName)) {
@@ -60,37 +265,93 @@ export function detectAgentProtocolViolation(input: {
   if (TEXTUAL_TOOL_CALL.test(input.rawText)) {
     return "TEXTUAL_TOOL_CALL";
   }
-  if (input.toolNames.length === 0 && ACTION_CLAIM_WITHOUT_TOOL.test(input.rawText)) {
+  if (
+    input.toolNames.length === 0 &&
+    input.hasSuccessfulToolResult &&
+    hasUnnegatedCompletionClaim(input.rawText) &&
+    AUTHORIZATION_DENIAL_AFTER_SUCCESS.test(input.rawText)
+  ) {
+    return "SUCCESSFUL_ACTION_AUTHORIZATION_CONTRADICTION";
+  }
+  if (input.toolNames.length === 0 && hasUnconditionalActionClaim(input.rawText)) {
     return "ACTION_CLAIM_WITHOUT_TOOL";
   }
   if (
     input.toolNames.length === 0 &&
     !input.hasSuccessfulToolResult &&
-    COMPLETION_CLAIM_WITHOUT_TOOL.test(input.rawText)
+    hasUnnegatedCompletionClaim(input.rawText)
   ) {
     return "COMPLETION_CLAIM_WITHOUT_TOOL";
   }
   return null;
 }
 
+function hasUnconditionalActionClaim(text: string): boolean {
+  const pattern = new RegExp(
+    ACTION_CLAIM_WITHOUT_TOOL.source,
+    `${ACTION_CLAIM_WITHOUT_TOOL.flags}g`,
+  );
+  for (const match of text.matchAll(pattern)) {
+    const prefix = text.slice(Math.max(0, match.index - 96), match.index);
+    if (
+      /(?:选择|选定|确认|明确|告诉我).{0,48}(?:后|再|然后|就)\s*$|(?:需要|要不要|需不需要|是否需要|想不想|希望)\s*$|\b(?:if|once|after|when)\b.{0,64}$|\b(?:let me know|choose|pick|confirm)\b.{0,64}(?:and|then)\s*$/i.test(
+        prefix,
+      )
+    ) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+function hasUnnegatedCompletionClaim(text: string): boolean {
+  const pattern = new RegExp(
+    COMPLETION_CLAIM_WITHOUT_TOOL.source,
+    `${COMPLETION_CLAIM_WITHOUT_TOOL.flags}g`,
+  );
+  for (const match of text.matchAll(pattern)) {
+    const prefix = text.slice(Math.max(0, match.index - 32), match.index);
+    if (
+      /(?:不|没|未|无法|不能|不可|并未|尚未|没有).{0,16}$|\b(?:no|not|never|cannot|can't|didn't|hasn't|haven't|wasn't|weren't)\b.{0,24}$/i.test(
+        prefix,
+      )
+    ) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
 function countOccurrences(text: string, marker: string): number {
   return text.split(marker).length - 1;
 }
 
-export function stripServerGenerationTaskClaims(text: string): string {
-  return text
+export function stripServerGenerationTaskClaims(
+  text: string,
+  boundary: AgentVisibleTextBoundary = {},
+): string {
+  const sanitized = text
     .split(/\r?\n/)
     .filter(
       (line) =>
         !SERVER_GENERATION_TASK_MARKER.test(line) &&
         !VERIFIED_ACTION_MARKER.test(line) &&
-        !INTERNAL_TOOL_ERROR_LINE.test(line),
+        !INTERNAL_TOOL_ERROR_LINE.test(line) &&
+        !INTERNAL_TOOL_RUNTIME_ERROR_LINE.test(line),
     )
     .join("\n")
     .replace(INTERNAL_SHAPE_ID, "该元素")
+    .replace(INTERNAL_CANVAS_SCHEMA_LABEL, "")
+    .replace(INTERNAL_TOOL_REFERENCE, "")
+    .replace(CHINESE_BACKTICKED_INTERNAL_TOOL_NAME, "$1")
+    .replace(BACKTICKED_INTERNAL_TOOL_NAME, "operation")
+    .replace(INTERNAL_TOOL_NAME, "该操作")
     .replace(INTERNAL_POSITION, "")
     .replace(INTERNAL_MOVE_POSITION, "$1完成")
     .trim();
+  return stripKnownCanvasMetadata(sanitized, boundary);
 }
 
 export function containsInternalCanvasMetadata(text: string): boolean {
@@ -98,7 +359,9 @@ export function containsInternalCanvasMetadata(text: string): boolean {
     /\bshape:[A-Za-z0-9_-]+\b/.test(text) ||
     hasMatch(INTERNAL_POSITION, text) ||
     hasMatch(INTERNAL_MOVE_POSITION, text) ||
-    INTERNAL_TOOL_ERROR_LINE.test(text)
+    INTERNAL_TOOL_ERROR_LINE.test(text) ||
+    INTERNAL_TOOL_RUNTIME_ERROR_LINE.test(text) ||
+    INTERNAL_TOOL_NAME_TEST.test(text)
   );
 }
 
@@ -200,13 +463,16 @@ export function buildAgentProtocolCorrectionText(
   requiredToolName?: string,
 ): string {
   if (violation === "MALFORMED_MESSAGE_ENVELOPE") {
-    return "[System correction: Your previous response opened a <message> envelope without closing it. Return the complete response again with every <message> closed, preserving any required tool call.]";
+    return "[System correction: Your previous conversational response was missing a complete <message> envelope. Return it again with all conversational text inside balanced <message> tags. Preserve any required tool call.]";
   }
   if (violation === "ACTION_CLAIM_WITHOUT_TOOL") {
     return "[System correction: Your previous response promised an action but called no tool. Call the appropriate tool now, or explain that you cannot perform the action. Do not merely repeat the promise.]";
   }
   if (violation === "COMPLETION_CLAIM_WITHOUT_TOOL") {
     return "[System correction: Your previous response claimed an action was completed, but no tool ran in this request. Call the appropriate tool now, or state clearly that no change was made.]";
+  }
+  if (violation === "SUCCESSFUL_ACTION_AUTHORIZATION_CONTRADICTION") {
+    return "[System correction: A mutating canvas action already succeeded for the current user request. Do not question its authorization or claim you stopped before acting. Briefly report the verified change and the constraints that remained unchanged.]";
   }
   if (violation === "TEXTUAL_TOOL_CALL") {
     return "[System correction: Your previous response wrote a tool call as plain text. Use the provider's actual tool interface now. Do not expose tool names, shape IDs, protocol tags, or arguments in conversational text.]";

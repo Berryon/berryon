@@ -30,6 +30,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
+import { isAdminEmail } from "../../middleware/admin";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
@@ -37,6 +38,13 @@ import { startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
+import {
+  AGENT_V2_MODELS,
+  type MastraModelConfig,
+  canUseAgentV2,
+  createMastraModel,
+} from "./mastra-model";
+import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
 import { prepareProjectMemory } from "./project-memory";
@@ -61,9 +69,14 @@ const chatRequestSchema = z
     generationOverrides: agentGenerationOverridesSchema.optional(),
     referenceImages: z.array(z.string().min(1)).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
     moodboardId: z.string().uuid().optional(),
+    agentEngine: z.enum(["legacy", "mastra"]).optional(),
+    agentV2Model: z.enum(AGENT_V2_MODELS).optional(),
   })
   .refine((value) => Boolean(value.message?.trim() || value.content), {
     message: "Message or ordered content is required",
+  })
+  .refine((value) => !value.agentV2Model || value.agentEngine === "mastra", {
+    message: "agentV2Model requires the Mastra engine",
   });
 
 type ParsedChatRequest = z.infer<typeof chatRequestSchema>;
@@ -185,6 +198,7 @@ chatRoute.post("/", async (c) => {
       projectId: body.projectId,
       userId: session.user.id,
       model: "skill-router",
+      requestId: c.var.requestId,
       selectedSkillId: null,
       userMessage: {
         text: body.message,
@@ -227,23 +241,48 @@ chatRoute.post("/", async (c) => {
     });
   }
 
-  let adapter: AgentModelAdapter;
-  try {
-    adapter = createAgentModelAdapter(env);
-  } catch (error) {
-    chatLogger.warn({ err: error }, "agent model is not configured");
-    return errors.serviceUnavailable(c, "AI agent is not configured");
+  let adapter: AgentModelAdapter | null = null;
+  let mastraModel: MastraModelConfig | null = null;
+  if (body.agentEngine === "mastra") {
+    const allowed = canUseAgentV2({
+      nodeEnv: env.NODE_ENV,
+      isAdmin: isAdminEmail(session.user.email),
+    });
+    if (!allowed) return errors.forbidden(c, "Agent V2 is restricted to administrators");
+    try {
+      mastraModel = createMastraModel(body.agentV2Model ?? "minimax-m3", env);
+    } catch (error) {
+      chatLogger.warn({ err: error }, "Agent V2 model is not configured");
+      return errors.serviceUnavailable(c, "Selected Agent V2 model is not configured");
+    }
+  } else {
+    try {
+      adapter = createAgentModelAdapter(env);
+    } catch (error) {
+      chatLogger.warn({ err: error }, "agent model is not configured");
+      return errors.serviceUnavailable(c, "AI agent is not configured");
+    }
   }
+  const runtimeIdentity = mastraModel?.identity ?? adapter?.identity;
+  if (!runtimeIdentity) return errors.serviceUnavailable(c, "AI agent is not configured");
 
   const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
   const chatHistory = dbMessages.map((m) => ({
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
+  const trustedUserText = [
+    ...dbMessages
+      .filter((message) => message.role === "user")
+      .flatMap((message) =>
+        message.content.flatMap((segment) => (segment.type === "text" ? [segment.content] : [])),
+      ),
+    body.message,
+  ].join("\n");
   const preparedMemory = await prepareProjectMemory({
     projectId: body.projectId,
     userId: session.user.id,
-    adapter,
+    ...(adapter ? { adapter } : {}),
   }).catch((error) => {
     chatLogger.warn({ err: error, projectId: body.projectId }, "failed to prepare project memory");
     return {
@@ -281,7 +320,7 @@ chatRoute.post("/", async (c) => {
     generationTaskContext.latestReferenceImages,
   );
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
-  const agentTools = await buildAgentTools();
+  const agentTools = await buildAgentTools({ includeV2CanvasTools: Boolean(mastraModel) });
   const routeTools = filterToolsForSkill(agentTools, skillRoute.skill);
   if (skillRoute.skill && routeTools.length === 0) {
     chatLogger.warn(
@@ -303,6 +342,8 @@ chatRoute.post("/", async (c) => {
     referenceImages,
     projectMemory: preparedMemory.memory?.content,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
+    enableCanvasVision: Boolean(mastraModel),
+    enableCanvasHarness: Boolean(mastraModel),
   });
   const modelRequest = sessionRequest.request;
   const requestSnapshot = {
@@ -352,7 +393,8 @@ chatRoute.post("/", async (c) => {
     runId,
     projectId: body.projectId,
     userId: session.user.id,
-    model: adapter.identity.model,
+    model: runtimeIdentity.model,
+    requestId: c.var.requestId,
     selectedSkillId: skillRoute.skill?.id ?? null,
     userMessage: {
       text: body.message,
@@ -361,26 +403,44 @@ chatRoute.post("/", async (c) => {
     ...(persistedRequestSnapshot ? { requestSnapshot: persistedRequestSnapshot } : {}),
   });
 
-  return streamSSE(c, (stream) =>
-    runAgentRuntime({
+  const runtimeInput = {
+    request: modelRequest,
+    runId,
+    userMessageId,
+    projectId: body.projectId,
+    userId: session.user.id,
+    userMessage: body.message,
+    aiService: c.var.aiService,
+    generationOverrides: body.generationOverrides,
+    referenceImages,
+    brandContext: brandContext ?? undefined,
+    brandKitSnapshot: brandApplication?.snapshot,
+    moodboardContext: moodboardContext ?? undefined,
+    canvasShapeIds: body.canvasContext.shapes.map((shape) => shape.id),
+    canvasContext: body.canvasContext,
+    taskSummaries,
+    enableCanvasHarness: Boolean(mastraModel),
+    guardrailResponseText: sessionRequest.guardrailResponseText,
+    contextBudget,
+    waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
+  };
+  return streamSSE(c, (stream) => {
+    if (mastraModel) {
+      return runMastraAgentRuntime({
+        ...runtimeInput,
+        stream,
+        model: mastraModel.model,
+        identity: mastraModel.identity,
+        trustedUserText,
+      });
+    }
+    if (!adapter) throw new Error("Legacy Agent adapter was not initialized");
+    return runAgentRuntime({
+      ...runtimeInput,
       stream,
       adapter,
-      request: modelRequest,
-      runId,
-      userMessageId,
-      projectId: body.projectId,
-      userId: session.user.id,
-      userMessage: body.message,
-      aiService: c.var.aiService,
-      generationOverrides: body.generationOverrides,
-      referenceImages,
-      brandContext: brandContext ?? undefined,
-      brandKitSnapshot: brandApplication?.snapshot,
-      moodboardContext: moodboardContext ?? undefined,
-      contextBudget,
-      waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
-    }),
-  );
+    });
+  });
 });
 
 export default chatRoute;

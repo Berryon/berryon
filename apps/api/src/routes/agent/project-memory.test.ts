@@ -121,6 +121,28 @@ describe("project memory preparation", () => {
     });
     expect(await repository.read(project.id)).toMatchObject(existing ?? {});
   });
+
+  it("lets V2 read existing memory without initializing the legacy model", async () => {
+    const user = await createTestUser();
+    const project = await createTestProject(user.id);
+    await insertMessages(project.id, user.id, 20);
+    const repository = new ProjectAgentMemoryRepository(getDb());
+    const existing = await repository.upsert({
+      projectId: project.id,
+      content: compactedMemory,
+      updatedThroughMessageId: null,
+      expectedRevision: 0,
+    });
+
+    const prepared = await prepareProjectMemory({
+      projectId: project.id,
+      userId: user.id,
+      repository,
+    });
+
+    expect(prepared.memory).toMatchObject(existing ?? {});
+    expect(prepared.telemetry.compactionAttempted).toBe(false);
+  });
 });
 
 function createMemoryAdapter(content: typeof compactedMemory, failure?: Error) {

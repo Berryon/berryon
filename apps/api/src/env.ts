@@ -82,6 +82,10 @@ const envSchema = z
     AGENT_MODEL_PROTOCOL: z
       .enum(["anthropic-messages", "openai-responses"])
       .default("anthropic-messages"),
+    // Independent V2 rollback switch. Do not couple an admin pilot to the public Agent transport.
+    AGENT_V2_DEEPSEEK_PROTOCOL: z
+      .enum(["openai-chat-completions", "openai-responses"])
+      .default("openai-responses"),
     // Actual model vendor when the transport uses the Anthropic Messages protocol
     AGENT_MODEL_PROVIDER: z.string().optional(),
     // Anthropic API base URL (e.g. for proxies like minimaxi)
@@ -90,6 +94,9 @@ const envSchema = z
     ANTHROPIC_MODEL: z.string().default("claude-sonnet-4-6"),
     // DeepSeek key for the experimental Responses + vision Agent path
     DEEPSEEK_API_KEY: z.string().optional(),
+    // OpenAI-compatible DeepSeek endpoint used only by the Agent V2 pilot.
+    DEEPSEEK_BASE_URL: optionalUrlEnv,
+    DEEPSEEK_MODEL: z.string().default("deepseek-v4-flash-vision-exp"),
     // Beta mode: enables invite code gate and daily credits
     BETA_MODE: z
       .string()

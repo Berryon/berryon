@@ -31,6 +31,10 @@ function makeTask(overrides: Partial<GenerationTaskSummary>): GenerationTaskSumm
           appliedReferenceImages: ["https://img.berryon.art/mood.png"],
           truncated: false,
         },
+        agentArtifact: {
+          intent: "refined final product render",
+          supersedesShapeIds: ["shape:initial"],
+        },
       },
       payload: {
         projectId: PROJECT_ID,
@@ -92,6 +96,8 @@ test("buildCanvasMetaFromTaskResult creates full AI metadata for placed image ta
     truncated: false,
   });
   assert.equal(meta.prompt, "poster for an apple car campaign");
+  assert.equal(meta.artifactIntent, "refined final product render");
+  assert.deepEqual(meta.supersedesShapeIds, ["shape:initial"]);
   assert.equal(meta.aspectRatio, "3:2");
   assert.equal(meta.imageSize, "1K");
   assert.equal(meta.quality, "high");
@@ -158,6 +164,8 @@ test("buildPlaceholderOptionsFromTask derives retry placeholders from generation
     imageSize: "1K",
     mediaType: "image",
     source: "generating",
+    artifactIntent: "refined final product render",
+    supersedesShapeIds: ["shape:initial"],
     quality: "high",
     requestedWidth: 1536,
     requestedHeight: 1024,

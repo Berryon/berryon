@@ -1,3 +1,4 @@
+import type { AgentContextInput } from "@repo/shared";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents } from "../../db/schema";
@@ -5,6 +6,7 @@ import { agentEvents } from "../../db/schema";
 export interface CanvasActionAckResult {
   status: "success" | "error";
   error?: string;
+  canvasContext?: AgentContextInput;
 }
 
 export async function waitForCanvasActionAcks(input: {
@@ -16,6 +18,7 @@ export async function waitForCanvasActionAcks(input: {
   timeoutMs?: number;
 }): Promise<Map<string, CanvasActionAckResult> | null> {
   const deadline = Date.now() + (input.timeoutMs ?? 30_000);
+  const requestedToolCallIds = new Set(input.toolCallIds);
 
   while (!input.signal?.aborted && Date.now() < deadline) {
     const rows = await db
@@ -36,14 +39,19 @@ export async function waitForCanvasActionAcks(input: {
         toolCallId?: unknown;
         status?: unknown;
         error?: unknown;
+        canvasContext?: unknown;
       };
       if (
         typeof payload.toolCallId === "string" &&
+        requestedToolCallIds.has(payload.toolCallId) &&
         (payload.status === "success" || payload.status === "error")
       ) {
         results.set(payload.toolCallId, {
           status: payload.status,
           ...(typeof payload.error === "string" ? { error: payload.error } : {}),
+          ...(payload.canvasContext && typeof payload.canvasContext === "object"
+            ? { canvasContext: payload.canvasContext as AgentContextInput }
+            : {}),
         });
       }
     }

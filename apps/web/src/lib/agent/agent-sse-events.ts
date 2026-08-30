@@ -5,12 +5,14 @@ import {
   agentMessageBrandKitSegmentSchema,
 } from "@repo/shared";
 import type { Editor } from "tldraw";
+import { type CanvasContext, buildCanvasContext } from "./serialize-shapes";
 
 const GENERATION_ACTION_STATUS_TYPES = new Set([
   "generate_image",
   "generate_video",
   "create_character",
 ]);
+const POSITION_ACTION_TYPES = new Set(["move_shape", "arrange_shapes"]);
 
 type ExecuteCanvasAction = (
   action: AgentAction,
@@ -23,6 +25,12 @@ export interface CanvasActionAck {
   toolCallId: string;
   success: boolean;
   error?: string;
+  canvasContext?: CanvasContext;
+  canvasChange?: {
+    action: "create" | "update" | "delete";
+    shapeIds: string[];
+    taskId?: string;
+  };
 }
 
 interface ProcessSSEEventOptions {
@@ -122,6 +130,17 @@ export async function processSSEEvent(
               toolCallId: action.toolCallId,
               success,
               ...(!success ? { error: "Canvas action or save failed" } : {}),
+              ...(success && POSITION_ACTION_TYPES.has(action._type)
+                ? { canvasContext: buildCanvasContext(editor) }
+                : {}),
+              ...(success && action._type === "create_script" && action.shapeId
+                ? {
+                    canvasChange: {
+                      action: "create" as const,
+                      shapeIds: [action.shapeId],
+                    },
+                  }
+                : {}),
             };
           }
         }
