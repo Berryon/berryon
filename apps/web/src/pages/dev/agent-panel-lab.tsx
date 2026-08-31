@@ -76,9 +76,13 @@ const LAB_SCENARIOS: LabScenario[] = [
     label: "Normal chat",
     description: "Assistant gives design guidance without tool execution.",
     messages: [
-      userMessage("user-normal-chat", "I am designing a premium sunscreen brand."),
+      userMessage("user-normal-chat", "What can you see on the canvas right now?"),
       assistantMessage("assistant-normal-chat", [
-        ...agentDisplayMessageFixtures.assistantTextOnly,
+        {
+          type: "text",
+          content:
+            "The canvas currently contains three visual directions.\n\n1. **Dark fantasy game poster** — a vertical cinematic composition with a strong title hierarchy.\n2. **Coastal pet photography** — a bright lifestyle image with generous open space.\n3. **Wildlife conservation infographic** — a dense editorial layout combining photography, maps, and supporting facts.",
+        },
         {
           type: "brand_kit",
           status: "applied",
@@ -306,7 +310,7 @@ export function AgentPanelLabPage() {
 
           <div className="max-w-[460px] flex-1 overflow-hidden rounded-[18px] border border-border/80 bg-card shadow-[0_18px_48px_hsl(var(--background)/0.28)]">
             <div className="border-border/70 border-b px-4 py-3">
-              <p className="font-medium text-sm">AI Assistant</p>
+              <p className="font-medium text-sm">Berryon Agent</p>
             </div>
             <div className="max-h-[760px] min-h-[560px] space-y-3 overflow-y-auto px-4 py-4">
               {activeScenario.messages.length === 0 &&

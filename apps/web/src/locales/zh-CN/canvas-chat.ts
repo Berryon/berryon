@@ -2,7 +2,7 @@ export const chat = {
   openAssistant: "打开 AI 助手",
   stopGeneration: "停止生成",
   sendMessage: "发送消息",
-  assistantName: "AI 助手",
+  assistantName: "Berryon Agent",
   betaLabel: "Beta",
   agentCandidate: {
     label: "Agent 实验版本",

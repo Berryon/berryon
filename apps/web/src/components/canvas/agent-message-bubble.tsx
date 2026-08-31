@@ -34,6 +34,7 @@ import {
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
 import { AgentMessageModeLabel } from "./agent-message-mode-label";
+import { AgentMessageRoleLabel } from "./agent-message-role-label";
 import { GenerationTaskResultImage } from "./generation-task-result-image";
 import { GenerationTaskRetryButton } from "./generation-task-retry-button";
 import { MediaPlaceholder } from "./media-placeholder";
@@ -341,7 +342,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
     if (!hasVisibleContent) return null;
 
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div data-chat-message-role="user" className="flex flex-col items-end gap-1 pt-3 first:pt-0">
         <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
           {message.segments.map((segment, segmentIndex) => {
             if (segment.type === "text") {
@@ -381,7 +382,8 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   if (visibleSegments.length === 0) return null;
 
   return (
-    <div className="flex flex-col items-start gap-1.5">
+    <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
+      <AgentMessageRoleLabel />
       {visibleSegments.map((seg, i) => {
         const segKey = `${message.id}-seg-${i}`;
         if (
@@ -395,7 +397,8 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
           return (
             <div
               key={segKey}
-              className="max-w-[82%] rounded-[14px] bg-muted/[0.48] px-4 py-3 text-sm leading-relaxed text-foreground"
+              data-agent-message-text
+              className="w-full px-1 py-0.5 text-sm leading-6 text-foreground"
             >
               <Markdown
                 remarkPlugins={[remarkGfm]}

@@ -63,7 +63,20 @@ test("user message exposes its composer mode without relying on hover", async ()
   );
 
   assert.match(html, /data-chat-message-mode="image"/);
+  assert.match(html, /data-chat-message-role="user"/);
   assert.match(html, />Image</);
+});
+
+test("assistant message exposes one role label and keeps text flat", async () => {
+  const html = await renderAssistantMessage([
+    { type: "text", content: "First paragraph." },
+    { type: "text", content: "Second paragraph." },
+  ]);
+
+  assert.match(html, /data-chat-message-role="assistant"/);
+  assert.equal((html.match(/Berryon Agent/g) ?? []).length, 1);
+  assert.equal((html.match(/data-agent-message-text/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /data-agent-message-text[^>]+bg-muted/);
 });
 
 test("user message renders persisted reference chips", async () => {
