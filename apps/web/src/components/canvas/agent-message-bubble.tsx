@@ -1,4 +1,3 @@
-import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
@@ -11,7 +10,6 @@ import {
   CircleNotchIcon,
   CopyIcon,
   DownloadSimpleIcon,
-  FileTextIcon,
   ImageIcon,
   VideoCameraIcon,
   WarningIcon,
@@ -40,8 +38,7 @@ import { GenerationTaskRetryButton } from "./generation-task-retry-button";
 import { MediaPlaceholder } from "./media-placeholder";
 import { downloadTaskResult } from "./task-center/task-center-utils";
 import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
-type AgentMessageReferencesSegment = Extract<AgentMessageSegment, { type: "references" }>;
-type AgentMessageReferenceItem = AgentMessageReferencesSegment["items"][number];
+import { UserReferenceChip } from "./user-reference-chip";
 type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
 type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
@@ -55,39 +52,6 @@ function isVisibleAssistantSegment(
     segment.type === "action" ||
     segment.type === "generation_task" ||
     (segment.type === "text" && segment.content.trim().length > 0)
-  );
-}
-function UserReferenceChip({ item }: { item: AgentMessageReferenceItem }) {
-  const { t } = useTranslation("canvas");
-  const label = item.label || t("chat.referenceImageLabel");
-  const isVideo = item.mediaType === "video";
-  const FallbackIcon = isVideo
-    ? VideoCameraIcon
-    : item.mediaType === "image"
-      ? ImageIcon
-      : FileTextIcon;
-
-  return (
-    <span
-      data-user-reference-chip={item.id}
-      className="mx-0.5 inline-flex h-7 max-w-[156px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/[0.86] py-0.5 pr-2 pl-0.5 align-middle text-foreground text-sm"
-    >
-      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted">
-        {item.url && item.mediaType === "image" ? (
-          <OptimizedCdnImage
-            src={item.url}
-            preset="tiny"
-            alt={label}
-            className="h-full w-full object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <FallbackIcon className="h-3.5 w-3.5 text-muted-foreground" />
-        )}
-      </span>
-      <span className="min-w-0 truncate font-medium">{label}</span>
-    </span>
   );
 }
 function ActionStatusCard({ action }: { action: ActionStatus }) {

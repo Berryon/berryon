@@ -94,6 +94,35 @@ const LAB_SCENARIOS: LabScenario[] = [
     events: [],
   },
   {
+    id: "user-reference-preview",
+    label: "User reference preview",
+    description: "A sent image reference reveals its larger preview on hover or keyboard focus.",
+    messages: [
+      {
+        id: "user-reference-preview",
+        role: "user",
+        mode: "agent",
+        timestamp: NOW,
+        segments: [
+          { type: "text", content: "Use this image as the visual reference. " },
+          {
+            type: "references",
+            items: [
+              {
+                id: "reference-preview-image",
+                source: "attached",
+                mediaType: "image",
+                url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Crect width='320' height='320' fill='%23c9b29b'/%3E%3Ccircle cx='160' cy='132' r='72' fill='%233a312a'/%3E%3Cpath d='M88 252h144' stroke='%23fff' stroke-width='18'/%3E%3C/svg%3E",
+                label: "Packaging reference",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    events: [],
+  },
+  {
     id: "image-queued",
     label: "Image queued",
     description: "Generation placeholder remains inside the assistant message.",

@@ -99,6 +99,8 @@ test("user message renders persisted reference chips", async () => {
   assert.match(html, /Use this as the reference/);
   assert.match(html, /Reference 1/);
   assert.match(html, /data:image\/svg\+xml/);
+  assert.match(html, /data-user-reference-preview/);
+  assert.match(html, /group-hover:visible/);
 });
 
 test("user message preserves interleaved text and individual reference chip order", async () => {

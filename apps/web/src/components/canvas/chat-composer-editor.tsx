@@ -1,6 +1,7 @@
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { Editor } from "@tiptap/core";
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import { EditorContent, useEditor as useTiptapEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
@@ -257,13 +258,7 @@ function replacePendingNodes(
   getReferenceLabel: (index: number) => string,
 ) {
   const transaction = editor.state.tr;
-  const pendingRanges: Array<{ from: number; to: number }> = [];
-  editor.state.doc.descendants((node, position) => {
-    if (node.type.name === "composerReference" && node.attrs.pending === true) {
-      pendingRanges.push({ from: position, to: position + node.nodeSize });
-    }
-  });
-  for (const range of pendingRanges.reverse()) transaction.delete(range.from, range.to);
+  removePendingReferenceNodes(transaction);
 
   const attrs = buildReferenceAttrs(transaction.doc, refs, true, getReferenceLabel);
   if (attrs.length > 0) {
@@ -275,6 +270,18 @@ function replacePendingNodes(
     transaction.insert(position, fragment);
   }
   if (transaction.docChanged) editor.view.dispatch(transaction);
+}
+
+export function removePendingReferenceNodes(transaction: Transaction) {
+  const pendingRanges: Array<{ from: number; to: number }> = [];
+  transaction.doc.descendants((node, position) => {
+    if (node.type.name !== "composerReference" || node.attrs.pending !== true) return;
+    const nodeEnd = position + node.nodeSize;
+    // Pending references own exactly one editable spacer inserted with the chip.
+    const hasTrailingSpacer = transaction.doc.textBetween(nodeEnd, nodeEnd + 1) === " ";
+    pendingRanges.push({ from: position, to: nodeEnd + (hasTrailingSpacer ? 1 : 0) });
+  });
+  for (const range of pendingRanges.reverse()) transaction.delete(range.from, range.to);
 }
 
 function buildReferenceAttrs(
