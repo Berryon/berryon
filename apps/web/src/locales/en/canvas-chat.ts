@@ -125,6 +125,18 @@ export const chat = {
   starterPromptIdeas: "Give me 3 composition ideas",
   errorStateLabel: "Failed:",
   retryAction: "Retry",
+  agentError: {
+    title: "Agent did not finish",
+    retry: "Retry this turn",
+    kind: {
+      protocol: "Response protocol error",
+      timeout: "Request timed out",
+      reference: "Reference image unavailable",
+      limit: "Output limit reached",
+      request: "Network request error",
+      runtime: "Service runtime error",
+    },
+  },
   clearHistory: "Clear chat history",
   closePanel: "Close panel",
   resizePanel: "Resize assistant panel",

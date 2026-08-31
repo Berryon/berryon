@@ -207,7 +207,14 @@ describe("Mastra protocol recovery", () => {
 
     expect(model.doStreamCalls).toHaveLength(3);
     expect(run.status).toBe("failed");
-    expect(assistant.content).toEqual([{ type: "text", content: "这次没有完成，请重试。" }]);
+    expect(assistant.content).toEqual([
+      {
+        type: "error",
+        message: "这次没有完成，请重试。",
+        code: "AGENT_PROTOCOL_VIOLATION",
+        retryable: true,
+      },
+    ]);
     expect(events).toContainEqual({
       type: "error",
       payload: {

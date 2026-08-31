@@ -7,6 +7,7 @@
 import type {
   ActionStatus,
   AgentEvent,
+  AgentMessageErrorSegment,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
 } from "@repo/shared";
@@ -303,6 +304,19 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       history[history.length - 1] = {
         ...last,
         segments: [...last.segments, { type: "action", action: enriched }],
+      };
+      return { chatHistory: history };
+    });
+  },
+
+  addErrorToLastAssistant: (segment: AgentMessageErrorSegment) => {
+    set((state) => {
+      const history = [...state.chatHistory];
+      const last = history.at(-1);
+      if (!last || last.role !== "assistant") return state;
+      history[history.length - 1] = {
+        ...last,
+        segments: [...last.segments.filter((item) => item.type !== "error"), segment],
       };
       return { chatHistory: history };
     });

@@ -189,8 +189,17 @@ export async function processSSEEvent(
     }
     case "error": {
       try {
-        const parsed = JSON.parse(data) as { message: string };
-        store.appendToLastAssistant(`\n\nError: ${parsed.message}`);
+        const parsed = JSON.parse(data) as {
+          message: string;
+          code?: string;
+          retryable?: boolean;
+        };
+        store.addErrorToLastAssistant({
+          type: "error",
+          message: parsed.message,
+          code: parsed.code,
+          retryable: parsed.retryable,
+        });
       } catch {
         // Skip malformed data
       }

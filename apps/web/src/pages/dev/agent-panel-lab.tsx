@@ -219,6 +219,23 @@ const LAB_SCENARIOS: LabScenario[] = [
     events: [],
   },
   {
+    id: "agent-error",
+    label: "Agent error",
+    description: "Runtime failure stays attached to the turn and exposes a retry action.",
+    messages: [
+      userMessage("user-agent-error", "Keep the bottle and warm the liquid color."),
+      assistantMessage("assistant-agent-error", [
+        {
+          type: "error",
+          message: "This turn did not finish. Please retry.",
+          code: "AGENT_PROTOCOL_VIOLATION",
+          retryable: true,
+        },
+      ]),
+    ],
+    events: [],
+  },
+  {
     id: "submit-error",
     label: "Submit error",
     description: "Generation submission errors remain attached to the assistant message.",
@@ -351,7 +368,7 @@ export function AgentPanelLabPage() {
               ) : null}
 
               {activeScenario.messages.map((message) => (
-                <MessageBubble key={message.id} message={message} />
+                <MessageBubble key={message.id} message={message} onRetry={() => undefined} />
               ))}
 
               {visibleEvents.length > 0 ? <AgentEventCards events={visibleEvents} /> : null}

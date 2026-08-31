@@ -31,6 +31,7 @@ import {
   getAgentTaskResultGridClass,
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
+import { AgentMessageErrorCard } from "./agent-message-error-card";
 import { AgentMessageModeLabel } from "./agent-message-mode-label";
 import { AgentMessageRoleLabel } from "./agent-message-role-label";
 import { GenerationTaskResultImage } from "./generation-task-result-image";
@@ -42,6 +43,7 @@ import { UserReferenceChip } from "./user-reference-chip";
 type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
 type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
+  | Extract<AgentMessageSegment, { type: "error" }>
   | Extract<AgentMessageSegment, { type: "generation_task" }>
   | Extract<AgentMessageSegment, { type: "text" }>;
 
@@ -50,6 +52,7 @@ function isVisibleAssistantSegment(
 ): segment is VisibleAssistantSegment {
   return (
     segment.type === "action" ||
+    segment.type === "error" ||
     segment.type === "generation_task" ||
     (segment.type === "text" && segment.content.trim().length > 0)
   );
@@ -293,7 +296,13 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
     </div>
   );
 }
-export function MessageBubble({ message }: { message: ChatMessage }) {
+export function MessageBubble({
+  message,
+  onRetry,
+}: {
+  message: ChatMessage;
+  onRetry?: () => void;
+}) {
   const { t } = useTranslation("canvas");
   const isUser = message.role === "user";
 
@@ -428,6 +437,10 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
               </Markdown>
             </div>
           );
+        }
+
+        if (seg.type === "error") {
+          return <AgentMessageErrorCard key={segKey} error={seg} onRetry={onRetry} />;
         }
 
         if (seg.type === "generation_task") {

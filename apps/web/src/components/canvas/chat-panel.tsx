@@ -32,6 +32,10 @@ function preventHorizontalSwipe(event: React.WheelEvent) {
   }
 }
 
+function stopPanelEventPropagation(event: React.SyntheticEvent) {
+  event.stopPropagation();
+}
+
 function ChatTriggerButton() {
   const { openPanel } = useAgentStore();
   const { t } = useTranslation("canvas");
@@ -283,6 +287,10 @@ function ChatPanelExpanded() {
     [agentPanelWidth, setAgentPanelWidth],
   );
 
+  const releaseCanvasFocus = useCallback(() => {
+    editorRef?.blur();
+  }, [editorRef]);
+
   useEffect(() => {
     if (!isResizing) return;
 
@@ -318,6 +326,12 @@ function ChatPanelExpanded() {
   return (
     <div
       onWheelCapture={preventHorizontalSwipe}
+      onPointerDownCapture={releaseCanvasFocus}
+      onFocusCapture={releaseCanvasFocus}
+      onCopy={stopPanelEventPropagation}
+      onCut={stopPanelEventPropagation}
+      onPaste={stopPanelEventPropagation}
+      onDragStart={stopPanelEventPropagation}
       className="pointer-events-auto fixed inset-y-0 right-0 z-[200] flex w-full max-w-full select-text flex-col border-border/80 border-l bg-popover/[0.82] shadow-[-18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]"
       style={{ width: agentPanelWidth }}
     >

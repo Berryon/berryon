@@ -104,16 +104,12 @@ export async function sendAgentMessage({
 
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
 
-    // Update the last assistant message with error
-    const state = useAgentStore.getState();
-    const lastMsg = state.chatHistory[state.chatHistory.length - 1];
-    const hasContent = lastMsg?.segments.some(
-      (seg) => seg.type === "text" && seg.content.length > 0,
-    );
-    if (lastMsg?.role === "assistant" && !hasContent) {
-      // Replace empty assistant message with error
-      store.appendToLastAssistant(`Error: ${errorMessage}`);
-    }
+    store.addErrorToLastAssistant({
+      type: "error",
+      message: errorMessage,
+      code: "AGENT_REQUEST_FAILED",
+      retryable: true,
+    });
     return false;
   } finally {
     store.finishRequest(requestId);

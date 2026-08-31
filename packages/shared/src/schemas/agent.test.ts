@@ -124,6 +124,22 @@ describe("agent event schemas", () => {
     }
   });
 
+  it("preserves structured Agent errors for message-owned retry UI", () => {
+    expect(
+      agentMessageSegmentSchema.parse({
+        type: "error",
+        message: "这次没有完成，请重试。",
+        code: "AGENT_PROTOCOL_VIOLATION",
+        retryable: true,
+      }),
+    ).toEqual({
+      type: "error",
+      message: "这次没有完成，请重试。",
+      code: "AGENT_PROTOCOL_VIOLATION",
+      retryable: true,
+    });
+  });
+
   it("validates immutable Brand Kit application message segments", () => {
     expect(
       agentMessageSegmentSchema.parse({

@@ -52,6 +52,29 @@ test("processSSEEvent appends message deltas to the last assistant message", () 
   ]);
 });
 
+test("processSSEEvent preserves retryable server error metadata", () => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "");
+
+  processSSEEvent(
+    [
+      "event: error",
+      'data: {"message":"这次没有完成，请重试。","code":"AGENT_PROTOCOL_VIOLATION","retryable":true}',
+    ].join("\n"),
+    fakeEditor,
+  );
+
+  assert.deepEqual(useAgentStore.getState().chatHistory[0].segments, [
+    { type: "text", content: "" },
+    {
+      type: "error",
+      message: "这次没有完成，请重试。",
+      code: "AGENT_PROTOCOL_VIOLATION",
+      retryable: true,
+    },
+  ]);
+});
+
 test("processSSEEvent sets the active run id on run_started", () => {
   resetAgentStore();
   useAgentStore.getState().addMessage("assistant", "");

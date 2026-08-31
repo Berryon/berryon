@@ -119,6 +119,18 @@ export const chat = {
   starterPromptIdeas: "给我 3 个构图方向",
   errorStateLabel: "失败:",
   retryAction: "重试",
+  agentError: {
+    title: "Agent 未完成",
+    retry: "重试本轮",
+    kind: {
+      protocol: "响应协议异常",
+      timeout: "请求超时",
+      reference: "参考图读取失败",
+      limit: "输出达到上限",
+      request: "网络请求异常",
+      runtime: "服务运行异常",
+    },
+  },
   clearHistory: "清空聊天记录",
   closePanel: "关闭面板",
   resizePanel: "调整助手面板宽度",

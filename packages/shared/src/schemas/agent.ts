@@ -276,6 +276,13 @@ export const agentMessageBrandKitSegmentSchema = z.object({
   brandNameAtGeneration: z.string().trim().min(1),
 });
 
+export const agentMessageErrorSegmentSchema = z.object({
+  type: z.literal("error"),
+  message: z.string(),
+  code: z.string().optional(),
+  retryable: z.boolean().optional(),
+});
+
 export const MAX_AGENT_COMPOSER_REFERENCES = 14;
 
 export const agentComposerReferenceItemSchema = z.object({
@@ -321,6 +328,7 @@ export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageReferencesSegmentSchema,
   agentMessageGenerationTaskSegmentSchema,
   agentMessageBrandKitSegmentSchema,
+  agentMessageErrorSegmentSchema,
 ]);
 
 // --- Agent Runtime v2 event schemas ---
@@ -465,6 +473,7 @@ export type AgentMessageGenerationTaskSegment = z.infer<
   typeof agentMessageGenerationTaskSegmentSchema
 >;
 export type AgentMessageBrandKitSegment = z.infer<typeof agentMessageBrandKitSegmentSchema>;
+export type AgentMessageErrorSegment = z.infer<typeof agentMessageErrorSegmentSchema>;
 export type AgentMessageSegment = z.infer<typeof agentMessageSegmentSchema>;
 export type AgentComposerReferenceItem = z.infer<typeof agentComposerReferenceItemSchema>;
 export type AgentComposerSegment = z.infer<typeof agentComposerSegmentSchema>;

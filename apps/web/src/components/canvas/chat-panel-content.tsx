@@ -1,3 +1,6 @@
+import { agentEventKeys } from "@/hooks/use-agent-events";
+import { agentMessageKeys } from "@/hooks/use-agent-messages";
+import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
   ArrowDownIcon,
@@ -7,11 +10,14 @@ import {
   VideoCameraIcon,
 } from "@phosphor-icons/react";
 import type { AgentEvent } from "@repo/shared";
+import type { AgentComposerSegment } from "@repo/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
 import { MessageBubble } from "./agent-message-bubble";
+import { getAgentRetryContent } from "./agent-message-retry";
 import { AgentThinkingIndicator } from "./agent-thinking-indicator";
 import { CHAT_MODE_CONTENT } from "./chat-mode-content";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
@@ -65,6 +71,8 @@ export function ChatPanelContent({
   });
   const isWorking = useAgentStore((s) => s.isWorking);
   const editorRef = useAgentStore((s) => s.editorRef);
+  const projectId = useAgentStore((s) => s.activeProjectId);
+  const requestChatScrollToBottom = useAgentStore((s) => s.requestChatScrollToBottom);
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const chatScrollRequest = useAgentStore((s) => s.chatScrollRequest);
@@ -76,6 +84,7 @@ export function ChatPanelContent({
   const followRef = useRef(false);
   const [isFollowEnabled, setIsFollowEnabled] = useState(false);
   const { t } = useTranslation("canvas");
+  const queryClient = useQueryClient();
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
   const EmptyStateIcon = EMPTY_STATE_ICONS[modeContent.contentKey];
@@ -126,6 +135,18 @@ export function ChatPanelContent({
       document.querySelector<HTMLElement>("[data-agent-composer-input]")?.focus();
     });
   };
+
+  const handleRetry = useCallback(
+    async (content: AgentComposerSegment[]) => {
+      if (!editorRef || !projectId || isWorking || content.length === 0) return;
+      requestChatScrollToBottom();
+      const sent = await sendAgentMessage({ editor: editorRef, projectId, content });
+      if (!sent) return;
+      queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+      queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
+    },
+    [editorRef, isWorking, projectId, queryClient, requestChatScrollToBottom],
+  );
 
   // Follow content growth only after an explicit scroll request or when the user
   // is already at the bottom. Observe the content element, not the scroll
@@ -229,9 +250,16 @@ export function ChatPanelContent({
       ) : null}
       <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto px-4 py-4">
         <div ref={contentRef} className="space-y-3">
-          {chatHistory.map((msg) => (
-            <MessageBubble key={msg.id} message={msg} />
-          ))}
+          {chatHistory.map((msg, index) => {
+            const retryContent = getAgentRetryContent(chatHistory, index);
+            return (
+              <MessageBubble
+                key={msg.id}
+                message={msg}
+                onRetry={retryContent.length > 0 ? () => void handleRetry(retryContent) : undefined}
+              />
+            );
+          })}
           {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
           {showThinking ? <AgentThinkingIndicator /> : null}
         </div>

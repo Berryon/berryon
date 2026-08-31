@@ -13,6 +13,7 @@ async function renderMessage(
   role: "user" | "assistant",
   segments: AgentMessageSegment[],
   mode: ChatMessageMode = "agent",
+  onRetry?: () => void,
 ): Promise<string> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
@@ -42,6 +43,7 @@ async function renderMessage(
           segments,
           timestamp: Date.parse("2026-06-01T04:00:00.000Z"),
         },
+        onRetry,
       }),
     ),
   );
@@ -77,6 +79,28 @@ test("assistant message exposes one role label and keeps text flat", async () =>
   assert.equal((html.match(/Berryon Agent/g) ?? []).length, 1);
   assert.equal((html.match(/data-agent-message-text/g) ?? []).length, 2);
   assert.doesNotMatch(html, /data-agent-message-text[^>]+bg-muted/);
+});
+
+test("assistant message renders a categorized retryable error instead of raw Error text", async () => {
+  const html = await renderMessage(
+    "assistant",
+    [
+      {
+        type: "error",
+        message: "This turn did not finish. Please retry.",
+        code: "AGENT_PROTOCOL_VIOLATION",
+        retryable: true,
+      },
+    ],
+    "agent",
+    () => undefined,
+  );
+
+  assert.match(html, /data-agent-error-card/);
+  assert.match(html, /Agent did not finish/);
+  assert.match(html, /Response protocol error/);
+  assert.match(html, /Retry this turn/);
+  assert.doesNotMatch(html, />Error:/);
 });
 
 test("user message renders persisted reference chips", async () => {

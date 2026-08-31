@@ -428,7 +428,12 @@ export async function runMastraAgentRuntime({
       retryable: failure.retryable,
       assistantSegments: [
         ...assistantSegments,
-        { type: "text", content: failure.userMessage },
+        {
+          type: "error",
+          message: failure.userMessage,
+          code: failure.code,
+          retryable: failure.retryable,
+        },
         ...(brandKitSnapshot ? [brandKitSnapshot] : []),
       ],
     });
@@ -438,7 +443,11 @@ export async function runMastraAgentRuntime({
     );
     await stream.writeSSE({
       event: "error",
-      data: JSON.stringify({ message: failure.userMessage, code: failure.code }),
+      data: JSON.stringify({
+        message: failure.userMessage,
+        code: failure.code,
+        retryable: failure.retryable,
+      }),
     });
   } finally {
     clearTimeout(timer);

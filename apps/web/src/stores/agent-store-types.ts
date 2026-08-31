@@ -4,6 +4,7 @@ import type {
   AgentEvent,
   AgentGenerationOverrides,
   AgentMessageBrandKitSegment,
+  AgentMessageErrorSegment,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
   AspectRatio,
@@ -149,6 +150,7 @@ export interface AgentState {
   addExecutedAction: (action: AgentAction) => void;
   clearExecutedActions: () => void;
   addActionToLastAssistant: (action: ActionStatus) => void;
+  addErrorToLastAssistant: (segment: AgentMessageErrorSegment) => void;
   setLastAssistantBrandKit: (segment: AgentMessageBrandKitSegment) => void;
   updateLastAssistantAction: (type: string, updates: Partial<ActionStatus>) => boolean;
   updateActionByTaskId: (taskId: string, updates: Partial<ActionStatus>) => void;
