@@ -121,6 +121,21 @@ export function useDeleteExploreWork() {
   });
 }
 
+export function useHideShowcaseWork() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: { workId: string }) =>
+      unwrap(api.api.admin.showcase.hide.$post({ json: data })),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: exploreKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: exploreKeys.details() });
+      queryClient.removeQueries({ queryKey: exploreKeys.detail({ workId: variables.workId }) });
+      invalidateProfileQueries(queryClient);
+    },
+  });
+}
+
 export function useExploreProjectMedia(params: ListExploreProjectMedia) {
   return useQuery({
     queryKey: exploreKeys.projectMedia(params),

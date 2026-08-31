@@ -176,6 +176,12 @@ export const projects = {
       emptyTitle: "No public works yet",
       emptyDescription: "Published work will appear here.",
     },
+    moderation: {
+      more: "More",
+      menuForWork: "More actions for {{title}}",
+      hide: "Hide work",
+      hidden: "Work hidden.",
+    },
     categories: {
       "brand-visuals": {
         label: "Brand & Visual Systems",

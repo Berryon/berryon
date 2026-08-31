@@ -1,13 +1,26 @@
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useHideShowcaseWork } from "@/hooks/use-explore";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
+import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { buildExploreMasonryLayout, getVisibleExploreMasonryItems } from "@/lib/explore-masonry";
 import { getExploreWorkRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { Image } from "@phosphor-icons/react";
+import { DotsThreeVertical, EyeSlashIcon, Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 interface ExploreMasonryGridProps {
   works: ExploreWorkSummary[];
@@ -99,8 +112,12 @@ function useContainerWidth(ref: RefObject<HTMLElement>, active: boolean) {
 
 function ExploreMasonryCard({
   item,
+  showAdminActions,
+  onHide,
 }: {
   item: ReturnType<typeof buildExploreMasonryLayout<ExploreWorkSummary>>["items"][number];
+  showAdminActions: boolean;
+  onHide: (work: ExploreWorkSummary) => void;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -156,6 +173,33 @@ function ExploreMasonryCard({
           <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
         </div>
       </button>
+      {showAdminActions ? (
+        <div className="absolute right-2 top-2 z-10">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-label={t("explore.moderation.menuForWork", { title: work.title })}
+                className="h-8 border border-border/80 bg-background/85 px-2 backdrop-blur-xl"
+              >
+                <DotsThreeVertical className="h-4 w-4" aria-hidden="true" />
+                {t("explore.moderation.more")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() => onHide(work)}
+                className="text-destructive focus:text-destructive"
+              >
+                <EyeSlashIcon className="h-4 w-4" aria-hidden="true" />
+                {t("explore.moderation.hide")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : null}
     </motion.article>
   );
 }
@@ -206,6 +250,19 @@ export function ExploreMasonryGrid({
   const hasWorks = works.length > 0;
   const width = useContainerWidth(containerRef, hasWorks);
   const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
+  const { data: session } = useSession();
+  const userId = session?.user.id;
+  const { data: adminData } = useQuery({
+    queryKey: adminQueryKeys.check(userId),
+    queryFn: async () => {
+      const response = await api.api.admin.check.$get();
+      const json = await response.json();
+      return json.success ? json.data : { isAdmin: false };
+    },
+    enabled: Boolean(userId),
+    retry: false,
+  });
+  const hideWork = useHideShowcaseWork();
   const { t } = useTranslation("projects");
 
   const layout = useMemo(
@@ -220,6 +277,13 @@ export function ExploreMasonryGrid({
     () => getVisibleExploreMasonryItems(layout.items, viewport.top, viewport.bottom),
     [layout.items, viewport.bottom, viewport.top],
   );
+
+  const handleHide = (work: ExploreWorkSummary) => {
+    hideWork.mutate(
+      { workId: work.id },
+      { onSuccess: () => toast.success(t("explore.moderation.hidden")) },
+    );
+  };
 
   useEffect(() => {
     canLoadMoreRef.current = canLoadMore;
@@ -322,7 +386,14 @@ export function ExploreMasonryGrid({
         style={{ height: Math.max(layout.totalHeight, 1) }}
       >
         {width > 0
-          ? visibleItems.map((item) => <ExploreMasonryCard key={item.work.id} item={item} />)
+          ? visibleItems.map((item) => (
+              <ExploreMasonryCard
+                key={item.work.id}
+                item={item}
+                showAdminActions={adminData?.isAdmin === true && item.work.category === "showcase"}
+                onHide={handleHide}
+              />
+            ))
           : null}
       </div>
       <div ref={loadMoreRef} aria-hidden="true" className="h-px w-full" />

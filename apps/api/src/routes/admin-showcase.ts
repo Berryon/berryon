@@ -7,12 +7,12 @@ import {
   publishExploreWorkSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db";
-import { generationTasks } from "../db/schema";
+import { exploreWorks, generationTasks } from "../db/schema";
 import { ExploreServiceError, publishExploreWork } from "../lib/explore-service";
 import {
   GenerationTaskSubmissionError,
@@ -44,6 +44,10 @@ const showcasePublishTaskSchema = publishExploreWorkSchema
     assetTitles: z.array(z.string().trim().max(120)).max(24).optional(),
     coverMediaId: z.string().uuid().optional(),
   });
+
+const hideShowcaseWorkSchema = z.object({
+  workId: z.string().uuid(),
+});
 
 function deriveAspectRatioFromDimensions(width: number, height: number): AspectRatio {
   const targetRatio = width / height;
@@ -254,6 +258,26 @@ const adminShowcaseRoute = new Hono()
     } catch (error) {
       return handleShowcaseError(c, error);
     }
+  })
+  .post("/hide", requireAdmin, zValidator("json", hideShowcaseWorkSchema), async (c) => {
+    const [hiddenWork] = await db
+      .update(exploreWorks)
+      .set({ isPublic: false, updatedAt: new Date() })
+      .where(
+        and(
+          eq(exploreWorks.id, c.req.valid("json").workId),
+          eq(exploreWorks.category, "showcase"),
+          eq(exploreWorks.isPublic, true),
+          isNull(exploreWorks.deletedAt),
+        ),
+      )
+      .returning({ id: exploreWorks.id });
+
+    if (!hiddenWork) {
+      return errors.notFound(c, "Showcase work not found");
+    }
+
+    return ok(c, { workId: hiddenWork.id });
   });
 
 export default adminShowcaseRoute;

@@ -8,7 +8,11 @@ import { servicesMiddleware } from "../middleware/services";
 import { createMockServices } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
 import adminShowcaseRoute from "./admin-showcase";
-import { seedExploreCategory, seedImageTask } from "./explore/explore-test-helpers";
+import {
+  seedExploreCategory,
+  seedExploreWork,
+  seedImageTask,
+} from "./explore/explore-test-helpers";
 
 let currentSession: {
   id: string;
@@ -245,6 +249,43 @@ describe("admin showcase routes", () => {
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(json.data.work.category).toBe("showcase");
+  });
+
+  it("only lets an admin hide a showcase work without deleting it", async () => {
+    const member = await createTestUser({ email: `member-${randomUUID()}@example.com` });
+    const project = await createTestProject(member.id);
+    const seeded = await seedExploreWork({
+      userId: member.id,
+      projectId: project.id,
+      category: "showcase",
+    });
+    const admin = await createTestUser({
+      id: `admin-hide-${randomUUID()}`,
+      email: "admin@example.com",
+    });
+    const { app } = createTestApp();
+
+    currentSession = { id: member.id, email: member.email };
+    const forbidden = await app.request("/api/admin/showcase/hide", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+    expect(forbidden.status).toBe(403);
+
+    currentSession = { id: admin.id, email: admin.email };
+    const hidden = await app.request("/api/admin/showcase/hide", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workId: seeded.workId }),
+    });
+    expect(hidden.status).toBe(200);
+
+    const [storedWork] = await getDb()
+      .select()
+      .from(exploreWorks)
+      .where(eq(exploreWorks.id, seeded.workId));
+    expect(storedWork).toMatchObject({ isPublic: false, deletedAt: null });
   });
 
   it("rejects invalid public categories when publishing a showcase task", async () => {

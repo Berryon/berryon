@@ -163,6 +163,12 @@ export const projects = {
       emptyTitle: "暂无公开作品",
       emptyDescription: "发布后的作品会显示在这里。",
     },
+    moderation: {
+      more: "更多",
+      menuForWork: "{{title}} 的更多操作",
+      hide: "隐藏作品",
+      hidden: "作品已隐藏。",
+    },
     categories: {
       "brand-visuals": {
         label: "品牌与视觉系统",
