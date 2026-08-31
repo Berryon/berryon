@@ -221,7 +221,9 @@ describe("Agent Chat Route", () => {
 
       expect(mockUploadAgentLogJson).toHaveBeenCalledTimes(1);
       const uploaded = mockUploadAgentLogJson.mock.calls[0][0];
-      expect(uploaded.key).toMatch(/^agent-logs\/dev\/[0-9a-f-]{36}\.json$/);
+      expect(uploaded.key).toMatch(
+        new RegExp(`^agent-logs/dev/${testProject.id}/[0-9a-f-]{36}\\.json$`),
+      );
       expect(typeof uploaded.value).toBe("object");
       expect(uploaded.value).toHaveProperty("system");
       expect(uploaded.value).toHaveProperty("tools");

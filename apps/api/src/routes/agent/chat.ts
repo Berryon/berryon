@@ -370,6 +370,7 @@ chatRoute.post("/", async (c) => {
   let persistedRequestSnapshot: AgentRequestSnapshotRef | null = null;
   try {
     persistedRequestSnapshot = await storeAgentRequestSnapshot({
+      projectId: body.projectId,
       runId,
       snapshot: requestSnapshot,
     });

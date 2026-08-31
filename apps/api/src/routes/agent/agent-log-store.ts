@@ -21,8 +21,8 @@ function logEnv(): string {
   return process.env.NODE_ENV === "production" ? "prod" : "dev";
 }
 
-export function agentRequestSnapshotKey(runId: string): string {
-  return `${AGENT_LOG_PREFIX}/${logEnv()}/${runId}.json`;
+export function agentRequestSnapshotKey(projectId: string, runId: string): string {
+  return `${AGENT_LOG_PREFIX}/${logEnv()}/${projectId}/${runId}.json`;
 }
 
 export function isAgentRequestSnapshotRef(value: unknown): value is AgentRequestSnapshotRef {
@@ -36,10 +36,11 @@ export function isAgentRequestSnapshotRef(value: unknown): value is AgentRequest
 }
 
 export async function storeAgentRequestSnapshot(input: {
+  projectId: string;
   runId: string;
   snapshot: Record<string, unknown>;
 }): Promise<AgentRequestSnapshotRef> {
-  const key = agentRequestSnapshotKey(input.runId);
+  const key = agentRequestSnapshotKey(input.projectId, input.runId);
   const { key: storedKey, size } = await uploadAgentLogJson({
     key,
     value: input.snapshot,
