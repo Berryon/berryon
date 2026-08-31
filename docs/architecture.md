@@ -45,7 +45,7 @@ berryon/
 │   └── marketing/       # Astro static marketing site — public pages, launch intents
 ├── packages/
 │   └── shared/          # Zod schemas, types, config (pricing, models, credits)
-├── scripts/             # check-file-lines.ts (pre-commit: max 500 lines/file)
+├── scripts/             # check-file-lines.ts (pre-commit: max 800 lines/file)
 ├── turbo.json           # Build pipeline
 ├── biome.json           # Lint/format config
 └── pnpm-workspace.yaml  # Workspace definition
