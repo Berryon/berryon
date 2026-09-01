@@ -209,6 +209,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("<message>I'll generate a product hero image.</message>");
     expect(prompt).toContain("then call generate_image");
     expect(prompt).toContain("Do not ask for a second confirmation");
+    expect(prompt).toContain(
+      "A later explicit request to generate now supersedes an earlier request to wait",
+    );
     expect(prompt).not.toContain("for your confirmation");
     expect(prompt).not.toContain("then call delete_shape");
     expect(prompt).toContain("This also applies after receiving tool_result");

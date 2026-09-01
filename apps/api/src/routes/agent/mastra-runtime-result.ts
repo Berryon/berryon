@@ -9,12 +9,7 @@ import type {
   AgentModelSessionRequest,
   AgentModelUsage,
 } from "../../lib/agent-model/types";
-import {
-  type AgentVisibleTextBoundary,
-  requestsCanvasAlignment,
-  requestsExactCanvasCoordinates,
-  requestsExactCanvasDimensions,
-} from "./agent-visible-text";
+import type { AgentVisibleTextBoundary } from "./agent-visible-text";
 import type { ToolExecutionStatus } from "./emit-action";
 import {
   createServerClaimFilteringWriter,
@@ -230,16 +225,6 @@ export function buildAgentVisibleTextBoundary(
       : undefined;
   return {
     internalShapeIds: canvasContext?.shapes.map((shape) => shape.id),
-    internalPositions: canvasContext?.shapes,
-    allowExactCoordinates: requestsExactCanvasCoordinates(userMessage),
-    allowExactDimensions: requestsExactCanvasDimensions(userMessage),
-    suppressUnrequestedAlignmentClaims:
-      !requestsCanvasAlignment(userMessage) &&
-      toolRecords.some(
-        ({ tool, status }) =>
-          status.status === "success" &&
-          (tool.name === "move_shape" || tool.name === "arrange_shapes"),
-      ),
     verifiedCompletionText,
   };
 }

@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { containsKnownCanvasMetadata, requestsExactCanvasCoordinates } from "./agent-visible-text";
 import {
   buildAgentProtocolCorrectionText,
   buildMastraProtocolProcessor,
@@ -163,51 +162,32 @@ describe("agent protocol guard", () => {
     );
     expect(stripServerGenerationTaskClaims("卡片已移动到 (-50, 410)。")).toBe("卡片已移动完成。");
     expect(stripServerGenerationTaskClaims("文字从 x=340 的产品图左缘开始排。")).toBe(
-      "文字从产品图左缘开始排。",
+      "文字从 x=340 的产品图左缘开始排。",
     );
     expect(containsInternalCanvasMetadata("位置 x=0, y=320")).toBe(true);
     expect(stripServerGenerationTaskClaims("参数格式错了，我修正一下重新创建。")).toBe("");
     expect(containsInternalCanvasMetadata("Invalid tool input, retrying.")).toBe(true);
   });
 
-  it("removes exact canvas handles while preserving unrelated user data", () => {
+  it("removes exact canvas ids without rewriting ordinary geometry", () => {
     const boundary = {
       internalShapeIds: ["shape:AgH-private", "shape:FGwmAQ4UCuZsL3bNJ913t"],
-      internalPositions: [{ x: 480, y: 100 }],
     };
     expect(
       stripServerGenerationTaskClaims(
         "包装图 `AgH-private` 目前略靠左（480, 100），建议保留 1920×1080 导出。",
         boundary,
       ),
-    ).toBe("包装图 该元素 目前略靠左，建议保留 1920×1080 导出。");
+    ).toBe("包装图 该元素 目前略靠左（480, 100），建议保留 1920×1080 导出。");
     expect(stripServerGenerationTaskClaims("产品图（左侧，480, 100）", boundary)).toBe(
-      "产品图（左侧）",
+      "产品图（左侧，480, 100）",
     );
-    expect(containsKnownCanvasMetadata("产品图（左侧，480, 100）", boundary)).toBe(true);
-    expect(containsKnownCanvasMetadata("左边 `FGwm...` 是产品图", boundary)).toBe(true);
     expect(stripServerGenerationTaskClaims("左边 `FGwm...` 是产品图", boundary)).toBe(
       "左边 `该元素` 是产品图",
     );
-    expect(containsKnownCanvasMetadata("产品图在左上（x≈340），卡片 x=950", boundary)).toBe(true);
     expect(stripServerGenerationTaskClaims("产品图在左上（x≈340），卡片 x=950", boundary)).toBe(
-      "产品图在左上",
+      "产品图在左上（x≈340），卡片 x=950",
     );
-    expect(
-      stripServerGenerationTaskClaims("文字说明锚定在最左列（x=340，与产品图左缘对齐）", {
-        internalPositions: [{ x: 340, y: 640 }],
-      }),
-    ).toBe("文字说明锚定在最左列（与产品图左缘对齐）");
-    expect(
-      stripServerGenerationTaskClaims("坐标是（480, 100）。", {
-        ...boundary,
-        allowExactCoordinates: true,
-      }),
-    ).toBe("坐标是（480, 100）。");
-    expect(requestsExactCanvasCoordinates("请告诉我精确坐标")).toBe(true);
-    expect(requestsExactCanvasCoordinates("不要告诉我内部坐标，只说构图问题")).toBe(false);
-    expect(requestsExactCanvasCoordinates("不要改画布，只告诉我坐标")).toBe(true);
-    expect(requestsExactCanvasCoordinates("告诉我画面有什么问题")).toBe(false);
   });
 
   it("rejects an unclosed message envelope", () => {
@@ -401,9 +381,9 @@ describe("agent protocol guard", () => {
     expect(abort).not.toHaveBeenCalled();
     expect(
       stripServerGenerationTaskClaims("标题在底部（y=640），所以阅读顺序倒置。", {
-        internalPositions: [{ x: 340, y: 640 }],
+        internalShapeIds: ["shape:title"],
       }),
-    ).toBe("标题在底部，所以阅读顺序倒置。");
+    ).toBe("标题在底部（y=640），所以阅读顺序倒置。");
   });
 
   it("allows a completion claim after a successful tool result", () => {
