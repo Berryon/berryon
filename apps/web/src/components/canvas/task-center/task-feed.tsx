@@ -147,7 +147,7 @@ function TaskMediaTile({
           alt=""
           className={
             isSingleResult
-              ? "block h-auto max-h-[min(56vh,560px)] max-w-full w-auto"
+              ? "block h-auto max-h-[min(42vh,420px)] max-w-full w-auto"
               : "block h-auto w-full"
           }
           loading="lazy"
